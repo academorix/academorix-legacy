@@ -173,16 +173,22 @@ export function LivePic({
   priority,
   duration,
   className,
+  theme,
+  cropped,
 }: {
   shot: ComponentProps<typeof Pic>["shot"];
   sizes: string;
   priority?: boolean;
   duration?: number;
   className?: string;
+  /** The screen's theme where the band asks for one (a light frame on the inverse stage). */
+  theme?: ComponentProps<typeof Pic>["theme"];
+  /** Re-cropped, never shrunk past the frame floor (`Pic`). */
+  cropped?: boolean;
 }) {
   return (
     <LiveMoment className={className} duration={duration}>
-      <Pic priority={priority} shot={shot} sizes={sizes} />
+      <Pic cropped={cropped} priority={priority} shot={shot} sizes={sizes} theme={theme} />
     </LiveMoment>
   );
 }

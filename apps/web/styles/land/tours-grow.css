@@ -217,7 +217,9 @@
     align-items: start;
   }
 
-  /* ── list: words beside a tray of rows that bleeds off the far edge ──────────────────────── */
+  /* ── list: words beside one surface of rows (ui.md "Surfaces": a list of rows is a list group,
+     the surface with hairline dividers; PAGE-TYPES 18: no tinted band, the rows sit on the page's
+     ground as the board draws them) ─────────────────────────────────────────────────────────── */
   .tg-list-g {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -227,25 +229,23 @@
   .tg-list-tray {
     display: flex;
     flex-direction: column;
-    gap: 8px;
     margin: 0;
-    margin-inline-end: calc(var(--ld-gutter) * -1);
-    padding: 14px;
-    padding-inline-end: calc(var(--ld-gutter) + 14px);
+    padding: 0;
     list-style: none;
-    border-start-start-radius: var(--radius-lg);
-    border-end-start-radius: var(--radius-lg);
-    background: var(--ld-tint);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
   }
   .tg-list-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: 0 0 0 1px var(--border);
-    font: 400 13px/1.45 var(--font-sans);
+    gap: 14px;
+    padding: 18px 24px;
+    font: 400 14px/1.5 var(--font-sans);
+  }
+  .tg-list-row + .tg-list-row {
+    border-block-start: 1px solid var(--separator);
   }
   .tg-list-row b {
     font: 600 14px/1.35 var(--font-sans);
@@ -345,6 +345,48 @@
     font-weight: 500;
   }
 
+  /* ── the sample case as the page's inverse stage (PAGE-TYPES 18, board LandModuleMarketingP3) ─────
+     The stage is the panel: the case's words sit on it (no card of their own), and its report is a
+     light pane beside them, the "Sample" chip over it. Product frames stay light on the stage (the
+     pane is a `.light` scope, the screen inside is drawn light). Off the stage the case keeps its
+     card, with the chip over the report's side. */
+  .tg-case-r {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .tg-case:not(.is-stage) > .tg-case-r {
+    gap: 0;
+    padding-block-start: 20px;
+    background: var(--ld-frame-ground, var(--surface));
+  }
+  .tg-case:not(.is-stage) > .tg-case-r > .ld-st {
+    margin-inline-start: 24px;
+  }
+  .tg-case:not(.is-stage) .mod-case-s {
+    background: var(--ld-frame-ground, var(--surface));
+  }
+  .tg-case.is-stage {
+    gap: 56px;
+    align-items: start;
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .tg-case.is-stage > .mod-case-t {
+    justify-content: flex-start;
+    padding: 0;
+  }
+  .tg-case.is-stage .mod-case-s {
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
   /* ── a sample case as a report (the card has `stats`): the figures as whole cards above the
      screen. The screen's own figure row is a captured crop (its frame runs past the picture), so
      it is moved out of sight and our cards say it. ── */
@@ -392,24 +434,21 @@
   }
 
   /* ── numbered steps in a row ─────────────────────────────────────────────────────────────── */
+  /* no rule above the steps and none between them (PAGE-TYPES 17, no rails): the numbers and the
+     space carry the order */
   .tg-flow {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 32px;
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--border);
   }
   .tg-flow > li {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 24px 20px 8px;
-    border-inline-start: 1px solid var(--separator);
-  }
-  .tg-flow > li:first-child {
-    padding-inline-start: 0;
-    border-inline-start: 0;
+    padding: 8px 0;
   }
   .tg-flow-n {
     display: grid;
@@ -736,17 +775,14 @@
     }
     .tg-flow {
       grid-template-columns: minmax(0, 1fr);
-      border-top: 0;
+      gap: 8px;
     }
-    .tg-flow > li,
-    .tg-flow > li:first-child {
+    .tg-flow > li {
       flex-direction: row;
       flex-wrap: wrap;
       align-items: baseline;
       column-gap: 12px;
-      padding: 16px 0;
-      border-inline-start: 0;
-      border-top: 1px solid var(--separator);
+      padding: 12px 0;
     }
     .tg-flow > li > p {
       flex-basis: 100%;
@@ -757,6 +793,9 @@
     }
     .tg-case-h {
       font-size: 30px;
+    }
+    .tg-case.is-stage {
+      gap: 32px;
     }
     .tg-case-dl > div {
       grid-template-columns: 96px minmax(0, 1fr);
@@ -1242,4 +1281,54 @@
 [data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr .mm-sx {
   width: 520px !important;
   height: 556px !important;
+}
+
+/* ── "A quiet academy, until you say go" (Setup, board LandModuleSetupP2; landing B1 board parity) ───
+   The phone is the subject: "Preview as a family" is a tall card on the start side, and the two other
+   cards stack beside it, each with its words on the start side and its screen on the end side. Named
+   by the screen it holds (`data-shot`), not by a section key. Unlayered and one class above the media
+   row of mockup-system.css, which would give the three cards one row. From 1100 px; narrower, the
+   cards stack as any row does. */
+@media (min-width: 1100px) {
+  .mod-figs.is-three:has(> .mod-figure [data-shot="tours-grow/setup-mode-3"]) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto;
+  }
+  .mod-figs.is-three:has(> .mod-figure [data-shot="tours-grow/setup-mode-3"])
+    > .mod-figure:nth-child(3) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .mod-figs.is-three:has(> .mod-figure [data-shot="tours-grow/setup-mode-3"])
+    > .mod-figure:nth-child(3)
+    > .mod-tray {
+    justify-content: center;
+    padding: 32px;
+  }
+  .mod-figs.is-three:has(> .mod-figure [data-shot="tours-grow/setup-mode-3"])
+    > .mod-figure:nth-child(-n + 2) {
+    grid-column: 2;
+    grid-row: auto;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto;
+  }
+  .mod-figs.is-three:has(> .mod-figure [data-shot="tours-grow/setup-mode-3"])
+    > .mod-figure:nth-child(-n + 2)
+    > figcaption {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    padding: 24px;
+  }
+  .mod-figs.is-three:has(> .mod-figure [data-shot="tours-grow/setup-mode-3"])
+    > .mod-figure:nth-child(-n + 2)
+    > .mod-tray {
+    grid-column: 2;
+    grid-row: 1;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-start-end-radius: var(--radius-lg);
+    border-end-end-radius: var(--radius-lg);
+  }
 }

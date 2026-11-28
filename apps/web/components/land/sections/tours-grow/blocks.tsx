@@ -7,6 +7,7 @@ import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
 import type {
+  AnyDoc,
   GrowCardsSection,
   GrowCaseSection,
   GrowPlansSection,
@@ -19,6 +20,7 @@ import type {
 import { Icon } from "../../brand/icon";
 import { Checks, More, Picto, Section, Status } from "../../kit/base";
 import { shotForLocale } from "../../kit/live-shot-variants";
+import { InverseStage } from "../../kit/inverse-stage";
 import { Surface } from "../../kit/surface";
 import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
@@ -28,7 +30,13 @@ import { cellKind, matrixHead } from "./price-matrix";
 
 /* --------------------------------------------------------------------------------- case */
 
-export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
+/** Whether a section of `doc` other than `key` is a Night band (the page's one inverse stage). */
+function nightElsewhere(doc: AnyDoc, key: string): boolean {
+  if (!("sections" in doc) || !Array.isArray(doc.sections)) return false;
+  return doc.sections.some((sec) => sec._key !== key && "tone" in sec && sec.tone === "night");
+}
+
+export function GrowCase({ section, doc, site }: SectionProps<GrowCaseSection>) {
   const id = sectionId(section);
   const settings = site.settings;
   // With sample figures the card is a report: the figures as whole cards above the screen, whose
@@ -38,11 +46,6 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
   const head = (
     <>
       {section.cardLabel ? <GrowLabel settings={settings}>{section.cardLabel}</GrowLabel> : null}
-      {section.sample ? (
-        <Status className="self-start" kind="sample">
-          {section.sample}
-        </Status>
-      ) : null}
       <h3
         className={section.caseStyle === "display" ? "tg-case-h" : "mod-case-h"}
         id={`${id}-case`}
@@ -52,11 +55,18 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
       {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
     </>
   );
+  // The case is the page's inverse stage (PAGE-TYPES 18, board LandModuleMarketingP3): its words on
+  // the stage, its report a light pane beside them (product frames stay light on the stage), with the
+  // "Sample" chip over the pane. A page has one inverse stage: where another section already is the
+  // Night band, the case keeps its card on the ground.
+  const stage = !nightElsewhere(doc, section._key);
   return (
     <Section
       {...BAND}
       label={section.caseTitle}
+      nightFrame={InverseStage}
       section={section}
+      tone={stage ? "night" : undefined}
       wrapClassName="flex flex-col gap-8"
     >
       {section.title ? (
@@ -69,7 +79,7 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
       ) : null}
       <article
         aria-labelledby={`${id}-case`}
-        className={cn("mod-case tg-case", stats && "is-report")}
+        className={cn("mod-case tg-case", stage && "is-stage", stats && "is-report")}
       >
         <div className="mod-case-t">
           {head}
@@ -82,23 +92,29 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
             ))}
           </dl>
         </div>
-        <div className="mod-case-s">
-          {stats ? (
-            <dl className="tg-case-stats">
-              {stats.map((st) => (
-                <div key={st.label}>
-                  <dt>{st.label}</dt>
-                  <dd className="tg-case-stat-v">{st.value}</dd>
-                  {st.note ? <dd className="tg-case-stat-n">{st.note}</dd> : null}
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          <div className={stats ? "tg-case-pic" : undefined}>
-            <LivePic
-              shot={shotForLocale(section.shot, site.locale)}
-              sizes="(max-width: 767px) 94vw, 700px"
-            />
+        <div className="tg-case-r">
+          <Status className="self-start" kind="sample">
+            {section.sample ?? settings.land.status.sample}
+          </Status>
+          <div className={cn("mod-case-s", stage && "light")}>
+            {stats ? (
+              <dl className="tg-case-stats">
+                {stats.map((st) => (
+                  <div key={st.label}>
+                    <dt>{st.label}</dt>
+                    <dd className="tg-case-stat-v">{st.value}</dd>
+                    {st.note ? <dd className="tg-case-stat-n">{st.note}</dd> : null}
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            <div className={stats ? "tg-case-pic" : undefined}>
+              <LivePic
+                shot={shotForLocale(section.shot, site.locale)}
+                sizes="(max-width: 767px) 94vw, 700px"
+                theme={stage ? "light" : undefined}
+              />
+            </div>
           </div>
         </div>
       </article>
@@ -327,7 +343,7 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
               {it.shot ? (
                 <div className="tg-card-s">
                   <Chip className="tg-corner" settings={settings} status={it.status} />
-                  <LivePic shot={it.shot} sizes="(max-width: 767px) 86vw, 400px" />
+                  <LivePic cropped shot={it.shot} sizes="(max-width: 767px) 86vw, 400px" />
                 </div>
               ) : null}
               <div className="flex flex-col gap-2.5 tg-card-b">
@@ -354,7 +370,7 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
               {v === "shots" && it.shot ? (
                 <div className="tg-card-s">
                   <Chip className="tg-corner" settings={settings} status={it.status} />
-                  <LivePic shot={it.shot} sizes="(max-width: 767px) 94vw, 400px" />
+                  <LivePic cropped shot={it.shot} sizes="(max-width: 767px) 94vw, 400px" />
                 </div>
               ) : null}
               {v !== "shots" && it.icon ? <Picto icon={it.icon} size="sm" /> : null}

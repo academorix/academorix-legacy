@@ -14,6 +14,8 @@ import { db } from "./db";
  * owner or admin ends every session of its members at once, on every device, keeping the session
  * they pressed it from unless they choose otherwise; a viewer can't; a person outside the
  * organization is untouched; the security event carries the organization id and counts only.
+ * Only sessions of THIS organization's realms end (CTO ruling b): a member's authority session
+ * and their sessions on another organization's or academy's host survive.
  */
 
 const password = randomBytes(18).toString("base64url");
@@ -44,6 +46,7 @@ describe("sign everyone out now", () => {
   let viewer: Awaited<ReturnType<typeof person>>;
   let outsider: Awaited<ReturnType<typeof person>>;
   let orgId: string;
+  let academyId: string;
 
   beforeAll(async () => {
     owner = await person("soown");
@@ -51,7 +54,7 @@ describe("sign everyone out now", () => {
     viewer = await person("soview");
     outsider = await person("soout");
     const first = await owner.signIn();
-    await tenancy.createAcademy(
+    const created = await tenancy.createAcademy(
       {
         idempotencyKey: idem(),
         name: "Academy so",
@@ -65,6 +68,7 @@ describe("sign everyone out now", () => {
     const [org] = (await tenancy.myOrganizations({ authData: first.auth })).organizations;
     if (!org) throw new Error("the academy made no organization");
     orgId = org.id;
+    academyId = created.tenantId;
     const adds: [typeof admin, "admin" | "viewer"][] = [
       [admin, "admin"],
       [viewer, "viewer"],
@@ -118,6 +122,39 @@ describe("sign everyone out now", () => {
       details: { people: 3, keptOwn: true },
     });
     expect(JSON.stringify(events.at(-1))).not.toMatch(/@|Haddad/);
+  });
+
+  it("ends this organization's realms' sessions only: other realms' sessions survive", async () => {
+    const mine = await owner.signIn();
+    const onOrgHost = await admin.signIn();
+    const onAcademyHost = await admin.signIn();
+    const onAuthority = await admin.signIn();
+    const onOtherOrg = await viewer.signIn();
+    const onOtherAcademy = await viewer.signIn();
+    const realm = async (token: string, kind: string, id: string) => {
+      await db.exec`UPDATE "session" SET "realmKind" = ${kind}, "realmId" = ${id}
+                    WHERE token = ${token}`;
+    };
+    await realm(onOrgHost.token, "organization", orgId);
+    await realm(onAcademyHost.token, "academy", academyId);
+    await realm(onAuthority.token, "authority", "aut_0000000000000000000000");
+    await realm(onOtherOrg.token, "organization", "acc_0000000000000000000000");
+    await realm(onOtherAcademy.token, "academy", "ten_0000000000000000000000");
+    await tenancy.endOrganizationSessions(
+      { idempotencyKey: idem(), id: orgId, includeMine: false },
+      { authData: mine.auth },
+    );
+    expect(await live(onOrgHost.token)).toBe(false);
+    expect(await live(onAcademyHost.token)).toBe(false);
+    // Another realm's sessions are not this organization's to end.
+    expect(await live(onAuthority.token)).toBe(true);
+    expect(await live(onOtherOrg.token)).toBe(true);
+    expect(await live(onOtherAcademy.token)).toBe(true);
+    await db.exec`DELETE FROM "session" WHERE token = ANY(${[
+      onAuthority.token,
+      onOtherOrg.token,
+      onOtherAcademy.token,
+    ]}::text[])`;
   });
 
   it("an admin may choose to end their own session too", async () => {

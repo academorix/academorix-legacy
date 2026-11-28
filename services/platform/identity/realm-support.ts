@@ -14,8 +14,9 @@ import { recordSecurityEvent } from "./security-events-store";
  *   POST /internal/identity/organization-verified-domains  the organization's verified single
  *                                                          sign-on domains (guests are the
  *                                                          addresses on none of them)
- *   POST /internal/identity/organization-sessions/end      "Sign everyone out now": end every
- *                                                          session of these people, but the one
+ *   POST /internal/identity/organization-sessions/end      "Sign everyone out now": end these
+ *                                                          people's sessions of THIS
+ *                                                          organization's realms, but the one
  *                                                          the caller keeps
  *   GET  /internal/identity/my-authority-memberships       the CALLER's own officials' places:
  *                                                          the authority id and role word only
@@ -43,6 +44,8 @@ interface EndSessionsRequest {
   actorId: string;
   /** usr_… of the organization's members (tenancy reads them from account_members). */
   userIds: string[];
+  /** ten_… of the organization's academies (tenancy): their hosts' sessions end too. */
+  academyIds: string[];
   /** The session the actor keeps (their current one), or null to end it too. */
   keepSessionId: string | null;
 }
@@ -51,10 +54,13 @@ interface EndSessionsRequest {
 const MAX_PEOPLE = 5000;
 
 /**
- * End every session of the organization's members now (tenancy `endOrganizationSessions`, owners
- * and admins only, audited there per academy). Better Auth sessions, realm hosts' child sessions
- * and desktop sessions are all `session` rows: deleting them signs each person out at their next
- * request. The kept session must be the actor's own; any other id keeps nothing.
+ * End the organization's members' sessions now (tenancy `endOrganizationSessions`, owners and
+ * admins only, audited there per academy). Better Auth sessions, realm hosts' child sessions and
+ * desktop sessions are all `session` rows: deleting them signs each person out at their next
+ * request. Only sessions of this organization's realms (CTO ruling b; org-sign-out-scope.ts, the
+ * same rule as the SQL below): its own host, its academies' hosts, and platform sessions (no
+ * realm). An authority's session, and a session on another organization's or academy's host,
+ * survive. The kept session must be the actor's own; any other id keeps nothing.
  */
 export const endOrganizationMemberSessions = api(
   { expose: false, method: "POST", path: "/internal/identity/organization-sessions/end" },
@@ -78,9 +84,21 @@ export const endOrganizationMemberSessions = api(
                 SELECT id FROM "session" WHERE id = ${req.keepSessionId} AND "userId" = ${actorUuid}`
             )?.id ?? null)
           : null;
+      const academyIds = [
+        ...new Set(
+          (req.academyIds ?? [])
+            .slice(0, MAX_PEOPLE)
+            .filter((id) => tryFromPublicId("tenant", id) !== null),
+        ),
+      ];
       const ended = await db.queryAll<{ id: string }>`
         DELETE FROM "session"
         WHERE "userId" = ANY(${uuids}::text[]) AND (${keep}::text IS NULL OR id <> ${keep})
+          AND (
+            "realmKind" IS NULL
+            OR ("realmKind" = 'organization' AND "realmId" = ${req.accountId})
+            OR ("realmKind" = 'academy' AND "realmId" = ANY(${academyIds}::text[]))
+          )
         RETURNING id`;
       await recordSecurityEvent({
         action: "organization.sessions_ended",

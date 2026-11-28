@@ -187,6 +187,8 @@ export async function consentEntries(
     textVersion: r.textVersion ?? null,
     basis: consentBasisOf(r.basis),
     paperForm: r.paperFormId ? (forms.get(r.paperFormId) ?? null) : null,
+    // From 18: the guardian's decision this athlete's own first decision superseded (ids only).
+    supersedes: r.supersedes ?? null,
   }));
 }
 
@@ -217,6 +219,8 @@ export function paperFormRef(f: PaperForm): PaperFormRef {
     attestedAt: f.attestedAt.toISOString(),
     // R4: a migrated tick nobody's name was recorded with ("Recorded by the academy, not confirmed").
     unattributed: f.attestationVersion === LEGACY_UNATTRIBUTED_ATTESTATION,
+    // When it was put on file here (a migrated tick: the hand-over); R4's grace runs from it.
+    filedAt: f.createdAt.toISOString(),
   };
 }
 

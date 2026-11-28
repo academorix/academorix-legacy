@@ -227,6 +227,11 @@ export const ConsentRow = defineEntity({
     paperFormId: publicIdRef("consentPaperForm").nullable(),
     /** The migrated decision this row came from (legacy import, idempotent); null for live rows. */
     sourceRef: p.text().nullable(),
+    /**
+     * ACA-2584 (CTO ruling, 28 Nov): on an adult athlete's first own decision for a kind they
+     * decide themselves, the guardian's decision from their childhood it superseded; null otherwise.
+     */
+    supersedes: publicIdRef("consentEntry").nullable(),
   },
 });
 

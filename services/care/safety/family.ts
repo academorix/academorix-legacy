@@ -11,6 +11,7 @@ import {
   guardianAccessView,
   ownLatestDecision,
   pickupCodeState,
+  supersededGuardianDecision,
   summarizeAccess,
   validatePickupAuthorisation,
   type AccessLogEntry,
@@ -635,7 +636,12 @@ export const setConsent = api(
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.
         const kind = req.kind as ConsentCenterKind;
-        const entries = consentEntriesFor(await consentEntries(em, [x.id]), x);
+        const all = await consentEntries(em, [x.id]);
+        const entries = consentEntriesFor(all, x);
+        // From 18 the athlete's own decision supersedes a guardian's decision from their childhood
+        // for a kind they decide themselves (CTO ruling, 28 Nov): their first own decision records
+        // which one (ids only), so the history shows it.
+        const supersedes = asSelf ? supersededGuardianDecision(all, x.id, kind, a.userID) : null;
         const cur = consentSet(entries, x.id)[kind];
         // The wording this decision is given against (A9): recorded on the row, so a yes can be
         // matched to the words the person read. The same answer to the same words is not
@@ -689,6 +695,7 @@ export const setConsent = api(
             at: new Date(),
             note: req.note?.trim() || null,
             textVersion,
+            supersedes,
           });
           await em.flush();
           await recordAudit(a, a.tenantID, {
@@ -697,7 +704,7 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
-              ...consentChangeDetails(latest, textVersion, dismissed?.id ?? null),
+              ...consentChangeDetails(latest, textVersion, dismissed?.id ?? null, supersedes),
             ],
             idempotencyKey: req.idempotencyKey,
           });

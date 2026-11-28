@@ -14,6 +14,7 @@ import { ADULT_DECIDES_AI } from "./core";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
+import { consentEntries } from "./views";
 import { getOrm } from "./orm";
 import { careWorld, code, dutyCoach, inYears, settled, type CareWorld } from "./test-world";
 
@@ -698,10 +699,18 @@ describe("consent center + access log", () => {
       );
     const allowed = async () =>
       (await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed;
+    const decideKind = (who: typeof w.guardian, kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: who },
+      );
+    const history = async () =>
+      withTenant(await getOrm(), w.owner, (em) => consentEntries(em, [id]));
 
     // 17, the birthday ten days away: the guardian decides, and their yes counts.
     await sync(dob(10));
     await decide(w.guardian, true);
+    await decideKind(w.guardian, "video_analysis", true);
     expect(await allowed()).toEqual([id]);
 
     // Ten days after the 18th birthday: the guardian's yes no longer counts, and the athlete
@@ -717,6 +726,42 @@ describe("consent center + access log", () => {
     expect(await allowed()).toEqual([id]);
     await decide(athleteUser, false);
     expect(await allowed()).toEqual([]);
+
+    // CTO ruling (FIG-88, 28 Nov): from 18 the athlete's own decision supersedes the guardian's
+    // childhood decision for that kind, and the history records it on their first own decision
+    // (the superseded decision's id only, no name); a later own decision supersedes nothing more.
+    const rows = await history();
+    const guardianAi = rows.find((e) => e.kind === "ai" && e.by === w.guardian.userID);
+    const ownAi = rows.filter((e) => e.kind === "ai" && e.by === athleteUser.userID);
+    expect(guardianAi).toBeDefined();
+    expect(ownAi.find((e) => e.granted)?.supersedes).toBe(guardianAi?.id);
+    expect(ownAi.find((e) => !e.granted)?.supersedes ?? null).toBeNull();
+
+    // Video analysis: the guardian's yes from their childhood counts until the athlete decides…
+    expect(
+      (await safety.consentCenter({ athleteId: id }, { authData: athleteUser })).current
+        .video_analysis.granted,
+    ).toBe(true);
+    // …and the athlete's own no supersedes it, recorded in the history.
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const own = await decideKind(athleteUser, "video_analysis", false);
+    const changed = audits.mock.calls
+      .map(([m]) => m)
+      .filter((m) => m.action === "consent.changed" && m.target.id === id)
+      .flatMap((m) => m.changes ?? []);
+    audits.mockRestore();
+    expect(own.current.video_analysis).toMatchObject({ granted: false, basis: "person" });
+    const guardianVa = (await history()).find(
+      (e) => e.kind === "video_analysis" && e.by === w.guardian.userID,
+    );
+    const ownVa = (await history()).find(
+      (e) => e.kind === "video_analysis" && e.by === athleteUser.userID,
+    );
+    expect(ownVa?.supersedes).toBe(guardianVa?.id);
+    // The audit names the superseded decision by id only.
+    expect(changed).toContainEqual(
+      expect.objectContaining({ field: "supersedesGuardianDecision", after: guardianVa?.id }),
+    );
   });
 
   it("medical reads reach the family's log; safeguarding reads never do", async () => {

@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import {
   PAPER_FORM_ATTESTATION_VERSION,
   PHOTO_CONSENT_TEXT_VERSION,
@@ -15,6 +15,7 @@ import { reannouncePhotoConsents } from "./consent-reannounce";
 import * as events from "./events";
 import { getOrm } from "./orm";
 import { careWorld, code, type CareWorld } from "./test-world";
+import { latestMediaConsents } from "./views";
 
 /*
  * ACA-2584 (CTO ruling, 28 Nov 2026, FIG-88): staff can NEVER record a consent as if the guardian
@@ -876,5 +877,77 @@ describe("ACA-2584 r4: the legacy hand-over and a repeated no", () => {
     // With nothing waiting any more, the same no again is not recorded a third time.
     const again = await decide(A.guardian, kid, "transport", false);
     expect(again.history.filter((h) => h.kind === "transport" && !h.granted)).toHaveLength(2);
+  });
+});
+
+describe("R4 ruling (CTO, FIG-88, 28 Nov): unattributed ticks count only through the grace", () => {
+  const DAY = 86_400_000;
+  type LegacyRow = Parameters<typeof safety.importLegacyConsents>[0]["rows"][number];
+  const tick = (athleteId: string, kind: string): LegacyRow => ({
+    sourceRef: `r5:${athleteId}:${kind}`,
+    athleteId,
+    kind,
+    granted: true,
+    at: "2026-03-01T09:00:00.000Z",
+    byUserId: null,
+    byName: "",
+    basis: "paper_legacy",
+    source: "legacy_people_link",
+  });
+  const off = { reask: false, openedAt: null };
+
+  it("transport and photo carry their grace end to people and the event; emergency treatment none; mediaConsents lapses with the re-ask OFF", async () => {
+    const kid = await freshKid("Unconfirmed", [sara()]);
+    const spy = vi.spyOn(events.consentChanged, "publish").mockResolvedValue("msg");
+    const handedOver = Date.now();
+    let out: Awaited<ReturnType<typeof safety.importLegacyConsents>>;
+    let published: events.ConsentChangedV1[];
+    try {
+      out = await safety.importLegacyConsents(
+        { rows: ["transport", "photo", "emergency_treatment"].map((k) => tick(kid, k)) },
+        { authData: handOver() },
+      );
+      published = spy.mock.calls.map(([m]) => m).filter((m) => m.athleteId === kid);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(out.imported).toBe(3);
+    // The hand-over answer people mirrors, and the announcement every consumer keeps.
+    const state = (kind: string) => out.states.find((x) => x.kind === kind && x.athleteId === kid);
+    const event = (kind: string) => published.find((m) => m.kind === kind);
+    for (const kind of ["transport", "photo"]) {
+      expect(state(kind)).toMatchObject({
+        inForce: true,
+        basis: "paper_legacy",
+        unattributed: true,
+      });
+      const until = Date.parse(state(kind)?.inForceUntil ?? "");
+      expect(until).toBeGreaterThan(handedOver + 29 * DAY);
+      expect(until).toBeLessThanOrEqual(Date.now() + 30 * DAY);
+      expect(event(kind)).toMatchObject({
+        inForce: true,
+        inForceUntil: state(kind)?.inForceUntil,
+        unattributed: true,
+      });
+    }
+    expect(state("emergency_treatment")).toMatchObject({
+      inForce: true,
+      inForceUntil: null,
+      unattributed: true,
+    });
+    expect(event("emergency_treatment")).toMatchObject({ inForce: true, inForceUntil: null });
+    // mediaConsents (community, the website) with the photo re-ask OFF: in force now, not after.
+    const photoAt = async (now: Date) =>
+      (await withTenant(await getOrm(), A.owner, (em) => latestMediaConsents(em, off, now))).find(
+        (d) => d.athleteId === kid && d.kind === "photo",
+      );
+    expect(await photoAt(new Date())).toMatchObject({ granted: true });
+    expect(await photoAt(new Date(Date.now() + 31 * DAY))).toMatchObject({ granted: false });
+    // The coverage report reads it as "not confirmed", never as given.
+    const report = await safety.consentReport({ authData: A.owner });
+    const row = report.rows.find((x) => x.athleteId === kid);
+    expect(consentStanding("transport", row?.current.transport ?? { granted: false })).toBe(
+      "unconfirmed",
+    );
   });
 });

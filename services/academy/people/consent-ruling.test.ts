@@ -1,4 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
+import { consentInForce, consentStanding } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { people, safety } from "~encore/clients";
@@ -691,5 +692,94 @@ describe("D-C: the hand-over is chunked at athlete boundaries (ACA-2584 r4)", ()
   it("an athlete with more rows than one call takes is the only one split", () => {
     const chunks = chunksByAthlete([...rows("ath_a", 2), ...rows("ath_b", 2500)], 500, 1000);
     expect(chunks.map((c) => c.length)).toEqual([2, 1000, 1000, 500]);
+  });
+});
+
+describe("R4 ruling (CTO, FIG-88, 28 Nov): an unattributed tick reaches the mirror with its grace", () => {
+  const DAY = 86_400_000;
+  const row = async (athleteId: string, kind: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(AthleteConsentRow, { athleteId, kind }),
+    );
+
+  it("transport lapses at the grace end in people too; emergency treatment stays; a guardian's confirmation turns it back on", async () => {
+    const r = await child();
+    const mona = first(r.guardians).userId;
+    const asMona = W.guardianAuth(mona, "Mona Nasser");
+    await untilSafetyKnowsGuardian(r.athlete.id, asMona);
+    // Ticks nobody's name was recorded with, as people kept them before the ruling.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE guardian_links SET consents = ?::jsonb, consent_log = ?::jsonb
+          WHERE athlete_id = ? AND user_id = ?`,
+        [
+          JSON.stringify({ medical: true, transport: true }),
+          JSON.stringify({
+            medical: { by: null, at: "2026-03-01T00:00:00.000Z" },
+            transport: { by: null, at: "2026-03-01T00:00:00.000Z" },
+          }),
+          fromPublicId("athlete", r.athlete.id),
+          fromPublicId("user", mona),
+        ],
+      ),
+    );
+    const handedOver = Date.now();
+    await vi.waitFor(
+      async () => {
+        const out = await exportTenantConsents(W.tenantId);
+        expect(out.done).toBe(true);
+      },
+      { timeout: 30_000, interval: 500 },
+    );
+    // Transport: in force through the grace from the hand-over (the re-ask setting plays no part).
+    const transport = await row(r.athlete.id, "transport");
+    expect(transport).toMatchObject({ granted: true, basis: "paper_legacy", unattributed: true });
+    const until = transport?.inForceUntil?.getTime() ?? 0;
+    expect(until).toBeGreaterThan(handedOver + 29 * DAY);
+    expect(until).toBeLessThanOrEqual(Date.now() + 30 * DAY);
+    // Emergency treatment: in force with no end, still "not confirmed".
+    expect(await row(r.athlete.id, "emergency_treatment")).toMatchObject({
+      granted: true,
+      inForceUntil: null,
+      unattributed: true,
+    });
+    // The grace ends: the facts sweep turns transport off; emergency treatment stays on.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE athlete_consents SET in_force_until = now() - interval '1 minute'
+          WHERE athlete_id = ?::uuid AND kind = 'transport'`,
+        [fromPublicId("athlete", r.athlete.id)],
+      ),
+    );
+    await people.sweepOwedFacts();
+    expect(await row(r.athlete.id, "transport")).toMatchObject({
+      granted: false,
+      inForceUntil: null,
+    });
+    expect((await row(r.athlete.id, "emergency_treatment"))?.granted).toBe(true);
+    const p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.transport?.granted).toBe(false);
+    expect(p.consents.medical?.granted).toBe(true);
+    // With safety's clock past the grace too: a hand-over re-run keeps it off, and the Consent
+    // Centre reads it as not given until Mona confirms; her confirmation is her own yes, in force.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(Date.now() + 40 * DAY));
+      await exportTenantConsents(W.tenantId);
+      expect((await row(r.athlete.id, "transport"))?.granted).toBe(false);
+      const lapsed = await safety.consentCenter({ athleteId: r.athlete.id }, { authData: asMona });
+      expect(lapsed.current.transport).toMatchObject({ granted: true, basis: "paper_legacy" });
+      expect(consentInForce("transport", lapsed.current.transport)).toBe(false);
+      expect(consentStanding("transport", lapsed.current.transport)).toBe("not_given");
+      expect(consentInForce("emergency_treatment", lapsed.current.emergency_treatment)).toBe(true);
+      const v = await safety.setConsent(
+        { idempotencyKey: idem(), athleteId: r.athlete.id, kind: "transport", granted: true },
+        { authData: asMona },
+      );
+      expect(v.current.transport).toMatchObject({ granted: true, basis: "person" });
+      expect(consentInForce("transport", v.current.transport)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

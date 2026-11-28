@@ -4,6 +4,7 @@ import {
   checkRatio,
   checkStaffAssignment,
   consentGrantCurrent,
+  consentInForce,
   credentialStatus,
   latestCredentials,
   leaderboardNameGranted,
@@ -574,7 +575,11 @@ export const careContext = api(
                 teamName: t.teamName,
                 teamPath: t.teamPath,
               })),
-            medicalSharing: consentSet(consents, x.id).medical_sharing.granted,
+            // In force (R4, CTO ruling 28 Nov): an unattributed legacy tick past its grace is no.
+            medicalSharing: consentInForce(
+              "medical_sharing",
+              consentSet(consents, x.id).medical_sharing,
+            ),
           })),
           people: [...people.values()],
         };

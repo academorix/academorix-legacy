@@ -41,6 +41,45 @@ import { getOrm } from "./orm";
 
 const TENANTS_PER_RUN = 50;
 const CHUNK = 500;
+/** The most rows `safety.importLegacyConsents` takes in one call. */
+const IMPORT_MAX = 1000;
+
+/**
+ * D-C (ACA-2584): the rows in chunks of about `size`, ordered by athlete and cut only between
+ * athletes. safety resolves and announces each athlete's answer from the rows it holds after each
+ * call, so an athlete split across two calls would be announced (and mirrored) once from part of
+ * their history: a desk yes in the first chunk before the guardian's own no in the second. An
+ * athlete with more rows than one call takes (`max`) is the only one ever split. Pure; exported
+ * for tests.
+ */
+export function chunksByAthlete<R extends { athleteId: string }>(
+  rows: readonly R[],
+  size: number = CHUNK,
+  max: number = IMPORT_MAX,
+): R[][] {
+  const groups = new Map<string, R[]>();
+  for (const r of rows) {
+    const g = groups.get(r.athleteId) ?? [];
+    g.push(r);
+    groups.set(r.athleteId, g);
+  }
+  const out: R[][] = [];
+  let cur: R[] = [];
+  for (const id of [...groups.keys()].sort()) {
+    const g = groups.get(id) ?? [];
+    if (cur.length > 0 && cur.length + g.length > size) {
+      out.push(cur);
+      cur = [];
+    }
+    if (g.length > max) {
+      for (let i = 0; i < g.length; i += max) out.push(g.slice(i, i + max));
+      continue;
+    }
+    cur.push(...g);
+  }
+  if (cur.length > 0) out.push(cur);
+  return out;
+}
 
 // The pure rules live in consent-legacy-rows.ts (people's readers use them before the hand-over).
 export {
@@ -112,8 +151,8 @@ export async function exportTenantConsents(
   let imported = 0;
   let missing = 0;
   const changed = new Set<string>();
-  for (let i = 0; i < rows.length; i += CHUNK) {
-    const out = await safety.importLegacyConsents({ rows: rows.slice(i, i + CHUNK) }, { authData });
+  for (const chunk of chunksByAthlete(rows)) {
+    const out = await safety.importLegacyConsents({ rows: chunk }, { authData });
     imported += out.imported;
     missing += out.missingAthletes;
     await withTenant(orm, { tenantID: tenantId }, async (em) => {

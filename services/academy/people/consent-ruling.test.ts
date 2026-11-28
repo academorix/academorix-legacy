@@ -5,6 +5,7 @@ import { people, safety } from "~encore/clients";
 
 import { authAs } from "../../lib/testing";
 import {
+  chunksByAthlete,
   exportTenantConsents,
   guestLegacyRows,
   latestLegacy,
@@ -608,6 +609,20 @@ describe("the mirror follows the standing decision and safety's resolved answer 
     // The first announcement delivered again (an older read) changes nothing.
     await event("2026-11-01T00:00:00.000Z", true, null);
     expect((await photoRow(r.athlete.id))?.inForceUntil?.toISOString()).toBe(until);
+    // The grace ends: the facts sweep turns the row off (lapsed).
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE athlete_consents SET in_force_until = now() - interval '1 minute'
+          WHERE athlete_id = ?::uuid AND kind = 'photo'`,
+        [fromPublicId("athlete", r.athlete.id)],
+      ),
+    );
+    await people.sweepOwedFacts();
+    expect(await photoRow(r.athlete.id)).toMatchObject({ granted: false, inForceUntil: null });
+    // Turned off again: re-announced on the same decisions, read later, in force with no end: the
+    // lapsed row counts again.
+    await event("2026-11-25T00:00:00.000Z", true, null);
+    expect(await photoRow(r.athlete.id)).toMatchObject({ granted: true, inForceUntil: null });
   });
 
   it("D2: a hand-over re-run inside the grace writes nothing; after the lapse it never turns it back on", async () => {
@@ -649,5 +664,32 @@ describe("the mirror follows the standing decision and safety's resolved answer 
     expect(await photoRow(r.athlete.id)).toMatchObject({ granted: false, inForceUntil: null });
     const p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
     expect(p.consents.photo?.granted).toBe(false);
+  });
+});
+
+describe("D-C: the hand-over is chunked at athlete boundaries (ACA-2584 r4)", () => {
+  const rows = (athleteId: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ athleteId, sourceRef: `${athleteId}:${i}` }));
+
+  it("never cuts one athlete's rows across two calls, whatever order they were read in", () => {
+    // ath_a has 498 rows, read in two runs; ath_b's 4 would straddle the 500-row boundary (some
+    // read with the links, the rest appended with the guests).
+    const input = [
+      ...rows("ath_a", 300),
+      ...rows("ath_b", 1),
+      ...rows("ath_c", 10),
+      ...rows("ath_a", 198),
+      ...rows("ath_b", 3),
+    ];
+    const chunks = chunksByAthlete(input, 500);
+    expect(chunks.map((c) => c.length)).toEqual([498, 14]);
+    for (const id of ["ath_a", "ath_b", "ath_c"])
+      expect(chunks.filter((c) => c.some((r) => r.athleteId === id))).toHaveLength(1);
+    expect(chunks.flat()).toHaveLength(512);
+  });
+
+  it("an athlete with more rows than one call takes is the only one split", () => {
+    const chunks = chunksByAthlete([...rows("ath_a", 2), ...rows("ath_b", 2500)], 500, 1000);
+    expect(chunks.map((c) => c.length)).toEqual([2, 1000, 1000, 500]);
   });
 });

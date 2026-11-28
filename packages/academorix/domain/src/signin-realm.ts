@@ -466,6 +466,17 @@ export function guestLockout(
   );
 }
 
+/**
+ * The refusal for requiring single sign-on while the organization has no verified domain (CTO
+ * ruling, 28 Nov 2026; auth realm r5), or null once it has at least one. Single sign-on signs in
+ * only addresses on a verified domain, so requiring it with none would sign nobody in and bind
+ * every owner and admin, locking them out. Blank entries don't count.
+ */
+export function ssoRequiredDomainProblem(verified: readonly string[]): string | null {
+  if (domainsOf(verified).length > 0) return null;
+  return "Verify at least one domain before requiring single sign-on: it signs in only addresses on a verified domain, so with none it would sign nobody in and lock out every owner and admin. Add your organization's domain, verify it, then turn it on.";
+}
+
 /** Which change the lockout check refuses. */
 export type OrgLockoutChange = "require_sso" | "domains";
 

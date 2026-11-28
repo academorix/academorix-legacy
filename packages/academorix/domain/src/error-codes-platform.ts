@@ -645,6 +645,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_member_email_domain_refused",
   "tenancy_guest_cannot_hold_role",
   "tenancy_sso_would_lock_out_owners",
+  "tenancy_sso_required_needs_verified_domain",
   "tenancy_move_would_make_guests",
   "tenancy_guest_check_too_many",
   "tenancy_address_invalid",

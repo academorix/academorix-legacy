@@ -41,8 +41,9 @@ import {
  * and alerts Ops high after 14 days; an undo that fails surfaces a typed error with the lockout's
  * words, never nothing.
  *
- * Auth realm r5: a kept lapse links no new provider subject: only a subject already linked to the
- * connection signs in, never an address matched by email.
+ * Auth realm r5: single sign-on can't be required before the organization has a verified domain
+ * (`tenancy_sso_required_needs_verified_domain`), and a kept lapse links no new provider subject:
+ * only a subject already linked to the connection signs in, never an address matched by email.
  */
 
 async function person(label: string, domain: string) {
@@ -240,10 +241,12 @@ describe("owner lockout: verifying the first domain", () => {
   it("refuses the first verified domain while it would make an admin a guest", async () => {
     const owner = await person("lfown", ownerDomain);
     const admin = await person("lfadm", adminDomain);
-    const org = await organization(owner, "lfacad", []);
-    await addMember(org.id, owner, admin, "admin");
-    // No verified domain yet: nobody is a guest, so requiring single sign-on is allowed.
+    const org = await organization(owner, "lfacad", [ownerDomain]);
     expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+    // A requirement left with no verified domain (saved before r5; tenancy now refuses saving
+    // one): the row goes straight from the table. Nobody is a guest then, so the admin joins.
+    await db.exec`DELETE FROM sso_domains WHERE connection_id = ${org.connectionId}`;
+    await addMember(org.id, owner, admin, "admin");
     await db.exec`
       INSERT INTO sso_domains (id, connection_id, domain, verification_token)
       VALUES (${uuidv7()}, ${org.connectionId}, ${ownerDomain}, 'pending-token')`;
@@ -260,6 +263,59 @@ describe("owner lockout: verifying the first domain", () => {
     const row = await db.queryRow<{ status: string }>`
       SELECT status FROM sso_domains WHERE domain = ${ownerDomain}`;
     expect(row?.status).not.toBe("verified");
+  });
+});
+
+describe("requiring single sign-on needs a verified domain (CTO ruling, r5)", () => {
+  it("is refused with a connected, tested provider and no verified domain, then allowed", async () => {
+    const domain = `${testSlug("lvo")}.test`;
+    const owner = await person("lvown", domain);
+    // Connected and tested, no domain yet.
+    const org = await organization(owner, "lvacad", []);
+    const r = await refusal(requireSso(org.id, owner));
+    expect(r?.code).toBe("failed_precondition");
+    expect(r?.typed).toBe("tenancy_sso_required_needs_verified_domain");
+    expect(r?.message).toContain("Verify at least one domain before requiring single sign-on");
+    expect(await policyRequired(org.id, owner)).toBe(false);
+    // The owner's domain is proved: requiring it is allowed.
+    await db.exec`
+      INSERT INTO sso_domains (id, connection_id, domain, verification_token)
+      VALUES (${uuidv7()}, ${org.connectionId}, ${domain}, 'lv-token')`;
+    await verifyDomain(
+      { kind: "organization", id: org.id },
+      domain,
+      async () => ["academorix-sso=lv-token"],
+      owner.userId,
+    );
+    expect(await verifiedNow(domain)).toBe(1);
+    expect((await requireSso(org.id, owner)).policy.sso.required).toBe(true);
+  });
+
+  it("a removal of the only domain inside the save's window undoes requiring it", async () => {
+    const domain = `${testSlug("lwo")}.test`;
+    const owner = await person("lwown", domain);
+    const org = await organization(owner, "lwacad", [domain]);
+    let staged = false;
+    // The save passed its first check; before it commits, the only domain goes (not required yet,
+    // so the removal's own check passes). The after-commit check finds no verified domain.
+    setProfileSaveRaceForTests(async () => {
+      if (staged) return;
+      staged = true;
+      await identity.organizationSsoDomain(
+        { id: org.id, action: "remove", domain },
+        { authData: owner.auth },
+      );
+    });
+    try {
+      const r = await refusal(requireSso(org.id, owner));
+      expect(staged).toBe(true);
+      expect(r?.code).toBe("failed_precondition");
+      expect(r?.typed).toBe("tenancy_sso_required_needs_verified_domain");
+      expect(await verifiedNow(domain)).toBe(0);
+      expect(await policyRequired(org.id, owner)).toBe(false);
+    } finally {
+      setProfileSaveRaceForTests(null);
+    }
   });
 });
 

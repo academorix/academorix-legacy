@@ -13,6 +13,7 @@ import {
   leavesNoVerifiedDomain,
   policyWithoutSsoRequired,
   privilegedHolders,
+  ssoRequiredDomainProblem,
   type OrgLockoutMember,
 } from "./signin-realm";
 
@@ -296,5 +297,28 @@ describe("a lapsed_protected domain keeps only the lockout protection (CTO rulin
     // No start recorded, or a start in the future: day zero.
     expect(domainLapseAge(null, now)).toEqual({ days: 0, high: false });
     expect(domainLapseAge("2026-12-01T00:00:00Z", now)).toEqual({ days: 0, high: false });
+  });
+});
+
+describe("requiring single sign-on needs a verified domain (CTO ruling, r5)", () => {
+  it("refuses with no verified domain, saying what to do", () => {
+    const problem = ssoRequiredDomainProblem([]);
+    expect(problem).toContain("Verify at least one domain before requiring single sign-on");
+    expect(problem).toContain("lock out every owner and admin");
+  });
+
+  it("counts no blank entry as a domain", () => {
+    expect(ssoRequiredDomainProblem(["", "  "])).not.toBeNull();
+  });
+
+  it("allows it once one domain is verified", () => {
+    expect(ssoRequiredDomainProblem(["d1.com"])).toBeNull();
+    expect(ssoRequiredDomainProblem([" D1.com ", ""])).toBeNull();
+  });
+
+  it("closes the r4 verifier's gap: the lockout rule alone names nobody with no domain", () => {
+    const a = member("A", "a@d1.com", "admin");
+    expect(guestLockout([a], [], null)).toEqual([]);
+    expect(ssoRequiredDomainProblem([])).not.toBeNull();
   });
 });

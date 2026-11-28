@@ -2,6 +2,7 @@ import {
   guestLockout,
   guestLockoutProblem,
   privilegedHolders,
+  ssoRequiredDomainProblem,
   type OrgLockoutMember,
 } from "@academorix/domain";
 import { tryFromPublicId } from "@academorix/db";
@@ -74,14 +75,21 @@ async function lockoutMembers(accountId: string): Promise<OrgLockoutMember[]> {
 }
 
 /**
- * Refuse requiring single sign-on while any owner or admin of the organization (`acc_…`) would
- * become a guest (`failed_precondition`, `tenancy_sso_would_lock_out_owners`). `mayName`: the
- * caller may already see the members (`manage_members`), so the refusal names them.
+ * Refuse requiring single sign-on while the organization (`acc_…`) has no verified domain
+ * (`failed_precondition`, `tenancy_sso_required_needs_verified_domain`, CTO ruling, 28 Nov 2026;
+ * auth realm r5: single sign-on would then sign nobody in, and every owner and admin would be bound
+ * by it) or while any of its owners or admins would become a guest
+ * (`tenancy_sso_would_lock_out_owners`). `mayName`: the caller may already see the members
+ * (`manage_members`), so the refusal names them. `saveProfile` runs it before and again after its
+ * commit, so a domain removed in between undoes the requirement.
  */
 export async function assertSsoKeepsOwners(accountId: string, mayName: boolean): Promise<void> {
+  const { domains } = await identity.organizationVerifiedDomains({ accountId });
+  const noDomain = ssoRequiredDomainProblem(domains);
+  if (noDomain)
+    throw coded.failedPrecondition("tenancy_sso_required_needs_verified_domain", noDomain);
   const members = await lockoutMembers(accountId);
   if (members.length === 0) return;
-  const { domains } = await identity.organizationVerifiedDomains({ accountId });
   const problem = guestLockoutProblem(guestLockout(members, domains, null), {
     mayName,
     change: "require_sso",

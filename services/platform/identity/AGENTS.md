@@ -48,6 +48,15 @@
   an endpoint `personal` only when it is the person's own account and reads no academy data.
   `authority_members` / `authority_invitations` are global by design; every read filters on the
   caller's own user id or on the authority of the caller's principal.
+- **An organization that requires single sign-on** (CTO ruling, 28 Nov 2026; `org-sso-rule.ts`,
+  `org-sso-sign-in.ts`): enforced in Better Auth's `session.create.before` hook, never only in the
+  UI. Its members get a session only from `/sso/redeem`; any other way in (passkey, password, email
+  link or code, social, phone) answers 403 `ORGANIZATION_SSO_REQUIRED` with the organization's name
+  and its connection's label. Its owner keeps exactly one break-glass way in, a passkey: recorded
+  as `sign_in.break_glass` (actor id, organization id, time) and its other owners and admins are
+  told (tenancy `alertOrganizationBreakGlass`, in-app). Membership or policy unreadable: refused
+  ("try again"), never open. Don't add a way in without listing its path in `sign-in-method.ts`
+  or `UNRECORDED_SIGN_IN_PATHS`.
 
 - **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
   sandbox environments today). Anyone can register someone else's address with a password of their own; it can't

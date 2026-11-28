@@ -12,6 +12,8 @@ import { db } from "./db";
 export const SECURITY_ACTIONS = [
   "sign_in.succeeded",
   "sign_in.refused",
+  // An organization owner's passkey while its single sign-on is required (org-sso-sign-in.ts).
+  "sign_in.break_glass",
   "session.revoked",
   "session.ended_by_policy",
   // The member session lock (session-lock.ts): ids and the way only.

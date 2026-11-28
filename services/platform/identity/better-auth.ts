@@ -78,6 +78,7 @@ import { securityHooksPlugin } from "./security-hooks";
 import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
+import { enforceOrganizationSso } from "./org-sso-sign-in";
 import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
 import {
   bindCodeToBrowser,
@@ -417,6 +418,9 @@ function create(
           before: async (session, ctx) => {
             // Refuse sign-in if the user requested account deletion
             await refuseDeletedAccount(session.userId);
+            // An organization that requires single sign-on: its members sign in only through
+            // it; its owners keep one break-glass passkey, audited and alerted (org-sso-sign-in.ts).
+            await enforceOrganizationSso(session.userId, ctx?.path);
             const secondFactor = secondFactorForPath(ctx?.path);
             return {
               // secondFactorAt: a sign-in with a factor counts as a fresh one (lib/step-up.ts).

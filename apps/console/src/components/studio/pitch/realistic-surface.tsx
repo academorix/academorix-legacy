@@ -1,7 +1,8 @@
 import { markingPath, pitchGeometry, type GoalGeometry } from "@academorix/domain";
 import { useMemo } from "react";
-import { Circle, Group, Line, Path, Rect, Text } from "react-konva";
+import { Circle, Group, Line, Path, Rect, Text } from "react-konva/lib/ReactKonvaCore";
 
+import "../konva-shapes";
 import { FIXTURE_PAINT, FLOODLIGHT, FINISH_PAINT, grainSpecks } from "./realistic-paint";
 
 /*

@@ -50,10 +50,11 @@ import {
   Text,
   Transformer,
   Arc,
-} from "react-konva";
+} from "react-konva/lib/ReactKonvaCore";
 
 import { useT } from "@/lib/i18n";
 import type { BoardPin } from "./board-operations";
+import "./konva-shapes";
 import type { MenuTarget } from "./context-menu-model";
 import { BoardPictures, type BoardPicture } from "./studio-avatars";
 import { RealisticSurface } from "./pitch/realistic-surface";

@@ -60,13 +60,14 @@ describe("held family invites", () => {
     expect(g).toMatchObject({ held: 0, canSend: false });
   });
 
-  it("send-held: a caller without guardians.manage sends nothing", async () => {
+  it("send-held: a caller without guardians.manage is refused and sends nothing", async () => {
     const before = (await count(A)).held;
-    const r = await people.sendHeldFamilyInvites(
-      { idempotencyKey: idem() },
-      { authData: A.guardianAuth("usr_nobody_here") },
-    );
-    expect(r).toEqual({ sent: 0, remaining: 0 });
+    await expect(
+      people.sendHeldFamilyInvites(
+        { idempotencyKey: idem() },
+        { authData: A.guardianAuth("usr_nobody_here") },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
     expect((await count(A)).held).toBe(before);
   });
 

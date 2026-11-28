@@ -12,7 +12,13 @@ import { getOrm } from "./orm";
 import { planAppTable } from "./plan-app-table";
 import { kindOnFrom } from "./plan-app-table-rule";
 import { planOf } from "./plans";
-import { trialDaysOf, trialRefusal, type TrialRefusal } from "./add-on-trial-rule";
+import {
+  ADD_ON_TRIAL_DAYS_KEY,
+  ADD_ON_TRIAL_SETTINGS_PREFIX,
+  trialDaysOf,
+  trialRefusal,
+  type TrialRefusal,
+} from "./add-on-trial-rule";
 
 /*
  * `POST /tenancy/add-ons/:addOn/trial` — the academy's own trial of an add-on (P21, ACA-764): the
@@ -51,6 +57,19 @@ export interface AddOnTrialWire {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * The platform's trial days (`billing.addOns.trialDays`) as the academy sees them: read with the
+ * module prefix `billing.` (settings takes one segment only) and the key picked out. A settings
+ * failure propagates: no trial starts on a guessed length.
+ */
+export async function addOnTrialDays(tenantId: string): Promise<number> {
+  const { entries } = await settings.tenantValuesInternal({
+    tenantId,
+    prefix: ADD_ON_TRIAL_SETTINGS_PREFIX,
+  });
+  return trialDaysOf(entries.find((x) => x.key === ADD_ON_TRIAL_DAYS_KEY)?.value);
+}
+
 export const startAddOnTrial = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/add-ons/:addOn/trial" },
   async (req: StartAddOnTrialRequest): Promise<AddOnTrialWire> =>
@@ -88,13 +107,7 @@ export const startAddOnTrial = api(
             const [code, message] = MESSAGES[why];
             throw coded.failedPrecondition(code as never, message);
           }
-          const { entries } = await settings.tenantValuesInternal({
-            tenantId: a.tenantID,
-            prefix: "billing.addOns.",
-          });
-          const days = trialDaysOf(
-            entries.find((x) => x.key === "billing.addOns.trialDays")?.value,
-          );
+          const days = await addOnTrialDays(a.tenantID);
           await startAddOn({ tenantId: a.tenantID, addOn: app, source: "trial", by: a.userID });
           await endAddOn({
             tenantId: a.tenantID,

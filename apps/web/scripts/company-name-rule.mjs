@@ -1,6 +1,6 @@
 /**
  * The company-name rule (ACA-2113), shared by `company-name.test.mjs` and the Studio seed's
- * `--check` (`apps/studio/scripts/seed.ts`): one pattern, one scope, one allowlist.
+ * `--check` (`apps/studio/scripts/seed.ts`): one pattern, one scope, one set of exemptions.
  *
  * The company is "Figentra Technologies FZ-LLC", its only registered entity (owner, 28 Nov 2026,
  * ACA-2547 / ACA-2113, logged on FIG-88; `@academorix/domain` `COMPANY_FACTS`, whose `LEGAL_FORM`
@@ -15,10 +15,16 @@
  * History (CTO ruling on FIG-88, 28 Nov 2026: guard exact-path exemptions). Dated evidence is
  * exempt by EXACT PATH only, each with its reason (`HISTORY_EXEMPT`): the frozen legal text v1.0
  * (`docs/legal/v1.0/`, what production served and academies accepted, never edited), the 10 Nov
- * owner-decisions record and the ACA-2326 review pack. The history folders (`HISTORY_SCOPE`:
- * `docs/reviews/`, `docs/history/`) may quote the unregistered name as history and nothing else of
- * the rule (`stripHistory`): licence numbers, the authority, the address, a free zone and the
- * emirate stay banned there. Everything else in scope is held to the rule in full.
+ * owner-decisions record and the ACA-2326 review pack. These three, and the rule's own two files
+ * (`RULE_FILES`: they hold the patterns), are the only files the rule does not read
+ * (`isAllowlisted`). The history folders (`HISTORY_SCOPE`: `docs/reviews/`, `docs/history/`) may
+ * quote the unregistered name as history and nothing else of the rule (`stripHistory`): licence
+ * numbers, the authority, the address, a free zone and the emirate stay banned there.
+ *
+ * Places (`PLACES_ONLY`): a few files name a third party's place, never our company (a city list,
+ * an emirate's sports authority, customers' companies in UAE free zones, a court's "free zone").
+ * They are read like every other file, but may name a free zone or the emirate: a line there fails
+ * when it holds a form of the name or a licence detail (`NAME_OR_LICENCE`).
  *
  * The served legal text is v1.0.1 (`docs/legal/v1.0.1`, ACA-2547): it names the company
  * "Figentra Technologies FZ-LLC" and no licence detail. The one thing in it that still matches the
@@ -44,8 +50,8 @@ import { fileURLToPath } from "node:url";
 /** The legal name: `COMPANY_FACTS.legalName` (the guard's test holds the two equal). */
 export const COMPANY_NAME = "Figentra Technologies FZ-LLC";
 
-/** Another form of the company's name, a detail of the licence, or a free zone. */
-const COMPANY_PATTERNS = [
+/** Another form of the company's name. */
+const NAME_PATTERNS = [
   // Another form of the name: the unregistered "… LLC" included (ACA-2547). The switch point
   // composes the name from its legal form (`Figentra Technologies ${LEGAL_FORM}`).
   // Between the words, any run of whitespace counts as one space (`\s+`: double spaces, NBSP
@@ -59,7 +65,10 @@ const COMPANY_PATTERNS = [
   String.raw`\bFZE\b`,
   String.raw`\bL\.L\.C\b`,
   String.raw`ش\.م\.ح`,
-  // The licence: its authority, numbers and registered address (never in served copy).
+];
+
+/** The licence: its authority, numbers and registered address (never in served copy). */
+const LICENCE_PATTERNS = [
   String.raw`\bRAKEZ\b`,
   String.raw`(?<!\p{L})راكز(?!\p{L})`, // not the plural مراكز ("centres", "positions")
   String.raw`\b47034892\b`,
@@ -67,12 +76,18 @@ const COMPANY_PATTERNS = [
   String.raw`\bVUNE3340\b`,
   "Compass Building",
   "Al Hulaila",
-  // A free zone (where the former company was licensed).
+];
+
+/** A free zone (where the former company was licensed; a customer's company may be in one). */
+const FREE_ZONE_PATTERNS = [
   String.raw`\bfree[- ]?zones?\b`,
   // ... in Arabic: "المنطقة الحرة", "منطقة حرة", "بالمناطق الحرة", with or without vowel marks
   // (ACA-2174). Never "ركلة حرة" (a free kick) or "منطقة الجزاء" (the penalty area).
   String.raw`(?:منطق[ةه]|مناطق)[\u064B-\u0652]*[\s\u200c]+(?:ال)?حر[\u064B-\u0652]*[ةه](?!\p{L})`,
 ];
+
+/** Another form of the company's name, a detail of the licence, or a free zone. */
+const COMPANY_PATTERNS = [...NAME_PATTERNS, ...LICENCE_PATTERNS, ...FREE_ZONE_PATTERNS];
 
 /** The former company's emirate, Ras Al Khaimah, as the site's languages write it. */
 const EMIRATE_PATTERNS = [
@@ -99,21 +114,19 @@ export const EMIRATE = new RegExp(EMIRATE_PATTERNS.join("|"), "iu");
 export const FORBIDDEN = new RegExp([...COMPANY_PATTERNS, ...EMIRATE_PATTERNS].join("|"), "iu");
 
 /**
- * The licence details (its authority, numbers and registered address): banned everywhere, history
- * folders included. Only the exact-path dated evidence (`HISTORY_EXEMPT`) is not read.
+ * The licence details (its authority, numbers and registered address): banned in every file the
+ * rule reads, the history folders (`HISTORY_SCOPE`) and the place files (`PLACES_ONLY`) included.
+ * Only the files the rule does not read at all (`isAllowlisted`: the exact-path dated evidence in
+ * `HISTORY_EXEMPT`, and the rule's own two files in `RULE_FILES`, which hold the patterns) may
+ * carry one.
  */
-export const LICENCE_DETAILS = new RegExp(
-  [
-    String.raw`\bRAKEZ\b`,
-    String.raw`(?<!\p{L})راكز(?!\p{L})`,
-    String.raw`\b47034892\b`,
-    String.raw`\b0000004092655\b`,
-    String.raw`\bVUNE3340\b`,
-    "Compass Building",
-    "Al Hulaila",
-  ].join("|"),
-  "iu",
-);
+export const LICENCE_DETAILS = new RegExp(LICENCE_PATTERNS.join("|"), "iu");
+
+/**
+ * A form of the name or a licence detail: what a place file (`PLACES_ONLY`) may never hold, where a
+ * free zone or the emirate may stand.
+ */
+export const NAME_OR_LICENCE = new RegExp([...NAME_PATTERNS, ...LICENCE_PATTERNS].join("|"), "iu");
 
 /**
  * The unregistered name standing alone ("… LLC", never the start of "… LLC-FZ" or "… LLC (FZ)"),
@@ -171,12 +184,24 @@ export const HISTORY_SCOPE = {
 };
 
 /**
- * Paths the rule does not read that are not about the company at all (a place, a customer's free
- * zone, a third party's own name) or are the rule itself, each with its reason. Exact paths only.
+ * The rule's own two files, which hold its patterns (and the forms the test must catch): not read,
+ * like the dated evidence. The test pins this list to exactly these two files.
  */
-export const ALLOWLIST = {
+export const RULE_FILES = {
+  "apps/web/scripts/company-name-rule.mjs": "the rule itself (its patterns)",
+  "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
+};
+
+/**
+ * Files that name a third party's place, never our company (a city, an emirate's authority,
+ * customers' companies in UAE free zones, a court's "free zone"), each with its reason. Exact paths
+ * only. They ARE read: a line there may name a free zone or the emirate, and fails when it holds a
+ * form of the name or a licence detail (`NAME_OR_LICENCE`). A place file inside a history folder
+ * gets this allowance instead of the history one, so a quote of the unregistered name fails there.
+ */
+export const PLACES_ONLY = {
   "docs/EAS-REACT-NATIVE-PLAYBOOK.md":
-    "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
+    "a pointer to the mobile publishing blueprint; it named the third party that owns the borrowed Apple team, never Figentra",
   "packages/academorix/domain/src/cities.ts":
     "the city list of the address pickers: Ras Al Khaimah is a city academies are in (a place, not our company)",
   "packages/academorix/domain/src/cities-names.ts":
@@ -203,8 +228,6 @@ export const ALLOWLIST = {
     "a word-list test sentence about a match won in Ras Al Khaimah (a place name that must pass the filter), not our company",
   "docs/reviews/community-word-lists/pack-ar.md":
     "generated from make.mjs: the same place-name test sentence (Ras Al Khaimah), not our company",
-  "apps/web/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
-  "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
 };
 
 /**
@@ -241,15 +264,21 @@ export const LEGAL_TEXT_PATHS = {
 const under = (paths, path) =>
   Object.keys(paths).some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 
-/** Whether the rule does not read a file: exact-path dated evidence, or an allowlisted path. */
+/**
+ * Whether the rule does not read a file at all: the exact-path dated evidence (`HISTORY_EXEMPT`)
+ * or the rule's own two files (`RULE_FILES`). Nothing else is skipped whole.
+ */
 export const isAllowlisted = (path) =>
-  typeof path === "string" && (under(HISTORY_EXEMPT, path) || under(ALLOWLIST, path));
+  typeof path === "string" && (under(HISTORY_EXEMPT, path) || under(RULE_FILES, path));
 
 /** Whether a file is dated evidence the rule does not read (`HISTORY_EXEMPT`). */
 export const isHistoryExempt = (path) => typeof path === "string" && under(HISTORY_EXEMPT, path);
 
 /** Whether a file sits in a history folder (`HISTORY_SCOPE`): it may quote the unregistered name. */
 export const isHistory = (path) => typeof path === "string" && under(HISTORY_SCOPE, path);
+
+/** Whether a file names a third party's place: a free zone or the emirate, never name or licence. */
+export const isPlacesOnly = (path) => typeof path === "string" && under(PLACES_ONLY, path);
 
 /** Whether a file may name the former emirate (a governing law) but no company form. */
 export const isEmirateOnly = (path) => typeof path === "string" && under(EMIRATE_ONLY, path);
@@ -324,7 +353,10 @@ const joinLines = (a, b) => `${a.trimEnd()} ${b.trimStart().replace(MARKER, "")}
  * an entry whose English key is exactly a string of the served legal text exempt, again only for
  * the emirate and only when that key names it (a translation never adds the emirate, ACA-2174):
  * the key on the same line (`"key": "value"`) or on the line before (`"key":` then the value). In
- * a history folder (`HISTORY_SCOPE`) a quote of the unregistered name is taken out first.
+ * a history folder (`HISTORY_SCOPE`) a quote of the unregistered name is taken out first. A place
+ * file (`PLACES_ONLY`) may name a free zone or the emirate: a line there breaks the rule only when it
+ * holds a form of the name or a licence detail (`NAME_OR_LICENCE`), alone or joined to the next,
+ * history folder or not.
  *
  * A form split over two lines ("… a brand of Figentra" then "Technologies LLC") is caught too: each
  * line is read joined to the next (`joinLines`), and the first line is reported when the joined
@@ -335,11 +367,18 @@ const joinLines = (a, b) => `${a.trimEnd()} ${b.trimStart().replace(MARKER, "")}
 export function violations(text, legal, path) {
   const exempt = holdsLegalText(path);
   const emirateOnly = isEmirateOnly(path);
-  const history = isHistory(path);
+  const placesOnly = isPlacesOnly(path);
+  // A place file in a history folder gets the place allowance instead of the history one.
+  const history = isHistory(path) && !placesOnly;
   const lines = text.split("\n").map((l) => (history ? stripHistory(l) : l));
   /** Whether a line (or two lines joined) breaks the rule, before the dictionary exemption. */
-  const breaks = (t) => FORBIDDEN.test(t) && (COMPANY_FORMS.test(t) || !emirateOnly);
+  const breaks = (t) =>
+    placesOnly
+      ? NAME_OR_LICENCE.test(t)
+      : FORBIDDEN.test(t) && (COMPANY_FORMS.test(t) || !emirateOnly);
   const lineBreaks = (line, i) => {
+    // A place file: a free zone or the emirate may stand, a form of the name or a licence detail not.
+    if (placesOnly) return NAME_OR_LICENCE.test(line);
     if (!FORBIDDEN.test(line)) return false;
     if (COMPANY_FORMS.test(line)) return true;
     // Only the emirate is left on this line.
@@ -371,7 +410,8 @@ export function violations(text, legal, path) {
     // A form split over this line and the next: in a legal text or dictionary file only a company
     // form counts across lines (the emirate there is judged line by line).
     const t = joined(i, i + 1);
-    if (emirateOnly || exempt ? COMPANY_FORMS.test(t) : FORBIDDEN.test(t)) found.push(i + 1);
+    const across = placesOnly ? NAME_OR_LICENCE : emirateOnly || exempt ? COMPANY_FORMS : FORBIDDEN;
+    if (across.test(t)) found.push(i + 1);
   });
   return found;
 }

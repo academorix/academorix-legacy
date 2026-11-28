@@ -311,7 +311,7 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "leads",
-        label: "Leads (CRM)", // i18n-ignore: English fallback, catalog key by id
+        label: "Leads", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/enrollment/leads`,
         pictogram: "message",
         module: "M4",

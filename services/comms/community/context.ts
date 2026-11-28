@@ -18,6 +18,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { factsMode } from "./athlete-order";
+import { centreAnswerNewer } from "./consent-order";
 import { AthleteFactRow, BlockRow, ReportRow, RulesRow, type AthleteFact } from "./entities";
 import { communityOnForAcademy, requireCommunity } from "./gate";
 import { getOrm } from "./orm";
@@ -278,13 +279,18 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     const photo = cc.get(`${x.athleteId}:photo`);
     const video = cc.get(`${x.athleteId}:video`);
     const marketing = cc.get(`${x.athleteId}:marketing`);
+    // ACA-2584 (D-A): the resolved answer in force, kept with the keys it is ordered by
+    // (`decisionsThrough`, `resolvedAt`; consent-order.ts), never the standing decision's own time.
     const centre = {
       ccPhoto: photo ? photo.granted : null,
-      ccPhotoAt: photo ? new Date(photo.at) : null,
+      ccPhotoAt: photo ? new Date(photo.decisionsThrough) : null,
+      ccPhotoResolvedAt: photo ? new Date(photo.resolvedAt) : null,
       ccVideo: video ? video.granted : null,
-      ccVideoAt: video ? new Date(video.at) : null,
+      ccVideoAt: video ? new Date(video.decisionsThrough) : null,
+      ccVideoResolvedAt: video ? new Date(video.resolvedAt) : null,
       ccMarketing: marketing ? marketing.granted : null,
-      ccMarketingAt: marketing ? new Date(marketing.at) : null,
+      ccMarketingAt: marketing ? new Date(marketing.decisionsThrough) : null,
+      ccMarketingResolvedAt: marketing ? new Date(marketing.resolvedAt) : null,
     };
     if (cur) {
       applyCentre(cur, centre);
@@ -355,29 +361,52 @@ export async function lockFacts(em: Em, tenantId: string): Promise<void> {
   await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`community-facts:${tenantId}`]);
 }
 
-/** Take the Consent Centre's answer per kind when it is newer than the one kept. */
+/**
+ * Take the Consent Centre's answer per kind when it orders after the one kept (greater
+ * `decisionsThrough`, then `resolvedAt`; consent-order.ts): an event that arrived meanwhile on
+ * later decisions stays.
+ */
 function applyCentre(
   row: AthleteFact,
   c: {
     ccPhoto: boolean | null;
     ccPhotoAt: Date | null;
+    ccPhotoResolvedAt: Date | null;
     ccVideo: boolean | null;
     ccVideoAt: Date | null;
+    ccVideoResolvedAt: Date | null;
     ccMarketing: boolean | null;
     ccMarketingAt: Date | null;
+    ccMarketingResolvedAt: Date | null;
   },
 ): void {
-  if (c.ccPhotoAt && (!row.ccPhotoAt || c.ccPhotoAt > row.ccPhotoAt)) {
+  const newer = (
+    haveAt: Date | null | undefined,
+    haveResolved: Date | null | undefined,
+    at: Date | null,
+    resolvedAt: Date | null,
+  ): boolean =>
+    at !== null &&
+    centreAnswerNewer(
+      { at: haveAt ?? null, resolvedAt: haveResolved ?? null },
+      { at, resolvedAt: resolvedAt ?? at },
+    );
+  if (newer(row.ccPhotoAt, row.ccPhotoResolvedAt, c.ccPhotoAt, c.ccPhotoResolvedAt)) {
     row.ccPhoto = c.ccPhoto;
     row.ccPhotoAt = c.ccPhotoAt;
+    row.ccPhotoResolvedAt = c.ccPhotoResolvedAt;
   }
-  if (c.ccVideoAt && (!row.ccVideoAt || c.ccVideoAt > row.ccVideoAt)) {
+  if (newer(row.ccVideoAt, row.ccVideoResolvedAt, c.ccVideoAt, c.ccVideoResolvedAt)) {
     row.ccVideo = c.ccVideo;
     row.ccVideoAt = c.ccVideoAt;
+    row.ccVideoResolvedAt = c.ccVideoResolvedAt;
   }
-  if (c.ccMarketingAt && (!row.ccMarketingAt || c.ccMarketingAt > row.ccMarketingAt)) {
+  if (
+    newer(row.ccMarketingAt, row.ccMarketingResolvedAt, c.ccMarketingAt, c.ccMarketingResolvedAt)
+  ) {
     row.ccMarketing = c.ccMarketing;
     row.ccMarketingAt = c.ccMarketingAt;
+    row.ccMarketingResolvedAt = c.ccMarketingResolvedAt;
   }
 }
 

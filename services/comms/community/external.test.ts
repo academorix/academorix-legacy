@@ -676,7 +676,14 @@ describe("withdrawal through people's photo consent", () => {
     vi.spyOn(people, "athleteFacts").mockResolvedValue({ athletes: [] });
     vi.spyOn(safety, "mediaConsents").mockResolvedValue({
       decisions: [
-        { athleteId: unknown, kind: "marketing", granted: false, at: new Date().toISOString() },
+        {
+          athleteId: unknown,
+          kind: "marketing",
+          granted: false,
+          at: new Date().toISOString(),
+          decisionsThrough: new Date().toISOString(),
+          resolvedAt: new Date().toISOString(),
+        },
       ],
     } as never);
     await reconcileConsents(W.tenantId);

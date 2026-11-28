@@ -20,7 +20,8 @@
  * from here when the team email was sent, else from the backend that took the lead (never both).
  * It runs after the response (`after`), so it never delays or fails the submission.
  *
- * CRM: with the landing's `CRM_HANDOFF` on (default off), an emailed demo / DPA / Enterprise lead
+ * CRM: with the landing's `CRM_HANDOFF` on (by default only when `ACADEMORIX_APP_ENV` is
+ * production: `persist.ts`, `crmHandoffOn`), an emailed demo / DPA / Enterprise lead
  * is also handed to the backend after the response (`handOffLead`, `emailed: true`), which passes
  * it to the Twenty CRM only with our edge proof and while `marketing.crm.twenty` is on. A lead the
  * backend kept (the fallback above) reaches the CRM from there, under the same conditions. An

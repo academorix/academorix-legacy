@@ -30,8 +30,15 @@ describe("website access", () => {
       await website.publicWebsiteStatuses(),
       await website.publicWebsiteProviders(),
       await website.publicWebsitePromotions({ path: "/" }),
+      await website.publicWebsitePrivacyLead(),
     ];
     for (const r of all)
       expect(JSON.stringify(r)).not.toMatch(/\b(tnt|usr|per|ath)_[0-9a-z]{20,}\b/);
+  });
+
+  it("ACA-2014: no Privacy Lead contact is seeded: nothing shows until an operator sets one", async () => {
+    const r = await website.publicWebsitePrivacyLead();
+    expect(r.contact).toBeNull();
+    expect(r.cacheControl).toBe("public, max-age=60");
   });
 });

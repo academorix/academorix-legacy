@@ -176,6 +176,8 @@ describe("published versions", () => {
       {
         id: "open",
         kind: "openday",
+        // A whole open day (its day is required by the section type the restore answers with).
+        date: "2027-03-14",
         title: { en: "Open day" },
         branch: gone(other.branch.id),
       } as unknown as SiteSectionV2,

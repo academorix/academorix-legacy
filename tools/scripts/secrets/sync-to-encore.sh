@@ -22,9 +22,12 @@ target=(--type "$encore_types")
 vault_path="/services/backend"
 
 root="$(git rev-parse --show-toplevel)"
+# shellcheck source=tools/scripts/secrets/lib.sh
+. "$root/tools/scripts/secrets/lib.sh"
+command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+infisical_project_id
 cd "$root/services"
 
-command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 command -v encore >/dev/null || { echo "encore CLI not found" >&2; exit 1; }
 grep -q '"id": ""' encore.app && [[ "$encore_types" != "local" ]] && {
   echo "services/encore.app has no id — run 'encore app link' first (only --type local works unlinked)." >&2
@@ -38,11 +41,16 @@ names=$(grep -rhoE 'secret\("[A-Za-z0-9_]+"\)' . --include='*.ts' \
 # Encore refuses to provision while any declared secret is undefined, so empties are synced too.
 command -v jq >/dev/null || { echo "jq not found (brew install jq)" >&2; exit 1; }
 # A failed listing used to end the script silently (set -e + pipefail): say why instead.
-if ! listing="$(infisical secrets --env="$infisical_env" --path="$vault_path" --silent -o json 2>/dev/null)"; then
-  echo "Infisical not reachable for $infisical_env:$vault_path. Run 'infisical login' (EU: https://eu.infisical.com)" >&2
-  echo "from the main checkout (it holds .infisical.json), then run this again." >&2
+list_err="$(mktemp)"
+if ! listing="$(infisical secrets --projectId="$INFISICAL_PROJECT_ID" --env="$infisical_env" --path="$vault_path" \
+  --silent -o json 2>"$list_err")"; then
+  # The CLI's error text (not found, no access, not signed in) never holds a value.
+  echo "Infisical $infisical_env:$vault_path: $(tr '\n' ' ' <"$list_err" | sed -E 's/\x1b\[[0-9;]*m//g' | cut -c1-200)" >&2
+  echo "Run 'infisical login' (EU: https://eu.infisical.com) or set INFISICAL_TOKEN, then run this again." >&2
+  rm -f "$list_err"
   exit 1
 fi
+rm -f "$list_err"
 present=" $(printf '%s' "$listing" | jq -r '.[].secretKey' | tr '\n' ' ')"
 unset listing
 
@@ -76,7 +84,11 @@ for name in $names; do
     missing+=("$name")
     continue
   fi
-  value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)"
+  if ! infisical_read value "$name" "$infisical_env" "$vault_path"; then
+    echo "error $name  (Infisical $infisical_env:$vault_path: $infisical_error)"
+    failed+=("$name")
+    continue
+  fi
   # A secret named on the command line is meant to carry a value: never blank it in Encore.
   if [[ -z "$value" && "$only" != "  " ]]; then
     echo "skip $name  (empty in Infisical $infisical_env:$vault_path; Encore left unchanged)"

@@ -181,6 +181,24 @@ export const closureCertificate = api(
 );
 
 /**
+ * Internal, for the Support Service's Operator Console (ACA-2110): the written deletion
+ * confirmation of an erased academy, for an operator to send on when the academy asks. It is the
+ * certificate of erasure (academy name, the request, erasing and completion dates, each service's
+ * receipt and the carve-outs; no person data), issued here if a lost run never made it. A
+ * five-minute link; an academy that is not erased, or whose certificate reached the end of its
+ * retention, is not found. Support checks the roster and writes the operator trail.
+ */
+export const erasureConfirmationLink = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/erasure/confirmation" },
+  async (req: { tenantId: string }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const fileId = await issueErasureCertificate(req.tenantId);
+      if (!fileId) throw coded.notFound("tenancy_certificate_not_found", "certificate not found");
+      return files.erasureCertificateUrl({ tenantId: req.tenantId, fileId, use: "console" });
+    }),
+);
+
+/**
  * Internal, for identity's email: a seven-day link to the certificate, only for the owner recorded
  * at closing (`ownerUserId` must match), else not found.
  */

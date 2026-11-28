@@ -1,5 +1,10 @@
-import { DPA_VERSION, PLAN_LIMIT_FIELD } from "@academorix/domain";
-import { withTenant } from "@academorix/db";
+import {
+  documentsInForce,
+  DPA_VERSION,
+  dpaDocumentVersion,
+  PLAN_LIMIT_FIELD,
+} from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
 
@@ -102,7 +107,7 @@ describe("POST /signup/academy", () => {
       plan: "pro",
       source: "self_serve",
       status: "trialing",
-      trialReminderDay: null,
+      trialNoticeOffset: null,
     });
   });
 
@@ -117,6 +122,56 @@ describe("POST /signup/academy", () => {
     expect(
       Math.abs((tenant.dpaAcceptedAt?.getTime() ?? 0) - tenant.createdAt.getTime()),
     ).toBeLessThan(1000);
+  });
+
+  it("T16: founding records the DPA acceptance row: version in force, hash, founder, role, method sign_up", async () => {
+    const orm = await getOrm();
+    const rows = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
+      em.execute<
+        {
+          kind: string;
+          version: string;
+          locale: string;
+          document_sha256: string;
+          signer_user_id: string;
+          signer_name: string;
+          signer_role: string;
+          method: string;
+          authority: string;
+          supersedes_version: string | null;
+        }[]
+      >(
+        `SELECT kind, version, locale, document_sha256, signer_user_id::text AS signer_user_id,
+                signer_name, signer_role, method, authority, supersedes_version
+           FROM agreement_acceptances`,
+      ),
+    );
+    const cur = documentsInForce("dpa");
+    // The page was Arabic (language "ar", no documentLocale sent): the Arabic text's hash.
+    const ar = cur?.documents.find((d) => d.locale === "ar");
+    expect(rows).toEqual([
+      {
+        kind: "dpa",
+        version: cur?.version,
+        locale: "ar",
+        document_sha256: ar?.sha256,
+        signer_user_id: fromPublicId("user", founder.userId),
+        signer_name: "Layla Haddad",
+        signer_role: "owner",
+        method: "sign_up",
+        authority: "console_role",
+        supersedes_version: null,
+      },
+    ]);
+    // The sign-up word and the documents name the same version.
+    expect(dpaDocumentVersion(DPA_VERSION)).toBe(cur?.version);
+
+    // A retried sign-up records no second acceptance.
+    await tenancy.createAcademy(request, { authData: founder.auth });
+    const again = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM agreement_acceptances`),
+    );
+    expect(again[0]?.n).toBe(1);
   });
 
   it("counts plan usage from people (athletes) and iam (staff logins) (S.68)", async () => {

@@ -18,10 +18,12 @@ import {
   METERS,
   PLAN_CATALOGUE,
   VIDEO_PACKS,
+  isAddOnComing,
   type AcademyPlanId,
   type AddOnId,
 } from "../../../plan-facts";
 
+import { NOT_ON_SALE_TEXT } from "../../../prices/book";
 import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
@@ -100,6 +102,18 @@ const andList = (names: string[]): string =>
 
 const AT_CHECKOUT = "Price shown at checkout";
 
+/**
+ * What a Coming add-on shows where a price would be: no amount, no way to buy (CTO 28 Nov). The same
+ * words the price resolver prints for any price token of it (`prices/book.ts`).
+ */
+export const NOT_ON_SALE = NOT_ON_SALE_TEXT;
+
+/** The price book's Coming add-on behind a page (the Ads connector today), or null. */
+const comingId = (slug: AddOnSlug): AddOnId | null => {
+  const id = ADDON_OF[slug];
+  return id && isAddOnComing(id) ? id : null;
+};
+
 /* ─── what the price book says about one add-on ─────────────────────────────────────────── */
 
 const plansWhere = (id: AddOnId, kind: "included" | "price" | "not_sold" | "contract") =>
@@ -144,7 +158,7 @@ function needsLine(id: AddOnId | null, fallback: string): string {
  * (`lib/website/status.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
  * `live` for it: the two then agree on their own.
  */
-export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS;
+export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter((s) => !comingId(s));
 
 /** The status chip key of an add-on page in the Ops status record. */
 export const addOnChipKey = (slug: string): string => `/pricing/add-ons/${slug}`;
@@ -152,15 +166,18 @@ export const addOnChipKey = (slug: string): string => `/pricing/add-ons/${slug}`
 type RecordStatus = "live" | "beta_invite" | "coming";
 
 /**
- * The launch state of an add-on on the site. Order: the Ops status record (`record`, the chip of
- * `addOnChipKey(slug)` when the website endpoint answered) wins; then the owner's Live list above;
- * then the price book; then the content file's own state.
+ * The launch state of an add-on on the site. Order: the price book's Coming first (an add-on off
+ * sale, the Ads connector since 28 Nov, is Coming whatever a record says: the website service caps
+ * its chip too); then the Ops status record (`record`, the chip of `addOnChipKey(slug)` when the
+ * website endpoint answered); then the owner's Live list above; then the price book; then the
+ * content file's own state.
  */
 export function statusOf(
   slug: AddOnSlug,
   fallback: "live" | "beta" | "coming",
   record?: RecordStatus | null,
 ): ShipStatus {
+  if (comingId(slug)) return "coming";
   if (record) return record === "live" ? "shipped" : record === "beta_invite" ? "beta" : "coming";
   if (OWNER_LIVE_SLUGS.includes(slug)) return "shipped";
   const id = ADDON_OF[slug];
@@ -173,6 +190,7 @@ export function statusOf(
 
 /** What decided the status: the owner's Live list, the price book, or the content file. */
 export function statusSource(slug: AddOnSlug): "site-record" | "price-book" | "content" {
+  if (comingId(slug)) return "price-book";
   if (OWNER_LIVE_SLUGS.includes(slug)) return "site-record";
   const id = ADDON_OF[slug];
   const state = id ? ADD_ONS[id].launchState : null;
@@ -194,6 +212,10 @@ export interface AoCapsule {
 export function capsuleOf(slug: AddOnSlug): AoCapsule {
   const id = ADDON_OF[slug];
   const unit = UNIT[slug];
+  const coming = comingId(slug);
+  // Off sale: no amount and nothing to buy, only what it will need.
+  if (coming)
+    return { lead: NOT_ON_SALE, leadNote: "", lines: [needsLine(coming, "Needs any plan")] };
 
   if (slug === "video-analysis") {
     const hours = ACADEMY_PLAN_IDS.map(
@@ -347,6 +369,7 @@ const ROW_PRICE = "Price, a month";
 /** The table of a page: plans as columns, the price book's value for each plan in each cell. */
 export function tableOf(slug: AddOnSlug): AoPriceTable {
   const id = ADDON_OF[slug];
+  const coming = comingId(slug);
   const columns = ACADEMY_PLAN_IDS.map(NAME);
   const rows: AoPriceTable["rows"] = [];
   let caption = `${titleFor(slug)} price by plan, in ${CURRENCY} a month`;
@@ -408,6 +431,14 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
     });
     rows.push({ label: "Monthly fee", cells: same("None", "yes") });
     rows.push({ label: "Needs", cells: same("Any plan") });
+  } else if (coming) {
+    // Off sale: no price on any plan, only which plans it will need.
+    const min = ADD_ONS[coming].minimumPlan;
+    rows.push({ label: ROW_PRICE, cells: same(NOT_ON_SALE, "no") });
+    rows.push({
+      label: "Needs",
+      cells: same(!min || min === "starter" ? "Any plan" : `${NAME(min)} or higher`),
+    });
   } else if (!id) {
     rows.push({
       label: ROW_PRICE,

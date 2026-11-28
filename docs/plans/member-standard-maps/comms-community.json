@@ -327,6 +327,27 @@
       "from": "video/registry.test.ts",
       "to": "src/modules/live/services/__tests__/video-registry.service.test.ts",
       "purpose": "Tests how the video provider is chosen and when video is available."
+    },
+    {
+      "from": "stickers.ts",
+      "to": "src/modules/feed/functions/stickers.function.ts",
+      "purpose": "Story stickers (ACA-699, FA-12b). A story may carry a few stickers placed over its one photo or clip. Every sticker is coded: an emoji from a fixed list, a label word from a fixed list (the phone words it in the member's language) or a score (two whole numbers, ours and theirs; the opponent is never named). There is no free text, so a sticker can't carry a name, a contact detail or anything the mo"
+    },
+    {
+      "from": "album.test.ts",
+      "to": "src/__tests__/album.test.ts"
+    },
+    {
+      "from": "demo-seed.test.ts",
+      "to": "src/__tests__/demo-seed.test.ts"
+    },
+    {
+      "from": "own-login-age.test.ts",
+      "to": "src/__tests__/own-login-age.test.ts"
+    },
+    {
+      "from": "stickers.test.ts",
+      "to": "src/modules/feed/functions/__tests__/stickers.function.test.ts"
     }
   ],
   "keep": [
@@ -352,7 +373,21 @@
     "migrations/6_team_paths.up.sql",
     "migrations/7_live_pause.up.sql",
     "migrations/8_review_closure.up.sql",
-    "migrations/9_team_enrolments.up.sql"
+    "migrations/9_team_enrolments.up.sql",
+    "migrations/16_story_stickers.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/16_story_stickers.up.sql kept (migration)",
+      "stickers.ts -> src/modules/feed/functions/stickers.function.ts",
+      "album.test.ts -> src/__tests__/album.test.ts",
+      "demo-seed.test.ts -> src/__tests__/demo-seed.test.ts",
+      "own-login-age.test.ts -> src/__tests__/own-login-age.test.ts",
+      "stickers.test.ts -> src/modules/feed/functions/__tests__/stickers.function.test.ts"
+    ]
+  }
 }

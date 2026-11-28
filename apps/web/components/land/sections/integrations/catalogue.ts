@@ -11,15 +11,17 @@
  * sign-in and the Meta and TikTok ads connections of the marketing service, and the support desks
  * an academy may connect later (Zendesk, Freshdesk, Tawk.to: Coming, PAGE-TYPES 5).
  *
- * Status is the catalogue's (`soon` → Coming). Where the product check of 15 Nov
- * (PAGE-TYPES.md section 5, CONTENT-MAP.md) differs from the catalogue's flag, `checked` records
- * the checked state and why; remove it once the catalogue carries the same state.
+ * Status is the catalogue's (`soon` → Coming); a connection of an add-on the price book does not
+ * sell yet (the Ads connector's Meta and TikTok, CTO 28 Nov) is Coming whatever else says. Where the
+ * product check of 15 Nov (PAGE-TYPES.md section 5, CONTENT-MAP.md) differs from the catalogue's
+ * flag, `checked` records the checked state and why; remove it once the catalogue carries the same
+ * state.
  *
  * No words live here: names are product names (never translated). Every sentence is content in
  * the page documents (`docs/land/integrations.ts`). Plain data with no app imports, so the
  * documents and the routes can both read it.
  */
-import type { AddOnId } from "../../../../lib/marketing/plan-facts";
+import { ADD_ONS, type AddOnId } from "../../../../lib/marketing/plan-facts";
 import { INTEGRATIONS, type IntegrationId } from "@academorix/domain";
 
 import { PROVIDER_MARKS, type ProviderMark } from "./marks";
@@ -171,7 +173,9 @@ const DEFS: readonly EntryDef[] = [
       where:
         "no academy Meta connector in code (ad-conversions.ts sends Academorix's own sign-ups only)",
     },
-    price: { kind: "free" },
+    // A connection of the Ads connector add-on (off sale until it connects something, CTO 28 Nov):
+    // never "Free · every plan"; the documents read its launch state from the price book.
+    price: { kind: "addOn", addOn: "ads_connector" },
     ownAccount: true,
   },
   {
@@ -183,7 +187,7 @@ const DEFS: readonly EntryDef[] = [
       status: "coming",
       where: "services/comms/marketing (the ads app is not built)",
     },
-    price: { kind: "free" },
+    price: { kind: "addOn", addOn: "ads_connector" },
     ownAccount: true,
   },
   {
@@ -258,6 +262,8 @@ export interface IntegrationEntry {
 }
 
 function statusOf(def: EntryDef): IntegrationStatus {
+  if (def.price.kind === "addOn" && ADD_ONS[def.price.addOn].launchState !== "live")
+    return "coming";
   if (def.checked) return def.checked.status;
   if (def.source.kind === "code") return def.source.status;
   const id = def.source.id;

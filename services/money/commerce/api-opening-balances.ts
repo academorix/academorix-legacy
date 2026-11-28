@@ -52,6 +52,8 @@ export interface OpeningBalanceRowWire {
   raw: Record<string, string>;
   athleteId: string | null;
   athleteName: string | null;
+  /** Who the balance is charged to or credited to (name only), so finance reads it before posting; null with no payer. */
+  payerName: string | null;
   /** Positive = owed to the academy (invoice); negative = owed to the family (wallet credit). */
   amount: Money | null;
   kind: "invoice" | "credit" | null;
@@ -146,8 +148,8 @@ async function prepare(a: Caller, csv: string): Promise<Prepared> {
       issuers.set(scopeId, issuer);
     }
     // Outside the caller's finance scope reads as not found (no existence leak).
-    if (athlete && issuer && !holds(a, "finance.manage", issuer.scopePath))
-      errors.push({ code: "import.notFound", message: "No athlete with this id" });
+    const outOfScope = !!athlete && !!issuer && !holds(a, "finance.manage", issuer.scopePath);
+    if (outOfScope) errors.push({ code: "import.notFound", message: "No athlete with this id" });
     // A payer chosen on the membership or the athlete wins. Otherwise only a guardian whose family has accepted its
     // invite (an active link) can pay: an address typed into an import file and not yet claimed never receives money.
     const payerUserId =
@@ -164,14 +166,23 @@ async function prepare(a: Caller, csv: string): Promise<Prepared> {
     rows.push({
       line: r.line,
       raw: r.raw,
-      athleteId: athlete?.id ?? null,
-      athleteName: athlete?.name ?? null,
+      // Never the athlete's id or name for a row outside the caller's finance scope (it reads as
+      // not found); the payer's name is only filled for rows that can post, below.
+      athleteId: outOfScope ? null : (athlete?.id ?? null),
+      athleteName: outOfScope ? null : (athlete?.name ?? null),
+      payerName: null,
       amount: minor !== null && issuer ? money(minor, issuer.currency) : null,
       kind: minor === null ? null : minor > 0 ? "invoice" : "credit",
       dueOn: minor !== null && minor > 0 ? (r.dueOn ?? today()) : null,
       errors,
       ...(ok ? { post: { payerUserId, scopeId, minor, note: r.note } } : {}),
     });
+  }
+  // The payer's name for each row that has one, read once for the whole file (commerce stores ids only).
+  const payerIds = [...new Set(rows.flatMap((r) => (r.post ? [r.post.payerUserId] : [])))];
+  if (payerIds.length) {
+    const payers = await loadNames([], payerIds);
+    for (const r of rows) if (r.post) r.payerName = payers.payer(r.post.payerUserId).name;
   }
   return {
     fileErrors: [],

@@ -1,4 +1,4 @@
-import { CHANGELOG_PATH, latestRelease, WHATS_NEW_ID } from "@academorix/domain";
+import { CHANGELOG_PATH, latestRelease, slideWords, WHATS_NEW_ID } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
@@ -20,8 +20,8 @@ import { useStories } from "@/walkthroughs/use-stories";
  */
 export default function WhatsNew() {
   const { t, locale } = useI18n();
-  const { markSeen } = useStories();
-  const note = latestRelease("mobile");
+  const { markSeen, releaseNotes } = useStories();
+  const note = latestRelease("mobile", releaseNotes);
   // TanStack's `mutate` is stable, so this cleanup runs once: when the sheet closes, however.
   const { mutate } = markSeen;
   const release = note?.release;
@@ -45,16 +45,15 @@ export default function WhatsNew() {
         </Text>
       </View>
       <View className="gap-4">
-        {note.items.mobile.map((i) => (
-          <View key={i.title} className="gap-1">
-            <Text className="font-body-semibold text-base text-foreground">
-              {t(i.title as AcademorixMessageKey)}
-            </Text>
-            <Text className="font-body text-sm text-muted">
-              {t(i.body as AcademorixMessageKey)}
-            </Text>
-          </View>
-        ))}
+        {note.items.mobile.map((i) => {
+          const words = slideWords(i, (k) => t(k as AcademorixMessageKey));
+          return (
+            <View key={`${i.title}|${words.title}`} className="gap-1">
+              <Text className="font-body-semibold text-base text-foreground">{words.title}</Text>
+              <Text className="font-body text-sm text-muted">{words.body}</Text>
+            </View>
+          );
+        })}
       </View>
       <View className="gap-2">
         <Button

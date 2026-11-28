@@ -1,6 +1,7 @@
 import type {
   OperatorChange,
   OperatorJobs,
+  OperatorRequestLogEntry,
   OperatorTenantDetail,
   OperatorTicket,
 } from "@academorix/api";
@@ -15,7 +16,9 @@ import { academyAttention, type AttentionKind } from "./dashboard.ts";
  *
  * The diagnostics keep ids, codes, states, counts and times only: no owner or staff name, no
  * address, no reason text, no note body, no ticket text or route, no provider error, no setting
- * value and no amount (all are free text a person wrote, or may name someone).
+ * value and no amount (all are free text a person wrote, or may name someone). The request log
+ * (ACA-2445) goes in as method, path pattern, outcome code and times only: every id or value in a
+ * path becomes `:id`, and no session, grant, member or operator is named.
  */
 
 /** The usage meters an academy's plan limits. */
@@ -32,6 +35,28 @@ export interface WorkbenchReads {
   tickets?: readonly OperatorTicket[] | null;
   /** This academy's flag changes (Change history, source `flags`). */
   changes?: readonly OperatorChange[] | null;
+  /** The pages of this academy's request log read so far (the read is for one academy). */
+  requests?: readonly OperatorRequestLogEntry[] | null;
+}
+
+/** A path segment kept as written: a lowercase word of the route itself (`athletes`, `go-live`). */
+const ROUTE_WORD = /^[a-z][a-z-]*[a-z]$|^[a-z]$/;
+/** A public id (`ath_…`), a UUID or any other value that stands for one record. */
+const ID_LIKE =
+  /^[a-z]{2,8}_[0-9a-z]{26}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A served path as its pattern: the route's own words stay, every other segment (an id, a number,
+ * a slug, a date, an email or anything else typed into a path) becomes `:id`; the query is dropped.
+ * A special-category route already arrives as `/<service>/…` and keeps its ellipsis.
+ */
+export function routePattern(route: string): string {
+  const path = route.split(/[?#]/, 1)[0] ?? "";
+  const segments = path
+    .split("/")
+    .filter((s) => s !== "")
+    .map((s) => (s === "…" ? s : !ID_LIKE.test(s) && ROUTE_WORD.test(s) ? s : ":id"));
+  return `/${segments.join("/")}`;
 }
 
 export type WorkbenchSignalKind =
@@ -198,6 +223,20 @@ export interface Diagnostics {
     | null;
   /** Flag changes: which key on which layer and when, never the values, reason or who. */
   changes: { key: string | null; layer: string | null; at: string }[] | null;
+  /**
+   * The request log support served here (ACA-2445): method, path pattern, outcome code and
+   * times, never a session, grant, member or operator; null when it was not read.
+   */
+  requests:
+    | {
+        method: string;
+        route: string;
+        outcome: string | null;
+        at: string;
+        endedAt: string | null;
+        durationMs: number | null;
+      }[]
+    | null;
 }
 
 /** The workbench cut down to the diagnostics record (see the header for what is left out). */
@@ -269,6 +308,15 @@ export function diagnostics(
         updatedAt: t.updatedAt,
       })) ?? null,
     changes: lists.changes?.map((c) => ({ key: c.key, layer: c.layer, at: c.at })) ?? null,
+    requests:
+      r.requests?.map((x) => ({
+        method: x.method,
+        route: routePattern(x.route),
+        outcome: x.outcome,
+        at: x.at,
+        endedAt: x.endedAt,
+        durationMs: x.endedAt ? Math.max(0, Date.parse(x.endedAt) - Date.parse(x.at)) : null,
+      })) ?? null,
   };
 }
 

@@ -126,6 +126,90 @@
       "from": "migrations.test.ts",
       "to": "src/__tests__/migrations.test.ts",
       "purpose": "Tests that the migrations apply and leave the expected tables."
+    },
+    {
+      "from": "actions/add-ladder-player.action.ts",
+      "to": "src/modules/ladders/actions/add-ladder-player.action.ts"
+    },
+    {
+      "from": "actions/challenge-ladder-player.action.ts",
+      "to": "src/modules/ladders/actions/challenge-ladder-player.action.ts"
+    },
+    {
+      "from": "actions/confirm-full-time.action.ts",
+      "to": "src/modules/match_day/actions/confirm-full-time.action.ts"
+    },
+    {
+      "from": "actions/create-ladder.action.ts",
+      "to": "src/modules/ladders/actions/create-ladder.action.ts"
+    },
+    {
+      "from": "actions/enter-ladder-result.action.ts",
+      "to": "src/modules/ladders/actions/enter-ladder-result.action.ts"
+    },
+    {
+      "from": "actions/forfeit-ladder-challenge.action.ts",
+      "to": "src/modules/ladders/actions/forfeit-ladder-challenge.action.ts"
+    },
+    {
+      "from": "actions/reorder-ladder.action.ts",
+      "to": "src/modules/ladders/actions/reorder-ladder.action.ts"
+    },
+    {
+      "from": "actions/update-ladder.action.ts",
+      "to": "src/modules/ladders/actions/update-ladder.action.ts"
+    },
+    {
+      "from": "actions/withdraw-ladder-challenge.action.ts",
+      "to": "src/modules/ladders/actions/withdraw-ladder-challenge.action.ts"
+    },
+    {
+      "from": "demo-match-day.ts",
+      "to": "src/modules/competition/actions/demo-match-day.action.ts"
+    },
+    {
+      "from": "endpoints.ts",
+      "to": "src/modules/competition/actions/endpoints.action.ts"
+    },
+    {
+      "from": "past-matches-import.ts",
+      "to": "src/modules/competition/actions/past-matches-import.action.ts"
+    },
+    {
+      "from": "queries/competition.query.ts",
+      "to": "src/modules/competition/queries/competition.query.ts"
+    },
+    {
+      "from": "queries/match-event-log.query.ts",
+      "to": "src/modules/match_day/queries/match-event-log.query.ts"
+    },
+    {
+      "from": "queries/match-live.query.ts",
+      "to": "src/modules/match_day/queries/match-live.query.ts"
+    },
+    {
+      "from": "site-results.ts",
+      "to": "src/modules/competition/actions/site-results.action.ts"
+    },
+    {
+      "from": "actions/create-competition.action.ts",
+      "to": "src/modules/competition/actions/create-competition.action.ts"
+    },
+    {
+      "from": "actions/reschedule-fixture.action.ts",
+      "to": "src/modules/competition/actions/reschedule-fixture.action.ts"
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts"
+    },
+    {
+      "from": "past-matches-import.test.ts",
+      "to": "src/modules/competition/actions/__tests__/past-matches-import.action.test.ts"
+    },
+    {
+      "from": "site-results.test.ts",
+      "to": "src/modules/competition/actions/__tests__/site-results.action.test.ts"
     }
   ],
   "keep": [
@@ -139,6 +223,38 @@
     "migrations/1_competition.up.sql",
     "migrations/2_entry_withdrawn.up.sql",
     "migrations/3_ladders.up.sql",
-    "migrations/4_match_events.up.sql"
-  ]
+    "migrations/4_match_events.up.sql",
+    "migrations/5_team_site.up.sql",
+    "service.declaration.ts"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/5_team_site.up.sql kept (migration)",
+      "service.declaration.ts kept (declared service root: generated or read by gen-service)",
+      "actions/add-ladder-player.action.ts -> src/modules/ladders/actions/add-ladder-player.action.ts",
+      "actions/challenge-ladder-player.action.ts -> src/modules/ladders/actions/challenge-ladder-player.action.ts",
+      "actions/confirm-full-time.action.ts -> src/modules/match_day/actions/confirm-full-time.action.ts",
+      "actions/create-ladder.action.ts -> src/modules/ladders/actions/create-ladder.action.ts",
+      "actions/enter-ladder-result.action.ts -> src/modules/ladders/actions/enter-ladder-result.action.ts",
+      "actions/forfeit-ladder-challenge.action.ts -> src/modules/ladders/actions/forfeit-ladder-challenge.action.ts",
+      "actions/reorder-ladder.action.ts -> src/modules/ladders/actions/reorder-ladder.action.ts",
+      "actions/update-ladder.action.ts -> src/modules/ladders/actions/update-ladder.action.ts",
+      "actions/withdraw-ladder-challenge.action.ts -> src/modules/ladders/actions/withdraw-ladder-challenge.action.ts",
+      "demo-match-day.ts -> src/modules/competition/actions/demo-match-day.action.ts",
+      "endpoints.ts -> src/modules/competition/actions/endpoints.action.ts",
+      "past-matches-import.ts -> src/modules/competition/actions/past-matches-import.action.ts",
+      "queries/competition.query.ts -> src/modules/competition/queries/competition.query.ts",
+      "queries/match-event-log.query.ts -> src/modules/match_day/queries/match-event-log.query.ts",
+      "queries/match-live.query.ts -> src/modules/match_day/queries/match-live.query.ts",
+      "site-results.ts -> src/modules/competition/actions/site-results.action.ts",
+      "actions/create-competition.action.ts -> src/modules/competition/actions/create-competition.action.ts",
+      "actions/reschedule-fixture.action.ts -> src/modules/competition/actions/reschedule-fixture.action.ts",
+      "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts",
+      "past-matches-import.test.ts -> src/modules/competition/actions/__tests__/past-matches-import.action.test.ts",
+      "site-results.test.ts -> src/modules/competition/actions/__tests__/site-results.action.test.ts"
+    ]
+  }
 }

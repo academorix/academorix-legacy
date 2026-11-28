@@ -375,6 +375,9 @@ catalogs:
     '@shopify/react-native-skia':
       specifier: 2.14.0
       version: 2.14.0
+    '@simplewebauthn/server':
+      specifier: 13.3.3
+      version: 13.3.3
     '@size-limit/file':
       specifier: 14.3.0
       version: 14.3.0
@@ -2446,9 +2449,21 @@ importers:
 
   packages/academorix/web-ui:
     dependencies:
+      '@academorix/api':
+        specifier: workspace:^
+        version: link:../api
       '@academorix/brand':
         specifier: workspace:^
         version: link:../brand
+      '@academorix/i18n':
+        specifier: workspace:^
+        version: link:../../figentra/i18n
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../ui
+      '@gravity-ui/icons':
+        specifier: 'catalog:'
+        version: 2.23.1(react@19.3.1)
       clsx:
         specifier: 'catalog:'
         version: 2.1.1
@@ -2456,12 +2471,24 @@ importers:
       '@heroui-pro/react':
         specifier: 'catalog:'
         version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
+      '@heroui/react':
+        specifier: 'catalog:'
+        version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
       tsdown:
         specifier: 'catalog:'
         version: 0.23.7(typescript@6.0.3)
@@ -2984,6 +3011,9 @@ importers:
       '@react-pdf/renderer':
         specifier: 'catalog:'
         version: 4.9.0(react@19.3.1)
+      '@simplewebauthn/server':
+        specifier: 'catalog:'
+        version: 13.3.3
       ai:
         specifier: 'catalog:'
         version: 7.0.173(zod@4.6.7)

@@ -38,6 +38,15 @@ export function tourProgress(
  * personal / academy journey is not about to open (the tour follows it), no other modal is up, and
  * the header is wide enough to show the controls the tour points at.
  */
+/**
+ * Both reads the tour depends on have answered: the onboarding summary, and the platform tours Ops
+ * manages. `platformPending` is TanStack's `isPending` (true until data or an error), so a failed
+ * platform read settles fast and the app's own tour runs; only a tour still waiting never opens.
+ */
+export function readsSettled(s: { summaryLoaded: boolean; platformPending: boolean }): boolean {
+  return s.summaryLoaded && !s.platformPending;
+}
+
 export function mayShowTour(s: {
   dismissalsReady: boolean;
   summaryReady: boolean;

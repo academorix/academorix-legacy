@@ -52,6 +52,11 @@ on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Autho
 the API. No network, nothing deployed; `tools/scripts/deploy-frontends.sh` runs it between the
 build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
+A host with no published site (an address that was never an academy's, or an academy that has not
+published) gets the neutral Academorix not-found page from the Worker (`lib/no-site.ts`, ACA-2261): a
+404 in the visit's language with `lang` and `dir` set, light and dark, a link to academorix.com, and the
+same bytes for every such host (no host, path or academy name in it).
+
 **Running the built Worker locally (`preview:cf`).** Plain `pnpm run preview:cf` answers 404 for every
 academy page: wrangler rewrites `Host` to the route's zone, and the process environment does not
 override the wrangler `vars`. Give it the host and the variables on the command line (the shared

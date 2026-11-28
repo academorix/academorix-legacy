@@ -633,7 +633,7 @@ function RotateDialog({
               onChange={(v) => setGrace(v as "keep" | "stop")}
             >
               <Radio className="group" value="keep">
-                <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
+                <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-(--lit-edge) group-data-[selected=true]:bg-accent-soft">
                   <Radio.Control className="mt-0.5">
                     <Radio.Indicator />
                   </Radio.Control>
@@ -650,7 +650,7 @@ function RotateDialog({
                 </Radio.Content>
               </Radio>
               <Radio className="group" value="stop">
-                <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
+                <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-(--lit-edge) group-data-[selected=true]:bg-accent-soft">
                   <Radio.Control className="mt-0.5">
                     <Radio.Indicator />
                   </Radio.Control>
@@ -925,7 +925,7 @@ function NewKeyDialog({
                 <Label>{w("console.website.widgets.newKey.kind")}</Label>
                 {(["live", "test"] as const).map((k) => (
                   <Radio key={k} className="group" value={k}>
-                    <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-accent group-data-[selected=true]:bg-accent-soft">
+                    <Radio.Content className="flex items-start gap-3 rounded-surface border border-separator p-3 group-data-[selected=true]:border-(--lit-edge) group-data-[selected=true]:bg-accent-soft">
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>

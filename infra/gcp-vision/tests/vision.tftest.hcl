@@ -314,6 +314,40 @@ run "a_gpu_image_by_tag_is_refused" {
   expect_failures = [var.gpu_worker_image]
 }
 
+# V6: a GPU image runs by digest only. A tag in front of a digest is still a tag, and a short digest is
+# not a digest.
+run "a_gpu_image_with_a_tag_and_a_digest_is_refused" {
+  command = plan
+  variables {
+    gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu:v1@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+  }
+  expect_failures = [var.gpu_worker_image]
+}
+
+run "a_short_gpu_digest_is_refused" {
+  command = plan
+  variables {
+    gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:3333"
+  }
+  expect_failures = [var.gpu_worker_image]
+}
+
+run "a_cpu_image_with_a_tag_and_a_digest_is_refused" {
+  command = plan
+  variables {
+    worker_image = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker:v1@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  }
+  expect_failures = [var.worker_image]
+}
+
+run "a_football_register_key_is_refused" {
+  command = plan
+  variables {
+    detector_weights = "rfdetr-small-football-v2"
+  }
+  expect_failures = [var.detector_weights]
+}
+
 run "a_gpu_task_above_twelve_hours_is_refused" {
   command = plan
   variables {
@@ -344,6 +378,39 @@ run "the_gpu_stack_has_the_ruled_shape" {
   assert {
     condition     = keys(google_cloud_run_v2_job.gpu) == ["eu"] && google_cloud_run_v2_job.gpu["eu"].location == "europe-west4"
     error_message = "with the fallback off there is exactly one GPU job, in europe-west4"
+  }
+
+  # V6: both jobs run the worker's Cloud Run mode and carry the same weights setting: the register key,
+  # the object in the Doha models bucket and the SHA-256 the worker checks before it reads any video.
+  assert {
+    condition = alltrue([
+      for env in [
+        { for e in google_cloud_run_v2_job.gpu["eu"].template[0].template[0].containers[0].env : e.name => e.value },
+        { for e in google_cloud_run_v2_job.worker[0].template[0].template[0].containers[0].env : e.name => e.value },
+        ] : (
+        env["VIDEO_RUNNER"] == "cloudrun" &&
+        env["WEIGHTS_STORE"] == "gcs" &&
+        env["ACADEMORIX_DETECTOR_WEIGHTS"] == "rfdetr-small-coco" &&
+        env["WEIGHTS_BUCKET"] == "academorix-staging-vision-models" &&
+        env["WEIGHTS_KEY"] == "models/rf-detr-small/rf-detr-small.pth" &&
+        env["WEIGHTS_SHA256"] == "2222222222222222222222222222222222222222222222222222222222222222"
+      )
+    ])
+    error_message = "both jobs: VIDEO_RUNNER=cloudrun, WEIGHTS_STORE=gcs, and the configured register key, weights object and SHA-256"
+  }
+
+  # The callback secret is a name only: no job carries it, the output names the Encore secret.
+  assert {
+    condition = (
+      output.callback_secret_name == "VideoWorkerCallbackSecret" &&
+      alltrue([for e in google_cloud_run_v2_job.gpu["eu"].template[0].template[0].containers[0].env : !strcontains(lower(e.name), "secret")]) &&
+      alltrue([for e in google_cloud_run_v2_job.worker[0].template[0].template[0].containers[0].env : !strcontains(lower(e.name), "secret")])
+    )
+    error_message = "the callback secret is referred to by its Encore name only and reaches no job"
+  }
+  assert {
+    condition     = output.weights.object == "gs://academorix-staging-vision-models/models/rf-detr-small/rf-detr-small.pth" && output.weights.sha256 == "2222222222222222222222222222222222222222222222222222222222222222"
+    error_message = "the weights output names the Doha models bucket object and its SHA-256"
   }
 
   # Storage stays in Doha: every bucket and the key ring in me-central1; the CPU job too.

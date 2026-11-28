@@ -19,14 +19,17 @@ vault_path="/services/backend"
 root="$(git rev-parse --show-toplevel)"
 cd "$root/services" || exit 1
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+# shellcheck source=tools/scripts/secrets/lib.sh
+. "$root/tools/scripts/secrets/lib.sh"
+infisical_project_id || exit 1
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
 names=$(grep -rhoE 'secret\("[A-Za-z0-9_]+"\)' . --include='*.ts' \
   --exclude-dir=node_modules --exclude-dir=encore.gen | sed -E 's/secret\("(.*)"\)/\1/' | sort -u)
-present=" $(infisical secrets --env="$env_name" --path="$vault_path" --silent -o json 2>/dev/null |
+present=" $(infisical secrets --projectId="$INFISICAL_PROJECT_ID" --env="$env_name" --path="$vault_path" --silent -o json 2>/dev/null |
   jq -r '.[].secretKey' | tr '\n' ' ')"
 
-get() { infisical secrets get "$1" --env="$env_name" --path="$vault_path" --plain --silent 2>/dev/null; }
+get() { infisical secrets get "$1" --projectId="$INFISICAL_PROJECT_ID" --env="$env_name" --path="$vault_path" --plain --silent 2>/dev/null; }
 
 ok=0; empty=0; wrong=0; missing=0
 report() { printf '%-8s %-32s %s\n' "$1" "$2" "${3:-}"; }

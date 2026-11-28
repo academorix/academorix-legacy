@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "faf2xu";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1xebky1";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -120,6 +120,7 @@ export type SettingKey =
   | "emails.finance.copyTo"
   | "extras.mode"
   | "facilities.currency"
+  | "facilities.hire.quoteValidMaxDays"
   | "facilities.publicBooking.enabled"
   | "files.cleanup.stuckAttempts"
   | "files.media.takedownDays"
@@ -161,9 +162,14 @@ export type SettingKey =
   | "invoicing.numbering.orderPrefix"
   | "invoicing.numbering.receiptPrefix"
   | "invoicing.numbering.sequence"
+  | "legal.endOfService.from"
   | "legal.foundingAgreement.path"
   | "legal.foundingAgreement.sha256"
   | "legal.foundingAgreement.version"
+  | "legal.gates.clinicalNotes"
+  | "legal.gates.under13Accounts"
+  | "legal.privacyLead.email"
+  | "legal.privacyLead.name"
   | "locale.calendar"
   | "locale.dateFormat"
   | "locale.numberFormat"
@@ -221,6 +227,7 @@ export type SettingKey =
   | "modules.incidents"
   | "modules.invoices"
   | "modules.marketing"
+  | "modules.mediaday"
   | "modules.medical"
   | "modules.medicalRecords"
   | "modules.memberships"
@@ -248,6 +255,13 @@ export type SettingKey =
   | "modules.workforce"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.dispatch.concurrency"
+  | "notifications.dispatch.perSecond.expo"
+  | "notifications.dispatch.perSecond.resend"
+  | "notifications.dispatch.perSecond.ses"
+  | "notifications.dispatch.perSecond.twilio"
+  | "notifications.dispatch.perSecond.unifonic"
+  | "notifications.dispatch.perSecond.whatsapp"
   | "notifications.familyInvites.sms"
   | "notifications.familyInvites.whatsapp"
   | "notifications.match.liveAlerts"
@@ -287,6 +301,7 @@ export type SettingKey =
   | "payments.dunning.policy"
   | "payments.instalments.max"
   | "payments.methods"
+  | "payments.processor"
   | "payments.receipts.email"
   | "people.leads.retentionMonths"
   | "platform.legacySettings.delete.enabled"
@@ -336,6 +351,7 @@ export type SettingKey =
   | "safety.region"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
+  | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
@@ -519,6 +535,7 @@ export interface SettingValues {
   "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
+  "facilities.hire.quoteValidMaxDays": number;
   "facilities.publicBooking.enabled": boolean;
   "files.cleanup.stuckAttempts": number;
   "files.media.takedownDays": number;
@@ -560,9 +577,14 @@ export interface SettingValues {
   "invoicing.numbering.orderPrefix": string;
   "invoicing.numbering.receiptPrefix": string;
   "invoicing.numbering.sequence": "tenant" | "entity" | "node";
+  "legal.endOfService.from": string;
   "legal.foundingAgreement.path": string;
   "legal.foundingAgreement.sha256": string;
   "legal.foundingAgreement.version": string;
+  "legal.gates.clinicalNotes": "default" | "on" | "off";
+  "legal.gates.under13Accounts": "default" | "on" | "off";
+  "legal.privacyLead.email": string;
+  "legal.privacyLead.name": string;
   "locale.calendar": "gregory" | "islamic-umalqura";
   "locale.dateFormat": "locale" | "d-mon-y" | "dmy" | "mdy" | "ymd";
   "locale.numberFormat": "locale" | "comma-dot" | "dot-comma" | "space-comma";
@@ -620,6 +642,7 @@ export interface SettingValues {
   "modules.incidents": boolean;
   "modules.invoices": boolean;
   "modules.marketing": boolean;
+  "modules.mediaday": boolean;
   "modules.medical": boolean;
   "modules.medicalRecords": boolean;
   "modules.memberships": boolean;
@@ -647,6 +670,13 @@ export interface SettingValues {
   "modules.workforce": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.dispatch.concurrency": number;
+  "notifications.dispatch.perSecond.expo": number;
+  "notifications.dispatch.perSecond.resend": number;
+  "notifications.dispatch.perSecond.ses": number;
+  "notifications.dispatch.perSecond.twilio": number;
+  "notifications.dispatch.perSecond.unifonic": number;
+  "notifications.dispatch.perSecond.whatsapp": number;
   "notifications.familyInvites.sms": boolean;
   "notifications.familyInvites.whatsapp": boolean;
   "notifications.match.liveAlerts": boolean;
@@ -686,6 +716,7 @@ export interface SettingValues {
   "payments.dunning.policy": unknown;
   "payments.instalments.max": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
+  "payments.processor": "stripe" | "figentra_pay";
   "payments.receipts.email": boolean;
   "people.leads.retentionMonths": number;
   "platform.legacySettings.delete.enabled": boolean;
@@ -735,6 +766,7 @@ export interface SettingValues {
   "safety.region": string;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
+  "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
@@ -5176,6 +5208,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "facilities.hire.quoteValidMaxDays": {
+    "key": "facilities.hire.quoteValidMaxDays",
+    "module": "facilities",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.hire.quoteValidMaxDays",
+    "description": "setting.facilities.hire.quoteValidMaxDays.description",
+    "keywords": [
+      "quote",
+      "hire",
+      "validity",
+      "expiry",
+      "venue"
+    ],
+    "page": "facilities",
+    "group": "booking",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 180,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "facilities.publicBooking.enabled": {
     "key": "facilities.publicBooking.enabled",
     "module": "facilities",
@@ -6737,6 +6805,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "legal.endOfService.from": {
+    "key": "legal.endOfService.from",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.endOfService.from",
+    "description": "setting.legal.endOfService.from.description",
+    "keywords": [
+      "trial",
+      "retention",
+      "archive",
+      "delete",
+      "export",
+      "legal",
+      "lifecycle"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 4,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "legal.foundingAgreement.path": {
     "key": "legal.foundingAgreement.path",
     "module": "tenancy",
@@ -6832,6 +6938,179 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.gates.clinicalNotes": {
+    "key": "legal.gates.clinicalNotes",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "default",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.gates.clinicalNotes",
+    "description": "setting.legal.gates.clinicalNotes.description",
+    "keywords": [
+      "legal",
+      "gate",
+      "pause",
+      "production",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "default",
+        "i18n": "setting.option.legalGate.default"
+      },
+      {
+        "id": "on",
+        "i18n": "setting.option.legalGate.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.legalGate.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.gates.under13Accounts": {
+    "key": "legal.gates.under13Accounts",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "default",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.gates.under13Accounts",
+    "description": "setting.legal.gates.under13Accounts.description",
+    "keywords": [
+      "legal",
+      "gate",
+      "pause",
+      "production",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 6,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "default",
+        "i18n": "setting.option.legalGate.default"
+      },
+      {
+        "id": "on",
+        "i18n": "setting.option.legalGate.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.legalGate.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.privacyLead.email": {
+    "key": "legal.privacyLead.email",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.privacyLead.email",
+    "description": "setting.legal.privacyLead.email.description",
+    "keywords": [
+      "privacy",
+      "privacy lead",
+      "dpo",
+      "data protection",
+      "email",
+      "contact",
+      "legal"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 8,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.privacyLead.name": {
+    "key": "legal.privacyLead.name",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.privacyLead.name",
+    "description": "setting.legal.privacyLead.name.description",
+    "keywords": [
+      "privacy",
+      "privacy lead",
+      "dpo",
+      "data protection",
+      "contact",
+      "legal"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 7,
     "control": "text",
     "customPage": null,
     "options": [],
@@ -8972,6 +9251,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.mediaday": {
+    "key": "modules.mediaday",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.mediaday",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "mediaday"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "modules.medical": {
     "key": "modules.medical",
     "module": "config",
@@ -9949,6 +10264,256 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.concurrency": {
+    "key": "notifications.dispatch.concurrency",
+    "module": "notifications",
+    "type": "integer",
+    "default": 20,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.concurrency",
+    "description": "setting.notifications.dispatch.concurrency.description",
+    "keywords": [
+      "dispatch",
+      "concurrency",
+      "delivery",
+      "bulk"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 50,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.expo": {
+    "key": "notifications.dispatch.perSecond.expo",
+    "module": "notifications",
+    "type": "integer",
+    "default": 600,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.expo",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "push",
+      "expo"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 6000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.resend": {
+    "key": "notifications.dispatch.perSecond.resend",
+    "module": "notifications",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.resend",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "email",
+      "resend"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.ses": {
+    "key": "notifications.dispatch.perSecond.ses",
+    "module": "notifications",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.ses",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "email",
+      "ses"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.twilio": {
+    "key": "notifications.dispatch.perSecond.twilio",
+    "module": "notifications",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.twilio",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "sms",
+      "twilio"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.unifonic": {
+    "key": "notifications.dispatch.perSecond.unifonic",
+    "module": "notifications",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.unifonic",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "sms",
+      "unifonic"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.whatsapp": {
+    "key": "notifications.dispatch.perSecond.whatsapp",
+    "module": "notifications",
+    "type": "integer",
+    "default": 80,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.whatsapp",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "whatsapp"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 7,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": true
   },
   "notifications.familyInvites.sms": {
@@ -11511,6 +12076,51 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "payments.processor": {
+    "key": "payments.processor",
+    "module": "commerce",
+    "type": "enum",
+    "default": "stripe",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.payments.processor",
+    "description": "setting.payments.processor.description",
+    "keywords": [
+      "payments",
+      "processor",
+      "card payments",
+      "stripe",
+      "figentra pay"
+    ],
+    "page": "platform",
+    "group": "markets",
+    "order": 2,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "stripe",
+        "i18n": "setting.option.paymentProcessor.stripe"
+      },
+      {
+        "id": "figentra_pay",
+        "i18n": "setting.option.paymentProcessor.figentra_pay"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "payments.receipts.email": {
     "key": "payments.receipts.email",
@@ -13372,6 +13982,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "planGate": null,
     "lockable": false,
     "stricterOnly": "superset",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "security.idleLock.minutes": {
+    "key": "security.idleLock.minutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.idleLock.minutes",
+    "description": "setting.security.idleLock.minutes.description",
+    "keywords": [
+      "lock",
+      "idle",
+      "timeout",
+      "screen lock"
+    ],
+    "page": "security",
+    "group": "session",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
   },
@@ -16326,7 +16972,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "booking",
         "keys": [
           "facilities.publicBooking.enabled",
-          "facilities.currency"
+          "facilities.currency",
+          "facilities.hire.quoteValidMaxDays"
         ]
       }
     ]
@@ -16624,6 +17271,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.incidents",
           "modules.invoices",
           "modules.marketing",
+          "modules.mediaday",
           "modules.medical",
           "modules.medicalRecords",
           "modules.memberships",
@@ -16844,6 +17492,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "deliveryLimits",
+        "keys": [
+          "notifications.dispatch.concurrency",
+          "notifications.dispatch.perSecond.resend",
+          "notifications.dispatch.perSecond.ses",
+          "notifications.dispatch.perSecond.expo",
+          "notifications.dispatch.perSecond.twilio",
+          "notifications.dispatch.perSecond.unifonic",
+          "notifications.dispatch.perSecond.whatsapp"
+        ]
+      },
+      {
         "id": "domains",
         "keys": [
           "domains.connect.providers",
@@ -16876,13 +17536,19 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "legal.foundingAgreement.version",
           "legal.foundingAgreement.sha256",
-          "legal.foundingAgreement.path"
+          "legal.foundingAgreement.path",
+          "legal.endOfService.from",
+          "legal.gates.clinicalNotes",
+          "legal.gates.under13Accounts",
+          "legal.privacyLead.name",
+          "legal.privacyLead.email"
         ]
       },
       {
         "id": "markets",
         "keys": [
-          "markets.connect.countries"
+          "markets.connect.countries",
+          "payments.processor"
         ]
       },
       {
@@ -17158,7 +17824,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "session",
         "keys": [
-          "security.session.maxAgeHours"
+          "security.session.maxAgeHours",
+          "security.idleLock.minutes"
         ]
       },
       {
@@ -17532,6 +18199,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.extras.mode.description",
   "setting.facilities.currency",
   "setting.facilities.currency.description",
+  "setting.facilities.hire.quoteValidMaxDays",
+  "setting.facilities.hire.quoteValidMaxDays.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
   "setting.files.cleanup.stuckAttempts",
@@ -17614,12 +18283,22 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.invoicing.numbering.receiptPrefix.description",
   "setting.invoicing.numbering.sequence",
   "setting.invoicing.numbering.sequence.description",
+  "setting.legal.endOfService.from",
+  "setting.legal.endOfService.from.description",
   "setting.legal.foundingAgreement.path",
   "setting.legal.foundingAgreement.path.description",
   "setting.legal.foundingAgreement.sha256",
   "setting.legal.foundingAgreement.sha256.description",
   "setting.legal.foundingAgreement.version",
   "setting.legal.foundingAgreement.version.description",
+  "setting.legal.gates.clinicalNotes",
+  "setting.legal.gates.clinicalNotes.description",
+  "setting.legal.gates.under13Accounts",
+  "setting.legal.gates.under13Accounts.description",
+  "setting.legal.privacyLead.email",
+  "setting.legal.privacyLead.email.description",
+  "setting.legal.privacyLead.name",
+  "setting.legal.privacyLead.name.description",
   "setting.locale.calendar",
   "setting.locale.calendar.description",
   "setting.locale.dateFormat",
@@ -17684,6 +18363,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.incidents",
   "setting.modules.invoices",
   "setting.modules.marketing",
+  "setting.modules.mediaday",
   "setting.modules.medical",
   "setting.modules.medicalRecords",
   "setting.modules.memberships",
@@ -17713,6 +18393,15 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.dispatch.concurrency",
+  "setting.notifications.dispatch.concurrency.description",
+  "setting.notifications.dispatch.perSecond.description",
+  "setting.notifications.dispatch.perSecond.expo",
+  "setting.notifications.dispatch.perSecond.resend",
+  "setting.notifications.dispatch.perSecond.ses",
+  "setting.notifications.dispatch.perSecond.twilio",
+  "setting.notifications.dispatch.perSecond.unifonic",
+  "setting.notifications.dispatch.perSecond.whatsapp",
   "setting.notifications.familyInvites.sms",
   "setting.notifications.familyInvites.sms.description",
   "setting.notifications.familyInvites.whatsapp",
@@ -17823,6 +18512,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.lateFeeMode.fixed",
   "setting.option.lateFeeMode.off",
   "setting.option.lateFeeMode.percent",
+  "setting.option.legalGate.default",
+  "setting.option.legalGate.off",
+  "setting.option.legalGate.on",
   "setting.option.locale.ar",
   "setting.option.locale.bn",
   "setting.option.locale.de",
@@ -17868,6 +18560,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.paymentMethod.payLink",
   "setting.option.paymentMethod.terminal",
   "setting.option.paymentMethod.wallet",
+  "setting.option.paymentProcessor.figentra_pay",
+  "setting.option.paymentProcessor.stripe",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.recordOpen.page",
@@ -17987,6 +18681,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.instalments.max.description",
   "setting.payments.methods",
   "setting.payments.methods.description",
+  "setting.payments.processor",
+  "setting.payments.processor.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
   "setting.people.leads.retentionMonths",
@@ -18078,6 +18774,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",
   "setting.security.factor.requireFor.description",
+  "setting.security.idleLock.minutes",
+  "setting.security.idleLock.minutes.description",
   "setting.security.password.breachCheck",
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",

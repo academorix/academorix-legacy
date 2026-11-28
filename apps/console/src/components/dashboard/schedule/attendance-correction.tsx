@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Notice } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useT } from "@/lib/i18n";
 
 import { ReasonDialog } from "../reason-dialog";
@@ -75,15 +76,17 @@ export function AttendanceCorrectionDialog({
                 key={s.id}
                 aria-pressed={next === s.id}
                 className={clsx(
-                  "min-h-11 rounded-control border px-3 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-control border px-3 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9",
                   next === s.id
-                    ? "border-accent bg-surface-selected"
+                    ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
                     : "border-separator text-muted hover:bg-surface-row-hover",
                 )}
                 type="button"
                 onClick={() => setNext(s.id)}
               >
                 {t(s.label)}
+                {/* The tint is not a contrast edge: the chosen status also shows its tick. */}
+                <SelectedMark shown={next === s.id} />
               </button>
             ))}
           </div>

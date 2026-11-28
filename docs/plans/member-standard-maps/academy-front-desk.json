@@ -189,6 +189,34 @@
       "from": "migrations.test.ts",
       "to": "src/__tests__/migrations.test.ts",
       "purpose": "Tests that the migrations apply and the tables are as declared."
+    },
+    {
+      "from": "system-audit.ts",
+      "to": "src/modules/visitors/functions/system-audit.function.ts"
+    },
+    {
+      "from": "till-taken.ts",
+      "to": "src/modules/till/functions/till-taken.function.ts"
+    },
+    {
+      "from": "station-cache.ts",
+      "to": "src/modules/reception/services/station-cache.service.ts"
+    },
+    {
+      "from": "approvals-refund-scope.test.ts",
+      "to": "src/__tests__/approvals-refund-scope.test.ts"
+    },
+    {
+      "from": "money-gate.test.ts",
+      "to": "src/__tests__/money-gate.test.ts"
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts"
+    },
+    {
+      "from": "till-taken.test.ts",
+      "to": "src/modules/till/functions/__tests__/till-taken.function.test.ts"
     }
   ],
   "keep": [
@@ -206,7 +234,27 @@
     "reception.ts",
     "station.ts",
     "support-recorder.ts",
-    "wire.ts"
+    "wire.ts",
+    "api.ts",
+    "cron.ts",
+    "service.declaration.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "api.ts kept (declared service root: generated or read by gen-service)",
+      "cron.ts kept (declared service root: generated or read by gen-service)",
+      "service.declaration.ts kept (declared service root: generated or read by gen-service)",
+      "system-audit.ts -> src/modules/visitors/functions/system-audit.function.ts",
+      "till-taken.ts -> src/modules/till/functions/till-taken.function.ts",
+      "station-cache.ts -> src/modules/reception/services/station-cache.service.ts",
+      "approvals-refund-scope.test.ts -> src/__tests__/approvals-refund-scope.test.ts",
+      "money-gate.test.ts -> src/__tests__/money-gate.test.ts",
+      "order.test.ts -> src/__tests__/order.test.ts",
+      "till-taken.test.ts -> src/modules/till/functions/__tests__/till-taken.function.test.ts"
+    ]
+  }
 }

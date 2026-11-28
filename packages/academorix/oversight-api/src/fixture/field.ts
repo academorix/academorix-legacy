@@ -23,6 +23,7 @@ import type {
 import { ApiError } from "../core/errors";
 import { severityRaises, visitKindOf } from "../checklist";
 import { sha256Hex } from "../core/sha256";
+import { deviceEventsFixture } from "./device-events";
 import { decodeCursor, encodeCursor } from "./paging";
 import { bumpRevision } from "./revisions";
 import { attachFiles, claimFile, fileRef, officialUploader } from "./files";
@@ -855,6 +856,8 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         rt.state.routesSent = { ...rt.state.routesSent, [`${inspector.id}:${input.date}`]: sentAt };
         return { sentAt };
       }),
+
+    ...deviceEventsFixture(rt),
 
     getInspectorDeviceKey: () =>
       rt.read("getInspectorDeviceKey", (): InspectorDeviceKey => {

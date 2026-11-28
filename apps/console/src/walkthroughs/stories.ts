@@ -1,4 +1,4 @@
-import { defineStories } from "@academorix/domain";
+import { defineStories, mergePlatformStories, type PlatformTour } from "@academorix/domain";
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 
 import { NAV } from "@/components/dashboard/nav";
@@ -32,3 +32,22 @@ export const CONSOLE_STORIES = defineStories(CONSOLE_STORY_DEFS, {
   routes,
   knownRoute,
 });
+
+/**
+ * The stories the console plays: the code catalogue above (the SEED and the FALLBACK) with the
+ * platform tours Ops manages laid over it (`mergePlatformStories`): a record replaces the story with
+ * its id, a disabled one hides it, a new id adds one, a record that does not fit this build is
+ * ignored. Without records it is `CONSOLE_STORIES` itself.
+ */
+export function consoleStoriesWith(
+  tours: readonly PlatformTour[] | null | undefined,
+  locale: string,
+) {
+  return mergePlatformStories(CONSOLE_STORIES, tours, {
+    roleOrder: CONSOLE_ROLE_KEYS,
+    routes,
+    knownRoute,
+    locale,
+    app: "console",
+  });
+}

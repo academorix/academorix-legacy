@@ -33,6 +33,7 @@ import {
   bedrockRegionFrom,
   bedrockRegionRefused,
 } from "./bedrock-policy";
+import { bedrockRouteGateApplies, bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
 import { fallbackProvider, fallbackTrigger, type FallbackTrigger } from "./fallback";
@@ -138,9 +139,17 @@ export async function platformAiOn(): Promise<boolean> {
  * the current AI notice names Bedrock (provider-policy.ts `noticeNamesBedrock`): until the notice
  * and the guardians' consent say Bedrock in the EU, the flag has no effect and saving "bedrock"
  * is refused. Every provider decision (calls, Settings → AI, a save) goes through here.
+ *
+ * In production the Bedrock route gate (ACA-2523, bedrock-route-gate.ts) is re-checked per call
+ * too: Bedrock runs only in eu-west-1 (Ireland) under legal v2.2 or later, so a flag set any other
+ * way than the Ops switch still never routes production against the legal text in force.
  */
 async function bedrockAllowed(): Promise<boolean> {
-  return noticeNamesBedrock(AI_NOTICE_VERSION) && (await bedrockFlagOn());
+  if (!noticeNamesBedrock(AI_NOTICE_VERSION) || !(await bedrockFlagOn())) return false;
+  const envName = appMeta().environment.name;
+  if (!bedrockRouteGateApplies(envName)) return true;
+  const region = (await flags.capabilityText({ key: "ai.bedrock.region" })).value;
+  return bedrockRouteOpen(envName, { region, legalVersion: liveLegalVersion() });
 }
 
 /** The operator's `ai.provider.bedrock` flag alone (only to word a refusal; never to route). */

@@ -17,6 +17,7 @@ import { errorSentence, StatusChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { EditorSegment } from "./editor-bits";
+import { EDITOR_SURFACES } from "./editor-work-surface";
 import type { SaveStatus } from "./use-website-draft";
 import type { PreviewSurface } from "./website-model";
 
@@ -36,13 +37,6 @@ export interface DraftStanding {
   changes: number;
 }
 
-const SURFACES = [
-  "website",
-  "app",
-  "email",
-  "invoice",
-] as const satisfies readonly PreviewSurface[];
-
 /** The views of the surface: one segmented control, for the top bar's views slot. */
 export function EditorViews({
   surface,
@@ -55,7 +49,7 @@ export function EditorViews({
   return (
     <EditorSegment<PreviewSurface>
       ariaLabel={t("console.website.surface.label")}
-      options={SURFACES.map((id) => ({
+      options={EDITOR_SURFACES.map((id) => ({
         id,
         label: t.dynamic(`console.website.surface.${id}`, id),
       }))}

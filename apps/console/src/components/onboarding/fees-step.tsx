@@ -307,7 +307,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
             return (
               <Checkbox
                 key={m}
-                className="rounded-control border border-separator data-[selected=true]:border-accent"
+                className="rounded-control border border-separator data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft"
                 isDisabled={off}
                 isSelected={methods.includes(m) && !off}
                 onChange={(on) => toggleMethod(m, on)}

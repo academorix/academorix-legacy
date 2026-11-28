@@ -21,6 +21,7 @@
 import { resolveAppEnv } from "@academorix/api";
 import type {
   PublicCatalogue,
+  PublicPrivacyLeadContact,
   PublicPromotions,
   PublicProviderGroup,
   PublicStatus,
@@ -154,6 +155,15 @@ export const readStatuses = cache(() =>
     "/website/public/status",
     {},
     { kind: "navigation", path: "/" },
+  ),
+);
+
+/** `GET /website/public/privacy-lead`: the platform's Privacy Lead contact (ACA-2014). One per render. */
+export const readPrivacyLead = cache(() =>
+  readPublic<{ contact: PublicPrivacyLeadContact | null }>(
+    "/website/public/privacy-lead",
+    {},
+    { kind: "settings", path: "/legal/privacy" },
   ),
 );
 

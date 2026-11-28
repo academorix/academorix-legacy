@@ -20,6 +20,8 @@
 @import "@academorix/ui/feedback.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
+/* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
+@source "../../../packages/academorix/web-ui/src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +32,76 @@
    in @academorix/theming/roles.css: fonts, the product mark, cursors, density). */
 @theme inline {
   --font-heading: var(--font-display);
+}
+
+/*
+ * The brand's type roles as utilities, the same set and values as the console's (docs/standards/ui.md):
+ * screens write `type-*`, never a raw `text-sm` or `text-[13px]`. Weight, colour and tracking are
+ * added by their own utilities after the role. The caption role names the brand's Geist; Ops does
+ * not ship it, so the caption takes the app's own sans stack (Barlow, Tajawal in Arabic).
+ */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
+    font-style: normal;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+  font-family: var(--font-sans);
 }
 
 /* Every link shows the theme's focus ring to keyboard users (docs/standards/ui.md, states). Base layer, so a

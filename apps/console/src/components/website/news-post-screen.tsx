@@ -26,6 +26,7 @@ import { OverlaySheet } from "@/components/dashboard/drawer";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useT } from "@/lib/i18n";
 
 import { LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
@@ -368,13 +369,16 @@ function Screen({
                         className={clsx(
                           "grid w-full gap-1.5 rounded-control p-2 text-start",
                           p.id === post.id
-                            ? "bg-accent-soft/50 inset-ring-2 inset-ring-mark"
+                            ? "bg-accent-soft inset-ring inset-ring-(--lit-edge)"
                             : "data-[hovered=true]:bg-surface-secondary",
                         )}
                         isSelected={p.id === post.id}
                         onPress={() => void flush().then((s) => s && onOpen(p.id))}
                       >
-                        <b className="type-small font-semibold!">{heading(p)}</b>
+                        <span className="flex items-start gap-2">
+                          <b className="min-w-0 flex-1 type-small font-semibold!">{heading(p)}</b>
+                          <SelectedMark shown={p.id === post.id} />
+                        </span>
                         <span className="flex">
                           {p.shownStatus === "scheduled" && p.publishAt ? (
                             <StatusChip
@@ -561,7 +565,7 @@ function Screen({
                 </span>
                 {(["now", "schedule"] as const).map((id) => (
                   <Radio key={id} className="mt-0! w-full" value={id}>
-                    <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+                    <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft">
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>

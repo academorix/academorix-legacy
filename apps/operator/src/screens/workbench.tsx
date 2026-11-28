@@ -53,7 +53,8 @@ import {
  * routes show only their service) and the flag Change history, each cut to this academy. A side read
  * that fails (or that this operator's roster does not reach) shows its own retry and leaves the
  * rest of the page standing. Copy diagnostics leaves out every name, address and free text, so
- * it is safe in a ticket (lib/workbench.ts, tested).
+ * it is safe in a ticket; the request log goes in as method, path pattern, outcome and times
+ * (lib/workbench.ts, tested).
  */
 
 /** One page of this academy's support requests (the server's limit). */
@@ -83,8 +84,9 @@ export function WorkbenchScreen() {
       jobs: jobs.data ?? null,
       tickets: tickets.data ? tickets.data.pages.flatMap((p) => p.items) : null,
       changes: changes.data?.entries ?? null,
+      requests: requests.data ? requests.data.pages.flatMap((p) => p.entries) : null,
     }),
-    [jobs.data, tickets.data, changes.data],
+    [jobs.data, tickets.data, changes.data, requests.data],
   );
   // "Now" is the newest read's time: days left are counted as of what the page shows.
   const now = Math.max(
@@ -326,7 +328,7 @@ export function WorkbenchScreen() {
       cell: (r: OperatorRequestLogEntry) => code(r.sessionId),
     },
   ];
-  const requestRows = requests.data ? requests.data.pages.flatMap((p) => p.entries) : null;
+  const requestRows = reads.requests ?? null;
   const changeColumns = [
     { id: "at", header: t("ops.workbench.when"), cell: (c: OperatorChange) => date(c.at) },
     { id: "key", header: t("ops.workbench.col.key"), cell: (c: OperatorChange) => code(c.key) },

@@ -115,6 +115,34 @@ export namespace support {
         until: string | null
     }
 
+    export interface ApiKeyRequestEntryWire {
+        /**
+         * evt_…
+         */
+        id: string
+
+        at: string
+        method: string
+        route: string
+        status: number
+        latencyMs: number
+    }
+
+    export interface ApiKeyRequestMeterWire {
+        last24h: number
+        last30d: number
+        /**
+         * Answered 4xx or 5xx in the last 30 days.
+         */
+        failed30d: number
+    }
+
+    export interface ApiKeyRequestsWire {
+        entries: ApiKeyRequestEntryWire[]
+        nextCursor: string | null
+        meter: ApiKeyRequestMeterWire
+    }
+
     export interface ApproveWrite {
         /**
          * The draft version the operator was looking at.
@@ -307,6 +335,11 @@ export namespace support {
         expiresAt: string
         grantId: string
         memberName: string
+    }
+
+    export interface FileRequestAskWire {
+        message: SupportTicketMessageWire
+        request: SupportFileRequestWire
     }
 
     export interface FlagWrite {
@@ -623,6 +656,22 @@ export namespace support {
         preRecord: boolean
         acceptedAt: string | null
         acceptedByName: string | null
+    }
+
+    export interface OperatorErasureCancelRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    export interface OperatorErasureCancelWire {
+        changed: boolean
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
     }
 
     export interface OperatorErasureStartWire {
@@ -1594,6 +1643,35 @@ export namespace support {
         chatwoot: ChatwootIdentityWire | null
     }
 
+    /**
+     * A file an operator asked for inside a support case (ACA-949). The ask itself is the operator's
+     * message `messageId` in the thread; this carries ids only.
+     */
+    export interface SupportFileRequestWire {
+        /**
+         * sfq_…
+         */
+        id: string
+
+        /**
+         * The operator's message (stm_…) that asks for it.
+         */
+        messageId: string
+
+        /**
+         * `open` until the member sends a file, then `sent`.
+         */
+        status: "open" | "sent"
+
+        /**
+         * The sent file (fil_…, a private `support_file` upload); null while open.
+         */
+        fileId: string | null
+
+        createdAt: string
+        sentAt: string | null
+    }
+
     export interface SupportGrantWire {
         /**
          * `sag_…`
@@ -1637,6 +1715,18 @@ export namespace support {
             lastEnteredAt: string | null
             lastActionAt: string | null
         }
+    }
+
+    export interface SupportRoutingWire {
+        /**
+         * The academy holds premium support: its requests go to the premium queue.
+         */
+        premium: boolean
+
+        /**
+         * How it holds it (`plan`, `purchased`, `trial`, `operator_grant`, `provisioned`); null without.
+         */
+        via: string | null
     }
 
     export interface SupportSessionWire {
@@ -1697,6 +1787,11 @@ export namespace support {
          * Oldest first; the opening message is the first entry.
          */
         messages: SupportTicketMessageWire[]
+
+        /**
+         * Files support asked for in this thread (ACA-949), oldest first.
+         */
+        fileRequests: SupportFileRequestWire[]
     }
 
     export interface SupportTicketMessageWire {
@@ -1850,9 +1945,11 @@ export namespace support {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addOperatorNote = this.addOperatorNote.bind(this)
+            this.apiKeyRequests = this.apiKeyRequests.bind(this)
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
+            this.cancelOperatorErasure = this.cancelOperatorErasure.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
@@ -1883,6 +1980,7 @@ export namespace support {
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
+            this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -1895,6 +1993,8 @@ export namespace support {
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
+            this.operatorRequestFile = this.operatorRequestFile.bind(this)
+            this.operatorRequestedFile = this.operatorRequestedFile.bind(this)
             this.operatorRequirement = this.operatorRequirement.bind(this)
             this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
@@ -1924,6 +2024,7 @@ export namespace support {
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.saveOperatorStarterDraft = this.saveOperatorStarterDraft.bind(this)
+            this.sendRequestedFile = this.sendRequestedFile.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
             this.setOperatorAiProviderSwitch = this.setOperatorAiProviderSwitch.bind(this)
@@ -1934,6 +2035,7 @@ export namespace support {
             this.setUserFlag = this.setUserFlag.bind(this)
             this.startOperatorErasure = this.startOperatorErasure.bind(this)
             this.supportChatIdentity = this.supportChatIdentity.bind(this)
+            this.supportRouting = this.supportRouting.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
             this.testOutbox = this.testOutbox.bind(this)
@@ -1956,6 +2058,28 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/notes`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorLogEntryWire
+        }
+
+        /**
+         * One key's requests, newest first, and its meter (owners / admins of the academy).
+         */
+        public async apiKeyRequests(keyId: string, params: {
+    /**
+     * The `nextCursor` of the previous page.
+     */
+    cursor?: string
+
+    limit?: number
+}): Promise<ApiKeyRequestsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/api-keys/${encodeURIComponent(keyId)}/requests`, undefined, {query})
+            return await resp.json() as ApiKeyRequestsWire
         }
 
         /**
@@ -2041,6 +2165,22 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorStarterVersionWire
+        }
+
+        public async cancelOperatorErasure(id: string, params: OperatorErasureCancelRequest): Promise<OperatorErasureCancelWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/erasure/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorErasureCancelWire
         }
 
         public async changeTenantPlan(id: string, params: {
@@ -2539,6 +2679,18 @@ export namespace support {
             return await resp.json() as OperatorErasureStatusWire
         }
 
+        public async operatorErasureConfirmation(id: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/erasure/confirmation`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
         public async operatorFlags(): Promise<{
     flags: OperatorFlagWire[]
     environment: string
@@ -2676,6 +2828,40 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tickets/${encodeURIComponent(id)}/messages`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketMessageWire
+        }
+
+        public async operatorRequestFile(id: string, params: {
+    idempotencyKey: string
+    /**
+     * What to send and why (the operator's words, shown in the thread).
+     */
+    body: string
+}): Promise<FileRequestAskWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tickets/${encodeURIComponent(id)}/file-requests`, JSON.stringify(body), {headers})
+            return await resp.json() as FileRequestAskWire
+        }
+
+        public async operatorRequestedFile(id: string, requestId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tickets/${encodeURIComponent(id)}/file-requests/${encodeURIComponent(requestId)}/file`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         public async operatorRequirement(itemId: string): Promise<tenancy.OpsRequirementDetailWire> {
@@ -2844,12 +3030,20 @@ export namespace support {
         public async operatorTicket(id: string): Promise<{
     ticket: OperatorTicketWire
     messages: SupportTicketMessageWire[]
+    /**
+     * Files asked for in this thread (ACA-949), oldest first.
+     */
+    fileRequests: SupportFileRequestWire[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tickets/${encodeURIComponent(id)}`)
             return await resp.json() as {
     ticket: OperatorTicketWire
     messages: SupportTicketMessageWire[]
+    /**
+     * Files asked for in this thread (ACA-949), oldest first.
+     */
+    fileRequests: SupportFileRequestWire[]
 }
         }
 
@@ -3183,6 +3377,28 @@ export namespace support {
             return await resp.json() as OperatorStarterVersionWire
         }
 
+        public async sendRequestedFile(id: string, requestId: string, params: {
+    idempotencyKey: string
+    /**
+     * The `fil_…` the member uploaded for it (purpose `support_file`, their own upload).
+     */
+    fileId: string
+}): Promise<SupportFileRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets/${encodeURIComponent(id)}/file-requests/${encodeURIComponent(requestId)}/send`, JSON.stringify(body), {headers})
+            return await resp.json() as SupportFileRequestWire
+        }
+
         /**
          * Set the platform banner (state `operational` + a message: an in-app banner for every academy
          * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
@@ -3421,6 +3637,15 @@ export namespace support {
             return await resp.json() as SupportChatIdentityWire
         }
 
+        public async supportRouting(): Promise<SupportRoutingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/routing`)
+            return await resp.json() as SupportRoutingWire
+        }
+
+        /**
+         * `lock-open`: Ops reads whether its session is locked here (identity/session-lock.ts).
+         */
         public async supportSession(): Promise<SupportSessionWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/session`)

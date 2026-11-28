@@ -248,7 +248,12 @@ export interface Hold {
  * this turn holds 1 credit until its first step is metered. A stop answers `resource_exhausted`
  * with the pause line (who can add credits, when they reset).
  */
-export async function holdCredit(a: Tenant, o: HoldInput): Promise<Hold> {
+export async function holdCredit(
+  a: Tenant,
+  o: HoldInput,
+  /** Only ask: the same checks and the same stop, but no hold is taken (the id is empty). */
+  checkOnly = false,
+): Promise<Hold> {
   const now = new Date();
   return withTenant(await getOrm(), a, async (em) => {
     await lockPeriod(em, a.tenantID, now);
@@ -265,6 +270,7 @@ export async function holdCredit(a: Tenant, o: HoldInput): Promise<Hold> {
     });
     if (g.stop)
       throw coded.resourceExhausted("ai_credits_paused", pause(g.stop, memberCap, o, now));
+    if (checkOnly) return { id: "", fromTopUp: g.fromTopUp };
     const id = randomUUID();
     await em.execute(
       `INSERT INTO ai_credit_holds (id, tenant_id, user_id, turn_id, source, created_at, expires_at)

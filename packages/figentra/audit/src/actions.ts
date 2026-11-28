@@ -202,6 +202,8 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  // media day: an AI studio portrait job (services/coaching/mediaday)
+  | "portrait"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -375,6 +377,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  portrait: "AI portrait",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -993,6 +996,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
   "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  // the session lock (identity session-lock.ts): ids and the way (manual / idle / the factor) only
+  "session.locked": a("Session locked", "access", "user", "transition", "security"),
+  "session.unlocked": a("Session unlocked", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1215,6 +1221,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
   // contractual record, kept like the financial ones.
   "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  // T16 (Legal Framework v2.2): an owner or admin exported the academy's acceptance record as proof
+  // (CSV or JSON); the format, the count, the acceptance ids and the file's SHA-256, never a name.
+  "agreement.proof_exported": a(
+    "Agreement record exported",
+    "settings",
+    "agreement",
+    "export",
+    "financial",
+  ),
   "requirement.submitted": a(
     "Requirement submitted for review",
     "settings",
@@ -1283,6 +1298,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // T09: a restored backup brought back an academy whose erasure had started; erasure replayed
+  "tenant.erasure_replayed": a(
+    "Academy erasure replayed after a restore",
+    "settings",
+    "settings",
+    "transition",
+  ),
   // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
   "erasure_certificate.issued": a(
     "Certificate of erasure issued",
@@ -2319,6 +2341,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_ticket",
     "transition",
   ),
+  // ACA-949: support asked for a file in a request, and the member sent one (ids only)
+  "support_ticket.file_requested": a(
+    "Support asked for a file",
+    "access",
+    "support_ticket",
+    "create",
+  ),
+  "support_ticket.file_sent": a("File sent to support", "access", "support_ticket", "update"),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),
@@ -2569,6 +2599,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
+  // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file
+  // name, a file id, a prompt or the provider's raw error text.
+  "portrait.requested": a("AI portrait requested", "development", "portrait", "create"),
+  "portrait.started": a("AI portrait started", "development", "portrait", "transition"),
+  "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
+  "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
+  "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

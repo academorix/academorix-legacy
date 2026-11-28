@@ -186,19 +186,26 @@ test(
   },
 );
 
-test("a public Chatwoot never serves before the owner has made the super admin privately", () => {
-  const made = block(rootVars, 'variable "chatwoot_super_admin_made"');
-  assert.match(made, /default\s*=\s*false/);
-  assert.match(
-    made,
-    /var\.chatwoot_super_admin_made \|\| var\.chatwoot_public_access != true \|\| !lookup\(var\.serve, "chatwoot", false\)/,
-  );
+// CTO, 27 Nov: no second ingress and no `gcloud run services proxy`. The super admin is made through the
+// same load balancer, behind its own Access application (named admins, MFA, 1h), so the old
+// "made privately first" variable is gone and public Chatwoot still needs Access.
+test("no proxy path: a public Chatwoot needs Access, and the super admin is made behind the admin-only application", () => {
+  assert.doesNotMatch(rootVars, /chatwoot_super_admin_made/);
   for (const f of ["production"])
     assert.doesNotMatch(
       stripComments(read(`infra/figentra-ops/envs/${f}.tfvars`)),
       /chatwoot_super_admin_made/,
       f,
     );
+  assert.match(
+    block(rootVars, 'variable "chatwoot_behind_cloudflare_access"'),
+    /var\.chatwoot_behind_cloudflare_access \|\| var\.chatwoot_public_access != true/,
+  );
+  const runbook = read("docs/runbooks/gcp-chatwoot.md");
+  assert.doesNotMatch(runbook, /chatwoot_super_admin_made = true/);
+  assert.doesNotMatch(runbook, /gcloud run services proxy figentra-chatwoot/);
+  assert.match(runbook, /Figentra Desk \(super admin\)/);
+  assert.match(runbook, /named admins only, session 1h, MFA\s+required/);
 });
 
 test("two-step for every agent: policy plus a daily count of who has not (no names in logs)", () => {

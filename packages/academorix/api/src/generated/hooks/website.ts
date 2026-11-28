@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * website: hooks for 38 registry endpoint(s). Tenant and scope are never parameters
+ * website: hooks for 39 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -50,6 +50,10 @@ export const usePauseWebsitePromotionMutation = (options?: EndpointMutationOptio
 /** `GET /website/public/catalogue` (website.publicWebsiteCatalogue). */
 export const usePublicWebsiteCatalogue = () =>
   useEndpointQuery(E.publicWebsiteCatalogue, {}, (api) => api.publicWebsiteCatalogue());
+
+/** `GET /website/public/privacy-lead` (website.publicWebsitePrivacyLead). */
+export const usePublicWebsitePrivacyLead = () =>
+  useEndpointQuery(E.publicWebsitePrivacyLead, {}, (api) => api.publicWebsitePrivacyLead());
 
 /** `GET /website/public/promotions` (website.publicWebsitePromotions). */
 export const usePublicWebsitePromotions = (params: In<"publicWebsitePromotions">) =>

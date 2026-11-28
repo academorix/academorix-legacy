@@ -316,6 +316,29 @@ describe("the public catalogue is the price book, not a copy", () => {
     expect(none.foundingOffers[0]!.placesLeft).toBeNull();
   });
 
+  it("the code's Coming wins over a stored version that still says live (the Ads connector, CTO 28 Nov)", () => {
+    expect(wire.addOns.find((a) => a.id === "ads_connector")?.launchState).toBe("soon");
+    const older = codeBookJson();
+    older.addOns.ads_connector.launchState = "live";
+    const fromRecord = catalogueWire(
+      older,
+      { version: 2, decidedOn: null, source: "record", effectiveAt: null },
+      {},
+      NOW,
+    );
+    expect(fromRecord.addOns.find((a) => a.id === "ads_connector")?.launchState).toBe("soon");
+    // A version may still take an add-on on sale off it: the code's live never overrides that.
+    const offSale = codeBookJson();
+    offSale.addOns.own_domain.launchState = "soon";
+    const taken = catalogueWire(
+      offSale,
+      { version: 2, decidedOn: null, source: "record", effectiveAt: null },
+      {},
+      NOW,
+    );
+    expect(taken.addOns.find((a) => a.id === "own_domain")?.launchState).toBe("soon");
+  });
+
   it("never lists an unlisted add-on and never invents an add-on price", () => {
     expect(wire.addOns.some((a) => a.launchState === "unlisted")).toBe(false);
     const priced: { amountMinor: number | undefined; code: number }[] = [];

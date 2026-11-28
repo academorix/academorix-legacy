@@ -17,7 +17,7 @@ variable "public_url" {
 }
 
 variable "public_access" {
-  description = "True lets the internet reach the web service (roles/run.invoker for allUsers); false lets only holders of run.invoker (the project owners, through `gcloud run services proxy`) reach it. null while undecided; the root refuses to serve Chatwoot until it is set."
+  description = "True lets the internet reach the web service (roles/run.invoker for allUsers); false lets nobody reach it (LB-only ingress closes the *.run.app address; there is no proxy path). null while undecided; the root refuses to serve Chatwoot until it is set."
   type        = bool
   default     = null
 }

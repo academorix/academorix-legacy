@@ -157,6 +157,8 @@ export const METRIC_ORDER: readonly string[] = [
   "top_speed_mps",
   "passes",
   "shots",
+  "goals",
+  "saves",
   "involvements",
 ];
 

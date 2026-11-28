@@ -21,7 +21,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
  * READ       reads (or redirects, or counts a multi-use scan); never spends a single-use link or starts a session.
  * OAUTH      a protocol callback bound to a state the signed-in browser started (or the start of one).
  * WEBHOOK    a provider's subscription handshake.
- * DEV        not found outside local development and tests (devSignInAllowed).
+ * DEV        not found outside local development and tests (devSignInAllowed, or openDevSeedAllowed for the
+ *            open /dev/seed* endpoints: the same rule, Encore's local cloud running development or test only).
  * TEST_ENV   not found in production; local, dev, previews and staging only, behind a verified Cloudflare
  *            Access token outside local (testEnvOnly, services/lib/test-env-only.ts). Never starts a session.
  */
@@ -54,6 +55,10 @@ const PUBLIC_GET = {
   ],
   "GET /dev/demo-accounts": ["TEST_ENV", "the seed account list of the Dev tools drawer"],
   "GET /dev/signup-outbox": ["DEV", "the last emailed link, for local tests"],
+  "GET /dev/seed-world/runs/:runId": [
+    "DEV",
+    "the status of a local demo-world seed run, read from memory; spends nothing, no session",
+  ],
   "GET /signup/availability": ["READ", "whether self-serve sign-up is open"],
   "GET /signup/slug-availability": ["READ", "whether a workspace address is free"],
   "GET /config/bootstrap": ["READ", "app bootstrap; an invite token is only a branding hint"],
@@ -117,6 +122,10 @@ const PUBLIC_GET = {
   ],
   "GET /sites/words": ["READ", "academy website words"],
   "GET /website/public/catalogue": ["READ", "public website catalogue"],
+  "GET /website/public/privacy-lead": [
+    "READ",
+    "the platform Privacy Lead role and role address (settings read, rate-limited per visitor)",
+  ],
   "GET /website/public/promotions": ["READ", "public website promotions"],
   "GET /website/public/providers": ["READ", "public website providers"],
   "GET /website/public/redirects": ["READ", "public website redirects"],
@@ -492,7 +501,7 @@ test("the DEV endpoints are refused outside local development and tests", () => 
     const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
     assert.match(
       src.slice(at, at + 400),
-      /if \(!devSignInAllowed\(appMeta\(\)\.environment\)\)\s*throw/,
+      /if \(!(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)\)\s*throw/,
       key,
     );
   }

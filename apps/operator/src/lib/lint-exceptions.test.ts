@@ -11,12 +11,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "u
 const exceptions = (src: string) => [...src.matchAll(/oxlint-disable(?:-next-line)? ([^\n*]+)/g)];
 
 test("every lint exception in the auth files names its reason", () => {
-  for (const file of [
-    "app.tsx",
-    "screens/sign-in.tsx",
-    "screens/sign-in-link.tsx",
-    "components/confirm-factor.tsx",
-  ]) {
+  for (const file of ["app.tsx", "screens/sign-in.tsx", "screens/sign-in-link.tsx"]) {
     const found = exceptions(read(file));
     assert.ok(found.length > 0, file);
     for (const m of found) assert.match(m[1]!, / -- \S.+logic left as it is\)/, `${file}: ${m[1]}`);
@@ -32,12 +27,22 @@ test("the sign-in link still redeems its one-time token once per opened link", (
   );
 });
 
-test("the step-up passkey prompt still opens by itself only once per mount", () => {
+/*
+ * The step-up passkey prompt used to open by itself once per mount. The lock-screen rule (CTO
+ * 27 Nov 2026, ui.md "Lock screen": press to start) replaced that, so this pin now holds the
+ * opposite: no auto-start and no lint exception left in the file, and the passkey unlock runs only
+ * from the passkey tile's press.
+ */
+test("the step-up passkey prompt opens only from a press on its tile", () => {
   const src = read("components/confirm-factor.tsx");
-  assert.match(src, /autoStarted\.current = true;\n\s+void confirmWithPasskey\(true\);/);
+  assert.doesNotMatch(src, /autoStarted/);
+  assert.doesNotMatch(src, /confirmWithPasskey\(true\)/);
+  assert.doesNotMatch(src, /oxlint-disable/);
+  assert.equal(src.match(/flow\.usePasskey\(\)/g)?.length, 1);
+  assert.equal(src.match(/flow\.unlock\(\)/g)?.length, 1);
   assert.match(
     src,
-    /react-hooks\/exhaustive-deps -- once per mount on purpose[^\n]*\n\s+\}, \[\]\);/,
+    /<FactorTile\n(?:[^\n]*\n)*?\s+title=\{t\("ops\.confirm\.passkey"\)\}\n\s+onPress=\{\(\) => \{\n\s+flow\.usePasskey\(\);\n\s+flow\.unlock\(\);\n\s+\}\}\n\s+\/>/,
   );
 });
 

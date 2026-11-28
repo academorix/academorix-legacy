@@ -4,8 +4,9 @@
  *
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
- *                except a module marked `staging: false` (globalIds, wearables: not usable)
- *   production   the pilot set: every module but the twenty in `PILOT_OFF_MODULES`
+ *                except a module marked `staging: false` (globalIds, wearables: not usable;
+ *                mediaday: built and kept switched off until its privacy assessment is signed)
+ *   production   the pilot set: every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
@@ -15,8 +16,8 @@
  * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
  * payments, financeOps, expenses, payroll, bookings, privateSessions, goals, performance,
  * pathways, awards, studio, competition, trials, enrollment, marketing and identityDocuments, plus
- * community (waits for the owner's signature), globalIds and wearables (the person registry and
- * Footbar are not set up). Staging stays on for these so testers still see them. What still
+ * community (waits for the owner's signature), globalIds (the person registry is not set up) and
+ * wearables (Footbar is configured, off until an operator turns it on). Staging stays on for these so testers still see them. What still
  * protects each module is code, not this default: restrictive RLS and the DSL rota for
  * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
@@ -142,7 +143,7 @@ export const MODULE_FLAGS = {
     label: "Wearables (Footbar)",
     pilot: false,
     staging: false,
-    note: "off in staging and production: no Footbar client id is configured (services/lib/env-config.ts), so connect answers failed_precondition. An operator can turn it on for one academy once the Footbar account and `FootbarClientSecret` exist.",
+    note: "off in staging and production by default: the Footbar apps are registered (client ids in services/lib/env-config.ts; production app 1305 since 28 Nov 2026), so this flag is what keeps connect closed. An operator can turn it on for one academy.",
   },
   studio: {
     label: "Coach Studio",
@@ -232,6 +233,12 @@ export const MODULE_FLAGS = {
     pilot: false,
     note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
   },
+  mediaday: {
+    label: "Media day (AI studio portraits)",
+    pilot: false,
+    staging: false,
+    note: "server only so far (services/coaching/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
+  },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
@@ -241,8 +248,9 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
  * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
- * before; `workforce` (server only for now) joins them. Staging keeps them on (bar `globalIds` /
- * `wearables`) so testers still see them. Each entry
+ * before; `workforce` (server only for now) joins them, and so does `mediaday` (AI portraits of
+ * children: waits for its privacy assessment). Staging keeps them on (bar `globalIds` /
+ * `wearables` / `mediaday`) so testers still see them. Each entry
  * here must be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
@@ -267,6 +275,7 @@ export const PILOT_OFF_MODULES = [
   "globalIds",
   "identityDocuments",
   "workforce",
+  "mediaday",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];
@@ -1118,8 +1127,8 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones kept dark (`ai.credits.tokenPriced`: an owner decision is pending;
-   * `ai.publicHelp`: unauthenticated; `billing.packs.video`) and the ones that are on in staging
+   * except the ones kept dark (`ai.publicHelp`: unauthenticated; `billing.packs.video`) and the
+   * ones that are on in staging
    * only: the video family (the runner is the fake, so production would show made-up analysis),
    * `stories.auto`, `ai.webSearch` and `studio.layout.v2` (ACA-1439: production after the v1/v2
    * board-parity check). Owner decision 2026-11-25 ("enable all ai day 1"): the AI addendum's
@@ -1135,11 +1144,11 @@ export const CAPABILITY_FLAGS = {
    * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
    * of one per answer. An operator may turn it on for one academy first (tenant layer; only
    * operators write overrides), then globally.
-   * Off everywhere until the owner decides (CTO ruling 27 Nov; an owner-decision row is filed):
-   * with it on, the per-member cap (`ai.credits.memberCap`, 150), the 80% / 100% alerts and the
-   * 100% pause apply.
+   * On from launch (owner approval 27 Nov, relayed by the CTO; logged on FIG-88): the per-member
+   * cap (`ai.credits.memberCap`, 150), the 80% / 100% alerts and the 100% pause apply. Development
+   * starts it off, as every `onFromLaunch` flag, so a local backend keeps the legacy count.
    */
-  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", true),
+  "ai.credits.tokenPriced": onFromLaunch("Academorix AI: credits priced from tokens", true),
   /**
    * The platform's AI spend ceiling a calendar month (UTC), in micro-US$ of provider cost, across
    * every academy and the platform buckets (services/platform/ai/budget.ts). Reached: every new

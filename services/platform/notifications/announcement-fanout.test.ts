@@ -870,7 +870,8 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     expect(row!.last_error).toMatch(/^interrupted/);
   }, 120_000);
 
-  it("a safeguarding send marks the provider call, committed, before the provider is called; others do not", async () => {
+  // ACA-2242: the mark is the one pre-send marker for every provider call, not only safeguarding.
+  it("every send marks the provider call, committed, before the provider is called", async () => {
     const [guard, other] = await queueThree();
     await makeSafeguarding(guard!);
     const marked: Record<string, boolean> = {};
@@ -893,6 +894,6 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
       overrideEmailSender(null);
     }
     expect(marked[fromPublicId("notification", guard!)]).toBe(true);
-    expect(marked[fromPublicId("notification", other!)]).toBe(false);
+    expect(marked[fromPublicId("notification", other!)]).toBe(true);
   }, 120_000);
 });

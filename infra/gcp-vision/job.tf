@@ -65,11 +65,25 @@ resource "google_cloud_run_v2_job" "worker" {
           }
         }
 
-        # Plain settings only. No secret: VideoWorkerCallbackSecret never leaves Encore (ADR 0045
-        # section 3); the per-job enrol token comes in the run overrides.
+        # Plain settings only. No secret: the callback secret (local.callback_secret_name, an Encore
+        # secret whose value the owner sets) never leaves Encore (ADR 0045 section 3); the per-job enrol
+        # token comes in the run overrides.
         env {
           name  = "VIDEO_CALLBACK_URL"
           value = var.callback_url
+        }
+        # The worker's Cloud Run mode: weights from the Doha models bucket (GCS), never S3.
+        env {
+          name  = "VIDEO_RUNNER"
+          value = "cloudrun"
+        }
+        env {
+          name  = "WEIGHTS_STORE"
+          value = "gcs"
+        }
+        env {
+          name  = "ACADEMORIX_DETECTOR_WEIGHTS"
+          value = var.detector_weights
         }
         env {
           name  = "VIDEO_BUCKET"

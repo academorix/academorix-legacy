@@ -10,4 +10,6 @@ import type { ImpersonationRecorder } from "../../lib/impersonation";
 export const supportRecorder: ImpersonationRecorder = {
   begin: (route) => support.beginImpersonatedRequest(route),
   end: (req) => support.endImpersonatedRequest(req),
+  // ACA-949: requests an academy API key made here, for the key's request log.
+  apiKey: (r) => support.recordApiKeyRequest(r),
 };

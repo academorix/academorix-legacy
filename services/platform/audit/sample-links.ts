@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { AuditEventRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -37,7 +37,10 @@ export const videoMomentBoards = api(
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       if (req.matchIds.length > MAX_MATCHES)
-        throw APIError.invalidArgument(`at most ${MAX_MATCHES} matches per call`);
+        throw coded.invalidArgument(
+          "audit_at_most_matches_per_call",
+          `at most ${MAX_MATCHES} matches per call`,
+        );
       for (const id of req.matchIds) fromPublicId("videoMatch", id);
       const ids = [...new Set(req.matchIds)];
       if (!ids.length) return { links: [] };

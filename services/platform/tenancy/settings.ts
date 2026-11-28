@@ -4,9 +4,16 @@ import {
   FOUNDING_OFFER_BOUNDS,
   FOUNDING_OFFER_DEFAULT_PLAN,
   FOUNDING_OFFER_SETTING_KEYS,
+  END_OF_SERVICE_FROM_KEY,
+  endOfServiceFromProblem,
+  LEGAL_GATE_KEYS,
+  PRIVACY_LEAD_KEYS,
+  privacyLeadEmailProblem,
+  privacyLeadNameProblem,
   RETENTION_WINDOW_KEYS,
   RETENTION_WINDOWS,
   retentionWindowProblem,
+  type LegalGateKey,
   type RetentionWindowKey,
   validateTrademarks,
 } from "@academorix/domain";
@@ -572,6 +579,69 @@ export default defineSettings("tenancy", {
     order: 3,
     surfaces: ["console"],
   },
+  // Legal v2.2 T09 / T11 (`@academorix/domain` end-of-service.ts): the day the end-of-service
+  // lifecycle is in force from (export days 1–30, archive 31–90, deletion by day 90 for an expired
+  // trial). EMPTY by default: an expired trial stays read-only and nothing is deleted until an
+  // operator sets the day the v2.2 terms take effect.
+  [END_OF_SERVICE_FROM_KEY]: {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: endOfServiceFromProblem,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.endOfService.from",
+      description: "setting.legal.endOfService.from.description",
+    },
+    keywords: ["trial", "retention", "archive", "delete", "export", "legal", "lifecycle"],
+    page: "platform",
+    group: "legal",
+    order: 4,
+    surfaces: ["console"],
+  },
+  // Legal v2.2 product gates (`@academorix/domain` legal-gates.ts): OFF in production until legal
+  // clears them, ON elsewhere ("default"); an operator's "on" / "off" wins. Changes are audited.
+  ...Object.fromEntries(LEGAL_GATE_KEYS.map((key, i) => [key, legalGate(key, 5 + i)])),
+  // Owner decision 17 (C), ACA-2014: the internal Privacy Lead, shown where a DPO's contact would
+  // be. A role and a role address only; EMPTY by default, nothing seeded, no DPO named.
+  [PRIVACY_LEAD_KEYS.name]: {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: privacyLeadNameProblem,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.privacyLead.name",
+      description: "setting.legal.privacyLead.name.description",
+    },
+    keywords: ["privacy", "privacy lead", "dpo", "data protection", "contact", "legal"],
+    page: "platform",
+    group: "legal",
+    order: 7,
+    surfaces: ["console"],
+  },
+  [PRIVACY_LEAD_KEYS.email]: {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: privacyLeadEmailProblem,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.privacyLead.email",
+      description: "setting.legal.privacyLead.email.description",
+    },
+    keywords: ["privacy", "privacy lead", "dpo", "data protection", "email", "contact", "legal"],
+    page: "platform",
+    group: "legal",
+    order: 8,
+    surfaces: ["console"],
+  },
   // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
   // radius, typeface, default mode), formerly the `tenants.theme` column. Edited only through
   // `PATCH /tenancy/theme` (plan gate, @academorix/theming validation, logo attach, audit); this
@@ -859,6 +929,31 @@ function retentionWindow(key: RetentionWindowKey, order: number) {
     group: "retention",
     order,
     ui: { control: "number", min: w.min, max: w.max, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  } as const;
+}
+
+/** One Legal v2.2 product gate (platform, operators only): default / on / off. */
+function legalGate(key: LegalGateKey, order: number) {
+  return {
+    type: "enum",
+    default: "default",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: { label: `setting.${key}`, description: `setting.${key}.description` },
+    keywords: ["legal", "gate", "pause", "production", "privacy"],
+    page: "platform",
+    group: "legal",
+    order,
+    ui: {
+      options: [
+        { id: "default", i18n: "setting.option.legalGate.default" },
+        { id: "on", i18n: "setting.option.legalGate.on" },
+        { id: "off", i18n: "setting.option.legalGate.off" },
+      ],
+    },
     surfaces: ["console"],
   } as const;
 }

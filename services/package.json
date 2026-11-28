@@ -47,6 +47,7 @@
     "@mikro-orm/postgresql": "catalog:",
     "@react-email/components": "catalog:",
     "@react-pdf/renderer": "catalog:",
+    "@simplewebauthn/server": "catalog:",
     "ai": "catalog:",
     "better-auth": "catalog:",
     "encore.dev": "^1.58.8",

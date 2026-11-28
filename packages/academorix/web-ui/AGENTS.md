@@ -10,6 +10,9 @@ to `@academorix/console-kit` instead; this package may say "Academorix".
   apps switch to the package and their local copies are deleted. No local twin stays in either app.
 - Text through props or `@academorix/i18n` keys the caller passes; light, dark and right to left.
 - Never import from `apps/` or `services/`.
+- The lock (`src/lock`, ui.md "Lock screen (console and Ops)") is the one place this package calls the
+  API (`@academorix/api/react` step-up hooks): it must never start an authentication prompt by itself,
+  and its rules stay in the React-free `unlock-flow.ts` / `lock-store.ts` / `idle.ts`, tested on their own.
 
 ## The duplicate list (from the code, 27 Nov 2026)
 
@@ -17,6 +20,7 @@ to `@academorix/console-kit` instead; this package may say "Academorix".
 | --- | --- | --- | --- |
 | Wordmark (the lockup) | `components/dashboard/wordmark.tsx` | `components/wordmark.tsx` | moved: `src/wordmark.tsx` |
 | Holo player card (composition and face; no sheen on any tier, owner 28 Nov) | `components/dashboard/player-card/player-card-preview.tsx` (and its notches) | the website: `components/land/kit/holo-card-client.tsx`, `holo-player-card.tsx` | moved: `src/holo-player-card.tsx`; each app fills the face's middle (the console's `CardBody` by layout, the website's figure and stats) and keeps no twin of the card |
+| Session lock (lock screen, lock state across tabs, idle timer, ⌘L, unlock flow; 27 Nov 2026) | none (new) | `screens/access.tsx` locked branch, `components/idle-lock.tsx` timer | moved: `src/lock/` (`@academorix/web-ui/lock`) |
 | Auth frame | `components/auth/auth-frame.tsx` | `components/auth-frame.tsx` | to move |
 | Boot splash | `components/boot-splash.tsx` | `components/boot-splash.tsx` | to move |
 | Tone chip | `components/dashboard/tone-chip.tsx` | `components/tone-chip.tsx` | to move |

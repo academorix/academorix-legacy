@@ -14,12 +14,8 @@ import { useToast } from "@/lib/toast";
 import { toastFailure } from "@/components/commerce/feedback";
 import { PickupPhoto } from "@/components/safety/pickup-photo";
 import { QrScanner } from "@/components/safety/qr-scanner";
-import {
-  AUTH_STATE,
-  RELATIONSHIP_LABEL_KEYS,
-  errorText,
-  splitName,
-} from "@/components/safety/labels";
+import { AUTH_STATE, RELATIONSHIP_LABEL_KEYS, splitName } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CodeField } from "@/components/ui/code-field";
 import { Empty } from "@/components/ui/empty";

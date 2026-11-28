@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
 import type {
@@ -24,6 +24,8 @@ export const supportKeys = {
   allTickets: ["support", "tickets"] as const,
   tickets: (status?: SupportTicketStatus) => ["support", "tickets", status ?? ""] as const,
   ticket: (id: string) => ["support", "ticket", id] as const,
+  apiKeyRequests: (keyId: string) => ["support", "api-key-requests", keyId] as const,
+  routing: ["support", "routing"] as const,
   intercom: (locale?: string) => ["support", "intercom", locale ?? ""] as const,
   chat: (locale?: string) => ["support", "chat", locale ?? ""] as const,
   operatorTenants: ["support", "operator", "tenants"] as const,
@@ -161,6 +163,48 @@ export const usePostSupportTicketMessage = () => {
     mutationFn: (input: { id: string; body: string }) =>
       api.postSupportTicketMessage({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSuccess: (_m, input) => ticketChanged(qc, input.id),
+  });
+};
+
+/**
+ * Send the file support asked for (ACA-949): `fileId` is the caller's own `support_file` upload
+ * (FileDropzone, a private slot through a single-use signed URL). Refreshes the ticket.
+ */
+export const useSendRequestedFile = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; requestId: string; fileId: string }) =>
+      api.sendRequestedFile({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (_r, input) => ticketChanged(qc, input.id),
+  });
+};
+
+/**
+ * One API key's request log, page by page, and its meter (ACA-949; owners / admins). Read fresh:
+ * the meter moves with every request the key makes.
+ */
+export const useApiKeyRequests = (keyId: string | null) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: supportKeys.apiKeyRequests(keyId ?? ""),
+    queryFn: ({ pageParam }) =>
+      api.apiKeyRequests({ keyId: keyId!, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    enabled: !!keyId,
+    staleTime: 0,
+  });
+};
+
+/** Premium support routing for the caller's academy (ACA-949): the support centre shows it. */
+export const useSupportRouting = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.routing,
+    queryFn: () => api.supportRouting(),
+    staleTime: 5 * 60_000,
+    enabled: opts.enabled ?? true,
   });
 };
 
@@ -592,14 +636,19 @@ export const useSetUserFlag = () => {
 };
 
 /**
- * Lock this session's operator authority (the Ops app's idle timer, or "Lock"). The session
- * marker is refetched so the shell shows its lock screen at once.
+ * Lock this session's operator authority (the Ops app's idle timer, or "Lock"); the server locks
+ * the member session beside it. The session marker is refetched so the shell shows its lock
+ * screen at once. `reason`: `manual` (default) or `idle`.
  */
 export const useLockOperatorSession = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.lockOperatorSession({ idempotencyKey: newIdempotencyKey() }),
+    mutationFn: (reason: "manual" | "idle" | void) =>
+      api.lockOperatorSession({
+        idempotencyKey: newIdempotencyKey(),
+        ...(reason ? { reason } : {}),
+      }),
     onSettled: () => qc.invalidateQueries({ queryKey: supportKeys.session }),
   });
 };

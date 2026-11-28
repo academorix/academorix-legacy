@@ -558,11 +558,30 @@ export function demoRunResult(mode: DemoRunMode, state: DemoRunState): DemoRunRe
 export async function runDemoWorld(
   mode: Exclude<DemoRunMode, "review">,
   source: DemoPasswordSource,
+  progress?: DemoWorldProgress,
 ): Promise<DemoRunResult> {
   assertDemoSeedAllowed();
   let state: DemoRunState | null = null;
-  for (const name of demoStepNames(mode)) state = await runDemoStep(name, state, source);
+  const names = demoStepNames(mode);
+  for (const [i, name] of names.entries()) {
+    await progress?.onStepStart?.(name, i, names.length);
+    state = await runDemoStep(name, state, source, { beat: progress?.onBeat });
+    await progress?.onStepDone?.(name, i, names.length, state.steps);
+  }
   return demoRunResult(mode, state ?? newState());
+}
+
+/** What a caller that watches the run (the start-and-poll endpoints, dev-seed-runs.ts) hears. */
+export interface DemoWorldProgress {
+  onStepStart?(name: string, index: number, total: number): void | Promise<void>;
+  onStepDone?(
+    name: string,
+    index: number,
+    total: number,
+    steps: DemoRunStep[],
+  ): void | Promise<void>;
+  /** A long step is still alive (the same beat the chained worker uses). */
+  onBeat?: () => Promise<void>;
 }
 
 // --- endpoints -----------------------------------------------------------------------------------
@@ -582,7 +601,7 @@ export const runDemoSeed = api(
   },
 );
 
-interface SeedWorldRequest {
+export interface SeedWorldRequest {
   /** Your local choice (12+ characters) for the sign-in accounts; omit for passwordless. */
   demoPassword?: string;
   /** Wipe EVERY app table of every service first. */
@@ -601,29 +620,43 @@ export const seedWorld = api(
   // Public on purpose: the local seed script calls it. Outside local / development it is a 404.
   { expose: true, auth: false, method: "POST", path: "/dev/seed-world", sensitive: true },
   async (req: SeedWorldRequest): Promise<DemoRunResult> => {
-    if (!openDevSeedAllowed(appMeta().environment))
-      throw coded.notFound("tenancy_not_found", "not found");
-    if (req.demoPassword !== undefined && req.demoPassword.length < 12)
-      throw coded.invalidArgument(
-        "tenancy_demopassword_must_be_at_least_12",
-        "demoPassword must be at least 12 characters",
-      );
-    if (req.reset && !resetConfirmed(appMeta().environment, req.confirm))
-      throw coded.invalidArgument(
-        "tenancy_reset_wipes_every_app_table_confirm",
-        "a reset wipes every app table: confirm with this environment's name",
-      );
-    if (req.topUp && req.reset)
-      throw coded.invalidArgument(
-        "tenancy_mode_is_seed_or_reset",
-        "a top-up never wipes: ask for a top-up or a reset, not both",
-      );
-    return runDemoWorld(req.topUp ? "top-up" : req.reset ? "reset" : "seed", {
-      password: req.demoPassword ?? null,
-      useDemoPasswordSecret: false,
-    });
+    const { mode, source } = devSeedWorldRequest(req);
+    return runDemoWorld(mode, source);
   },
 );
+
+/**
+ * What an open `/dev/seed-world…` request asks for, checked: not_found outside local /
+ * development, a password of 12+ characters, a reset only with this environment's name, a top-up
+ * never with a reset. Shared by the one-request seed above and the start-and-poll pair
+ * (dev-seed-runs.ts), so the world is the same either way.
+ */
+export function devSeedWorldRequest(req: SeedWorldRequest): {
+  mode: Exclude<DemoRunMode, "review">;
+  source: DemoPasswordSource;
+} {
+  if (!openDevSeedAllowed(appMeta().environment))
+    throw coded.notFound("tenancy_not_found", "not found");
+  if (req.demoPassword !== undefined && req.demoPassword.length < 12)
+    throw coded.invalidArgument(
+      "tenancy_demopassword_must_be_at_least_12",
+      "demoPassword must be at least 12 characters",
+    );
+  if (req.reset && !resetConfirmed(appMeta().environment, req.confirm))
+    throw coded.invalidArgument(
+      "tenancy_reset_wipes_every_app_table_confirm",
+      "a reset wipes every app table: confirm with this environment's name",
+    );
+  if (req.topUp && req.reset)
+    throw coded.invalidArgument(
+      "tenancy_mode_is_seed_or_reset",
+      "a top-up never wipes: ask for a top-up or a reset, not both",
+    );
+  return {
+    mode: req.topUp ? "top-up" : req.reset ? "reset" : "seed",
+    source: { password: req.demoPassword ?? null, useDemoPasswordSecret: false },
+  };
+}
 
 /** The demo tenants' ids, for the coverage test. Private. */
 export const demoTenantIds = api(

@@ -212,6 +212,15 @@ export namespace entitlements {
             currency: string
         } | null
 
+        /**
+         * payg_held: the same price with the VAT the invoice will add (the invoicing entity's rate for the session's branch, worked out here
+         * at read time and never stored); null when it cannot be worked out (no branch known or no entity). Equals `amount` when no VAT applies.
+         */
+        amountWithVat: {
+            amountMinor: number
+            currency: string
+        } | null
+
         keptStatus: Mark | null
         incomingStatus: Mark | null
         occurrences: number
@@ -250,6 +259,11 @@ export namespace entitlements {
         units: number
 
         available: number
+        /**
+         * What can be spent today: `available` while the lot is in date (it has started and has not run out), else 0 (the server's answer; sum these for the child's total).
+         */
+        spendable: number
+
         reserved: number
         consumed: number
         forfeited: number

@@ -12,8 +12,13 @@ describe("event rules", () => {
   it("kind: only the shared kinds", () => {
     for (const k of ["sprint", "pass", "shot", "possession", "press"])
       expect(kindReason(k)).toBeNull();
-    for (const k of ["goal", "", "PASS", 3, null, undefined])
+    for (const k of ["header", "", "PASS", "GOAL", 3, null, undefined])
       expect(kindReason(k), String(k)).toMatch(/kind must be one of/);
+  });
+
+  it("kind: a coach may add or correct a goal or a save (G-10)", () => {
+    expect(kindReason("goal")).toBeNull();
+    expect(kindReason("save")).toBeNull();
   });
 
   it("time: whole milliseconds from 0, not past the end when the length is known", () => {

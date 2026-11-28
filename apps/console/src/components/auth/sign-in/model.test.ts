@@ -8,6 +8,7 @@ import {
   codeComplete,
   codeFailure,
   methodPlan,
+  passkeyCancelled,
   resendLeft,
 } from "./model.ts";
 
@@ -108,4 +109,8 @@ test("a code sign-in with no academy yet finishes sign-up; other read failures g
     afterCodeSignIn({ meError: "other", holdsConsole: false, pendingInvite: false }),
     "enter",
   );
+});
+
+test("a closed passkey prompt goes back to the email field with one neutral line (ui.md 5g.8)", () => {
+  assert.deepEqual(passkeyCancelled(), { step: "identify", notice: "auth.signIn.passkeyNotUsed" });
 });

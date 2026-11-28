@@ -515,6 +515,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/studio",
   },
   {
+    name: "support-api-request-log-retention",
+    title: "Drop API key request log rows older than 90 days",
+    schedule: "35 3 * * *",
+    service: "platform/support",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",

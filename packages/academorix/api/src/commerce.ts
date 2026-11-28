@@ -116,6 +116,8 @@ export interface EntitlementLot {
   source: "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception";
   units: number;
   available: number;
+  /** What can be spent today: `available` while the lot is in date, else 0 (the server's answer). */
+  spendable: number;
   reserved: number;
   consumed: number;
   forfeited: number;
@@ -659,6 +661,8 @@ export interface OpeningBalanceRow {
   raw: Readonly<Record<string, string>>;
   athleteId: Id<"athlete"> | null;
   athleteName: string | null;
+  /** Who the balance is charged to or credited to (name only), shown before posting; null with no payer. */
+  payerName: string | null;
   /** Positive = the family owes (invoice); negative = the academy owes (wallet credit). */
   amount: Money | null;
   kind: "invoice" | "credit" | null;

@@ -138,7 +138,6 @@ const refFor = (n, v) =>
           : null;
 
 let edits = 0;
-const out = [];
 for (const m of manifests) {
   for (const field of FIELDS)
     for (const [n, v] of Object.entries(m.json[field] ?? {})) {

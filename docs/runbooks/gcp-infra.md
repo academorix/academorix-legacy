@@ -435,7 +435,7 @@ Until production is bootstrapped (its `FIGENTRA_OPS_PRODUCTION_*` variables unse
 (GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
 `infra/figentra-ops/scripts/ci.sh ready production` prints why. Since the CTO's access rulings (27 Nov) the committed
 tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = false` with
-`chatwoot_behind_cloudflare_access = false`, `twenty_public_access = false` with `twenty_setup_window = true`),
+`chatwoot_behind_cloudflare_access = false`, `twenty_public_access = false` with `twenty_setup_window = false`),
 so a bootstrapped production plans and applies its data layer; nothing serves until `serve` names an app.
 
 ### 13.3 Owner checklist (about 15 minutes; production only)
@@ -468,14 +468,18 @@ so a bootstrapped production plans and applies its data layer; nothing serves un
    send as `errors@`, `desk@` and `crm@figentra.com`); the cost yes per app (`figentra-ops-cost.md` §7). DNS in
    the FIGENTRA Cloudflare account (CTO, `figentra-ops-cloudflare-access.md` §5): the three `_acme-challenge`
    CNAMEs (output `certificate_dns_records`, DNS only) right after the first apply, and the proxied `A`
-   records `errors`, `desk`, `crm` to `load_balancer_ip` once the first app serves. Before Chatwoot or Twenty
-   first serves: the CTO's ruling on their private setup path (LB-only ingress closes `gcloud run services
-   proxy`; the same §5).
+   records `errors`, `desk`, `crm` to `load_balancer_ip` once the first app serves. Chatwoot's super-admin step
+   and Twenty's setup window have no private path (CTO, 27 Nov: no second ingress, no `gcloud run services
+   proxy`): they go through the same load balancer behind their own admin-only Access applications (the same
+   §5).
 6. **Cloudflare Access** (CTO, 27 Nov; Idris through the Cloudflare API after the first ops apply, not in
    code; the exact bodies and DNS records in `figentra-ops-cloudflare-access.md`): GlitchTip's web UI with the
    ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Chatwoot's whole host before
    `chatwoot_public_access = true` (`gcp-chatwoot.md` §2; the widget paths bypassed only when the widget is
-   switched on); Twenty's whole host before `twenty_public_access = true` (`gcp-twenty.md` §2).
+   switched on); Chatwoot's `/super_admin`, `/installation` and `/monitoring/sidekiq` in their own application
+   (named admins only, MFA, session 1h) at the same time; Twenty's whole host before `twenty_public_access =
+   true` (`gcp-twenty.md` §2), plus `Figentra CRM (setup)` (the same admin-only policy) before
+   `twenty_setup_window = true`, deleted when the window closes.
 7. **Database ownership** (CTO ruling 4, about 10 minutes): after the first production apply and before any
    `serve` entry, the SQL step in §13.6, its check, then `db_ownership_done = true`.
 

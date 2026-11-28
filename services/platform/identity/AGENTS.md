@@ -7,7 +7,9 @@
   the active tenant or the row's own user (`withUser`, from AuthData).
 - Regenerate `migrations/1_better_auth.up.sql` with `better-auth/db/migration`'s
   `getMigrations()` whenever the plugin set changes, as a NEW migration.
-- Never log a magic link, token, OTP or password.
+- Never log a magic link, token, OTP, sign-in code or password.
+- **Sign-in code** (`sign-in-code.ts`, `sign-in-code-rule.ts`): Better Auth's `emailOTP`, sign-in type only; issued by the magic-link request so one email carries both, and bound to the asking browser (F46). Do not mount its other routes (`DISABLED_CODE_PATHS`, pinned by a test against the installed plugin), do not let a code create an account, never surface its "expired" / "too many attempts" answers (they would reveal an account: they fold into `INVALID_OTP`), keep `/sign-in/email-otp` out of the second-factor stamp (`second-factor.ts`), and never count its tries per address (CN-7: per browser-bound code, `CODE_TRIES_PER_BROWSER`).
+- **Ops sign-in** (`operator-sign-in.ts`, R1-14): a passkey, or the one-time link or six-digit code of an email sent to a roster account, bound to the asking browser by a SHA-256 challenge and its verifier; no sign-up. Keep: the request answering the same after the same time for every address; limits per address AND network, never per address alone (CN-7, CN-8); the console's routes refused from the Ops origin with `OPS_IS_PASSWORDLESS` (`OPS_REFUSED_PATHS`, the typed code always); the session from a link or code carrying no second factor; the enrolment guard (`ENROL_START_PATHS`). Never put the code in a subject, a log or a URL.
 - **Academy API keys are not people.** A key (`method: "api_key"`) inherits its creator's
   grants, so every service whose reads or writes need a human mounts `humanOnly`
   (`services/lib/read-only.ts`): identity, live, presence, studio-sync, **support** (granting

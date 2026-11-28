@@ -114,7 +114,7 @@ export function MapView({
             <button
               aria-pressed={current === p.id}
               className={clsx(
-                "flex w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                "group flex w-full items-center gap-3 px-4 py-2 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                 current === p.id ? "bg-accent-soft" : hovered === p.id && "bg-surface-row-hover",
               )}
               type="button"
@@ -124,7 +124,9 @@ export function MapView({
               onMouseEnter={() => setHovered(p.id)}
               onMouseLeave={() => setHovered(null)}
             >
-              <span className="min-w-0 flex-1 truncate type-small font-medium">{p.name}</span>
+              <span className="min-w-0 flex-1 truncate type-small font-medium! group-aria-pressed:font-semibold!">
+                {p.name}
+              </span>
               <span className="type-data text-muted">{p.count}</span>
             </button>
           </li>
@@ -164,7 +166,7 @@ export function MapView({
                 <button
                   aria-pressed={selectedId === s.eventId}
                   className={clsx(
-                    "flex w-full items-start gap-3 px-4 py-2.5 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+                    "group flex w-full items-start gap-3 px-4 py-2.5 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                     selectedId === s.eventId && "bg-surface-selected",
                     s.status === "cancelled" && "opacity-60",
                   )}
@@ -177,7 +179,9 @@ export function MapView({
                     style={{ background: colorOf(s.sportKey) }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate type-small font-medium">{s.teamName}</span>
+                    <span className="block truncate type-small font-medium! group-aria-pressed:font-semibold!">
+                      {s.teamName}
+                    </span>
                     <span className="type-small block truncate text-muted">
                       <span className="type-data">
                         {formatDay(s.start, tz)} {formatClockRange(s.start, s.end, tz)}

@@ -24,6 +24,7 @@ export const SERVICE_CLIENTS = {
     medical: () => import("./medical").then((m) => m.medical.ServiceClient),
     safety: () => import("./safety").then((m) => m.safety.ServiceClient),
     development: () => import("./development").then((m) => m.development.ServiceClient),
+    mediaday: () => import("./mediaday").then((m) => m.mediaday.ServiceClient),
     studio: () => import("./studio").then((m) => m.studio.ServiceClient),
     studio_sync: () => import("./studio_sync").then((m) => m.studio_sync.ServiceClient),
     video_analysis: () => import("./video_analysis").then((m) => m.video_analysis.ServiceClient),

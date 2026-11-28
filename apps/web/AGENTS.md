@@ -32,6 +32,13 @@ lib/marketing/content/    loader (index.ts), schema/ (types), docs/ (English sna
                           per area: schema/land.ts + schema/land/<area>.ts, docs/land/<area>.ts, ar/land/<area>.ts, ru/land/<area>.ts
 lib/marketing/photos.ts   the photo library (public/photos/img-NNN.webp; `<Photo id>`)
 lib/marketing/prices/     price tokens, the price table, the one money function (ADR 0067)
+lib/marketing/plan-facts.ts   the one door to plan facts: plan ids and limits, AI and video allowances, trial days, the founding
+                          offers and the price-book versions, re-exported from `@academorix/domain` (the tables the public
+                          catalogue serves); no maths, that stays in prices/ and money (crossings K1, K2, K9)
+lib/marketing/residency.ts    the one door to the data-region table (`dataRegion`, `defaultDataRegion`), re-exported from
+                          `@academorix/domain`; the legal wording around it stays content (crossing K10)
+lib/marketing/desktop-release.ts  the only reader of the desktop `release.json` (the download page and the app links use it)
+lib/marketing/sport-terms.ts  Arabic and Russian sport words (event, venue, squad, position); English elsewhere (rule 12)
 lib/marketing/live-shots/ GENERATED frames (index.ts + generated/): never edit
 lib/website/              the public website endpoints (client.ts: 60 s Next cache, 4 s timeout, fallback report)
 lib/i18n/locale.ts        the fifteen locales and their URL helpers (ADR 0068)
@@ -41,7 +48,8 @@ lib/recognition/          the public certificate check: client.ts (typed, never 
 lib/edge-headers.ts       the edge proof the Worker sends to the API (server only)
 lib/sanity/               GROQ queries, normalisers, generated sanity.types.ts
 styles/globals.css        imports brand tokens, theme, patterns, fonts, then land.css and styles/land/<area>.css
-public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled; 10,496 strings each)
+public/i18n/<code>.json   the twelve asset-language dictionaries (static assets, never bundled); the counts per
+                          language (kept, missing, no longer on the site) come from scripts/land-i18n-missing.mjs
 public/shots/<area>/      product shots; public/photos/ the photo library
 apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new section type (outside this app)
 scripts/                  generators, guards and node tests (see Tests)

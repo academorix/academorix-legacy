@@ -34,6 +34,7 @@ export {
   VIDEO_PACKS,
   cappedMonth,
   isAcademyPlanId,
+  isAddOnComing,
   offerPriceFor,
   priceBookVersionAt,
   quotableVersionAt,

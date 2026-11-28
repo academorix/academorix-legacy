@@ -280,7 +280,45 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "identity",
     endpoint: "POST /identity/me/operator-session/lock",
     impl: (c) => (input) =>
-      wire(c.enc.identity.lockOperatorAuthority({ idempotencyKey: input.idempotencyKey })),
+      wire(
+        c.enc.identity.lockOperatorAuthority({
+          idempotencyKey: input.idempotencyKey,
+          ...(input.reason ? { reason: input.reason } : {}),
+        }),
+      ),
+  },
+  // The session lock and the passkey step-up on the existing session (CTO 27 Nov 2026).
+  sessionLock: {
+    service: "identity",
+    endpoint: "GET /identity/me/session-lock",
+    impl: (c) => () => wire(c.enc.identity.mySessionLock()),
+  },
+  lockSession: {
+    service: "identity",
+    endpoint: "POST /identity/me/session-lock",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.lockMySession({
+          idempotencyKey: input.idempotencyKey,
+          ...(input.reason ? { reason: input.reason } : {}),
+        }),
+      ),
+  },
+  passkeyStepUpOptions: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/passkey/options",
+    impl: (c) => () => wire(c.enc.identity.passkeyStepUpOptions()),
+  },
+  confirmSecondFactorWithPasskey: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/passkey/verify",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.passkeyStepUpVerify({
+          idempotencyKey: input.idempotencyKey,
+          response: input.response,
+        }),
+      ),
   },
   saveMyProfile: {
     service: "identity",
@@ -418,6 +456,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           ...(input.dataRegion ? { dataRegion: input.dataRegion } : {}),
           inviteCode: input.inviteCode,
           ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
+          ...(input.documentLocale ? { documentLocale: input.documentLocale } : {}),
         }),
       ),
   },

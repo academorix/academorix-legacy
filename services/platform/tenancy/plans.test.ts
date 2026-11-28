@@ -3,6 +3,7 @@ import {
   FOUNDING_OFFER_KEY,
   PLAN_STATUS_FIELD,
   READ_ONLY_REASON,
+  dueTrialNotice,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -15,7 +16,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { onTrialReminder, trialReminderCopy } from "../notifications/trial";
 import { ScopeRow, TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { dueReminder, planOf, planRecordOf, planStatusWire, trialKindOf } from "./plans";
+import { planOf, planRecordOf, planStatusWire, trialKindOf } from "./plans";
 import { UNKNOWN_PLAN_STATUS } from "../../lib/app-gate";
 
 /*
@@ -175,17 +176,17 @@ describe("trial plan", () => {
 });
 
 describe("trial reminders", () => {
-  it("day 10 and day 14 are due once each; a missed day 10 is superseded by day 14", () => {
-    const now = new Date("2026-10-13T10:00:00Z");
-    // Started 2026-10-04 10:00 → today is day 10.
-    const end = new Date(now.getTime() + 6 * DAY);
-    expect(dueReminder(end, null, now)).toBe(10);
-    expect(dueReminder(end, 10, now)).toBeNull();
-    const day14 = new Date(end.getTime() - 2 * DAY);
-    expect(dueReminder(end, 10, day14)).toBe(14);
-    expect(dueReminder(end, null, day14)).toBe(14);
-    expect(dueReminder(end, null, new Date(now.getTime() - DAY))).toBeNull(); // day 9
-    expect(dueReminder(end, null, end)).toBeNull(); // ended
+  it("T11: 7 days and 1 day before the end are due once each; a missed one is superseded", () => {
+    // The full schedule (−7, −1, 0, +30, +60, +83, +89) is @academorix/domain end-of-service.test.ts.
+    const end = new Date("2026-10-19T10:00:00Z");
+    const week = new Date(end.getTime() - 7 * DAY);
+    expect(dueTrialNotice(end, null, week, 15, null)).toBe(-7);
+    expect(dueTrialNotice(end, -7, week, 15, null)).toBeNull();
+    const dayBefore = new Date(end.getTime() - DAY);
+    expect(dueTrialNotice(end, -7, dayBefore, 15, null)).toBe(-1);
+    expect(dueTrialNotice(end, null, dayBefore, 15, null)).toBe(-1);
+    expect(dueTrialNotice(end, null, new Date(week.getTime() - 3_600_000), 15, null)).toBeNull();
+    expect(dueTrialNotice(end, -1, end, 15, null)).toBe(0); // the expiry day's own notice
   });
 
   it("ACA-2135: the trial kind is the server's: founding while a held offer's free months run, else the 15-day trial", () => {
@@ -209,16 +210,16 @@ describe("trial reminders", () => {
     expect(trialKindOf({ status: "active", offer: "founding_2025" })).toBeNull();
   });
 
-  it("the sweep records the reminder once per day, and notifications delivers it", async () => {
+  it("the sweep records the notice once per offset, and notifications delivers it", async () => {
     const B = await academy("trb");
-    await setTrial(B.tenantId, 5 * DAY + 3_600_000); // day 10 of 15
+    await setTrial(B.tenantId, 5 * DAY + 3_600_000); // past the 7-days-before notice
     await tenancy.trialSweep();
     const orm = await getOrm();
     const read = () =>
       withTenant(orm, { tenantID: B.tenantId }, (em) => em.findOneOrFail(TenantPlanRow, {}));
-    expect((await read()).trialReminderDay).toBe(10);
+    expect((await read()).trialNoticeOffset).toBe(-7);
     await tenancy.trialSweep();
-    expect((await read()).trialReminderDay).toBe(10);
+    expect((await read()).trialNoticeOffset).toBe(-7);
 
     const msg = {
       version: 1 as const,

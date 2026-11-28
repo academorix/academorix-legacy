@@ -15,6 +15,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded } from "../../lib/errors";
 import { idempotencyActor } from "../../lib/idempotency";
 import type { HireQuoteLineRecord, HireQuoteRecord } from "./entities";
+import { isClearedHirer } from "./hire-contact-retention-rule";
 import {
   checkFreeLines,
   checkHirer,
@@ -173,6 +174,8 @@ export interface HireQuoteWire {
   hirerOrganisation: string | null;
   hirerEmail: string;
   hirerPhone: string | null;
+  /** True once the retention job cleared the hirer's contact (ACA-749): show "hirer removed", not the name or email. */
+  hirerRemoved: boolean;
   minorsTakePart: boolean;
   /** True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged. */
   needsApproval: boolean;
@@ -221,6 +224,7 @@ export function quoteWire(row: HireQuoteRecord, route?: string): HireQuoteWire {
     hirerOrganisation: row.hirerOrganisation ?? null,
     hirerEmail: row.hirerEmail,
     hirerPhone: row.hirerPhone ?? null,
+    hirerRemoved: isClearedHirer(row.hirerName),
     minorsTakePart: row.minorsTakePart,
     needsApproval: row.minorsTakePart,
     replacedBy: row.replacedBy ?? null,

@@ -14812,6 +14812,7 @@
   "console.facilities.bookings.noBookings": "Rezervasyon yok",
   "console.facilities.bookings.noOrder": "Sipariş yok — ayrıldı veya çevrimdışı faturalandı",
   "console.facilities.bookings.theHirer": "kiralayan",
+  "console.facilities.hirerRemoved": "Kiralayan bilgileri silindi",
   "console.facilities.bookings.titleSpaceOrHirer": "Başlık, alan veya kiralayan",
   "console.facilities.bookings.unpaidOrderVoided": "Ödenmemiş bir sipariş ({order}) iptal edilir. Ödenmiş bir siparişin önce iade edilmesi gerekir.",
   "console.facilities.bookings.yourRoleCanTSee": "Rolünüz tesis rezervasyonlarını göremez.",

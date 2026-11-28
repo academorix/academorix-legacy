@@ -15,6 +15,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { at, opsWorld, TZ, type OpsWorld } from "../scheduling/test-world";
 import { HireQuoteRow } from "./entities";
+import { CLEARED_EMAIL, CLEARED_NAME } from "./hire-contact-retention-rule";
 import { getOrm } from "./orm";
 import { giveEntity } from "./testing";
 
@@ -1039,6 +1040,22 @@ describe("hire income: quotes", () => {
       return r?.n;
     });
     expect(n).toBe(1);
+  });
+
+  it("a quote whose hirer the retention job cleared reads back as hirer removed (ACA-749)", async () => {
+    const q = await make();
+    expect(q.hirerRemoved).toBe(false);
+    // what the daily job writes, 24 months after the hire
+    await withTenant(await getOrm(), w.owner, (em) =>
+      em.execute(
+        `UPDATE hire_quotes SET hirer_name = ?, hirer_email = ?, hirer_organisation = NULL, hirer_phone = NULL
+          WHERE id = ?::uuid`,
+        [CLEARED_NAME, CLEARED_EMAIL, fromPublicId("hireQuote", q.id)],
+      ),
+    );
+    const read = await facilities.hireQuote({ quoteId: q.id }, owner());
+    expect(read.hirerRemoved).toBe(true);
+    expect(read.totals).toEqual(q.totals);
   });
 
   it("flag off again: the same academy is not_found once more, and what was stored stays untouched", async () => {

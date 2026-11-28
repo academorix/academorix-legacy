@@ -63,6 +63,7 @@ import {
 import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./events";
 import { getOrm } from "./orm";
 import { noteHirerTenant } from "./hire-contact-retention";
+import { isClearedHirer } from "./hire-contact-retention-rule";
 import { readFacilitySettings, writeFacilitySettings } from "./settings";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -288,6 +289,7 @@ export function bookingOf(b: Booking): FacilityBooking {
             name: b.customerName,
             email: b.customerEmail ?? null,
             phone: b.customerPhone ?? null,
+            removed: isClearedHirer(b.customerName),
           }
         : { kind: "internal", label: b.customerName };
   return {

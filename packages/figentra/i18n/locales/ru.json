@@ -7493,6 +7493,7 @@
   "console.facilities.bookings.noBookings": "Бронирований нет",
   "console.facilities.bookings.noOrder": "Заказа нет — бронь или оплата вне системы",
   "console.facilities.bookings.theHirer": "арендатору",
+  "console.facilities.hirerRemoved": "Данные арендатора удалены",
   "console.facilities.bookings.titleSpaceOrHirer": "Название, помещение или арендатор",
   "console.facilities.bookings.unpaidOrderVoided": "Неоплаченный заказ ({order}) будет аннулирован. Оплаченный сначала нужно вернуть.",
   "console.facilities.bookings.yourRoleCanTSee": "Ваша роль не позволяет просматривать бронирования объектов.",

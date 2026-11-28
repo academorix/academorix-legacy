@@ -7552,6 +7552,7 @@
   "console.facilities.bookings.noBookings": "لا توجد حجوزات",
   "console.facilities.bookings.noOrder": "لا يوجد طلب — محجوز أو يُفوتر خارج النظام",
   "console.facilities.bookings.theHirer": "المستأجر",
+  "console.facilities.hirerRemoved": "تمت إزالة بيانات المستأجر",
   "console.facilities.bookings.titleSpaceOrHirer": "العنوان أو المساحة أو المستأجر",
   "console.facilities.bookings.unpaidOrderVoided": "يُلغى الطلب غير المدفوع ({order}). أما المدفوع فيجب استرداده أولًا.",
   "console.facilities.bookings.yourRoleCanTSee": "دورك لا يتيح عرض حجوزات المرافق.",

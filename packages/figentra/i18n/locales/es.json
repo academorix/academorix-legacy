@@ -7505,6 +7505,7 @@
   "console.facilities.bookings.noBookings": "No hay reservas",
   "console.facilities.bookings.noOrder": "Sin pedido: bloqueado o facturado fuera de la plataforma",
   "console.facilities.bookings.theHirer": "el arrendatario",
+  "console.facilities.hirerRemoved": "Datos del arrendatario eliminados",
   "console.facilities.bookings.titleSpaceOrHirer": "Título, espacio o arrendatario",
   "console.facilities.bookings.unpaidOrderVoided": "Un pedido sin pagar ({order}) se anula. Uno pagado debe reembolsarse antes.",
   "console.facilities.bookings.yourRoleCanTSee": "Tu rol no puede ver las reservas de instalaciones.",

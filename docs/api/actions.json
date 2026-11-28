@@ -29942,7 +29942,7 @@
    },
    "output": {
     "type": null,
-    "hash": "e0853ff27cd0"
+    "hash": "343db5e53f75"
    },
    "source": "services/academy/facilities/series.ts"
   },
@@ -30136,7 +30136,7 @@
    },
    "output": {
     "type": "HireSeriesViewWire",
-    "hash": "88cdc8005e30"
+    "hash": "957c027555fc"
    },
    "source": "services/academy/facilities/series.ts"
   },
@@ -30240,7 +30240,7 @@
    },
    "output": {
     "type": "HireQuoteWire",
-    "hash": "732deb2dae5c"
+    "hash": "3caebef8e2da"
    },
    "source": "services/academy/facilities/hire-quotes.ts"
   },
@@ -30569,7 +30569,7 @@
    },
    "output": {
     "type": null,
-    "hash": "2c701af2534f"
+    "hash": "63e9b46edb4b"
    },
    "source": "services/academy/facilities/series.ts"
   },
@@ -30713,7 +30713,7 @@
    },
    "output": {
     "type": "HireQuoteWire",
-    "hash": "732deb2dae5c"
+    "hash": "3caebef8e2da"
    },
    "source": "services/academy/facilities/hire-quotes.ts"
   },
@@ -30763,7 +30763,7 @@
    },
    "output": {
     "type": null,
-    "hash": "8ac4b8893203"
+    "hash": "aad73c61a9e8"
    },
    "source": "services/academy/facilities/hire-quotes.ts"
   },
@@ -31319,7 +31319,7 @@
    },
    "output": {
     "type": "HireQuoteWire",
-    "hash": "732deb2dae5c"
+    "hash": "3caebef8e2da"
    },
    "source": "services/academy/facilities/hire-quotes.ts"
   },
@@ -31565,7 +31565,7 @@
    },
    "output": {
     "type": "HireQuoteWire",
-    "hash": "732deb2dae5c"
+    "hash": "3caebef8e2da"
    },
    "source": "services/academy/facilities/hire-quotes.ts"
   },
@@ -31811,7 +31811,7 @@
    },
    "output": {
     "type": "HireSeriesViewWire",
-    "hash": "88cdc8005e30"
+    "hash": "957c027555fc"
    },
    "source": "services/academy/facilities/series.ts"
   },

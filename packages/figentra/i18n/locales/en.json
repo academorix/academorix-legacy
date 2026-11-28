@@ -7552,6 +7552,7 @@
   "console.facilities.bookings.noBookings": "No bookings",
   "console.facilities.bookings.noOrder": "No order — held or billed offline",
   "console.facilities.bookings.theHirer": "the hirer",
+  "console.facilities.hirerRemoved": "Hirer removed",
   "console.facilities.bookings.titleSpaceOrHirer": "Title, space or hirer",
   "console.facilities.bookings.unpaidOrderVoided": "An unpaid order ({order}) is voided. A paid one must be refunded first.",
   "console.facilities.bookings.yourRoleCanTSee": "Your role can't see facility bookings.",

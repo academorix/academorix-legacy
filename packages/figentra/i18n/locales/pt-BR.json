@@ -7504,6 +7504,7 @@
   "console.facilities.bookings.noBookings": "Nenhuma reserva",
   "console.facilities.bookings.noOrder": "Sem pedido — bloqueado ou cobrado fora do sistema",
   "console.facilities.bookings.theHirer": "o locatário",
+  "console.facilities.hirerRemoved": "Dados do locatário removidos",
   "console.facilities.bookings.titleSpaceOrHirer": "Título, espaço ou locatário",
   "console.facilities.bookings.unpaidOrderVoided": "Um pedido não pago ({order}) é anulado. Um pedido pago precisa ser reembolsado antes.",
   "console.facilities.bookings.yourRoleCanTSee": "Sua função não pode ver as reservas das instalações.",

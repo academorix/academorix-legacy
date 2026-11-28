@@ -14814,6 +14814,7 @@
   "console.facilities.bookings.noBookings": "Walang booking",
   "console.facilities.bookings.noOrder": "Walang order — naka-hold o sinisingil offline",
   "console.facilities.bookings.theHirer": "ang umuupa",
+  "console.facilities.hirerRemoved": "Inalis ang detalye ng umuupa",
   "console.facilities.bookings.titleSpaceOrHirer": "Pamagat, espasyo o umuupa",
   "console.facilities.bookings.unpaidOrderVoided": "Ibi-void ang hindi pa bayad na order ({order}). Ang bayad na order ay kailangang i-refund muna.",
   "console.facilities.bookings.yourRoleCanTSee": "Hindi makikita ng iyong role ang mga booking ng pasilidad.",

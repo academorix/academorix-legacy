@@ -4,7 +4,9 @@ import {
   bookingContactDue,
   clearedAuditChanges,
   contactCutoff,
+  CLEARED_NAME,
   HIRE_CONTACT_RETENTION_MONTHS,
+  isClearedHirer,
   quoteClockStart,
   quoteContactDue,
   runIsDry,
@@ -75,6 +77,14 @@ describe("quote clock", () => {
       endsAt: null,
     };
     expect(quoteContactDue(stillOpen, NOW)).toBe(false);
+  });
+});
+
+describe("hirer removed", () => {
+  it("a cleared row is told apart from a hirer's own name", () => {
+    expect(isClearedHirer(CLEARED_NAME)).toBe(true);
+    expect(isClearedHirer("Invented Hirer")).toBe(false);
+    expect(isClearedHirer("")).toBe(false);
   });
 });
 

@@ -7372,6 +7372,7 @@
   "console.facilities.bookings.noBookings": "کوئی بکنگ نہیں",
   "console.facilities.bookings.noOrder": "کوئی آرڈر نہیں — روکی گئی یا آف لائن بل کی گئی",
   "console.facilities.bookings.theHirer": "کرایہ دار",
+  "console.facilities.hirerRemoved": "کرایہ دار کی تفصیلات ہٹا دی گئیں",
   "console.facilities.bookings.titleSpaceOrHirer": "عنوان، جگہ یا کرایہ دار",
   "console.facilities.bookings.unpaidOrderVoided": "غیر ادا شدہ آرڈر ({order}) منسوخ ہو جاتا ہے۔ ادا شدہ آرڈر کی رقم پہلے واپس کرنی ہوگی۔",
   "console.facilities.bookings.yourRoleCanTSee": "آپ کا کردار سہولت کی بکنگز نہیں دیکھ سکتا۔",

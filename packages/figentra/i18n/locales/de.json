@@ -14811,6 +14811,7 @@
   "console.facilities.bookings.noBookings": "Keine Buchungen",
   "console.facilities.bookings.noOrder": "Keine Bestellung — reserviert oder offline abgerechnet",
   "console.facilities.bookings.theHirer": "die Mieter:in",
+  "console.facilities.hirerRemoved": "Mieterdaten entfernt",
   "console.facilities.bookings.titleSpaceOrHirer": "Titel, Bereich oder Mieter:in",
   "console.facilities.bookings.unpaidOrderVoided": "Eine unbezahlte Bestellung ({order}) wird annulliert. Eine bezahlte muss zuerst erstattet werden.",
   "console.facilities.bookings.yourRoleCanTSee": "Ihre Rolle darf keine Buchungen von Einrichtungen sehen.",

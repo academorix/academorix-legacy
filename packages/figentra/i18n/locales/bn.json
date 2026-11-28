@@ -11485,6 +11485,7 @@
   "console.facilities.bookings.noBookings": "কোনো বুকিং নেই",
   "console.facilities.bookings.noOrder": "কোনো অর্ডার নেই — হোল্ডে আছে বা অফলাইনে বিল করা হয়েছে",
   "console.facilities.bookings.theHirer": "ভাড়াগ্রহীতা",
+  "console.facilities.hirerRemoved": "ভাড়াগ্রহীতার তথ্য মুছে ফেলা হয়েছে",
   "console.facilities.bookings.titleSpaceOrHirer": "শিরোনাম, স্থান বা ভাড়াগ্রহীতা",
   "console.facilities.bookings.unpaidOrderVoided": "একটি অপরিশোধিত অর্ডার ({order}) বাতিল হয়। পরিশোধিত অর্ডার আগে রিফান্ড করতে হবে।",
   "console.facilities.bookings.yourRoleCanTSee": "আপনার ভূমিকা সুবিধার বুকিং দেখতে পারে না।",

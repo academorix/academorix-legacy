@@ -13,6 +13,14 @@ export const HIRE_CONTACT_RETENTION_MONTHS = 24;
 export const CLEARED_NAME = "[removed]";
 export const CLEARED_EMAIL = "removed@removed.invalid";
 
+/**
+ * Was this hirer's contact cleared by the retention job? The wire answers it (`hirerRemoved` on a quote, `removed` on
+ * an external customer), so a screen shows a translated "hirer removed" and never the stored placeholder.
+ */
+export function isClearedHirer(name: string): boolean {
+  return name === CLEARED_NAME;
+}
+
 /** The instant before which a hire's end makes its contact due: `months` calendar months before `now` (UTC). */
 export function contactCutoff(now: Date, months = HIRE_CONTACT_RETENTION_MONTHS): Date {
   const d = new Date(now.getTime());

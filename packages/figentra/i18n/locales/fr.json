@@ -6089,6 +6089,7 @@
   "console.facilities.bookings.noBookings": "Aucune réservation",
   "console.facilities.bookings.noOrder": "Aucune commande — bloqué ou facturé hors ligne",
   "console.facilities.bookings.theHirer": "le loueur",
+  "console.facilities.hirerRemoved": "Coordonnées du loueur supprimées",
   "console.facilities.bookings.titleSpaceOrHirer": "Titre, espace ou loueur",
   "console.facilities.bookings.unpaidOrderVoided": "Une commande impayée ({order}) est annulée. Une commande payée doit d’abord être remboursée.",
   "console.facilities.bookings.yourRoleCanTSee": "Votre rôle ne permet pas de voir les réservations des installations.",

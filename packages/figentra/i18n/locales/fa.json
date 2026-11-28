@@ -14814,6 +14814,7 @@
   "console.facilities.bookings.noBookings": "رزروی وجود ندارد",
   "console.facilities.bookings.noOrder": "بدون سفارش — نگه‌داشته‌شده یا خارج از سامانه صورتحساب شده",
   "console.facilities.bookings.theHirer": "اجاره‌کننده",
+  "console.facilities.hirerRemoved": "اطلاعات اجاره‌کننده حذف شد",
   "console.facilities.bookings.titleSpaceOrHirer": "عنوان، فضا یا اجاره‌کننده",
   "console.facilities.bookings.unpaidOrderVoided": "سفارش پرداخت‌نشده ({order}) ابطال می‌شود. سفارش پرداخت‌شده باید ابتدا بازپرداخت شود.",
   "console.facilities.bookings.yourRoleCanTSee": "نقش شما اجازه دیدن رزروهای امکانات را ندارد.",

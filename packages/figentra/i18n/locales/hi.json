@@ -7372,6 +7372,7 @@
   "console.facilities.bookings.noBookings": "कोई बुकिंग नहीं",
   "console.facilities.bookings.noOrder": "कोई ऑर्डर नहीं — होल्ड पर या ऑफ़लाइन बिल किया गया",
   "console.facilities.bookings.theHirer": "किराये पर लेने वाला",
+  "console.facilities.hirerRemoved": "किराये पर लेने वाले का विवरण हटाया गया",
   "console.facilities.bookings.titleSpaceOrHirer": "शीर्षक, जगह या किराये पर लेने वाला",
   "console.facilities.bookings.unpaidOrderVoided": "बिना भुगतान वाला ऑर्डर ({order}) रद्द हो जाता है। भुगतान वाले ऑर्डर का पहले रिफ़ंड करना होगा।",
   "console.facilities.bookings.yourRoleCanTSee": "आपकी भूमिका सुविधा बुकिंग नहीं देख सकती।",

@@ -1,7 +1,11 @@
 /**
- * Legal documents v1.0 (ACA-2108): the terms, privacy policy and DPA the landing renders are the
- * owner-approved Markdown in `docs/legal/v1.0/`, word for word, in English and Arabic.
+ * Legal documents (ACA-2108, ACA-2547): the terms, privacy policy and DPA the landing renders are the
+ * owner-approved Markdown of the current version, `docs/legal/v1.0.1/` (v1.0 with only the
+ * company's registered name corrected), word for word, in English and Arabic.
  *
+ *   0. every version (v1.0 frozen as production published it, v1.0.1 current) matches its own
+ *      SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the company's name
+ *      only and says so in its CHANGES; v1.0 still renders to the modules production served;
  *   1. the sources match their SHA256SUMS and the generated modules are current
  *      (`node tools/scripts/legal-v1.mjs --check`);
  *   2. each document, as the landing serves it from the local snapshot (`SANITY_DISABLED=1`: the
@@ -25,11 +29,15 @@ import { fileURLToPath } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
+import { COMPANY_NAME, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
-const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/legal-v1.mjs");
+const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
+  await import("../../../tools/scripts/legal-v1.mjs");
+const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
+  await import("../../../packages/academorix/domain/src/requirements.ts");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
@@ -39,6 +47,59 @@ const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
 const { docIndexing } = await import("../lib/marketing/indexing.ts");
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
+
+test("every version matches its SHA256SUMS; v1.0 still renders to the modules production served", () => {
+  assert.deepEqual(VERSIONS, ["1.0", "1.0.1"]);
+  assert.deepEqual(check(), []);
+  assert.deepEqual(Object.keys(ARCHIVED), ["1.0"]);
+});
+
+test("v1.0.1 is current: the version the domain records and the site serves", () => {
+  assert.equal(CURRENT, "1.0.1");
+  assert.equal(LEGAL_VERSION, CURRENT);
+  for (const kind of ["terms", "dpa", "privacy_notice"])
+    assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
+  assert.match(readFileSync(OUT_EN, "utf8"), /from docs\/legal\/v1\.0\.1 \(ACA-2547\)/);
+  assert.match(readFileSync(OUT_AR, "utf8"), /from docs\/legal\/v1\.0\.1 \(ACA-2547\)/);
+});
+
+test("LEGAL_DOCUMENTS carries both versions, each hash its folder's SHA256SUMS", () => {
+  const FILE = { terms: "terms", dpa: "dpa", privacy_notice: "privacy" };
+  const sums = (version) =>
+    new Map(
+      readFileSync(resolve(srcOf(version), "SHA256SUMS"), "utf8")
+        .trim()
+        .split("\n")
+        .map((l) => [l.slice(66), l.slice(0, 64)]),
+    );
+  assert.equal(LEGAL_DOCUMENTS.length, VERSIONS.length * 6);
+  for (const d of LEGAL_DOCUMENTS)
+    assert.equal(
+      d.sha256,
+      sums(d.version).get(`${FILE[d.kind]}.${d.locale}.md`),
+      `v${d.version} ${d.kind}.${d.locale}`,
+    );
+});
+
+test("v1.0.1 changes only the company's registered name, and its CHANGES says so", () => {
+  for (const slug of SLUGS)
+    for (const lang of ["en", "ar"]) {
+      const now = md(slug, lang, "1.0.1");
+      const before = md(slug, lang, "1.0");
+      assert.notEqual(now, before, `${slug}.${lang}`);
+      assert.equal(now.includes(UNREGISTERED_NAME), false, `${slug}.${lang}`);
+      assert.equal(now.replaceAll(COMPANY_NAME, UNREGISTERED_NAME), before, `${slug}.${lang}`);
+    }
+  const changes = readFileSync(resolve(srcOf("1.0.1"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "corrects the company's registered name to Figentra Technologies FZ-LLC",
+    "Nothing else changed.",
+    "Non-material correction.",
+    "becomes current when the release that carries it reaches production, with no forced re-acceptance",
+    "keeps the version (1.0) and the hash it accepted",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+});
 
 test("the sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();

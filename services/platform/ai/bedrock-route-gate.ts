@@ -8,10 +8,11 @@
  *
  * The legal version in force is the server's source of truth for the legal text: `LEGAL_VERSION`
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
- * approved `docs/legal/v<version>/SHA256SUMS`, and the website serves the same `docs/legal/v1.0`
- * text (apps/web legal-pin.ts). It changes only with a new owner-approved `docs/legal/vX`, never
- * with a setting, so routing and the text can't drift apart. A blank or malformed value reads as
- * 1.0 (fails closed).
+ * approved `docs/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
+ * `docs/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/web
+ * legal-pin.ts). It changes only with a new owner-approved `docs/legal/vX`, never with a setting, so
+ * routing and the text can't drift apart. A version is "major.minor" or "major.minor.patch" (a
+ * correction, ACA-2547); a blank or malformed value reads as 1.0 (fails closed).
  *
  * Where it applies:
  *   - the Ops provider switch refuses to turn Bedrock on (`provider-switch.ts`
@@ -33,23 +34,35 @@ export const BEDROCK_LEGAL_FROM = "2.2";
 /** What a blank or malformed legal version reads as. */
 export const LEGAL_VERSION_FALLBACK = "1.0";
 
-const LEGAL = /^(\d{1,4})\.(\d{1,4})$/;
+const LEGAL = /^(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$/;
 
-/** The legal version in force ("major.minor"); blank or malformed → 1.0. */
-export function liveLegalVersion(source: string | null | undefined = LEGAL_VERSION): string {
-  const v = (source ?? "").trim();
+/**
+ * The legal version in force ("major.minor" or "major.minor.patch"); blank or malformed → 1.0.
+ * With no argument it reads the server's source of truth (`LEGAL_VERSION`); a value passed in, even
+ * `undefined`, is judged as given (since v1.0.1 the fallback and `LEGAL_VERSION` differ, so a missing
+ * value must still fail closed instead of reading the source of truth by accident).
+ */
+export function liveLegalVersion(...source: [] | [string | null | undefined]): string {
+  const given = source.length === 0 ? LEGAL_VERSION : source[0];
+  const v = (given ?? "").trim();
   return LEGAL.test(v) ? v : LEGAL_VERSION_FALLBACK;
 }
 
-/** `version` is `min` or later ("major.minor", compared as numbers); malformed is not. */
+/**
+ * `version` is `min` or later (major, then minor, then patch, compared as numbers; a missing patch
+ * is 0); malformed is not.
+ */
 export function legalVersionAtLeast(version: string | null | undefined, min: string): boolean {
   const v = LEGAL.exec((version ?? "").trim());
   const m = LEGAL.exec(min);
   if (!v || !m) return false;
   const part = (s: string | undefined): number => Number(s ?? "0");
-  const vMajor = part(v[1]);
-  const mMajor = part(m[1]);
-  return vMajor === mMajor ? part(v[2]) >= part(m[2]) : vMajor > mMajor;
+  for (const i of [1, 2, 3]) {
+    const a = part(v[i]);
+    const b = part(m[i]);
+    if (a !== b) return a > b;
+  }
+  return true;
 }
 
 /** The Region a Bedrock call would run in: the flag's value, or the default when it is empty. */

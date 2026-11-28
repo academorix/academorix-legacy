@@ -161,10 +161,10 @@ test("no translation in the twelve JSON languages names the UAE where its Englis
 });
 
 const NOT_STATED = "Not stated in our DPA";
-const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8")
+const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0.1/dpa.en.md"), "utf8")
   .split("## 17. Annex C")[1]
   .split("## 18.")[0];
-/** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
+/** The locations DPA Annex C (v1.0.1, served) states, by provider (no other provider has one). */
 const STATED = {
   "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
   // the planned move reads "planned" or carries its opening date (`{{opens:uae}}`, ACA-2318)

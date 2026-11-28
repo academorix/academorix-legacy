@@ -11,6 +11,7 @@ import {
   maskedLast4,
   requirementRows,
   requirementsKindOf,
+  standingVersions,
   type AcceptanceAuthority,
   type AcceptanceMethod,
   type AgreementKind,
@@ -313,16 +314,22 @@ export interface RequirementsInput {
   registry?: LegalRegistry;
 }
 
-/** The acceptance that counts: the latest one at the version accepted now. */
+/**
+ * The acceptance that counts: the latest one at the version accepted now, or at a version it corrects
+ * without a material change (`standingVersions`: a v1.0 acceptance while v1.0.1 is in force). The
+ * record keeps the version and hash that were accepted; nobody is asked again for a correction.
+ */
 function currentAcceptance(
   kind: AgreementKind,
   version: string | null,
   acceptances: readonly AcceptanceRecord[],
+  registry: LegalRegistry = LEGAL_REGISTRY,
 ): AcceptanceRecord | null {
   if (!version) return null;
+  const standing = standingVersions(kind, version, registry.documents);
   return (
     acceptances
-      .filter((a) => a.kind === kind && a.version === version)
+      .filter((a) => a.kind === kind && standing.includes(a.version))
       .sort((a, b) => b.acceptedAt.localeCompare(a.acceptedAt))[0] ?? null
   );
 }
@@ -334,7 +341,9 @@ export function requirementStatesOf(input: RequirementsInput): RequirementItemSt
     const cur = currentAgreement(kind, input.founding, input.registry);
     out.push({
       key: kind,
-      status: currentAcceptance(kind, cur?.version ?? null, input.acceptances) ? "done" : "todo",
+      status: currentAcceptance(kind, cur?.version ?? null, input.acceptances, input.registry)
+        ? "done"
+        : "todo",
     });
   }
   for (const i of input.items) out.push({ key: i.key, status: i.status });
@@ -419,8 +428,14 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
     .map((r) => {
       const k = r.key as AgreementKind;
       const cur = currentAgreement(k, input.founding, input.registry);
-      const acc = currentAcceptance(k, cur?.version ?? null, input.acceptances);
-      const { previous } = agreementStanding(k, cur?.version ?? null, input.acceptances);
+      const registry = input.registry ?? LEGAL_REGISTRY;
+      const acc = currentAcceptance(k, cur?.version ?? null, input.acceptances, registry);
+      const { previous } = agreementStanding(
+        k,
+        cur?.version ?? null,
+        input.acceptances,
+        registry.documents,
+      );
       return {
         kind: k,
         status: r.status,

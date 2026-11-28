@@ -305,12 +305,20 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
 
 /*
  * The documents an academy accepts in the app. `sha256` is the hash of the approved source file
- * (docs/legal/v1.0/SHA256SUMS); the server records it with the acceptance, so the record names the
- * exact text. The founding agreement (the order form) is not in the repository: its version, hash
+ * (`docs/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record names
+ * the exact text. The founding agreement (the order form) is not in the repository: its version, hash
  * and link are platform settings (`legal.foundingAgreement.*`) the owner sets when the signed-off
  * text is published; until then it cannot be accepted (`requirements_agreement_unavailable`).
+ *
+ * Two versions are carried (Legal & Compliance Framework v2.2, T16: older versions stay, as the
+ * archive):
+ *   1.0    the owner-approved text (23 Nov 2026), as production published it (commit 1867a1d118)
+ *   1.0.1  v1.0 with only the company's registered name corrected to Figentra Technologies FZ-LLC
+ *          (28 Nov 2026, ACA-2547; CTO ruling on FIG-88: legal v1.0.1, option b). A non-material
+ *          correction: it supersedes 1.0 without re-acceptance (`material: false`, `supersedes`).
  */
-export const LEGAL_VERSION = "1.0";
+/** The version in force: the one a new acceptance records and the website serves. */
+export const LEGAL_VERSION = "1.0.1";
 export type LegalLocale = "en" | "ar";
 export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
 export const isLegalLocale = (l: string): l is LegalLocale =>
@@ -323,55 +331,126 @@ export interface AgreementDocument {
   sha256: string;
   /** The public page that shows the text the hash covers. */
   path: string;
+  /**
+   * Whether this version changes what was agreed. A material version asks everyone who accepted an
+   * earlier one to accept again (re-acceptance); a non-material correction (`false`) does not.
+   */
+  material: boolean;
+  /**
+   * The version a non-material correction corrects: an acceptance of that version (or of anything
+   * it in turn corrects) still stands while this one is in force. Null for a material version.
+   */
+  supersedes: string | null;
 }
 
+/** v1.0 (production, commit 1867a1d118): material, the first version. */
+const v1_0 = (
+  kind: AgreementKind,
+  locale: LegalLocale,
+  sha256: string,
+  path: string,
+): AgreementDocument => ({
+  kind,
+  version: "1.0",
+  locale,
+  sha256,
+  path,
+  material: true,
+  supersedes: null,
+});
+
+/** v1.0.1: v1.0 with the company's registered name corrected, a non-material correction of 1.0. */
+const v1_0_1 = (
+  kind: AgreementKind,
+  locale: LegalLocale,
+  sha256: string,
+  path: string,
+): AgreementDocument => ({
+  kind,
+  version: "1.0.1",
+  locale,
+  sha256,
+  path,
+  material: false,
+  supersedes: "1.0",
+});
+
 export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
-  doc(
+  // docs/legal/v1.0/SHA256SUMS
+  v1_0(
+    "terms",
+    "en",
+    "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
+    "/legal/terms",
+  ),
+  v1_0(
+    "terms",
+    "ar",
+    "db2e11ed84d9b67617a0002a04bf7f66f671e66aac0bda853191aad821ad969b",
+    "/legal/terms",
+  ),
+  v1_0(
+    "dpa",
+    "en",
+    "f3f13e94aaa19dffe04a1dd65fc2a3c47cde4c18fbc805450d519b64d7ab78b5",
+    "/legal/dpa",
+  ),
+  v1_0(
+    "dpa",
+    "ar",
+    "4567ea3af205e52b2f32b755ac71c9a100336e2de6c0ada7980a03905c659d56",
+    "/legal/dpa",
+  ),
+  v1_0(
+    "privacy_notice",
+    "en",
+    "086530d025da7c9316c869d43ad64988e972db4c39a395c520d8ad47d84db2e3",
+    "/legal/privacy",
+  ),
+  v1_0(
+    "privacy_notice",
+    "ar",
+    "eae7096a030e0f5594b991a12e6633de4c5429a3cfe615500b416de47a8c0162",
+    "/legal/privacy",
+  ),
+  // docs/legal/v1.0.1/SHA256SUMS
+  v1_0_1(
     "terms",
     "en",
     "ef2e69bc3dcc4210d5996a9d463b5ee7c9b2a90da6358a2b31cbef7740c7068e",
     "/legal/terms",
   ),
-  doc(
+  v1_0_1(
     "terms",
     "ar",
     "f05d3a95142ddaf20fcedd9adbc159c41c3f6e56f798bd27deeade52ef562740",
     "/legal/terms",
   ),
-  doc(
+  v1_0_1(
     "dpa",
     "en",
     "c3bab85aebf42a40fcf0e947f0a712307a8189918008a8c19ddad9db18fde8f2",
     "/legal/dpa",
   ),
-  doc(
+  v1_0_1(
     "dpa",
     "ar",
     "3a29ffc654344f93421199445570382256eb748682abc8e3ca5479dc04764cf2",
     "/legal/dpa",
   ),
-  doc(
+  v1_0_1(
     "privacy_notice",
     "en",
     "a49afcebe343190b739a105542490a85dc54fcc4f9cc309b723715f4817f1246",
     "/legal/privacy",
   ),
-  doc(
+  v1_0_1(
     "privacy_notice",
     "ar",
     "1559b02d9ebbee1ad1da0655da332a7c7cd014a779e2e65ec1281083414a5e45",
     "/legal/privacy",
   ),
 ];
-
-function doc(
-  kind: AgreementKind,
-  locale: LegalLocale,
-  sha256: string,
-  path: string,
-): AgreementDocument {
-  return { kind, version: LEGAL_VERSION, locale, sha256, path };
-}
 
 /**
  * The in-repo document for a kind, version and locale, or null (the founding agreement is a setting).
@@ -396,7 +475,8 @@ export const isSha256 = (s: string): boolean => /^[0-9a-f]{64}$/.test(s);
  * the exact text (its SHA-256), the document version, the member, the academy, the member's role and
  * the authority they accepted with, the UTC time and the method. Records are append-only: a new
  * version in force never edits an older acceptance, it asks again (re-acceptance), and the older
- * one stays in the archive.
+ * one stays in the archive. A non-material correction (`material: false`) asks nobody again: the
+ * acceptance of the version it corrects stands, with the version and hash that were accepted.
  *
  * The version in force is data (`LEGAL_REGISTRY.inForce`): publishing a new version is adding its
  * documents and hashes, then moving `inForce` once its effective date is set. Until then the
@@ -476,8 +556,9 @@ export interface AcceptedVersion {
 
 /**
  * Where an academy stands on one agreement:
- *   accepted      the version in force is accepted
- *   renewal_due   an earlier version was accepted and a newer one is in force: ask again
+ *   accepted      the version in force is accepted, or a version it corrects without a material
+ *                 change (v1.0 while v1.0.1 is in force): nobody is asked again
+ *   renewal_due   an earlier version was accepted and a newer, material one is in force: ask again
  *   not_accepted  nothing accepted (or nothing can be accepted yet)
  */
 export type AgreementStanding = "accepted" | "renewal_due" | "not_accepted";
@@ -491,15 +572,44 @@ export interface AgreementStandingOf {
 const latestFirst = (a: AcceptedVersion, b: AcceptedVersion) =>
   b.acceptedAt.localeCompare(a.acceptedAt);
 
+/**
+ * The versions whose acceptance stands while `version` is in force for `kind`: `version` itself and,
+ * through each non-material correction (`material: false`), the version it `supersedes`, and so on.
+ * A material version ends the chain, so an acceptance of anything before it needs renewal. A version
+ * with no in-repo documents (the founding agreement, a version the registry does not carry) stands
+ * alone.
+ */
+export function standingVersions(
+  kind: AgreementKind,
+  version: string,
+  documents: readonly AgreementDocument[] = LEGAL_DOCUMENTS,
+): string[] {
+  const out = [version];
+  let cur = version;
+  for (;;) {
+    const d = documents.find((x) => x.kind === kind && x.version === cur);
+    const prev = d && !d.material ? d.supersedes : null;
+    if (prev === null || out.includes(prev)) return out;
+    out.push(prev);
+    cur = prev;
+  }
+}
+
+/**
+ * `documents` are the in-repo versions (defaults to every version this release carries): they say
+ * which earlier acceptances still stand (`standingVersions`).
+ */
 export function agreementStanding(
   kind: AgreementKind,
   versionInForce: string | null,
   accepted: readonly AcceptedVersion[],
+  documents: readonly AgreementDocument[] = LEGAL_DOCUMENTS,
 ): AgreementStandingOf {
   const mine = accepted.filter((a) => a.kind === kind).sort(latestFirst);
-  if (versionInForce && mine.some((a) => a.version === versionInForce))
+  const standing = versionInForce ? standingVersions(kind, versionInForce, documents) : [];
+  if (mine.some((a) => standing.includes(a.version)))
     return { standing: "accepted", previous: null };
-  const other = mine.find((a) => a.version !== versionInForce);
+  const other = mine.find((a) => !standing.includes(a.version));
   if (versionInForce && other)
     return {
       standing: "renewal_due",
@@ -521,9 +631,9 @@ export function supersededVersion(
 }
 
 /**
- * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0"
- * (`DPA_VERSION`) and the documents are version "1.0". Null for a word that names no version (the
- * backfill's "v1.0 (pre-record)").
+ * The documents' version a sign-up DPA word names: the sign-up page names the DPA "v1.0.1"
+ * (`DPA_VERSION`) and the documents are version "1.0.1" ("v1.0", recorded before v1.0.1, names
+ * "1.0"). Null for a word that names no version (the backfill's "v1.0 (pre-record)").
  */
 export function dpaDocumentVersion(dpaVersion: string): string | null {
   const m = /^v(\d+(?:\.\d+)*)$/.exec(dpaVersion.trim());

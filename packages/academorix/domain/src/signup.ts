@@ -225,12 +225,14 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
 }
 
 /**
- * The data processing agreement an academy accepts when it is founded (`docs/legal/v1.0/dpa.*.md`,
- * version 1.0; the academy is the controller, Figentra Technologies FZ-LLC the processor). Tenancy
+ * The data processing agreement an academy accepts when it is founded (`docs/legal/v1.0.1/dpa.*.md`,
+ * version 1.0.1; the academy is the controller, Figentra Technologies FZ-LLC the processor). Tenancy
  * records the version on the academy with when and by whom (`tenants.dpa_version_accepted`,
  * `dpa_accepted_at`, `dpa_accepted_by`). A new DPA version is a new value here, with the legal text.
+ * Academies founded under "v1.0" keep that word: v1.0.1 corrects the company's name only, so their
+ * acceptance stands (`standingVersions` in `./requirements`).
  */
-export const DPA_VERSION = "v1.0";
+export const DPA_VERSION = "v1.0.1";
 
 /**
  * The version recorded for academies founded before acceptance was recorded (tenancy migration 65):

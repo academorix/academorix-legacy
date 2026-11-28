@@ -4,7 +4,7 @@
 
 If a translation differs from the English version, the English version prevails.
 
-The data processing terms between Figentra Technologies FZ-LLC (processor), which operates Academorix, and your academy (controller).
+The data processing terms between Figentra Technologies LLC (processor), which operates Academorix, and your academy (controller).
 
 ## Contents
 
@@ -32,7 +32,7 @@ The data processing terms between Figentra Technologies FZ-LLC (processor), whic
 >
 > A plain summary to help you read the rest. It is not a substitute for the full text.
 >
-> - Your academy is the controller of its data. Figentra Technologies FZ-LLC is the processor.
+> - Your academy is the controller of its data. Figentra Technologies LLC is the processor.
 > - We process personal data only on your documented instructions: the Terms, this DPA and your use of the Service.
 > - Our sub-processors are listed. You get 30 days' notice before a change, and you can object.
 > - Your data is hosted on Google Cloud in Doha, Qatar for now. We give you at least 14 days' written notice before we move it to another region.
@@ -42,7 +42,7 @@ The data processing terms between Figentra Technologies FZ-LLC (processor), whic
 
 ## 1. Parties and scope
 
-This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies FZ-LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end.
+This Data Processing Agreement (“DPA”) forms part of the Terms of service between the Academy and Figentra Technologies LLC (“Figentra”, “we”). Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end.
 
 It applies whenever we process personal data on the Academy's behalf in providing the Service (“Customer Personal Data”).
 
@@ -202,6 +202,6 @@ Before we add or replace a sub-processor, we update this list and give the notic
 
 ## 18. Contact
 
-Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.
+Figentra Technologies LLC, a limited liability company in the United Arab Emirates.
 
 Legal: legal@academorix.com. Data protection: privacy@academorix.com. Security reports: security@academorix.com. We have not appointed a data protection officer.

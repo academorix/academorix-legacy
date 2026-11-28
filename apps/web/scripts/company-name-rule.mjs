@@ -11,6 +11,12 @@
  * authority, its numbers, its registered address, "free zone company licensed by …", its emirate
  * or its free zone) stays banned. "FZ-LLC" is allowed only as part of the legal name.
  *
+ * The scan skips a whole file only for the dated evidence of `EXEMPT` that quotes the former licence
+ * and for the rule's own two files (`ALLOWLIST`, CTO ruling of 28 Nov 2026 on FIG-88). A file that
+ * names a place (a city, an authority's emirate) or a third party's free zone (a customer's company,
+ * a volleyball court) is a narrow carve-out (`PLACE_ONLY`): it may name the emirate and a free zone,
+ * never a form of the name or a licence detail (`LICENCE_DETAILS`).
+ *
  * The switch point's two declarations (`SWITCH_POINT`: the stem and `LEGAL_FORM`) are exempt as
  * exact lines. The unregistered name may stand as history only in the exact paths of `EXEMPT` (CTO
  * ruling of 28 Nov 2026 on FIG-88, guard exact-path exemptions, option a) and in the two history
@@ -60,8 +66,8 @@ const FORM = LEGAL_FORM.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
  */
 export const UNREGISTERED_NAME = ["Figentra", "Technologies", "LLC"].join(" ");
 
-/** Another form of the company's name, a detail of the former free-zone licence, or a free zone. */
-const COMPANY_PATTERNS = [
+/** Another form of the company's name: anything but the registered legal name. */
+const NAME_PATTERNS = [
   // Another form of the name: anything but the registered legal name (the unregistered
   // "... LLC" included).
   // A suffix in another script may follow it ("…-এর"); a Latin one ("…-FZ") may not.
@@ -75,7 +81,17 @@ const COMPANY_PATTERNS = [
   String.raw`\bFZE\b`,
   String.raw`\bL\.L\.C\b`,
   String.raw`ش\.م\.ح`,
-  // The former licence: its authority, numbers and registered address, and the licensing sentence.
+];
+
+/**
+ * The former licence: its authority (RAKEZ, راكز), its numbers (47034892, 0000004092655, VUNE3340),
+ * its registered address (Compass Building, Al Hulaila) and the licensing sentence. A licence detail
+ * fails in every file the scan reads: the place carve-outs (`PLACE_ONLY`), the governing-law paths
+ * (`EMIRATE_ONLY`, `LEGAL_TEXT_PATHS`), the history paths (`HISTORY`) and every Sanity document
+ * included. Only the dated evidence the scan skips whole (`ALLOWLIST`) may quote one.
+ * `company-name.test.mjs` pins this in each of those places.
+ */
+const LICENCE_PATTERNS = [
   String.raw`free[- ]?zone company licensed by`,
   String.raw`\bRAKEZ\b`,
   String.raw`(?<!\p{L})راكز(?!\p{L})`, // not the plural مراكز ("centres", "positions")
@@ -84,12 +100,24 @@ const COMPANY_PATTERNS = [
   String.raw`\bVUNE3340\b`,
   "Compass Building",
   "Al Hulaila",
-  // A free zone (where the former company was licensed).
+];
+
+/** The former licence's details, in any case (`LICENCE_PATTERNS`): banned wherever the scan reads. */
+export const LICENCE_DETAILS = new RegExp(LICENCE_PATTERNS.join("|"), "iu");
+
+/** A free zone (where the former company was licensed): a place carve-out may name a third party's. */
+const FREE_ZONE_PATTERNS = [
   String.raw`\bfree[- ]?zones?\b`,
   // ... in Arabic: "المنطقة الحرة", "منطقة حرة", "بالمناطق الحرة", with or without vowel marks
   // (ACA-2174). Never "ركلة حرة" (a free kick) or "منطقة الجزاء" (the penalty area).
   String.raw`(?:منطق[ةه]|مناطق)[\u064B-\u0652]*[\s\u200c]+(?:ال)?حر[\u064B-\u0652]*[ةه](?!\p{L})`,
 ];
+
+/** Another form of the company's name, a detail of the former free-zone licence, or a free zone. */
+const COMPANY_PATTERNS = [...NAME_PATTERNS, ...LICENCE_PATTERNS, ...FREE_ZONE_PATTERNS];
+
+/** What a place carve-out (`PLACE_ONLY`) may never hold: a form of the name or a licence detail. */
+const NAME_OR_LICENCE_PATTERNS = [...NAME_PATTERNS, ...LICENCE_PATTERNS];
 
 /** The former company's emirate, Ras Al Khaimah, as the site's languages write it. */
 const EMIRATE_PATTERNS = [
@@ -111,6 +139,12 @@ export const COMPANY_FORMS = new RegExp(COMPANY_PATTERNS.join("|"), "iu");
 
 /** `COMPANY_FORMS` for finding every match and where it is (`violations` across line ends). */
 const COMPANY_FORMS_ALL = new RegExp(COMPANY_PATTERNS.join("|"), "giu");
+
+/** A form of the name or a licence detail: what fails in a place carve-out (`PLACE_ONLY`). */
+const NAME_OR_LICENCE = new RegExp(NAME_OR_LICENCE_PATTERNS.join("|"), "iu");
+
+/** `NAME_OR_LICENCE` for finding every match and where it is. */
+const NAME_OR_LICENCE_ALL = new RegExp(NAME_OR_LICENCE_PATTERNS.join("|"), "giu");
 
 /** The former emirate, in the site's languages (a governing law in the legal text). */
 export const EMIRATE = new RegExp(EMIRATE_PATTERNS.join("|"), "iu");
@@ -135,12 +169,31 @@ export const SCOPE = [
 export const TEXT =
   /(\.(ts|tsx|mts|cts|mjs|js|cjs|json|md|mdx|txt|css|html|xml|svg|yml|yaml|webmanifest|ndjson|sql|toml|plist|strings|swift|kt|rs|sh|bash|zsh|py|go)|^LICENSE)$/;
 
-/** Paths (or folders, ending in "/") the rule does not read, each with its reason. */
+/**
+ * The only files the rule does not read at all, each with its reason: the dated evidence inside
+ * `EXEMPT` that quotes the former licence (CTO ruling of 28 Nov 2026 on FIG-88: whole-file skips for
+ * the dated-evidence paths only), and the rule's own two files, which hold the patterns.
+ * `company-name.test.mjs` pins the list to exactly these entries. Every other file is read: one
+ * that names a place or a third party's free zone is a narrow carve-out (`PLACE_ONLY`), never a skip.
+ */
 export const ALLOWLIST = {
   "docs/legal/v1.0/CHANGES.md":
     "dated evidence in EXEMPT: the drafting log of the frozen legal text v1.0 quotes the former licence (authority, number, address) as the history of the draft; never edited",
   "docs/runbooks/owner-decisions-2026-11-10.md":
     "dated evidence in EXEMPT: the 10 Nov 2026 decision record quotes the former licence (authority, number); superseded by ACA-2113, never edited",
+  "docs/legal/review-pack-aca-2326.md":
+    "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
+  "apps/web/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
+  "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
+};
+
+/**
+ * Files that may name a place (the former emirate as a city or an authority's emirate) or a third
+ * party's free zone (a customer's company, a volleyball court), each with its reason. Nothing else
+ * of the rule: a form of the name (`NAME_PATTERNS`, the unregistered "… LLC" included) or a licence
+ * detail (`LICENCE_DETAILS`) fails here as anywhere else, so a line fails when it holds one.
+ */
+export const PLACE_ONLY = {
   "docs/EAS-REACT-NATIVE-PLAYBOOK.md":
     "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
   "packages/academorix/domain/src/cities.ts":
@@ -159,8 +212,6 @@ export const ALLOWLIST = {
     "the KYB plan: verifying customers' companies in UAE free zones, not our company",
   "docs/plans/kyc-phase-0-decisions.md":
     "KYB decisions: customers' free-zone licences go to manual review, not our company",
-  "docs/legal/review-pack-aca-2326.md":
-    "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
   "docs/adr/0006-research-pay-go-live-checks.md":
     "Stripe's list of the UAE licence types a connected account (a customer's company) may hold, free zone ones included: not our company",
   "docs/legal/staff-clock-location-counsel-note.md":
@@ -171,8 +222,6 @@ export const ALLOWLIST = {
     "a word-list test sentence about a match won in Ras Al Khaimah (a place name that must pass the filter), not our company",
   "docs/reviews/community-word-lists/pack-ar.md":
     "generated from make.mjs: the same place-name test sentence (Ras Al Khaimah), not our company",
-  "apps/web/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
-  "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
 };
 
 /**
@@ -271,6 +320,9 @@ const under = (paths, path) =>
 
 export const isAllowlisted = (path) => under(ALLOWLIST, path);
 
+/** Whether a file may name a place or a third party's free zone, but no name form or licence detail. */
+export const isPlaceOnly = (path) => typeof path === "string" && under(PLACE_ONLY, path);
+
 /** Whether a file may name the former emirate (a governing law) but no company form. */
 export const isEmirateOnly = (path) => typeof path === "string" && under(EMIRATE_ONLY, path);
 
@@ -359,15 +411,17 @@ function window(lines, from, to, history) {
   };
 }
 
-/** Every company form in `text`, as [start, end) offsets. */
-const formSpans = (text) =>
-  [...text.matchAll(COMPANY_FORMS_ALL)].map((m) => [m.index, m.index + m[0].length]);
+/** Every match of `all` (a global pattern) in `text`, as [start, end) offsets. */
+const formSpans = (text, all) =>
+  [...text.matchAll(all)].map((m) => [m.index, m.index + m[0].length]);
 
 /**
  * The lines of a text file (`path` from the repository root) that break the rule, 1-based. A file
  * in `HISTORY` may quote the unregistered name (and nothing else of the rule). A file
  * in `EMIRATE_ONLY` may name the former emirate (a governing law), so a line there breaks the rule
- * only when it holds a company form. Only in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of
+ * only when it holds a company form. A file in `PLACE_ONLY` may name the emirate and a free zone, so a
+ * line there breaks the rule only when it holds a form of the name or a licence detail (a free zone
+ * is not a company form there). Only in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of
  * an entry whose English key is exactly a string of the legal text exempt, again only for the
  * emirate and only when that key names it (a translation never adds the emirate, ACA-2174): the
  * key on the same line (`"key": "value"`) or on the line before (`"key":` then the value).
@@ -383,11 +437,14 @@ export function violations(text, legal, path) {
   const exempt = holdsLegalText(path);
   const emirateOnly = isEmirateOnly(path);
   const history = isHistory(path);
+  const placeOnly = isPlaceOnly(path);
+  const forms = placeOnly ? NAME_OR_LICENCE : COMPANY_FORMS;
+  const formsAll = placeOnly ? NAME_OR_LICENCE_ALL : COMPANY_FORMS_ALL;
   const lines = text.split("\n");
   const read = lines.map((raw) => (history ? stripHistory(raw) : raw));
   const switchLine = read.map((line) => isSwitchLine(path, line));
   /** A line holds a company form on its own (the history quotes taken out). */
-  const alone = read.map((line, i) => !switchLine[i] && COMPANY_FORMS.test(line));
+  const alone = read.map((line, i) => !switchLine[i] && forms.test(line));
   const found = new Set();
   lines.forEach((_, i) => {
     const line = read[i];
@@ -396,14 +453,14 @@ export function violations(text, legal, path) {
       // Still a form once the neighbours are read: not a part of the registered name split over lines.
       const w = window(lines, i, i, history);
       const [s, e] = [w.start(i), w.end(i)];
-      if (formSpans(w.text).some(([a, b]) => a < e && b > s)) {
+      if (formSpans(w.text, formsAll).some(([a, b]) => a < e && b > s)) {
         found.add(i + 1);
         return;
       }
     }
     if (!EMIRATE.test(line)) return;
     // Only the emirate is left on this line.
-    if (emirateOnly) return;
+    if (emirateOnly || placeOnly) return;
     if (exempt) {
       // The entry's English key: on the line before when this line is its value (`"key":` then
       // the value), else the first string on this line. Never the value itself.
@@ -417,10 +474,10 @@ export function violations(text, legal, path) {
   for (let i = 0; i + 1 < lines.length; i++) {
     if (alone[i] || alone[i + 1] || switchLine[i] || switchLine[i + 1]) continue;
     const joined = `${lines[i].trimEnd()} ${lines[i + 1].trimStart()}`;
-    if (!COMPANY_FORMS.test(history ? stripHistory(joined) : joined)) continue;
+    if (!forms.test(history ? stripHistory(joined) : joined)) continue;
     const w = window(lines, i, i + 1, history);
     const joint = w.end(i);
-    if (formSpans(w.text).some(([a, b]) => a < joint && b > joint)) found.add(i + 1);
+    if (formSpans(w.text, formsAll).some(([a, b]) => a < joint && b > joint)) found.add(i + 1);
   }
   return [...found].sort((x, y) => x - y);
 }

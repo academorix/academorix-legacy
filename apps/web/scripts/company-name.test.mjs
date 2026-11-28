@@ -19,13 +19,25 @@
  * frozen v1.0 is in `EXEMPT` (the unregistered name as production published it). Their governing
  * law (the Emirate of Ras Al Khaimah, counsel's choice for a later version, ACA-2138) is the one
  * thing that may still match, by path and by exact string only, and never next to a company form:
- * see `EMIRATE_ONLY`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`.
+ * see `EMIRATE_ONLY`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`. The scan skips a whole file
+ * only for the dated evidence inside `EXEMPT` and the rule's own two files (`ALLOWLIST`); a file
+ * that names a place or a third party's free zone is read with the name and licence bans in force
+ * (`PLACE_ONLY`).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -42,6 +54,8 @@ import {
   HISTORY_SCOPE,
   LEGAL_FORM,
   LEGAL_TEXT_PATHS,
+  LICENCE_DETAILS,
+  PLACE_ONLY,
   SCOPE,
   SWITCH_POINT,
   TEXT,
@@ -53,6 +67,7 @@ import {
   isHistory,
   isLegalTextDocument,
   isLegalTranslation,
+  isPlaceOnly,
   legalTextStrings,
   violations,
 } from "./company-name-rule.mjs";
@@ -381,6 +396,7 @@ test("the frozen v1.0 keeps the unregistered name as production published it, an
 test("the allowlists give a reason for every path and keep legal v1.0 and the pilot agreement out", () => {
   for (const [path, reason] of [
     ...Object.entries(ALLOWLIST),
+    ...Object.entries(PLACE_ONLY),
     ...Object.entries(EMIRATE_ONLY),
     ...Object.entries(LEGAL_TEXT_PATHS),
   ])
@@ -751,8 +767,9 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/runbooks/mobile-release.md",
   ])
     assert.equal(isHistory(path), false, path);
-  // The dated evidence the scan does not read at all (it quotes the former licence) is inside the
-  // exemption list: no file outside it is skipped for the company's name.
+  // The scan skips a whole file only for dated evidence inside the exemption list (it quotes the
+  // former licence) and for the rule's own two files (they hold the patterns). Every other file is
+  // read; a place carve-out (`PLACE_ONLY`) is read with the name and licence bans in force.
   for (const path of [
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
@@ -760,6 +777,151 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
   ]) {
     assert.equal(isAllowlisted(path), true, path);
     assert.equal(isHistory(path), true, path);
+  }
+});
+
+test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own two files, only", () => {
+  const RULE_FILES = [
+    "apps/web/scripts/company-name-rule.mjs",
+    "apps/web/scripts/company-name.test.mjs",
+  ];
+  assert.deepEqual(Object.keys(ALLOWLIST), [
+    "docs/legal/v1.0/CHANGES.md",
+    "docs/runbooks/owner-decisions-2026-11-10.md",
+    "docs/legal/review-pack-aca-2326.md",
+    ...RULE_FILES,
+  ]);
+  const exempt = Object.keys(EXEMPT);
+  for (const [path, reason] of Object.entries(ALLOWLIST)) {
+    assert.ok(reason.length > 20, path);
+    if (RULE_FILES.includes(path)) continue;
+    // A dated-evidence path: inside one of the three exact paths of the CTO ruling.
+    assert.ok(
+      exempt.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p)),
+      `${path}: a whole-file skip outside EXEMPT`,
+    );
+    assert.equal(reason.startsWith("dated evidence in EXEMPT:"), true, path);
+  }
+  // No skipped file is a place carve-out, and no carve-out is skipped.
+  for (const path of Object.keys(PLACE_ONLY)) {
+    assert.equal(isAllowlisted(path), false, path);
+    assert.equal(isPlaceOnly(path), true, path);
+  }
+  for (const path of Object.keys(ALLOWLIST)) assert.equal(isPlaceOnly(path), false, path);
+  assert.equal(isPlaceOnly("docs/adr/0006-research-pay-go-live-checks.md.orig"), false);
+  assert.equal(isPlaceOnly("packages/academorix/domain/src/company-facts.ts"), false);
+  assert.equal(isPlaceOnly(undefined), false);
+});
+
+test("r2c: a place carve-out may name a place or a third party's free zone, never the name or a licence detail", () => {
+  const ordinary = "apps/web/lib/marketing/content/docs/about.ts";
+  const places = [
+    "Stripe accepts connected accounts licensed in a UAE free zone (DMCC, DIFC).",
+    "Free zones such as ADGM have their own data protection law.",
+    "شركة العميل مسجّلة في المنطقة الحرة",
+    "Ras Al Khaimah, United Arab Emirates",
+    "رأس الخيمة",
+  ];
+  const licence = [
+    "RAKEZ",
+    "المنطقة الاقتصادية (راكز)",
+    "licence 47034892",
+    "registration 0000004092655",
+    "VUNE3340",
+    "Compass Building",
+    "Al Hulaila",
+    "a free zone company licensed by the authority",
+  ];
+  /** The unregistered name: fails in a carve-out unless the file is also history (`HISTORY`). */
+  const unregistered = [
+    "Figentra Technologies LLC",
+    "Academorix is a brand of Figentra\nTechnologies LLC.",
+  ];
+  const names = [
+    "Figentra Technologies FZE",
+    "Figentra Technologies L.L.C.",
+    "Figentra Technologies LLC-FZ",
+    "Renamed Holdings FZ-LLC",
+  ];
+  for (const s of licence) assert.match(s, LICENCE_DETAILS, s);
+  for (const path of Object.keys(PLACE_ONLY)) {
+    for (const s of places) assert.deepEqual(violations(s, LEGAL, path), [], `${path}: ${s}`);
+    for (const s of [...licence, ...names])
+      assert.deepEqual(violations(s, LEGAL, path), [1], `${path}: ${s}`);
+    for (const s of unregistered)
+      assert.deepEqual(violations(s, LEGAL, path), isHistory(path) ? [] : [1], `${path}: ${s}`);
+    // Next to an allowed place, a licence detail or a name form still fails its line.
+    assert.deepEqual(
+      violations(
+        `A customer in a free zone.\n${COMPANY_NAME}, RAKEZ licence 47034892`,
+        LEGAL,
+        path,
+      ),
+      [2],
+      path,
+    );
+  }
+  // Outside a carve-out the same place sentences fail (the carve-out is by path only).
+  for (const s of places) assert.deepEqual(violations(s, LEGAL, ordinary), [1], s);
+  // LICENCE_DETAILS fails in every place the scan reads: history, governing-law paths and Sanity.
+  for (const path of [
+    ordinary,
+    "docs/reviews/testimonials/request-message.md",
+    "docs/legal/v1.0/terms.en.md",
+    "docs/legal/v1.0.1/terms.en.md",
+    "apps/web/public/i18n/de.json",
+  ])
+    for (const s of licence) assert.deepEqual(violations(s, LEGAL, path), [1], `${path}: ${s}`);
+  for (const s of licence)
+    assert.equal(
+      documentViolations({ _type: "legal", _id: "legal-terms", summary: s }, new Set([...LEGAL, s]))
+        .length,
+      1,
+      s,
+    );
+});
+
+test("r2c: planted name and licence details in carve-out files fail, on temp copies", () => {
+  const dir = mkdtempSync(join(tmpdir(), "company-name-r2c-"));
+  try {
+    const plants = [
+      [
+        "docs/adr/0006-research-pay-go-live-checks.md",
+        "Payout to Figentra Technologies LLC, RAKEZ licence 47034892.",
+      ],
+      ["docs/EAS-REACT-NATIVE-PLAYBOOK.md", "Figentra Technologies LLC, Compass Building."],
+      [
+        "packages/academorix/domain/src/cities.ts",
+        '// Seller of record: "Figentra Technologies LLC".',
+      ],
+      [
+        "docs/plans/kyc-phase-0-decisions.md",
+        "Our own licence: Figentra Technologies LLC, VUNE3340, Al Hulaila.",
+      ],
+    ];
+    for (const [path, plant] of plants) {
+      assert.equal(isPlaceOnly(path), true, path);
+      assert.equal(isAllowlisted(path), false, path);
+      const original = readFileSync(resolve(ROOT, path), "utf8");
+      // Must pass: the file as committed.
+      assert.deepEqual(violations(original, LEGAL, path), [], `${path} as committed`);
+      const copy = join(dir, path.replaceAll("/", "__"));
+      writeFileSync(copy, `${original.endsWith("\n") ? original : `${original}\n`}${plant}\n`);
+      const planted = readFileSync(copy, "utf8");
+      const line = planted.split("\n").length - 1;
+      // Must fail: the planted line, and only it.
+      assert.deepEqual(violations(planted, LEGAL, path), [line], `${path}: ${plant}`);
+    }
+    // Must pass: a third party's free zone appended to a carve-out file.
+    const adr = "docs/adr/0006-research-pay-go-live-checks.md";
+    const copy = join(dir, "adr-free-zone.md");
+    writeFileSync(
+      copy,
+      `${readFileSync(resolve(ROOT, adr), "utf8")}\nA customer academy licensed in a free zone (DMCC) passes KYB.\n`,
+    );
+    assert.deepEqual(violations(readFileSync(copy, "utf8"), LEGAL, adr), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

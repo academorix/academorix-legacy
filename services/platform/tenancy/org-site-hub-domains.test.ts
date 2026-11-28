@@ -104,6 +104,8 @@ describe("add-ons an academy has", () => {
     const guardian = authAs({ tenantID: t.tenantId, grants: [grant("guardian", t.rootPath)] });
     const own = async () =>
       (await tenancy.academyAddOns({ authData: owner })).addOns.find((x) => x.id === "own_domain")!;
+    // The wire names a scheduled end (endsAt). Rule: c2a65f7778 "feat(tenancy): the entitlement
+    // store, the add-ons an academy has (P21, ACA-764, store)".
     expect(await own()).toEqual({
       id: "own_domain",
       active: false,
@@ -136,6 +138,8 @@ describe("add-ons an academy has", () => {
     const stopped = await own();
     expect(stopped).toMatchObject({ active: false, since: null, source: null });
     expect(stopped.endedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    // Not running: no scheduled end either (c2a65f7778).
+    expect(stopped.endsAt).toBeNull();
     const again = (
       await tenancy.startAddOn({
         tenantId: t.tenantId,

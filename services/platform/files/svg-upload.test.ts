@@ -180,7 +180,8 @@ describe("SVG academy logos (branding.svgLogo)", () => {
     // The public address of an SVG logo is its email PNG copy, and it is answered only once the scan
     // says clean (ACA-1081, CTO 26 Nov): a logo still scanning has no address. The upload itself
     // starts the scan (Pub/Sub is delivered in tests), so the verdict may already be in by now; the
-    // wire must then carry exactly the address, and otherwise exactly none.
+    // wire must then carry exactly the address, and otherwise exactly none. Rule: 7d91474094
+    // "fix(files): no logo address until the scan says clean; tenancy fills it in then (ACA-1081)".
     const publicUrl = brandAssets.publicUrl(variantKey(row.objectKey, "email"));
     expect(attached!.url).toBe(attached!.status === "clean" ? publicUrl : null);
 

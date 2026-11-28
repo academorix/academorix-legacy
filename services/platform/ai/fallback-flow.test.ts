@@ -134,7 +134,9 @@ describe("provider fallback (AI-D9)", () => {
     const err = await gen(A.coach).catch((e: unknown) => e);
     expect(err).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
     expect(llm.bedrockCalls()).toHaveLength(0);
-    // The scripted failure was what answered: one error row, no answer from anywhere.
+    // The scripted failure was what answered: one error row, no answer from anywhere. Rule:
+    // 9e82e39b06 "feat(ai): provider fallback in the engine on timeout, overload or server error
+    // (ACA-1388, AI-D9)".
     expect((await usage(A.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
   });
 

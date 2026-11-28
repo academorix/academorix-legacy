@@ -127,12 +127,28 @@ export interface KeyRow {
   connect_by?: string | null;
   connect_at?: Date | null;
   connect_left_at?: Date | null;
+  /** True only when the shop's `left` call proved the connection (never yet: see `shopLeftAt`). */
+  connect_left_proven?: boolean;
 }
 
 export const COLUMNS = `id, name, kind, key, sites, dismissed, grace_until, rotated_at, rotated_to,
   rotated_by::text AS rotated_by, revoked_at, revoked_by::text AS revoked_by, last_used_at,
   created_by::text AS created_by, created_at, connect_platform, connect_shop,
-  connect_by::text AS connect_by, connect_at, connect_left_at`;
+  connect_by::text AS connect_by, connect_at, connect_left_at, connect_left_proven`;
+
+/**
+ * When the shop said it left, for the console's card: ONLY a proven signal (CTO 28 Nov). The public
+ * `POST /sites/connect/left` is unauthenticated, so an unproven call is recorded
+ * (`connect_left_at`) and shows nothing: no warning nudges an admin to cut a shop off on a call
+ * anyone could send. The proof (a per-connection secret from the approved poll) needs a plugin
+ * release; until then this is always null.
+ */
+export const provenShopLeftAt = (
+  r: Pick<KeyRow, "connect_left_at" | "connect_left_proven">,
+): string | null =>
+  r.connect_left_proven === true && r.connect_left_at
+    ? new Date(r.connect_left_at).toISOString()
+    : null;
 
 /** Works now: not revoked, and either never rotated or still inside its grace. */
 export const WORKING_SQL = `revoked_at IS NULL AND (rotated_at IS NULL OR grace_until > now())`;
@@ -342,7 +358,7 @@ export function keysView(
       approvedByName: name(r.connect_by ?? r.created_by),
       approvedById: userRef(r.connect_by ?? r.created_by),
       approvedAt: iso(r.connect_at)!,
-      shopLeftAt: iso(r.connect_left_at),
+      shopLeftAt: provenShopLeftAt(r),
       ending: !!r.rotated_at,
     }));
   return {

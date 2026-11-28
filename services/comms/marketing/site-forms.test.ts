@@ -823,13 +823,20 @@ describe("site forms: the Worker's bearer and the body cap on every public write
     expect(await requestsOfA()).toBe(before);
   });
 
-  it("an oversized start or step is refused before anything is kept", async () => {
+  // One case per public endpoint (ACA-2451): an oversized body is refused before anything is kept.
+  const pad = "y".repeat(SITE_STEP_BODY_LIMIT);
+
+  it("an oversized start is refused before anything is kept", async () => {
     const before = await requestsOfA();
     const big = "x".repeat(SITE_START_BODY_LIMIT);
     expect(await code(start(A, { details: { ...details, message: big } }))).toBe(
       "invalid_argument",
     );
-    const pad = "y".repeat(SITE_STEP_BODY_LIMIT);
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  it("an oversized confirm is refused before anything is kept", async () => {
+    const before = await requestsOfA();
     expect(
       await code(
         marketing.confirmSiteForm({
@@ -840,9 +847,19 @@ describe("site forms: the Worker's bearer and the body cap on every public write
         }),
       ),
     ).toBe("invalid_argument");
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  it("an oversized resend is refused before anything is kept", async () => {
+    const before = await requestsOfA();
     expect(await code(marketing.resendSiteForm({ host: A.host, handle, channel: pad }))).toBe(
       "invalid_argument",
     );
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  it("an oversized view is refused before anything is read", async () => {
+    const before = await requestsOfA();
     expect(await code(marketing.viewSiteForm({ host: `${pad}.example`, handle }))).toBe(
       "invalid_argument",
     );

@@ -10,6 +10,7 @@ import { Button, Checkbox, Label, Spinner } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
+import { formatDateTime } from "@/components/dashboard/format";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { EmptyState, ErrorState, Notice, SuccessState, notify } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
@@ -245,6 +246,13 @@ function Ask({ code, preview }: { code: string; preview: WidgetConnectPreviewWir
           </li>
         ))}
       </ul>
+      {/* The ask is unauthenticated: who asked (the shop's host) and when, before anything is granted. */}
+      <p className="type-caption text-muted" data-testid="connect-asked">
+        {w("console.website.widgets.connect.ask.asked", {
+          shop: host,
+          date: formatDateTime(preview.requestedAt),
+        })}
+      </p>
       {/* Where the request came from, as the server saw it: a coarse country, never an address. */}
       <p className="type-caption text-muted" data-testid="connect-region">
         {preview.requestRegion

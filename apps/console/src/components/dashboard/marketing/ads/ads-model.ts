@@ -32,17 +32,20 @@ export const ADS_TABS: readonly AdsTab[] = ["boosts", "channels"];
 
 /**
  * The channels the Channels tab lists (CTO 29 Nov): Meta (Facebook and Instagram) today, Google Ads
- * and TikTok as Coming. No other channel is listed.
+ * and TikTok as Coming. No other channel is listed. A Coming entry exists only while the Linear issue
+ * that builds it is open (`issue`); the public landing page names Meta only.
  */
 export type AdChannelId = "meta" | "google_ads" | "tiktok";
 export interface AdChannel {
   id: AdChannelId;
   state: "live" | "coming";
+  /** The Linear issue that builds a Coming channel. */
+  issue?: string;
 }
 export const AD_CHANNELS: readonly AdChannel[] = [
   { id: "meta", state: "live" },
-  { id: "google_ads", state: "coming" },
-  { id: "tiktok", state: "coming" },
+  { id: "google_ads", state: "coming", issue: "ACA-2845" },
+  { id: "tiktok", state: "coming", issue: "ACA-2846" },
 ];
 
 /** The channels drawn as Coming under "Other channels". */

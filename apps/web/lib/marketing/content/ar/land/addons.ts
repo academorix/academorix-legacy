@@ -1991,14 +1991,9 @@ export const STRINGS: Record<string, string> = {
   Reach: "الوصول",
   Clicks: "النقرات",
   "Sign-ups": "التسجيلات",
-  "Meta today, on Facebook and Instagram": "Meta اليوم، على فيسبوك وإنستغرام",
   "Boosts on Facebook and Instagram, from your own ad account":
     "عمليات ترويج على فيسبوك وإنستغرام، من حساب إعلاناتك الخاص",
   "Works with Meta. Not endorsed by Meta.": "يعمل مع Meta، وغير معتمد من Meta.",
-  "Other channels": "قنوات أخرى",
-  "Google Ads": "Google Ads",
-  "Boost runs on Meta first. The other channels open on this page when they are ready.":
-    "يعمل الترويج على Meta أولاً. وتُفتح القنوات الأخرى في هذه الصفحة حين تصبح جاهزة.",
   "Your money": "أموالك",
   "Your ad account, your spend": "حساب إعلاناتك، وإنفاقك أنت",
   "We help you promote. Every boost is paid to Meta by your academy, at the budget a second member approves.":
@@ -2050,12 +2045,13 @@ export const STRINGS: Record<string, string> = {
   "Only in a picture where every child's photo consent covers advertising. An ad never carries a child's name.":
     "فقط في صورة تشمل فيها موافقة التصوير لكل طفل الإعلانات. ولا يحمل أي إعلان اسم طفل أبداً.",
   "Which channels does it use?": "ما القنوات التي يستخدمها؟",
-  "Meta: Facebook and Instagram. Google Ads and TikTok are coming.":
-    "Meta: فيسبوك وإنستغرام. وGoogle Ads وTikTok قادمان قريباً.",
   "What does Meta receive about families?": "ماذا تستلم Meta عن العائلات؟",
   "For a trial booking reported with an adult's yes: one-way hashes of an email and a mobile number. It gets no name, no child and no record.":
     "عن حجز تجربة يُبلَّغ بموافقة بالغ: بصمات أحادية الاتجاه لبريد إلكتروني ورقم هاتف محمول. ولا تحصل على اسم ولا طفل ولا سجل.",
   "Promote your academy, on your own account.": "روّج لأكاديميتك، من حسابك الخاص.",
+  "Meta, on Facebook and Instagram": "Meta، على فيسبوك وإنستغرام",
+  "Meta: Facebook and Instagram, from your academy's own ad account.":
+    "Meta: فيسبوك وإنستغرام، من حساب الإعلانات الخاص بأكاديميتك.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -2127,7 +2123,7 @@ export const MARKS: Record<string, string> = {
   "Tick the list. Sign it off.": "واعتمدها",
   "Your account, your spend": "وإنفاقك أنت",
   "Four steps, then a second member approves": "ثم يوافق عضو ثانٍ",
-  "Meta today, on Facebook and Instagram": "على فيسبوك وإنستغرام",
   "Your ad account, your spend": "وإنفاقك أنت",
   "Promote your academy, on your own account.": "من حسابك الخاص.",
+  "Meta, on Facebook and Instagram": "على فيسبوك وإنستغرام",
 };

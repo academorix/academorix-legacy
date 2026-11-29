@@ -453,7 +453,8 @@ function liveStreaming(base: AoHeroWords): Section[] {
 
 /**
  * Boards LandAddOnAdsConnectorV2P1 to P3 (29 Nov). Boost on Meta from the academy's own ad account.
- * Meta only (CTO 29 Nov): Google Ads and TikTok are drawn as Coming, and no other channel is named.
+ * Meta only (CTO 29 Nov): the page names no other channel (the console's Channels tab lists the
+ * ones being built, each backed by its own Linear issue).
  * The add-on is off sale, so the page is Coming (the price book's state wins over every record):
  * the words say how a boost works and carry no price, no amount and nothing to buy.
  */
@@ -547,20 +548,12 @@ function adsConnector(base: AoHeroWords): Section[] {
       _key: "channels",
       anchor: "channels",
       label: "Works with",
-      title: "Meta today, on Facebook and Instagram",
+      title: "Meta, on Facebook and Instagram",
       titleMark: "Facebook and Instagram",
       meta: {
         name: "Meta",
         text: "Boosts on Facebook and Instagram, from your own ad account",
         note: "Works with Meta. Not endorsed by Meta.",
-      },
-      others: {
-        title: "Other channels",
-        items: [
-          { name: "Google Ads", chip: "Coming" },
-          { name: "TikTok", chip: "Coming" },
-        ],
-        note: "Boost runs on Meta first. The other channels open on this page when they are ready.",
       },
     },
     {

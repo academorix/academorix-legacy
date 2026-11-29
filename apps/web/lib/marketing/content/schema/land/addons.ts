@@ -528,13 +528,12 @@ export interface AoAdsStepsSection extends SectionBase {
   results: { name: string; chip: string; stats: { label: string; value: string }[] };
 }
 
-/** `aoAdsChannels` (ads-connector): works with Meta today; the other channels as Coming. */
+/** `aoAdsChannels` (ads-connector): works with Meta, on Facebook and Instagram (Meta only). */
 export interface AoAdsChannelsSection extends SectionBase {
   _type: "aoAdsChannels";
   label: string;
   body?: string;
   meta: { name: string; text: string; note: string };
-  others: { title: string; items: { name: string; chip: string }[]; note: string };
 }
 
 /** `aoAdsMoney` (ads-connector): who pays whom; Academorix never holds ad money. */

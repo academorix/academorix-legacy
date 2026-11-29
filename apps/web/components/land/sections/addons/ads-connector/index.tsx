@@ -8,7 +8,7 @@
  *                advert's preview. Static: the drawer is a picture of the step, its words live text.
  *   AdsSteps     how a boost works: four steps, each with its small live part (the connected Meta
  *                card, the four things to promote, the photo-consent check, a boost's results).
- *   AdsChannels  works with Meta today; Google Ads and TikTok as Coming (no other channel).
+ *   AdsChannels  works with Meta, on Facebook and Instagram (Meta only: no other channel is named).
  *   AdsMoney     who pays whom: ad spend to Meta from the academy's own account; Academorix never
  *                holds ad money.
  *   AdsLeaves    a Night stage: what is sent, what is never sent, lead forms (Meta only).
@@ -198,20 +198,6 @@ export function AdsChannels({ section: s }: SectionProps<AoAdsChannelsSection>) 
             <h3>{s.meta.name}</h3>
             <p>{s.meta.text}</p>
             <small>{s.meta.note}</small>
-          </div>
-          <div className="ao-ad-card ao-ad-others">
-            <h3>{s.others.title}</h3>
-            <ul>
-              {s.others.items.map((it) => (
-                <li key={it.name}>
-                  <span>{it.name}</span>
-                  <ToneChip mark="minus" tone="none">
-                    {it.chip}
-                  </ToneChip>
-                </li>
-              ))}
-            </ul>
-            <small>{s.others.note}</small>
           </div>
         </div>
       </div>

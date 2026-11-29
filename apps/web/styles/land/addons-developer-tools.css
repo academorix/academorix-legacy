@@ -1930,10 +1930,10 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* works with: Meta today, the other channels as Coming */
+  /* works with: Meta only */
   .ao-ad-wgrid {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 640px);
     gap: 24px;
     margin-block-start: 36px;
   }
@@ -1951,16 +1951,6 @@
     font-size: 13px;
     line-height: 1.45;
     color: var(--muted);
-  }
-  .ao-ad-others ul {
-    gap: 0;
-  }
-  .ao-ad-others li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-weight: 600;
   }
 
   /* your money: two lines from the academy; Academorix holds none of the ad money */

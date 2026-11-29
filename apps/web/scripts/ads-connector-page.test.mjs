@@ -2,9 +2,8 @@
  * The Ads connector page, rebuilt from the boards LandAddOnAdsConnectorV2P1 to P3 (ACA-1521, 29 Nov):
  *   1. the Coming state comes from the status source (the price book's "soon" wins over any Ops
  *      record): Coming hero with the notify dialog, no price, no Book a demo, nothing to buy;
- *   2. Meta only (CTO 29 Nov): Meta is the one channel that works today, Google Ads and TikTok are
- *      Coming, and no other channel is named anywhere on the page (no Snapchat, no Google in what
- *      leaves or in the consent wording);
+ *   2. Meta only (CTO 29 Nov): the page names Meta and no other channel anywhere (no Google, no
+ *      TikTok, no Snapchat; the console's Channels tab lists the ones being built);
  *   3. the page's own sections are the V2 ones, in order, with the locked under-18 row in the hero;
  *   4. every English string the page shows has an Arabic and a Russian translation.
  * Run: `pnpm --filter @academorix/web test`.
@@ -46,21 +45,15 @@ test("the page is Coming from the status source, whatever the Ops record says", 
   assert.equal(section("addOnPricing"), undefined);
 });
 
-test("Meta only: Google Ads and TikTok are Coming, and no other channel is named", () => {
+test("Meta only: the page names Meta and no other channel", () => {
   const channels = section("aoAdsChannels");
   assert.equal(channels.meta.name, "Meta");
-  assert.deepEqual(channels.others.items, [
-    { name: "Google Ads", chip: "Coming" },
-    { name: "TikTok", chip: "Coming" },
-  ]);
-  assert.ok(!/snap/i.test(text), "no Snapchat anywhere on the page");
-  assert.ok(!/gclid/.test(text), "no Google click id in what leaves");
-  const leaves = JSON.stringify(section("aoAdsLeaves"));
-  const consent = JSON.stringify(section("aoAdsConsent"));
-  assert.ok(!/Google|TikTok/.test(leaves + consent), "what leaves and the consent name Meta only");
+  assert.equal(channels.others, undefined, "no list of other channels on the landing");
+  for (const other of [/google/i, /tiktok/i, /snap/i, /gclid/, /linkedin/i, /\bX ads\b/])
+    assert.ok(!other.test(text), `the page names ${other}`);
   assert.match(section("aoAdsConsent").quote, /with Meta, so it can report/);
   const faq = section("addOnQuestions").items.find((q) => q.q === "Which channels does it use?");
-  assert.equal(faq.a, "Meta: Facebook and Instagram. Google Ads and TikTok are coming.");
+  assert.equal(faq.a, "Meta: Facebook and Instagram, from your academy's own ad account.");
 });
 
 test("the page's own sections are the V2 boards', with the locked under-18 row", () => {

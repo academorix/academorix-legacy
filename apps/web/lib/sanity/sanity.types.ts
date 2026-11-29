@@ -3696,17 +3696,6 @@ export type Meta = {
   note: string;
 };
 
-export type Others = {
-  title: string;
-  items: Array<{
-    name: string;
-    chip: string;
-    _type: "aoAdChannel";
-    _key: string;
-  }>;
-  note: string;
-};
-
 export type Academy = {
   title: string;
   text: string;
@@ -5528,7 +5517,7 @@ export type Counts = {
   athletes: CountsAthletes;
   weeks: Weeks;
   points: Points;
-  others: CountsOthers;
+  others: Others;
   notCleared: NotCleared;
 };
 
@@ -5568,7 +5557,7 @@ export type Points = {
   other: string;
 };
 
-export type CountsOthers = {
+export type Others = {
   zero?: string;
   one?: string;
   two?: string;
@@ -8540,7 +8529,6 @@ export type AoAdsChannels = {
   label: string;
   body?: string;
   meta: Meta;
-  others: Others;
 };
 
 export type AoAdsSteps = {
@@ -25634,7 +25622,6 @@ export type AllSanitySchemaTypes =
   | Consent
   | Results
   | Meta
-  | Others
   | Academy
   | Payee
   | AoAdsMoneyNever
@@ -25798,7 +25785,7 @@ export type AllSanitySchemaTypes =
   | CountsAthletes
   | Weeks
   | Points
-  | CountsOthers
+  | Others
   | NotCleared
   | CoachAttendance
   | Drill

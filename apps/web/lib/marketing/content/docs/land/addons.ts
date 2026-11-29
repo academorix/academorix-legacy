@@ -1379,7 +1379,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "Which channels does it use?",
-        a: "Meta: Facebook and Instagram. Google Ads and TikTok are coming.",
+        a: "Meta: Facebook and Instagram, from your academy's own ad account.",
       },
       {
         q: "What does Meta receive about families?",

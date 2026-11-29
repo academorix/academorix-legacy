@@ -913,20 +913,8 @@ export const aoAdsChannels = defineSection(
       required: true,
       collapsed: true,
     }),
-    obj(
-      "others",
-      [
-        str("title", req),
-        objList("items", "aoAdChannel", [str("name", req), str("chip", req)], {
-          required: true,
-          preview: { select: { title: "name", subtitle: "chip" } },
-        }),
-        str("note", req),
-      ],
-      { required: true, collapsed: true },
-    ),
   ],
-  { requireTitle: true, description: "Ads connector: Meta today; the other channels as Coming." },
+  { requireTitle: true, description: "Ads connector: works with Meta, on Facebook and Instagram." },
 );
 
 export const aoAdsMoney = defineSection(

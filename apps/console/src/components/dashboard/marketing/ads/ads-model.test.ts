@@ -86,6 +86,11 @@ describe("channels (CTO 29 Nov)", () => {
       comingChannels().map((c) => c.id),
       ["google_ads", "tiktok"],
     );
+    // Each Coming entry is backed by the issue that builds it (CTO 29 Nov).
+    assert.deepEqual(
+      comingChannels().map((c) => c.issue),
+      ["ACA-2845", "ACA-2846"],
+    );
   });
 
   it("never lists Snapchat, in the model or in the Channels tab's words", () => {

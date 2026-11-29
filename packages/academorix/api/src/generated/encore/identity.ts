@@ -293,15 +293,32 @@ export namespace identity {
          * PKCE S256 challenge made by the app.
          */
         codeChallenge: string
+
+        /**
+         * `S256`, the only method (absent means S256: the installed Tauri app never sends it).
+         */
+        codeChallengeMethod?: string
+
+        /**
+         * The callback the page will open: when sent, exactly this environment's
+         * (`academorix://auth/callback` in production, `academorix-staging://auth/callback` elsewhere).
+         * Every code is bound to that address whether or not it is sent; the page opens the one the
+         * answer names.
+         */
+        redirectUri?: string
     }
 
     export interface DesktopAuthorizeResponse {
         /**
-         * One-time code for `academorix://auth/callback`; valid 60 s, once.
+         * One-time code for this environment's callback; valid 60 s, once.
          */
         code: string
 
         expiresAt: string
+        /**
+         * This environment's callback address (no query): the only place the page sends the code.
+         */
+        redirectUri: string
     }
 
     export interface DesktopExchangeRequest {
@@ -315,6 +332,12 @@ export namespace identity {
          * The state the app started with.
          */
         state: string
+
+        /**
+         * The app's callback address (the Electron app always sends it): the one the code was bound to,
+         * which is this environment's. The installed Tauri app sends none.
+         */
+        redirectUri?: string
     }
 
     export interface DesktopExchangeResponse {

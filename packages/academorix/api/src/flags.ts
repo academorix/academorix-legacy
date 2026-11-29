@@ -761,6 +761,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Desktop sign-in through the system browser (`services/platform/identity/desktop-sign-in.ts`, ACA-2854): the
+   * desktop app opens the console's `/desktop/authorize` page with a PKCE (S256) challenge, the browser mints a
+   * one-time code for this environment's callback (`academorix-staging://` on staging, `academorix://` in
+   * production), and the app exchanges it for a session of its own. A kill switch read per request by the identity
+   * service: off, or a store that cannot be read, and the mint and the exchange answer not_found as if they did not
+   * exist (signing out of the app always works). On in development and staging; OFF in production until the desktop
+   * app is signed (ACA-761) and the cutover, when a Platform Operator turns it on. Global only: no academy or user can
+   * switch it.
+   */
+  "identity.desktopBrowserSignIn": {
+    label: "Desktop sign-in through the browser",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.

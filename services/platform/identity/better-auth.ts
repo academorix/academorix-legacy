@@ -71,6 +71,7 @@ import {
 } from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { devSeedSignInPlugin } from "./dev-seed-sign-in";
+import { desktopWindowGuardPlugin } from "./desktop-window-guard";
 import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
@@ -526,6 +527,9 @@ function create(
         : {}),
     },
     plugins: [
+      // ACA-2854: a desktop app's window that posts here itself is told to sign in with the
+      // browser (403 SIGN_IN_WITH_BROWSER), before any body is read: never "wrong password".
+      desktopWindowGuardPlugin(),
       // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
       siteOriginGuardPlugin(),
       // ACA-952 (PL-2): a `<slug>.` host the wildcard admits signs in only once tenancy confirms

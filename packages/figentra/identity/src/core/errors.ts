@@ -29,6 +29,11 @@ export type IdentityErrorCode =
    * (`realm` names the organization; owner decision option A, FIG-88).
    */
   | "guest_role_refused"
+  /**
+   * A desktop app's own window tried to sign in in place; it signs in through the system browser
+   * instead (identity desktop-window-guard.ts, ACA-2854). Never shown as a wrong password.
+   */
+  | "use_browser"
   /** The user cancelled a passkey / social / biometric prompt. */
   | "cancelled"
   | "rate_limited"

@@ -331,6 +331,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
+  "identity.desktopBrowserSignIn": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "desktop sign-in through the browser: on in development and staging, off in production until the desktop app is signed (ACA-761) and the cutover; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Desktop sign-in)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

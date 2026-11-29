@@ -508,6 +508,92 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  it("a desktop window's sign-in refusal reads as 'use the browser', never a wrong password (ACA-2854)", async () => {
+    // identity desktop-window-guard.ts: the app's own window posted the form.
+    const windowAnswer = {
+      status: 403,
+      code: "SIGN_IN_WITH_BROWSER",
+      message: "Sign in with your browser: the desktop app opens it for you.",
+    };
+    const answers: Record<string, { status: number; code: string; message: string }> = {
+      window: windowAnswer,
+      // Better Auth's own origin refusal (an origin it doesn't trust): not a password problem either.
+      origin: { status: 403, code: "INVALID_ORIGIN", message: "Invalid origin" },
+      missing: { status: 403, code: "MISSING_OR_NULL_ORIGIN", message: "Missing or null Origin" },
+    };
+    const id = fromBetterAuthClient(
+      fake({
+        signIn: {
+          email: async ({ password }: { password: string }) => ({
+            data: null,
+            error: answers[password] ?? windowAnswer,
+          }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.signInPassword({ email: "a@b.c", password: "window" })).rejects.toSatisfy((e) =>
+      isIdentityError(e, "use_browser"),
+    );
+    for (const password of ["window", "origin", "missing"])
+      await expect(id.signInPassword({ email: "a@b.c", password })).rejects.toSatisfy(
+        (e) => isIdentityError(e) && !isIdentityError(e, "invalid_credentials"),
+      );
+  });
+
+  it("the page binds the desktop code to its callback, and the app names it at the exchange (ACA-2854)", async () => {
+    const calls: { url: string; body: unknown; type: string | null }[] = [];
+    // The server takes a JSON body only on both routes (identity desktop-sign-in-rule.ts).
+    const fetchMock: typeof fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      calls.push({
+        url,
+        body: JSON.parse(String(init?.body)),
+        type: new Headers(init?.headers).get("content-type"),
+      });
+      return url.endsWith("/exchange")
+        ? new Response(JSON.stringify({ token: "desk", expiresAt: "2026-12-11T00:00:00Z" }))
+        : new Response(
+            JSON.stringify({
+              code: "c".repeat(43),
+              expiresAt: "2026-11-11T00:01:00Z",
+              redirectUri: "academorix-staging://auth/callback",
+            }),
+          );
+    };
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer: memoryTokenStore(),
+      fetch: fetchMock,
+    });
+    const authorize: Parameters<typeof id.authorizeDesktop>[0] = {
+      state: "s".repeat(22),
+      codeChallenge: "c".repeat(43),
+      codeChallengeMethod: "S256",
+      redirectUri: "academorix-staging://auth/callback",
+    };
+    await id.authorizeDesktop(authorize);
+    const exchange = {
+      code: "k".repeat(43),
+      codeVerifier: "v".repeat(43),
+      state: "s".repeat(22),
+      redirectUri: "academorix-staging://auth/callback",
+    };
+    await id.exchangeDesktopCode(exchange);
+    expect(calls).toEqual([
+      {
+        url: "https://api.test/identity/desktop/authorize",
+        body: authorize,
+        type: "application/json",
+      },
+      {
+        url: "https://api.test/identity/desktop/exchange",
+        body: exchange,
+        type: "application/json",
+      },
+    ]);
+  });
+
   it("the desktop app exchanges its code for a token in its store, and ends it on sign-out", async () => {
     const calls: { url: string; body: unknown; auth: string | null; credentials: unknown }[] = [];
     const fetchMock = fakeFetch(async (url, init) => {

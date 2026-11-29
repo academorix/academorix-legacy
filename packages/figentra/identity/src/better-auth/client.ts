@@ -152,6 +152,9 @@ function mapError(e: {
     });
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
+  // Identity's desktop-window guard (desktop-window-guard.ts, ACA-2854): a desktop app's own
+  // window posted a sign-in; the real cause is "use the browser", never a wrong password.
+  else if (code === "SIGN_IN_WITH_BROWSER") c = "use_browser";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
   else if (stableCodeIn(e.details) === "step_up_required") c = "second_factor_required";
   // Identity's factor-bound guard (operator-sign-in.ts, ACA-2432): this session must prove a
@@ -436,7 +439,10 @@ export function fromBetterAuthClient(
 
     // No Idempotency-Key: each call mints a fresh code (identity desktop-sign-in.ts).
     authorizeDesktop: (input) =>
-      api<{ code: string; expiresAt: string }>("/identity/desktop/authorize", input),
+      api<{ code: string; expiresAt: string; redirectUri?: string }>(
+        "/identity/desktop/authorize",
+        input,
+      ),
 
     async exchangeDesktopCode(input) {
       // The token is this app's credential: it has nowhere to live in a cookie client.

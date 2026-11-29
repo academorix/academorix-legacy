@@ -146,7 +146,20 @@ export interface IdentityClient {
   authorizeDesktop(input: {
     state: string;
     codeChallenge: string;
-  }): Promise<{ code: string; expiresAt: string }>;
+    /** `S256`, the only method the server takes (ACA-2854). */
+    codeChallengeMethod?: "S256";
+    /**
+     * The callback the page will open, if it names one: only this environment's app
+     * (`academorix://auth/callback` or `academorix-staging://auth/callback`); any other address is
+     * refused. The server binds every code to that address and names it in its answer.
+     */
+    redirectUri?: string;
+  }): Promise<{
+    code: string;
+    expiresAt: string;
+    /** The callback the server bound the code to (this environment's app); the page opens it. */
+    redirectUri?: string;
+  }>;
   /**
    * The desktop app's side: the code, the PKCE verifier and the state for a session of its
    * own, kept in the client's token store (the OS keychain). Bearer clients only.
@@ -155,6 +168,11 @@ export interface IdentityClient {
     code: string;
     codeVerifier: string;
     state: string;
+    /**
+     * The app's own callback address (ACA-2854): when named, it must be the one the code was bound
+     * to, so another environment's app is refused.
+     */
+    redirectUri?: string;
   }): Promise<SignInOutcome>;
   /**
    * The desktop app ends its own session on the server, then forgets the token. When the server

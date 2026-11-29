@@ -405,7 +405,7 @@ catalogs:
 catalogMode: strict
 # Not strict (ACA-2086): Encore Cloud builds the backend on Node 22, and one dev-only tool (@stackra/commitlint-config)
 # declares node >=24, which made every staging deploy fail at install. The root engines field holds the real minimum
-# (>=22.18.0); local machines and CI are pinned to Node 24 by mise.toml and .node-version.
+# (>=22.18.0); local machines and CI are pinned to Node 24 by mise.toml.
 engineStrict: false
 
 # pnpm 12 runs install scripts only for packages listed here (it replaced onlyBuiltDependencies and ignoredBuiltDependencies; an unlisted

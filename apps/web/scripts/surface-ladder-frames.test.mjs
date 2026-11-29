@@ -598,7 +598,9 @@ test("Staff A2 (340): the case screen's entrance wipe trails in the pane's own c
   const caseFn = body.slice(start, body.indexOf("\n}\n", start));
   const tails = [...caseFn.matchAll(/bg="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(tails.length, 2, "the case's two screens (wide and phone)");
-  for (const t of tails) assert.equal(t, "var(--mod-case-pane, var(--surface-secondary))");
+  // The fallback is the case's one surface (frame-family.test.mjs: no `--surface-secondary` in
+  // ModuleCase); staff-frames.css sets `--mod-case-pane` for the staff case shots.
+  for (const t of tails) assert.equal(t, "var(--mod-case-pane, var(--surface))");
 });
 
 test("Staff A2 (337): the hero has no slab; the window is the base, one ring and no shadow", () => {

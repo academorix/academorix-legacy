@@ -78,7 +78,7 @@
   "auth.invite.verifyEmail": "গ্রহণ করা হয়েছে। {name}-এ যোগ দেওয়া শেষ করতে আমরা আপনাকে যে নিশ্চিতকরণ লিংক ইমেইল করেছি সেটি খুলুন।",
   "auth.offer.founding.badge": "প্রথম 10টি একাডেমি",
   "auth.offer.founding.detail": "প্রথম ১০টি একাডেমির জন্য Pro-তে ১২ মাস বিনামূল্যে, কার্ড লাগবে না, সঙ্গে আমরা-করে-দিই ইমপোর্ট সেশন। এরপর Pro-র তালিকা মূল্য: প্রথম চার্জের ৩০ দিন আগে আমরা কার্ড চাইব।",
-  "auth.offer.founding.headline": "১২ মাস বিনামূল্যে",
+  "auth.offer.founding.headline": "12 মাস বিনামূল্যে",
   "auth.offer.founding.point1": "Pro-র প্রতিটি ফিচার",
   "auth.offer.founding.point2": "১২ মাস কোনো চার্জ নেই",
   "auth.security.noPassword": "আপনার কোনো পাসওয়ার্ড নেই: আগে একটি পাসকি যোগ করুন বা পাসওয়ার্ড সেট করুন",

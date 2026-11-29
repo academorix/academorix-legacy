@@ -1092,10 +1092,14 @@
           "The first step of booking a guest family at the desk: the child's name, date of birth, guest until, three consents and the button to the session step",
           "A lead card showing the child, the owner, marketing consent and the call history",
           "11 has no consent, so stays unidentified.",
-          "Consent gate",
-          "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both shown as not connected. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.",
           "Photo consent given",
-          "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when."
+          "The family app's consent centre for one child: photos off, marketing off, medical sharing on, Academorix AI not given, and registration consents with who answered and when.",
+          "Photo consent check",
+          "Maya",
+          "Covers ads",
+          "Layla",
+          "Hana",
+          "Doesn't cover ads"
         ]
       },
       {
@@ -1124,7 +1128,8 @@
           "How consent works",
           "Campaigns, with consent",
           "After-school sport with registers, consent and safe pickup.",
-          "Audiences and consent"
+          "Audiences and consent",
+          "Pictures pass a consent check"
         ]
       },
       {
@@ -1210,7 +1215,9 @@
           "Footbar data for football reaches the card only with guardian consent, and only after your coach approves it.",
           "Football wearables with guardian consent (Footbar)",
           "Safe pickup, consent, medical cards and safeguarding cases are in every plan, and guardians can see who opened their child's record.",
-          "Sharing a card needs guardian consent for under-18s, shows a first name only and never a school or location."
+          "Sharing a card needs guardian consent for under-18s, shows a first name only and never a school or location.",
+          "A child appears in an ad only if their photo consent covers advertising. An ad never carries a child's name.",
+          "Only in a picture where every child's photo consent covers advertising. An ad never carries a child's name."
         ]
       }
     ],

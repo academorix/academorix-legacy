@@ -26,7 +26,7 @@ describe("blocked members' names", () => {
     await post(W.coach, W.u10.path, { body: "Hello from the assistant" });
     const answer = await block(W.guardian, W.coach.userID);
     const row = answer.blocked.find((b) => b.userId === W.coach.userID);
-    expect(row?.name).toBe("Lina Assist");
+    expect(row).toMatchObject({ name: "Lina Assist", kind: "staff" });
     const listed = await community.communityBlocks(as(W.guardian));
     expect(listed.blocked.find((b) => b.userId === W.coach.userID)?.name).toBe("Lina Assist");
   });
@@ -60,7 +60,10 @@ describe("blocked members' names", () => {
 
   it("a member who never posted or commented here has no name", async () => {
     const answer = await block(W.headCoach, W.admin.userID);
-    expect(answer.blocked.find((b) => b.userId === W.admin.userID)).toMatchObject({ name: null });
+    expect(answer.blocked.find((b) => b.userId === W.admin.userID)).toMatchObject({
+      name: null,
+      kind: null,
+    });
   });
 
   it("each list is the caller's own", async () => {

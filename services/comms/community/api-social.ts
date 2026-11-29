@@ -417,6 +417,8 @@ export interface BlockedWire {
    * The caller's own list only (ACA-881).
    */
   name: string | null;
+  /** What they posted or commented as then: staff, guardian or athlete; null with no name. */
+  kind: string | null;
 }
 
 /** A member's id as the entities type it (parsed, so a malformed id fails here). */
@@ -426,22 +428,26 @@ const userRef = (id: string) => toPublicId("user", fromPublicId("user", id));
  * The name each member last posted or commented under in this academy: the name every member
  * of the audience already saw beside that item, never a lookup in another service.
  */
-async function shownNames(em: Em, userIds: readonly string[]): Promise<Map<string, string>> {
+async function shownNames(
+  em: Em,
+  userIds: readonly string[],
+): Promise<Map<string, { name: string; kind: string }>> {
   if (userIds.length === 0) return new Map();
   const uuids = `{${userIds.map((id) => fromPublicId("user", id)).join(",")}}`;
-  const rows = await em.execute<{ author: string; name: string }[]>(
-    `SELECT DISTINCT ON (author_user_id) author_user_id::text AS author, author_name AS name
-       FROM (SELECT author_user_id, author_name, created_at FROM posts
+  const rows = await em.execute<{ author: string; name: string; kind: string }[]>(
+    `SELECT DISTINCT ON (author_user_id) author_user_id::text AS author, author_name AS name,
+            author_kind AS kind
+       FROM (SELECT author_user_id, author_name, author_kind, created_at FROM posts
               WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
                 AND author_user_id = ANY(?::uuid[])
              UNION ALL
-             SELECT author_user_id, author_name, created_at FROM comments
+             SELECT author_user_id, author_name, author_kind, created_at FROM comments
               WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
                 AND author_user_id = ANY(?::uuid[])) shown
       ORDER BY author_user_id, created_at DESC`,
     [uuids, uuids],
   );
-  return new Map(rows.map((r) => [toPublicId("user", r.author), r.name]));
+  return new Map(rows.map((r) => [toPublicId("user", r.author), { name: r.name, kind: r.kind }]));
 }
 
 async function blockList(em: Em, c: Ctx): Promise<{ blocked: BlockedWire[] }> {
@@ -454,7 +460,8 @@ async function blockList(em: Em, c: Ctx): Promise<{ blocked: BlockedWire[] }> {
     blocked: rows.map((r) => ({
       userId: r.blockedUserId,
       at: r.at.toISOString(),
-      name: names.get(r.blockedUserId) ?? null,
+      name: names.get(r.blockedUserId)?.name ?? null,
+      kind: names.get(r.blockedUserId)?.kind ?? null,
     })),
   };
 }

@@ -1,8 +1,14 @@
+import { useMediaQuery } from "@academorix/console-kit";
 import { Button } from "@heroui/react";
 
 import { useT } from "@/lib/i18n";
 import { OPENING_PACE, openingSchedule, startOpening } from "@/lib/opening-audio";
-import { WEB_OPENING_HOLD_MS, type WelcomeEnd } from "@/lib/web-welcome-model";
+import {
+  TOUCH_QUERY,
+  WEB_OPENING_HOLD_MS,
+  openingHintKey,
+  type WelcomeEnd,
+} from "@/lib/web-welcome-model";
 
 import { OPENING_SPORTS, Opening } from "./opening";
 
@@ -21,8 +27,17 @@ const SCHEDULE = openingSchedule(OPENING_SPORTS.length, {
 
 const startSilent = () => startOpening(SCHEDULE, { sound: false, hitUrl: null, platform: "other" });
 
-export default function WebWelcome({ onDone }: { onDone: (how: WelcomeEnd) => void }) {
+export default function WebWelcome({
+  onDone,
+  touch,
+}: {
+  onDone: (how: WelcomeEnd) => void;
+  /** Whether the input is a finger; the screen's own answer when not given (a test gives it). */
+  touch?: boolean;
+}) {
   const t = useT();
+  const touchScreen = useMediaQuery(TOUCH_QUERY);
+  const hint = t(openingHintKey(touch ?? touchScreen));
   return (
     <div
       aria-labelledby="web-welcome-title"
@@ -47,12 +62,7 @@ export default function WebWelcome({ onDone }: { onDone: (how: WelcomeEnd) => vo
         </Button>
       </div>
       <div className="min-h-0 flex-1">
-        <Opening
-          hint={t("console.opening.hint")}
-          schedule={SCHEDULE}
-          start={startSilent}
-          onDone={onDone}
-        />
+        <Opening hint={hint} schedule={SCHEDULE} start={startSilent} onDone={onDone} />
       </div>
     </div>
   );

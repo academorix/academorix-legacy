@@ -55,8 +55,8 @@ after(async () => {
 });
 
 const h = (...a) => React.createElement(...a);
-const render = () =>
-  renderToStaticMarkup(h(ConsoleI18n, null, h(WebWelcome, { onDone: () => undefined })));
+const render = (touch) =>
+  renderToStaticMarkup(h(ConsoleI18n, null, h(WebWelcome, { onDone: () => undefined, touch })));
 
 test("a named modal dialog whose first control is Skip", () => {
   const html = render();
@@ -71,4 +71,13 @@ test("a named modal dialog whose first control is Skip", () => {
   assert.equal(html.slice(0, button).match(/<(a|button|input|select|textarea)\b/g), null);
   assert.match(html, /aria-hidden="true" class="relative grid size-72/);
   assert.match(html, /Press any key to skip/);
+});
+
+test("the hint taps on a touch screen and presses a key elsewhere", () => {
+  assert.match(render(true), /Tap to skip/);
+  assert.doesNotMatch(render(true), /Press any key to skip/);
+  assert.match(render(false), /Press any key to skip/);
+  assert.doesNotMatch(render(false), /Tap to skip/);
+  // Without a screen to ask (the server render), it is the keyboard's hint.
+  assert.match(render(undefined), /Press any key to skip/);
 });

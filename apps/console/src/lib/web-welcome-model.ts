@@ -117,6 +117,60 @@ export function welcomeEvent(
     : { name: "welcome_skipped", props: { surface: "console", method: how, ms: rounded } };
 }
 
+// --- the skip hint: a finger taps, a keyboard presses ---------------------------------------------
+
+/** The primary input is a finger: nothing to hover with, a coarse pointer. */
+export const TOUCH_QUERY = "(hover: none) and (pointer: coarse)";
+
+/** The opening's skip hint: "Tap to skip" on a touch screen, "Press any key to skip" elsewhere. */
+export const openingHintKey = (touch: boolean) =>
+  touch ? "console.opening.hintTouch" : "console.opening.hint";
+
+// --- after the welcome: focus lands on the page's main heading ------------------------------------
+
+/** The page behind may still be loading: look again this often, this many times (1.5 s in all). */
+export const HEADING_RETRY_MS = 100;
+export const HEADING_TRIES = 15;
+
+/** The slice of an element the focus move uses (a test passes a plain object). */
+export interface HeadingElement {
+  closest(selectors: string): unknown;
+  hasAttribute(name: string): boolean;
+  setAttribute(name: string, value: string): void;
+  focus(options?: { preventScroll?: boolean }): void;
+}
+
+/** The slice of `document` the focus move uses. */
+export interface HeadingHost {
+  readonly activeElement: unknown;
+  readonly body: unknown;
+  querySelectorAll(selectors: "h1"): ArrayLike<HeadingElement>;
+}
+
+/** `focused`: the heading has focus; `member`: they already moved on, leave it; `none`: no heading yet. */
+export type HeadingFocus = "focused" | "member" | "none";
+
+/** Headings that are not the page's: inside a dialog, hidden, inert. */
+const NOT_THE_PAGE =
+  '[role="dialog"], [aria-modal="true"], [hidden], [inert], [aria-hidden="true"]';
+
+/**
+ * Once the opening has closed, focus the page's main heading (the first `h1` that belongs to the
+ * page, made focusable with `tabindex="-1"` when it is not already), so a screen reader announces
+ * where the member landed. Focus that is already on a control (the member clicked or tabbed
+ * meanwhile) is never taken.
+ */
+export function focusMainHeading(host: HeadingHost): HeadingFocus {
+  if (host.activeElement !== null && host.activeElement !== host.body) return "member";
+  for (const heading of Array.from(host.querySelectorAll("h1"))) {
+    if (heading.closest(NOT_THE_PAGE) !== null) continue;
+    if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+    return "focused";
+  }
+  return "none";
+}
+
 // --- the link marker: an invite's acceptance reloads the console at its home --------------------
 
 const LINK_KEY = "academorix.welcome.link";

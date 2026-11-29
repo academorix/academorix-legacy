@@ -23066,6 +23066,7 @@
   "console.notice.dismiss": "Hinweis schließen",
   "console.welcome.label": "Rundgang zum Einstieg",
   "console.opening.hint": "Zum Überspringen eine beliebige Taste drücken",
+  "console.opening.hintTouch": "Zum Überspringen tippen",
   "console.opening.skip": "Überspringen",
   "console.opening.title": "Willkommen bei Academorix",
   "console.welcome.progress": "Schritt {n} von {total}",

@@ -24322,6 +24322,7 @@
   "console.notice.dismiss": "اطلاع بند کریں",
   "console.welcome.label": "خوش آمدید ٹور",
   "console.opening.hint": "چھوڑنے کے لیے کوئی بھی کلید دبائیں",
+  "console.opening.hintTouch": "چھوڑنے کے لیے ٹیپ کریں",
   "console.opening.skip": "چھوڑیں",
   "console.opening.title": "Academorix میں خوش آمدید",
   "console.welcome.progress": "مرحلہ {n} از {total}",

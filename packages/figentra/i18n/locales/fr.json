@@ -16724,6 +16724,7 @@
   "console.welcome.help.try": "Ouvrir l’aide",
   "console.welcome.label": "Visite de bienvenue",
   "console.opening.hint": "Appuyez sur une touche pour passer",
+  "console.opening.hintTouch": "Touchez pour passer",
   "console.opening.skip": "Passer",
   "console.opening.title": "Bienvenue sur Academorix",
   "console.welcome.next": "Suivant",

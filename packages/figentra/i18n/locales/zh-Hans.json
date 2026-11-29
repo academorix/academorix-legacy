@@ -5978,6 +5978,7 @@
   "mobile.welcome.signIn": "我已有账号",
   "mobile.welcome.skip": "跳过",
   "console.opening.hint": "按任意键跳过",
+  "console.opening.hintTouch": "点按即可跳过",
   "console.opening.skip": "跳过",
   "console.opening.title": "欢迎使用 Academorix",
   "nav.create.athletes": "新建学员",

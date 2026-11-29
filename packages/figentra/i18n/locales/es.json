@@ -29552,6 +29552,7 @@
   "console.notice.word.loading": "En curso",
   "console.welcome.label": "Recorrido de bienvenida",
   "console.opening.hint": "Pulsa cualquier tecla para omitir",
+  "console.opening.hintTouch": "Toca para omitir",
   "console.opening.skip": "Omitir",
   "console.opening.title": "Te damos la bienvenida a Academorix",
   "console.welcome.progress": "Paso {n} de {total}",

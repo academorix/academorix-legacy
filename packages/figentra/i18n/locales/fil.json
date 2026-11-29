@@ -23062,6 +23062,7 @@
   "console.notice.dismiss": "I-dismiss ang paunawa",
   "console.welcome.label": "Welcome tour",
   "console.opening.hint": "Pindutin ang anumang key para laktawan",
+  "console.opening.hintTouch": "I-tap para laktawan",
   "console.opening.skip": "Laktawan",
   "console.opening.title": "Welcome sa Academorix",
   "console.welcome.progress": "Hakbang {n} sa {total}",

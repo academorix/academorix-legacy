@@ -27426,6 +27426,7 @@
   "console.notice.word.loading": "In progress",
   "console.welcome.label": "Welcome tour",
   "console.opening.hint": "Press any key to skip",
+  "console.opening.hintTouch": "Tap to skip",
   "console.opening.skip": "Skip",
   "console.opening.title": "Welcome to Academorix",
   "console.welcome.progress": "Step {n} of {total}",

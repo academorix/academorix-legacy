@@ -24322,6 +24322,7 @@
   "console.notice.dismiss": "सूचना बंद करें",
   "console.welcome.label": "वेलकम टूर",
   "console.opening.hint": "छोड़ने के लिए कोई भी कुंजी दबाएँ",
+  "console.opening.hintTouch": "छोड़ने के लिए टैप करें",
   "console.opening.skip": "छोड़ें",
   "console.opening.title": "Academorix में आपका स्वागत है",
   "console.welcome.progress": "{total} में से चरण {n}",

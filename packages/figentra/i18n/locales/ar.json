@@ -27426,6 +27426,7 @@
   "console.notice.word.loading": "قيد التنفيذ",
   "console.welcome.label": "جولة ترحيبية",
   "console.opening.hint": "اضغط أي مفتاح للتخطي",
+  "console.opening.hintTouch": "انقر للتخطي",
   "console.opening.skip": "تخطّي",
   "console.opening.title": "مرحبًا بك في Academorix",
   "console.welcome.progress": "الخطوة {n} من {total}",

@@ -641,6 +641,10 @@ html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-strip {
 html[data-welcome] body > :not(#root, script, style) {
   visibility: hidden;
 }
+/* A heading that script focuses (after the opening, `focusMainHeading`) is not a control: no ring. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
 
 @keyframes venue-plan-pulse {
   50% {

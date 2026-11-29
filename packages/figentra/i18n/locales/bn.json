@@ -23062,6 +23062,7 @@
   "console.notice.dismiss": "নোটিশ বাদ দিন",
   "console.welcome.label": "স্বাগত ট্যুর",
   "console.opening.hint": "এড়িয়ে যেতে যেকোনো কী চাপুন",
+  "console.opening.hintTouch": "এড়িয়ে যেতে ট্যাপ করুন",
   "console.opening.skip": "এড়িয়ে যান",
   "console.opening.title": "Academorix-এ স্বাগতম",
   "console.welcome.progress": "{total}-এর মধ্যে ধাপ {n}",

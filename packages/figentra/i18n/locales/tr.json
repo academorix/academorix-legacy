@@ -23066,6 +23066,7 @@
   "console.notice.dismiss": "Bildirimi kapat",
   "console.welcome.label": "Karşılama turu",
   "console.opening.hint": "Atlamak için herhangi bir tuşa basın",
+  "console.opening.hintTouch": "Atlamak için dokunun",
   "console.opening.skip": "Atla",
   "console.opening.title": "Academorix'e hoş geldiniz",
   "console.welcome.progress": "{n}. adım, toplam {total}",

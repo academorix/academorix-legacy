@@ -9,7 +9,10 @@ import {
   WELCOME_DECIDE_MS,
   WELCOME_STORY_ID,
   WELCOME_VERSION,
+  HEADING_RETRY_MS,
+  HEADING_TRIES,
   clearLinkEntry,
+  focusMainHeading,
   noteLinkEntry,
   welcomeDecision,
   welcomeEvent,
@@ -24,7 +27,8 @@ import { useConsoleTours } from "@/walkthroughs/use-console-tours";
  * The web console's first-open welcome (ACA-2835; `lib/web-welcome-model.ts` decides). Mounted
  * once inside the signed-in console, it covers the console for at most three seconds with the
  * desktop app's brand opening, silent, then records it in the member's `tours.seen`. The opening
- * itself is its own chunk, loaded only when it plays. The desktop build has its own welcome.
+ * itself is its own chunk, loaded only when it plays. When it closes, focus moves to the page's
+ * main heading (`focusMainHeading`). The desktop build has its own welcome.
  */
 
 const WebWelcome = __DESKTOP__ ? null : lazy(() => import("./web-welcome"));
@@ -63,6 +67,7 @@ export function WebWelcomeGate() {
   const [late, setLate] = useState(false);
   const shownAt = useRef(0);
   const ended = useRef(false);
+  const played = useRef(false);
   const { ready, seen, autoplay, markSeen } = tours;
 
   const decision =
@@ -126,6 +131,7 @@ export function WebWelcomeGate() {
   useEffect(() => {
     if (phase !== "playing") return;
     shownAt.current = performance.now();
+    played.current = true;
     const id = window.setTimeout(() => finish("end"), WELCOME_CAP_MS);
     return () => window.clearTimeout(id);
   }, [phase, finish]);
@@ -137,6 +143,20 @@ export function WebWelcomeGate() {
     return () => {
       delete document.documentElement.dataset.welcome;
     };
+  }, [phase]);
+
+  // It played and has closed: focus lands on the page's main heading, so a screen reader says
+  // where the member is. The page behind may still be loading, so it looks again for a moment.
+  useEffect(() => {
+    if (phase !== "over" || !played.current) return;
+    let tries = 0;
+    let id = 0;
+    const land = () => {
+      if (focusMainHeading(document) !== "none" || ++tries >= HEADING_TRIES) return;
+      id = window.setTimeout(land, HEADING_RETRY_MS);
+    };
+    land();
+    return () => window.clearTimeout(id);
   }, [phase]);
 
   if (phase !== "playing" || !WebWelcome) return null;

@@ -27616,6 +27616,7 @@
   "console.notice.word.loading": "Em andamento",
   "console.welcome.label": "Tour de boas-vindas",
   "console.opening.hint": "Pressione qualquer tecla para pular",
+  "console.opening.hintTouch": "Toque para pular",
   "console.opening.skip": "Pular",
   "console.opening.title": "Boas-vindas ao Academorix",
   "console.welcome.progress": "Passo {n} de {total}",

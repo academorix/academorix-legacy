@@ -808,7 +808,10 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     a handoff, a sign-in with a destination, any address but home): no opening, recorded as skipped. Never on
     the check-in station, the reception desk, the venue wall, the operator page or a support session. Skip is
     the first focus and the dialog is named "Welcome to Academorix"; any key or click skips; reduced motion
-    shows the mark alone. Events: `welcome_seen`, `welcome_skipped`. No pages, no sound.
+    shows the mark alone. The hint reads "Tap to skip" on a touch screen (`(hover: none) and (pointer: coarse)`),
+    "Press any key to skip" elsewhere. When it closes, focus moves to the page's main heading (`h1`,
+    `tabindex="-1"`) so a screen reader says where the member landed; focus the member already moved is left
+    alone. Events: `welcome_seen`, `welcome_skipped`. No pages, no sound.
   - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
     beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
     where the app is listed there). A consent choice is two selectable cards of equal weight, none

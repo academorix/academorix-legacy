@@ -336706,7 +336706,7 @@
     ],
     "name": "DemoCoverageResponse"
    },
-   "source": "services/academy/structure/demo-data.ts:20"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-data.action.ts:25"
   },
   {
    "service": "structure",
@@ -336759,7 +336759,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/academy/structure/demo-purge.ts:23"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-purge.action.ts:28"
   },
   {
    "service": "structure",
@@ -336818,7 +336818,7 @@
     ],
     "name": "PurgeAllResponse"
    },
-   "source": "services/academy/structure/demo-purge.ts:34"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-purge.action.ts:39"
   },
   {
    "service": "structure",
@@ -337051,7 +337051,7 @@
     ],
     "name": "DemoStructureResponse"
    },
-   "source": "services/academy/structure/demo-data.ts:74"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-data.action.ts:79"
   },
   {
    "service": "structure",
@@ -337134,7 +337134,7 @@
     ],
     "name": "PurgeSampleResponse"
    },
-   "source": "services/academy/structure/demo-purge.ts:44"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-purge.action.ts:49"
   },
   {
    "service": "structure",

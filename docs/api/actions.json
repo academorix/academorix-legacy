@@ -81608,7 +81608,7 @@
     "type": "DemoCoverageResponse",
     "hash": "515b96e2c101"
    },
-   "source": "services/academy/structure/demo-data.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-data.action.ts"
   },
   {
    "key": "structure.listCustomAttributes",
@@ -81698,7 +81698,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/structure/demo-purge.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-purge.action.ts"
   },
   {
    "key": "structure.purgeReviewTenant",
@@ -81741,7 +81741,7 @@
     "type": "PurgeAllResponse",
     "hash": "e97a31c806b8"
    },
-   "source": "services/academy/structure/demo-purge.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-purge.action.ts"
   },
   {
    "key": "structure.purgeSample",
@@ -81784,7 +81784,7 @@
     "type": "PurgeSampleResponse",
     "hash": "1a394e1dfa49"
    },
-   "source": "services/academy/structure/demo-purge.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-purge.action.ts"
   },
   {
    "key": "structure.seedDemoStructure",
@@ -81829,7 +81829,7 @@
     "type": "DemoStructureResponse",
     "hash": "5f91370927df"
    },
-   "source": "services/academy/structure/demo-data.ts"
+   "source": "services/academy/structure/src/modules/structure/actions/demo-data.action.ts"
   },
   {
    "key": "structure.updateCustomAttribute",

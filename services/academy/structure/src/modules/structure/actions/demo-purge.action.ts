@@ -1,3 +1,8 @@
+// Academorix file contract:
+// Purpose: Declares the private purgeAll, purgeReviewTenant and purgeSample endpoints that wipe or trim this service's demo rows through the shared seed helpers.
+// Boundary: what demo-purge.action declares and nothing the rest of the structure module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {
@@ -6,13 +11,13 @@ import {
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../lib/seed/purge-all";
+} from "../../../../../../lib/seed/purge-all";
 import {
   purgeSampleRows,
   type PurgeSampleRequest,
   type PurgeSampleResponse,
-} from "../../lib/seed/sample-data";
-import { getOrm } from "./orm";
+} from "../../../../../../lib/seed/sample-data";
+import { getOrm } from "../../../../orm";
 
 /*
  * `purgeAll` — the full wipe of this service's own database for `POST /ops/reset-demo`

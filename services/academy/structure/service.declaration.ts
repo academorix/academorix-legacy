@@ -35,7 +35,13 @@ every tenant-owned table — the academy's structure and custom attributes are o
 data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
   resources: {
-    topics: [{ name: "structure-changed", export: "structureChanged", file: "./events" }],
+    topics: [
+      {
+        name: "structure-changed",
+        export: "structureChanged",
+        file: "./src/modules/structure/events/structure-changed.event",
+      },
+    ],
   },
   endpoints: [
     {
@@ -47,7 +53,10 @@ data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery del
       request: null,
       response: "{ organizations: OrganizationWire[]; regions: RegionWire[] }",
       typeImports: [{ from: "./wire", names: ["OrganizationWire", "RegionWire"] }],
-      handler: { file: "./tree", export: "adminStructureHandler" },
+      handler: {
+        file: "./src/modules/structure/services/structure-tree.service",
+        export: "adminStructureHandler",
+      },
     },
     {
       kind: "query",
@@ -122,11 +131,11 @@ second call is a no-op. Stored values are kept and keep rendering.`,
   ],
   handWritten: {
     endpoints: [
-      { export: "demoCoverage", file: "./demo-data" },
-      { export: "seedDemoStructure", file: "./demo-data" },
-      { export: "purgeAll", file: "./demo-purge" },
-      { export: "purgeReviewTenant", file: "./demo-purge" },
-      { export: "purgeSample", file: "./demo-purge" },
+      { export: "demoCoverage", file: "./src/modules/structure/actions/demo-data.action" },
+      { export: "seedDemoStructure", file: "./src/modules/structure/actions/demo-data.action" },
+      { export: "purgeAll", file: "./src/modules/structure/actions/demo-purge.action" },
+      { export: "purgeReviewTenant", file: "./src/modules/structure/actions/demo-purge.action" },
+      { export: "purgeSample", file: "./src/modules/structure/actions/demo-purge.action" },
     ],
   },
 });

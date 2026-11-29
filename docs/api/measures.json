@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2143,
-  "sourceLines": 442949,
+  "sourceLines": 442978,
   "testFiles": 1255,
   "testLines": 281286,
   "endpoints": 2480
@@ -301,9 +301,9 @@
    "sharedShare": 0
   },
   "demo-purge.ts": {
-   "files": 27,
-   "lines": 1417,
-   "sharedLines": 245,
+   "files": 26,
+   "lines": 1369,
+   "sharedLines": 236,
    "sharedShare": 50
   },
   "erasure.test.ts": {
@@ -1389,7 +1389,7 @@
    }
   },
   "structure": {
-   "sourceLines": 1155,
+   "sourceLines": 1184,
    "testLines": 874,
    "casts": {
     "asAny": 0,

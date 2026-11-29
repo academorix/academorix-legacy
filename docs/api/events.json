@@ -2593,7 +2593,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/academy/structure/events.ts",
+   "source": "services/academy/structure/src/modules/structure/events/structure-changed.event.ts",
    "subscriptions": []
   },
   {

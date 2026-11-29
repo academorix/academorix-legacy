@@ -949,7 +949,7 @@
    "files": 28,
    "source": 16,
    "tests": 7,
-   "lines": 2052,
+   "lines": 2081,
    "database": "structure",
    "tables": [
     "structure_branches",
@@ -2230,10 +2230,10 @@
  "sizes": {
   "products": {
    "academorix": {
-    "files": 6827,
-    "source": 3429,
+    "files": 6829,
+    "source": 3431,
     "tests": 1241,
-    "lines": 982618
+    "lines": 982840
    },
    "care": {
     "files": 444,
@@ -2284,10 +2284,10 @@
     "lines": 0
    },
    "platform": {
-    "files": 4171,
-    "source": 2248,
+    "files": 4169,
+    "source": 2246,
     "tests": 1084,
-    "lines": 543556
+    "lines": 543363
    },
    "shop": {
     "files": 69,
@@ -2463,7 +2463,7 @@
     "files": 12744,
     "source": 6643,
     "tests": 2358,
-    "lines": 1806915
+    "lines": 1806944
    },
    "os:verification": {
     "files": 52,
@@ -2506,12 +2506,12 @@
  "matrix": {
   "academorix": {
    "platform": {
-    "links": 2027,
+    "links": 2028,
     "sites": 3128
    },
    "academorix": {
-    "links": 1573,
-    "sites": 2177
+    "links": 1576,
+    "sites": 2181
    },
    "unplaced": {
     "links": 67,
@@ -2572,16 +2572,16 @@
   },
   "platform": {
    "platform": {
-    "links": 1804,
-    "sites": 2806
+    "links": 1802,
+    "sites": 2804
    },
    "unplaced": {
     "links": 65,
     "sites": 66
    },
    "academorix": {
-    "links": 370,
-    "sites": 428
+    "links": 368,
+    "sites": 426
    },
    "workforce": {
     "links": 4,
@@ -24678,54 +24678,6 @@
    ],
    "toPaths": [
     "services/care/safety/testing"
-   ]
-  },
-  {
-   "path": "services/academy/structure/demo-data.ts",
-   "line": 2,
-   "lines": [
-    2
-   ],
-   "from": "services/academy/structure",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "platform",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "parseId"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/ids.ts"
-   ]
-  },
-  {
-   "path": "services/academy/structure/events.ts",
-   "line": 3,
-   "lines": [
-    3
-   ],
-   "from": "services/academy/structure",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "platform",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "Iso"
-   ],
-   "toPaths": [
-    "packages/academorix/domain/src/ids.ts"
    ]
   },
   {
@@ -115590,40 +115542,10 @@
    ]
   },
   {
-   "path": "services/academy/structure/demo-data.ts",
-   "line": 11,
+   "path": "services/academy/structure/src/modules/structure/services/structure-tree.service.ts",
+   "line": 9,
    "lines": [
-    11,
-    12
-   ],
-   "from": "services/academy/structure",
-   "to": "services/academy/structure",
-   "via": "relative",
-   "fromProduct": "platform",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "BranchRow",
-    "OrganizationRow",
-    "RegionRow",
-    "TeamProfileRow",
-    "getOrm"
-   ],
-   "toPaths": [
-    "services/academy/structure/entities",
-    "services/academy/structure/orm"
-   ]
-  },
-  {
-   "path": "services/academy/structure/tree.ts",
-   "line": 4,
-   "lines": [
-    4
+    9
    ],
    "from": "services/academy/structure",
    "to": "services/academy/structure",
@@ -122265,10 +122187,10 @@
    ],
    "linksOut": 338,
    "sitesOut": 569,
-   "linksIn": 1048,
-   "sitesIn": 1211,
+   "linksIn": 1046,
+   "sitesIn": 1209,
    "shellIn": 0,
-   "kernelOut": 2027,
+   "kernelOut": 2028,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-care.ts:105",
@@ -123043,12 +122965,12 @@
     "services/money/commerce",
     "services/platform/tenancy"
    ],
-   "linksOut": 283,
-   "sitesOut": 696,
+   "linksOut": 284,
+   "sitesOut": 698,
    "linksIn": 268,
    "sitesIn": 450,
    "shellIn": 0,
-   "kernelOut": 656,
+   "kernelOut": 655,
    "worst": [
     {
      "from": "services/platform/tenancy/demo-world-development.ts:237",

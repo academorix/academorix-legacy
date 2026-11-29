@@ -21,7 +21,9 @@ const code = async (p: Promise<unknown>) => {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    return typeof e === "object" && e !== null && "code" in e && typeof e.code === "string"
+      ? e.code
+      : String(e);
   }
 };
 
@@ -130,7 +132,7 @@ describe("the one requirements register", () => {
 
   it("an owner sends an identity: it waits for review with its last four, never the whole number", async () => {
     const sent = await send(A, "owner_identity", { numberLast4: "4321" });
-    expect(sent).toMatchObject({
+    expect(sent.item).toMatchObject({
       kind: "owner_identity",
       requester: "academorix",
       state: "submitted",
@@ -142,6 +144,35 @@ describe("the one requirements register", () => {
     const mine = items.filter((i) => i.kind === "owner_identity");
     expect(mine).toHaveLength(1);
     expect(JSON.stringify(items)).not.toMatch(/\d{5,}/);
+  });
+
+  it("the SMS sender name is text only: it goes to review with no document, and a bad name is refused", async () => {
+    const D = await academy("rgd");
+    expect(
+      await code(
+        verification.registerSubmit(
+          { idempotencyKey: idem(), kind: "sms_sender_name", text: "1x" },
+          { authData: D.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const sent = await verification.registerSubmit(
+      { idempotencyKey: idem(), kind: "sms_sender_name", text: "OryxFC" },
+      { authData: D.owner },
+    );
+    expect(sent).toMatchObject({
+      documents: 0,
+      item: { kind: "sms_sender_name", status: "in_review", text: "OryxFC", attempt: 1 },
+    });
+    // The Requirements centre's front door sends the same item the same way.
+    const E = await academy("rge");
+    const page = await tenancy.submitRequirement(
+      { key: "sms_sender_name", idempotencyKey: idem(), text: "OryxFC" },
+      { authData: E.owner },
+    );
+    expect(page.items.find((i) => i.key === "sms_sender_name")).toMatchObject({
+      status: "in_review",
+    });
   });
 
   it("a second send while it waits is refused; a coach cannot send; B never sees A's rows", async () => {

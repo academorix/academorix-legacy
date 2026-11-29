@@ -358692,7 +358692,7 @@
     ],
     "name": "RequirementsAdoptionWire"
    },
-   "source": "services/platform/tenancy/requirements-adopt.ts:251"
+   "source": "services/platform/tenancy/requirements-adopt.ts:299"
   },
   {
    "service": "tenancy",
@@ -364465,7 +364465,7 @@
      "remaining"
     ]
    },
-   "source": "services/platform/tenancy/requirements-adopt.ts:230"
+   "source": "services/platform/tenancy/requirements-adopt.ts:278"
   },
   {
    "service": "tenancy",
@@ -364530,7 +364530,7 @@
      "verified"
     ]
    },
-   "source": "services/platform/tenancy/requirements-sync.ts:83"
+   "source": "services/platform/tenancy/requirements-sync.ts:84"
   },
   {
    "service": "tenancy",
@@ -375903,7 +375903,7 @@
     ],
     "name": "RequirementsWire"
    },
-   "source": "services/platform/tenancy/requirements.ts:152"
+   "source": "services/platform/tenancy/requirements.ts:153"
   },
   {
    "service": "tenancy",
@@ -382055,7 +382055,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/tenancy/requirements.ts:429"
+   "source": "services/platform/tenancy/requirements.ts:430"
   },
   {
    "service": "tenancy",
@@ -382657,7 +382657,7 @@
     ],
     "name": "RequirementsWire"
    },
-   "source": "services/platform/tenancy/requirements.ts:328"
+   "source": "services/platform/tenancy/requirements.ts:329"
   },
   {
    "service": "tenancy",
@@ -383208,7 +383208,7 @@
     ],
     "name": "RequirementsWire"
    },
-   "source": "services/platform/tenancy/requirements.ts:109"
+   "source": "services/platform/tenancy/requirements.ts:110"
   },
   {
    "service": "tenancy",
@@ -391642,7 +391642,7 @@
     ],
     "name": "OpsRegisterDetailWire"
    },
-   "source": "services/platform/verification/register.ts:1021"
+   "source": "services/platform/verification/register.ts:1023"
   },
   {
    "service": "verification",
@@ -391810,7 +391810,7 @@
     ],
     "name": "OpsRegisterDetailWire"
    },
-   "source": "services/platform/verification/register.ts:987"
+   "source": "services/platform/verification/register.ts:989"
   },
   {
    "service": "verification",
@@ -391878,7 +391878,7 @@
     ],
     "name": "RegisterLedgerWire"
    },
-   "source": "services/platform/verification/register.ts:1227"
+   "source": "services/platform/verification/register.ts:1229"
   },
   {
    "service": "verification",
@@ -392012,7 +392012,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/verification/register.ts:842"
+   "source": "services/platform/verification/register.ts:844"
   },
   {
    "service": "verification",
@@ -392159,7 +392159,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/verification/register.ts:562"
+   "source": "services/platform/verification/register.ts:564"
   },
   {
    "service": "verification",
@@ -392339,7 +392339,7 @@
     ],
     "name": "RegisterAdoptResult"
    },
-   "source": "services/platform/verification/register.ts:1098"
+   "source": "services/platform/verification/register.ts:1100"
   },
   {
    "service": "verification",

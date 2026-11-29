@@ -41,6 +41,7 @@ import {
   toItemRecord,
   type ItemDbRow,
 } from "./requirements-store";
+import { loadRequirementsInputAdopted } from "./requirements-adopt";
 import { reconcileVerified } from "./requirements-sync";
 import {
   buildRequirements,
@@ -112,7 +113,7 @@ export const getRequirements = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.view", null);
-      const input = await loadRequirementsInput(a);
+      const input = await loadRequirementsInputAdopted(a);
       const wire = buildRequirements(input);
       // The badge follows the register: a decision's word that never arrived is healed by this read.
       if (input.registerKnown && (await reconcileVerified(a, wire.verified, input.verifiedAt)))
@@ -182,7 +183,7 @@ export const acceptAgreement = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const input = await loadRequirementsInput(a);
+          const input = await loadRequirementsInputAdopted(a);
           // Only an agreement this academy owes (no founding agreement without an offer).
           if (!requirementRowsOf(input).some((r) => r.key === kind)) notNeeded();
           const check = checkAcceptance(
@@ -343,7 +344,7 @@ export const submitRequirement = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const input = await loadRequirementsInput(a);
+          const input = await loadRequirementsInputAdopted(a);
           if (!requirementRowsOf(input).some((r) => r.key === key)) notNeeded();
           const wanted = payloadFor(key, req);
           const problem = submissionProblem(key, {

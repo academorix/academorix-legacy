@@ -492,8 +492,10 @@ export const registerSubmit = api(
         throw coded.invalidArgument("verification_unknown_requirement_kind", "unknown kind");
       const kind = req.kind;
       const requester = registerRequesterOf(kind, req.requester);
-      const fileIds = [...new Set(req.fileIds ?? [])];
-      if (fileIds.length === 0 || fileIds.length > MAX_REGISTER_FILES)
+      // The SMS sender name is text only: it takes no documents (any sent are dropped), every other kind needs some.
+      const wantsFiles = kind !== "sms_sender_name";
+      const fileIds = wantsFiles ? [...new Set(req.fileIds ?? [])] : [];
+      if (wantsFiles && (fileIds.length === 0 || fileIds.length > MAX_REGISTER_FILES))
         throw coded.invalidArgument(
           "verification_requirement_needs_documents",
           `send between 1 and ${MAX_REGISTER_FILES} documents`,

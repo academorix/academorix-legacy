@@ -1,4 +1,4 @@
-import { toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { RequirementStatus } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -11,7 +11,13 @@ import { authAs } from "../../lib/synthetic-auth";
 import type { RegisterLedgerWire } from "../verification/register";
 import type { LegacyItem, LegacyReview } from "../verification/register-domain";
 import { getOrm } from "./orm";
-import { ITEM_COLUMNS, rootPathOf, type ItemDbRow } from "./requirements-store";
+import {
+  ITEM_COLUMNS,
+  legacyItemCount,
+  loadRequirementsInput,
+  rootPathOf,
+  type ItemDbRow,
+} from "./requirements-store";
 
 /*
  * The move of ACA-2165's items into the one requirements register (ACA-2586). Before, the review items an
@@ -172,18 +178,52 @@ export async function adoptAcademy(tenantUuid: string): Promise<AdoptTally> {
   return tally;
 }
 
-/** How many academies are handled in one run (each is its own transaction pair). */
-const ACADEMIES_PER_RUN = 20;
+/** How many academies are read at a time (each is its own transaction pair). */
+const ACADEMIES_PER_BATCH = 20;
+/** A run keeps taking batches until nothing is left or this long has passed; the next run goes on. */
+const RUN_BUDGET_MS = 40_000;
 
-export async function adoptLegacyItems(): Promise<AdoptTally & { remaining: number }> {
-  const orm = await getOrm();
-  const tenants = await withGlobal(orm, async (em) => {
+/** The next academies with old items, leaving out those already tried this run (so a failing one never starves the rest). */
+async function nextAcademies(tried: readonly string[]): Promise<{ tenant_id: string }[]> {
+  return withGlobal(await getOrm(), async (em) => {
     await em.execute("select set_config('app.bypass_rls', 'on', true)");
     return em.execute<{ tenant_id: string }[]>(
-      `SELECT DISTINCT tenant_id::text AS tenant_id FROM requirement_items ORDER BY tenant_id LIMIT ?`,
-      [ACADEMIES_PER_RUN],
+      `SELECT DISTINCT tenant_id::text AS tenant_id FROM requirement_items
+        WHERE tenant_id <> ALL(?::uuid[]) ORDER BY tenant_id LIMIT ?`,
+      [`{${tried.join(",")}}`, ACADEMIES_PER_BATCH],
     );
   });
+}
+
+/**
+ * Before a read that decides "verified" (the Requirements page, the go-live gate, a decision's word back):
+ * hand the caller's own academy's old items over now, so the register is whole when it is read. A failure
+ * is logged and leaves the rows where they are; `loadRequirementsInput` then treats the register as unknown
+ * and nothing writes `verified_at` from it.
+ */
+export async function adoptCallersLegacyItems(
+  a: Parameters<typeof loadRequirementsInput>[0],
+): Promise<void> {
+  try {
+    if ((await legacyItemCount(a)) === 0) return;
+    await adoptAcademy(fromPublicId("tenant", a.tenantID));
+  } catch (e) {
+    logError("tenancy: requirement items of the caller's academy not handed to the register", {
+      tenantId: a.tenantID,
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
+
+/** `loadRequirementsInput`, after the caller's academy's old items were handed to the register. */
+export async function loadRequirementsInputAdopted(
+  ...args: Parameters<typeof loadRequirementsInput>
+): Promise<Awaited<ReturnType<typeof loadRequirementsInput>>> {
+  await adoptCallersLegacyItems(args[0]);
+  return loadRequirementsInput(...args);
+}
+
+export async function adoptLegacyItems(): Promise<AdoptTally & { remaining: number }> {
   const total: AdoptTally = {
     academies: 0,
     adopted: 0,
@@ -193,22 +233,30 @@ export async function adoptLegacyItems(): Promise<AdoptTally & { remaining: numb
     removed: 0,
   };
   let failed = 0;
-  for (const { tenant_id } of tenants) {
-    try {
-      const t = await adoptAcademy(tenant_id);
-      total.academies += t.academies;
-      total.adopted += t.adopted;
-      total.existing += t.existing;
-      total.skippedEmpty += t.skippedEmpty;
-      total.supersededRows += t.supersededRows;
-      total.removed += t.removed;
-    } catch (e) {
-      failed++;
-      logError("tenancy: requirement items of an academy not handed to the register yet", {
-        tenantId: toPublicId("tenant", tenant_id),
-        error: e instanceof Error ? e.constructor.name : "error",
-      });
+  const tried: string[] = [];
+  const startedAt = Date.now();
+  for (;;) {
+    const tenants = await nextAcademies(tried);
+    if (tenants.length === 0) break;
+    for (const { tenant_id } of tenants) {
+      tried.push(tenant_id);
+      try {
+        const t = await adoptAcademy(tenant_id);
+        total.academies += t.academies;
+        total.adopted += t.adopted;
+        total.existing += t.existing;
+        total.skippedEmpty += t.skippedEmpty;
+        total.supersededRows += t.supersededRows;
+        total.removed += t.removed;
+      } catch (e) {
+        failed++;
+        logError("tenancy: requirement items of an academy not handed to the register yet", {
+          tenantId: toPublicId("tenant", tenant_id),
+          error: e instanceof Error ? e.constructor.name : "error",
+        });
+      }
     }
+    if (Date.now() - startedAt > RUN_BUDGET_MS) break;
   }
   const remaining = await legacyItemsLeft();
   if (total.academies > 0 || failed > 0)

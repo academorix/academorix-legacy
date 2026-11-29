@@ -343,8 +343,9 @@ export interface RequirementsInput {
   /** The academy's business verification row; null before a case was ever opened. */
   business: BusinessRecord | null;
   /**
-   * The register answered. False keeps the gate shut (no rows read means nothing is approved) and keeps
-   * every writer of `verified_at` from acting on an empty read.
+   * The register answered and holds everything the academy sent. False keeps the gate shut (no rows read
+   * means nothing is approved) and keeps every writer of `verified_at` from acting on an empty or partial
+   * read: it is also false while the academy still has old items waiting to be handed over.
    */
   registerKnown: boolean;
   acceptances: readonly AcceptanceRecord[];

@@ -8,7 +8,8 @@ import { guard } from "../../lib/errors";
 import { publishAccountNotice } from "./account-notices";
 import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
-import { loadRequirementsInput, rootPathOf } from "./requirements-store";
+import { loadRequirementsInputAdopted } from "./requirements-adopt";
+import { rootPathOf } from "./requirements-store";
 import { requirementRowsOf } from "./requirements-view";
 
 /*
@@ -85,7 +86,7 @@ export const requirementsChanged = api(
   async (req: RequirementsChangedRequest): Promise<{ verified: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
-      const input = await loadRequirementsInput(a, null, true);
+      const input = await loadRequirementsInputAdopted(a, null, true);
       // An unreadable register changes nothing: the next read heals the badge.
       if (!input.registerKnown) return { verified: input.verifiedAt != null };
       const verifiedNow = isVerified(requirementRowsOf(input));

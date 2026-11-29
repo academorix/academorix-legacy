@@ -804,7 +804,7 @@ export const askRequirement = api(
               `requirement-ask:${tenantId}:${kind}:${requester}`,
             ]);
             const cur = await em.findOne(RequirementRow, { kind, requester, isCurrent: true });
-            if (cur && OPEN_STATES.includes(cur.state as RequirementState))
+            if (cur && OPEN_STATES.some((s) => s === cur.state))
               throw coded.failedPrecondition(
                 "verification_requirement_already_open",
                 "this academy already has this requirement open",

@@ -115,6 +115,22 @@ export async function registerOf(): Promise<RegisterRowLite[] | null> {
   }
 }
 
+/**
+ * How many of the academy's old ACA-2165 items are still here, waiting to be handed to the register
+ * (requirements-adopt.ts). While there are any, the register does not hold everything the academy sent:
+ * a read of it must not decide "verified", or a verified academy would lose its badge for hours.
+ */
+export async function legacyItemCount(a: AuthData & { tenantID: string }): Promise<number> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const [r] = await withTenant(await getOrm(), a, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM requirement_items WHERE tenant_id = ?::uuid`,
+      [tenantUuid],
+    ),
+  );
+  return Number(r?.n ?? 0);
+}
+
 /** Stripe's account state as the caller's academy has it; null when commerce can't answer. */
 export async function payFactsOf(): Promise<PayFactsLite | null> {
   try {
@@ -288,8 +304,9 @@ export async function loadRequirementsInput(
     offer: (await planOf(em))?.offer ?? null,
     acceptances: await acceptancesOf(em, tenantUuid),
   }));
-  const [register, payFacts, safetyFacts, founding] = await Promise.all([
+  const [register, legacyLeft, payFacts, safetyFacts, founding] = await Promise.all([
     registerOf(),
+    legacyItemCount(a),
     light ? Promise.resolve(null) : pay === undefined ? payFactsOf() : Promise.resolve(pay),
     light ? Promise.resolve(null) : safetyFactsOf(),
     light ? Promise.resolve(null) : foundingAgreementOf(a.tenantID),
@@ -303,7 +320,8 @@ export async function loadRequirementsInput(
     items: records.items,
     requests: records.requests,
     business: records.business,
-    registerKnown: register !== null,
+    // Unknown while the academy still has old items: the register is not whole yet.
+    registerKnown: register !== null && legacyLeft === 0,
     acceptances: local.acceptances,
     founding,
     pay: payFacts,

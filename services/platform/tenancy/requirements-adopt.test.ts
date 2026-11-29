@@ -103,6 +103,42 @@ describe("the move from tenancy's old requirement items", () => {
   });
 });
 
+describe("a read while the old items are still here", () => {
+  it("hands the academy's items over first, so a verified academy keeps its badge and its time", async () => {
+    const X = await academy("adv");
+    const tenantUuid = fromPublicId("tenant", X.tenantId);
+    const member = uuid("user");
+    const verifiedAt = "2026-01-01T00:00:00.000Z";
+    await withTenant(await getOrm(), { tenantID: X.tenantId }, async (em) => {
+      for (const key of ["trade_licence", "owner_identity"])
+        await em.execute(
+          `INSERT INTO requirement_items
+             (id, tenant_id, key, status, file_ids, submitted_by, submitted_at, decided_by, decided_at, attempt)
+           VALUES (?::uuid, ?::uuid, ?, 'done', ARRAY[?::uuid], ?::uuid, now(), ?::uuid, now(), 1)`,
+          [uuid("requirementItem"), tenantUuid, key, uuid("file"), member, member],
+        );
+      await em.execute(`UPDATE tenants SET verified_at = ?::timestamptz WHERE id = ?::uuid`, [
+        verifiedAt,
+        tenantUuid,
+      ]);
+    });
+
+    const page = await tenancy.getRequirements({ authData: X.owner });
+    expect(page.items.find((i) => i.key === "trade_licence")?.status).toBe("done");
+    expect(page.items.find((i) => i.key === "owner_identity")?.status).toBe("done");
+    expect(page.verified).toBe(true);
+    expect(page.verifiedAt).toBe(verifiedAt);
+
+    const left = await withTenant(await getOrm(), { tenantID: X.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM requirement_items WHERE tenant_id = ?::uuid`,
+        [tenantUuid],
+      ),
+    );
+    expect(left[0]?.n).toBe(0);
+  });
+});
+
 describe("the hand-over shape", () => {
   const base = {
     id: uuid("requirementItem"),

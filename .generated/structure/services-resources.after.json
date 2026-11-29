@@ -19,6 +19,10 @@
     ],
     "cron": [
       "attendance-outbox-relay"
+    ],
+    "keyspace": [
+      "attendance/idem/:tenant/:op/:key",
+      "attendance/tap/:tenant/:credential"
     ]
   },
   "academy/calendar-sync": {
@@ -36,6 +40,10 @@
     ],
     "cron": [
       "calendar-sync-renew-channels"
+    ],
+    "keyspace": [
+      "calendar-sync/idem/:tenant/:op/:key",
+      "calendar-sync/limit/:bucket/:key/:window"
     ],
     "secret": [
       "CalendarTokenEncryptionKey",
@@ -60,6 +68,10 @@
       "competition-squads",
       "competition-teams",
       "competition-tenant-erasure"
+    ],
+    "keyspace": [
+      "competition/idem/:tenant/:op/:key",
+      "competition/site-limit/:bucket/:key/:window"
     ]
   },
   "academy/front-desk": {
@@ -77,6 +89,10 @@
     ],
     "cron": [
       "frontdesk-visitor-retention"
+    ],
+    "keyspace": [
+      "frontdesk/idem/:tenant/:op/:key",
+      "frontdesk/station-lookup/:bucket/:key/:window"
     ]
   },
   "academy/people": {
@@ -119,6 +135,11 @@
       "people-job-inputs-sweep",
       "people-website-leads-purge"
     ],
+    "keyspace": [
+      "people/idem/:tenant/:op/:key",
+      "people/job-input/:tenant/:job",
+      "people/public/:bucket/:key/:window"
+    ],
     "secret": [
       "EdgeWorkerSharedSecret",
       "LeadUnsubscribeSigningKey"
@@ -130,6 +151,9 @@
     ],
     "subscription": [
       "planner-tenant-erasure"
+    ],
+    "keyspace": [
+      "planner/idem/:tenant/:op/:key"
     ]
   },
   "academy/scheduling": {
@@ -163,6 +187,10 @@
       "scheduling-smart-rsvp-reminders",
       "scheduling-waitlist-offers"
     ],
+    "keyspace": [
+      "scheduling/feed/:bucket/:key/:window",
+      "scheduling/idem/:tenant/:op/:key"
+    ],
     "secret": [
       "EdgeWorkerSharedSecret"
     ]
@@ -176,6 +204,9 @@
     ],
     "subscription": [
       "structure-tenant-erasure"
+    ],
+    "keyspace": [
+      "structure/idem/:tenant/:op/:key"
     ]
   },
   "academy/workforce": {
@@ -186,6 +217,9 @@
       "workforce-account-erased",
       "workforce-settings-cache",
       "workforce-tenant-erasure"
+    ],
+    "keyspace": [
+      "workforce/idem/:tenant/:op/:key"
     ]
   },
   "care/documents": {
@@ -198,6 +232,9 @@
     ],
     "cron": [
       "documents-expiry-reminders"
+    ],
+    "keyspace": [
+      "documents/idem/:tenant/:op/:key"
     ]
   },
   "care/medical": {
@@ -215,6 +252,9 @@
     "cron": [
       "medical-alert-flag-republish",
       "medical-clearance-lifecycle"
+    ],
+    "keyspace": [
+      "medical/idem/:tenant/:op/:key"
     ]
   },
   "care/safety": {
@@ -251,6 +291,9 @@
       "safety-late-pickups",
       "safety-no-lead-reminder",
       "safety-retention-sweep"
+    ],
+    "keyspace": [
+      "safety/idem/:tenant/:op/:key"
     ],
     "secret": [
       "BetterStackHeartbeatEmergency",
@@ -290,6 +333,10 @@
       "development-goals-daily",
       "development-outbox-relay"
     ],
+    "keyspace": [
+      "development/idem/:tenant/:op/:key",
+      "development/share-miss/:bucket/:key/:window"
+    ],
     "secret": [
       "EdgeWorkerSharedSecret"
     ]
@@ -305,6 +352,9 @@
     "cron": [
       "mediaday-meter-jobs",
       "mediaday-run-jobs"
+    ],
+    "keyspace": [
+      "mediaday/idem/:tenant/:op/:key"
     ]
   },
   "coaching/studio": {
@@ -320,6 +370,9 @@
     ],
     "cron": [
       "studio-event-map-retention"
+    ],
+    "keyspace": [
+      "studio/idem/:tenant/:op/:key"
     ]
   },
   "coaching/studio-sync": {
@@ -328,6 +381,10 @@
     ],
     "subscription": [
       "studio-sync-fanout-log"
+    ],
+    "keyspace": [
+      "studio-sync/log/:room/:seq",
+      "studio-sync/seq/:room"
     ]
   },
   "coaching/wearables": {
@@ -348,6 +405,10 @@
       "wearables-rewrite-scope-paths",
       "wearables-tenant-erasure",
       "wearables-webhook-worker"
+    ],
+    "keyspace": [
+      "wearables/idem/:tenant/:op/:key",
+      "wearables/limit/:bucket/:key/:window"
     ],
     "secret": [
       "EdgeWorkerSharedSecret",
@@ -377,6 +438,12 @@
     "cron": [
       "community-consent-reconcile",
       "community-purge"
+    ],
+    "keyspace": [
+      "community/idem/:tenant/:op/:key",
+      "community/log/:room/:seq",
+      "community/rate/:bucket/:key/:window",
+      "community/seq/:room"
     ],
     "secret": [
       "CloudflareStream"
@@ -429,6 +496,18 @@
       "marketing-widget-connect-sweep",
       "marketing-widget-keys-sweep"
     ],
+    "keyspace": [
+      "marketing/adconv/:provider/:eventId",
+      "marketing/idem/:tenant/:op/:key",
+      "marketing/job-input/:tenant/:job",
+      "marketing/limit/:bucket/:key/:window",
+      "marketing/site-data/:tenant/:version",
+      "marketing/site-preview-document/:hash",
+      "marketing/site-preview-member/:tenant/:user",
+      "marketing/site-preview-view/:hash",
+      "marketing/site-preview/:hash",
+      "marketing/site-words-last/:tenant"
+    ],
     "secret": [
       "<none>",
       "EdgeWorkerSharedSecret",
@@ -465,6 +544,12 @@
     ],
     "cron": [
       "messaging-retention"
+    ],
+    "keyspace": [
+      "messaging/idem/:tenant/:op/:key",
+      "messaging/log/:room/:seq",
+      "messaging/seq/:room",
+      "messaging/unfurl/:tenant/:hash"
     ]
   },
   "comms/site-sync": {
@@ -473,6 +558,11 @@
     ],
     "subscription": [
       "site-sync-fanout-log"
+    ],
+    "keyspace": [
+      "site-sync/live/:tenant",
+      "site-sync/log/:room/:seq",
+      "site-sync/seq/:room"
     ]
   },
   "insights/assistant": {
@@ -496,6 +586,13 @@
       "assistant-story-draft-retention",
       "assistant-thread-retention",
       "assistant-workflow-run-retention"
+    ],
+    "keyspace": [
+      "assistant/confirm/:tenant/:user/:token",
+      "assistant/idem/:tenant/:op/:key",
+      "assistant/public-help/:bucket/:key/:window",
+      "assistant/turn/:tenant/:user/:turn",
+      "assistant/web-answers/:tenant/:user"
     ]
   },
   "insights/reports": {
@@ -530,6 +627,10 @@
       "reports-digests",
       "reports-job-inputs-sweep",
       "reports-weekly-digests"
+    ],
+    "keyspace": [
+      "reports/idem/:tenant/:op/:key",
+      "reports/job-input/:tenant/:job"
     ]
   },
   "money/commerce": {
@@ -585,6 +686,9 @@
       "commerce-unresolved-reservations",
       "commerce-zatca-submit"
     ],
+    "keyspace": [
+      "commerce/job-input/:tenant/:job"
+    ],
     "secret": [
       "StripeConnectClientId",
       "StripeConnectWebhookSecret",
@@ -614,6 +718,9 @@
       "finance-deliver",
       "finance-job-inputs-sweep",
       "finance-retention-sweep"
+    ],
+    "keyspace": [
+      "finance/job-input/:tenant/:job"
     ]
   },
   "platform/activity": {
@@ -622,6 +729,9 @@
     ],
     "subscription": [
       "activity-tenant-erasure"
+    ],
+    "keyspace": [
+      "activity/idem/:tenant/:op/:key"
     ],
     "secret": [
       "RecordQrSigningKey"
@@ -643,6 +753,11 @@
       "ai-usage-retention",
       "ai-video-reservation-expiry"
     ],
+    "keyspace": [
+      "ai/idem/:tenant/:op/:key",
+      "ai/model-status/:provider/:model",
+      "ai/rl/:bucket/:key/:window"
+    ],
     "secret": [
       "AnthropicApiKey",
       "BedrockApiKey"
@@ -661,6 +776,9 @@
     ],
     "cron": [
       "audit-retention-sweep"
+    ],
+    "keyspace": [
+      "audit/idem/:tenant/:op/:key"
     ]
   },
   "platform/config": {
@@ -675,6 +793,10 @@
     ],
     "cron": [
       "config-betterstack-heartbeat"
+    ],
+    "keyspace": [
+      "config/hint/:bucket/:key/:window",
+      "config/idem/:tenant/:op/:key"
     ],
     "secret": [
       "BetterStackHeartbeatScheduler",
@@ -701,6 +823,10 @@
       "files-object-cleanup",
       "files-scan-sweep"
     ],
+    "keyspace": [
+      "files/idem/:tenant/:op/:key",
+      "files/upload/:token"
+    ],
     "bucket": [
       "brand-assets",
       "care-files"
@@ -718,6 +844,9 @@
     ],
     "subscription": [
       "forms-tenant-erasure"
+    ],
+    "keyspace": [
+      "forms/idem/:tenant/:op/:key"
     ]
   },
   "platform/iam": {
@@ -741,6 +870,12 @@
     "cron": [
       "iam-invite-reminder-sweep",
       "iam-job-inputs-sweep"
+    ],
+    "keyspace": [
+      "iam/grants/:tenant/:user",
+      "iam/idem/:tenant/:op/:key",
+      "iam/invite-open/:bucket/:key/:window",
+      "iam/job-input/:tenant/:job"
     ],
     "secret": [
       "EdgeWorkerSharedSecret"
@@ -773,6 +908,17 @@
       "identity-sso-domain-sweep",
       "identity-verify-code-length"
     ],
+    "keyspace": [
+      "identity/idem/:tenant/:op/:key",
+      "identity/operator-session-lock/:session",
+      "identity/operator-session/:session",
+      "identity/phone-send-user/:bucket/:key/:window",
+      "identity/preview-phone/:phone",
+      "identity/session-lock/:session",
+      "identity/signup/:bucket/:key/:window",
+      "identity/step-up-code/:user",
+      "identity/step-up-passkey/:session"
+    ],
     "bucket": [
       "account-exports"
     ],
@@ -803,6 +949,10 @@
     ],
     "subscription": [
       "live-record-changed"
+    ],
+    "keyspace": [
+      "live/log/:room/:seq",
+      "live/seq/:room"
     ]
   },
   "platform/notifications": {
@@ -875,6 +1025,12 @@
       "notifications-whatsapp-templates",
       "notifications-workflows"
     ],
+    "keyspace": [
+      "notifications/fanout-attempts/:tenant/:announcement/:from",
+      "notifications/heartbeat/:name",
+      "notifications/idem/:tenant/:op/:key",
+      "notifications/limit/:bucket/:key/:window"
+    ],
     "secret": [
       "BetterStackHeartbeatNotifications",
       "ExpoAccessToken",
@@ -911,6 +1067,9 @@
     "cron": [
       "ocr-sweep"
     ],
+    "keyspace": [
+      "ocr/idem/:tenant/:op/:key"
+    ],
     "secret": [
       "OcrAwsAccessKeyId",
       "OcrAwsSecretAccessKey"
@@ -926,6 +1085,9 @@
     "subscription": [
       "onboarding-sample-load",
       "onboarding-tenant-erasure"
+    ],
+    "keyspace": [
+      "onboarding/idem/:tenant/:op/:key"
     ]
   },
   "platform/person-registry": {
@@ -937,6 +1099,10 @@
     ],
     "cron": [
       "person-registry-link-expiry"
+    ],
+    "keyspace": [
+      "person-registry/idem/:tenant/:op/:key",
+      "person-registry/lookups/:caller/:window"
     ]
   },
   "platform/presence": {
@@ -946,6 +1112,12 @@
     "subscription": [
       "presence-fanout-log",
       "presence-record-changed"
+    ],
+    "keyspace": [
+      "presence/log/:room/:seq",
+      "presence/p/:tenant/:room/:user",
+      "presence/r/:tenant/:room",
+      "presence/seq/:room"
     ]
   },
   "platform/settings": {
@@ -957,6 +1129,9 @@
     ],
     "subscription": [
       "settings-tenant-erasure"
+    ],
+    "keyspace": [
+      "settings/idem/:tenant/:op/:key"
     ],
     "secret": [
       "SettingsEnvelopeKey"
@@ -976,6 +1151,9 @@
       "support-api-request-log-retention",
       "support-grant-expiry",
       "support-health-sample"
+    ],
+    "keyspace": [
+      "support/idem/:tenant/:op/:key"
     ],
     "secret": [
       "AppStoreConnectApiKey",
@@ -1053,6 +1231,14 @@
       "tenancy-type-modules-move",
       "tenancy-workflows"
     ],
+    "keyspace": [
+      "tenancy-runtime/branding/:tenant",
+      "tenancy/brand-import/:bucket/:key/:window",
+      "tenancy/idem/:tenant/:op/:key",
+      "tenancy/job-input/:tenant/:job",
+      "tenancy/ops-seed/:bucket/:key/:window",
+      "tenancy/signup/:bucket/:key/:window"
+    ],
     "secret": [
       "CloudflareApiToken",
       "ContextDevApiKey",
@@ -1075,6 +1261,9 @@
     "cron": [
       "verification-evidence-retention"
     ],
+    "keyspace": [
+      "verification/idem/:tenant/:op/:key"
+    ],
     "secret": [
       "DiditApiKey",
       "DiditKybWorkflowId",
@@ -1088,6 +1277,9 @@
     ],
     "subscription": [
       "wallet-tenant-erasure"
+    ],
+    "keyspace": [
+      "wallet/idem/:tenant/:op/:key"
     ],
     "secret": [
       "AppleWalletCertificate",
@@ -1117,6 +1309,9 @@
     "cron": [
       "webhooks-purge-deliveries"
     ],
+    "keyspace": [
+      "webhooks/idem/:tenant/:op/:key"
+    ],
     "secret": [
       "WebhookSecretKeyring"
     ]
@@ -1128,6 +1323,10 @@
     "cron": [
       "website-content-counts-retention",
       "website-publish-due-pages"
+    ],
+    "keyspace": [
+      "website/idem/:tenant/:op/:key",
+      "website/limit/:bucket/:key/:window"
     ],
     "secret": [
       "EdgeWorkerSharedSecret",
@@ -1145,6 +1344,10 @@
     ],
     "subscription": [
       "facilities-tenant-erasure"
+    ],
+    "keyspace": [
+      "facilities/idem/:tenant/:op/:key",
+      "facilities/imagery/:bucket/:key/:window"
     ],
     "secret": [
       "EsriApiKey"
@@ -1168,6 +1371,11 @@
       "video-highlights-retention",
       "video-raw-retention",
       "video-trial-retention"
+    ],
+    "keyspace": [
+      "video-analysis/highlight-approval/:tenant/:user/:token",
+      "video-analysis/idem/:tenant/:op/:key",
+      "video-analysis/worker-nonce/:job/:nonce"
     ],
     "secret": [
       "VideoWorkerCallbackSecret"

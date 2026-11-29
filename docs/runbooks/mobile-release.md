@@ -597,6 +597,74 @@ account is not set up (section 2.2 item 5), so uploading the `.aab` to Play (Tes
 Production or Internal testing) is the owner's step. With the service account in EAS credentials:
 `eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft).
 
+### 4f. Store builds on box 1: `academorix-mobile-build` (ACA-2868, 2026-11-29)
+
+Store builds run on box 1, never from the owner's Mac (CTO, 29 Nov). `tools/box/academorix-mobile-build`
+takes a hub commit, a platform and an `eas.json` profile:
+
+```bash
+sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build <sha> android production \
+  --expect-version-name 1.1.0 --min-version-code 42
+```
+
+It checks the arguments against the hub (before any network call), exports the commit with
+`git archive` into `/work/tmp/mobile-build/`, installs it frozen and offline from the shared pnpm store
+(scripts off, hard links), reads `EXPO_TOKEN` from Infisical through the box identity (as `encore-login`
+reads the Encore login), runs `eas build --no-wait`, polls `eas build:view` until the build finishes,
+errors, is cancelled or times out (90 minutes by default, `--timeout-min`), downloads the artifact to
+`/work/state/idris-box/artifacts/<sha>-<platform>-<profile>-<buildId>.<aab|apk|ipa>` and, for an
+`.aab`, writes a bundletool manifest proof next to it (`.proof.json`, `.proof.txt`: package, version,
+every `uses-permission`, yes/no for each `FOREGROUND_SERVICE*` and for `AD_ID`, any `mediaPlayback`
+service, the sha256). Exit 4 means the build is there but the proof failed: do not upload it. Its log
+is `/work/state/idris-box/logs/mobile-build/mobile-build.log`. The threat model is in the tool's
+header; `tools/box/academorix-mobile-build.test.mjs` proves it with fakes (never real EAS or
+Infisical). Build reviewed hub commits only: EAS evaluates the commit's `app.config.ts` on the box,
+inside the process that holds the token.
+
+**Owner steps (once).**
+
+1. In expo.dev, account `academorix`: create a robot user named `box-build` with the Developer role,
+   then create its token.
+2. In Infisical, project `academorix-box-deploy`, environment `prod`, folder `/box/deploy`: add the
+   secret `EXPO_TOKEN` with that token.
+3. On box 1, as `build`, with `TIP` set to the reviewed hub commit that holds the tool. The root disk
+   needs about 300 MB free for eas-cli and bundletool; Java 17 is already installed (OpenJDK 17.0.21).
+
+```bash
+cd /work/git/academorix.git && TIP=<reviewed commit>
+L=/usr/local/lib/academorix-deploy
+git show "$TIP:tools/box/academorix-mobile-build" | sudo tee "$L/academorix-mobile-build" >/dev/null
+sudo chown root:root "$L/academorix-mobile-build" && sudo chmod 0755 "$L/academorix-mobile-build"
+sudo ln -sfn "$L/academorix-mobile-build" /usr/local/bin/academorix-mobile-build
+printf '%s\n' 'build ALL=(academorix-deploy) NOPASSWD: /usr/local/bin/academorix-mobile-build *' \
+  > /work/tmp/academorix-mobile-build.sudoers
+sudo visudo -cf /work/tmp/academorix-mobile-build.sudoers \
+  && sudo install -o root -g root -m 0440 /work/tmp/academorix-mobile-build.sudoers /etc/sudoers.d/academorix-mobile-build
+rm -f /work/tmp/academorix-mobile-build.sudoers
+# The shared pnpm store, /work and /work/tmp are group build: hard links, the store index and the work root need it.
+sudo usermod -aG build academorix-deploy
+sudo install -d -o academorix-deploy -g build -m 2750 /work/tmp/mobile-build \
+  /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build
+# eas-cli, pinned (the tool looks in $L/eas-cli first); store and cache on /work, removed afterwards.
+sudo mkdir -p "$L/eas-cli" && sudo env HOME=/work/tmp/eas-cli-install XDG_CACHE_HOME=/work/tmp/eas-cli-install/cache \
+  "$L/bin/pnpm" --dir "$L/eas-cli" add eas-cli@27.11.0 --store-dir /work/tmp/eas-cli-install/store \
+  --config.package-import-method=copy && sudo rm -rf /work/tmp/eas-cli-install
+# bundletool, pinned by version and sha256.
+sudo curl -fsSL -o "$L/bundletool-all-1.18.3.jar" \
+  https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $L/bundletool-all-1.18.3.jar" | sha256sum -c -
+sudo chmod 0644 "$L/bundletool-all-1.18.3.jar"
+```
+
+Without Java (another box): `sudo apt-get install -y openjdk-17-jre-headless`. The tool prints the
+exact missing step itself when a tool, folder or permission is absent, and builds nothing.
+
+**First run (after the owner steps):** Android, profile `production`, from the development commit
+that holds `ce5d84dec8` (PR #1076, the foreground-service fix) and the EAS medium-resource fix
+(branch `fix/eas-medium-resource-class-2026-11-29`, once merged), with `--expect-version-name 1.1.0
+--min-version-code 42`. The proof must show `FOREGROUND_SERVICE*` all `no`, `AD_ID no`, no
+`mediaPlayback` service and `RESULT PASS`; then the owner uploads the `.aab` to Play.
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |

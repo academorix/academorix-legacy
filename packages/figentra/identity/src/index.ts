@@ -29,6 +29,13 @@ export type {
 } from "./core/types";
 export { IdentityError, isIdentityError, type IdentityErrorCode } from "./core/errors";
 export { memoryTokenStore, type IdentityClient, type TokenStore } from "./core/client";
+// ACA-2783: rotating refresh tokens for an installed app (phone, desktop), shell-neutral.
+export {
+  rotatingBearer,
+  TRADE_RETRY_MS,
+  type RotatingBearer,
+  type RotatingBearerAuth,
+} from "./core/rotating-bearer";
 export {
   DEFAULT_PHONE_CODE_LENGTH,
   phoneCodeLengthOf,

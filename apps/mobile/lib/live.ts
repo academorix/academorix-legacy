@@ -1,5 +1,5 @@
 import { createHttpClient, createRealtime, resolveApiMode } from "@academorix/api/http";
-import { jwtBearerAuth, secureTokenStore } from "@academorix/identity/native";
+import { rotatingBearer, secureTokenStore } from "@academorix/identity/native";
 import { createNativeIdentityClient } from "@academorix/identity/native/live";
 import * as Application from "expo-application";
 import * as Device from "expo-device";
@@ -20,8 +20,10 @@ import { maintenanceBlock } from "./remote-config";
  *   EXPO_PUBLIC_APP_ENV=staging | production    EXPO_PUBLIC_API_URL (required)
  *   EXPO_PUBLIC_API_SERVICES=all                optional: which mapped services are switched on
  *
- * Auth: Better Auth's bearer session token in SecureStore, exchanged for a short-lived JWT per
- * request batch and refreshed on a 401. A method without an endpoint answers "not available".
+ * Auth (ACA-2783): after a sign-in the app trades Better Auth's session token for a ten-minute access
+ * JWT (memory only) and a single-use refresh token (SecureStore, in place of the session token), and
+ * rotates the pair as it goes. A server that does not rotate leaves it on the session token, minting
+ * short-lived JWTs from it as before. A method without an endpoint answers "not available".
  */
 export const API_MODE = resolveApiMode(
   process.env.EXPO_PUBLIC_API_URL,
@@ -32,14 +34,18 @@ export const API_MODE = resolveApiMode(
 const session = secureTokenStore(SecureStore, "academorix.session");
 
 /*
- * The bearer auth for the mobile app. `jwtBearerAuth` mints a short-lived JWT from the stored
- * session token; the WebSocket sends it as `Authorization: Bearer <jwt>` (React Native's
- * WebSocket accepts headers in the third argument).
+ * The bearer credentials for the mobile app (`rotatingBearer`): `auth` for the API client and the
+ * WebSocket (`Authorization: Bearer <jwt>`; React Native's WebSocket accepts headers in the third
+ * argument), `store` for the identity client (Better Auth routes take the access JWT; the server
+ * stands it in for the session). One refresh in flight at a time: the server ends the session on a
+ * refresh token presented twice.
  */
-const auth = jwtBearerAuth({
+const credentials = rotatingBearer({
+  apiBaseURL: API_MODE.mode === "http" ? API_MODE.baseURL : "",
   authBaseURL: API_MODE.mode === "http" ? `${API_MODE.baseURL}/auth` : "",
-  session,
+  storage: session,
 });
+const auth = credentials.auth;
 
 export const backend =
   API_MODE.mode === "http"
@@ -66,7 +72,7 @@ export const backend =
             }),
           ),
           apiBaseURL: API_MODE.baseURL,
-          storage: session,
+          storage: credentials.store,
           nativePasskey: nativePasskeyCeremony,
           nativePasskeyGet: nativePasskeyAssertion,
         }),

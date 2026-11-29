@@ -1,0 +1,16 @@
+{
+  "name": "edge-2088-staging-ops",
+  "target": {
+    "url": "https://staging.ops.academorix.com"
+  },
+  "pages": ["/"],
+  "widths": [1280],
+  "themes": ["light"],
+  "locales": ["en-US"],
+  "expect": [
+    {
+      "noText": "Page not found"
+    }
+  ],
+  "fullPage": false
+}

@@ -73,6 +73,7 @@
   "packages/academorix/oversight-api/src/http-parity-inputs.ts": "a one-circle SVG as the bytes of a logo upload in the parity harness (test input, not an illustration)",
   "apps/web/components/site/spot-illustration.tsx": "renderer of the brand illustration set",
   "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
+  "apps/web/lib/marketing/press-sheet.ts": "the press kit colour and type sheet (ACA-2341): brand colour swatches and type specimens drawn from their values (data), with the logo file nested as drawn",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
   "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library",
   "packages/academorix/web-ui/src/wordmark.tsx": "the brand wordmark (the one Academorix lockup for the console and Ops, moved from the two apps, ACA-1252)",

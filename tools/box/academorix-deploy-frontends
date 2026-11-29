@@ -7,24 +7,27 @@
 #   FE_ENV=<staging|prod> academorix-deploy-frontends <full sha> <target> [--dry-run]
 #   sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <full sha> <target> [--dry-run]
 #
-# It is a THIN wrapper: it checks the sha out of the hub, installs, loads its owner-only settings files and calls
+# It is a THIN wrapper: it checks the sha out of the hub, reads its keys from Infisical, installs and calls
 # tools/scripts/deploy-frontends.sh <env> <target> from that checkout, so every step of that script (the Oversight
 # target, the edge target with its route step, the host routes) takes effect here exactly as it does in
-# frontends.yml. The old wrapper was a root-owned file outside git that ran its own build and wrangler steps.
+# frontends.yml.
 #
 # Targets (what each one runs, in this order; "all" and "sites" are what the old wrapper logged as {all,sites}):
 #   all         deploy-frontends.sh <env> all, then <env> sites   (console, ops console, oversight [staging only],
-#                                                                  landing, help centre, host routes; academy sites)
+#                                                                  landing, help centre, host routes; academy sites).
+#                                                                  Never the edge (CTO ruling, 29 Nov).
 #   sites       deploy-frontends.sh <env> sites
 #   oversight   deploy-frontends.sh staging oversight             (staging only; production Oversight stays off)
-#   edge        deploy-frontends.sh staging edge                  (staging only: bindings check, wrangler deploy,
-#                                                                  then the route step, check-only first)
+#   edge        deploy-frontends.sh <env> edge                    staging: bindings check, wrangler deploy, then the
+#                                                                 route step, check-only first. prod: bindings check
+#                                                                 and wrangler deploy ONLY, no route step (CTO 29 Nov;
+#                                                                 production's routes wait for ACA-2088 step 4)
 #   everything  all, sites, then edge                             (staging only: Oversight is deployed before the
 #                                                                  edge, the edge's bindings check needs its Worker)
-#   seed        tools/scripts/seed-env.sh staging-gcp             (staging only; SEED_KEY and SEED_API_URL from the
-#                                                                  settings file)
-# Production's edge goes through frontends.yml behind the owner's approval (docs/runbooks/edge.md): this wrapper
-# refuses edge and everything there. seed-review is not a seed-env.sh mode any more (production is never seeded).
+#   seed        tools/scripts/seed-env.sh staging-gcp             (staging only)
+# Production refuses oversight, everything and seed. seed-review is not a seed-env.sh mode any more (production is
+# never seeded). prod edge passes the same gates as every production target: academorix-deploy's (launch tip,
+# quick check, region, backend at the sha) and this wrapper's lock check.
 #
 # Same conventions as tools/box/academorix-deploy:
 #   - the lock is the deploy tool's /work/state/deploy/.lock, inherited on fd 9 (a run that does not hold it was not
@@ -35,19 +38,27 @@
 # Each invocation of deploy-frontends.sh runs on its own: a failed `all` does not hold back `sites` (28 Nov rule),
 # and the wrapper ends with the first non-zero rc.
 #
-# Settings (owner-only files in /etc/academorix-deploy, values never printed, logged or put on a command line):
-#   frontends-<env>.env       NAME=value lines: CLOUDFLARE_API_TOKEN (required), optional CLOUDFLARE_ACCOUNT_ID,
-#                             CF_ACCESS_AUD, the optional public keys deploy-frontends.sh lists, SEED_KEY and
-#                             SEED_API_URL for `seed`. 0400 academorix-deploy; no access for other users.
-#   public-build-<env>.env    OPTIONAL, VITE_* / NEXT_PUBLIC_* lines only: absent = built without the optional public
-#                             keys (Sentry, Google sign-in, analytics), logged as a note.
-# The files are parsed, never executed. The wrapper starts with an empty environment (PATH, HOME, LANG, TZ only) so
-# nothing the caller exported (GITHUB_ACTIONS, npm_config_*, GIT_*) changes a deploy, and hands the settings to
-# deploy-frontends.sh as DEPLOY_SECRETS_IN_ENV=1: no Infisical call, no typed-commit prompt (the tool's gates are
-# the approval). The install runs with an empty environment, so no dependency script sees a key.
+# Keys (CTO 29 Nov: no secret files on the box). The wrapper reads them from Infisical <env>:/box/deploy, the folder
+# tools/box/encore-login reads, with the same box deploy identity (/etc/academorix-deploy/infisical.env, 0400
+# academorix-deploy: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID, INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET, INFISICAL_PROJECT_ID,
+# optional INFISICAL_API_URL) and the same Universal Auth login. The identity file is parsed, never executed; its path
+# is fixed (the caller's environment is dropped, so no DEPLOY_IDENTITY, INFISICAL_TOKEN or INFISICAL_API_URL of the
+# caller can point the run at another identity, folder or server).
+#   deploy targets: CLOUDFLARE_API_TOKEN (REQUIRED), optional CLOUDFLARE_ACCOUNT_ID, CF_ACCESS_AUD and the public build
+#                   keys in PUBLIC_KEYS below (the VITE_* / NEXT_PUBLIC_* names deploy-frontends.sh lists);
+#   seed (staging): SEED_KEY and SEED_API_URL (both REQUIRED), nothing else.
+# Only those names are taken: everything else in the folder (ENCORE_CLIENT_ID / _SECRET, any other name) stays
+# unread by the steps. A missing required name, an empty folder, a refused login or an unreadable folder refuses the
+# run (fail closed) and names what is missing. No value is printed, logged, written to a file or put on a command
+# line: the CLI gets the identity and its token from its environment, the folder's dotenv text is held in a shell
+# variable (a pipe, never a file) and the values reach deploy-frontends.sh through its environment only, as
+# DEPLOY_SECRETS_IN_ENV=1 (no Infisical call there, no typed-commit prompt: the tool's gates are the approval).
+# The wrapper starts with an empty environment (PATH, HOME, LANG, TZ only) so nothing the caller exported
+# (GITHUB_ACTIONS, npm_config_*, GIT_*) changes a deploy; the install runs with an empty environment too, so no
+# dependency script sees a key.
 #
 # --dry-run: the plan, the checkout and the list of steps deploy-frontends.sh would take (its --plan); no install,
-# no key read, nothing deployed.
+# no Infisical call, no key read, nothing deployed.
 set -euo pipefail
 umask 077
 
@@ -55,9 +66,11 @@ umask 077
 STATE=/work/state/deploy
 HUB=/work/git/academorix.git
 BIN=/usr/local/lib/academorix-deploy/bin
-SETTINGS=/etc/academorix-deploy
+IDENTITY=/etc/academorix-deploy/infisical.env
 DEPLOY_HOME=/work/state/deploy/home
 # --- end of box constants ---
+VAULT_PATH=/box/deploy
+DEFAULT_INFISICAL_API=https://eu.infisical.com/api
 
 # Start again with an empty environment (the lock on fd 9 is kept).
 if [ -z "${FE_CLEAN:-}" ]; then
@@ -98,7 +111,7 @@ case "$TARGET" in
 esac
 case "$FE_ENV:$TARGET" in
   prod:oversight) die "oversight is staging only (production Oversight stays off until the owner turns it on, ACA-2864)" ;;
-  prod:edge | prod:everything) die "the edge is not deployed from here on production: it goes through frontends.yml behind the owner's approval (docs/runbooks/edge.md)" ;;
+  prod:everything) die "everything is staging only: production's edge is its own target ('edge': deploy only, no route step), and the production route step waits for ACA-2088 step 4" ;;
   prod:seed) die "seed on production" ;;
   staging:seed-review) die "seed-review is production only (staging uses 'seed')" ;;
   prod:seed-review) die "seed-review is not a seed-env.sh mode any more (production is never seeded)" ;;
@@ -109,7 +122,7 @@ if [ "$FE_ENV" = prod ]; then
 else
   suffix="(UNTESTED LAUNCH, staging)"
 fi
-flog "plan $SHA target=$TARGET secrets=files $suffix"
+flog "plan $SHA target=$TARGET secrets=infisical $suffix"
 
 # The invocations of deploy-frontends.sh this target stands for, in order.
 case "$TARGET" in
@@ -118,8 +131,23 @@ case "$TARGET" in
   *) STEPS=("$TARGET") ;;
 esac
 
-SECRETS_FILE=$SETTINGS/frontends-$FE_ENV.env
-PUBLIC_FILE=$SETTINGS/public-build-$FE_ENV.env
+# The public build keys taken from the folder: exactly the VITE_* / NEXT_PUBLIC_* names of deploy-frontends.sh's
+# OPTIONAL_KEYS (a test holds the two lists equal). Its other optional name, CRM_HANDOFF, is a server switch, not a
+# public key, and stays off here.
+PUBLIC_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN
+  NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL
+  VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL
+  NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID
+  NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID)
+# The names this target takes from Infisical <env>:/box/deploy, and which of them must be there.
+if [ "$TARGET" = seed ]; then
+  REQUIRED=(SEED_KEY SEED_API_URL)
+  OPTIONAL=()
+else
+  REQUIRED=(CLOUDFLARE_API_TOKEN)
+  OPTIONAL=(CLOUDFLARE_ACCOUNT_ID CF_ACCESS_AUD "${PUBLIC_KEYS[@]}")
+fi
+PLACEHOLDER=__unset__ # deploy-frontends.sh's "not set" value (Infisical rejects empty values)
 
 # The sha, checked out clean in the deploy checkout (a clone of the hub, as academorix-deploy reads the hub: the
 # hub belongs to another user, so safe.directory names it). Ignored files (node_modules, build caches) stay.
@@ -135,41 +163,104 @@ checkout_sha() {
   "${g[@]}" clean --quiet -fd
 }
 
-# Names a settings file may never set: anything that steers the shell, the loader, git, node, pnpm or Infisical.
-RESERVED='^(PATH|HOME|SHELL|IFS|BASH_ENV|ENV|SHELLOPTS|BASHOPTS|PS4|PWD|OLDPWD|TMPDIR|LANG|TZ|NODE_OPTIONS|NODE_PATH|GITHUB_ACTIONS|DEPLOY_SECRETS_IN_ENV|FE_ENV|FE_CLEAN|LD_[A-Z0-9_]*|GIT_[A-Z0-9_]*|INFISICAL_[A-Z0-9_]*|NPM_[A-Z0-9_]*|PNPM_[A-Z0-9_]*)$'
-
-# load_env_file <file> <secret|public>: export its NAME=value lines. Parsed, never executed; a bad line is named by
-# its number, never shown.
-load_env_file() {
-  local file="$1" kind="$2" line key val n=0
-  while IFS= read -r line || [ -n "$line" ]; do
-    n=$((n + 1))
-    case "$line" in '' | '#'*) continue ;; esac
-    [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]] || die "$file line $n is not NAME=value"
-    key="${BASH_REMATCH[1]}"
-    val="${BASH_REMATCH[2]}"
-    if [[ "$val" =~ ^\"(.*)\"$ ]] || [[ "$val" =~ ^\'(.*)\'$ ]]; then val="${BASH_REMATCH[1]}"; fi
-    if [ "$kind" = public ]; then
-      [[ "$key" =~ ^(VITE|NEXT_PUBLIC)_[A-Z0-9_]+$ ]] || die "$file line $n: $key is not a public build key (VITE_* or NEXT_PUBLIC_*)"
-    else
-      [[ ! "$key" =~ $RESERVED ]] || die "$file line $n: $key may not be set from a settings file"
-    fi
-    export "$key=$val"
-  done <"$file"
+# wanted NAME: is NAME one this target takes from the folder?
+wanted() {
+  local n
+  for n in "${REQUIRED[@]}" ${OPTIONAL[@]+"${OPTIONAL[@]}"}; do [ "$n" = "$1" ] && return 0; done
+  return 1
 }
 
-# The secrets file: present, readable, closed to other users, and it holds the Cloudflare token.
+# The box deploy identity: present, closed to other users, parsed (never executed). Sets ID_CLIENT_ID,
+# ID_CLIENT_SECRET, ID_PROJECT and ID_API (plain shell variables, never exported). A bad line is named by its
+# number, never shown; names the identity does not use are ignored.
+read_identity() {
+  [ -r "$IDENTITY" ] || die "the box deploy identity $IDENTITY is missing or unreadable (the owner places it: docs/runbooks/secrets-sync.md)"
+  local mode line key val n=0
+  mode="$(stat -c %a "$IDENTITY")" || die "cannot stat $IDENTITY"
+  [ $((8#$mode & 7)) -eq 0 ] || die "$IDENTITY is accessible to other users (mode $mode): chmod 0400"
+  ID_CLIENT_ID="" ID_CLIENT_SECRET="" ID_PROJECT="" ID_API=""
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1))
+    line="${line%$'\r'}"
+    case "$line" in '' | '#'*) continue ;; esac
+    line="${line#export }"
+    [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]] || die "$IDENTITY line $n is not NAME=value"
+    key="${BASH_REMATCH[1]}"
+    val="${BASH_REMATCH[2]}"
+    if [[ "$val" =~ ^\"(.*)\"$ ]] || [[ "$val" =~ ^\'(.*)\'$ ]]; then
+      val="${BASH_REMATCH[1]}"
+    else
+      val="${val%%[[:space:]]*}" # an unquoted shell value ends at the first blank (a trailing comment)
+    fi
+    case "$key" in
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_ID) ID_CLIENT_ID="$val" ;;
+      INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET) ID_CLIENT_SECRET="$val" ;;
+      INFISICAL_PROJECT_ID) ID_PROJECT="$val" ;;
+      INFISICAL_API_URL) ID_API="$val" ;;
+    esac
+  done <"$IDENTITY"
+  [ -n "$ID_CLIENT_ID" ] || die "$IDENTITY has no INFISICAL_UNIVERSAL_AUTH_CLIENT_ID"
+  [ -n "$ID_CLIENT_SECRET" ] || die "$IDENTITY has no INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET"
+  [ -n "$ID_PROJECT" ] || die "$IDENTITY has no INFISICAL_PROJECT_ID"
+}
+
+# The CLI's error text (never a value), one line, at most 200 characters.
+cli_error() { tr '\n' ' ' <"$ERR" | sed -E 's/\x1b\[[0-9;]*m//g' | cut -c1-200; }
+
+# Log in with the box identity, read <env>:/box/deploy, export the names this target takes. Fails closed.
 load_secrets() {
-  [ -r "$SECRETS_FILE" ] || die "$SECRETS_FILE is missing or unreadable (the owner places it: NAME=value lines, 0400 academorix-deploy)"
-  local mode
-  mode="$(stat -c %a "$SECRETS_FILE")" || die "cannot stat $SECRETS_FILE"
-  [ $((8#$mode & 7)) -eq 0 ] || die "$SECRETS_FILE is accessible to other users (mode $mode): chmod 0400"
-  load_env_file "$SECRETS_FILE" secret
-  if [ "$TARGET" != seed ]; then
-    [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || die "$SECRETS_FILE has no CLOUDFLARE_API_TOKEN"
-  else
-    [ -n "${SEED_KEY:-}" ] && [ -n "${SEED_API_URL:-}" ] || die "$SECRETS_FILE has no SEED_KEY / SEED_API_URL"
+  read_identity
+  command -v infisical >/dev/null || die "the Infisical CLI is not on PATH ($PATH)"
+  local api="${ID_API:-$DEFAULT_INFISICAL_API}" token dump line key val missing=() n
+  ERR="$(mktemp "$STATE/.fe-infisical.XXXXXX")" || die "cannot create the CLI error file in $STATE"
+  trap 'rm -f "$ERR"' EXIT
+  # The CLI runs in the state folder, never in a checkout, so no .infisical.yaml / .infisical.json of a commit can
+  # steer it (the project, the environment, the folder and the server are all named on its command line anyway).
+  if ! token="$(cd "$STATE" && INFISICAL_DISABLE_TELEMETRY=1 INFISICAL_UNIVERSAL_AUTH_CLIENT_ID="$ID_CLIENT_ID" \
+    INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET="$ID_CLIENT_SECRET" \
+    infisical login --method=universal-auth --silent --plain --domain="$api" 2>"$ERR")" || [ -z "$token" ]; then
+    die "Infisical login refused for the box deploy identity: $(cli_error)"
   fi
+  unset ID_CLIENT_ID ID_CLIENT_SECRET
+  if ! dump="$(cd "$STATE" && INFISICAL_DISABLE_TELEMETRY=1 INFISICAL_TOKEN="$token" infisical export --format=dotenv \
+    --env="$FE_ENV" --path="$VAULT_PATH" --projectId="$ID_PROJECT" --silent --domain="$api" 2>"$ERR")"; then
+    die "Infisical $FE_ENV:$VAULT_PATH could not be read with the box deploy identity: $(cli_error)"
+  fi
+  unset token
+  rm -f "$ERR"
+  trap - EXIT
+  # One NAME='value' line per secret. Only the names this target takes are looked at; a value is held in a shell
+  # variable of that name and exported, never echoed. A name seen twice, or a value that is not one quoted line,
+  # refuses (named, never shown).
+  local seen=" "
+  while IFS= read -r line; do
+    [[ "$line" =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+    key="${BASH_REMATCH[1]}"
+    wanted "$key" || continue
+    val="${BASH_REMATCH[2]}"
+    case "$seen" in *" $key "*) die "Infisical $FE_ENV:$VAULT_PATH lists $key twice" ;; esac
+    seen="$seen$key "
+    if [[ "$val" =~ ^\'(.*)\'$ ]] || [[ "$val" =~ ^\"(.*)\"$ ]]; then
+      val="${BASH_REMATCH[1]}"
+    else
+      die "Infisical $FE_ENV:$VAULT_PATH: the value of $key is not a single quoted line"
+    fi
+    if [ -z "$val" ] || [ "$val" = "$PLACEHOLDER" ]; then continue; fi
+    printf -v "$key" '%s' "$val"
+    export "${key?}" # the name held in key (an allowlisted name), not "key"
+  done < <(printf '%s\n' "$dump")
+  unset dump val
+  for n in "${REQUIRED[@]}"; do
+    [ -n "${!n:-}" ] || missing+=("$n")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    die "missing in Infisical $FE_ENV:$VAULT_PATH (required): ${missing[*]}"
+  fi
+  local have=()
+  for n in "${REQUIRED[@]}" ${OPTIONAL[@]+"${OPTIONAL[@]}"}; do
+    if [ -n "${!n:-}" ]; then have+=("$n"); fi
+  done
+  flog "keys from Infisical $FE_ENV:$VAULT_PATH (box deploy identity; names only): ${have[*]}"
 }
 
 # Run one command in the checkout with its output on stdout, in fe-deploy.log and in the deploy log; sets RC.
@@ -182,9 +273,12 @@ run_logged() {
 
 if [ "$DRY" = 1 ]; then
   checkout_sha
-  for f in "$SECRETS_FILE" "$PUBLIC_FILE"; do
-    if [ -e "$f" ]; then flog "DRY-RUN settings file $(basename "$f"): present"; else flog "DRY-RUN settings file $(basename "$f"): absent"; fi
-  done
+  if [ -e "$IDENTITY" ]; then
+    flog "DRY-RUN box deploy identity $(basename "$IDENTITY"): present"
+  else
+    flog "DRY-RUN box deploy identity $(basename "$IDENTITY"): absent (a real run is refused)"
+  fi
+  flog "DRY-RUN keys: a real run reads ${REQUIRED[*]} (required)${OPTIONAL[0]:+ and the optional keys} from Infisical $FE_ENV:$VAULT_PATH; nothing read now"
   flog "DRY-RUN: would check out $SHA, install all and run deploy-frontends.sh $FE_ENV ${STEPS[*]} from it; nothing deployed, no key read"
   for s in "${STEPS[@]}"; do
     case "$s" in
@@ -209,15 +303,16 @@ if [ "$TARGET" = seed ]; then
 fi
 
 checkout_sha
-if [ ! -e "$PUBLIC_FILE" ]; then
-  flog "note: public-build-$FE_ENV.env absent: building without the optional public keys (Sentry, Google sign-in, analytics)"
-fi
-# The settings first, so a missing or malformed file refuses before anything runs (parsed in this shell: a refusal
-# ends the run). The install below still starts from an empty environment.
-if [ -e "$PUBLIC_FILE" ]; then
-  load_env_file "$PUBLIC_FILE" public
-fi
+# The keys first, so a missing one refuses before anything runs (read in this shell: a refusal ends the run). The
+# install below still starts from an empty environment.
 load_secrets
+has_public=0
+for k in "${PUBLIC_KEYS[@]}"; do
+  if [ -n "${!k:-}" ]; then has_public=1; fi
+done
+if [ "$has_public" = 0 ]; then
+  flog "note: no public build keys in Infisical $FE_ENV:$VAULT_PATH: building without the optional public keys (Sentry, Google sign-in, analytics)"
+fi
 export DEPLOY_SECRETS_IN_ENV=1
 flog "install all"
 set +e
@@ -232,8 +327,9 @@ fi
 
 FINAL=0
 for s in "${STEPS[@]}"; do
-  case "$s" in
-    edge) flog "edge wrangler deploy ($FE_ENV)" ;;
+  case "$FE_ENV:$s" in
+    staging:edge) flog "edge wrangler deploy (staging)" ;;
+    prod:edge) flog "edge wrangler deploy (prod, deploy only: no route step)" ;;
     *) flog "deploy-frontends $FE_ENV $s" ;;
   esac
   run_logged bash tools/scripts/deploy-frontends.sh "$FE_ENV" "$s"

@@ -19,6 +19,10 @@
 //   device-module      a native device module or card terminal SDK (DEVICE_MODULES) outside a driver home
 //   driver-home        a relative or `@/` import reaching into a driver home from outside it, other than the
 //                      home's own entry where the home has one (`entry: true`), or into the package's `src/`
+//   native-lookup      a desk Expo module (DESK_NATIVE_MODULES) looked up by name outside a driver home
+//                      (`requireNativeModule("DeskReceiptPrinter")`, `requireOptionalNativeModule(...)`,
+//                      `NativeModulesProxy.DeskCashDrawer`, `expo.modules.DeskReceiptPrinter`): an Expo module needs
+//                      no import, so its name is the thing to keep behind the ports (wave h4)
 //
 // Driver homes (DRIVER_HOMES) are where drivers live: this package; the Electron main drivers and their Bridge
 // handlers (apps/desktop/src/peripherals/, wave h2); the web console's keystroke scanner and tab leader election
@@ -55,6 +59,23 @@ export const DEVICE_MODULES = [
   /^expo-(receipt-printer|cash-drawer|card-terminal|customer-display)$/,
 ];
 
+/** The desk Expo modules of apps/mobile/modules (wave h4), which only a driver home may look up by name. */
+export const DESK_NATIVE_MODULES = [
+  "DeskReceiptPrinter",
+  "DeskCashDrawer",
+  "DeskCardTerminal",
+  "DeskCustomerDisplay",
+];
+
+/** A quote that opens a module name. */
+const QUOTE = String.raw`["'\x60]`;
+
+/** A desk Expo module looked up by name: the module loaders, the modules proxy and the Expo modules registry. */
+const NATIVE_LOOKUP = new RegExp(
+  String.raw`(?:\brequire(?:Optional)?NativeModule\s*(?:<[^>()]*>)?\s*\(\s*${QUOTE}|\b(?:NativeModulesProxy|NativeModules|modules)\s*(?:\??\.\s*|\[\s*${QUOTE}))(${DESK_NATIVE_MODULES.join("|")})\b`,
+  "g",
+);
+
 /** Stackra packages that are copied, never depended on. */
 const STACKRA_COPIED = /^@stackra\/(peripherals|platform|native-[a-z0-9-]+)(\/|$)/;
 
@@ -70,6 +91,8 @@ export const RULES = {
     "only a driver home imports a native device module or a card terminal SDK; use the ports",
   "driver-home":
     "reach a driver home through the ports (or its entry where it has one), never a file inside it",
+  "native-lookup":
+    "only a driver home looks up a desk Expo module (DeskReceiptPrinter, DeskCashDrawer, ...); use the ports",
 };
 
 const SKIP_DIRS = new Set([
@@ -106,6 +129,14 @@ export function importSpecifiers(source) {
   let m;
   while ((m = re.exec(source)))
     out.push({ spec: m[1], line: source.slice(0, m.index).split("\n").length });
+  return out;
+}
+
+/** Each desk Expo module `source` looks up by name, with its line. */
+export function nativeLookups(source) {
+  const out = [];
+  for (const match of source.matchAll(NATIVE_LOOKUP))
+    out.push({ spec: match[1], line: source.slice(0, match.index).split("\n").length });
   return out;
 }
 
@@ -190,9 +221,14 @@ export function scan(root) {
   const aliases = appAliases(root);
   const out = [];
   for (const top of ROOTS)
-    for (const file of walk(path.join(root, top), root))
-      for (const { spec, line } of importSpecifiers(fs.readFileSync(path.join(root, file), "utf8")))
+    for (const file of walk(path.join(root, top), root)) {
+      const source = fs.readFileSync(path.join(root, file), "utf8");
+      for (const { spec, line } of importSpecifiers(source))
         for (const rule of check(file, spec, aliases)) out.push({ file, line, spec, rule });
+      if (homeOf(file) === null && !isTest(file))
+        for (const { spec, line } of nativeLookups(source))
+          out.push({ file, line, spec, rule: "native-lookup" });
+    }
   return out;
 }
 

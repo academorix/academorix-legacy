@@ -4,7 +4,14 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { check, homeOf, importSpecifiers, isTest, scan } from "./check-peripherals-imports.mjs";
+import {
+  check,
+  homeOf,
+  importSpecifiers,
+  isTest,
+  nativeLookups,
+  scan,
+} from "./check-peripherals-imports.mjs";
 
 const ALIASES = { "apps/mobile": "apps/mobile/", "apps/console": "apps/console/src/" };
 
@@ -170,6 +177,50 @@ describe("check-peripherals-imports (ACA-2792)", () => {
       check("apps/mobile/peripherals/native-provider.ts", "../modules/receipt-printer", ALIASES),
       [],
     );
+  });
+
+  it("finds a desk Expo module looked up by name, whatever the loader, and nothing else (wave h4)", () => {
+    const src = [
+      'const a = requireOptionalNativeModule<ReceiptPrinterNativeModule>("DeskReceiptPrinter");',
+      "const b = requireNativeModule('DeskCashDrawer');",
+      "const c = globalThis.expo?.modules?.DeskReceiptPrinter;",
+      'const d = NativeModulesProxy["DeskCashDrawer"];',
+      "const e = NativeModules.DeskCustomerDisplay;",
+      'const f = requireOptionalNativeModule("NfcReader");',
+      "const g = modules.DeskReceiptPrinterX;",
+      'const h = "DeskReceiptPrinter";',
+    ].join("\n");
+    assert.deepEqual(
+      nativeLookups(src).map((s) => [s.spec, s.line]),
+      [
+        ["DeskReceiptPrinter", 1],
+        ["DeskCashDrawer", 2],
+        ["DeskReceiptPrinter", 3],
+        ["DeskCashDrawer", 4],
+        ["DeskCustomerDisplay", 5],
+      ],
+    );
+  });
+
+  it("refuses a desk Expo module lookup outside a driver home, and lets the mobile home and tests make one", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "peripherals-lookups-"));
+    const write = (file, text) => {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text);
+    };
+    const lookup =
+      'import { requireOptionalNativeModule } from "expo";\nrequireOptionalNativeModule("DeskCashDrawer");\n';
+    write("apps/mobile/app/(desk)/drawer.tsx", lookup);
+    write("apps/mobile/peripherals/functions/load-native-modules.function.ts", lookup);
+    write("apps/mobile/lib/desk.test.ts", lookup);
+    assert.deepEqual(scan(root), [
+      {
+        file: "apps/mobile/app/(desk)/drawer.tsx",
+        line: 2,
+        spec: "DeskCashDrawer",
+        rule: "native-lookup",
+      },
+    ]);
   });
 
   it("knows tests and homes", () => {

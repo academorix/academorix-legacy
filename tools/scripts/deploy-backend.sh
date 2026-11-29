@@ -8,6 +8,7 @@
 # The Encore OAuth client (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, app-wide) comes from Infisical
 # staging:/ci and lives only inside the `infisical run` child — never printed or written to a file.
 # Deploy only a commit whose CI is green; Encore's own tests are skipped (skip_tests), like the workflow.
+# The migration-order guard (ACA-2851) runs first, as in the workflow: a refusal deploys nothing.
 set -euo pipefail
 
 env_name="${1:?usage: deploy-backend.sh <staging|prod> [sha]}"
@@ -21,6 +22,14 @@ if [ "$env_name" = prod ]; then
   read -r -p "Type the first 8 characters of the commit to deploy it to $env_name: " typed
   [ "$typed" = "${sha:0:8}" ] || { echo "does not match ${sha:0:8}; nothing deployed" >&2; exit 1; }
 fi
+
+# Migration-order guard (ACA-2851), blocking, read-only, fails closed: refuses a release holding a migration at or below
+# a database's applied version (Encore would skip it). ENCORE_AUTH_KEY (an Encore auth key) comes from Infisical
+# staging:/ci inside the `infisical run` child only, like the OAuth client below.
+echo "migration-order guard for $sha -> $env_name (read-only)"
+infisical run --silent --env=staging --path=/ci -- \
+  node ci/scripts/migration-deploy-guard.mjs --env "$env_name" --release "$sha" --app academorix-xt52 \
+  || { echo "migration-order guard refused $sha for $env_name; nothing deployed" >&2; exit 1; }
 
 echo "rolling out $sha to Encore $env_name"
 SHA="$sha" ENCORE_ENV="$env_name" infisical run --silent --env=staging --path=/ci -- bash -c '

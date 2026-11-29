@@ -700,6 +700,25 @@ jobs:
             echo "::notice::ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not set in this GitHub Environment — backend deploy skipped."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
+      # Migration-order guard (ACA-2851), BLOCKING: Encore runs only the migrations numbered above the version a database
+      # has recorded, so a release holding an unapplied migration at or below it would drift silently. Before the roll,
+      # read every database's applied version READ-ONLY (`encore db conn-uri`, read role; psql in a read-only session;
+      # SELECTs only) and the deployed revision (the environment's /health), and REFUSE the roll naming service, file and
+      # applied version. It fails closed: anything it cannot read refuses. ENCORE_AUTH_KEY is this GitHub Environment's
+      # secret (an Encore auth key, value set by a human; name only here). The CLI is linked (unlink: false) to read the app,
+      # and the key is in the environment of the step that starts the Encore daemon too (the daemon makes the platform call).
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/encore-cli
+        env:
+          ENCORE_AUTH_KEY: ${{ secrets.ENCORE_AUTH_KEY }}
+        with:
+          unlink: "false"
+      - if: steps.guard.outputs.ok == 'true'
+        name: Migration-order guard (read-only, refuses the roll on a migration at or below an applied version)
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+          ENCORE_AUTH_KEY: ${{ secrets.ENCORE_AUTH_KEY }}
+        run: node ci/scripts/migration-deploy-guard.mjs --env "$ENCORE_ENV" --release "$SHA" --app "$ENCORE_APP"
       - if: steps.guard.outputs.ok == 'true'
         name: Roll out ${{ inputs.sha || github.sha }} to Encore ${{ env.ENCORE_ENV }}
         env:

@@ -17,6 +17,7 @@ const FAKE = {
   token: "fake-token-for-tests",
   clientId: "fake-client-id-for-tests",
   clientSecret: "fake-client-secret-for-tests",
+  authKey: "fake-encore-auth-key-for-tests",
 };
 
 // Records every call's arguments; answers like the CLI (value on stdout, error text on stderr).
@@ -36,6 +37,7 @@ case "$1" in
     case "$3" in
       ENCORE_CLIENT_ID) printf '%s' "${FAKE.clientId}" ;;
       ENCORE_CLIENT_SECRET) printf '%s' "\${FAKE_SECRET-${FAKE.clientSecret}}" ;;
+      ENCORE_AUTH_KEY) printf '%s' "\${FAKE_AUTH_KEY-${FAKE.authKey}}" ;;
       *) echo "Secret not found" >&2; exit 1 ;;
     esac ;;
 esac
@@ -127,4 +129,60 @@ test("refuses without an identity file or with a wrong environment", () => {
   const r = spawnSync("bash", [LOGIN, "production", "--", "true"], { encoding: "utf8" });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /usage: encore-login <staging\|prod>/);
+});
+
+// ACA-2851: the migration-order guard's read login. --auth-key hands the command ENCORE_AUTH_KEY only: never the
+// rollout's OAuth client (not even one the caller exported), never a value on a command line.
+const SHOW_KEY =
+  'echo "key=${ENCORE_AUTH_KEY:-none} id=${ENCORE_CLIENT_ID:-none} secret=${ENCORE_CLIENT_SECRET:-none} token=${INFISICAL_TOKEN:-none}"';
+
+function runKey(env, extra = {}) {
+  const args = join(dir, `args-${Math.random().toString(36).slice(2)}.log`);
+  writeFileSync(args, "");
+  const r = spawnSync("bash", [LOGIN, env, "--auth-key", "--", "bash", "-c", SHOW_KEY], {
+    encoding: "utf8",
+    env: {
+      PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+      DEPLOY_IDENTITY: identity(),
+      FAKE_ARGS: args,
+      FAKE_ENV: env,
+      ...extra,
+    },
+  });
+  return { ...r, args: readFileSync(args, "utf8") };
+}
+
+test("--auth-key hands the Encore auth key only, never the OAuth client", () => {
+  const r = runKey("prod", {
+    ENCORE_CLIENT_ID: "caller-id",
+    ENCORE_CLIENT_SECRET: "caller-secret",
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), `key=${FAKE.authKey} id=none secret=none token=none`);
+  assert.match(
+    r.args,
+    /secrets get ENCORE_AUTH_KEY --projectId=fake-project --env=prod --path=\/box\/deploy/,
+  );
+  assert.doesNotMatch(r.args, /ENCORE_CLIENT_ID|ENCORE_CLIENT_SECRET/);
+  for (const v of Object.values(FAKE))
+    assert.equal(r.args.includes(v), false, `argument holds ${v}`);
+});
+
+test("--auth-key with no key in the folder fails with the reason and no value; the rollout login never carries the key", () => {
+  const empty = runKey("staging", { FAKE_AUTH_KEY: "" });
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /ENCORE_AUTH_KEY is empty in Infisical staging:\/box\/deploy/);
+  assert.equal(empty.stdout, "");
+  const rollout = spawnSync("bash", [LOGIN, "staging", "--", "bash", "-c", SHOW_KEY], {
+    encoding: "utf8",
+    env: {
+      PATH: `${join(dir, "bin")}:${process.env.PATH}`,
+      DEPLOY_IDENTITY: identity(),
+      FAKE_ARGS: join(dir, "args-rollout.log"),
+      FAKE_ENV: "staging",
+      ENCORE_AUTH_KEY: "caller-key",
+    },
+  });
+  assert.equal(rollout.status, 0, rollout.stderr);
+  assert.match(rollout.stdout, /^key=none id=fake-client-id-for-tests /);
 });

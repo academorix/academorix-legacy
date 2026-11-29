@@ -324,6 +324,9 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `check-illustrations.mjs` (`pnpm illustrations:check`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`docs/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
 | `check-ai-deps.mjs` (`pnpm ai-deps:check`) | fails when a `package.json` (or a Python manifest under `workers/`) names a dependency the AI and video infrastructure decisions rule out (agent frameworks, Kafka clients, graph databases, vLLM, AGPL detectors). Part of the backend `lint`. |
 | `check-migration-numbers.mjs` (`pnpm migrations:check`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
+| `check-migration-order.mjs` (`pnpm migrations:order`, part of `pnpm migrations:check`) | ACA-2851, the merge-time migration-order gate: a branch may only ADD migrations numbered above its base's highest per database (Encore skips a migration at or below the version a database recorded, silently). Compares the working tree (or `--head <rev>`) with the merge-base AND the tip of the base: `--base <rev>` or `MIGRATION_ORDER_BASE` (a train base), else `origin/development`, else `development`. CI sets `MIGRATION_ORDER_BASE=HEAD^1` (a pull request's merge commit: its first parent is the base tip); box-green runs `migrations:check` as a gate step. No resolvable base or merge-base fails the check. Names the file and the next free number. |
+| `migration-deploy-guard.mjs` (`pnpm migrations:guard`) | ACA-2851, the deploy-time guard: see "Migration order" below. |
+| `migration-sweep.mjs` (`pnpm migrations:sweep [--base] [--deployed] [--applied file.json] [--refs 'refs/heads/feat/*'] [<rev>…]`) | ACA-2851, the all-migrations sweep: over development and the branches or trains named, reports duplicates (one number twice in a database folder) and "below deployed" (a migration the deployed revision does not hold, at or below its highest or the applied version given). Read-only. |
 | `check-migration-safety.mjs` (`pnpm repo:migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
 | `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
@@ -336,6 +339,43 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 yet listed under `standard`, and the package script `lighthouse` does not exist). The initial-load budget is not
 there: it stays in the script, run by `build`. Because `ci.yml` stops the platform gate at `figentra validate`, the
 `size`, `a11y` and `lighthouse` checks of the manifests run only by hand through `pnpm ci:gate`.
+
+## 8a. Migration order (ACA-2851, CTO 29 Nov, FIG-88)
+
+Encore records one number per database (`schema_migrations.version`, the last migration applied) and runs only the
+files numbered above it. A migration numbered at or below a database's applied version never runs, and nobody is told.
+Three layers stop that:
+
+1. **Merge time**: `pnpm migrations:check` (verify, CI "Repository checks", box-green gate step) refuses a branch that
+   adds a migration at or below its base's highest for that database. Trains renumber on rebase.
+2. **Deploy time, the safety net**: `ci/scripts/migration-deploy-guard.mjs` is a BLOCKING step before every backend
+   roll: `backend.yml` (deploy job, staging / dev / prod and rollbacks), `tools/box/academorix-deploy` (box staging and
+   production) and `tools/scripts/deploy-backend.sh` (by hand). It reads the deployed revision from the environment's
+   own `https://<env>-academorix-xt52.encr.app/health` and each database's applied version READ-ONLY
+   (`encore db conn-uri <db> --env <env>` with the read role; `psql` with `default_transaction_read_only=on` and two
+   SELECTs). It refuses the roll when the release holds a migration at or below an applied version that the deployed
+   revision does not have, naming service, file and applied version. It fails closed: no key, no CLI, an unreadable
+   `/health` or database, a dirty `schema_migrations`, a migration folder it cannot map: each refuses; it never skips.
+   A database the deployed revision does not declare at all is new and allowed (Encore creates it and runs every file).
+   Local use: `pnpm migrations:guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
+   (the two hand-given inputs are refused without `--dry-run`).
+3. **Sweep**: `pnpm migrations:sweep` reports duplicates and "below deployed" across development and the branches on
+   their way, before they board.
+
+**Owner steps before this lands (values stay with the owner; names only here).** The guard reads with an Encore auth key,
+not the rollout's OAuth client, and until the key is placed it refuses every roll:
+
+- create an Encore auth key for app `academorix-xt52` (Encore app settings, Auth Keys);
+- store it as `ENCORE_AUTH_KEY` in the GitHub Environments `staging`, `production` and `dev`, in Infisical
+  `staging:/box/deploy` and `prod:/box/deploy` (the box deploy reads it through `encore-login --auth-key`), and in
+  Infisical `staging:/ci` (the hand deploy);
+- on box 1, install the guard next to the deploy tool: `ci/scripts/migration-deploy-guard.mjs` and
+  `ci/scripts/migration-order-lib.mjs` into `/usr/local/lib/academorix-deploy/`, the updated `tools/box/encore-login`
+  over the installed one, and make `node`, `encore` and `psql` reachable on `/usr/local/bin:/usr/bin:/bin` for the
+  `academorix-deploy` user (an Encore daemon of that user started before the key existed must be restarted once).
+
+Until then Lukas keeps the land order by hand (ACA-736's safety 19 lands after 22c's 15/16 and paper-consent's 17/18
+have deployed; the safety-15 branches renumber before boarding).
 
 ## 9. Landing a branch: `pnpm regen:landing`
 

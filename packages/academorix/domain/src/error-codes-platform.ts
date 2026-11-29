@@ -353,6 +353,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_pick_managed_or_your_own_account",
   "notifications_pick_unifonic_or_twilio",
   "notifications_safety_text_wording_is_fixed",
+  "notifications_security_push_invalid",
   "notifications_short_link_not_found",
   "notifications_short_links_are_for_sms_whatsapp",
   "notifications_since_must_be_iso_timestamp",

@@ -9,8 +9,13 @@ import type {
   VideoEventView,
   VideoIdentities,
   VideoIdentityView,
+  VideoAthleteAnalyticsView,
   VideoLibraryView,
+  VideoMatchAnalyticsView,
   VideoMatchDataView,
+  VideoRecomputeView,
+  VideoSearchView,
+  VideoTeamAnalyticsView,
   VideoMatchView,
   VideoMoment,
   VideoMomentBoard,
@@ -214,6 +219,57 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
           idempotencyKey: i.idempotencyKey,
           points: i.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v })),
           pitch: i.pitch ?? null,
+        }),
+      ),
+  },
+  videoMatchAnalytics: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/analytics",
+    impl: (c) => (id) =>
+      wire<VideoMatchAnalyticsView>(c.enc.video_analysis.videoMatchAnalytics(id)),
+  },
+  recomputeVideoMatch: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/recompute",
+    impl: (c) => (i) =>
+      wire<VideoRecomputeView>(
+        c.enc.video_analysis.recomputeVideoMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  videoTeamAnalytics: {
+    service: "video-analysis",
+    endpoint: "GET /video/teams/:teamId/analytics",
+    impl: (c) => (i) =>
+      wire<VideoTeamAnalyticsView>(
+        c.enc.video_analysis.videoTeamAnalytics(
+          i.teamId,
+          i.season !== undefined ? { season: i.season } : {},
+        ),
+      ),
+  },
+  videoAthleteAnalytics: {
+    service: "video-analysis",
+    endpoint: "GET /video/athletes/:athleteId/analytics",
+    impl: (c) => (i) =>
+      wire<VideoAthleteAnalyticsView>(
+        c.enc.video_analysis.videoAthleteAnalytics(i.athleteId, {
+          teamId: i.teamId,
+          ...(i.season !== undefined ? { season: i.season } : {}),
+          ...(i.matchId !== undefined ? { matchId: i.matchId } : {}),
+        }),
+      ),
+  },
+  searchVideoMoments: {
+    service: "video-analysis",
+    endpoint: "GET /video/search",
+    impl: (c) => (i) =>
+      wire<VideoSearchView>(
+        c.enc.video_analysis.searchVideoMoments({
+          teamId: i.teamId,
+          q: i.q,
+          ...(i.matchId !== undefined ? { matchId: i.matchId } : {}),
+          ...(i.athleteId !== undefined ? { athleteId: i.athleteId } : {}),
+          ...(i.limit !== undefined ? { limit: i.limit } : {}),
         }),
       ),
   },

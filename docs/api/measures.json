@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2146,
-  "sourceLines": 444149,
-  "testFiles": 1259,
-  "testLines": 282774,
-  "endpoints": 2486
+  "sourceFiles": 2160,
+  "sourceLines": 447433,
+  "testFiles": 1265,
+  "testLines": 284158,
+  "endpoints": 2493
  },
  "casts": {
   "services": {
@@ -199,21 +199,21 @@
   }
  },
  "ceremony": {
-  "apiError": 439,
+  "apiError": 454,
   "can": 432,
-  "coded": 4177,
+  "coded": 4180,
   "defineEndpoint": 0,
-  "fromPublicId": 1712,
-  "guard": 2123,
+  "fromPublicId": 1726,
+  "guard": 2129,
   "idempotent": 652,
-  "recordAudit": 570,
-  "recordSystemAudit": 79,
+  "recordAudit": 571,
+  "recordSystemAudit": 80,
   "requirePermission": 350,
   "tenantCaller": 1104,
-  "withTenant": 1784
+  "withTenant": 1793
  },
  "handlers": {
-  "endpoints": 2486,
+  "endpoints": 2493,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -316,7 +316,7 @@
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 2795,
+   "lines": 2815,
    "sharedLines": 636,
    "sharedShare": 28
   },
@@ -712,8 +712,8 @@
    }
   },
   "files": {
-   "sourceLines": 10298,
-   "testLines": 9311,
+   "sourceLines": 10470,
+   "testLines": 9528,
    "casts": {
     "asAny": 0,
     "asNever": 74,
@@ -722,19 +722,19 @@
    "ceremony": {
     "apiError": 0,
     "can": 12,
-    "coded": 91,
+    "coded": 94,
     "defineEndpoint": 0,
-    "fromPublicId": 70,
-    "guard": 44,
+    "fromPublicId": 73,
+    "guard": 45,
     "idempotent": 3,
     "recordAudit": 5,
     "recordSystemAudit": 4,
     "requirePermission": 0,
     "tenantCaller": 30,
-    "withTenant": 61
+    "withTenant": 62
    },
    "handlers": {
-    "endpoints": 56,
+    "endpoints": 57,
     "median": 27,
     "p90": 77,
     "max": 174
@@ -1553,32 +1553,32 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 18390,
-   "testLines": 15274,
+   "sourceLines": 21502,
+   "testLines": 16441,
    "casts": {
     "asAny": 0,
     "asNever": 280,
     "asUnknownAs": 1
    },
    "ceremony": {
-    "apiError": 198,
+    "apiError": 213,
     "can": 2,
     "coded": 5,
     "defineEndpoint": 0,
-    "fromPublicId": 39,
-    "guard": 67,
+    "fromPublicId": 50,
+    "guard": 72,
     "idempotent": 4,
-    "recordAudit": 32,
-    "recordSystemAudit": 9,
+    "recordAudit": 33,
+    "recordSystemAudit": 10,
     "requirePermission": 0,
     "tenantCaller": 11,
-    "withTenant": 60
+    "withTenant": 68
    },
    "handlers": {
-    "endpoints": 77,
-    "median": 19,
-    "p90": 68,
-    "max": 136
+    "endpoints": 83,
+    "median": 25,
+    "p90": 70,
+    "max": 139
    }
   },
   "wallet": {

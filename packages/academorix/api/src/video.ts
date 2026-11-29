@@ -528,6 +528,115 @@ export interface VideoLibraryView {
   tracks: readonly { trackId: string; shirtNumber: number | null; name: string | null }[];
 }
 
+/** Where a match's tracking file stands (ADR 0080). */
+export interface VideoTrackingStoreView {
+  state: "stored" | "rewrite_pending" | "deleted";
+  rows: number | null;
+  recomputedAt: string | null;
+  recomputeWanted: boolean;
+  expiresAt: string;
+  deletedReason: string | null;
+}
+
+/** A match's windows, edges and network numbers from the data platform (`video.analysis.dataPlatform`). */
+export interface VideoMatchAnalyticsView {
+  matchId: Id<"videoMatch">;
+  status: string;
+  teamSide: string;
+  durationS: number | null;
+  seasonKey: string;
+  /** worker: recomputed from the tracking file; sample: the shared demo results; null: none yet. */
+  source: "worker" | "sample" | null;
+  trackingStore: VideoTrackingStoreView | null;
+  /** Our side's tracks; an athlete only while consented; never a name (the roster names them). */
+  tracks: readonly {
+    trackId: string;
+    shirtNumber: number | null;
+    athleteId: Id<"athlete"> | null;
+  }[];
+  windows: readonly {
+    trackId: string;
+    startMs: number;
+    metric: string;
+    value: number;
+    confidence: number;
+    confident: boolean;
+  }[];
+  passEdges: readonly { fromTrackId: string; toTrackId: string; period: number; count: number }[];
+  togetherEdges: readonly { aTrackId: string; bTrackId: string; period: number; seconds: number }[];
+  network: readonly { trackId: string | null; period: number; metric: string; value: number }[];
+}
+
+export interface VideoRecomputeView {
+  outcome: "worker" | "sample" | "needs_pipeline" | "rewrite_pending";
+  analytics: VideoMatchAnalyticsView;
+}
+
+export interface VideoSeasonFigureView {
+  athleteId: Id<"athlete"> | null;
+  metric: string;
+  matches: number;
+  total: number;
+  best: number;
+  average: number;
+  sample: boolean;
+}
+
+export interface VideoMatchFigureView {
+  matchId: Id<"videoMatch">;
+  fixtureId: Id<"fixture">;
+  startsAt: string;
+  sample: boolean;
+  period: number;
+  metric: string;
+  value: number;
+  players: number;
+  confidence: number | null;
+}
+
+export interface VideoTeamAnalyticsView {
+  teamId: Id<"team">;
+  seasonKey: string;
+  team: readonly VideoSeasonFigureView[];
+  players: readonly VideoSeasonFigureView[];
+  matches: readonly VideoMatchFigureView[];
+}
+
+export interface VideoAthleteAnalyticsView {
+  athleteId: Id<"athlete">;
+  teamId: Id<"team">;
+  seasonKey: string;
+  season: readonly VideoSeasonFigureView[];
+  matches: readonly VideoMatchFigureView[];
+  windows: readonly {
+    matchId: Id<"videoMatch">;
+    startMs: number;
+    metric: string;
+    value: number;
+    confidence: number;
+  }[];
+}
+
+/** One cited moment: the match and the window to play, and what matched. */
+export interface VideoSearchResultView {
+  matchId: Id<"videoMatch">;
+  fixtureId: Id<"fixture">;
+  startsAt: string;
+  sourceKind: "event" | "tag_mark" | "playlist" | "playlist_item";
+  sourceId: string;
+  tMs: number;
+  durationMs: number;
+  trackId: string | null;
+  athleteId: Id<"athlete"> | null;
+  text: string;
+  score: number;
+}
+
+export interface VideoSearchView {
+  query: string;
+  results: readonly VideoSearchResultView[];
+}
+
 export interface VideoAnalysisApi {
   /**
    * The video work the caller started (match analyses, highlight reel builds, skills attempts),
@@ -625,6 +734,30 @@ export interface VideoAnalysisApi {
   ): Promise<VideoMatchDataView>;
   /** The match's coach tags, tagged moments and playlists, and the sport's suggested tags. */
   videoLibrary(id: Id<"videoMatch">): Promise<VideoLibraryView>;
+  /** A match's windows, edges, network numbers and its tracking file's state (`video.analysis.dataPlatform`). */
+  videoMatchAnalytics(id: Id<"videoMatch">): Promise<VideoMatchAnalyticsView>;
+  /** Work a match's numbers out again from its tracking file (no GPU, no new analysis). */
+  recomputeVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoRecomputeView>;
+  /** A team's season from the aggregates: the team's and its consented players' figures, each match. */
+  videoTeamAnalytics(input: {
+    teamId: Id<"team">;
+    season?: string;
+  }): Promise<VideoTeamAnalyticsView>;
+  /** A consented player's season in one team; with `matchId`, that match's periods and windows. */
+  videoAthleteAnalytics(input: {
+    athleteId: Id<"athlete">;
+    teamId: Id<"team">;
+    season?: string;
+    matchId?: Id<"videoMatch">;
+  }): Promise<VideoAthleteAnalyticsView>;
+  /** Find moments by text across a team's analysed matches; every result cites the match and window. */
+  searchVideoMoments(input: {
+    teamId: Id<"team">;
+    q: string;
+    matchId?: Id<"videoMatch">;
+    athleteId?: Id<"athlete">;
+    limit?: number;
+  }): Promise<VideoSearchView>;
   /** A tag for the sport: one of its suggestions (`presetKey`) or the coach's own `name`. */
   createVideoTag(
     input: Idempotent & {

@@ -28,6 +28,11 @@ function ctx() {
     matchMoment: vi.fn(async () => ({ placements: [] })),
     openMomentInStudio: vi.fn(async () => ({ boardId: "brd_1" })),
     videoMatchData: vi.fn(async () => ({ periods: [] })),
+    videoMatchAnalytics: vi.fn(async () => ({ windows: [] })),
+    recomputeVideoMatch: vi.fn(async () => ({ outcome: "sample" })),
+    videoTeamAnalytics: vi.fn(async () => ({ team: [] })),
+    videoAthleteAnalytics: vi.fn(async () => ({ season: [] })),
+    searchVideoMoments: vi.fn(async () => ({ results: [] })),
     setMatchPeriods: vi.fn(async () => ({ periods: [] })),
     videoLibrary: vi.fn(async () => ({ tags: [] })),
     createVideoTag: vi.fn(async () => ({ id: "vtg_1" })),
@@ -242,6 +247,31 @@ describe("video routes", () => {
     });
   });
 
+  it("the data platform: analytics, recompute, seasons and search reach their endpoints, no tenant sent", async () => {
+    const { v, c } = ctx();
+    await route("videoMatchAnalytics").impl(c)("vma_1");
+    expect(v.videoMatchAnalytics).toHaveBeenCalledWith("vma_1");
+    await route("recomputeVideoMatch").impl(c)({ idempotencyKey: "r1", id: "vma_1" });
+    expect(v.recomputeVideoMatch).toHaveBeenCalledWith("vma_1", { idempotencyKey: "r1" });
+    await route("videoTeamAnalytics").impl(c)({ teamId: "tea_1" });
+    expect(v.videoTeamAnalytics).toHaveBeenCalledWith("tea_1", {});
+    await route("videoTeamAnalytics").impl(c)({ teamId: "tea_1", season: "2026/27" });
+    expect(v.videoTeamAnalytics).toHaveBeenLastCalledWith("tea_1", { season: "2026/27" });
+    await route("videoAthleteAnalytics").impl(c)({
+      athleteId: "ath_1",
+      teamId: "tea_1",
+      matchId: "vma_1",
+    });
+    expect(v.videoAthleteAnalytics).toHaveBeenCalledWith("ath_1", {
+      teamId: "tea_1",
+      matchId: "vma_1",
+    });
+    await route("searchVideoMoments").impl(c)({ teamId: "tea_1", q: "overlap", limit: 5 });
+    expect(v.searchVideoMoments).toHaveBeenCalledWith({ teamId: "tea_1", q: "overlap", limit: 5 });
+    const sent = JSON.stringify(v.searchVideoMoments.mock.calls);
+    expect(sent).not.toMatch(/tenant|scope/i);
+  });
+
   it("the generated client has every endpoint the routes call", () => {
     const proto = video_analysis.ServiceClient.prototype as unknown as Record<string, unknown>;
     for (const m of [
@@ -260,6 +290,11 @@ describe("video routes", () => {
       "createVideoPlaylist",
       "updateVideoPlaylist",
       "deleteVideoPlaylist",
+      "videoMatchAnalytics",
+      "recomputeVideoMatch",
+      "videoTeamAnalytics",
+      "videoAthleteAnalytics",
+      "searchVideoMoments",
     ])
       expect(typeof proto[m], m).toBe("function");
   });

@@ -566,6 +566,24 @@ export namespace video_analysis {
         link: string | null
     }
 
+    /**
+     * A player's season in one team (`GET /video/athletes/:athleteId/analytics`).
+     */
+    export interface VideoAthleteAnalyticsWire {
+        athleteId: string
+        teamId: string
+        seasonKey: string
+        season: VideoSeasonFigureWire[]
+        matches: VideoMatchFigureWire[]
+        windows: {
+            matchId: string
+            startMs: number
+            metric: string
+            value: number
+            confidence: number
+        }[]
+    }
+
     export interface VideoCalibrationPointWire {
         landmark: string
         /**
@@ -930,6 +948,36 @@ export namespace video_analysis {
     }
 
     /**
+     * One match's analytics from the data platform (`GET /video/matches/:id/analytics`).
+     */
+    export interface VideoMatchAnalyticsWire {
+        matchId: string
+        status: string
+        teamSide: string
+        durationS: number | null
+        seasonKey: string
+        /**
+         * Where the windows, edges and network numbers came from: the worker's recompute, the shared sample, or none yet.
+         */
+        source: "worker" | "sample" | null
+
+        trackingStore: VideoTrackingStoreWire | null
+        /**
+         * Our side's tracks; a shirt number only where kept; never a name.
+         */
+        tracks: {
+            trackId: string
+            shirtNumber: number | null
+            athleteId: string | null
+        }[]
+
+        windows: VideoWindowFigureWire[]
+        passEdges: VideoPassEdgeWire[]
+        togetherEdges: VideoTogetherEdgeWire[]
+        network: VideoNetworkFigureWire[]
+    }
+
+    /**
      * What the pipeline produces for a sport (`videoMatchDataSupport`); anything else "needs the pipeline".
      */
     export interface VideoMatchDataSupportWire {
@@ -996,6 +1044,25 @@ export namespace video_analysis {
          * Where the result was analysed (see `VideoMatchWire.processedIn`).
          */
         processedIn: "doha" | "eu" | "us" | null
+    }
+
+    /**
+     * One approved match's figure for the team or a player, per period (0 = the whole match).
+     */
+    export interface VideoMatchFigureWire {
+        matchId: string
+        fixtureId: string
+        startsAt: string
+        sample: boolean
+        period: number
+        metric: string
+        value: number
+        /**
+         * The team: how many measured players it sums; a player: 1.
+         */
+        players: number
+
+        confidence: number | null
     }
 
     export interface VideoMatchWire {
@@ -1157,6 +1224,17 @@ export namespace video_analysis {
         processedIn: "doha" | "eu" | "us" | null
     }
 
+    export interface VideoNetworkFigureWire {
+        /**
+         * Null: the team's own number (density, reciprocity …).
+         */
+        trackId: string | null
+
+        period: number
+        metric: string
+        value: number
+    }
+
     export interface VideoOperatorRunsWire {
         month: VideoRunsMonthWire
         /**
@@ -1178,6 +1256,13 @@ export namespace video_analysis {
     /**
      * Completed passes between two of our tracks in a period (0: the whole match): the pass network.
      */
+    export interface VideoPassEdgeWire {
+        fromTrackId: string
+        toTrackId: string
+        period: number
+        count: number
+    }
+
     export interface VideoPassEdgeWire {
         fromTrackId: string
         toTrackId: string
@@ -1237,6 +1322,18 @@ export namespace video_analysis {
 
         createdAt: string
         updatedAt: string
+    }
+
+    /**
+     * What a recompute request did, and the match's analytics now.
+     */
+    export interface VideoRecomputeWire {
+        /**
+         * worker: queued on the Doha CPU job; sample: the shared results loaded; needs_pipeline: no tracking file; rewrite_pending: the file is being rewritten first.
+         */
+        outcome: "worker" | "sample" | "needs_pipeline" | "rewrite_pending"
+
+        analytics: VideoMatchAnalyticsWire
     }
 
     /**
@@ -1536,6 +1633,48 @@ export namespace video_analysis {
         totals: VideoSamplePurgeCountsWire
     }
 
+    /**
+     * One cited moment a search found: the match and the window to play, and what matched.
+     */
+    export interface VideoSearchResultWire {
+        matchId: string
+        fixtureId: string
+        startsAt: string
+        sourceKind: "event" | "tag_mark" | "playlist" | "playlist_item"
+        sourceId: string
+        tMs: number
+        durationMs: number
+        trackId: string | null
+        /**
+         * Only for a player who is still consented.
+         */
+        athleteId: string | null
+
+        text: string
+        score: number
+    }
+
+    export interface VideoSearchWire {
+        query: string
+        results: VideoSearchResultWire[]
+    }
+
+    /**
+     * One season figure of a player (athleteId set) or the team (null).
+     */
+    export interface VideoSeasonFigureWire {
+        athleteId: string | null
+        metric: string
+        matches: number
+        total: number
+        best: number
+        average: number
+        /**
+         * Counted from matches the demo engine analysed (labelled, kept apart).
+         */
+        sample: boolean
+    }
+
     export type VideoSetPieceWire = "corner" | "free_kick" | "throw_in" | "penalty" | "goal_kick" | "kick_off"
 
     export interface VideoSummaryAthleteWire {
@@ -1605,6 +1744,21 @@ export namespace video_analysis {
     }
 
     /**
+     * A team's season (`GET /video/teams/:teamId/analytics`).
+     */
+    export interface VideoTeamAnalyticsWire {
+        teamId: string
+        seasonKey: string
+        team: VideoSeasonFigureWire[]
+        /**
+         * Consented players of the team's roster only.
+         */
+        players: VideoSeasonFigureWire[]
+
+        matches: VideoMatchFigureWire[]
+    }
+
+    /**
      * Counts of one side's events in a period (0: the whole match); an opponent's events are anonymous.
      */
     export interface VideoTeamFiguresWire {
@@ -1628,6 +1782,25 @@ export namespace video_analysis {
         needsReview: number
     }
 
+    export interface VideoTogetherEdgeWire {
+        aTrackId: string
+        bTrackId: string
+        period: number
+        seconds: number
+    }
+
+    /**
+     * Where a match's tracking file stands.
+     */
+    export interface VideoTrackingStoreWire {
+        state: "stored" | "rewrite_pending" | "deleted"
+        rows: number | null
+        recomputedAt: string | null
+        recomputeWanted: boolean
+        expiresAt: string
+        deletedReason: string | null
+    }
+
     export interface VideoUploadStartWire {
         fileId: string
         uploadId: string
@@ -1647,6 +1820,15 @@ export namespace video_analysis {
         }
 
         expiresAt: string
+    }
+
+    export interface VideoWindowFigureWire {
+        trackId: string
+        startMs: number
+        metric: string
+        value: number
+        confidence: number
+        confident: boolean
     }
 
     export class ServiceClient {
@@ -1682,6 +1864,7 @@ export namespace video_analysis {
             this.openMomentInStudio = this.openMomentInStudio.bind(this)
             this.playHighlight = this.playHighlight.bind(this)
             this.playTrialClipLink = this.playTrialClipLink.bind(this)
+            this.recomputeVideoMatch = this.recomputeVideoMatch.bind(this)
             this.rejectHighlight = this.rejectHighlight.bind(this)
             this.removeVideoEvent = this.removeVideoEvent.bind(this)
             this.removeVideoTagMark = this.removeVideoTagMark.bind(this)
@@ -1692,6 +1875,7 @@ export namespace video_analysis {
             this.retryMatchAnalysis = this.retryMatchAnalysis.bind(this)
             this.reviewSkillAttempt = this.reviewSkillAttempt.bind(this)
             this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
+            this.searchVideoMoments = this.searchVideoMoments.bind(this)
             this.setMatchCalibration = this.setMatchCalibration.bind(this)
             this.setMatchPeriods = this.setMatchPeriods.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
@@ -1707,12 +1891,15 @@ export namespace video_analysis {
             this.trialistVideo = this.trialistVideo.bind(this)
             this.updateVideoEvent = this.updateVideoEvent.bind(this)
             this.updateVideoPlaylist = this.updateVideoPlaylist.bind(this)
+            this.videoAthleteAnalytics = this.videoAthleteAnalytics.bind(this)
             this.videoEvents = this.videoEvents.bind(this)
             this.videoLibrary = this.videoLibrary.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
+            this.videoMatchAnalytics = this.videoMatchAnalytics.bind(this)
             this.videoMatchData = this.videoMatchData.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
+            this.videoTeamAnalytics = this.videoTeamAnalytics.bind(this)
             this.videoWorkerCallback = this.videoWorkerCallback.bind(this)
         }
 
@@ -2243,6 +2430,24 @@ export namespace video_analysis {
         }
 
         /**
+         * Work a match's numbers out again from its tracking file (a new metric for a past match, or the
+         * numbers per period after the periods were marked), on the Doha CPU job; a match the fake runner
+         * analysed gets the shared results. No GPU, no new analysis.
+         */
+        public async recomputeVideoMatch(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoRecomputeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/recompute`, undefined, {headers})
+            return await resp.json() as VideoRecomputeWire
+        }
+
+        /**
          * Not for the family: the reel's files are deleted.
          */
         public async rejectHighlight(id: string, params: {
@@ -2447,6 +2652,32 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/video/trials/settings`, JSON.stringify(body), {headers})
             return await resp.json() as TrialVideoSettingsWire
+        }
+
+        /**
+         * Find moments by text across a team's analysed matches (or one match, or one consented player's
+         * moments): event descriptions, coach tags and notes, playlist titles. Every result cites the match
+         * and the window to play.
+         */
+        public async searchVideoMoments(params: {
+    teamId: string
+    q: string
+    matchId?: string
+    athleteId?: string
+    limit?: number
+}): Promise<VideoSearchWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                matchId:   params.matchId,
+                q:         params.q,
+                teamId:    params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/search`, undefined, {query})
+            return await resp.json() as VideoSearchWire
         }
 
         /**
@@ -2749,6 +2980,27 @@ export namespace video_analysis {
         }
 
         /**
+         * A player's season in one team: their figures and each approved match's whole-match figures; with
+         * `matchId`, that match's figures per period and its 5-minute windows.
+         */
+        public async videoAthleteAnalytics(athleteId: string, params: {
+    teamId: string
+    season?: string
+    matchId?: string
+}): Promise<VideoAthleteAnalyticsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                matchId: params.matchId,
+                season:  params.season,
+                teamId:  params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/athletes/${encodeURIComponent(athleteId)}/analytics`, undefined, {query})
+            return await resp.json() as VideoAthleteAnalyticsWire
+        }
+
+        /**
          * A match's events for the review timeline (any state the coach can read; edits need `review`).
          */
         public async videoEvents(id: string): Promise<VideoEventsWire> {
@@ -2770,6 +3022,15 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}`)
             return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * A match's windows, edges and network numbers, and where its tracking file stands.
+         */
+        public async videoMatchAnalytics(id: string): Promise<VideoMatchAnalyticsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/analytics`)
+            return await resp.json() as VideoMatchAnalyticsWire
         }
 
         /**
@@ -2805,6 +3066,23 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/video/fixtures/${encodeURIComponent(fixtureId)}/summary`)
             return await resp.json() as VideoSummaryWire
+        }
+
+        /**
+         * A team's season: the team's figures, its consented players' figures and each approved match's
+         * whole-match figures (a match's periods and windows are on the match's own board).
+         */
+        public async videoTeamAnalytics(teamId: string, params: {
+    season?: string
+}): Promise<VideoTeamAnalyticsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                season: params.season,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/teams/${encodeURIComponent(teamId)}/analytics`, undefined, {query})
+            return await resp.json() as VideoTeamAnalyticsWire
         }
 
         public async videoWorkerCallback(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {

@@ -20,6 +20,13 @@ export const videoKeys = {
   identities: (id: string) => ["video", "identities", id] as const,
   events: (id: string) => ["video", "events", id] as const,
   matchData: (id: string) => ["video", "match-data", id] as const,
+  analytics: (id: string) => ["video", "analytics", id] as const,
+  teamAnalytics: (teamId: string, season: string) =>
+    ["video", "team-analytics", teamId, season] as const,
+  athleteAnalytics: (athleteId: string, teamId: string, season: string, matchId: string) =>
+    ["video", "athlete-analytics", athleteId, teamId, season, matchId] as const,
+  search: (teamId: string, q: string, matchId: string, athleteId: string) =>
+    ["video", "search", teamId, q, matchId, athleteId] as const,
   library: (id: string) => ["video", "library", id] as const,
   operatorRuns: (days: number) => ["video", "operator-runs", days] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
@@ -124,6 +131,80 @@ export const useVideoLibrary = (id: Id<"videoMatch"> | undefined, enabled = true
   });
 };
 
+/**
+ * A match's windows, edges, network numbers and tracking file state (screens behind
+ * `video.analysis.dataPlatform`: the server answers not_found while it is off).
+ */
+export const useVideoMatchAnalytics = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.analytics(id ?? ""),
+    queryFn: id ? () => api.videoMatchAnalytics(id) : skipToken,
+    enabled: enabled && !!id,
+    retry: false,
+  });
+};
+
+/** A team's season from the aggregates (`video.analysis.dataPlatform`). */
+export const useVideoTeamAnalytics = (
+  teamId: Id<"team"> | undefined,
+  season?: string,
+  enabled = true,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.teamAnalytics(teamId ?? "", season ?? ""),
+    queryFn: teamId
+      ? () => api.videoTeamAnalytics({ teamId, ...(season ? { season } : {}) })
+      : skipToken,
+    enabled: enabled && !!teamId,
+    retry: false,
+  });
+};
+
+/** A consented player's season in one team, or one match's periods and windows (`matchId`). */
+export const useVideoAthleteAnalytics = (
+  input:
+    | { athleteId: Id<"athlete">; teamId: Id<"team">; season?: string; matchId?: Id<"videoMatch"> }
+    | undefined,
+  enabled = true,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.athleteAnalytics(
+      input?.athleteId ?? "",
+      input?.teamId ?? "",
+      input?.season ?? "",
+      input?.matchId ?? "",
+    ),
+    queryFn: input ? () => api.videoAthleteAnalytics(input) : skipToken,
+    enabled: enabled && !!input,
+    retry: false,
+  });
+};
+
+/** Moments found by text; each result cites its match and window (`video.analysis.dataPlatform`). */
+export const useVideoSearch = (
+  input:
+    | { teamId: Id<"team">; q: string; matchId?: Id<"videoMatch">; athleteId?: Id<"athlete"> }
+    | undefined,
+  enabled = true,
+) => {
+  const api = useApi();
+  const q = input?.q.trim() ?? "";
+  return useQuery({
+    queryKey: videoKeys.search(
+      input?.teamId ?? "",
+      q,
+      input?.matchId ?? "",
+      input?.athleteId ?? "",
+    ),
+    queryFn: input && q ? () => api.searchVideoMoments({ ...input, q }) : skipToken,
+    enabled: enabled && !!input && q.length > 0,
+    retry: false,
+  });
+};
+
 /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
 export const useVideoSummary = (fixtureId: Id<"fixture"> | undefined, enabled = true) => {
   const api = useApi();
@@ -186,6 +267,7 @@ function useVideoWrite<
     | "createVideoPlaylist"
     | "updateVideoPlaylist"
     | "deleteVideoPlaylist"
+    | "recomputeVideoMatch"
     | "openMomentInStudio",
 >(method: K, roots: readonly string[] = []) {
   return useEndpointMutation(
@@ -198,6 +280,8 @@ function useVideoWrite<
 }
 
 export const useCreateVideoMatch = () => useVideoWrite("createVideoMatch");
+/** "Work the numbers out again" from the match's tracking file (a new metric, the new periods). */
+export const useRecomputeVideoMatch = () => useVideoWrite("recomputeVideoMatch");
 export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);

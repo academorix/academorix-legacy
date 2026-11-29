@@ -619,13 +619,224 @@
       "endpoints": { "development.publicShare": { "hooks": [{ "nullable": true }] } }
     },
     "assistant": {
-      "resources": ["assistant"],
+      "resources": [
+        "assistant",
+        "aiAvailability",
+        "aiCredits",
+        "aiOperator",
+        "aiSidekick",
+        "aiHintPresses",
+        "aiPermissions",
+        "aiConnectors",
+        "aiGuides"
+      ],
       "endpoints": {
         "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
-        "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
+        "ai.updateAiSettings": {
+          "op": "update",
+          "hooks": [
+            { "legacyInvalidates": ["aiAvailability", "aiCredits", "aiSidekick", "aiPermissions"] }
+          ]
+        },
         "ai.checkAiProvider": { "op": "action", "hooks": [{}] },
         "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "gate": true, "retry": false }] },
-        "assistant.assistantRun": { "op": "action", "hooks": [{}] }
+        "assistant.assistantRun": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["aiCredits"] }]
+        },
+        "assistant.assistantAvailability": {
+          "hooks": [
+            {
+              "name": "useAssistantAvailability",
+              "gate": true,
+              "staleTime": 300000,
+              "key": ["aiAvailability", "availability"]
+            }
+          ]
+        },
+        "ai.myAiCredits": {
+          "hooks": [
+            {
+              "name": "useMyAiCredits",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["aiCredits", "me"]
+            }
+          ]
+        },
+        "ai.academyAiCredits": {
+          "hooks": [
+            {
+              "name": "useAcademyAiCredits",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["aiCredits", "academy"]
+            }
+          ]
+        },
+        "ai.aiAllowances": {
+          "hooks": [
+            {
+              "name": "useAiAllowances",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["aiCredits", "allowances"]
+            }
+          ]
+        },
+        "ai.setMemberAiCap": { "hooks": [{ "name": "useSetMemberAiCapMutation" }] },
+        "support.operatorAiSpend": {
+          "hooks": [
+            {
+              "name": "useAiOperatorSpendFor",
+              "call": "aiOperatorSpend",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "key": ["aiOperator", "spend"]
+            }
+          ]
+        },
+        "ai.providerHealthLines": {
+          "hooks": [
+            {
+              "name": "useAiProviderHealth",
+              "call": "aiProviderHealth",
+              "gate": true,
+              "refetchInterval": 60000,
+              "key": ["aiOperator", "providers"]
+            }
+          ]
+        },
+        "support.operatorAiFeedback": {
+          "hooks": [
+            {
+              "name": "useAiOperatorFeedbackFor",
+              "call": "assistantOperatorFeedback",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "key": ["aiOperator", "feedback"]
+            }
+          ]
+        },
+        "assistant.sidekickSettings": {
+          "hooks": [
+            {
+              "name": "useSidekickSettings",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["aiSidekick", "sidekick"]
+            }
+          ]
+        },
+        "assistant.aiHints": {
+          "hooks": [
+            {
+              "name": "useAiHints",
+              "gate": true,
+              "staleTime": 300000,
+              "key": ["aiSidekick", "hints"]
+            }
+          ]
+        },
+        "assistant.setAiPreferences": {
+          "hooks": [
+            {
+              "name": "useSetAiPreferencesMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["notifications"]
+            }
+          ]
+        },
+        "assistant.resetAiHints": {
+          "hooks": [{ "name": "useResetAiHintsMutation", "callbacks": true }]
+        },
+        "assistant.aiPermissions": {
+          "hooks": [
+            {
+              "name": "useAiPermissions",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["aiPermissions", "permissions"]
+            }
+          ]
+        },
+        "assistant.academyAiFeatures": {
+          "hooks": [
+            {
+              "name": "useAcademyAiFeatures",
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["aiPermissions", "academy-features"]
+            }
+          ]
+        },
+        "assistant.setAiPermissions": {
+          "hooks": [
+            {
+              "name": "useSetAiPermissionsMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["aiAvailability"]
+            }
+          ]
+        },
+        "assistant.setAcademyAiFeatures": {
+          "hooks": [
+            {
+              "name": "useSetAcademyAiFeaturesMutation",
+              "callbacks": true,
+              "legacyInvalidates": ["aiAvailability"]
+            }
+          ]
+        },
+        "assistant.connectorConsent": {
+          "hooks": [
+            {
+              "name": "useConnectorConsentFor",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "key": ["aiConnectors", "consent"]
+            }
+          ]
+        },
+        "assistant.connectorGrants": {
+          "hooks": [
+            { "name": "useConnectorGrants", "gate": true, "key": ["aiConnectors", "grants"] }
+          ]
+        },
+        "assistant.createConnectorGrant": {
+          "hooks": [{ "name": "useCreateConnectorGrantMutation" }]
+        },
+        "assistant.savedGuides": {
+          "hooks": [
+            {
+              "name": "useSavedGuidesFor",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "key": ["aiGuides", "saved"]
+            }
+          ]
+        },
+        "assistant.platformGuides": {
+          "hooks": [
+            {
+              "name": "usePlatformGuidesFor",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "staleTime": 300000,
+              "retry": false,
+              "key": ["aiGuides", "platform"]
+            }
+          ]
+        },
+        "assistant.operatorPlatformGuides": {
+          "hooks": [
+            { "name": "useOperatorPlatformGuides", "gate": true, "key": ["aiGuides", "operator"] }
+          ]
+        },
+        "assistant.saveGuide": { "hooks": [{ "name": "useSaveGuideMutation" }] },
+        "assistant.savePlatformGuide": { "hooks": [{ "name": "useSavePlatformGuideMutation" }] },
+        "assistant.resetPlatformGuide": { "hooks": [{ "name": "useResetPlatformGuideMutation" }] },
+        "assistant.seedPlatformGuides": { "hooks": [{ "name": "useSeedPlatformGuidesMutation" }] }
       }
     },
     "coach-notes": {
@@ -5245,6 +5456,188 @@
             }
           ]
         }
+      }
+    },
+    "studio": {
+      "resources": ["studio", "studioAi"],
+      "endpoints": {
+        "studio.studioTeams": {
+          "hooks": [{ "name": "useStudioTeams", "gate": true, "key": ["studio", "teams"] }]
+        },
+        "studio.studioSquad": {
+          "hooks": [
+            {
+              "name": "useStudioSquadFor",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "key": ["studio", "squad"]
+            }
+          ]
+        },
+        "studio.studioBoards": {
+          "hooks": [
+            {
+              "name": "useStudioBoardsFor",
+              "arg": { "kind": "object" },
+              "key": ["studio", "boards"]
+            }
+          ]
+        },
+        "studio.studioBoard": {
+          "hooks": [
+            {
+              "name": "useStudioBoard",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "key": ["studio", "board"]
+            }
+          ]
+        },
+        "studio.studioDrills": {
+          "hooks": [{ "name": "useStudioDrills", "key": ["studio", "drills"] }]
+        },
+        "studio.studioCurricula": {
+          "hooks": [{ "name": "useStudioCurricula", "key": ["studio", "curricula"] }]
+        },
+        "studio.studioCurriculum": {
+          "hooks": [
+            {
+              "name": "useStudioCurriculum",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "key": ["studio", "curriculum"]
+            }
+          ]
+        },
+        "studio.studioPlans": {
+          "hooks": [
+            {
+              "name": "useStudioPlansFor",
+              "arg": { "kind": "object" },
+              "key": ["studio", "plans"]
+            }
+          ]
+        },
+        "studio.studioPlan": {
+          "hooks": [
+            {
+              "name": "useStudioPlan",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "key": ["studio", "plan"]
+            }
+          ]
+        },
+        "studio.studioLineups": {
+          "hooks": [
+            {
+              "name": "useStudioLineupsFor",
+              "arg": { "kind": "object" },
+              "key": ["studio", "lineups"]
+            }
+          ]
+        },
+        "studio.studioLineup": {
+          "hooks": [
+            {
+              "name": "useStudioLineup",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "key": ["studio", "lineup"]
+            }
+          ]
+        },
+        "studio.studioFormations": {
+          "hooks": [
+            {
+              "name": "useStudioFormationsFor",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "key": ["studio", "formations"]
+            }
+          ]
+        },
+        "studio.studioProps": {
+          "hooks": [{ "name": "useStudioProps", "gate": true, "key": ["studio", "props"] }]
+        },
+        "studio.sessionStudio": {
+          "hooks": [
+            {
+              "name": "useSessionStudio",
+              "arg": { "kind": "scalar", "name": "eventId" },
+              "nullable": true,
+              "key": ["studio", "session"]
+            }
+          ]
+        },
+        "studio.myRoles": {
+          "hooks": [{ "name": "useMyRoles", "gate": true, "key": ["studio", "myRoles"] }]
+        },
+        "studio.myRole": {
+          "hooks": [
+            {
+              "name": "useMyRoleFor",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "key": ["studio", "myRole"]
+            }
+          ]
+        },
+        "studio.teamEventMap": {
+          "hooks": [
+            {
+              "name": "useTeamEventMapFor",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "key": ["studio", "eventMap-team"]
+            }
+          ]
+        },
+        "studio.athleteEventMap": {
+          "hooks": [
+            {
+              "name": "useAthleteEventMap",
+              "arg": { "kind": "scalar", "name": "athleteId" },
+              "nullable": true,
+              "key": ["studio", "eventMap-athlete"]
+            }
+          ]
+        },
+        "studio.saveStudioDrill": { "hooks": [{ "name": "useSaveStudioDrillMutation" }] },
+        "studio.forkStudioDrill": { "hooks": [{ "name": "useForkStudioDrillMutation" }] },
+        "studio.saveStudioPlan": { "hooks": [{ "name": "useSaveStudioPlanMutation" }] },
+        "studio.saveStudioCurriculum": { "hooks": [{ "name": "useSaveStudioCurriculumMutation" }] },
+        "studio.archiveStudioCurriculum": {
+          "hooks": [{ "name": "useArchiveStudioCurriculumMutation" }]
+        },
+        "studio.planFromCurriculumUnit": {
+          "hooks": [{ "name": "usePlanFromCurriculumUnitMutation" }]
+        },
+        "studio.saveStudioLineup": {
+          "hooks": [
+            { "name": "useSaveStudioLineupMutation", "legacyInvalidates": ["event", "events"] }
+          ]
+        },
+        "studio.createStudioFormation": {
+          "hooks": [{ "name": "useSaveStudioFormationMutation", "call": "saveStudioFormation" }]
+        },
+        "studio.createStudioProp": { "hooks": [{ "name": "useCreateStudioPropMutation" }] },
+        "studio.archiveStudioProp": { "hooks": [{ "name": "useArchiveStudioPropMutation" }] },
+        "studio.archiveStudioItem": { "hooks": [{ "name": "useArchiveStudioItemMutation" }] },
+        "studio.attachToSession": {
+          "hooks": [
+            {
+              "name": "useAttachToSessionMutation",
+              "legacyInvalidates": ["event", "events", "admin"]
+            }
+          ]
+        },
+        "studio.tagMapEvent": { "hooks": [{ "name": "useTagMapEventMutation" }] },
+        "studio.voidMapEvent": { "hooks": [{ "name": "useVoidMapEventMutation" }] },
+        "studio.proposeStudioBoardChanges": {
+          "hooks": [{ "name": "useProposeStudioBoardChangesMutation" }]
+        },
+        "studio.draftStudioSession": { "hooks": [{ "name": "useDraftStudioSessionMutation" }] }
       }
     }
   }

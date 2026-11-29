@@ -7953,5 +7953,477 @@
     "resource": "community",
     "invalidates": ["community"],
     "idempotent": true
+  },
+  "studio.studioTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams",
+    "resource": "studio"
+  },
+  "studio.studioSquad": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams/:teamId/squad",
+    "resource": "studio"
+  },
+  "studio.studioBoards": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/boards",
+    "resource": "studio"
+  },
+  "studio.studioBoard": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/boards/:id",
+    "resource": "studio"
+  },
+  "studio.studioDrills": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/drills",
+    "resource": "studio"
+  },
+  "studio.studioCurricula": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/curricula",
+    "resource": "studio"
+  },
+  "studio.studioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/curricula/:id",
+    "resource": "studio"
+  },
+  "studio.studioPlans": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/plans",
+    "resource": "studio"
+  },
+  "studio.studioPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/plans/:id",
+    "resource": "studio"
+  },
+  "studio.studioLineups": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/lineups",
+    "resource": "studio"
+  },
+  "studio.studioLineup": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/lineups/:id",
+    "resource": "studio"
+  },
+  "studio.studioFormations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/formations",
+    "resource": "studio"
+  },
+  "studio.studioProps": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/props",
+    "resource": "studio"
+  },
+  "studio.sessionStudio": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/sessions/:eventId",
+    "resource": "studio"
+  },
+  "studio.myRoles": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/my-roles",
+    "resource": "studio"
+  },
+  "studio.myRole": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/my-roles/:id",
+    "resource": "studio"
+  },
+  "studio.teamEventMap": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/teams/:teamId/event-map",
+    "resource": "studio"
+  },
+  "studio.athleteEventMap": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/studio/athletes/:athleteId/event-map",
+    "resource": "studio"
+  },
+  "studio.saveStudioDrill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/drills",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.forkStudioDrill": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/drills/:id/fork",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.saveStudioPlan": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/plans",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.saveStudioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/curricula",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.archiveStudioCurriculum": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/curricula/:id/archive",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.planFromCurriculumUnit": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/curricula/:id/units/:unitId/plan",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.saveStudioLineup": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/lineups",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.createStudioFormation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/formations",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.createStudioProp": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/props",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.archiveStudioProp": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/props/:id/archive",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.archiveStudioItem": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/items/:kind/:id/archive",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.attachToSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/attach",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.tagMapEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/map-events",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.voidMapEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/studio/map-events/:id/void",
+    "resource": "studio",
+    "invalidates": ["studio"],
+    "idempotent": true
+  },
+  "studio.proposeStudioBoardChanges": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/ai/proposals",
+    "resource": "studioAi",
+    "invalidates": ["studioAi"],
+    "idempotent": true
+  },
+  "studio.draftStudioSession": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/studio/ai/session-draft",
+    "resource": "studioAi",
+    "invalidates": ["studioAi"],
+    "idempotent": true
+  },
+  "assistant.assistantAvailability": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/availability",
+    "resource": "aiAvailability"
+  },
+  "ai.myAiCredits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/credits/me",
+    "resource": "aiCredits"
+  },
+  "ai.academyAiCredits": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/credits/academy",
+    "resource": "aiCredits"
+  },
+  "ai.aiAllowances": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/allowances",
+    "resource": "aiCredits"
+  },
+  "ai.setMemberAiCap": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/ai/credits/member-caps/:userId",
+    "resource": "aiCredits",
+    "invalidates": ["aiCredits"],
+    "idempotent": true
+  },
+  "support.operatorAiSpend": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/ai/spend",
+    "resource": "aiOperator"
+  },
+  "ai.providerHealthLines": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/ai/operator/providers",
+    "resource": "aiOperator"
+  },
+  "support.operatorAiFeedback": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/ai/feedback",
+    "resource": "aiOperator"
+  },
+  "assistant.sidekickSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/sidekick",
+    "resource": "aiSidekick"
+  },
+  "assistant.aiHints": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/hints",
+    "resource": "aiSidekick"
+  },
+  "assistant.setAiPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/preferences",
+    "resource": "aiSidekick",
+    "invalidates": ["aiSidekick"],
+    "idempotent": true
+  },
+  "assistant.resetAiHints": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/hints/reset",
+    "resource": "aiHintPresses",
+    "invalidates": ["aiHintPresses"],
+    "idempotent": true
+  },
+  "assistant.aiPermissions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/permissions",
+    "resource": "aiPermissions"
+  },
+  "assistant.academyAiFeatures": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/academy-features",
+    "resource": "aiPermissions"
+  },
+  "assistant.setAiPermissions": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/permissions",
+    "resource": "aiPermissions",
+    "invalidates": ["aiPermissions"],
+    "idempotent": true
+  },
+  "assistant.setAcademyAiFeatures": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/academy-features",
+    "resource": "aiPermissions",
+    "invalidates": ["aiPermissions"],
+    "idempotent": true
+  },
+  "assistant.connectorConsent": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/connectors/consent",
+    "resource": "aiConnectors"
+  },
+  "assistant.connectorGrants": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/connectors/grants",
+    "resource": "aiConnectors"
+  },
+  "assistant.createConnectorGrant": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/connectors/grants",
+    "resource": "aiConnectors",
+    "invalidates": ["aiConnectors"],
+    "idempotent": true
+  },
+  "assistant.savedGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/guides",
+    "resource": "aiGuides"
+  },
+  "assistant.platformGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/guides/platform",
+    "resource": "aiGuides"
+  },
+  "assistant.operatorPlatformGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/operator/guides",
+    "resource": "aiGuides"
+  },
+  "assistant.saveGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/guides",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "assistant.savePlatformGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/assistant/operator/guides/:id",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "assistant.resetPlatformGuide": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/operator/guides/:id/reset",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
+  },
+  "assistant.seedPlatformGuides": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/operator/guide-seed",
+    "resource": "aiGuides",
+    "invalidates": ["aiGuides"],
+    "idempotent": true
   }
 }

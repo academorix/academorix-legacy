@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 930,
+  "withResource": 990,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -930,7 +930,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiCredits",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -1151,7 +1151,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiCredits",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -1857,7 +1857,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiCredits",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -1943,7 +1943,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiOperator",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2217,8 +2217,10 @@
    "audit": [
     "ai_member_cap.changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiCredits",
+   "invalidates": [
+    "aiCredits"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -2632,7 +2634,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiPermissions",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2857,7 +2859,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiSidekick",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -2904,7 +2906,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiPermissions",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -3047,7 +3049,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiAvailability",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -3634,7 +3636,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiConnectors",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -3679,7 +3681,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiConnectors",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -3728,8 +3730,10 @@
    "audit": [
     "assistant.connector_granted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiConnectors",
+   "invalidates": [
+    "aiConnectors"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -4330,7 +4334,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiGuides",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -4373,7 +4377,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiGuides",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -5280,8 +5284,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiHintPresses",
+   "invalidates": [
+    "aiHintPresses"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5325,8 +5331,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiGuides",
+   "invalidates": [
+    "aiGuides"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5601,8 +5609,10 @@
    "audit": [
     "assistant.guide_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiGuides",
+   "invalidates": [
+    "aiGuides"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5646,8 +5656,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiGuides",
+   "invalidates": [
+    "aiGuides"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5691,7 +5703,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiGuides",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -5871,8 +5883,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiGuides",
+   "invalidates": [
+    "aiGuides"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5919,8 +5933,10 @@
    "audit": [
     "assistant.academy_features_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiPermissions",
+   "invalidates": [
+    "aiPermissions"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -5968,8 +5984,10 @@
    "audit": [
     "assistant.permissions_changed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiPermissions",
+   "invalidates": [
+    "aiPermissions"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -6011,8 +6029,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "aiSidekick",
+   "invalidates": [
+    "aiSidekick"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -6188,7 +6208,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiSidekick",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -81451,8 +81471,10 @@
    "audit": [
     "curriculum.archived"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -81498,8 +81520,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81548,8 +81572,10 @@
    "audit": [
     "studio_prop.archived"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81593,7 +81619,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -81642,8 +81668,10 @@
     "lineup.saved",
     "session_plan.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81693,8 +81721,10 @@
    "audit": [
     "studio_formation.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81744,8 +81774,10 @@
    "audit": [
     "studio_prop.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81837,8 +81869,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studioAi",
+   "invalidates": [
+    "studioAi"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81930,8 +81964,10 @@
    "audit": [
     "drill.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -81973,7 +82009,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82016,7 +82052,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82067,8 +82103,10 @@
    "audit": [
     "session_plan.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82114,8 +82152,10 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studioAi",
+   "invalidates": [
+    "studioAi"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -82445,8 +82485,10 @@
     "curriculum.created",
     "curriculum.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -82495,8 +82537,10 @@
    "audit": [
     "drill.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82546,8 +82590,10 @@
    "audit": [
     "lineup.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82596,8 +82642,10 @@
    "audit": [
     "session_plan.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -82643,7 +82691,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82691,7 +82739,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82786,7 +82834,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82835,7 +82883,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82883,7 +82931,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82932,7 +82980,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -82981,7 +83029,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83030,7 +83078,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83077,7 +83125,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83125,7 +83173,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83174,7 +83222,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83223,7 +83271,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83363,7 +83411,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83412,7 +83460,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83460,8 +83508,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -83507,7 +83557,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "studio",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -83605,8 +83655,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "studio",
+   "invalidates": [
+    "studio"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -85342,7 +85394,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiOperator",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -85432,7 +85484,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "aiOperator",
    "invalidates": [],
    "app": null,
    "live": false,

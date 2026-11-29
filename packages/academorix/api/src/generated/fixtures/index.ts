@@ -57,6 +57,7 @@ export * from "./shares";
 export * from "./signup";
 export * from "./skills";
 export * from "./staff-admin";
+export * from "./studio";
 export * from "./support";
 export * from "./tenancy";
 export * from "./theming";

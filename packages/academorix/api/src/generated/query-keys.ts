@@ -214,6 +214,20 @@ export const endpointSpecs = {
     },
   },
   assistant: {
+    /** `GET /ai/credits/academy` (ai.academyAiCredits) */
+    academyAiCredits: {
+      resource: "aiCredits",
+      op: "list",
+      method: "GET",
+      key: ["aiCredits", "academy"],
+    },
+    /** `GET /ai/allowances` (ai.aiAllowances) */
+    aiAllowances: {
+      resource: "aiCredits",
+      op: "list",
+      method: "GET",
+      key: ["aiCredits", "allowances"],
+    },
     /** `GET /ai/settings` (ai.aiSettings) */
     aiSettings: {
       resource: "assistant",
@@ -226,6 +240,29 @@ export const endpointSpecs = {
       op: "action",
       method: "POST",
       invalidates: ["assistant"],
+      idempotent: true,
+    },
+    /** `GET /ai/credits/me` (ai.myAiCredits) */
+    myAiCredits: {
+      resource: "aiCredits",
+      op: "list",
+      method: "GET",
+      key: ["aiCredits", "me"],
+    },
+    /** `GET /ai/operator/providers` (ai.providerHealthLines) */
+    aiProviderHealth: {
+      resource: "aiOperator",
+      op: "list",
+      method: "GET",
+      key: ["aiOperator", "providers"],
+    },
+    /** `PUT /ai/credits/member-caps/:userId` (ai.setMemberAiCap) */
+    setMemberAiCap: {
+      resource: "aiCredits",
+      op: "update",
+      method: "PUT",
+      params: ["userId", "cap"],
+      invalidates: ["aiCredits"],
       idempotent: true,
     },
     /** `PUT /ai/settings` (ai.updateAiSettings) */
@@ -241,8 +278,36 @@ export const endpointSpecs = {
         "provider",
         "videoOutsideUs",
       ],
-      invalidates: ["assistant"],
+      invalidates: ["assistant", "aiAvailability", "aiCredits", "aiSidekick", "aiPermissions"],
       idempotent: true,
+    },
+    /** `GET /assistant/academy-features` (assistant.academyAiFeatures) */
+    academyAiFeatures: {
+      resource: "aiPermissions",
+      op: "list",
+      method: "GET",
+      key: ["aiPermissions", "academy-features"],
+    },
+    /** `GET /assistant/hints` (assistant.aiHints) */
+    aiHints: {
+      resource: "aiSidekick",
+      op: "list",
+      method: "GET",
+      key: ["aiSidekick", "hints"],
+    },
+    /** `GET /assistant/permissions` (assistant.aiPermissions) */
+    aiPermissions: {
+      resource: "aiPermissions",
+      op: "list",
+      method: "GET",
+      key: ["aiPermissions", "permissions"],
+    },
+    /** `GET /assistant/availability` (assistant.assistantAvailability) */
+    assistantAvailability: {
+      resource: "aiAvailability",
+      op: "list",
+      method: "GET",
+      key: ["aiAvailability", "availability"],
     },
     /** `POST /assistant/run` (assistant.assistantRun) */
     assistantRun: {
@@ -258,15 +323,156 @@ export const endpointSpecs = {
         "targetLocale",
         "text",
       ],
-      invalidates: ["assistant"],
+      invalidates: ["assistant", "aiCredits"],
       idempotent: true,
       sensitive: true,
+    },
+    /** `GET /assistant/connectors/consent` (assistant.connectorConsent) */
+    connectorConsentFor: {
+      resource: "aiConnectors",
+      op: "list",
+      method: "GET",
+      params: ["client", "name"],
+      key: ["aiConnectors", "consent"],
+    },
+    /** `GET /assistant/connectors/grants` (assistant.connectorGrants) */
+    connectorGrants: {
+      resource: "aiConnectors",
+      op: "list",
+      method: "GET",
+      key: ["aiConnectors", "grants"],
+    },
+    /** `POST /assistant/connectors/grants` (assistant.createConnectorGrant) */
+    createConnectorGrant: {
+      resource: "aiConnectors",
+      op: "create",
+      method: "POST",
+      params: ["clientId", "clientName", "scopes"],
+      invalidates: ["aiConnectors"],
+      idempotent: true,
     },
     /** `GET /assistant/jobs` (assistant.myAssistantJobs) */
     myAssistantJobs: {
       resource: "assistant",
       op: "list",
       method: "GET",
+    },
+    /** `GET /assistant/operator/guides` (assistant.operatorPlatformGuides) */
+    operatorPlatformGuides: {
+      resource: "aiGuides",
+      op: "list",
+      method: "GET",
+      key: ["aiGuides", "operator"],
+    },
+    /** `GET /assistant/guides/platform` (assistant.platformGuides) */
+    platformGuidesFor: {
+      resource: "aiGuides",
+      op: "list",
+      method: "GET",
+      params: ["app"],
+      key: ["aiGuides", "platform"],
+    },
+    /** `POST /assistant/hints/reset` (assistant.resetAiHints) */
+    resetAiHints: {
+      resource: "aiHintPresses",
+      op: "action",
+      method: "POST",
+      invalidates: ["aiHintPresses"],
+      idempotent: true,
+    },
+    /** `POST /assistant/operator/guides/:id/reset` (assistant.resetPlatformGuide) */
+    resetPlatformGuide: {
+      resource: "aiGuides",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `POST /assistant/guides` (assistant.saveGuide) */
+    saveGuide: {
+      resource: "aiGuides",
+      op: "create",
+      method: "POST",
+      params: ["app", "guide"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/operator/guides/:id` (assistant.savePlatformGuide) */
+    savePlatformGuide: {
+      resource: "aiGuides",
+      op: "update",
+      method: "PUT",
+      params: ["id", "reason", "tour"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `GET /assistant/guides` (assistant.savedGuides) */
+    savedGuidesFor: {
+      resource: "aiGuides",
+      op: "list",
+      method: "GET",
+      params: ["app"],
+      key: ["aiGuides", "saved"],
+    },
+    /** `POST /assistant/operator/guide-seed` (assistant.seedPlatformGuides) */
+    seedPlatformGuides: {
+      resource: "aiGuides",
+      op: "action",
+      method: "POST",
+      params: ["reason"],
+      invalidates: ["aiGuides"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/academy-features` (assistant.setAcademyAiFeatures) */
+    setAcademyAiFeatures: {
+      resource: "aiPermissions",
+      op: "action",
+      method: "PUT",
+      params: ["features"],
+      invalidates: ["aiPermissions", "aiAvailability"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/permissions` (assistant.setAiPermissions) */
+    setAiPermissions: {
+      resource: "aiPermissions",
+      op: "action",
+      method: "PUT",
+      params: ["custom", "preset"],
+      invalidates: ["aiPermissions", "aiAvailability"],
+      idempotent: true,
+    },
+    /** `PUT /assistant/preferences` (assistant.setAiPreferences) */
+    setAiPreferences: {
+      resource: "aiSidekick",
+      op: "action",
+      method: "PUT",
+      params: ["dictation", "language", "length", "suggestHints", "tone"],
+      invalidates: ["aiSidekick", "notifications"],
+      idempotent: true,
+    },
+    /** `GET /assistant/sidekick` (assistant.sidekickSettings) */
+    sidekickSettings: {
+      resource: "aiSidekick",
+      op: "list",
+      method: "GET",
+      key: ["aiSidekick", "sidekick"],
+    },
+    /** `GET /support/operator/ai/feedback` (support.operatorAiFeedback) */
+    aiOperatorFeedbackFor: {
+      resource: "aiOperator",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["aiOperator", "feedback"],
+    },
+    /** `GET /support/operator/ai/spend` (support.operatorAiSpend) */
+    aiOperatorSpendFor: {
+      resource: "aiOperator",
+      op: "list",
+      method: "GET",
+      params: ["months"],
+      key: ["aiOperator", "spend"],
     },
   },
   athletes: {
@@ -6551,6 +6757,345 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  studio: {
+    /** `PUT /studio/curricula/:id/archive` (studio.archiveStudioCurriculum) */
+    archiveStudioCurriculum: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `PUT /studio/items/:kind/:id/archive` (studio.archiveStudioItem) */
+    archiveStudioItem: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["kind", "id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `PUT /studio/props/:id/archive` (studio.archiveStudioProp) */
+    archiveStudioProp: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/athletes/:athleteId/event-map` (studio.athleteEventMap) */
+    athleteEventMap: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["studio", "eventMap-athlete"],
+    },
+    /** `POST /studio/attach` (studio.attachToSession) */
+    attachToSession: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: ["eventId", "id", "kind"],
+      invalidates: ["studio", "event", "events", "admin"],
+      idempotent: true,
+    },
+    /** `POST /studio/formations` (studio.createStudioFormation) */
+    saveStudioFormation: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: ["area", "format", "name", "phase", "slots", "sportKey"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/props` (studio.createStudioProp) */
+    createStudioProp: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: ["imageFileId", "kind", "name"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/ai/session-draft` (studio.draftStudioSession) */
+    draftStudioSession: {
+      resource: "studioAi",
+      op: "action",
+      method: "POST",
+      params: ["content", "focus", "locale", "minutes", "teamId"],
+      invalidates: ["studioAi"],
+      idempotent: true,
+    },
+    /** `POST /studio/drills/:id/fork` (studio.forkStudioDrill) */
+    forkStudioDrill: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/my-roles/:id` (studio.myRole) */
+    myRoleFor: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id", "athleteId"],
+      key: ["studio", "myRole"],
+    },
+    /** `GET /studio/my-roles` (studio.myRoles) */
+    myRoles: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "myRoles"],
+    },
+    /** `POST /studio/curricula/:id/units/:unitId/plan` (studio.planFromCurriculumUnit) */
+    planFromCurriculumUnit: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: ["id", "unitId", "teamId", "title"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/ai/proposals` (studio.proposeStudioBoardChanges) */
+    proposeStudioBoardChanges: {
+      resource: "studioAi",
+      op: "action",
+      method: "POST",
+      params: ["content", "instruction", "locale"],
+      invalidates: ["studioAi"],
+      idempotent: true,
+    },
+    /** `POST /studio/curricula` (studio.saveStudioCurriculum) */
+    saveStudioCurriculum: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: [
+        "ageGroup",
+        "id",
+        "level",
+        "sportKey",
+        "status",
+        "summary",
+        "title",
+        "units",
+        "version",
+      ],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/drills` (studio.saveStudioDrill) */
+    saveStudioDrill: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: [
+        "ageGroups",
+        "boardId",
+        "category",
+        "coachingPoints",
+        "durationMin",
+        "equipment",
+        "id",
+        "intensity",
+        "maxPlayers",
+        "minPlayers",
+        "objective",
+        "source",
+        "sportKey",
+        "tags",
+        "title",
+        "version",
+      ],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `POST /studio/lineups` (studio.saveStudioLineup) */
+    saveStudioLineup: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: [
+        "bench",
+        "captainId",
+        "eventId",
+        "formationId",
+        "formationVersion",
+        "id",
+        "notes",
+        "setPieces",
+        "sharedWithAthletes",
+        "slots",
+        "surfaceId",
+        "teamId",
+        "title",
+        "version",
+      ],
+      invalidates: ["studio", "event", "events"],
+      idempotent: true,
+    },
+    /** `POST /studio/plans` (studio.saveStudioPlan) */
+    saveStudioPlan: {
+      resource: "studio",
+      op: "create",
+      method: "POST",
+      params: ["blocks", "id", "objectives", "sportKey", "teamId", "title", "version"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/sessions/:eventId` (studio.sessionStudio) */
+    sessionStudio: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["eventId"],
+      key: ["studio", "session"],
+    },
+    /** `GET /studio/boards/:id` (studio.studioBoard) */
+    studioBoard: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "board"],
+    },
+    /** `GET /studio/boards` (studio.studioBoards) */
+    studioBoardsFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["studio", "boards"],
+    },
+    /** `GET /studio/curricula` (studio.studioCurricula) */
+    studioCurricula: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["sportKey", "teamId"],
+      key: ["studio", "curricula"],
+    },
+    /** `GET /studio/curricula/:id` (studio.studioCurriculum) */
+    studioCurriculum: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "curriculum"],
+    },
+    /** `GET /studio/drills` (studio.studioDrills) */
+    studioDrills: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["category", "q", "source", "sportKey"],
+      key: ["studio", "drills"],
+    },
+    /** `GET /studio/formations` (studio.studioFormations) */
+    studioFormationsFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["sportKey"],
+      key: ["studio", "formations"],
+    },
+    /** `GET /studio/lineups/:id` (studio.studioLineup) */
+    studioLineup: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "lineup"],
+    },
+    /** `GET /studio/lineups` (studio.studioLineups) */
+    studioLineupsFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["studio", "lineups"],
+    },
+    /** `GET /studio/plans/:id` (studio.studioPlan) */
+    studioPlan: {
+      resource: "studio",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["studio", "plan"],
+    },
+    /** `GET /studio/plans` (studio.studioPlans) */
+    studioPlansFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["studio", "plans"],
+    },
+    /** `GET /studio/props` (studio.studioProps) */
+    studioProps: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "props"],
+    },
+    /** `GET /studio/teams/:teamId/squad` (studio.studioSquad) */
+    studioSquadFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId", "eventId"],
+      key: ["studio", "squad"],
+    },
+    /** `GET /studio/teams` (studio.studioTeams) */
+    studioTeams: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      key: ["studio", "teams"],
+    },
+    /** `POST /studio/map-events` (studio.tagMapEvent) */
+    tagMapEvent: {
+      resource: "studio",
+      op: "action",
+      method: "POST",
+      params: [
+        "athleteId",
+        "from",
+        "kind",
+        "period",
+        "result",
+        "sessionId",
+        "t",
+        "target",
+        "teamId",
+      ],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+    /** `GET /studio/teams/:teamId/event-map` (studio.teamEventMap) */
+    teamEventMapFor: {
+      resource: "studio",
+      op: "list",
+      method: "GET",
+      params: ["teamId", "sessionId"],
+      key: ["studio", "eventMap-team"],
+    },
+    /** `PUT /studio/map-events/:id/void` (studio.voidMapEvent) */
+    voidMapEvent: {
+      resource: "studio",
+      op: "action",
+      method: "PUT",
+      params: ["id", "voided"],
+      invalidates: ["studio"],
+      idempotent: true,
+    },
+  },
   support: {
     /** `GET /support/api-keys/:keyId/requests` (support.apiKeyRequests) */
     apiKeyRequestList: {
@@ -9025,8 +9570,24 @@ export const endpointKeys = {
     recordByDisplayIdFor: (displayId: unknown) => endpointKey(endpointSpecs.activity.recordByDisplayIdFor, { displayId }),
   },
   assistant: {
+    academyAiCredits: () => endpointKey(endpointSpecs.assistant.academyAiCredits),
+    aiAllowances: () => endpointKey(endpointSpecs.assistant.aiAllowances),
     aiSettings: () => endpointKey(endpointSpecs.assistant.aiSettings),
+    myAiCredits: () => endpointKey(endpointSpecs.assistant.myAiCredits),
+    aiProviderHealth: () => endpointKey(endpointSpecs.assistant.aiProviderHealth),
+    academyAiFeatures: () => endpointKey(endpointSpecs.assistant.academyAiFeatures),
+    aiHints: () => endpointKey(endpointSpecs.assistant.aiHints),
+    aiPermissions: () => endpointKey(endpointSpecs.assistant.aiPermissions),
+    assistantAvailability: () => endpointKey(endpointSpecs.assistant.assistantAvailability),
+    connectorConsentFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.connectorConsentFor, params),
+    connectorGrants: () => endpointKey(endpointSpecs.assistant.connectorGrants),
     myAssistantJobs: () => endpointKey(endpointSpecs.assistant.myAssistantJobs),
+    operatorPlatformGuides: () => endpointKey(endpointSpecs.assistant.operatorPlatformGuides),
+    platformGuidesFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.platformGuidesFor, params),
+    savedGuidesFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.savedGuidesFor, params),
+    sidekickSettings: () => endpointKey(endpointSpecs.assistant.sidekickSettings),
+    aiOperatorFeedbackFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.aiOperatorFeedbackFor, params),
+    aiOperatorSpendFor: (params: object = {}) => endpointKey(endpointSpecs.assistant.aiOperatorSpendFor, params),
   },
   athletes: {
     athlete: (id: unknown) => endpointKey(endpointSpecs.athletes.athlete, { id }),
@@ -9445,6 +10006,26 @@ export const endpointKeys = {
     staffInvites: () => endpointKey(endpointSpecs.staffAdmin.staffInvites),
     branchStaffFor: (params: object = {}) => endpointKey(endpointSpecs.staffAdmin.branchStaffFor, params),
   },
+  studio: {
+    athleteEventMap: (athleteId: unknown) => endpointKey(endpointSpecs.studio.athleteEventMap, { athleteId }),
+    myRoleFor: (params: object = {}) => endpointKey(endpointSpecs.studio.myRoleFor, params),
+    myRoles: () => endpointKey(endpointSpecs.studio.myRoles),
+    sessionStudio: (eventId: unknown) => endpointKey(endpointSpecs.studio.sessionStudio, { eventId }),
+    studioBoard: (id: unknown) => endpointKey(endpointSpecs.studio.studioBoard, { id }),
+    studioBoardsFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioBoardsFor, params),
+    studioCurricula: (params: object = {}) => endpointKey(endpointSpecs.studio.studioCurricula, params),
+    studioCurriculum: (id: unknown) => endpointKey(endpointSpecs.studio.studioCurriculum, { id }),
+    studioDrills: (params: object = {}) => endpointKey(endpointSpecs.studio.studioDrills, params),
+    studioFormationsFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioFormationsFor, params),
+    studioLineup: (id: unknown) => endpointKey(endpointSpecs.studio.studioLineup, { id }),
+    studioLineupsFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioLineupsFor, params),
+    studioPlan: (id: unknown) => endpointKey(endpointSpecs.studio.studioPlan, { id }),
+    studioPlansFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioPlansFor, params),
+    studioProps: () => endpointKey(endpointSpecs.studio.studioProps),
+    studioSquadFor: (params: object = {}) => endpointKey(endpointSpecs.studio.studioSquadFor, params),
+    studioTeams: () => endpointKey(endpointSpecs.studio.studioTeams),
+    teamEventMapFor: (params: object = {}) => endpointKey(endpointSpecs.studio.teamEventMapFor, params),
+  },
   support: {
     apiKeyRequestList: (params: object = {}) => endpointKey(endpointSpecs.support.apiKeyRequestList, params),
     infiniteApiKeyRequestList: (params: object = {}) => infiniteKey(endpointSpecs.support.apiKeyRequestList, params),
@@ -9622,6 +10203,13 @@ export const resourceRoots = {
   academyClosure: ["academyClosure"],
   academyPlan: ["academyPlan"],
   access: ["access"],
+  aiAvailability: ["aiAvailability"],
+  aiConnectors: ["aiConnectors"],
+  aiCredits: ["aiCredits"],
+  aiGuides: ["aiGuides"],
+  aiOperator: ["aiOperator"],
+  aiPermissions: ["aiPermissions"],
+  aiSidekick: ["aiSidekick"],
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],
   audit: ["audit"],
@@ -9691,6 +10279,7 @@ export const resourceRoots = {
   staffAdmin: ["admin", "invite"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
+  studio: ["studio"],
   support: ["support"],
   tenancy: ["tenancy"],
   theming: ["theming"],

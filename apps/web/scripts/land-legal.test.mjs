@@ -18,15 +18,28 @@
  *   4. Arabic keeps its owner-approved text; dropping its native record makes the same check refuse
  *      its legal strings (the mutation of `locale-review.test.ts`);
  *   5. where the English stands inside a page of another language, the element that holds it says
- *      `lang="en"` and `dir="ltr"` (isolated, so Persian and Urdu pages read it in order).
+ *      `lang="en"` and `dir="ltr"` (isolated, so Persian and Urdu pages read it in order); on a
+ *      consent tick box only its words carry the marks (`LegalText`), while the check box, its row
+ *      and the form keep the page's direction: each form's own consent markup is rendered in
+ *      Persian and Urdu (ACA-2837 follow-up);
+ *   6. every hosting claim (a line that says where academy data is hosted, stored or processed) is
+ *      tagged by its landing key (`LANDING_LEGAL_TEXTS.hostingClaims`, one tag per key) and is
+ *      served in English in every language the review records mark machine-translated, and in its
+ *      own words once a native review is recorded; the tag decides, never the wording, and a
+ *      wording sweep refuses an untagged line that names where data is hosted or processed.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 import { hostingPattern, renderAsset, strippedAssets } from "./land-legal.mjs";
@@ -390,40 +403,40 @@ test("English legal text inside another language is marked lang=en dir=ltr, Pers
 
 /** Each surface that draws a legal landing key, and what in its source marks the English. */
 const SURFACES = [
-  ["components/land/states/consent-banner.tsx", /const legal = legalLangAttrs\(locale\)/, 1],
+  ["components/land/states/consent-banner.tsx", /<LegalText>\{copy\.title\}<\/LegalText>/, 1],
   ["components/land/states/consent.tsx", /legalLangAttrs\(locale\)/, 1],
   ["components/land/util/preferences/privacy-choices.tsx", /<LegalSpan>/, 1],
   ["components/land/util/translation-notice.tsx", /legalLangAttrs\(locale\)/, 1],
   ["components/land/page-route.tsx", /isPinnedDoc\(doc\) \? legalLangAttrs\(locale\)/, 1],
   [
     "components/land/sections/founding/apply-form.tsx",
-    /<LegalDiv className="[^"]*" data-field="consent">|<LegalSpan>/g,
-    2,
+    /<LegalText>\{form\.consent\}<\/LegalText>|<LegalText>\{errors\.consent\}<\/LegalText>|<LegalSpan>/g,
+    3,
   ],
   [
     "components/land/sections/demo/form.tsx",
-    /<LegalDiv className="[^"]*" data-field="consent">|<LegalSpan>/g,
-    2,
+    /<LegalText>\{demo\.consent\}<\/LegalText>|<LegalText>\{errors\.consent\}<\/LegalText>|<LegalSpan>/g,
+    3,
   ],
   [
     "components/land/sections/orgs/contact-form.tsx",
-    /<LegalDiv className="[^"]*" data-field="consent">/g,
-    1,
+    /<LegalText>\{copy\.consent\}<\/LegalText>|<LegalText>\{errors\.consent\}<\/LegalText>/g,
+    2,
   ],
   [
     "components/land/sections/oversight/briefing-form.tsx",
-    /<LegalDiv className="[^"]*" data-field="consent">/g,
-    1,
+    /<LegalText>\{copy\.consent\}<\/LegalText>|<LegalText>\{errors\.consent\}<\/LegalText>/g,
+    2,
   ],
   [
     "components/land/sections/apps/beta-form.tsx",
-    /<LegalDiv className="[^"]*" data-field="consent">/g,
-    1,
+    /<LegalText>\{spec\.consentLabel\}<\/LegalText>|<LegalText>\{errors\.consent\}<\/LegalText>/g,
+    2,
   ],
   [
     "components/land/sections/trust/dpa-form.tsx",
-    /<LegalDiv className="[^"]*" data-field="consent">|<LegalSpan className="ld-small text-muted">\{note\}/g,
-    2,
+    /<LegalText>\{dpa\.consent\}<\/LegalText>|<LegalText>\{errors\.consent\}<\/LegalText>|<LegalSpan className="ld-small text-muted">\{note\}/g,
+    3,
   ],
   ["components/land/sections/trust/sections.tsx", /\{\.\.\.legalLangAttrs\(site\.locale\)\}/g, 1],
   ["components/land/sections/trust/pages.tsx", /\{\.\.\.legal\}/g, 4],
@@ -445,10 +458,372 @@ test("every surface that draws legal text marks it (consent banner, forms, DPA, 
     const count = marker.global ? (src.match(marker) ?? []).length : marker.test(src) ? 1 : 0;
     assert.ok(count >= at, `${file}: ${count} of ${at} marked`);
   }
-  const banner = readFileSync(join(WEB, "components/land/states/consent-banner.tsx"), "utf8");
-  assert.equal(
-    (banner.match(/\{\.\.\.legal\}/g) ?? []).length,
-    5,
-    "banner, sheet header, body, footer, toast",
+});
+
+/** The six forms with a consent tick box, and the name their copy goes by in the consent block. */
+const CONSENT_FORMS = [
+  "components/land/sections/demo/form.tsx",
+  "components/land/sections/founding/apply-form.tsx",
+  "components/land/sections/orgs/contact-form.tsx",
+  "components/land/sections/oversight/briefing-form.tsx",
+  "components/land/sections/apps/beta-form.tsx",
+  "components/land/sections/trust/dpa-form.tsx",
+];
+
+/** The JSX of a form's consent block, as its source writes it: `<div … data-field="consent">…</div>`. */
+function consentBlock(file) {
+  const src = readFileSync(join(WEB, file), "utf8");
+  const open = src.match(/<div className="[^"]*" data-field="consent">/);
+  assert.ok(open, `${file}: the consent block is a plain div, with no dir or lang of its own`);
+  const start = open.index;
+  const end = src.indexOf("</div>", start);
+  const block = src.slice(start, end + "</div>".length);
+  assert.ok(!block.slice(1).includes("<div"), `${file}: one div around the tick box`);
+  assert.doesNotMatch(block, /LegalDiv|LegalSpan|dir=|lang=|legalLangAttrs/, file);
+  return block;
+}
+
+const require = createRequire(import.meta.url);
+const W = await import(`${C}/legal-words.ts`);
+const { Checkbox } = await import("@heroui/react");
+/** The locale the stubbed site copy provider hands `legal-lang.tsx`. */
+let pageLocale = "en";
+
+/** `legal-lang.tsx` as the app has it, with the site copy provider stubbed to `pageLocale`. */
+function loadLegalLang() {
+  const out = ts.transpileModule(read("components/land/util/legal-lang.tsx"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const mod = { exports: {} };
+  const req = (id) => {
+    if (id === "react" || id === "react/jsx-runtime") return require(id);
+    if (id === "@/components/site/site-copy")
+      return { useSiteCopyOptional: () => ({ locale: pageLocale }) };
+    if (id === "@/lib/marketing/content/legal-words") return W;
+    throw new Error(`legal-lang.tsx imports ${id}`);
+  };
+  new Function("exports", "require", "module", out)(mod.exports, req, mod);
+  return mod.exports;
+}
+
+/** A form's consent block as a component of its own, its free names handed in as `scope`. */
+function blockComponent(file) {
+  const out = ts.transpileModule(
+    `export default function Block(scope) {\n  const { Checkbox, LegalText, FieldMessage, errors, values, set, onChange, pending, formId, copy, dpa, spec, form, demo } = scope;\n  return (${consentBlock(file)});\n}`,
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    },
+  ).outputText;
+  const mod = { exports: {} };
+  new Function("exports", "require", "module", out)(mod.exports, require, mod);
+  return mod.exports.default;
+}
+
+const CONSENT = "Academorix may contact me about this request.";
+const ASK = "Tick the box so we can reply.";
+
+/** The markup of `file`'s consent block, ticked off and refused, in a page of `locale`. */
+function drawConsent(file, locale) {
+  pageLocale = locale;
+  const { LegalText } = loadLegalLang();
+  const Block = blockComponent(file);
+  const words = { consent: CONSENT, consentLabel: CONSENT };
+  const scope = {
+    Checkbox,
+    LegalText,
+    FieldMessage: ({ children, id }) => h("span", { id }, children),
+    errors: { consent: ASK },
+    values: { consent: false },
+    set: () => undefined,
+    onChange: () => undefined,
+    pending: false,
+    formId: "f",
+    copy: words,
+    dpa: words,
+    spec: words,
+    form: words,
+    demo: words,
+  };
+  const dir = LOCALE_META[locale].dir;
+  // The page: <html lang dir> as the landing's layout writes it, the form inside.
+  return renderToStaticMarkup(
+    h("main", { lang: LOCALE_META[locale].htmlLang, dir }, h("form", null, h(Block, scope))),
   );
+}
+
+const read = (file) => readFileSync(join(WEB, file), "utf8");
+const VOID = new Set(["input", "br", "img", "hr", "meta", "link", "source", "wbr"]);
+
+/**
+ * The `dir` and `lang` in force at the first place `needle` stands in `html` (the nearest ancestor
+ * that sets each), and the attributes of the element that holds it.
+ */
+function contextAt(html, needle) {
+  const at = html.indexOf(needle);
+  assert.ok(at >= 0, `not drawn: ${needle}`);
+  const stack = [];
+  const tag = /<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g;
+  let m;
+  while ((m = tag.exec(html)) && m.index < at) {
+    const [, close, name, attrs, self] = m;
+    if (close) {
+      const i = stack.map((e) => e.name).lastIndexOf(name);
+      if (i >= 0) stack.length = i;
+    } else if (!self && !VOID.has(name)) stack.push({ name, attrs });
+  }
+  const nearest = (attr) => {
+    for (let i = stack.length - 1; i >= 0; i--) {
+      const v = stack[i].attrs.match(new RegExp(`\\s${attr}="([^"]*)"`));
+      if (v) return v[1];
+    }
+    return null;
+  };
+  return { dir: nearest("dir"), lang: nearest("lang"), holder: stack.at(-1) };
+}
+
+test("each form's consent block puts lang=en dir=ltr on its words only: Persian and Urdu", () => {
+  const rtl = machine.filter((l) => LOCALE_META[l].dir === "rtl");
+  // Read from the review records: today Persian and Urdu (Arabic has its native review).
+  assert.deepEqual(rtl.sort(), ["fa", "ur"]);
+  for (const file of CONSENT_FORMS)
+    for (const locale of rtl) {
+      const html = drawConsent(file, locale);
+      const where = `${file} in ${locale}`;
+      // The words: English, marked and isolated.
+      const text = contextAt(html, CONSENT);
+      assert.equal(text.holder.name, "bdi", `${where}: the consent words sit in a bdi`);
+      assert.equal(text.dir, "ltr", `${where}: the consent words read left to right`);
+      assert.equal(text.lang, "en", `${where}: the consent words say they are English`);
+      const ask = contextAt(html, ASK);
+      assert.equal(ask.holder.name, "bdi", `${where}: the error that asks for the tick`);
+      assert.deepEqual([ask.dir, ask.lang], ["ltr", "en"], where);
+      // The check box, its row and the form: the page's direction, never marked.
+      const box = contextAt(html, 'type="checkbox"');
+      assert.equal(box.dir, "rtl", `${where}: the check box keeps right to left`);
+      assert.equal(
+        box.lang,
+        LOCALE_META[locale].htmlLang,
+        `${where}: the check box keeps the page language`,
+      );
+      const row = contextAt(html, 'data-field="consent"');
+      assert.equal(row.dir, "rtl", `${where}: the consent row keeps right to left`);
+      const label = contextAt(html, 'data-slot="checkbox-content"');
+      assert.equal(label.dir, "rtl", `${where}: the tick box's label keeps right to left`);
+      assert.equal(
+        (html.match(/dir="ltr"/g) ?? []).length,
+        2,
+        `${where}: only the two runs of words`,
+      );
+    }
+});
+
+test("the consent words carry no marks in English or Arabic (own words), and the box follows the page", () => {
+  for (const file of CONSENT_FORMS) {
+    for (const locale of ["en", "ar"]) {
+      const html = drawConsent(file, locale);
+      const form = html.slice(html.indexOf("<form"));
+      assert.doesNotMatch(form, /<bdi|\sdir=|\slang=/, `${file} in ${locale}`);
+      const text = contextAt(html, CONSENT);
+      assert.equal(text.holder.name, "span", `${file} in ${locale}`);
+      assert.equal(text.dir, LOCALE_META[locale].dir, `${file} in ${locale}`);
+    }
+    // A left-to-right machine language: the words are marked English, the box follows the page.
+    const de = drawConsent(file, "de");
+    assert.equal(contextAt(de, CONSENT).lang, "en", `${file} in de`);
+    assert.equal(contextAt(de, 'type="checkbox"').lang, "de", `${file} in de`);
+  }
+});
+
+test("the consent banner marks its words, never its layout: no container carries the English marks", () => {
+  const banner = read("components/land/states/consent-banner.tsx");
+  assert.doesNotMatch(banner, /\{\.\.\.legal\}|legalLangAttrs/, "no container spread");
+  for (const words of [
+    "copy.title",
+    "copy.sheetTitle",
+    "copy.sheetBody",
+    "copy.essential",
+    "copy.alwaysOn",
+    "copy.savedTitle",
+    "copy.savedBody",
+    "copy.onlyNeeded",
+    "copy.allowAll",
+    "copy.choose",
+    "copy.save",
+  ])
+    assert.match(
+      banner,
+      new RegExp(`<LegalText[^>]*>\\{${words.replace(".", "\\.")}\\}</LegalText>`),
+      words,
+    );
+  assert.match(banner, /<LegalText>\{label\}<\/LegalText>/, "each category's name");
+  assert.match(banner, /<LegalText>\{body\}<\/LegalText>/, "each category's wording");
+  assert.match(banner, /<LegalText>\{children\}<\/LegalText>/, "the state chips");
+  // The client components read the review records from the small module, not the key lists.
+  for (const file of ["components/land/util/legal-lang.tsx", "components/land/states/consent.tsx"])
+    assert.match(read(file), /from "@\/lib\/marketing\/content\/legal-words"/, file);
+  assert.doesNotMatch(
+    read("lib/marketing/content/legal-words.ts"),
+    /hostingClaims|LANDING_LEGAL_TEXTS/,
+  );
+});
+
+/* ------------------------------------------------------------------- 6. hosting claims */
+
+const HOSTING_TAGS = T.LANDING_LEGAL_TEXTS.hostingClaims;
+const tagged = strings.filter((s) => s.hostingClaim);
+const byKey = new Map(strings.map((s) => [s.key, s]));
+
+/**
+ * The wording sweep: an English line that names a place or a provider of data and says data is
+ * hosted, stored, kept, processed or moved. Never what decides a language (the tag does): a line it
+ * finds without a tag fails the test until it is tagged, so the next such line cannot ship
+ * translated by mistake.
+ */
+const PLACE =
+  /\b(Qatar|Doha|United States|US|EU|European Union|the Kingdom|Saudi Arabia|Google Cloud|me-central1|Anthropic|PostHog|Cloudflare|Encore Cloud|regions?|cells?|our own servers)\b/;
+const VERB =
+  /\b(host(?:ed|s|ing)?|stor(?:ed|es|e|age)|kept|keeps?|process(?:es|ed|ing)?|analys(?:ed|es)|deploy(?:s|ing)?|leaves?|stays?|lives|moves?)\b/i;
+const looksLikeHostingClaim = (text) => PLACE.test(text) && VERB.test(text);
+
+test("every hosting-claim tag names one landing string, has a reason, and adds what no other rule does", () => {
+  assert.match(HOSTING_TAGS.why, /hosting claims/);
+  const keys = Object.keys(HOSTING_TAGS.keys);
+  assert.ok(keys.length >= 70, `${keys.length} tags`);
+  for (const key of keys) {
+    const s = byKey.get(key);
+    assert.ok(s, `tagged, but no landing string sits there (moved or removed?): ${key}`);
+    assert.match(HOSTING_TAGS.keys[key], /^hosting claim: .{20,}/, key);
+    assert.ok(s.hostingClaim && s.legal, key);
+    assert.ok(!s.pinned, `inside a pinned legal page already: ${key}`);
+    assert.ok(!T.isLandingLegalKey(key), `already a legal key: ${key}`);
+    assert.ok(!T.isHostingText(s.text), `names Doha, the hosting pattern has it: ${key}`);
+  }
+  assert.equal(tagged.length, keys.length, "one landing string per tag");
+});
+
+test("the lines the ruling names are tagged hosting claims", () => {
+  for (const [key, english] of [
+    [
+      "page.demo.sections[4:linkGrid].items[0].body",
+      "Your demo details, on Google Cloud. Read the privacy notice.",
+    ],
+    [
+      "page.trust.sections[2:dataResidency].map.places[3].where",
+      /^A region of its own: an academy there keeps its records, files and backups in that region\./,
+    ],
+    ["page.data-residency.sections[0:residencyHero].map.pins[1].happens", /^A region of its own: /],
+    ["page.trust.sections[2:dataResidency].map.places[3].providerRegion", "A region of its own"],
+    [
+      "page.data-residency.sections[0:residencyHero].map.lift.body",
+      "On Google Cloud (region me-central1)",
+    ],
+    ["page.data-residency.sections[6:trustSteps].lede", /Processing runs in the US or EU/],
+  ]) {
+    assert.ok(T.isHostingClaimKey(key), key);
+    const s = byKey.get(key);
+    if (typeof english === "string") assert.equal(s.text, english, key);
+    else assert.match(s.text, english, key);
+  }
+  // Every "A region of its own" line of the snapshot is tagged (or names Doha), wherever it sits.
+  for (const s of strings)
+    if (/A region of its own/.test(s.text)) assert.ok(s.hostingClaim, `untagged: ${s.key}`);
+});
+
+test("the wording sweep finds no untagged line that says where data is hosted or processed", () => {
+  const missed = strings.filter((s) => !s.legal && looksLikeHostingClaim(s.text));
+  assert.deepEqual(
+    missed.map((s) => `${s.key}  ${s.text}`),
+    [],
+    "Tag each in LANDING_LEGAL_TEXTS.hostingClaims (lib/marketing/content/legal-text.ts), one tag per key with its reason",
+  );
+  // It would catch a new one, and the tag (not the wording) decides what is served.
+  assert.ok(looksLikeHostingClaim("Your files are kept in a cell of their own in the EU."));
+  assert.ok(!looksLikeHostingClaim("Book a demo"));
+});
+
+for (const code of machine)
+  test(`${code}: every tagged hosting claim is served in English (machine-translated, from its review record)`, () => {
+    // A dictionary that translates every tagged line: what the review would let through.
+    const translating = {
+      strings: Object.fromEntries(tagged.map((s) => [s.text, `«${code}» ${s.text}`])),
+      marks: {},
+    };
+    for (const dict of [dictionary(code), translating]) {
+      const shown = L.translatedLegalStrings(dict, code, undefined, roots);
+      const claims = shown.filter((s) => T.isHostingClaimKey(s.key));
+      assert.deepEqual(claims, [], `${code}: ${claims.map((s) => s.key).join(", ")}`);
+    }
+    // And no dictionary entry is left for a line used only as a hosting claim.
+    const onlyHosting = tagged.filter((s) => legalOnly.has(s.text)).map((s) => s.text);
+    assert.ok(onlyHosting.length > 20, `${onlyHosting.length} lines used only as hosting claims`);
+    const dict = dictionary(code);
+    const left = onlyHosting.filter((t) => dict.strings[t] !== undefined && dict.strings[t] !== t);
+    assert.deepEqual(left, [], `${code}: dictionary entries left for hosting claims`);
+  });
+
+test("a hosting claim goes native by itself once its language's review is recorded", () => {
+  const key = "page.demo.sections[4:linkGrid].items[0].body";
+  const english = byKey.get(key).text;
+  const german = "Ihre Demo-Daten, bei Google Cloud. Lesen Sie die Datenschutzhinweise.";
+  const dict = { strings: { [english]: german }, marks: {} };
+  const demo = roots.find((r) => r.root === "page.demo");
+  const shownAt = (records) =>
+    new Map(
+      L.landingStrings(demo.served(dict, "de", records), demo.root).map((s) => [s.key, s.text]),
+    ).get(key);
+  // Today German is machine-translated: the claim reads English.
+  assert.ok(machine.includes("de"));
+  assert.equal(shownAt(undefined), english);
+  // With a native review recorded for German, its own words show, and no list was edited.
+  const records = defineLocales(
+    {
+      ...ACADEMORIX_LOCALE_DEFINITIONS,
+      de: {
+        ...ACADEMORIX_LOCALE_DEFINITIONS.de,
+        review: "native",
+        reviewNote: "read by a native reader",
+      },
+    },
+    { defaultLocale: "en" },
+  );
+  assert.equal(shownAt(records), german);
+});
+
+test("the tag decides, never the wording: a tagged line with no hosting words is served English, an untagged one is not", () => {
+  const english = {
+    sections: [
+      { _type: "x", _key: "a", body: "A place of its own for every academy." },
+      { _type: "x", _key: "b", body: "Your files are kept in a cell of their own in the EU." },
+    ],
+  };
+  const german = {
+    sections: [
+      { _type: "x", _key: "a", body: "Ein eigener Ort für jede Akademie." },
+      { _type: "x", _key: "b", body: "Ihre Dateien liegen in einer eigenen Zelle in der EU." },
+    ],
+  };
+  // Neither line names Doha: the regex catches neither.
+  for (const s of english.sections) assert.ok(!T.isHostingText(s.body));
+  const served = T.withLegalEnglish(german, english, "page.probe", "de");
+  // The probe's keys are not tagged: both keep their translation (the sweep, not the site, flags b).
+  assert.deepEqual(served, german);
+  // The real tags: each tagged line of the snapshot is served English whatever its wording.
+  const plain = tagged.filter((s) => !looksLikeHostingClaim(s.text));
+  assert.ok(plain.length > 20, `${plain.length} tagged lines the wording alone would miss`);
+});
+
+test("Arabic keeps its own words for hosting claims (native review recorded)", () => {
+  const shown = L.translatedLegalStrings(AR, "ar", undefined, roots).filter((s) =>
+    T.isHostingClaimKey(s.key),
+  );
+  assert.ok(shown.length > tagged.length / 2, `${shown.length} of ${tagged.length} in Arabic`);
 });

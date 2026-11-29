@@ -49,7 +49,7 @@ import type {
 import { Marked, More } from "../../kit/base";
 import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
-import { LegalDiv, LegalSpan } from "../../util/legal-lang";
+import { LegalSpan, LegalText } from "../../util/legal-lang";
 import { SmartLink } from "../../util/smart-link";
 import { WHY_NOW_MAX } from "./limits";
 import { FieldLabel, FieldMessage, LabelText, Picker } from "./picker";
@@ -500,7 +500,7 @@ export function FoundingApplyForm({
         <Description>{form.whyNowHint}</Description>
       </TextField>
 
-      <LegalDiv className="flex flex-col gap-2" data-field="consent">
+      <div className="flex flex-col gap-2" data-field="consent">
         <Checkbox
           aria-describedby={errors.consent ? `${formId}-consent-error` : undefined}
           isDisabled={pending}
@@ -513,13 +513,15 @@ export function FoundingApplyForm({
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {form.consent}
+            <LegalText>{form.consent}</LegalText>
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? (
-          <FieldMessage id={`${formId}-consent-error`}>{errors.consent}</FieldMessage>
+          <FieldMessage id={`${formId}-consent-error`}>
+            <LegalText>{errors.consent}</LegalText>
+          </FieldMessage>
         ) : null}
-      </LegalDiv>
+      </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* the page's one lime action is the hero's "Apply": the form's own is the flat secondary */}

@@ -34,7 +34,7 @@ import { fill, fillNodes } from "@/lib/marketing/copy";
 import { SmartLink } from "../../util/smart-link";
 import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
-import { LegalDiv, LegalSpan } from "../../util/legal-lang";
+import { LegalSpan, LegalText } from "../../util/legal-lang";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
 
@@ -327,7 +327,7 @@ export function DemoFields({
         <Description className="text-[13px]">{demo.messageHint}</Description>
       </TextField>
 
-      <LegalDiv className="flex flex-col gap-1.5" data-field="consent">
+      <div className="flex flex-col gap-1.5" data-field="consent">
         <Checkbox
           isDisabled={pending}
           isInvalid={Boolean(errors.consent)}
@@ -339,11 +339,15 @@ export function DemoFields({
             <Checkbox.Control className="mt-0.5">
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {demo.consent}
+            <LegalText>{demo.consent}</LegalText>
           </Checkbox.Content>
         </Checkbox>
-        {errors.consent ? <FieldMessage>{errors.consent}</FieldMessage> : null}
-      </LegalDiv>
+        {errors.consent ? (
+          <FieldMessage>
+            <LegalText>{errors.consent}</LegalText>
+          </FieldMessage>
+        ) : null}
+      </div>
 
       {booking.marketing ? (
         // ACA-2153: a separate, optional opt-in, unticked until the visitor ticks it.

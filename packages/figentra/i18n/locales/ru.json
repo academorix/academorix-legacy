@@ -22565,6 +22565,7 @@
   "mobile.createAcademy.returned": "Готово? Войдите с той почтой, которую вы указали.",
   "mobile.welcome.getStarted": "Начать",
   "mobile.welcome.haveInvite": "У меня есть приглашение",
+  "mobile.welcome.introSkip": "Коснитесь, чтобы пропустить",
   "mobile.welcome.next": "Далее",
   "mobile.welcome.pageOf": "Страница {page} из {total}",
   "mobile.welcome.register.body": "Тренеры отмечают, кто пришёл, добавляют заметки и пишут команде прямо с поля.",

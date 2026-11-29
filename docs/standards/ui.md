@@ -780,6 +780,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
     Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
     SVG / `motion` only, never a video file.
+  - **On the phone too:** the phone app plays this opening on its first open, before its own welcome
+    slides, on the same timeline (`@academorix/ui/opening`), silent, with haptics on the beats (section
+    5g.12, "Mobile native feel", First-open opening (phone)).
   - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
     two `text-muted` sentences. End side: a bento of cards that show the real thing with small samples
     built from console components and the brand illustrations (a sample is `inert` and `aria-hidden`,
@@ -3424,6 +3427,25 @@ budget.
   `<Screen onRefresh>`.
 - **MUST** Haptics through `@/lib/haptics` (it follows the member's setting): selection on a choice, impact on a
   confirmation, notification for success or failure. Never a haptic without a visible change.
+- **MUST** First-open opening (phone) (ACA-2835; boards `MobileFirstOpenTimelineP1` / `P2`,
+  `MobileFirstOpenStates`, `MobileFirstOpenBeats`). Once per install, before the welcome's page 1
+  (spec 057 V.32), never on an install that already left the welcome (an update), never on a replay from
+  Settings and never when a link opened the app (recorded as skipped). The launch screen hides with no fade;
+  one frame clock starts on the next frame and the picture is a pure function of it, on the desktop's own
+  timeline (`@academorix/ui/opening`): ten sport pictograms cut instantly in a 120 pt centre box (the launch
+  screen's symbol), stand on a 128 pt ring (32 pt, muted), the ring closes into the mark (brand mark colour,
+  never an academy's) and the mark rests until 4,120 ms, when page 1 mounts. Every time, size and haptic is
+  one table (`apps/mobile/lib/opening-beats.ts`). The whole screen is one button, "Tap to skip", the same
+  words as the hint under the mark. Reduce Motion: the final frame (the mark, still) for 1,500 ms, no
+  haptic. Haptics off (the app's setting, the iPhone's System Haptics, Android's Touch feedback): the same
+  motion, silent. No sound. The sports and the mark hold no text and never mirror in Arabic; only the hint
+  changes. Events `welcome_seen` / `welcome_skipped` (surface `mobile`), only after the analytics yes.
+  Two noted exceptions (CTO, 29 Nov):
+  - **Haptics on brand beats, not only confirmations:** eleven impacts, each on a visible beat (light on
+    the first five cuts, rigid on the next five, one heavy as the mark lands); a skip, the app going to the
+    background or the end cancels every one still to come.
+  - **A clock-driven timeline instead of springs:** the cuts are instant and the ring and the mark follow
+    the desktop's curves (`cubic-bezier(0.65, 0, 0.35, 1)`, `cubic-bezier(0.33, 1, 0.68, 1)`).
 - **MUST** Safe areas respected on every edge; nothing under the notch, the Dynamic Island or the home indicator;
   the keyboard never covers the focused field or the primary.
 - **MUST** Safe areas, measured (owner, 14 Nov; iPhone at 390 x 844): the top inset is 59 pt (status bar and

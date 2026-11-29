@@ -19903,6 +19903,7 @@
   "mobile.createAcademy.returned": "हो गया? उसी ईमेल से साइन इन करें जो आपने इस्तेमाल किया।",
   "mobile.welcome.getStarted": "शुरू करें",
   "mobile.welcome.haveInvite": "मेरे पास आमंत्रण है",
+  "mobile.welcome.introSkip": "छोड़ने के लिए टैप करें",
   "mobile.welcome.next": "आगे",
   "mobile.welcome.pageOf": "पेज {total} में से {page}",
   "mobile.welcome.register.body": "कोच बताते हैं कि कौन आया है, नोट जोड़ते हैं और टीम को संदेश भेजते हैं, सब कुछ मैदान से।",

@@ -8031,6 +8031,7 @@
   "mobile.createAcademy.returned": "Fertig? Melden Sie sich mit der E-Mail an, die Sie verwendet haben.",
   "mobile.welcome.getStarted": "Jetzt starten",
   "mobile.welcome.haveInvite": "Ich habe eine Einladung",
+  "mobile.welcome.introSkip": "Zum Überspringen tippen",
   "mobile.welcome.next": "Weiter",
   "mobile.welcome.pageOf": "Seite {page} von {total}",
   "mobile.welcome.register.body": "Trainer:innen markieren, wer da ist, ergänzen Notizen und schreiben dem Team, alles direkt vom Platz aus.",

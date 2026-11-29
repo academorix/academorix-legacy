@@ -22734,6 +22734,7 @@
   "mobile.createAcademy.returned": "انتهيت؟ سجّل الدخول بالبريد الإلكتروني الذي استخدمته.",
   "mobile.welcome.getStarted": "ابدأ الآن",
   "mobile.welcome.haveInvite": "لديّ دعوة",
+  "mobile.welcome.introSkip": "اضغط للتخطّي",
   "mobile.welcome.next": "التالي",
   "mobile.welcome.pageOf": "الصفحة {page} من {total}",
   "mobile.welcome.register.body": "يسجّل المدرّبون الحاضرين ويضيفون الملاحظات ويراسلون الفريق، كل ذلك من الملعب.",

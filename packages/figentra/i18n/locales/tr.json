@@ -8032,6 +8032,7 @@
   "mobile.createAcademy.returned": "Bitti mi? Kullandığınız e-postayla giriş yapın.",
   "mobile.welcome.getStarted": "Başla",
   "mobile.welcome.haveInvite": "Davetim var",
+  "mobile.welcome.introSkip": "Atlamak için dokunun",
   "mobile.welcome.next": "İleri",
   "mobile.welcome.pageOf": "Sayfa {page} / {total}",
   "mobile.welcome.register.body": "Antrenörler kimin geldiğini işaretler, not ekler ve takıma mesaj gönderir; hepsi sahadan.",

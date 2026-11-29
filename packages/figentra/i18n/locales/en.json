@@ -22734,6 +22734,7 @@
   "mobile.createAcademy.returned": "Finished? Sign in with the email you used.",
   "mobile.welcome.getStarted": "Get started",
   "mobile.welcome.haveInvite": "I have an invite",
+  "mobile.welcome.introSkip": "Tap to skip",
   "mobile.welcome.next": "Next",
   "mobile.welcome.pageOf": "Page {page} of {total}",
   "mobile.welcome.register.body": "Coaches mark who is here, add notes and message the team, all from the pitch.",

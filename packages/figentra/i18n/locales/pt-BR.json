@@ -22734,6 +22734,7 @@
   "mobile.createAcademy.returned": "Terminou? Entre com o e-mail que você usou.",
   "mobile.welcome.getStarted": "Começar",
   "mobile.welcome.haveInvite": "Tenho um convite",
+  "mobile.welcome.introSkip": "Toque para pular",
   "mobile.welcome.next": "Avançar",
   "mobile.welcome.pageOf": "Página {page} de {total}",
   "mobile.welcome.register.body": "Os treinadores marcam quem está presente, adicionam anotações e enviam mensagens à equipe, tudo direto do campo.",

@@ -22733,6 +22733,7 @@
   "mobile.createAcademy.returned": "¿Terminaste? Inicia sesión con el correo que usaste.",
   "mobile.welcome.getStarted": "Empezar",
   "mobile.welcome.haveInvite": "Tengo una invitación",
+  "mobile.welcome.introSkip": "Toca para omitir",
   "mobile.welcome.next": "Siguiente",
   "mobile.welcome.pageOf": "Página {page} de {total}",
   "mobile.welcome.register.body": "Los entrenadores marcan quién está, añaden notas y escriben al equipo, todo desde el campo.",

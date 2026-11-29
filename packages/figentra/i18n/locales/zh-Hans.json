@@ -5971,6 +5971,7 @@
   "mobile.welcome.findAcademy": "查找我的学院",
   "mobile.welcome.getStarted": "开始使用",
   "mobile.welcome.haveInvite": "我有邀请",
+  "mobile.welcome.introSkip": "点按即可跳过",
   "mobile.welcome.next": "下一步",
   "mobile.welcome.pageOf": "第 {page} 页，共 {total} 页",
   "mobile.welcome.register.body": "教练可以标记谁已到场、添加备注并给队伍发消息，在球场上就能完成。",

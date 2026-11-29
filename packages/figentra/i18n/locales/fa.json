@@ -8032,6 +8032,7 @@
   "mobile.createAcademy.returned": "تمام شد؟ با ایمیلی که استفاده کردید وارد شوید.",
   "mobile.welcome.getStarted": "شروع",
   "mobile.welcome.haveInvite": "دعوت‌نامه دارم",
+  "mobile.welcome.introSkip": "برای رد شدن ضربه بزنید",
   "mobile.welcome.next": "بعدی",
   "mobile.welcome.pageOf": "صفحه {page} از {total}",
   "mobile.welcome.register.body": "مربیان حاضران را علامت می‌زنند، یادداشت اضافه می‌کنند و به تیم پیام می‌دهند، همه از کنار زمین.",

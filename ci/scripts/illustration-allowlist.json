@@ -41,6 +41,7 @@
   "apps/mobile/components/brand/wordmark.tsx": "the brand wordmark",
   "apps/mobile/components/care/document-signed-copy.tsx": "a drawn signature (input)",
   "apps/mobile/components/care/signature-pad.tsx": "the signature pad (input)",
+  "apps/mobile/components/onboarding/opening.tsx": "the first-open brand opening (ACA-2835): the brand pictograms and the mark from @academorix/brand/pictograms, in motion",
   "apps/mobile/components/player-card/card-portrait.tsx": "player card portrait frame",
   "apps/mobile/components/player-card/player-card.tsx": "player card frame from @academorix/brand card-frames",
   "apps/mobile/components/studio/board-view.tsx": "Coach Studio board (data)",

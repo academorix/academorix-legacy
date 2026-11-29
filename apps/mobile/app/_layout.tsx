@@ -74,6 +74,7 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { startupFonts } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { hideLaunchScreen } from "@/lib/launch-screen";
 import { expoNetworkSource } from "@/lib/network-source";
 import { connectOnlineManager } from "@/lib/network-wiring";
 import { sheetScreens } from "@/lib/sheet-routes";
@@ -142,7 +143,8 @@ function RootStack() {
   useSettlePendingLink(status === "signedIn");
 
   useEffect(() => {
-    if (ready) void SplashScreen.hideAsync();
+    // No fade (ACA-2835): the first-open opening takes over the launch screen's symbol in place.
+    if (ready) void hideLaunchScreen();
   }, [ready]);
 
   // The app still starts without its fonts (system type), so a failed load is never visible:

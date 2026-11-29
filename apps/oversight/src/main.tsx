@@ -12,6 +12,7 @@ import "@fontsource/geist/700.css";
 import "./styles.css";
 import "./styles-languages.css";
 
+import { installViteChunkReload } from "@academorix/chunk-reload";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -23,6 +24,9 @@ import { buildId, config, configProblems, isDemo } from "./lib/mode";
 import { registerWorker } from "./lib/pwa";
 import { afterFirstPaint, startErrorReporter } from "./lib/sentry";
 import { announceUpdate } from "./lib/update-ready";
+
+// A new deploy removed the chunk a lazy route needs: load the new build once per session, before any import().
+installViteChunkReload();
 
 // Faults nobody caught reach the one reporter (`lib/error-reporting.ts`).
 installGlobalErrorReporting(window);

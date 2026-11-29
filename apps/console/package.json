@@ -36,6 +36,7 @@
     "@academorix/api": "workspace:^",
     "@academorix/audit": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/chunk-reload": "workspace:^",
     "@academorix/collaboration": "workspace:^",
     "@academorix/console-kit": "workspace:^",
     "@academorix/domain": "workspace:^",

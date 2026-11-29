@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@academorix/brand": "workspace:^",
+    "@academorix/chunk-reload": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@fontsource/barlow": "catalog:",
     "@fontsource/barlow-condensed": "catalog:",

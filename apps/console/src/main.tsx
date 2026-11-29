@@ -32,6 +32,7 @@ import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "@fontsource-variable/noto-sans-malayalam/wght.css";
 import "./styles.css";
 
+import { installViteChunkReload } from "@academorix/chunk-reload";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
@@ -43,7 +44,6 @@ import { installDesktopFeel } from "./lib/desktop-feel";
 import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 import { captureInstallPrompt } from "./lib/install-prompt";
-import { reloadOnStaleChunk } from "./lib/stale-chunk";
 import { dropRetiredKeys } from "./lib/storage-housekeeping";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
@@ -51,8 +51,8 @@ function boot() {
   initErrorReporting();
   // Desktop app only: no browser tells (a no-op in a browser; not in the web build at all).
   if (__DESKTOP__) installDesktopFeel();
-  // A new deploy removed the chunk a lazy route needs: load the new build once, not a dead page.
-  reloadOnStaleChunk();
+  // A new deploy removed the chunk a lazy route needs: load the new build once per session, not a dead page.
+  installViteChunkReload();
   // Keys this console no longer reads (the retired per-page Focus toggle): gone once per load.
   dropRetiredKeys();
   // Before React: Chromium fires the install prompt early and only once (11.17).

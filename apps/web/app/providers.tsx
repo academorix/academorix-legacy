@@ -1,5 +1,6 @@
 "use client";
 
+import { ChunkReloadGuard } from "@academorix/chunk-reload/react";
 import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
@@ -56,6 +57,7 @@ export function Providers({ children }: { children: ReactNode }) {
       >
         <QueryClientProvider client={queryClient}>
           <LandingAnalytics>
+            <ChunkReloadGuard />
             {children}
             <Toast.Provider placement="bottom end" />
           </LandingAnalytics>

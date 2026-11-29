@@ -5152,8 +5152,12 @@ export namespace marketing {
         }
 
         /**
-         * `POST /marketing/consent` — staff capture (6.6): the person agreed (or declined) to the
-         * shown consent text version, at registration or later. Recipients only — never a minor.
+         * `POST /marketing/consent` — staff record a person's marketing OPT-OUT (a stop request made in
+         * person or by phone). Recipients only — never a minor. ACA-2584 (CTO ruling, FIG-88): marketing
+         * consent is never on paper and never given by staff, so an `opt_in` answers
+         * `marketing_staff_cannot_record_opt_in`; the person opts in themselves (`PUT
+         * /me/marketing-consent`, the confirmation link, the registration form's own tick). Recording a
+         * withdrawal stays open to staff because honouring a stop request is never a consent.
          */
         public async recordMarketingConsent(params: ConsentCaptureWire): Promise<PersonConsentViewWire> {
             // Convert our params into the objects we need for the request

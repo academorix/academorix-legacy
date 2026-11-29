@@ -301,14 +301,21 @@ export const AthleteFactRow = defineEntity({
       .columnType("jsonb")
       .defaultRaw("'{}'")
       .fieldName("team_enrolments"),
-    /** The Consent Centre's latest explicit answers (safety.consent-changed); null = none. */
+    /**
+     * The Consent Centre's current answers, in force (safety.consent-changed, mediaConsents); null
+     * = none. `cc*At` is the answer's `decisionsThrough` and `cc*ResolvedAt` when safety read it:
+     * the keys an answer is ordered by (consent-order.ts, ACA-2584 D-A).
+     */
     ccPhoto: p.boolean().nullable().fieldName("cc_photo"),
     ccPhotoAt: ts().nullable().fieldName("cc_photo_at"),
+    ccPhotoResolvedAt: ts().nullable().fieldName("cc_photo_resolved_at"),
     ccVideo: p.boolean().nullable().fieldName("cc_video"),
     ccVideoAt: ts().nullable().fieldName("cc_video_at"),
+    ccVideoResolvedAt: ts().nullable().fieldName("cc_video_resolved_at"),
     /** The Consent Centre's Marketing answer: website and social channels (CD-22); null = none. */
     ccMarketing: p.boolean().nullable().fieldName("cc_marketing"),
     ccMarketingAt: ts().nullable().fieldName("cc_marketing_at"),
+    ccMarketingResolvedAt: ts().nullable().fieldName("cc_marketing_resolved_at"),
   },
 });
 

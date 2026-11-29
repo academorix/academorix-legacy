@@ -1,5 +1,6 @@
 import {
   CONSENT_CENTER_KINDS,
+  consentStanding,
   CREDENTIAL_LABELS,
   checkSafeguardingTransition,
   dslQueue,
@@ -885,12 +886,22 @@ export const consentReport = api(
           }))
           .sort((p, q) => p.athleteName.localeCompare(q.athleteName));
         const totals = {} as ConsentReportWire["totals"];
-        for (const k of CONSENT_CENTER_KINDS)
+        const now = new Date();
+        for (const k of CONSENT_CENTER_KINDS) {
+          const standing = rows.map((r) => ({
+            s: consentStanding(k, r.current[k], now),
+            askAgain: !!r.current[k].askAgain,
+          }));
           totals[k] = {
             // In force only: a yes to an older wording is "ask again", not granted (ACA-2158).
-            granted: rows.filter((r) => r.current[k].granted && !r.current[k].askAgain).length,
+            // ACA-2584: only the person's own yes is "granted"; a paper form on file and a migrated
+            // staff-recorded yes are counted apart, never added to it.
+            granted: standing.filter((x) => x.s === "given" && !x.askAgain).length,
+            paper: standing.filter((x) => x.s === "paper").length,
+            paperLegacy: standing.filter((x) => x.s === "paper_legacy").length,
             total: rows.length,
           };
+        }
         return { visibleKinds, rows, totals };
       });
     }),

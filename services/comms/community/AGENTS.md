@@ -98,6 +98,10 @@
   (`reconcileAthleteFacts`, `people.athleteFacts`) and the Consent Centre (`safety.mediaConsents`)
   and applies what differs through the same code as the events (`applyAthleteFacts`,
   `applyConsentDecision`). A new consent source gets a re-read there too.
+- Consent Centre answers (ACA-2584 D-A): keep the answer IN FORCE (`inForce`, `mediaConsents`'
+  `granted`), ordered by (`decisionsThrough`, `resolvedAt`) in `cc_*_at` / `cc_*_resolved_at`
+  (`consent-order.ts`, as people's mirror does), never by the standing decision's own time: a
+  guardian's own no can be older than a second guardian's yes it outranks.
 - The blocked-words filter (`screenCommunityText`, domain) has built-in English, Arabic and
   Russian lists; the Arabic and Russian ones are a DRAFT for a native speaker's review
   (decisions.md CD-23). Never put a person's or child's name in a list, and never log or audit a

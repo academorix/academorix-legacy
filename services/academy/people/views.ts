@@ -12,7 +12,6 @@ import {
   documentAlerts,
   documentStatus,
   DOCUMENT_TYPES,
-  effectiveConsents,
   maskDocumentNumber,
   OPEN_TRANSFER_STATUSES,
   orderGuardians,
@@ -22,7 +21,6 @@ import {
   worstEligibility,
   type AthleteStatus,
   type AthleteStatusAction,
-  type ConsentKind,
   type DocumentType,
   type EligibilityResult,
   type GuardianLink,
@@ -33,6 +31,14 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { can } from "../../lib/authz";
 import type { Viewer, ViewerKind } from "./access";
+import { latestLegacy, linkLegacyRows, type LegacyRow } from "./consent-legacy-rows";
+import {
+  basisOf,
+  CENTRE_KIND,
+  mirroredByPeopleKind,
+  mirrorGranted,
+  mirrorRows,
+} from "./consent-mirror";
 import {
   AthleteRow,
   DocumentRow,
@@ -46,6 +52,7 @@ import {
   type DocumentEntity,
   type EnrollmentEntity,
   type GuardianEntity,
+  type AthleteConsentEntity,
   type GuardianLinkEntity,
   type TeamRef,
   type TransferEntity,
@@ -75,6 +82,8 @@ export const today = (now = new Date()) => toIsoDate(now);
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 export interface Bundle {
+  /** ACA-2584: the Consent Centre's answers mirrored per athlete (the consent readers' source). */
+  consents?: Map<string, AthleteConsentEntity[]>;
   athletes: Map<string, Athlete>;
   links: GuardianLinkEntity[];
   guardians: Map<string, GuardianEntity>;
@@ -140,7 +149,9 @@ export async function loadBundle(
   const statusChanges = opts.history
     ? await em.find(StatusChangeRow, { athleteId: { $in: ids } }, { orderBy: { at: "asc" } })
     : [];
+  const consents = await mirrorRows(em, athleteIds);
   return {
+    consents,
     athletes: new Map(athletes.map((a) => [a.id as string, a])),
     links,
     guardians: new Map(guardians.map((g) => [g.userId as string, g])),
@@ -233,16 +244,62 @@ export function enrollmentWire(e: EnrollmentEntity): EnrollmentWire {
 
 type StoredLog = Record<string, { by: string | null; at: string | null; byName?: string | null }>;
 
-export function linkDomain(l: GuardianLinkEntity): GuardianLink {
-  const log = l.consentLog as StoredLog;
+/**
+ * The frozen links of one athlete read exactly as the legacy hand-over will keep them (D5): each
+ * link's rows (`linkLegacyRows`: `person` only when the log names the linked guardian as its
+ * recorder) merged protectively across guardians (`latestLegacy`, the Consent Centre's own rule),
+ * by Consent Centre kind. Read only while an academy's old decisions are not handed over yet.
+ */
+export function legacyByKind(
+  links: readonly Pick<
+    GuardianLinkEntity,
+    "athleteId" | "userId" | "consents" | "consentLog" | "createdAt"
+  >[],
+  nameOf: (userId: string) => string = () => "",
+  /** The athlete's date of birth: a row from after their 18th birthday never counts (r8). */
+  dateOfBirth: string | null = null,
+): Map<string, LegacyRow> {
+  return new Map(
+    latestLegacy(
+      links.flatMap((l) =>
+        linkLegacyRows({
+          athleteId: l.athleteId,
+          userId: l.userId,
+          guardianName: nameOf(l.userId),
+          consents: l.consents,
+          consentLog: l.consentLog,
+          linkedAt: l.createdAt.toISOString(),
+        }),
+      ),
+      () => dateOfBirth,
+    ).map((r) => [r.kind, r]),
+  );
+}
+
+/**
+ * A guardian link as the wire shows it. ACA-2584: its `consents` / `consentLog` are the Consent
+ * Centre's answer for the athlete (the mirror), the same on every link of the child; with nothing
+ * mirrored yet they fall back to the athlete's frozen links read as the hand-over will keep them
+ * (`legacyByKind`, D5), never one link's raw tick. Pass every link of the athlete (`siblings`).
+ */
+export function linkDomain(
+  l: GuardianLinkEntity,
+  mirror?: AthleteConsentEntity[],
+  siblings: readonly GuardianLinkEntity[] = [l],
+  /** The athlete's date of birth (CTO ruling (1): a legacy row from after 18 never counts). */
+  dateOfBirth: string | null = null,
+): GuardianLink {
   const consentLog = {} as GuardianLink["consentLog"];
   const consents = {} as GuardianLink["consents"];
+  const centre = mirroredByPeopleKind(mirror);
+  const legacy = legacyByKind(siblings, undefined, dateOfBirth);
   for (const k of CONSENT_KINDS) {
-    consents[k] = !!l.consents[k];
-    consentLog[k] = {
-      by: (log[k]?.by ?? null) as GuardianLink["consentLog"][ConsentKind]["by"],
-      at: log[k]?.at ?? null,
-    };
+    const m = centre[k];
+    const r = legacy.get(CENTRE_KIND[k]);
+    consents[k] = m ? mirrorGranted(m) : (r?.granted ?? false);
+    consentLog[k] = m
+      ? { by: m.byUser ?? null, at: m.decidedAt.toISOString() }
+      : { by: r?.byUserId ?? null, at: r?.at ?? null };
   }
   return {
     athleteId: l.athleteId as GuardianLink["athleteId"],
@@ -273,7 +330,9 @@ export function guardianUserWire(g: GuardianEntity | undefined, userId: string) 
 
 export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] {
   const a = b.athletes.get(athleteId);
-  const links = b.links.filter((l) => l.athleteId === athleteId).map(linkDomain);
+  const mirror = b.consents?.get(athleteId);
+  const own = b.links.filter((l) => l.athleteId === athleteId);
+  const links = own.map((l) => linkDomain(l, mirror, own, a?.dateOfBirth ?? null));
   return orderGuardians(links).map((l) => ({
     ...l,
     communication: { channels: [...l.communication.channels], language: l.communication.language },
@@ -316,13 +375,24 @@ export function selfGuardianViews(b: Bundle, athleteId: string): GuardianViewWir
     }));
 }
 
+/**
+ * The athlete's consents as staff and the family read them in people (ACA-2584). The Consent
+ * Centre's answer (the mirror, in force: `mirrorGranted`) wins. Until an academy's old decisions are
+ * handed over, the frozen links are read exactly as the hand-over will keep them
+ * (`linkLegacyRows` + `latestLegacy`): `person` only when the log names the linked guardian as the
+ * recorder, `paper_legacy` otherwise (an unattributed tick is never given), merged protectively
+ * across guardians. No decision has no basis and is not granted.
+ */
 export function consentSummary(
   b: Bundle,
   athleteId: string,
   opts: { withoutWho?: boolean } = {},
+  now: Date = new Date(),
 ): ConsentSummaryWire {
   const raw = b.links.filter((l) => l.athleteId === athleteId);
-  const eff = effectiveConsents(raw.map(linkDomain));
+  // ACA-2584: the Consent Centre's answer (the mirror) wins; the links are frozen history, read
+  // only while an academy's old decisions are being handed over.
+  const centre = mirroredByPeopleKind(b.consents?.get(athleteId));
   const nameOf = (by: string | null) => {
     if (!by) return null;
     for (const l of raw) {
@@ -334,11 +404,42 @@ export function consentSummary(
     const g = b.guardians.get(by);
     return g ? `${g.firstName} ${g.lastName}` : null;
   };
+  const legacy = legacyByKind(
+    raw,
+    (id) => nameOf(id) ?? "",
+    b.athletes.get(athleteId)?.dateOfBirth ?? null,
+  );
   const out: ConsentSummaryWire = {};
-  for (const k of CONSENT_KINDS)
+  for (const k of CONSENT_KINDS) {
+    const m = centre[k];
+    if (m) {
+      const basis = basisOf(m.basis);
+      const by = m.byUser ?? null;
+      const granted = mirrorGranted(m, now);
+      const flags = { unattributed: m.unattributed, pendingPaper: m.pendingPaper };
+      out[k] = opts.withoutWho
+        ? { granted, by: null, at: null, byName: null, basis, ...flags }
+        : { granted, by, at: m.decidedAt.toISOString(), byName: nameOf(by), basis, ...flags };
+      continue;
+    }
+    const r = legacy.get(CENTRE_KIND[k]);
+    if (!r) {
+      out[k] = { granted: false, by: null, at: null, byName: null };
+      continue;
+    }
+    // R4: a tick nobody's name was recorded with is "Recorded by the academy, not confirmed".
+    const unattributed = r.basis === "paper_legacy" && r.byUserId === null;
     out[k] = opts.withoutWho
-      ? { granted: eff[k].granted, by: null, at: null, byName: null }
-      : { granted: eff[k].granted, by: eff[k].by, at: eff[k].at, byName: nameOf(eff[k].by) };
+      ? { granted: r.granted, by: null, at: null, byName: null, basis: r.basis, unattributed }
+      : {
+          granted: r.granted,
+          by: r.byUserId,
+          at: r.at,
+          byName: r.byUserId === null ? null : (nameOf(r.byUserId) ?? r.byName),
+          basis: r.basis,
+          unattributed,
+        };
+  }
   return out;
 }
 

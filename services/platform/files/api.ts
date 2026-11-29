@@ -167,6 +167,14 @@ const PURPOSES = [
   // engine for that question's steps (a two-minute signed URL, `assistant-attachment.ts`) and
   // removed a day after upload (the export purge queue).
   ASSISTANT_ATTACHMENT_PURPOSE,
+  // ACA-2584 (CTO ruling, FIG-88): the scan of a guardian's signed paper consent form (photo,
+  // medical, emergency treatment, transport; trial video). Private, scanned, never public, never a
+  // variant; once attached it belongs to that one paper form record for good (ONE_OWNER_PURPOSES)
+  // and its removal is strict (it shows a child's name and a guardian's signature). Readers are
+  // never granted: `downloadUrl` answers its uploader only, and everyone else gets a 5-minute link
+  // through the owner service's `ownedFileUrl` after its own check (safety: the child's guardians
+  // and staff who see the consent report; people: trial staff and the trialist's guardian).
+  "consent_paper_form",
 ] as const;
 
 /**
@@ -869,6 +877,8 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   // A child's reference and kit photos belong to one athlete's portrait job (Media day).
   "portrait_reference",
   "portrait_kit",
+  // A signed paper consent form belongs to its one paper form record (ACA-2584).
+  "consent_paper_form",
 ]);
 
 /**
@@ -884,6 +894,9 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   // A website picture may show children and is deleted when photo consent is withdrawn: the
   // original and every width must be gone, or the row stays and the removal is retried.
   SITE_IMAGE_PURPOSE,
+  // A scan of a signed paper consent form shows a child's name and a guardian's signature
+  // (ACA-2584): a failed delete keeps the row for the owner's retry.
+  "consent_paper_form",
 ]);
 
 /**

@@ -11,10 +11,13 @@ import {
   trialVideoConsentPurges,
   trialVideoConsentState,
   trialVideoConsentValid,
+  trialVideoPaperPending,
   trialVideoPurgeAt,
   trialVideoRetentionDays,
   trialVideoStats,
+  paperFormOnFile,
   type TrialVideoConsent,
+  type TrialVideoPaperForm,
 } from "./trial-day";
 
 /*
@@ -52,6 +55,72 @@ describe("trialVideoConsentValid", () => {
     expect(trialVideoConsentGiverError("trialist", 9)).toMatch(/guardian/);
     expect(trialVideoConsentGiverError("guardian", 20)).toMatch(/own/);
     expect(trialVideoConsentGiverError("coach", 9)).toMatch(/Say who/);
+  });
+});
+
+describe("a trial video paper form on file (ACA-2584, CTO ruling FIG-88)", () => {
+  const form: TrialVideoPaperForm = {
+    fileId: "fil_scan",
+    formTemplateId: "dtp_trial",
+    formVersion: 2,
+    attestedByUserId: "usr_desk",
+    attestedAt: "2026-11-28T09:00:00.000Z",
+    attestationVersion: "2026-11-28.1",
+  };
+  const onPaper = (p: TrialVideoPaperForm | null, granted = true) =>
+    consent({ givenBy: "paper_form", granted, paperForm: p, textVersion: "paper" });
+
+  it("counts with its scan and form version: a child's guardian's form, an adult's own form", () => {
+    expect(paperFormOnFile(form)).toBe(true);
+    expect(trialVideoConsentState(onPaper(form), 9)).toBe("valid");
+    expect(trialVideoConsentState(onPaper({ ...form, signedBy: "guardian" }), 9)).toBe("valid");
+    expect(trialVideoConsentState(onPaper({ ...form, signedBy: "trialist" }), 19)).toBe("valid");
+  });
+
+  it("R8: from 18 only the trialist's own signed form counts; a guardian's form is asked again", () => {
+    // Fail closed: a form with no signer recorded, or the guardian's, is not the adult's decision.
+    // Asked again (blur, keep), never refused, so nothing is deleted on it.
+    expect(trialVideoConsentState(onPaper(form), 18)).toBe("ask_again");
+    expect(trialVideoConsentState(onPaper({ ...form, signedBy: "guardian" }), 19)).toBe(
+      "ask_again",
+    );
+    expect(trialVideoConsentPurges(trialVideoConsentState(onPaper(form), 19))).toBe(false);
+    // A child never signs their own form.
+    expect(trialVideoConsentState(onPaper({ ...form, signedBy: "trialist" }), 9)).toBe("ask_again");
+  });
+
+  it("R8 (D1): the adult's own form over the guardian's childhood no is valid once nothing is carried over", () => {
+    // The guardian's no from the trialist's childhood is not kept on the adult's own record.
+    const own = onPaper({ ...form, signedBy: "trialist" });
+    expect(own.guardianRefusal ?? null).toBeNull();
+    expect(trialVideoPaperPending(own)).toBe(false);
+    expect(trialVideoConsentState(own, 19)).toBe("valid");
+  });
+
+  it("a migrated legacy record or a form without its scan is asked again, never valid", () => {
+    expect(trialVideoConsentState(onPaper({ ...form, legacy: true, fileId: null }), 9)).toBe(
+      "ask_again",
+    );
+    expect(trialVideoConsentState(onPaper({ ...form, fileId: null }), 9)).toBe("ask_again");
+    expect(trialVideoConsentState(onPaper({ ...form, formVersion: null }), 9)).toBe("ask_again");
+    expect(trialVideoConsentState(onPaper(null), 9)).toBe("ask_again");
+  });
+
+  it("a withdrawal over a paper form is a refusal", () => {
+    expect(trialVideoConsentState(onPaper(form, false), 9)).toBe("refused");
+  });
+
+  it("R1/R2: paper after the guardian's own no is received and waiting, never a yes", () => {
+    const refusal = { userId: "usr_mum", at: "2026-11-20T09:00:00.000Z" };
+    const pending = { ...onPaper(form), guardianRefusal: refusal };
+    expect(trialVideoPaperPending(pending)).toBe(true);
+    expect(trialVideoConsentState(pending, 9)).toBe("refused");
+    expect(trialVideoConsentValid(pending, 9)).toBe(false);
+    // The guardian's own yes in the app clears the no and is valid.
+    const confirmed = consent({ recordedByUserId: "usr_mum", guardianRefusal: null });
+    expect(trialVideoPaperPending(confirmed)).toBe(false);
+    expect(trialVideoConsentState(confirmed, 9)).toBe("valid");
+    expect(trialVideoPaperPending(onPaper(form))).toBe(false);
   });
 });
 

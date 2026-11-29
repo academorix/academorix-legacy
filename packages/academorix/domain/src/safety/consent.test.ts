@@ -128,7 +128,15 @@ describe("a photo yes with no wording version (ACA-1883)", () => {
 });
 
 describe("visibleConsentKinds (D3: ask only about what the academy uses)", () => {
-  const ALWAYS = ["photo", "video", "medical_sharing", "data_sharing"];
+  // ACA-2584: emergency treatment and transport moved here from people and are always asked.
+  const ALWAYS = [
+    "photo",
+    "video",
+    "medical_sharing",
+    "emergency_treatment",
+    "transport",
+    "data_sharing",
+  ];
 
   it("shows every kind while every feature is on, in the centre's order", () => {
     expect(

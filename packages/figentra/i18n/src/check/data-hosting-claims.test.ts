@@ -165,6 +165,9 @@ const HOSTING_KEYS = [
   "mobile.safety.consentKind.ai.descriptionSelf",
   "mobile.safety.consentKind.video_analysis.description",
   "mobile.safety.consentKind.skills_challenges.description",
+  // R6 (ACA-2584): the adult athlete's own wording of the same two consents.
+  "mobile.safety.consentKind.video_analysis.descriptionSelf",
+  "mobile.safety.consentKind.skills_challenges.descriptionSelf",
   "console.care.safety.kit.consentKindDescription.skills_challenges",
   "console.trialVideo.consent.text.guardian",
   "console.trialVideo.consent.text.trialist",

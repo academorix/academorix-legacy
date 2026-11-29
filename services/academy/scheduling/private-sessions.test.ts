@@ -43,7 +43,7 @@ async function athlete(w: TestWorld, teamId: string) {
           email: `mona.${letters()}@example.com`,
           phone: "+971 50 111 2222",
           relationship: "mother",
-          consents: { photo: true, medical: true },
+          // ACA-2584 (CTO ruling, FIG-88): staff never record a guardian's consent; none is sent.
           communication: { channels: ["email"], language: "en" },
         },
       ],

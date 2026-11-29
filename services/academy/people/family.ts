@@ -52,8 +52,11 @@ export const family = api(
           }));
         const byUser = new Map<string, HouseholdGuardianWire>();
         for (const c of children) {
+          const own = b.links.filter((l) => l.athleteId === c.athlete.id);
           const links = orderGuardians(
-            b.links.filter((l) => l.athleteId === c.athlete.id).map(linkDomain),
+            own.map((l) =>
+              linkDomain(l, b.consents?.get(c.athlete.id), own, c.athlete.dateOfBirth),
+            ),
           );
           for (const l of links) {
             const row = byUser.get(l.userId) ?? {

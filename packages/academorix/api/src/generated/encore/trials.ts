@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { people } from "./people";
+
 export namespace trials {
     export interface ConvertTrialCandidateRequest {
         idempotencyKey: string
@@ -48,6 +50,24 @@ export namespace trials {
         source?: string | null
     }
 
+    /**
+     * One trialist on the caller's own trial request, with the trial video consent as it stands.
+     */
+    export interface MyTrialVideoConsentWire {
+        candidateId: string
+        childFirstName: string
+        /**
+         * null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm.
+         */
+        consent: people.TrialVideoConsentWire | null
+
+        /**
+         * R6: the guardian may answer it (`setMyTrialVideoConsent`): while the trialist is a child; from
+         * 18 the trialist decides and the guardian only reads it. The server's answer the app follows.
+         */
+        canDecide: boolean
+    }
+
     export interface RecordTrialAttendanceRequest {
         idempotencyKey: string
         attended: boolean
@@ -57,13 +77,42 @@ export namespace trials {
         idempotencyKey: string
         granted: boolean
         /**
-         * guardian | trialist
+         * A refusal: who refused (guardian | trialist). A yes is only a paper form on file (ACA-2584,
+         * CTO ruling, FIG-88: staff never record the family's consent as theirs): under 18 this is
+         * ignored for it; from 18 it must be "trialist", the trialist's own signed form (R8,
+         * `people_trial_video_adult_signs_own_form` otherwise). R6: from 18 "guardian" is refused for
+         * either (`people_trial_video_adult_trialist_decides`).
          */
         givenBy: string
 
         /**
-         * The consent text version the staff showed (`docs/policies/ai-consent-texts.md` B10). A grant
-         * needs the current one; a refusal or withdrawal never does.
+         * Ignored since ACA-2584: a paper form carries the academy's own form version instead.
+         */
+        textVersion?: string
+
+        /**
+         * A yes: the guardian's (or the adult trialist's) signed paper form — the scan (the caller's own
+         * clean `consent_paper_form` upload) and the academy's consent form version signed.
+         */
+        paperForm?: {
+            fileId: string
+            formTemplateId: string
+            formVersion: number
+        } | null
+
+        /**
+         * The staff attestation was ticked, against PAPER_FORM_ATTESTATION_VERSION.
+         */
+        attest?: boolean
+
+        attestationVersion?: string
+    }
+
+    export interface SetMyTrialVideoConsentRequest {
+        idempotencyKey: string
+        granted: boolean
+        /**
+         * The consent text version on screen (TRIAL_VIDEO_CONSENT_TEXT_VERSION); a yes needs it.
          */
         textVersion?: string
     }

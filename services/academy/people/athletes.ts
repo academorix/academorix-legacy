@@ -2,6 +2,7 @@ import {
   acceptedBirthRange,
   ageOn,
   checkAthleteStatusChange,
+  guardianDecides,
   OPEN_TRANSFER_STATUSES,
   statusAfter,
   validateAthleteDraft,
@@ -416,11 +417,13 @@ export const athleteProfile = api(
         const guardian = kind === "guardian";
         // What this viewer may read of the record is decided once, in `viewerParts` (the account
         // data export reuses it).
-        const parts = viewerParts(b, athlete.id, kind, v, new Date());
+        const now = new Date();
+        const parts = viewerParts(b, athlete.id, kind, v, now);
         if (kind === "staff") await logMedicalNotesRead(a, athlete);
+        const age = ageOn(athlete.dateOfBirth, now);
         return {
           athlete: parts.athlete,
-          age: ageOn(athlete.dateOfBirth, new Date()),
+          age,
           enrollments: b.enrollments
             .filter((e) => !e.endedOn)
             .map((e) => ({
@@ -442,7 +445,10 @@ export const athleteProfile = api(
           eligibility: parts.eligibility,
           viewer: kind,
           can: {
-            editConsents: guardian,
+            // R6 (ACA-2584, CTO ruling FIG-88): a guardian decides while the athlete is a child
+            // (an unknown age is a child's); from 18 the athlete decides every consent in their own
+            // Consent Centre and `setConsents` refuses the guardian, so the switches are read-only.
+            editConsents: guardian && guardianDecides(age),
             editPreferences: guardian,
             addDocument: guardian || can(a, "documents.manage", athlete.scopePath),
             // The athlete's guardians and the athlete themself (athlete-avatar.ts).
@@ -481,10 +487,24 @@ export interface GuardianDraftWire {
   phone?: string | null;
   relationship: string;
   isPrimary?: boolean;
+  /**
+   * Refused (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. Any value
+   * answers `people_consent_staff_cannot_record`; put the signed paper form on file instead
+   * (`POST /safety/admin/consents/:athleteId/paper-forms`), or the family answers in the app.
+   */
   consents?: Record<string, boolean>;
   custodyNote?: string | null;
   canPickUp?: boolean;
   communication?: { channels: string[]; language: string };
+}
+
+/** ACA-2584: a request that carries guardian consents from staff is refused, never saved. */
+export function refuseStaffConsents(guardians: readonly { consents?: Record<string, boolean> }[]) {
+  if (guardians.some((g) => g.consents !== undefined && Object.keys(g.consents).length > 0))
+    throw coded.permissionDenied(
+      "people_consent_staff_cannot_record",
+      "Staff can't record a guardian's consent. Upload the guardian's signed paper form instead.",
+    );
 }
 
 export interface DocumentDraftWire {
@@ -537,7 +557,6 @@ function toDraft(req: CreateAthleteRequest): AthleteDraft {
           }),
       relationship: g.relationship as never,
       isPrimary: g.isPrimary,
-      consents: g.consents,
       custodyNote: g.custodyNote,
       canPickUp: g.canPickUp,
       communication: g.communication as never,
@@ -628,22 +647,14 @@ export async function placeChild(
     by,
   );
   for (const [i, g] of input.guardians.entries())
-    await linkGuardian(
-      em,
-      a.tenantID,
-      athlete.id,
-      g.resolved,
-      {
-        relationship: g.draft.relationship as never,
-        isPrimary: g.draft.isPrimary ?? i === 0,
-        consents: g.draft.consents,
-        custodyNote: g.draft.custodyNote?.trim() || null,
-        canPickUp: g.draft.canPickUp,
-        communication: g.draft.communication as never,
-        via: g.via,
-      },
-      by,
-    );
+    await linkGuardian(em, a.tenantID, athlete.id, g.resolved, {
+      relationship: g.draft.relationship as never,
+      isPrimary: g.draft.isPrimary ?? i === 0,
+      custodyNote: g.draft.custodyNote?.trim() || null,
+      canPickUp: g.draft.canPickUp,
+      communication: g.draft.communication as never,
+      via: g.via,
+    });
   const now = new Date();
   for (const d of input.documents)
     em.create(DocumentRow, {
@@ -719,6 +730,7 @@ export async function createAthleteFlow(
 ): Promise<CreateAthleteResultWire> {
   // An identity document among the drafts needs the `identityDocuments` module (ACA-2583).
   await requireIdentityModule(a.tenantID, ...req.documents.map((d) => d.type));
+  refuseStaffConsents(req.guardians);
   const errors = validateAthleteDraft("all", toDraft(req), today());
   if (errors.length)
     throw withCode(

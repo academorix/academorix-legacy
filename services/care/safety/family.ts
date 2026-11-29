@@ -3,10 +3,15 @@ import {
   acknowledge,
   autonomyFor,
   checkSignOff,
+  confirmsPaper,
+  consentInForceWindow,
   consentTextVersion,
   generatePickupCode,
+  isConsentCenterKind,
   guardianAccessView,
+  ownLatestDecision,
   pickupCodeState,
+  supersededGuardianDecision,
   summarizeAccess,
   validatePickupAuthorisation,
   type AccessLogEntry,
@@ -24,6 +29,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
+import { consentChangeDetails } from "./consent-audit";
 import { visibleKindsFor } from "./consent-features";
 import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
@@ -578,9 +584,10 @@ export const consentCenter = api(
       const a = tenantCaller();
       const visible = await visibleKindsFor(a);
       return read(a, async (em) => {
-        // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
-        const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
-        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
+        // A guardian, or an adult athlete reading their own (R6: from 18 they decide every kind;
+        // the view says whether the caller may decide, `canDecide`).
+        const { athlete: x, asSelf } = await requireConsentDecider(em, a, athleteId, null);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible, asSelf);
       });
     }),
 );
@@ -592,7 +599,11 @@ export const consentCenter = api(
  * marketing, AI, video analysis, data sharing, leaderboard names and skills challenges get the
  * read-only answer, as before. (Pickup photos need no consent kind.)
  */
-const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>(["medical_sharing"]);
+const READ_ONLY_GRANTABLE: ReadonlySet<string> = new Set<ConsentCenterKind>([
+  "medical_sharing",
+  // ACA-2584: emergency treatment moved here from people; it is child safety too.
+  "emergency_treatment",
+]);
 
 export const setConsent = api(
   {
@@ -623,13 +634,19 @@ export const setConsent = api(
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
-        // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
-        // "video_analysis" (ADR 0041) decisions.
+        // A guardian decides every kind while the athlete is a child; from 18 only the athlete
+        // decides, every kind (R6: a guardian's new decision answers
+        // `safety_adult_decides_consent`).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.
         const kind = req.kind as ConsentCenterKind;
-        const entries = consentEntriesFor(await consentEntries(em, [x.id]), x);
+        const all = await consentEntries(em, [x.id]);
+        const entries = consentEntriesFor(all, x);
+        // From 18 the athlete's own decision supersedes a guardian's decision from their childhood,
+        // for every kind (CTO ruling, 28 Nov, R6): their first own decision records which one (ids
+        // only), so the history shows it.
+        const supersedes = asSelf ? supersededGuardianDecision(all, x.id, kind, a.userID) : null;
         const cur = consentSet(entries, x.id)[kind];
         // The wording this decision is given against (A9): recorded on the row, so a yes can be
         // matched to the words the person read. The same answer to the same words is not
@@ -649,8 +666,28 @@ export const setConsent = api(
             "safety_consent_wording_changed",
             "The consent wording changed. Reload and read it again.",
           );
-        const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
-        if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
+        const latest = latestConsent(entries, x.id, kind);
+        // R3 (ACA-2584): every guardian's own answer counts on its own, so the answer is compared
+        // with the CALLER's own latest decision, never another guardian's (one guardian's no
+        // standing must not swallow a second guardian's no). A yes over a paper form on file (or a
+        // migrated staff-recorded yes) is the guardian CONFIRMING it: always recorded.
+        const mine = ownLatestDecision(
+          entries.filter((e) => e.athleteId === x.id && e.kind === kind),
+          a.userID,
+          (e) => e.by,
+        );
+        // A guardian's "no" while a paper form waits for them (R2) dismisses it: recorded even
+        // when it repeats their own no, so the paper form no longer waits (it is history only).
+        const dismissed = req.granted ? null : (cur.pendingPaper ?? null);
+        if (
+          confirmsPaper(latest) ||
+          dismissed !== null ||
+          !(
+            mine !== null &&
+            mine.granted === req.granted &&
+            (mine.textVersion ?? null) === textVersion
+          )
+        ) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
@@ -663,6 +700,7 @@ export const setConsent = api(
             at: new Date(),
             note: req.note?.trim() || null,
             textVersion,
+            supersedes,
           });
           await em.flush();
           await recordAudit(a, a.tenantID, {
@@ -671,21 +709,20 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
-              ...(textVersion
-                ? [{ field: "textVersion", before, after: textVersion, class: "public" as const }]
-                : []),
+              ...consentChangeDetails(latest, textVersion, dismissed?.id ?? null, supersedes),
             ],
             idempotencyKey: req.idempotencyKey,
           });
         }
-        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible, asSelf);
       });
       // After the commit, the current answer is announced (community follows the Consent Centre;
       // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis
       // unlinks on a video_analysis withdrawal and drops skills attempts on a skills_challenges one).
       // On every call — a change, a retry served from the idempotency cache, or a no-op — so a
-      // publish that was lost is repeated by the next request; consumers keep the latest by
-      // `occurredAt` (the decision row's own time). Never fatal: the guardian's consent is saved,
+      // publish that was lost is repeated by the next request; consumers keep the answer with the
+      // greater (`decisionsThrough`, `resolvedAt`), never the greater `occurredAt` (D1). Never
+      // fatal: the guardian's consent is saved,
       // and community's periodic re-read of `mediaConsents` catches an event that never arrives.
       await announceConsent(a.tenantID, out.athleteId, req.kind, out.current);
       return out;
@@ -698,17 +735,34 @@ export async function announceConsent(
   athleteId: string,
   kind: string,
   current: ConsentCenterWire["current"],
+  /** When `current` was read; consumers order equal `decisionsThrough` by it. Default: now. */
+  resolvedAt: string = new Date().toISOString(),
 ): Promise<boolean> {
   const state = current[kind as keyof ConsentCenterWire["current"]];
-  if (!state || state.at === null) return false;
+  if (!state || state.at === null || !isConsentCenterKind(kind)) return false;
+  // What consumers keep is the answer IN FORCE (a lapsed unversioned / legacy photo yes is false),
+  // with the time it stops counting on its own; `granted` stays the record.
+  const window = consentInForceWindow(kind, state);
+  // D1 (ACA-2584): the standing decision can be OLDER than one it outranks (a guardian's own no at
+  // t1 over a desk yes at t2), so consumers that keep the answer order by the latest decision on
+  // record (`decisionsThrough`), then by when the answer was read (`resolvedAt`, a re-announcement
+  // after the academy's re-ask setting changed), never by `occurredAt`.
+  const through = state.decisionsThrough ?? state.at;
   try {
     await consentChanged.publish({
       version: 1,
-      dedupeKey: `consent:${athleteId}:${kind}:${state.at}`,
+      dedupeKey: `consent:${athleteId}:${kind}:${state.at}:${through}:${window.inForce}:${window.inForceUntil ?? "-"}`,
       tenantId,
       athleteId,
       kind,
       granted: state.granted,
+      basis: state.basis ?? "person",
+      inForce: window.inForce,
+      inForceUntil: window.inForceUntil,
+      decisionsThrough: through,
+      resolvedAt,
+      unattributed: state.paperForm?.unattributed === true,
+      pendingPaper: !!state.pendingPaper,
       occurredAt: state.at,
     });
     return true;

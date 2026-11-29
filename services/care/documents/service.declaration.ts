@@ -149,6 +149,7 @@ who is not staff still reads only the requests addressed to themselves.`,
   handWritten: {
     endpoints: [
       { export: "saveDocumentTemplate", file: "./templates" },
+      { export: "consentFormVersion", file: "./templates" },
       { export: "sendForSignature", file: "./signatures" },
       { export: "signDocument", file: "./signatures" },
       { export: "declineSignature", file: "./signatures" },

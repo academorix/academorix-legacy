@@ -11,8 +11,8 @@
  "summary": {
   "services": 43,
   "servicesWithClasses": 7,
-  "entities": 374,
-  "fields": 4380,
+  "entities": 377,
+  "fields": 4416,
   "classed": 589,
   "missing": 0,
   "unknown": 0,
@@ -379,8 +379,8 @@
   },
   "academy/people": {
    "file": null,
-   "entities": 21,
-   "fields": 314
+   "entities": 23,
+   "fields": 330
   },
   "academy/planner": {
    "file": null,
@@ -677,8 +677,8 @@
   },
   "care/safety": {
    "file": null,
-   "entities": 19,
-   "fields": 210
+   "entities": 20,
+   "fields": 227
   },
   "coaching/development": {
    "file": null,
@@ -918,7 +918,7 @@
   "comms/community": {
    "file": null,
    "entities": 14,
-   "fields": 179
+   "fields": 182
   },
   "comms/marketing": {
    "file": null,

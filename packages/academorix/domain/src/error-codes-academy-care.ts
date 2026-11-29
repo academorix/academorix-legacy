@@ -756,4 +756,22 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_manual_entry_needs_reason",
   // the staff transfer clash check (scheduling/staff-transfer-clashes.ts, ACA-448)
   "scheduling_effective_date_must_be_date",
+  // paper consent forms (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent
+  "safety_consent_kind_not_on_paper",
+  "safety_paper_form_attestation_required",
+  "safety_paper_form_attestation_changed",
+  "safety_paper_form_template_not_found",
+  "safety_paper_form_not_found",
+  "safety_consent_decided_by_guardian",
+  "people_consent_staff_cannot_record",
+  "people_trial_video_paper_form_required",
+  "people_guest_consent_paper_only",
+  "people_lead_marketing_consent_family_only",
+  "safety_paper_form_file_in_use",
+  "people_trial_video_decided_by_guardian",
+  // R6 (ACA-2584, CTO ruling 28 Nov): from 18 the athlete decides every consent; a guardian can't
+  "safety_adult_decides_consent",
+  // R8 (ACA-2584): trial video from 18 (a trialist has no Consent Centre, so not safety's code)
+  "people_trial_video_adult_trialist_decides",
+  "people_trial_video_adult_signs_own_form",
 ] as const;

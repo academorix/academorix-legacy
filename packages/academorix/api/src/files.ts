@@ -81,6 +81,9 @@ export const UPLOAD_PURPOSES = [
   // assistant (ACA-1513): an image or PDF attached to one chat question (JPEG, PNG, WebP, PDF;
   // 10 MB; removed a day after upload). Only the AI engine reads it, through a two-minute link.
   "assistant_attachment",
+  // safety + people (ACA-2584): the scan of a guardian's signed paper consent form (photo, medical,
+  // emergency treatment, transport; trial video). Private; signed only through the owner service.
+  "consent_paper_form",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

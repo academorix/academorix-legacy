@@ -3,6 +3,7 @@ import type {
   AdminHouseholdGuardian,
   AdminHouseholdQuery,
   AdminHouseholdRow,
+  HouseholdConsentStanding,
   Page,
 } from "@academorix/api";
 import type {
@@ -31,7 +32,8 @@ export interface HouseholdMember {
   status: AthleteStatus;
   branches: readonly { scopeId: Id<"scope">; name: string }[];
   balance: Money | null;
-  consents: Readonly<Record<ConsentKind, boolean>>;
+  /** Who stands behind each consent in force (ACA-2584; `householdStanding`). */
+  consents: Readonly<Record<ConsentKind, HouseholdConsentStanding>>;
   /** In guardian order (primary first). */
   guardians: readonly {
     userId: Id<"user">;
@@ -46,6 +48,32 @@ export interface HouseholdMember {
 }
 
 const CONSENTS: readonly ConsentKind[] = ["photo", "medical", "transport"];
+
+/**
+ * How one consent counts in the household view (pure; ACA-2584, as the safety coverage report
+ * counts it): only a yes the guardian gave themself is `given`; a paper form on file is `paper`, a
+ * migrated staff-recorded yes `paper_legacy`; a yes with no basis is read as legacy paper (fail
+ * closed: never as the guardian's); anything else is `not_given`.
+ */
+export function householdStanding(
+  s:
+    | { granted: boolean; basis?: "person" | "paper" | "paper_legacy"; unattributed?: boolean }
+    | undefined,
+): HouseholdConsentStanding {
+  if (!s?.granted) return "not_given";
+  if (s.basis === "person") return "given";
+  if (s.basis === "paper") return "paper";
+  // R4: a tick nobody's name was recorded with is shown as "not confirmed" and never counted.
+  return s.basis === "paper_legacy" && s.unattributed === true ? "unconfirmed" : "paper_legacy";
+}
+
+const standingMap = (
+  c: Readonly<Record<ConsentKind, HouseholdConsentStanding>>,
+): Record<ConsentKind, HouseholdConsentStanding> => ({
+  photo: c.photo,
+  medical: c.medical,
+  transport: c.transport,
+});
 
 /** Group athletes into households (connected components over shared guardians), sorted by name. */
 export function buildHouseholds(members: readonly HouseholdMember[]): AdminHouseholdRow[] {
@@ -108,12 +136,26 @@ export function buildHouseholds(members: readonly HouseholdMember[]): AdminHouse
         teams: k.teams.join(", "),
         status: k.status,
         balance: k.balance && k.balance.amountMinor > 0 ? k.balance : null,
-        consents: k.consents,
+        consents: {
+          photo: k.consents.photo === "given",
+          medical: k.consents.medical === "given",
+          transport: k.consents.transport === "given",
+        },
+        consentStanding: standingMap(k.consents),
       }))
       .sort((a, b) => b.age - a.age || a.name.localeCompare(b.name));
     const owed = children.map((c) => c.balance).filter((m): m is Money => m !== null);
+    // ACA-2584: the guardian's own yes only; paper and legacy paper are counted apart, never added.
     let granted = 0;
-    for (const c of children) for (const k of CONSENTS) if (c.consents[k]) granted += 1;
+    let paper = 0;
+    let paperLegacy = 0;
+    for (const c of children)
+      for (const k of CONSENTS) {
+        const st = c.consentStanding[k];
+        if (st === "given") granted += 1;
+        else if (st === "paper") paper += 1;
+        else if (st === "paper_legacy") paperLegacy += 1;
+      }
     const total = children.length * CONSENTS.length;
     const surname = (gl[0]?.name ?? children[0]?.name ?? "").split(" ").slice(1).join(" ");
     out.push({
@@ -134,6 +176,8 @@ export function buildHouseholds(members: readonly HouseholdMember[]): AdminHouse
       consents: {
         status: granted === total ? "complete" : granted === 0 ? "none" : "partial",
         granted,
+        paper,
+        paperLegacy,
         total,
       },
     });

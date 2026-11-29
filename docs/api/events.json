@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 130,
-  "subscriptions": 289,
-  "cronJobs": 123,
+  "subscriptions": 291,
+  "cronJobs": 124,
   "services": 48
  },
  "topics": [
@@ -816,6 +816,11 @@
      "name": "marketing-site-image-consent",
      "service": "marketing",
      "source": "services/comms/marketing/site-images.ts"
+    },
+    {
+     "name": "people-consent-mirror",
+     "service": "people",
+     "source": "services/academy/people/consent-mirror-sub.ts"
     },
     {
      "name": "video-analysis-consent",
@@ -2249,7 +2254,7 @@
     {
      "name": "iam-rewrite-scope-paths",
      "service": "iam",
-     "source": "services/platform/iam/api.ts"
+     "source": "services/platform/iam/endpoints.ts"
     },
     {
      "name": "people-follow-scopes",
@@ -2483,6 +2488,11 @@
      "name": "safety-consent-features-cache",
      "service": "safety",
      "source": "services/care/safety/consent-features.ts"
+    },
+    {
+     "name": "safety-consent-reannounce",
+     "service": "safety",
+     "source": "services/care/safety/consent-reannounce.ts"
     },
     {
      "name": "safety-settings-cache",
@@ -3807,6 +3817,13 @@
    "schedule": null,
    "every": "10m",
    "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "people-consent-legacy-export",
+   "service": "people",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/academy/people/consent-legacy-export.ts"
   },
   {
    "name": "people-enrollment-sweep",

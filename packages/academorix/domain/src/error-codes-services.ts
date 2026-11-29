@@ -1131,4 +1131,6 @@ export const SERVICE_ERROR_CODES = [
   "mediaday_provider_not_allowed",
   // video analysis: the superseded AWS Batch runner, refused by the Doha blur rule (ADR 0073 phase B)
   "video_batch_runner_refused",
+  // marketing (ACA-2584, CTO ruling FIG-88): an opt-in is never recorded by staff
+  "marketing_staff_cannot_record_opt_in",
 ] as const;

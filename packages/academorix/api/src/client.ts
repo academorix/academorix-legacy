@@ -54,6 +54,7 @@ import type {
   AthleteStatusAction,
   AthleteTransfer,
   CommunicationPrefs,
+  ConsentBasis,
   ConsentKind,
   DocumentDraft,
   DocumentStatus,
@@ -751,7 +752,12 @@ export interface CoreApi {
   reactivateGuardianLink(
     input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
   ): Promise<{ linkStatus: string }>;
-  /** Guardians record their own decision; staff record one on a guardian's behalf (`guardianUserId`). */
+  /**
+   * The guardian's own decision. ACA-2584 (CTO ruling, FIG-88): staff can never record a consent
+   * as if the guardian gave it, so a staff caller answers `people_consent_staff_cannot_record`;
+   * staff put the guardian's signed paper form on file instead (`recordPaperConsentForm`).
+   * `guardianUserId` may only name the caller themself.
+   */
   setConsents(
     input: Idempotent & {
       athleteId: Id<"athlete">;
@@ -1123,7 +1129,22 @@ export interface GuardianView extends GuardianLink {
   linkStatus: string;
 }
 
-export type ConsentSummary = Record<ConsentKind, EffectiveConsent & { byName: string | null }>;
+export type ConsentSummary = Record<
+  ConsentKind,
+  EffectiveConsent & {
+    byName: string | null;
+    /**
+     * ACA-2584: who stands behind the Consent Centre's answer. person (the guardian's own) | paper
+     * ("Paper form on file", attested by staff) | paper_legacy (recorded by staff before the
+     * ruling, no form attached). Absent: no decision.
+     */
+    basis?: ConsentBasis;
+    /** R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not confirmed". */
+    unattributed?: boolean;
+    /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+    pendingPaper?: boolean;
+  }
+>;
 
 export interface DocumentView extends Omit<AthleteDocument, "number"> {
   typeLabel: string;
@@ -1333,7 +1354,7 @@ export interface GuardianLinkInput {
   custodyNote?: string | null;
   canPickUp?: boolean;
   communication?: CommunicationPrefs;
-  consents?: Partial<Record<ConsentKind, boolean>>;
+  // No `consents` (ACA-2584): staff never record a guardian's consent; the server refuses any.
 }
 
 /** One person in the family's household, across all the caller's children. */

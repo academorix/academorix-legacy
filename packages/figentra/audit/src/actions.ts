@@ -544,6 +544,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "security",
   ),
   "consent.changed": a("Consents changed", "athletes", "consent", "update"),
+  // ACA-2584 (CTO ruling, FIG-88): staff put a guardian's signed paper form on file (never the
+  // guardian's own consent); people's staff-recorded consents migrated as legacy paper.
+  "consent.paper_form_recorded": a(
+    "Paper consent form put on file",
+    "athletes",
+    "consent",
+    "create",
+  ),
+  "consent.legacy_migrated": a(
+    "Staff-recorded consents migrated as legacy paper",
+    "athletes",
+    "consent",
+    "create",
+  ),
   "document.added": a("Document added", "athletes", "document", "create"),
   "document.updated": a("Document updated", "athletes", "document", "update"),
   "document.verified": a("Document verified", "athletes", "document", "transition"),

@@ -109,6 +109,17 @@ accepts the new one; Settings → AI says the notice changed (`noticeOutdated`, 
 ### A2. Per-child consent (Consent Centre, kind `ai`)
 
 Opt-in: no decision means no. A guardian decides for a child; an athlete from 18 decides their own.
+
+**From 18, AI is stricter than every other kind, on purpose (CTO ruling (2), ACA-2584 r8, 28 Nov).**
+For every other Consent Centre kind the guardian's answer from the athlete's childhood stands until
+the athlete answers (R6). For `ai` it does not: a guardian's answer stops counting on the 18th
+birthday, and Academorix AI stays off for the athlete until they answer themself in their own
+Consent Centre. This is the intended rule, not a gap: an adult's data goes to AI only on the
+adult's own yes. Code: `GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS` and `adultCountedEntries` in
+`packages/academorix/domain/src/safety/consent.ts`, applied by safety's `consentEntriesFor`;
+domain test "intended exception: a guardian's AI answer stops counting at 18 and AI stays off until
+the adult answers, while every other kind keeps the childhood answer".
+
 English source: `CONSENT_CENTER_LABELS.ai` in `packages/academorix/domain/src/safety/consent.ts`.
 Catalog keys: `mobile.safety.consentKind.ai.label`, `mobile.safety.consentKind.ai.description`,
 `mobile.safety.consentKind.ai.descriptionSelf`, `console.care.safety.kit.consentKind.ai`.

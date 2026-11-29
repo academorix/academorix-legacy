@@ -1,3 +1,4 @@
+import type { HouseholdConsentStanding } from "@academorix/api";
 import type { CommunicationChannel, ConsentKind, Relationship } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
@@ -7,7 +8,12 @@ import { commerce } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { householdReach, visibleAthletes } from "./access";
-import { buildHouseholds, pageHouseholds, type HouseholdMember } from "./household-grouping";
+import {
+  buildHouseholds,
+  householdStanding,
+  pageHouseholds,
+  type HouseholdMember,
+} from "./household-grouping";
 import { getOrm } from "./orm";
 import { adminRow, consentSummary, guardianViews, loadBundle } from "./views";
 import type { AdminHouseholdPageWire } from "./wire";
@@ -60,11 +66,12 @@ export const households = api(
             status: row.athlete.status as HouseholdMember["status"],
             branches: row.branches as HouseholdMember["branches"],
             balance: null,
+            // ACA-2584: who stands behind each answer, never paper counted as the guardian's.
             consents: {
-              photo: consents.photo?.granted ?? false,
-              medical: consents.medical?.granted ?? false,
-              transport: consents.transport?.granted ?? false,
-            } satisfies Record<ConsentKind, boolean>,
+              photo: householdStanding(consents.photo),
+              medical: householdStanding(consents.medical),
+              transport: householdStanding(consents.transport),
+            } satisfies Record<ConsentKind, HouseholdConsentStanding>,
             guardians: guardianViews(b, x.id).map((g) => ({
               userId: g.userId as HouseholdMember["guardians"][number]["userId"],
               name: `${g.user.firstName} ${g.user.lastName}`.trim(),

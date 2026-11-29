@@ -338,6 +338,8 @@ export const ID_PREFIX = {
   pickupEvent: "pke",
   /** Safety: one consent decision (append-only history). */
   consentEntry: "cns",
+  /** Safety: a guardian's signed paper consent form staff put on file (ACA-2584, append-only). */
+  consentPaperForm: "cpf",
   /** Safety: a staff credential (background check, licence, first aid …). */
   credential: "crd",
   /** Safety: an incident / injury report. */

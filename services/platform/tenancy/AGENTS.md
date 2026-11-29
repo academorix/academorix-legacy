@@ -17,6 +17,11 @@
 - A node's path never changes on rename; it changes only on a move or a level migration, and
   each change is published so denormalised copies follow.
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
+- Seed endpoints (`seed`, `seedWorld`, `startSeedWorld`, `devFoundingChoice`) are public only
+  because of the local-dev guard `openDevSeedHere` (`services/lib/seed/open-dev-seed.ts`: Encore's
+  `appMeta()`, cloud local AND type development or test, both required; `not_found` everywhere
+  else, type test in any other cloud included); never deploy a variant without it
+  (CTO ruling 28 Nov, ACA-2654; `dev-seed-guard.test.ts`).
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
   its live academy: no plan row, payments on Stripe TEST mode (commerce `paymentProviderFor` picks
   the test client from `tenant.sandbox`, secrets `StripeTest*`; a sandbox connects its own test

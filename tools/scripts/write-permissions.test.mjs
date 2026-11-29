@@ -431,8 +431,6 @@ test("the repository ledger: the 22 line's last seven writes are declared where 
       "assistant.savePlatformGuide",
       "assistant.seedPlatformGuides",
     ],
-    // The local-only dev seed: no sign-in, not_found outside Encore's local cloud.
-    public: ["tenancy.startSeedWorld"],
   };
   const keys = Object.values(declared).flat();
   for (const [list, names] of Object.entries(declared))
@@ -452,9 +450,6 @@ test("the repository ledger: the 22 line's last seven writes are declared where 
     assert.ok(by.get(key).actors.includes("operator"), `${key} shows the operator guard`);
     assert.ok(by.get(key).guards.includes("requireOperatorStepUp"), `${key} asks a fresh factor`);
   }
-  const seed = by.get("tenancy.startSeedWorld");
-  assert.equal(seed.endpoint.auth, false);
-  assert.match(seed.endpoint.path, /^\/dev\/seed-world\//);
   const bad = writePermissionFindings(catalogue, real).filter(
     (f) => f.severity === "error" && keys.some((k) => f.message.startsWith(`${k} `)),
   );
@@ -515,6 +510,44 @@ test("the repository ledger: the 22c line's seven writes are declared where thei
   }
   const bad = writePermissionFindings(catalogue, real).filter(
     (f) => f.severity === "error" && mine(f),
+  );
+  assert.deepEqual(bad, []);
+});
+
+test("the repository ledger: the four open tenancy seeds are byDesign, public only behind the local-dev guard (CTO 28 Nov, ACA-2654)", () => {
+  const real = readLedger(repoRoot);
+  const catalogue = readCatalogue(repoRoot);
+  const by = new Map(catalogue.actions.map((a) => [a.key, a]));
+  const seeds = {
+    "tenancy.seed": "/dev/seed",
+    "tenancy.seedWorld": "/dev/seed-world",
+    "tenancy.startSeedWorld": "/dev/seed-world/start",
+    "tenancy.devFoundingChoice": "/dev/tenancy/founding-choice",
+  };
+  const entries = real[BY_DESIGN] ?? [];
+  for (const [key, path] of Object.entries(seeds)) {
+    const a = by.get(key);
+    assert.ok(a, `${key} is in the catalogue`);
+    assert.equal(a.write, true, `${key} is a write`);
+    assert.equal(a.endpoint.expose, true, `${key} is exposed`);
+    assert.equal(a.endpoint.auth, false, `${key} needs no session`);
+    assert.equal(a.endpoint.path, path, `${key} is ${path}`);
+    assert.deepEqual(a.roleGates ?? [], [], `${key} reaches no role-name gate`);
+    const entry = entries.find((e) => e.write === key);
+    assert.ok(entry, `${key} is listed byDesign`);
+    assert.equal(
+      entry.reason,
+      "dev-only seed; refused (not_found) in every deployed environment",
+      `${key} carries the ruling's written reason`,
+    );
+    assert.match(entry.ruling, /28 Nov/, `${key} names its ruling and date`);
+    assert.match(entry.ruling, /openDevSeedHere/, `${key} names the guard it stands behind`);
+    for (const list of ["public", "own", "operator"])
+      assert.ok(!Object.hasOwn(real[list] ?? {}, key), `${key} is not also ${list}`);
+    assert.ok(!real.pending.includes(key), `${key} is not pending`);
+  }
+  const bad = writePermissionFindings(catalogue, real).filter(
+    (f) => f.severity !== "info" && Object.keys(seeds).some((k) => f.message.startsWith(`${k} `)),
   );
   assert.deepEqual(bad, []);
 });

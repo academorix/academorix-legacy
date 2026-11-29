@@ -42,12 +42,8 @@
     "notifications.seedOps": "Local / development seed with no sign-in: it answers not_found in every other environment (services/lib/seed/policy.ts), so there is no caller to hold a permission.",
     "people.submitPublicRegistration": "An academy's public registration form, filled by a family that has no account yet; the academy reviews every request.",
     "support.devAddOperator": "Local-only roster seed: anywhere but Encore's local cloud it answers not_found (lib/dev-only.ts).",
-    "tenancy.devFoundingChoice": "Local-only dev switch with no sign-in: anywhere but Encore's local cloud it answers not_found (localDevOnly in founding-places.ts), so there is no caller to hold a permission.",
     "tenancy.resetDemo": "Demo reset for non-production clouds: refused in production in code, and needs the environment's SeedKey secret in X-Seed-Key plus a confirm body (demo-ops.ts); no member session is involved.",
-    "tenancy.seed": "Dev seed guarded by assertSeedAllowed: never in production, and the caller has no session to hold a permission.",
     "tenancy.seedDemo": "Demo trigger for non-production clouds: refused in production in code, and needs the environment's SeedKey secret in X-Seed-Key plus a confirm body (demo-ops.ts); no member session is involved.",
-    "tenancy.seedWorld": "Demo-world seed guarded by the seed policy (assertSeedAllowed, assertResetAllowed, assertDemoSeedAllowed): never in production.",
-    "tenancy.startSeedWorld": "Local-only demo-world seed (start and poll) with no sign-in: devSeedWorldRequest (demo-run.ts) answers not_found unless openDevSeedAllowed (services/lib/seed/policy.ts) sees Encore's local cloud (encore run / encore test), so every deployed environment, production above all, refuses it; the seed scripts call it before any account exists, so there is no caller to hold a permission.",
     "website.publicWebsiteFallbackReport": "The public website counts a fallback it served: no sign-in, no personal data, rate limited per visitor.",
     "website.publicWebsiteRedirectHit": "The public website's edge counts one use of a redirect: the path only, no personal data."
   },
@@ -212,6 +208,26 @@
       "write": "marketing.previewWidgetConnect",
       "reason": "the connect code is the credential; the preview shows only public widget content",
       "ruling": "FIG-88, 28 Nov"
+    },
+    {
+      "write": "tenancy.devFoundingChoice",
+      "reason": "dev-only seed; refused (not_found) in every deployed environment",
+      "ruling": "CTO (Idris) ruling, 28 Nov (ACA-2654): stays public only behind openDevSeedHere (services/lib/seed/open-dev-seed.ts), which reads appMeta().environment and admits only Encore's local cloud"
+    },
+    {
+      "write": "tenancy.seed",
+      "reason": "dev-only seed; refused (not_found) in every deployed environment",
+      "ruling": "CTO (Idris) ruling, 28 Nov (ACA-2654): stays public only behind openDevSeedHere (services/lib/seed/open-dev-seed.ts), which reads appMeta().environment and admits only Encore's local cloud"
+    },
+    {
+      "write": "tenancy.seedWorld",
+      "reason": "dev-only seed; refused (not_found) in every deployed environment",
+      "ruling": "CTO (Idris) ruling, 28 Nov (ACA-2654): stays public only behind openDevSeedHere (services/lib/seed/open-dev-seed.ts), which reads appMeta().environment and admits only Encore's local cloud"
+    },
+    {
+      "write": "tenancy.startSeedWorld",
+      "reason": "dev-only seed; refused (not_found) in every deployed environment",
+      "ruling": "CTO (Idris) ruling, 28 Nov (ACA-2654): stays public only behind openDevSeedHere (services/lib/seed/open-dev-seed.ts), which reads appMeta().environment and admits only Encore's local cloud"
     }
   ],
   "pending": [

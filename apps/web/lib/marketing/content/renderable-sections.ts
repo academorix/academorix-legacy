@@ -80,6 +80,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "aoWhiteWall",
   "appBeta",
   "appShowcase",
+  "appsStoreHome",
   "audienceGrid",
   "autonomyLadder",
   "careersBand",

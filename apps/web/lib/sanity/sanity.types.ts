@@ -4892,6 +4892,68 @@ export type Signoff = {
   }>;
 };
 
+export type AppsStoreHomeBar = {
+  label: string;
+  home: string;
+  signIn: LinkRef;
+  startTrial: LinkRef;
+  bookDemo: LinkRef;
+};
+
+export type Search = {
+  label: string;
+  placeholder: string;
+  key: string;
+  results: string;
+  count: string;
+  empty: SearchEmpty;
+};
+
+export type Categories = {
+  title: string;
+  items: Array<{
+    category: "grow" | "money" | "brand" | "reach" | "pitch" | "developers" | "room";
+    name: string;
+    lede: string;
+    _type: "appsStoreCategory";
+    _key: string;
+  }>;
+};
+
+export type Shelves = {
+  free: Free;
+  addOns: ShelvesAddOns;
+  coming: Coming;
+};
+
+export type AppsStoreHomeStatusWords = {
+  live: string;
+  beta: string;
+  coming: string;
+};
+
+export type PriceLines = {
+  month: string;
+  monthSetup: string;
+  year: string;
+  yearSetup: string;
+  once: string;
+  employees: string;
+  check: string;
+  athlete: string;
+};
+
+export type Request = {
+  title: string;
+  body: string;
+  action: LinkRef;
+};
+
+export type AppsStoreHomeFooter = {
+  worksWith: string;
+  prices: string;
+};
+
 export type BookingPicker = {
   done: string;
   clear: string;
@@ -7287,6 +7349,30 @@ export type Actions = {
   back: string;
 };
 
+export type SearchEmpty = {
+  title: string;
+  body: string;
+  request: string;
+  seeAll: string;
+};
+
+export type Free = {
+  title: string;
+  note: string;
+};
+
+export type ShelvesAddOns = {
+  title: string;
+  note: string;
+  planLabel: string;
+  empty: string;
+};
+
+export type Coming = {
+  title: string;
+  note: string;
+};
+
 export type Feature = {
   title: string;
   badge?: string;
@@ -7305,6 +7391,36 @@ export type Module = {
   link: LinkRef;
   photo?: string;
   seconds?: number;
+};
+
+export type AppsStoreHome = {
+  _type: "appsStoreHome";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  bar: AppsStoreHomeBar;
+  search: Search;
+  categories: Categories;
+  shelves: Shelves;
+  statusWords: AppsStoreHomeStatusWords;
+  plans: Array<{
+    plan: "starter" | "pro" | "business" | "enterprise";
+    name: string;
+    _type: "appsStorePlan";
+    _key: string;
+  }>;
+  addOnNames: Array<{
+    addOn: string;
+    name: string;
+    _type: "appsStoreAddOnName";
+    _key: string;
+  }>;
+  priceLines: PriceLines;
+  request: Request;
+  footer: AppsStoreHomeFooter;
 };
 
 export type AoOpsDesk = {
@@ -21281,6 +21397,9 @@ export type Legal = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
   >;
 };
 
@@ -22282,6 +22401,9 @@ export type Resource = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
   >;
 };
 
@@ -23318,6 +23440,9 @@ export type Solution = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
   >;
 };
 
@@ -24357,6 +24482,9 @@ export type Sport = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
   >;
 };
 
@@ -25357,6 +25485,9 @@ export type Page = {
     | ({
         _key: string;
       } & AoOpsDesk)
+    | ({
+        _key: string;
+      } & AppsStoreHome)
   >;
 };
 
@@ -25803,6 +25934,14 @@ export type AllSanitySchemaTypes =
   | Rota
   | Tasks
   | Signoff
+  | AppsStoreHomeBar
+  | Search
+  | Categories
+  | Shelves
+  | AppsStoreHomeStatusWords
+  | PriceLines
+  | Request
+  | AppsStoreHomeFooter
   | BookingPicker
   | Time
   | Marketing
@@ -26039,8 +26178,13 @@ export type AllSanitySchemaTypes =
   | OpenShift
   | RotaLegend
   | Actions
+  | SearchEmpty
+  | Free
+  | ShelvesAddOns
+  | Coming
   | Feature
   | Module
+  | AppsStoreHome
   | AoOpsDesk
   | AoOpsHero
   | AoShopSizes
@@ -26668,6 +26812,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -27669,6 +27816,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AppShowcase)
           | ({
               _key: string;
+            } & AppsStoreHome)
+          | ({
+              _key: string;
             } & AudienceGrid)
           | ({
               _key: string;
@@ -28667,6 +28817,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -29702,6 +29855,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -30740,6 +30896,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -31753,6 +31912,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AppShowcase)
           | ({
               _key: string;
+            } & AppsStoreHome)
+          | ({
+              _key: string;
             } & AudienceGrid)
           | ({
               _key: string;
@@ -32750,6 +32912,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -33750,6 +33915,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -34785,6 +34953,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -35823,6 +35994,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
+          | ({
+              _key: string;
+            } & AppsStoreHome)
           | ({
               _key: string;
             } & AudienceGrid)

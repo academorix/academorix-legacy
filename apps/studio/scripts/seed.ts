@@ -332,6 +332,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // already shows English there whatever the dataset holds (`withLegalEnglish` in the loader); this
   // brings the dataset in line. Diff each live document first: `--replace` discards Studio edits.
   "change-2026-11-29-legal-english.ndjson": LEGAL_ENGLISH_IDS,
+  // ACA-2603: the Apps store home (apps.academorix.com), a new document: words only, the shelves,
+  // statuses and prices come from the catalogue at render time. Deploy the Studio schema first
+  // (`appsStoreHome`), then import this file with `--missing` (nothing to replace yet). The landing
+  // serves the repo's copy until it is imported.
+  "change-apps-store.ndjson": ["page-apps-store"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

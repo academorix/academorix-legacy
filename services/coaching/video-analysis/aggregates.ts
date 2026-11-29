@@ -123,6 +123,23 @@ export async function rebuildSeason(em: Em, teamId: string, seasonKey: string): 
   );
 }
 
+/**
+ * Delete one match's aggregate rows and its team's season rows, rebuilding nothing (a withdrawal
+ * while the flag is off: nothing new may be written, and no sum that counted the athlete may stay).
+ */
+export async function purgeMatchAggregates(em: Em, matchId: string): Promise<void> {
+  const m = await em.findOne(VideoMatchRow, { id: matchId });
+  if (!m) return;
+  const mu = fromPublicId("videoMatch", matchId);
+  await em.execute("DELETE FROM video_agg_player_match WHERE match_id = ?", [mu]);
+  await em.execute("DELETE FROM video_agg_player_window WHERE match_id = ?", [mu]);
+  await em.execute("DELETE FROM video_agg_team_match WHERE match_id = ?", [mu]);
+  await em.execute("DELETE FROM video_agg_season WHERE team_id = ? AND season_key = ?", [
+    fromPublicId("team", String(m.teamId)),
+    videoSeasonKey(m.startsAt),
+  ]);
+}
+
 /** Rebuild several matches' rows (a withdrawal touches every match the athlete was in). */
 export async function refreshMatchesAggregates(em: Em, matchIds: readonly string[]): Promise<void> {
   for (const id of new Set(matchIds)) await refreshMatchAggregates(em, id);

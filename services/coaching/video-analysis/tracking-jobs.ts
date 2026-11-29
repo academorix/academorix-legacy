@@ -18,7 +18,11 @@ import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { dataPlatformOn } from "./access";
-import { refreshMatchAggregates, refreshMatchesAggregates } from "./aggregates";
+import {
+  purgeMatchAggregates,
+  refreshMatchAggregates,
+  refreshMatchesAggregates,
+} from "./aggregates";
 import { starterCaller } from "./batch-runner";
 import { cloudRunRuntime } from "./cloudrun-config";
 import {
@@ -503,7 +507,10 @@ async function swapRewrittenFile(
   });
 }
 
-/** A tracking job failed, timed out or was cancelled: counted on the record; the tick decides next. */
+/**
+ * A tracking job failed, timed out or was cancelled: counted on the record; the next tick (10 minutes,
+ * never at once: a file still in the scan queue would fail again straight away) decides what follows.
+ */
 export async function failTrackingJob(
   tenantId: string,
   job: VideoJob,
@@ -526,7 +533,6 @@ export async function failTrackingJob(
     s.updatedAt = new Date();
     await em.flush();
   });
-  await trackingTick(tenantId, matchId);
 }
 
 // --- the fake path --------------------------------------------------------------------------------
@@ -612,9 +618,14 @@ export async function eraseAthleteFromPlatform(
   matchIds: readonly string[],
 ): Promise<void> {
   if (!matchIds.length) return;
+  // With the flag on, the rows are rebuilt without the athlete; with it off nothing new is written:
+  // the affected matches' team and season rows (sums that counted the athlete) are deleted instead.
+  const on = await dataPlatformOn(trackingCaller(tenantId));
   await inTenant(tenantId, async (em) => {
-    await refreshMatchesAggregates(em, matchIds);
-    for (const id of new Set(matchIds)) await reindexMatch(em, id);
+    if (on) {
+      await refreshMatchesAggregates(em, matchIds);
+      for (const id of new Set(matchIds)) await reindexMatch(em, id);
+    } else for (const id of new Set(matchIds)) await purgeMatchAggregates(em, id);
   });
   for (const id of new Set(matchIds)) await trackingTick(tenantId, id);
 }

@@ -4,9 +4,9 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2160,
-  "sourceLines": 447433,
+  "sourceLines": 447460,
   "testFiles": 1265,
-  "testLines": 284158,
+  "testLines": 284187,
   "endpoints": 2493
  },
  "casts": {
@@ -203,7 +203,7 @@
   "can": 432,
   "coded": 4180,
   "defineEndpoint": 0,
-  "fromPublicId": 1726,
+  "fromPublicId": 1728,
   "guard": 2129,
   "idempotent": 652,
   "recordAudit": 571,
@@ -1553,8 +1553,8 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 21502,
-   "testLines": 16441,
+   "sourceLines": 21529,
+   "testLines": 16470,
    "casts": {
     "asAny": 0,
     "asNever": 280,
@@ -1565,7 +1565,7 @@
     "can": 2,
     "coded": 5,
     "defineEndpoint": 0,
-    "fromPublicId": 50,
+    "fromPublicId": 52,
     "guard": 72,
     "idempotent": 4,
     "recordAudit": 33,

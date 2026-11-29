@@ -32,6 +32,7 @@ import {
 import type { VideoJobRunner } from "./runner";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import {
+  eraseAthleteFromPlatform,
   failTrackingJob,
   loadTrackingResult,
   recomputeFromSample,
@@ -568,7 +569,14 @@ describe("video.analysis.dataPlatform on", () => {
     expect(due - Date.now()).toBeLessThanOrEqual(REWRITE_GRACE_MS);
     const job = await trackingJob(String(s.id), rewriteSpec(String(s.id), ["t2"]));
     await failTrackingJob(w.tenantId, job, "worker_failed");
-    // No Doha CPU job in this environment: the tick deletes the whole file instead (fail closed).
+    const counted = await inW((em) => em.findOneOrFail(VideoTrackingStoreRow, { matchId }));
+    expect(counted).toMatchObject({
+      state: "rewrite_pending",
+      rewriteAttempts: 1,
+      rewriteJobId: null,
+    });
+    // The next tick: no Doha CPU job in this environment, so the whole file goes (fail closed).
+    await tickTrackingStore(w.tenantId, matchId);
     const closed = await inW((em) => em.findOneOrFail(VideoTrackingStoreRow, { matchId }));
     expect(closed).toMatchObject({
       state: "deleted",
@@ -670,6 +678,27 @@ describe("video.analysis.dataPlatform on", () => {
         video_analysis.searchVideoMoments({ teamId: w.u10.id, q: "sprint", athleteId: p3 }, as()),
       ),
     ).toBe("not_found");
+  });
+});
+
+describe("a withdrawal while the flag is off", () => {
+  it("writes nothing new: the affected match's team and season sums are deleted, not rebuilt", async () => {
+    await inW((em) => refreshMatchAggregates(em, matchId));
+    const entriesBefore = await inW((em) => em.count(VideoSearchEntryRow, { matchId }));
+    await setTenantFlag(w.tenantId, FLAG, false);
+    try {
+      await eraseAthleteFromPlatform(w.tenantId, [matchId]);
+    } finally {
+      await setTenantFlag(w.tenantId, FLAG, true);
+    }
+    const after = await inW(async (em) => ({
+      team: await em.count(VideoTeamAggregateRow, { matchId }),
+      players: await em.count(VideoPlayerAggregateRow, { matchId }),
+      season: await em.count(VideoSeasonAggregateRow, { teamId: w.u10.id }),
+      entries: await em.count(VideoSearchEntryRow, { matchId }),
+    }));
+    expect(after).toMatchObject({ team: 0, players: 0, season: 0 });
+    expect(after.entries).toBeLessThanOrEqual(entriesBefore);
   });
 });
 

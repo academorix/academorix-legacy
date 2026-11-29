@@ -158,23 +158,22 @@ export async function adoptTrackingFile(a: Caller, job: VideoJob): Promise<boole
 }
 
 /**
- * The one file a tracking job may read, from our rows: the match's tracking file, and only for the
- * job the record is waiting on — a recompute while nothing must leave the file, a rewrite while it is
- * owed. Null otherwise (the job then fails `input_unavailable`).
+ * The one file a tracking job may read, from our rows: the match's tracking file, for a job of this
+ * record (its owner), and only while that op may read it — a recompute while nothing must leave the
+ * file, a rewrite while tracks are owed. Null otherwise (the job then fails `input_unavailable`). The
+ * job id is not compared: the execution may call `start` before the tick has written it down.
  */
 export async function trackingAttemptSource(
   tenantId: string,
-  job: Pick<VideoJob, "id" | "kind" | "matchId" | "workerSpec">,
+  job: Pick<VideoJob, "kind" | "matchId" | "ownerId" | "workerSpec">,
 ): Promise<{ ownerId: string; fileId: string } | null> {
   if (job.kind !== "tracking" || !job.matchId) return null;
   const matchId = String(job.matchId);
   const s = await inTenant(tenantId, (em) => storeOf(em, matchId));
-  if (!s?.fileId) return null;
+  if (!s?.fileId || String(s.id) !== job.ownerId) return null;
   const op = specOp(job.workerSpec);
-  const recompute =
-    op === "recompute" && s.state === "stored" && String(s.recomputeJobId ?? "") === job.id;
-  const rewrite =
-    op === "rewrite" && s.state === "rewrite_pending" && String(s.rewriteJobId ?? "") === job.id;
+  const recompute = op === "recompute" && s.state === "stored";
+  const rewrite = op === "rewrite" && s.state === "rewrite_pending";
   return recompute || rewrite ? { ownerId: matchId, fileId: String(s.fileId) } : null;
 }
 

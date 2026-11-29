@@ -1,4 +1,9 @@
-import { academorixIam, grantStatus, type AcademorixGrant } from "@academorix/iam";
+import {
+  academorixIam,
+  grantStatus,
+  isRoleOnlyPermission,
+  type AcademorixGrant,
+} from "@academorix/iam";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -104,6 +109,10 @@ export function validateGrant(g: GrantWire): string[] {
       ? ["The end must be after the start"]
       : [];
   }
+  // ACA-2767: a role-only permission (`staff.security.reset`) comes only with the owner or admin
+  // role, never as a grant of its own (@academorix/iam role-only.ts).
+  if (g.permission && isRoleOnlyPermission(g.permission))
+    return ["This permission comes only with the owner or admin role"];
   return academorixIam.validateGrant(asIamGrant(g));
 }
 

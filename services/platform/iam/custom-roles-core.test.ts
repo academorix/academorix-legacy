@@ -1,7 +1,7 @@
 import { ACADEMORIX_PERMISSIONS } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
-import { expandCustom } from "./grants";
+import { expandCustom, validateGrant } from "./grants";
 import {
   allowedInCustomRole,
   customRoleKey,
@@ -34,6 +34,34 @@ describe("custom roles: expansion", () => {
   it("never contains iam.grants.manage", () => {
     expect(expandGroups(everyGroup)).not.toContain("iam.grants.manage");
     expect(allowedInCustomRole("iam.grants.manage")).toBe(false);
+  });
+
+  it("never contains staff.security.reset, which only owners and admins hold (ACA-2767)", () => {
+    expect(expandGroups(everyGroup)).not.toContain("staff.security.reset");
+    expect(expandGroups({ staff: "full" })).not.toContain("staff.security.reset");
+    expect(allowedInCustomRole("staff.security.reset")).toBe(false);
+  });
+
+  it("refuses staff.security.reset as a grant of its own (ACA-2767)", () => {
+    const direct = {
+      id: "grt_direct",
+      subjectUserId: "usr_x",
+      role: null,
+      permission: "staff.security.reset",
+      scopeId: "sco_root",
+      scopePath: "root",
+      conditions: [],
+      startsAt: null,
+      expiresAt: null,
+      note: null,
+      status: "active",
+      createdAt: "2026-11-29T00:00:00.000Z",
+      revokedAt: null,
+    };
+    expect(validateGrant(direct)).toEqual([
+      "This permission comes only with the owner or admin role",
+    ]);
+    expect(validateGrant({ ...direct, permission: "staff.photos.review" })).toEqual([]);
   });
 
   it("Read keeps only view / read permissions", () => {

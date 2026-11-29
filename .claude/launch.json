@@ -83,11 +83,8 @@
       "runtimeArgs": [
         "--filter",
         "@academorix/docs",
-        "exec",
-        "next",
-        "dev",
-        "--port",
-        "3250"
+        "run",
+        "dev"
       ],
       "port": 3250,
       "autoPort": false

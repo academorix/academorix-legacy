@@ -1,8 +1,9 @@
 # Claude Code project settings, single source. `academorix agents sync` writes .claude/settings.json from this file
 # plus the hook wiring in .agents/hooks/hooks.yaml. Never edit .claude/settings.json.
 #
-# permissions: allow and deny only, no "ask": a headless box lane would stall on a prompt. So `allow` is broad
-# (every tool the lanes use) and `deny` is the line nobody crosses: force-push, skipping hooks, reading secrets and
+# permissions: allow and deny only, no "ask". `allow` names tools and specific Bash prefixes (no blanket "Bash": a blanket
+# allow removes the last prompt before an injected command). Anything not allowed prompts an interactive session; a headless lane
+# without a matching prefix is refused. `deny` is the line nobody crosses: force-push, skipping hooks, reading secrets and
 # keys, `infisical export`, and a recursive rm of the root, home or working folder. A deny always wins over an allow.
 # In a rule `*` is a wildcard, so a literal glob is written `\*`. The guard hooks in .agents/hooks add a second layer. MCP servers not listed under allow (sanity, stripe, zoho,
 # cloudflare...) stay unallowed: they can change live systems, so a session opts in itself.
@@ -14,7 +15,6 @@ env:
   CLAUDE_CODE_ENABLE_TELEMETRY: "0"
 permissions:
   allow:
-    - "Bash"
     - "Read"
     - "Edit"
     - "Write"
@@ -27,6 +27,42 @@ permissions:
     - "Task"
     - "Agent"
     - "TodoWrite"
+    - "Bash(pnpm:*)"
+    - "Bash(academorix:*)"
+    - "Bash(node:*)"
+    - "Bash(tsc:*)"
+    - "Bash(vitest:*)"
+    - "Bash(encore test:*)"
+    - "Bash(encore run --browser=never:*)"
+    - "Bash(git status:*)"
+    - "Bash(git log:*)"
+    - "Bash(git diff:*)"
+    - "Bash(git show:*)"
+    - "Bash(git ls-files:*)"
+    - "Bash(git grep:*)"
+    - "Bash(git rev-parse:*)"
+    - "Bash(git add:*)"
+    - "Bash(git commit:*)"
+    - "Bash(git switch:*)"
+    - "Bash(git mv:*)"
+    - "Bash(git rm:*)"
+    - "Bash(ls:*)"
+    - "Bash(cat:*)"
+    - "Bash(head:*)"
+    - "Bash(tail:*)"
+    - "Bash(wc:*)"
+    - "Bash(grep:*)"
+    - "Bash(rg:*)"
+    - "Bash(sed -n:*)"
+    - "Bash(pwd:*)"
+    - "Bash(find .:*)"
+    - "Bash(find apps:*)"
+    - "Bash(find packages:*)"
+    - "Bash(find services:*)"
+    - "Bash(find workers:*)"
+    - "Bash(find tools:*)"
+    - "Bash(find docs:*)"
+    - "Bash(find infra:*)"
     - "mcp__encore"
     - "mcp__heroui-pro"
     - "mcp__heroui-native-pro"
@@ -38,6 +74,8 @@ permissions:
     - "Bash(*--no-verify*)"
     - "Bash(*LEFTHOOK=0*)"
     - "Bash(infisical export*)"
+    - "Bash(find * -delete*)"
+    - "Bash(find * -exec*)"
     - "Bash(*infisical export*)"
     - "Bash(rm -rf /)"
     - "Bash(rm -fr /)"

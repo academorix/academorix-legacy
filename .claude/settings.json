@@ -9,7 +9,6 @@
   },
   "permissions": {
     "allow": [
-      "Bash",
       "Read",
       "Edit",
       "Write",
@@ -22,6 +21,42 @@
       "Task",
       "Agent",
       "TodoWrite",
+      "Bash(pnpm:*)",
+      "Bash(academorix:*)",
+      "Bash(node:*)",
+      "Bash(tsc:*)",
+      "Bash(vitest:*)",
+      "Bash(encore test:*)",
+      "Bash(encore run --browser=never:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git ls-files:*)",
+      "Bash(git grep:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git switch:*)",
+      "Bash(git mv:*)",
+      "Bash(git rm:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(sed -n:*)",
+      "Bash(pwd:*)",
+      "Bash(find .:*)",
+      "Bash(find apps:*)",
+      "Bash(find packages:*)",
+      "Bash(find services:*)",
+      "Bash(find workers:*)",
+      "Bash(find tools:*)",
+      "Bash(find docs:*)",
+      "Bash(find infra:*)",
       "mcp__encore",
       "mcp__heroui-pro",
       "mcp__heroui-native-pro",
@@ -34,6 +69,8 @@
       "Bash(*--no-verify*)",
       "Bash(*LEFTHOOK=0*)",
       "Bash(infisical export*)",
+      "Bash(find * -delete*)",
+      "Bash(find * -exec*)",
       "Bash(*infisical export*)",
       "Bash(rm -rf /)",
       "Bash(rm -fr /)",
@@ -127,6 +164,29 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|compact|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_NO_WARNINGS=1 node \"$CLAUDE_PROJECT_DIR/.agents/hooks/session-context.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_NO_WARNINGS=1 node \"$CLAUDE_PROJECT_DIR/.agents/hooks/prompt-hints.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

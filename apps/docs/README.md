@@ -6,7 +6,7 @@ prerendered at build and served by a Cloudflare Worker through OpenNext, like th
 (`apps/landing`). Owner steps for domains and deploys: `docs/runbooks/help-centre.md`.
 
 ```bash
-pnpm --filter @academorix/docs dev          # http://localhost:3200
+pnpm --filter @academorix/docs dev          # http://localhost:3250
 pnpm --filter @academorix/docs build        # next build (static pages + the search index)
 pnpm --filter @academorix/docs build:cf     # Worker entry check, then the OpenNext build
 pnpm --filter @academorix/docs smoke:cf     # run that build under local workerd and fetch a few pages

@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3200",
+    "dev": "next dev --port 3250",
     "build": "next build",
     "start": "next start",
     "postinstall": "fumadocs-mdx",

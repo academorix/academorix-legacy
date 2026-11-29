@@ -145,6 +145,17 @@ only comes down:
 
 ## Keeping pages true
 
+**On every feature pull request,** write one line in the description:
+
+```text
+Docs: needed <product>/<section>/<page>
+Docs: none (reason)
+```
+
+`ci/scripts/docs-line.mjs` reads it in CI. Until Phase 1 of the docs plan ends it only reports
+(owner decision 11): a pull request that changes the console, the app or a catalogue and has no
+valid line gets a warning, never a red check. After Phase 1 it blocks for those paths.
+
 **Every night,** `pnpm docs:check` (`apps/docs/scripts/docs-check.mjs`, `apps/docs/lib/drift.ts`)
 compares each article with the code as it is now. It is built on `guides:check` and runs in the
 nightly full run (`tools/scripts/full-checks.sh`). It never fails the run: it is a report.

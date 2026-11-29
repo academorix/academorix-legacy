@@ -85,6 +85,11 @@ do). Tenant erasure deletes every row.
   `workforce.clock.presenceProof`.
 - Oversight (`services/oversight/handshake`): the confirm step's `presenceProofId`, spent through
   `usePresenceProof` with `ref` = the handshake id; migration `2_handshake_presence` keeps it.
-- Still to build to this contract: the phone side (the key in the secure chip, the Face ID prompt,
-  the clock-in screen sending `proofId`, the handshake confirm screen sending `presenceProofId`) in
-  the mobile workforce feature.
+- Phone: the local Expo module `apps/mobile/modules/presence-key` (Secure Enclave key with
+  `.biometryCurrentSet` on iOS; Android Keystore, StrongBox when present, signing inside a
+  BiometricPrompt with `BIOMETRIC_STRONG`; a new face or finger retires the key), and
+  `apps/mobile/components/workforce` (`provePresence`: challenge, OS check + signature, proof;
+  `PresenceProofButton`, which takes the two calls from the screen's mutation hooks).
+- Still to build to this contract: the workforce hooks in `@academorix/api/react` (devices,
+  challenge, proof, clock, handshake confirm), and the phone-binding, clock-in (`proofId`) and
+  handshake confirm (`presenceProofId`) screens that use `PresenceProofButton`.

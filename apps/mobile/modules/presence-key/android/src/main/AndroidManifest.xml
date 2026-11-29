@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Presence proof: the bound phone's Keystore key signs inside a BiometricPrompt. -->
+  <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+</manifest>

@@ -1,0 +1,37 @@
+/**
+ * Purpose: `PortContractHarness`, how the shared port test builds the drivers it checks: for each port, a driver whose
+ *          device answers (`make`) and one whose device is missing or switched off (`makeAbsent`); for the scanner,
+ *          also a way to make the device scan.
+ * Boundary: a type only. A platform passes the ports it has; the memory drivers pass all six. Real-device drivers
+ *           (waves h2 and h4) pass a harness over a fake transport, never a real printer or terminal.
+ * Runtime: isomorphic
+ * Governing contract: ACA-2792 (one shared test runs every port).
+ */
+import type { BarcodeScanner } from "../contracts/ports/barcode-scanner.port";
+import type { CardTerminal } from "../contracts/ports/card-terminal.port";
+import type { CashDrawer } from "../contracts/ports/cash-drawer.port";
+import type { CustomerDisplay } from "../contracts/ports/customer-display.port";
+import type { LabelPrinter } from "../contracts/ports/label-printer.port";
+import type { ReceiptPrinter } from "../contracts/ports/receipt-printer.port";
+
+/** Builds a present and an absent driver of one port. */
+interface PortMaker<P> {
+  /** A driver whose device answers. */
+  make(): P;
+  /** A driver whose device is missing or switched off. */
+  makeAbsent(): P;
+}
+
+/** The drivers under test, by port. */
+export interface PortContractHarness {
+  readonly receiptPrinter?: PortMaker<ReceiptPrinter>;
+  readonly labelPrinter?: PortMaker<LabelPrinter>;
+  readonly cashDrawer?: PortMaker<CashDrawer>;
+  readonly barcodeScanner?: PortMaker<{
+    readonly scanner: BarcodeScanner;
+    /** Makes the device scan `code`. */
+    readonly emit: (code: string) => void;
+  }>;
+  readonly cardTerminal?: PortMaker<CardTerminal>;
+  readonly customerDisplay?: PortMaker<CustomerDisplay>;
+}

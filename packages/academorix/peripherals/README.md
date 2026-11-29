@@ -1,0 +1,91 @@
+# @academorix/peripherals
+
+The desk hardware layer (ACA-2792): the QR and barcode scanner, the receipt and label printers, the cash drawer, the
+card terminal and the customer display, for the Electron desktop app and phones and tablets. Screens and services talk
+to six **ports** and nothing else; one **factory** picks the drivers for the platform.
+
+It is a local copy of Stackra's peripherals core (`@stackra/peripherals` `src/core` and `src/contracts` at
+`a652bc60`, MIT; see `NOTICE`). Nothing here depends on `@stackra/*` (ADR 0052): a dependency would pull
+`@stackra/platform` and its container into Electron main.
+
+## Entries
+
+| Import | Who may import it | What it holds |
+| --- | --- | --- |
+| `@academorix/peripherals` | anyone | the ports and their types, `CapabilityResult`, the zod device configs and input schemas, `parseGs1ElementString`, `parseEmbeddedBarcode`, `gs1CheckDigit`, `isEscposText`, `containsCardNumber`, `createPeripherals` |
+| `@academorix/peripherals/drivers` | driver homes only | `escposReceipt`, `escposReceiptJob`, `escposRaster`, `escposDrawerKick`, `zplRaster`, `refuse` |
+| `@academorix/peripherals/memory` | driver homes and tests | the memory driver of each port |
+| `@academorix/peripherals/testing` | tests | `portContractCases`, the shared port test |
+
+`tools/scripts/check-peripherals-imports.mjs` (in this package's `lint`, `pnpm peripherals:imports:check` and CI)
+refuses any other import: no screen or service imports a driver, an encoder, a native device module or a Stripe
+Terminal SDK, and nothing imports `@stackra/peripherals`, `@stackra/platform` or `@stackra/native-*`. The driver homes
+are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), and the mobile peripheral modules
+and provider (wave h4).
+
+## The ports
+
+| Port | Calls | Refuses with |
+| --- | --- | --- |
+| `ReceiptPrinter` | `probe`, `print(receipt)`, `kickDrawer(pin)` | `print` |
+| `LabelPrinter` | `probe`, `print(label)` (ZPL or raster) | `print` |
+| `CashDrawer` | `probe`, `open` | `print` (it opens through a printer) |
+| `BarcodeScanner` | `probe`, `onScan(listener)` | `scanner` |
+| `CardTerminal` | `pair`, `status`, `unpair` (no payment, no card data) | `card_terminal` |
+| `CustomerDisplay` | `probe`, `show(view)`, `clear` | `window` |
+
+Every call resolves a `CapabilityResult`: `{ ok: true, data }` or `{ ok: false, error: { code, capability } }` with
+`code` `unavailable` or `permission_denied`. A missing, unplugged or switched-off device is a refusal, never a throw.
+
+## The factory
+
+```ts
+const peripherals = createPeripherals({
+  platform: "desktop", // "native" | "web" | "memory"
+  devices: deviceConfigsSchema.parse(savedSettings), // this desk's settings; parse({}) = everything off
+  academySwitches, // the academy's Ops switch per device, from the server
+  provider: desktopPeripheralsProvider, // wave h2; null until a platform has one
+});
+```
+
+A device's port is real only when the academy's switch is `true`, the desk's own switch is on, and the driver runs on
+this platform (`DRIVER_PLATFORMS`); otherwise it refuses every call and `peripherals.status[device]` says why. Memory
+drivers run only on the memory platform; the web gets the keystroke scanner and nothing else; a provider without a
+driver for a device leaves it refusing (`no_driver`): file the gap as an STA issue in Stackra, not a one-off here.
+
+## Printing Arabic
+
+`escposReceipt` prints printable ASCII only (everything else becomes `?`, so no text can carry a printer command).
+When `isEscposText(lines)` is false, the screen draws the receipt as a 1-bit image (the renderer shapes Arabic) and
+passes it as `receipt.raster`; `escposReceiptJob` prints it with `GS v 0` in bands of at most 255 rows. Labels in
+Arabic use `zplRaster` (`^GFA`) or a raster label.
+
+## Money and card data
+
+The customer display takes `MinorMoney` (`amountMinor` + `currency`, the shape of `Money` in `@academorix/domain`) and
+formats it with `formatMoney` on the display. Receipt lines arrive formatted by the caller. The card terminal port only
+pairs and reports: the payment and every card detail stay inside Stripe Terminal (wave h5). `receiptSchema` and
+`customerDisplayViewSchema` refuse text that holds a full card number.
+
+## Threat model (wave h1)
+
+| Threat | Mitigation here |
+| --- | --- |
+| A page or caller sends printer commands through text (open the drawer, cut, reset) | text encoders print printable ASCII only; schemas refuse control characters; ZPL must be one label with no `~` or `^J` command |
+| Card data reaches our code, a printer or a display | no port carries card data; strict schemas refuse unknown keys; full card numbers are refused in receipt and display text; a pairing answers only id, provider and state (shared port test) |
+| The cash drawer opens, or a device runs, without the academy's consent | every device off by default; the academy's Ops switch and the desk's switch must both be on; no memory driver outside the memory platform |
+| Oversized input exhausts main or the printer | bounded schemas (Stackra's limits: 64-character ids, 1000 × 256 lines, 999 copies, 64 KiB ZPL, 1 MiB rasters; 512-character scans) |
+| A configured address makes main write to a file | device paths only under `/dev` (no `..`) or a Windows printer share |
+| A Stackra dependency pulls `@stackra/platform` into Electron main | copied, not depended on; the import check refuses `@stackra/peripherals`, `@stackra/platform`, `@stackra/native-*` |
+| A screen talks to a driver or a native module directly | the import check: ports only outside the driver homes |
+| Secrets in files | none: configs hold device-local settings only; Stripe tokens come from our server in wave h5 |
+
+The IPC sender and window checks belong to the desktop Bridge (wave h2); a pickup code stays single-use on the server.
+
+## Verify
+
+```bash
+pnpm --filter @academorix/peripherals typecheck
+pnpm --filter @academorix/peripherals test
+pnpm --filter @academorix/peripherals lint
+```

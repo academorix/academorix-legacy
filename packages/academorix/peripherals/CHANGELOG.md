@@ -1,0 +1,14 @@
+# @academorix/peripherals
+
+## 0.1.0
+
+- New package (ACA-2792, desk hardware wave h1): the six desk ports (`ReceiptPrinter`, `LabelPrinter`, `CashDrawer`,
+  `BarcodeScanner`, `CardTerminal`, `CustomerDisplay`) and the `CapabilityResult` refusal, copied from Stackra's
+  peripherals core at `a652bc60` (see NOTICE) with drivers as `implements Port` and zod device configs instead of
+  `extends Driver(Port)`.
+- ESC/POS receipt, raster (`GS v 0`, banded) and drawer-kick encoders; the ZPL raster encoder; GS1 element string and
+  in-store barcode parsing with the GS1 check digit.
+- Memory and switched-off drivers for every port; the shared port test (`./testing`).
+- `createPeripherals`: every device off unless the academy's Ops switch and the desk's switch are both on; memory
+  drivers only on the memory platform; nothing but the keystroke scanner on the web.
+- Input schemas with Stackra's bridge limits, a card-number and control-character guard, and a ZPL command guard.

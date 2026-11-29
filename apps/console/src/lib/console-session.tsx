@@ -151,13 +151,16 @@ interface ConsoleSession {
   signOut(): Promise<void>;
 }
 
-/** The desktop app's way to end its session: bounded tries, and never a forgotten live token. */
-const desktopEnd: EndDeps = {
+/**
+ * The desktop app's way to end its session: bounded tries, and never a forgotten live token.
+ * Made on use, so the web build (`__DESKTOP__` false, every caller folded away) does not carry it.
+ */
+const desktopEnd = (): EndDeps => ({
   signOut: () => identity.signOutDesktop(),
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   // The marker sits in the keychain next to the token (the shell's commands), not in storage.
   flag: shellFlag(invokeShell),
-};
+});
 
 /**
  * Ends the session on the server: Better Auth's sign-out on the web; in the desktop app its own
@@ -165,8 +168,8 @@ const desktopEnd: EndDeps = {
  * keychain, marked to be ended at the next launch or sign-in (`lib/desktop-session-end.ts`).
  */
 const endSession = async (): Promise<void> => {
-  if (!isDesktop()) return identity.signOut();
-  await endDesktopSession(desktopEnd);
+  if (!__DESKTOP__ || !isDesktop()) return identity.signOut();
+  await endDesktopSession(desktopEnd());
 };
 
 /**
@@ -174,7 +177,7 @@ const endSession = async (): Promise<void> => {
  * the keychain. False while that still can't be done: the app stays signed out and waits.
  */
 export async function desktopSessionSettled(): Promise<boolean> {
-  return !isDesktop() || (await resumePendingEnd(desktopEnd)) !== "pending";
+  return !__DESKTOP__ || !isDesktop() || (await resumePendingEnd(desktopEnd())) !== "pending";
 }
 
 /**
@@ -225,7 +228,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // The desktop app first ends a session a failed sign-out left behind; one it could not
       // end, or has just ended, is never used to sign in.
       check: async () => {
-        if (isDesktop() && (await resumePendingEnd(desktopEnd)) !== "none") return false;
+        if (__DESKTOP__ && isDesktop() && (await resumePendingEnd(desktopEnd())) !== "none")
+          return false;
         return (await identity.session()) !== null;
       },
       peers: browserPeers(),

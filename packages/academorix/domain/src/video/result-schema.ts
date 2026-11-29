@@ -14,7 +14,7 @@
  * Every object is `.strict()`, so a field outside this list (a `faceEmbedding`, a `crop`) makes
  * the whole result invalid. Who a track is stays a coach's decision in the service.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 export const VIDEO_RESULT_SCHEMA_VERSION = 1 as const;
 
@@ -74,62 +74,54 @@ export const VIDEO_PLAYER_STATS_METRICS: readonly VideoMetricKey[] = [
 export const VIDEO_HEATMAP_MAX_COLS = 24;
 export const VIDEO_HEATMAP_MAX_ROWS = 16;
 
-const confidence = z.number().min(0).max(1);
-const metres = z.number().min(-10).max(200);
-const trackId = z.string().regex(/^t[0-9]{1,6}$/, "a track id is t followed by digits");
+const confidence = z.number().check(z.gte(0), z.lte(1));
+const metres = z.number().check(z.gte(-10), z.lte(200));
+const trackId = z.string().check(z.regex(/^t[0-9]{1,6}$/, "a track id is t followed by digits"));
 
-export const VideoTrackV1 = z
-  .object({
-    trackId,
-    teamSide: z.enum(VIDEO_TEAM_SIDES),
-    role: z.enum(VIDEO_TRACK_ROLES),
-    shirtNumber: z.number().int().min(0).max(99).nullable(),
-    shirtNumberConfidence: confidence,
-    framesSeen: z.number().int().min(0),
-    avgXM: metres,
-    avgYM: metres,
-  })
-  .strict();
-export type VideoTrackV1 = z.infer<typeof VideoTrackV1>;
+export const VideoTrackV1 = z.strictObject({
+  trackId,
+  teamSide: z.enum(VIDEO_TEAM_SIDES),
+  role: z.enum(VIDEO_TRACK_ROLES),
+  shirtNumber: z.nullable(z.number().check(z.int(), z.gte(0), z.lte(99))),
+  shirtNumberConfidence: confidence,
+  framesSeen: z.number().check(z.int(), z.gte(0)),
+  avgXM: metres,
+  avgYM: metres,
+});
+export type VideoTrackV1 = z.output<typeof VideoTrackV1>;
 
-export const VideoEventV1 = z
-  .object({
-    kind: z.enum(VIDEO_EVENT_KINDS),
-    tMs: z.number().int().min(0),
-    trackId: trackId.nullable(),
-    xM: metres,
-    yM: metres,
-    confidence,
-  })
-  .strict();
-export type VideoEventV1 = z.infer<typeof VideoEventV1>;
+export const VideoEventV1 = z.strictObject({
+  kind: z.enum(VIDEO_EVENT_KINDS),
+  tMs: z.number().check(z.int(), z.gte(0)),
+  trackId: z.nullable(trackId),
+  xM: metres,
+  yM: metres,
+  confidence,
+});
+export type VideoEventV1 = z.output<typeof VideoEventV1>;
 
-export const VideoPlayerMetricV1 = z
-  .object({
-    trackId,
-    metric: z.enum(VIDEO_METRICS),
-    value: z.number().min(0).max(100_000),
-    confidence,
-  })
-  .strict();
-export type VideoPlayerMetricV1 = z.infer<typeof VideoPlayerMetricV1>;
+export const VideoPlayerMetricV1 = z.strictObject({
+  trackId,
+  metric: z.enum(VIDEO_METRICS),
+  value: z.number().check(z.gte(0), z.lte(100_000)),
+  confidence,
+});
+export type VideoPlayerMetricV1 = z.output<typeof VideoPlayerMetricV1>;
 
 /**
  * Where a track spent its time: a `cols` x `rows` grid over the pitch (x along the length, y along
  * the width, row-major from the pitch origin), each cell the per-mille share of the track's
  * observed time (0..1000). Positions only, never an image.
  */
-export const VideoHeatmapV1 = z
-  .object({
-    trackId,
-    cols: z.number().int().min(2).max(VIDEO_HEATMAP_MAX_COLS),
-    rows: z.number().int().min(2).max(VIDEO_HEATMAP_MAX_ROWS),
-    cells: z
-      .array(z.number().int().min(0).max(1000))
-      .max(VIDEO_HEATMAP_MAX_COLS * VIDEO_HEATMAP_MAX_ROWS),
-  })
-  .strict();
-export type VideoHeatmapV1 = z.infer<typeof VideoHeatmapV1>;
+export const VideoHeatmapV1 = z.strictObject({
+  trackId,
+  cols: z.number().check(z.int(), z.gte(2), z.lte(VIDEO_HEATMAP_MAX_COLS)),
+  rows: z.number().check(z.int(), z.gte(2), z.lte(VIDEO_HEATMAP_MAX_ROWS)),
+  cells: z
+    .array(z.number().check(z.int(), z.gte(0), z.lte(1000)))
+    .check(z.maxLength(VIDEO_HEATMAP_MAX_COLS * VIDEO_HEATMAP_MAX_ROWS)),
+});
+export type VideoHeatmapV1 = z.output<typeof VideoHeatmapV1>;
 
 /**
  * "Open this moment in Coach Studio" (`video.studioMoment`): where a track (or the ball, id
@@ -143,128 +135,125 @@ export const VIDEO_PATH_MAX_STEP_MS = 60_000;
 export const VIDEO_PATH_MAX_POINTS = 28_800;
 
 export const VideoPathV1 = z
-  .object({
+  .strictObject({
     trackId: z.union([trackId, z.literal(VIDEO_PATH_BALL)]),
-    stepMs: z.number().int().min(VIDEO_PATH_MIN_STEP_MS).max(VIDEO_PATH_MAX_STEP_MS),
-    xy: z.array(metres.nullable()).max(2 * VIDEO_PATH_MAX_POINTS),
+    stepMs: z.number().check(z.int(), z.gte(VIDEO_PATH_MIN_STEP_MS), z.lte(VIDEO_PATH_MAX_STEP_MS)),
+    xy: z.array(z.nullable(metres)).check(z.maxLength(2 * VIDEO_PATH_MAX_POINTS)),
   })
-  .strict()
-  .superRefine((p, ctx) => {
-    if (p.xy.length % 2)
-      ctx.addIssue({ code: "custom", message: "a path's xy comes in x, y pairs", path: ["xy"] });
-    for (let i = 0; i + 1 < p.xy.length; i += 2)
-      if ((p.xy[i] === null) !== (p.xy[i + 1] === null)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "a path point is both null or both set",
-          path: ["xy", i],
-        });
-        break;
-      }
-  });
-export type VideoPathV1 = z.infer<typeof VideoPathV1>;
+  .check(
+    z.superRefine((p, ctx) => {
+      if (p.xy.length % 2)
+        ctx.addIssue({ code: "custom", message: "a path's xy comes in x, y pairs", path: ["xy"] });
+      for (let i = 0; i + 1 < p.xy.length; i += 2)
+        if ((p.xy[i] === null) !== (p.xy[i + 1] === null)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "a path point is both null or both set",
+            path: ["xy", i],
+          });
+          break;
+        }
+    }),
+  );
+export type VideoPathV1 = z.output<typeof VideoPathV1>;
 
 export const VideoResultV1 = z
-  .object({
+  .strictObject({
     schemaVersion: z.literal(VIDEO_RESULT_SCHEMA_VERSION),
     /**
      * Which runner produced it: the local fake, the local RF-DETR worker (`video.analysis.runner`
      * = "rfdetr", a developer machine only before the video DPIA) or the GPU batch runner.
      */
     runner: z.enum(["fake", "rfdetr", "batch"]),
-    model: z
-      .object({
-        detector: z.string().min(1).max(80),
-        tracker: z.string().min(1).max(80),
-        version: z.string().min(1).max(40),
-      })
-      .strict(),
-    durationS: z
-      .number()
-      .int()
-      .min(1)
-      .max(4 * 3600),
-    fps: z.number().min(1).max(60),
+    model: z.strictObject({
+      detector: z.string().check(z.minLength(1), z.maxLength(80)),
+      tracker: z.string().check(z.minLength(1), z.maxLength(80)),
+      version: z.string().check(z.minLength(1), z.maxLength(40)),
+    }),
+    durationS: z.number().check(z.int(), z.gte(1), z.lte(4 * 3600)),
+    fps: z.number().check(z.gte(1), z.lte(60)),
     /** GPU seconds the job used; metered into credits (`video.analysis`). */
-    gpuSeconds: z
-      .number()
-      .int()
-      .min(0)
-      .max(24 * 3600),
-    pitch: z
-      .object({ lengthM: z.number().min(10).max(150), widthM: z.number().min(5).max(100) })
-      .strict(),
-    tracks: z.array(VideoTrackV1).max(80),
-    events: z.array(VideoEventV1).max(20_000),
-    metrics: z.array(VideoPlayerMetricV1).max(2_000),
+    gpuSeconds: z.number().check(z.int(), z.gte(0), z.lte(24 * 3600)),
+    pitch: z.strictObject({
+      lengthM: z.number().check(z.gte(10), z.lte(150)),
+      widthM: z.number().check(z.gte(5), z.lte(100)),
+    }),
+    tracks: z.array(VideoTrackV1).check(z.maxLength(80)),
+    events: z.array(VideoEventV1).check(z.maxLength(20_000)),
+    metrics: z.array(VideoPlayerMetricV1).check(z.maxLength(2_000)),
     /** Per-track heat maps (player stats); absent from results made before them. */
-    heatmaps: z.array(VideoHeatmapV1).max(80).optional(),
+    heatmaps: z.optional(z.array(VideoHeatmapV1).check(z.maxLength(80))),
     /** Sampled positions per track and the ball (`video.studioMoment`); absent unless asked for. */
-    paths: z.array(VideoPathV1).max(81).optional(),
+    paths: z.optional(z.array(VideoPathV1).check(z.maxLength(81))),
   })
-  .strict()
-  .superRefine((r, ctx) => {
-    const ids = new Set<string>();
-    for (const t of r.tracks) {
-      if (ids.has(t.trackId))
-        ctx.addIssue({ code: "custom", message: `duplicate track ${t.trackId}`, path: ["tracks"] });
-      ids.add(t.trackId);
-    }
-    for (const e of r.events)
-      if (e.trackId !== null && !ids.has(e.trackId))
-        ctx.addIssue({
-          code: "custom",
-          message: `event names unknown track ${e.trackId}`,
-          path: ["events"],
-        });
-    for (const m of r.metrics)
-      if (!ids.has(m.trackId))
-        ctx.addIssue({
-          code: "custom",
-          message: `metric names unknown track ${m.trackId}`,
-          path: ["metrics"],
-        });
-    for (const h of r.heatmaps ?? []) {
-      if (!ids.has(h.trackId))
-        ctx.addIssue({
-          code: "custom",
-          message: `heat map names unknown track ${h.trackId}`,
-          path: ["heatmaps"],
-        });
-      if (h.cells.length !== h.cols * h.rows)
-        ctx.addIssue({
-          code: "custom",
-          message: "a heat map has cols x rows cells",
-          path: ["heatmaps"],
-        });
-    }
-    const pathIds = new Set<string>();
-    for (const p of r.paths ?? []) {
-      if (p.trackId !== VIDEO_PATH_BALL && !ids.has(p.trackId))
-        ctx.addIssue({
-          code: "custom",
-          message: `path names unknown track ${p.trackId}`,
-          path: ["paths"],
-        });
-      if (pathIds.has(p.trackId))
-        ctx.addIssue({ code: "custom", message: `duplicate path ${p.trackId}`, path: ["paths"] });
-      pathIds.add(p.trackId);
-      if (p.xy.length && (p.xy.length / 2 - 1) * p.stepMs > r.durationS * 1000)
-        ctx.addIssue({
-          code: "custom",
-          message: "a path runs past the end of the video",
-          path: ["paths"],
-        });
-    }
-    for (const e of r.events)
-      if (e.tMs > r.durationS * 1000)
-        ctx.addIssue({
-          code: "custom",
-          message: "event after the end of the video",
-          path: ["events"],
-        });
-  });
-export type VideoResultV1 = z.infer<typeof VideoResultV1>;
+  .check(
+    z.superRefine((r, ctx) => {
+      const ids = new Set<string>();
+      for (const t of r.tracks) {
+        if (ids.has(t.trackId))
+          ctx.addIssue({
+            code: "custom",
+            message: `duplicate track ${t.trackId}`,
+            path: ["tracks"],
+          });
+        ids.add(t.trackId);
+      }
+      for (const e of r.events)
+        if (e.trackId !== null && !ids.has(e.trackId))
+          ctx.addIssue({
+            code: "custom",
+            message: `event names unknown track ${e.trackId}`,
+            path: ["events"],
+          });
+      for (const m of r.metrics)
+        if (!ids.has(m.trackId))
+          ctx.addIssue({
+            code: "custom",
+            message: `metric names unknown track ${m.trackId}`,
+            path: ["metrics"],
+          });
+      for (const h of r.heatmaps ?? []) {
+        if (!ids.has(h.trackId))
+          ctx.addIssue({
+            code: "custom",
+            message: `heat map names unknown track ${h.trackId}`,
+            path: ["heatmaps"],
+          });
+        if (h.cells.length !== h.cols * h.rows)
+          ctx.addIssue({
+            code: "custom",
+            message: "a heat map has cols x rows cells",
+            path: ["heatmaps"],
+          });
+      }
+      const pathIds = new Set<string>();
+      for (const p of r.paths ?? []) {
+        if (p.trackId !== VIDEO_PATH_BALL && !ids.has(p.trackId))
+          ctx.addIssue({
+            code: "custom",
+            message: `path names unknown track ${p.trackId}`,
+            path: ["paths"],
+          });
+        if (pathIds.has(p.trackId))
+          ctx.addIssue({ code: "custom", message: `duplicate path ${p.trackId}`, path: ["paths"] });
+        pathIds.add(p.trackId);
+        if (p.xy.length && (p.xy.length / 2 - 1) * p.stepMs > r.durationS * 1000)
+          ctx.addIssue({
+            code: "custom",
+            message: "a path runs past the end of the video",
+            path: ["paths"],
+          });
+      }
+      for (const e of r.events)
+        if (e.tMs > r.durationS * 1000)
+          ctx.addIssue({
+            code: "custom",
+            message: "event after the end of the video",
+            path: ["events"],
+          });
+    }),
+  );
+export type VideoResultV1 = z.output<typeof VideoResultV1>;
 
 /** Parse an untrusted result; `{ ok: false, error }` names the first problem (never throws). */
 export function parseVideoResult(

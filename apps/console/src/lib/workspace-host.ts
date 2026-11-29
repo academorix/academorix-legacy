@@ -1,7 +1,7 @@
 import { workspaceSlugProblem } from "@academorix/domain";
 
 import { isCustomHost } from "../../worker/custom-host";
-import { afterSignInOrigin, authHost } from "../../worker/hosts";
+import { afterSignInOrigin, authHost, consoleHost } from "../../worker/hosts";
 
 /*
  * Workspace hint from the URL: `<slug>.<apex>`, `?workspace=<slug>` in dev, or a verified
@@ -33,6 +33,13 @@ export const CONSOLE_APEX: string =
     DEFAULT_APEX[(import.meta.env?.VITE_APP_ENV as string | undefined) ?? "development"] ??
     DEFAULT_APEX.development!
   ).toLowerCase();
+
+/**
+ * The console's sign-in page on its own host (`https://console.<apex>/sign-in`), or this host's own
+ * `/sign-in` where the environment has no workspace hosts.
+ */
+export const consoleSignInUrl = (apex: string = CONSOLE_APEX): string =>
+  apex ? `https://${consoleHost(apex)}/sign-in` : "/sign-in";
 
 /** The workspace address for a slug (`elite.academorix.com`), or null without workspace hosts. */
 export const workspaceHost = (slug: string): string | null =>

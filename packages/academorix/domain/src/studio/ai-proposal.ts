@@ -12,7 +12,7 @@
  * A whole drill in one proposal ("create a 4-step attacking drill"): `add_token` may carry a
  * `ref`, and later ops in the same proposal name that token by its ref (arrows, steps, moves).
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 import { applyCommand } from "./commands";
 import { applyFormation } from "./board-ops";
@@ -25,30 +25,30 @@ import {
 } from "./schema";
 import { surface, type Point } from "./surfaces";
 
-const id = z.string().min(1).max(40);
-const num = z.number().finite();
+const id = z.string().check(z.minLength(1), z.maxLength(40));
+const num = z.number();
 
 const MoveSchema = z.object({ id, x: num, y: num });
-const ref = z.string().regex(/^[a-z][a-z0-9_]{0,23}$/);
+const ref = z.string().check(z.regex(/^[a-z][a-z0-9_]{0,23}$/));
 /** Why this change helps, in a few words ("Less running for under 12s"): shown beside it. */
 export const STUDIO_AI_REASON_MAX = 120;
-const why = { reason: z.string().max(STUDIO_AI_REASON_MAX).optional() };
+const why = { reason: z.optional(z.string().check(z.maxLength(STUDIO_AI_REASON_MAX))) };
 
 export const StudioAiOpSchema = z.discriminatedUnion("op", [
   /** Move a token, piece of equipment or note to (x, y) metres. */
   z.object({ op: z.literal("move"), id, x: num, y: num, ...why }),
   /** Rename a token, zone or arrow. */
-  z.object({ op: z.literal("relabel"), id, label: z.string().max(24), ...why }),
+  z.object({ op: z.literal("relabel"), id, label: z.string().check(z.maxLength(24)), ...why }),
   /** Instructions for a player (what they see in "My role"). */
-  z.object({ op: z.literal("instruct"), id, note: z.string().max(500), ...why }),
+  z.object({ op: z.literal("instruct"), id, note: z.string().check(z.maxLength(500)), ...why }),
   z.object({
     op: z.literal("add_token"),
     kind: z.enum(["player", "opponent", "ball"]),
-    label: z.string().max(24),
+    label: z.string().check(z.maxLength(24)),
     x: num,
     y: num,
     /** A name later ops in this proposal use as the new token's id (e.g. "new_striker"). */
-    ref: ref.optional(),
+    ref: z.optional(ref),
     ...why,
   }),
   /** An arrow from a token to another token, or to a point. */
@@ -56,37 +56,37 @@ export const StudioAiOpSchema = z.discriminatedUnion("op", [
     op: z.literal("add_arrow"),
     type: z.enum(ARROW_TYPES),
     fromTokenId: id,
-    toTokenId: id.nullable().optional(),
-    x: num.optional(),
-    y: num.optional(),
+    toTokenId: z.optional(z.nullable(id)),
+    x: z.optional(num),
+    y: z.optional(num),
     ...why,
   }),
   z.object({ op: z.literal("remove"), id, ...why }),
   z.object({
     op: z.literal("formation"),
-    formationId: z.string().min(1).max(20),
+    formationId: z.string().check(z.minLength(1), z.maxLength(20)),
     side: z.enum(["home", "away"]),
     ...why,
   }),
   /** The next step of the drill: a keyframe where the listed elements end up. */
   z.object({
     op: z.literal("add_step"),
-    label: z.string().max(40).nullable().optional(),
-    moves: z.array(MoveSchema).min(1).max(60),
+    label: z.optional(z.nullable(z.string().check(z.maxLength(40)))),
+    moves: z.array(MoveSchema).check(z.minLength(1), z.maxLength(60)),
     ...why,
   }),
 ]);
-export type StudioAiOp = z.infer<typeof StudioAiOpSchema>;
+export type StudioAiOp = z.output<typeof StudioAiOpSchema>;
 
 export const STUDIO_AI_MAX_OPS = 40;
 
 /** The tool input the model fills in (its JSON Schema is the tool's input schema). */
 export const StudioAiProposalSchema = z.object({
   /** One sentence for the coach: what this proposal changes. */
-  summary: z.string().min(1).max(280),
-  ops: z.array(StudioAiOpSchema).max(STUDIO_AI_MAX_OPS),
+  summary: z.string().check(z.minLength(1), z.maxLength(280)),
+  ops: z.array(StudioAiOpSchema).check(z.maxLength(STUDIO_AI_MAX_OPS)),
 });
-export type StudioAiProposal = z.infer<typeof StudioAiProposalSchema>;
+export type StudioAiProposal = z.output<typeof StudioAiProposalSchema>;
 
 export const STUDIO_AI_TOOL_NAME = "propose_board_changes";
 

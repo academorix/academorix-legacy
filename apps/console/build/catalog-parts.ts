@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { Plugin } from "vite";
 
 import { LANGUAGE_ALT } from "./aria-locales.ts";
+import { trieModule } from "./catalog-trie.ts";
 
 export const CATALOG_PARTS = {
   website: {
@@ -72,7 +73,8 @@ export function catalogParts(localesDir: string): Plugin {
       const file = join(localesDir, `${lang}.json`);
       this.addWatchFile(file);
       const strings = catalogPart(JSON.parse(readFileSync(file, "utf8")), part);
-      return `export default ${JSON.stringify(strings)};`;
+      // A trie of the part's keys, flattened on load: the same object (build/catalog-trie.ts).
+      return trieModule(strings);
     },
     transform(code, id) {
       if (!CATALOG.test(id)) return null;

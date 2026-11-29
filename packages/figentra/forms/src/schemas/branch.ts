@@ -1,5 +1,5 @@
 import { REGISTRY_SPORTS, sport } from "@academorix/domain";
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -10,13 +10,13 @@ import { defineForm } from "../core/define-form";
  */
 
 export const branchSchema = z.object({
-  name: z.string().min(1, "Enter name."),
-  organizationScopeId: z.string().min(1, "Enter organization."),
-  city: z.string().min(1, "Enter city."),
+  name: z.string().check(z.minLength(1, "Enter name.")),
+  organizationScopeId: z.string().check(z.minLength(1, "Enter organization.")),
+  city: z.string().check(z.minLength(1, "Enter city.")),
   address: z.string(),
-  regionId: z.string().min(1, "Enter region."),
-  sports: z.array(z.string()).min(1, "Enter sports offered."),
-  capacity: z.number().min(1, "Must be at least 1.").nullable(),
+  regionId: z.string().check(z.minLength(1, "Enter region.")),
+  sports: z.array(z.string()).check(z.minLength(1, "Enter sports offered.")),
+  capacity: z.nullable(z.number().check(z.gte(1, "Must be at least 1."))),
   facilities: z.string(),
 });
 export type BranchFormValues = z.input<typeof branchSchema>;

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 import type { FieldOption } from "../core/fields";
@@ -52,24 +52,26 @@ export function teamChangeFieldSchema(w: TeamChangeFieldWords) {
   return z
     .object({
       field: z.enum(TEAM_BULK_FIELDS, { error: w.fieldRequired }),
-      headCoach: z.string().nullable(),
-      ageGroup: z.string().max(TEAM_AGE_GROUP_MAX),
-      level: z.string().nullable(),
-      capacity: z.number().nullable(),
+      headCoach: z.nullable(z.string()),
+      ageGroup: z.string().check(z.maxLength(TEAM_AGE_GROUP_MAX)),
+      level: z.nullable(z.string()),
+      capacity: z.nullable(z.number()),
     })
-    .superRefine((v, ctx) => {
-      if (v.field === "headCoach" && !v.headCoach)
-        ctx.addIssue({ code: "custom", path: ["headCoach"], message: w.headCoachRequired });
-      if (v.field === "ageGroup" && v.ageGroup.trim() === "")
-        ctx.addIssue({ code: "custom", path: ["ageGroup"], message: w.ageGroupRequired });
-      if (v.field === "level" && !v.level)
-        ctx.addIssue({ code: "custom", path: ["level"], message: w.levelRequired });
-      if (v.field === "capacity") {
-        const n = v.capacity === null ? Number.NaN : wholePlaces(v.capacity);
-        if (!(Number.isInteger(n) && n >= TEAM_CAPACITY_MIN && n <= TEAM_CAPACITY_MAX))
-          ctx.addIssue({ code: "custom", path: ["capacity"], message: w.capacityRange });
-      }
-    });
+    .check(
+      z.superRefine((v, ctx) => {
+        if (v.field === "headCoach" && !v.headCoach)
+          ctx.addIssue({ code: "custom", path: ["headCoach"], message: w.headCoachRequired });
+        if (v.field === "ageGroup" && v.ageGroup.trim() === "")
+          ctx.addIssue({ code: "custom", path: ["ageGroup"], message: w.ageGroupRequired });
+        if (v.field === "level" && !v.level)
+          ctx.addIssue({ code: "custom", path: ["level"], message: w.levelRequired });
+        if (v.field === "capacity") {
+          const n = v.capacity === null ? Number.NaN : wholePlaces(v.capacity);
+          if (!(Number.isInteger(n) && n >= TEAM_CAPACITY_MIN && n <= TEAM_CAPACITY_MAX))
+            ctx.addIssue({ code: "custom", path: ["capacity"], message: w.capacityRange });
+        }
+      }),
+    );
 }
 export type TeamChangeFieldValues = z.input<ReturnType<typeof teamChangeFieldSchema>>;
 export type TeamChangeFieldOutput = z.output<ReturnType<typeof teamChangeFieldSchema>>;

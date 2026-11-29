@@ -22,6 +22,7 @@ import {
 } from "./build/aria-locales.ts";
 import { indexCatalog, indexedModule } from "./build/catalog-index.ts";
 import { catalogParts, withoutParts } from "./build/catalog-parts.ts";
+import { trieModule, trieOrder } from "./build/catalog-trie.ts";
 import {
   dropSameAsSource,
   onlyDeferred,
@@ -31,16 +32,22 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
-import { bundleMeta } from "./build/bundle-meta.ts";
+import { buildRecord, bundleMeta, deployEnvNames } from "./build/bundle-meta.ts";
+import { desktopBuild } from "./build/desktop.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 import { heroUiProCss } from "./build/heroui-pro-css.ts";
 import {
   isMaplibreSource,
+  isMltImport,
   MAPLIBRE_WORKER_CHUNK,
   maplibreBundleProblems,
+  mltProblems,
+  NO_MLT_ID,
+  NO_MLT_MODULE,
 } from "./build/maplibre-core.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
+import { sideEffectFree } from "./build/side-effect-free.ts";
 
 /*
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
@@ -87,11 +94,13 @@ function consoleCatalogs(devTools: boolean): Plugin {
       const ns = m[1] as DeferredNamespace;
       this.addWatchFile(localeFile(m[2]!));
       const strings = onlyDeferred(readLocale(m[2]!), ns);
-      if (m[2] === "en") return `export default ${JSON.stringify(strings)};`;
+      // English as a trie of its keys, flattened on load (build/catalog-trie.ts).
+      if (m[2] === "en") return trieModule(strings);
       // A translation's values in the order of the English chunk it is always loaded with
-      // (`useDeferredCatalog` fetches English too; build/catalog-index.ts).
+      // (`useDeferredCatalog` fetches English too; build/catalog-index.ts): the order the English
+      // trie module yields its keys in.
       this.addWatchFile(localeFile("en"));
-      const enKeys = Object.keys(onlyDeferred(readLocale("en"), ns));
+      const enKeys = trieOrder(onlyDeferred(readLocale("en"), ns));
       return indexedModule(`virtual:console-i18n/${ns}-en`, indexCatalog(strings, enKeys));
     },
     transform(code, id) {
@@ -116,8 +125,10 @@ function consoleCatalogs(devTools: boolean): Plugin {
  * The translated catalogues as values in the English key order (build only; `build/catalog-index.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
  * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
- * rebuilds the same object the plugins above would have produced. buildEnd checks that the English
- * module really has the keys, in the order, the values were laid out against.
+ * rebuilds the same object the plugins above would have produced. The English module itself ships as
+ * a trie of its keys, flattened on load (build/catalog-trie.ts; ≈46 KiB gzip of its 342), so the
+ * values are laid out in the order that flattening yields (`trieOrder`). buildEnd checks that the
+ * English module really yields the keys, in the order, the values were laid out against.
  */
 function indexedCatalogs(devTools: boolean): Plugin {
   // The chunk is named after the last segment: `ar-<hash>.js`, as before.
@@ -158,13 +169,16 @@ function indexedCatalogs(devTools: boolean): Plugin {
         if (!en) throw new Error("@academorix/i18n/locales/en.json did not resolve");
         enId = en.id;
       }
-      laidOut ??= Object.keys(final("en"));
+      laidOut ??= trieOrder(final("en"));
       return indexedModule(enId, indexCatalog(final(lang), laidOut));
     },
-    // After catalogParts: what the English module finally holds.
+    // After catalogParts: what the English module finally holds, shipped as a trie module (a JS
+    // module from here on: the JSON plugin leaves it alone) and the key order it yields.
     transform(code, id) {
-      if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) built = Object.keys(JSON.parse(code));
-      return null;
+      if (!/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return null;
+      const catalog: Record<string, string> = JSON.parse(code);
+      built = trieOrder(catalog);
+      return { code: trieModule(catalog), map: null, moduleType: "js" };
     },
     buildEnd(error) {
       if (error || !laidOut) return;
@@ -216,6 +230,8 @@ function ariaLocales(): Plugin {
  * compiled with MapLibre's own TypeScript settings (`MAPLIBRE_TSCONFIG`), as its dist/ is.
  * `maplibreBundleProblems` (build/maplibre-core.ts) fails the build if the core is ever emitted
  * twice again or the worker would load app code. Dev keeps dist/ and Vite's `?worker&url`.
+ * MapLibre's MLT tile decoder (`@maplibre/mlt`) resolves to a stub: the console's tiles are MVT
+ * (`mltProblems`, build/maplibre-core.ts, fails the build if the decoder ships or MVT can't decode).
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
@@ -230,6 +246,7 @@ function maplibreWorker(): Plugin {
     },
     async resolveId(id, importer) {
       if (id === ID) return `\0${ID}`;
+      if (build && isMltImport(id, importer)) return NO_MLT_ID;
       if (!build || id !== "maplibre-gl") return null;
       root ??= await maplibreRoot(this, importer);
       return join(root, "src", "index.ts");
@@ -246,6 +263,7 @@ function maplibreWorker(): Plugin {
       return { code: out.code, map: out.map, moduleType: "js" };
     },
     async load(id) {
+      if (id === NO_MLT_ID) return NO_MLT_MODULE;
       if (id !== `\0${ID}`) return null;
       if (!build)
         return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
@@ -259,6 +277,11 @@ function maplibreWorker(): Plugin {
       if (problems.length)
         this.error(
           `MapLibre core is not emitted once (vite.config.ts maplibreWorker):\n  - ${problems.join("\n  - ")}`,
+        );
+      const mlt = mltProblems(bundle);
+      if (mlt.length)
+        this.error(
+          `MapLibre's tiles are not MVT only (vite.config.ts maplibreWorker):\n  - ${mlt.join("\n  - ")}`,
         );
     },
   };
@@ -377,11 +400,19 @@ export default defineConfig(({ mode }) => {
   const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
   return {
-    define: { __DEV_TOOLS__: JSON.stringify(devTools) },
+    // The desktop app's own code (menu, first-run welcome, keychain sign-in, shell sockets, window
+    // feel, desktop strings) ships in the desktop app's build only, the one Tauri's CLI runs
+    // (build/desktop.ts); in the web console its imports fold away (scripts/no-desktop-in-web.mjs).
+    define: {
+      __DEV_TOOLS__: JSON.stringify(devTools),
+      __DESKTOP__: JSON.stringify(desktopBuild(process.env)),
+    },
     plugins: [
       consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),
+      // papaparse is dropped while nothing reads it (Refine's unused CSV hooks import it; build/side-effect-free.ts).
+      sideEffectFree(),
       maplibreWorker(),
       // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
       { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },
@@ -390,9 +421,17 @@ export default defineConfig(({ mode }) => {
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
-      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed).
+      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed),
+      // and which of the deploy's public build variables this build had (booleans only; the budget fails
+      // a keyless measurement in CI). The list is read for its NAMES only: the build never fills a value.
       bundleMeta(
         fileURLToPath(new URL("./node_modules/.cache/console-bundle/chunks.json", import.meta.url)),
+        buildRecord(
+          viteEnv,
+          deployEnvNames(
+            fileURLToPath(new URL("../../ci/scripts/console-deploy-env.json", import.meta.url)),
+          ),
+        ),
       ),
       // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
       // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles.css resolves

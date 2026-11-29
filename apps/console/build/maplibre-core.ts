@@ -71,3 +71,74 @@ export function maplibreBundleProblems(bundle: Record<string, GuardChunk>): stri
   }
   return problems;
 }
+
+// MLT tiles (console bundle diet 22c). MapLibre decodes MapLibre Tile (MLT) vector tiles with
+// `@maplibre/mlt` (≈18.5 KiB gzip of the shared map / worker chunks), and only for a source whose
+// style says `encoding: "mlt"`. The console's maps use MVT tiles (CARTO's styles, or our own
+// OpenStreetMap styles, `components/dashboard/map/map-style.ts`), which MapLibre decodes with
+// `@mapbox/vector-tile` over `pbf`. The build resolves `@maplibre/mlt` to the stub below: an MLT
+// source would fail to parse its tiles (MapLibre reports a tile error) instead of drawing them.
+// `mltProblems` is the build guard: the real decoder must not ship, the stub must stand in its
+// place, and the MVT decoder must be in the worker's graph.
+
+/** The package MapLibre's MLT tiles are decoded with (imported by `src/source/vector_tile_mlt.ts`). */
+export const MLT_PACKAGE = "@maplibre/mlt";
+
+/** The module id the build gives `@maplibre/mlt` (virtual: no app code reaches the worker). */
+export const NO_MLT_ID = "\0virtual:maplibre-no-mlt";
+
+/** What an MLT tile fails with in the console. */
+export const MLT_UNSUPPORTED =
+  "MLT vector tiles are not built into the Academorix console: its maps use MVT tiles";
+
+/**
+ * The stub: what `vector_tile_mlt.ts` imports at runtime (its other imports are types). The geometry
+ * types keep `@maplibre/mlt`'s values; decoding a tile throws.
+ */
+export const NO_MLT_MODULE = [
+  "export const GEOMETRY_TYPE = Object.freeze({ POINT: 0, LINESTRING: 1, POLYGON: 2, MULTIPOINT: 3, MULTILINESTRING: 4, MULTIPOLYGON: 5 });",
+  `export function decodeTile() { throw new Error(${JSON.stringify(MLT_UNSUPPORTED)}); }`,
+].join("\n");
+
+/** Whether an import is MapLibre's own import of the MLT decoder (only that one is stubbed). */
+export const isMltImport = (id: string, importer: string | undefined) =>
+  id === MLT_PACKAGE && importer !== undefined && isMaplibreSource(importer);
+
+const MLT_MODULE = /[\\/]@maplibre[\\/]mlt[\\/]/;
+/** MapLibre's MVT decoder: the vector-tile reader over pbf (`vector_tile_worker_source.ts`). */
+const MVT_DECODER = [/[\\/]@mapbox[\\/]vector-tile[\\/]/, /[\\/]node_modules[\\/]pbf[\\/]/];
+
+/**
+ * Why the bundle's tile decoding is not "MVT only" (empty when it is):
+ *   - a module of `@maplibre/mlt` is in the bundle (the stub stopped applying);
+ *   - MapLibre is in the bundle, but its worker's graph lacks the stub or the MVT decoder.
+ */
+export function mltProblems(bundle: Record<string, GuardChunk>): string[] {
+  const problems: string[] = [];
+  const chunks = Object.entries(bundle).filter(([, c]) => c.type === "chunk");
+  for (const [file, c] of chunks)
+    for (const id of c.moduleIds ?? [])
+      if (MLT_MODULE.test(id))
+        problems.push(
+          `${file} bundles ${shortId(id)} (the MLT decoder: the console's tiles are MVT)`,
+        );
+  const worker = chunks.find(([, c]) => c.name === MAPLIBRE_WORKER_CHUNK);
+  if (!worker) return problems;
+  const ids = new Set<string>();
+  const stack = [worker[0]];
+  const visited = new Set<string>();
+  while (stack.length > 0) {
+    const file = stack.pop();
+    if (file === undefined || visited.has(file)) continue;
+    visited.add(file);
+    const c = bundle[file];
+    for (const id of c?.moduleIds ?? []) ids.add(id);
+    stack.push(...(c?.imports ?? []));
+  }
+  const has = (re: RegExp) => [...ids].some((id) => re.test(id));
+  if (!ids.has(NO_MLT_ID))
+    problems.push(`the worker does not carry the ${MLT_PACKAGE} stub (${NO_MLT_ID})`);
+  for (const re of MVT_DECODER)
+    if (!has(re)) problems.push(`the worker cannot decode MVT tiles: no module matches ${re}`);
+  return problems;
+}

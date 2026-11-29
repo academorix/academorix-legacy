@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 import type { AiPermissionId } from "./ai-permissions";
 import { RECORD_TYPE_KEYS } from "./records";
@@ -42,10 +42,10 @@ export const isUiResult = (v: unknown): v is UiResult =>
 export const UI_ACTIONS_PER_TURN = 5;
 
 /** A per-question record handle (`r1`…); the server resolves it, the model never sees ids. */
-const Handle = z.string().regex(/^r\d{1,3}$/);
+const Handle = z.string().check(z.regex(/^r\d{1,3}$/));
 /** A guide anchor name (`invoices.sendReminder`, `nav.finance.invoices`). */
 export const GUIDE_ANCHOR_ID = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9_]+){1,4}$/;
-const Anchor = z.string().regex(GUIDE_ANCHOR_ID);
+const Anchor = z.string().check(z.regex(GUIDE_ANCHOR_ID));
 
 export const COLOUR_MODES = ["light", "dark", "system"] as const;
 export const DENSITIES = ["comfortable", "compact"] as const;
@@ -68,53 +68,60 @@ const routeEnum = z.enum(UI_ROUTE_IDS as [string, ...string[]]);
 const listEnum = z.enum(UI_LIST_IDS as [string, ...string[]]);
 
 const OpenDrawerArgs = z
-  .object({
+  .strictObject({
     drawer: z.enum(UI_DRAWER_KINDS as unknown as [string, ...string[]]),
     /** Required for a record drawer (the record's handle); never for a named sheet. */
-    record: Handle.optional(),
+    record: z.optional(Handle),
   })
-  .strict()
-  .superRefine((v, ctx) => {
-    if (isUiSheetKind(v.drawer) === !!v.record)
-      ctx.addIssue({
-        code: "custom",
-        message: "a record drawer needs record; a named sheet takes none",
-        path: ["record"],
-      });
-  });
+  .check(
+    z.superRefine((v, ctx) => {
+      if (isUiSheetKind(v.drawer) === !!v.record)
+        ctx.addIssue({
+          code: "custom",
+          message: "a record drawer needs record; a named sheet takes none",
+          path: ["record"],
+        });
+    }),
+  );
 
 const SetFilterArgs = z
-  .object({ list: listEnum, filter: z.string().min(1).max(40), value: z.string().min(1).max(40) })
-  .strict()
-  .superRefine((v, ctx) => {
-    if (!isListFilterValue(v.list as UiListId, v.filter, v.value))
-      ctx.addIssue({ code: "custom", message: "not an allowed filter value", path: ["value"] });
-  });
+  .strictObject({
+    list: listEnum,
+    filter: z.string().check(z.minLength(1), z.maxLength(40)),
+    value: z.string().check(z.minLength(1), z.maxLength(40)),
+  })
+  .check(
+    z.superRefine((v, ctx) => {
+      if (!isListFilterValue(v.list as UiListId, v.filter, v.value))
+        ctx.addIssue({ code: "custom", message: "not an allowed filter value", path: ["value"] });
+    }),
+  );
 
 const SetSearchArgs = z
-  .object({ list: listEnum, text: z.string().trim().max(80) })
-  .strict()
-  .superRefine((v, ctx) => {
-    if (!UI_LISTS[v.list as UiListId].search)
-      ctx.addIssue({ code: "custom", message: "this list has no search", path: ["list"] });
-  });
+  .strictObject({ list: listEnum, text: z.string().check(z.trim(), z.maxLength(80)) })
+  .check(
+    z.superRefine((v, ctx) => {
+      if (!UI_LISTS[v.list as UiListId].search)
+        ctx.addIssue({ code: "custom", message: "this list has no search", path: ["list"] });
+    }),
+  );
 
 interface UiActionDef {
   tier: UiTier;
   /** The AI permission (plan §14 "App control") that allows it. */
   permission: AiPermissionId;
-  args: z.ZodType;
+  args: z.ZodMiniType;
   /** What the model reads (English; the model answers in the person's language). */
   description: string;
 }
 
-const NoArgs = z.object({}).strict();
+const NoArgs = z.strictObject({});
 
 export const UI_ACTIONS = {
   navigate: {
     tier: "automatic",
     permission: "app.navigate",
-    args: z.object({ route: routeEnum }).strict(),
+    args: z.strictObject({ route: routeEnum }),
     description:
       "Take the person to a named page of the app (one per step). Use when they ask to go somewhere or to be shown a list.",
   },
@@ -133,7 +140,7 @@ export const UI_ACTIONS = {
   open_record: {
     tier: "automatic",
     permission: "app.navigate",
-    args: z.object({ record: Handle }).strict(),
+    args: z.strictObject({ record: Handle }),
     description: "Open a record from a tool result (its handle) where the app shows it.",
   },
   set_filter: {
@@ -159,39 +166,39 @@ export const UI_ACTIONS = {
   spotlight: {
     tier: "automatic",
     permission: "app.navigate",
-    args: z.object({ anchor: Anchor }).strict(),
+    args: z.strictObject({ anchor: Anchor }),
     description:
       "Scroll to a control and highlight it with 'Press here' (show me where). Never presses it: the person does. Use it for anything you may not do yourself (submit, pay, delete, permissions).",
   },
   open_create: {
     tier: "automatic",
     permission: "app.navigate",
-    args: z.object({ flow: z.enum(UI_CREATE_FLOWS) }).strict(),
+    args: z.strictObject({ flow: z.enum(UI_CREATE_FLOWS) }),
     description:
       "Open a create form for the person to fill in and submit themself. It is never submitted for them.",
   },
   set_colour_mode: {
     tier: "undo",
     permission: "app.appearance",
-    args: z.object({ mode: z.enum(COLOUR_MODES) }).strict(),
+    args: z.strictObject({ mode: z.enum(COLOUR_MODES) }),
     description: "Switch light / dark / system mode. The person can undo it.",
   },
   set_density: {
     tier: "undo",
     permission: "app.appearance",
-    args: z.object({ density: z.enum(DENSITIES) }).strict(),
+    args: z.strictObject({ density: z.enum(DENSITIES) }),
     description: "Make lists comfortable or compact. The person can undo it.",
   },
   set_sidebar: {
     tier: "undo",
     permission: "app.appearance",
-    args: z.object({ state: z.enum(SIDEBAR_STATES) }).strict(),
+    args: z.strictObject({ state: z.enum(SIDEBAR_STATES) }),
     description: "Expand or collapse the sidebar. The person can undo it.",
   },
   set_language: {
     tier: "ask_first",
     permission: "app.ask_first",
-    args: z.object({ locale: z.enum(UI_LOCALES) }).strict(),
+    args: z.strictObject({ locale: z.enum(UI_LOCALES) }),
     description: "Change the app's language. The app asks the person first.",
   },
   switch_academy: {

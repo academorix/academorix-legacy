@@ -14,7 +14,7 @@ import { authSecret } from "./secrets";
 
 /*
  * Backup codes in identity's own table (ACA-2707; rules in backup-code-rule.ts, table in migrations
- * 36 and 37). Every place that makes, counts or accepts a backup code comes here: the step-up on a session
+ * 38 and 39). Every place that makes, counts or accepts a backup code comes here: the step-up on a session
  * (step-up.ts), the sign-in's second step and the "make new codes" route (backup-codes-plugin.ts),
  * and enrolment (the same plugin). The codes themselves leave only in the answer that made them,
  * once; they are never logged, stored in the clear or returned again.

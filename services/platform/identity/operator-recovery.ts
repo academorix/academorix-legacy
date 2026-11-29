@@ -24,7 +24,7 @@ import { asSecondFactor } from "./second-factor";
 import { recordSecurityEvent } from "./security-events-store";
 
 /*
- * Operator recovery (ACA-2707; rules in operator-recovery-rule.ts, migration 36):
+ * Operator recovery (ACA-2707; rules in operator-recovery-rule.ts, migration 38):
  *
  *   GET  /identity/me/operator-recovery      the caller's own latest request, if any, and whether
  *                                             THIS session may enrol a new factor with it

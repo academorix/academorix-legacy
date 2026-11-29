@@ -164,7 +164,7 @@ holds since:
   way". The page reports the error NAME (nothing else) to `POST /identity/me/step-up/passkey/failed`: a
   `passkey.ceremony_failed` security event and an info log with the rp id, so a ceremony that never reached
   `verify` shows up next time.
-- **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migrations 36 and 37).
+- **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migrations 38 and 39).
   Ten codes ("k7m2q-x9p4t"), made at every enrolment (the answer of `/two-factor/enable` and
   `/passkey/verify-registration` carries them, so enrolment cannot finish without them; Ops shows them, with
   "save them", before its gate opens). The codes from `/two-factor/enable` are **pending**: the app is not on until

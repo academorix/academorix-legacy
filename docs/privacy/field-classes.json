@@ -12,13 +12,13 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 387,
-  "fields": 4551,
-  "classed": 766,
+  "fields": 4552,
+  "classed": 767,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 692,
+   "internal": 693,
    "personal": 38,
    "special": 28,
    "secret": 2
@@ -529,6 +529,7 @@
       "provider": "internal",
       "recordAt": "internal",
       "recordEventId": "internal",
+      "stopOwedAt": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
       "version": "internal"

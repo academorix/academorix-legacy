@@ -86,7 +86,7 @@ describe("setup", () => {
 });
 
 describe("streamArmAction (the consent gate on a provider input)", () => {
-  const idle = { armedEventId: null, disabledAt: null };
+  const idle = { armedEventId: null, disabledAt: null, stopOwed: false };
 
   it("arms a camera only when the gate arms", () => {
     expect(streamArmAction(idle, armed, NOW, null)).toEqual({ do: "arm", eventId: "evt_a" });
@@ -96,7 +96,7 @@ describe("streamArmAction (the consent gate on a provider input)", () => {
   });
 
   it("stops at once when a consent goes, when anything is unknown, or when the switches go off", () => {
-    const rec = { armedEventId: "evt_a", disabledAt: null };
+    const rec = { armedEventId: "evt_a", disabledAt: null, stopOwed: false };
     expect(streamArmAction(rec, armed, NOW, null)).toEqual({ do: "keep" });
     expect(streamArmAction(rec, missing, NOW, null)).toEqual({ do: "stop" });
     expect(streamArmAction(rec, unknown, NOW, null)).toEqual({ do: "stop" });
@@ -104,12 +104,16 @@ describe("streamArmAction (the consent gate on a provider input)", () => {
   });
 
   it("stops when the gate arms another session (the next one starts on a later tick)", () => {
-    const rec = { armedEventId: "evt_old", disabledAt: null };
+    const rec = { armedEventId: "evt_old", disabledAt: null, stopOwed: false };
     expect(streamArmAction(rec, armed, NOW, null)).toEqual({ do: "stop" });
   });
 
   it("switches a stopped input on again, unrecorded, only after the pause", () => {
-    const stopped = { armedEventId: null, disabledAt: new Date(NOW).toISOString() };
+    const stopped = {
+      armedEventId: null,
+      disabledAt: new Date(NOW).toISOString(),
+      stopOwed: false,
+    };
     expect(streamArmAction(stopped, missing, NOW + 1000, null)).toEqual({ do: "keep" });
     expect(streamArmAction(stopped, missing, NOW + STREAM_RESUME_AFTER_MS, null)).toEqual({
       do: "resume",
@@ -129,9 +133,25 @@ describe("streamArmAction (the consent gate on a provider input)", () => {
       do: "arm",
       eventId: "evt_a",
     });
-    const rec = { armedEventId: "evt_a", disabledAt: null };
+    const rec = { armedEventId: "evt_a", disabledAt: null, stopOwed: false };
     expect(streamArmAction(rec, armed, NOW, { requestedEventId: null })).toEqual({ do: "stop" });
     expect(streamArmAction(rec, missing, NOW, { requestedEventId: "evt_a" })).toEqual({
+      do: "stop",
+    });
+  });
+
+  it("an owed stop goes first, whatever the gate decides (an arm the provider may have taken behind the rows)", () => {
+    const owed = { armedEventId: null, disabledAt: null, stopOwed: true };
+    for (const d of [armed, missing, unknown, off])
+      expect(streamArmAction(owed, d, NOW, null)).toEqual({ do: "stop" });
+    expect(streamArmAction(owed, armed, NOW, { requestedEventId: "evt_a" })).toEqual({
+      do: "stop",
+    });
+    const paused = { ...owed, disabledAt: new Date(NOW).toISOString() };
+    expect(streamArmAction(paused, missing, NOW + STREAM_RESUME_AFTER_MS, null)).toEqual({
+      do: "stop",
+    });
+    expect(streamArmAction({ ...owed, armedEventId: "evt_a" }, armed, NOW, null)).toEqual({
       do: "stop",
     });
   });

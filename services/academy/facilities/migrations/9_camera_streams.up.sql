@@ -55,6 +55,8 @@ CREATE TABLE camera_stream_inputs (
   armed_event_id    uuid,                            -- the session it records now (recording on at the provider)
   armed_at          timestamptz,
   disabled_at       timestamptz,                     -- switched off to end a broadcast; switched on again later
+  stop_owed_at      timestamptz,                     -- an arm the provider may have taken behind the rows (its answer
+                                                     -- and its undo failed): the next gate step stops it first
   record_event_id   uuid,                            -- a phone: the session a coach pressed Record for
   record_at         timestamptz,
   version           int NOT NULL,

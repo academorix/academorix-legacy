@@ -88,6 +88,11 @@ export interface StreamArmFacts {
   armedEventId: string | null;
   /** When the input was last switched off to end a broadcast (ISO 8601), or null while it is on. */
   disabledAt: string | null;
+  /**
+   * An arm the provider may have taken while its answer failed (a timeout, a 5xx, a dropped connection) and whose undo
+   * failed too: the rows say nothing is armed, but the provider may be recording. A stop is owed before anything else.
+   */
+  stopOwed: boolean;
 }
 
 /**
@@ -96,7 +101,8 @@ export interface StreamArmFacts {
  *  - `stop`: end the broadcast and stop recording: the gate holds (or arms another session) and it records;
  *  - `resume`: switch an input that was switched off on again, unrecorded, once STREAM_RESUME_AFTER_MS passed;
  *  - `keep`: nothing to change.
- * A phone records only for the session a coach pressed Record for (`requestedEventId`).
+ * A phone records only for the session a coach pressed Record for (`requestedEventId`). An owed stop (`stopOwed`) is
+ * sent first, whatever the gate decides: the next step arms again on fresh reads if it still may.
  */
 export type StreamArmAction =
   | { do: "arm"; eventId: string }
@@ -110,6 +116,7 @@ export function streamArmAction(
   now: number,
   phone: { requestedEventId: string | null } | null,
 ): StreamArmAction {
+  if (facts.stopOwed) return { do: "stop" };
   const wanted =
     decision.arm && (phone === null || phone.requestedEventId === decision.sessionId)
       ? decision.sessionId

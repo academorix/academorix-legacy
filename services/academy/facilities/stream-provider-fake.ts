@@ -36,12 +36,22 @@ export class FakeCameraStreams implements CameraStreamProvider {
   readonly inputs = new Map<string, FakeInput>();
   /** Tests: make the next calls of these operations fail (a provider outage). */
   failing = new Set<FakeStreamCall["op"]>();
+  /**
+   * Tests: make the next calls of these operations take effect at the provider and then fail anyway (a timeout, a 5xx
+   * or a dropped connection after the provider applied the change).
+   */
+  failingAfter = new Set<FakeStreamCall["op"]>();
   /** Tests: the shape the next ingest answers with ("whip" is what a refused answer looks like). */
   ingestShape: "good" | "plain_rtmp" | "whip" = "good";
 
   private log(op: FakeStreamCall["op"], ref: string): void {
     this.calls.push({ op, ref });
     if (this.failing.has(op)) throw new Error(`fake stream ${op} failed`);
+  }
+
+  /** After a change took effect: fail now when the test asked for an answer that is lost. */
+  private answer(op: FakeStreamCall["op"]): void {
+    if (this.failingAfter.has(op)) throw new Error(`fake stream ${op} answer lost`);
   }
 
   private get(ref: string): FakeInput {
@@ -64,6 +74,7 @@ export class FakeCameraStreams implements CameraStreamProvider {
     this.calls.length = 0;
     this.inputs.clear();
     this.failing.clear();
+    this.failingAfter.clear();
     this.ingestShape = "good";
   }
 
@@ -118,6 +129,7 @@ export class FakeCameraStreams implements CameraStreamProvider {
     const i = this.get(inputRef);
     i.enabled = true;
     i.recording = true;
+    this.answer("arm");
   }
 
   async stop(inputRef: string): Promise<void> {
@@ -125,6 +137,7 @@ export class FakeCameraStreams implements CameraStreamProvider {
     const i = this.get(inputRef);
     i.enabled = false;
     i.recording = false;
+    this.answer("stop");
   }
 
   async resume(inputRef: string): Promise<void> {
@@ -132,6 +145,7 @@ export class FakeCameraStreams implements CameraStreamProvider {
     const i = this.get(inputRef);
     i.enabled = true;
     i.recording = false;
+    this.answer("resume");
   }
 
   async purgeRecordings(inputRef: string, before: Date): Promise<number> {

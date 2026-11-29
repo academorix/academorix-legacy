@@ -261,4 +261,17 @@ describe("the fake", () => {
     f.failing.add("stop");
     await expect(f.stop(inputRef)).rejects.toThrow("fake stream stop failed");
   });
+
+  it("can take a change and still fail its answer (a timeout or a 5xx after the provider applied it)", async () => {
+    const f = new FakeCameraStreams();
+    const { inputRef } = await f.createInput({ tenantId: "ten_1", cameraId: "vcm_1" });
+    f.failingAfter.add("arm");
+    await expect(f.arm(inputRef)).rejects.toThrow("fake stream arm answer lost");
+    expect(f.inputs.get(inputRef)).toMatchObject({ recording: true, enabled: true });
+    f.failingAfter.add("stop");
+    await expect(f.stop(inputRef)).rejects.toThrow("fake stream stop answer lost");
+    expect(f.inputs.get(inputRef)).toMatchObject({ recording: false, enabled: false });
+    f.reset();
+    expect(f.failingAfter.size).toBe(0);
+  });
 });

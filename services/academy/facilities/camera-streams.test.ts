@@ -4,9 +4,10 @@
 // answered twice and never lands in the audit; "Add the camera" waits for the first picture; the consent gate arms a
 // camera only for a booked session with recording on when every checked-in athlete may be filmed, and stops it at once
 // when a consent goes or an athlete without one checks in (the input is switched off); concurrent runs never leave the
-// provider recording behind the rows, and a removed camera is never retired unstopped; a phone pairs once with a
-// code, records only the session a coach pressed Record for, and is cut off when removed; drafts expire, recordings go
-// after 30 days, erasure deletes every input; another academy sees and reaches nothing (tenant isolation).
+// provider recording behind the rows (an arm whose answer fails is switched off, or its stop owed to the next step),
+// and a removed camera is never retired unstopped; a phone pairs once with a code, records only the session a coach
+// pressed Record for, and is cut off when removed; drafts expire, recordings go after 30 days, erasure deletes every
+// input; another academy sees and reaches nothing (tenant isolation).
 // Boundary: no network, no camera, no phone: the provider is the fake (`fakeStreams`), the phone's calls are made here
 // with its credential header.
 // Runtime: encore test (facilities, with scheduling, attendance, safety, people, config)
@@ -784,6 +785,91 @@ describe("cameras that stream themselves: switched on", () => {
       const armed = await inputOf(w.tenantId, side.id);
       expect(armed.armedEventId).toBe(poolSession);
       expect(fakeStreams.inputs.get(armed.inputRef)?.recording).toBe(true);
+    });
+
+    it("an arm the provider takes while its answer fails is switched off; when that stop fails too, the next step sends it", async () => {
+      const lane = await addedStreamCamera("Pool lane", w.resources.pool);
+      const cam = await cameraRow(lane.id);
+      const arm: RecordingGateDecision = { arm: true, sessionId: poolSession, checkedIn: 1 };
+      const step = async (decision: RecordingGateDecision) =>
+        applyGateStep(w.tenantId, fakeStreams, cam, {
+          input: await inputOf(w.tenantId, lane.id),
+          decision,
+          sessionId: poolSession,
+          now: Date.now(),
+          urgent: false,
+        });
+      const openWindows = async () =>
+        withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+          em.find(StreamWindowRow, { cameraId: lane.id, stoppedAt: null }),
+        );
+      /** An arm whose answer is lost and whose undo the provider refuses: it records behind the rows. */
+      const armBehindTheRows = async () => {
+        fakeStreams.failingAfter.add("arm");
+        fakeStreams.failing.add("stop");
+        try {
+          await expect(step(arm)).rejects.toThrow("fake stream arm answer lost");
+        } finally {
+          fakeStreams.failingAfter.delete("arm");
+          fakeStreams.failing.delete("stop");
+        }
+      };
+      // Whatever "Add the camera" decided, the input starts with nothing armed.
+      await step(hold);
+      const ref = (await inputOf(w.tenantId, lane.id)).inputRef;
+
+      // The arm reaches the provider but its answer is lost: the rows roll back and the undo switches it off at once.
+      fakeStreams.failingAfter.add("arm");
+      try {
+        await expect(step(arm)).rejects.toThrow("fake stream arm answer lost");
+      } finally {
+        fakeStreams.failingAfter.delete("arm");
+      }
+      const undone = await inputOf(w.tenantId, lane.id);
+      expect(undone.armedEventId).toBeNull();
+      expect(undone.stopOwedAt).toBeNull();
+      expect(undone.disabledAt).not.toBeNull();
+      expect(fakeStreams.inputs.get(ref)).toMatchObject({ enabled: false, recording: false });
+      expect(await openWindows()).toHaveLength(0);
+
+      // Again, and the undo's stop fails too: the provider records with nothing armed in the rows, and the stop is owed.
+      await armBehindTheRows();
+      const owed = await inputOf(w.tenantId, lane.id);
+      expect(owed.armedEventId).toBeNull();
+      expect(owed.stopOwedAt).not.toBeNull();
+      expect(fakeStreams.inputs.get(ref)?.recording).toBe(true);
+      // The next decision holds (a child without consent checks in): a hold alone would keep and never call the
+      // provider, but the owed stop goes first and the recording ends.
+      const paid = await step(hold);
+      expect(paid).toMatchObject({ done: "stop", eventId: "", reason: "stop_owed" });
+      const after = await inputOf(w.tenantId, lane.id);
+      expect(after.stopOwedAt).toBeNull();
+      expect(after.armedEventId).toBeNull();
+      expect(fakeStreams.inputs.get(ref)).toMatchObject({ enabled: false, recording: false });
+      expect(await openWindows()).toHaveLength(0);
+
+      // An owed stop goes before an arm too, and the gate's run audits it (the camera only, no session).
+      await armBehindTheRows();
+      expect((await step(arm)).done).toBe("stop");
+      expect(fakeStreams.inputs.get(ref)?.recording).toBe(false);
+      await armBehindTheRows();
+      spy.mockClear();
+      await regateAcademy(w.tenantId, lane.id);
+      const stopped = audited().find(
+        (e) => e.action === "camera.stream_stopped" && e.target.id === lane.id,
+      );
+      expect(stopped?.changes[0]).toEqual({
+        field: "reason",
+        after: "stop_owed",
+        class: "internal",
+      });
+      expect(stopped?.target.eventId).toBeUndefined();
+      expect((await inputOf(w.tenantId, lane.id)).stopOwedAt).toBeNull();
+      expect(fakeStreams.inputs.get(ref)?.recording).toBe(false);
+      // Once nothing is owed, a step on fresh reads arms as usual.
+      expect((await step(arm)).done).toBe("arm");
+      expect(fakeStreams.inputs.get(ref)?.recording).toBe(true);
+      await step(hold);
     });
 
     it("removed while the provider refuses the stop: nothing is retired unstopped, the gate stops it later", async () => {

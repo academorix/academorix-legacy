@@ -49,8 +49,10 @@ import { streamProvider, streamProviderFor } from "./stream-provider-registry";
  *
  * The provider and the rows never drift apart (DPIA addendum section 8, S2): every change to an input (a gate step, a
  * phone's Record or Stop, a removal) takes that input's row lock and writes its rows in the transaction that holds the
- * provider call, and an arm lands only while the input is unchanged since its run read it (`applyGateStep`). A removed
- * camera's input is stopped before it is retired; while the provider refuses, every run tries again.
+ * provider call, and an arm lands only while the input is unchanged since its run read it (`applyGateStep`). An arm the
+ * provider may have taken while its answer failed is switched off again at once; when that fails too, the stop is
+ * written down as owed and the next step sends it before anything else (`undoArm`). A removed camera's input is
+ * stopped before it is retired; while the provider refuses, every run tries again.
  *
  * The caller every gate read acts through is built by the server: the academy from the camera's own row, the person
  * who added the camera as the user (answerable for it), no grants. Ids go into attendance and safety and only the
@@ -58,6 +60,9 @@ import { streamProvider, streamProviderFor } from "./stream-provider-registry";
  */
 
 export const STREAM_ACTOR = "Camera consent gate";
+
+/** The stop reason of a stop an arm behind the rows left owed (`undoArm`). */
+const STOP_OWED = "stop_owed";
 
 /** The caller the gate's reads act through for an academy (no grants; the academy from the camera's row). */
 export function gateCaller(tenantId: string, userId: string): AuthData {
@@ -87,7 +92,10 @@ async function auditGate(
   await recordSystemAudit(tenantId, STREAM_ACTOR, {
     action,
     scopePath: cam.scopePath,
-    target: { type: "venue_camera", id: cam.id, eventId },
+    // An owed stop ended no session in the rows: the target then names the camera only.
+    target: eventId
+      ? { type: "venue_camera", id: cam.id, eventId }
+      : { type: "venue_camera", id: cam.id },
     changes: changes.map((c): { field: string; after: string | number; class: "internal" } => ({
       field: c.field,
       after: c.after,
@@ -151,7 +159,8 @@ const lockInput = (em: EntityManager, id: string) =>
  *     step, a phone's Record or Stop, an urgent run that changed nothing) may stand on newer reads (a consent withdrawn,
  *     an athlete checked in), so this run holds and the next one decides on fresh reads. A stop always lands;
  *   - a provider call that fails rolls the rows back (a refused stop leaves the input armed in the rows and is tried
- *     again by the next run); an arm the rows then fail to take is switched off again at the provider.
+ *     again by the next run); an arm that failed (it may still have reached the provider) or that the rows then fail
+ *     to take is switched off again at the provider, and owed to the next step when that stop fails (`undoArm`).
  */
 export async function applyGateStep(
   tenantId: string,
@@ -186,6 +195,7 @@ export async function applyGateStep(
         {
           armedEventId: fresh.armedEventId ?? null,
           disabledAt: fresh.disabledAt ? fresh.disabledAt.toISOString() : null,
+          stopOwed: !!fresh.stopOwedAt,
         },
         step.decision,
         step.now,
@@ -194,8 +204,10 @@ export async function applyGateStep(
       if (action.do === "arm" && fresh.version !== step.input.version) action = { do: "keep" };
       const base = { inputRef: fresh.inputRef, recordEventId, requested };
       if (action.do === "arm") {
-        await provider.arm(fresh.inputRef);
+        // Set before the call: the provider can take the arm and still answer with an error (a timeout, a 5xx, a
+        // dropped connection), and then it must be switched off again like any arm the rows did not take.
         armed.ref = fresh.inputRef;
+        await provider.arm(fresh.inputRef);
         const checkedIn = step.decision.arm ? step.decision.checkedIn : 1;
         await em.nativeUpdate(
           StreamInputRow,
@@ -204,6 +216,7 @@ export async function applyGateStep(
             armedEventId: action.eventId,
             armedAt: nowDate,
             disabledAt: null,
+            stopOwedAt: null,
             updatedAt: nowDate,
             version: fresh.version + 1,
           },
@@ -226,7 +239,8 @@ export async function applyGateStep(
       }
       if (action.do === "stop") {
         const was = fresh.armedEventId ?? "";
-        const reason = holdWord(step.decision, step.sessionId !== was);
+        // Nothing armed in the rows: the stop an arm behind the rows left owed.
+        const reason = was ? holdWord(step.decision, step.sessionId !== was) : STOP_OWED;
         await provider.stop(fresh.inputRef);
         await em.nativeUpdate(
           StreamInputRow,
@@ -235,6 +249,7 @@ export async function applyGateStep(
             armedEventId: null,
             armedAt: null,
             disabledAt: nowDate,
+            stopOwedAt: null,
             updatedAt: nowDate,
             version: fresh.version + 1,
           },
@@ -256,16 +271,61 @@ export async function applyGateStep(
       return { ...base, done: "keep", eventId: "", reason: "", checkedIn: 0 };
     });
   } catch (e) {
-    // The provider recorded but the rows did not take it: switch it off again, so the rows never say less than it does.
-    if (armed.ref)
-      await provider.stop(armed.ref).catch((err: unknown) =>
-        error("camera stream gate could not undo an arm", {
-          cameraId: cam.id,
-          err: err instanceof Error ? err.message : "unknown",
-        }),
-      );
+    // The provider may have taken the arm but the rows did not: switch it off again, so the rows never say less than
+    // it does, and when that fails too the next step sends the stop before anything else.
+    if (armed.ref) await undoArm(tenantId, cam.id, step.input.id, armed.ref, provider);
     throw e;
   }
+}
+
+/**
+ * Undo an arm the rows did not take, after the step's transaction rolled back: the stop is first written down as owed
+ * in its own transaction, then sent, and the debt is cleared only once the provider took it (the input then counts as
+ * switched off, so it is switched on again, unrecorded, after the pause). A stop that fails leaves the debt, and the
+ * next gate step on the input (every minute at the latest) sends it first (`streamArmAction`): the provider never
+ * stays armed behind the rows with nothing left to stop it. Errors name the operation only.
+ */
+async function undoArm(
+  tenantId: string,
+  cameraId: string,
+  inputId: string,
+  inputRef: string,
+  provider: CameraStreamProvider,
+): Promise<void> {
+  const orm = await getOrm();
+  const owedAt = new Date();
+  const why = (err: unknown) => (err instanceof Error ? err.message : "unknown");
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.nativeUpdate(
+      StreamInputRow,
+      { id: inputId, inputRef },
+      { stopOwedAt: owedAt, updatedAt: owedAt },
+    ),
+  ).catch((err: unknown) =>
+    error("camera stream gate could not write down an owed stop", { cameraId, err: why(err) }),
+  );
+  try {
+    await provider.stop(inputRef);
+  } catch (err) {
+    error("camera stream gate could not undo an arm: the next step stops it", {
+      cameraId,
+      err: why(err),
+    });
+    return;
+  }
+  // Only the debt this undo wrote, and only while nothing is armed in the rows (a later step owns anything newer).
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.nativeUpdate(
+      StreamInputRow,
+      { id: inputId, inputRef, stopOwedAt: owedAt, armedEventId: null },
+      { stopOwedAt: null, disabledAt: owedAt },
+    ),
+  ).catch((err: unknown) =>
+    error("camera stream gate could not clear a paid stop: the next step sends it again", {
+      cameraId,
+      err: why(err),
+    }),
+  );
 }
 
 /**
@@ -541,7 +601,7 @@ export async function regateAcademy(
     const provider = streamProviderFor(input.provider);
     if (!provider) {
       // The input's provider is not reachable here: nothing can be armed, and an armed one can't be stopped.
-      if (input.armedEventId) {
+      if (input.armedEventId || input.stopOwedAt) {
         total.failed++;
         error("camera stream gate: provider unavailable for an armed input", { cameraId: cam.id });
       }

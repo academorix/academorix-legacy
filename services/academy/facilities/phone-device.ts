@@ -195,6 +195,7 @@ export const pairPhone = api(
             armedEventId: null,
             armedAt: null,
             disabledAt: null,
+            stopOwedAt: null,
             recordEventId: null,
             recordAt: null,
             version: 1,

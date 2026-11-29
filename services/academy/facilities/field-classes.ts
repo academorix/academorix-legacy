@@ -350,6 +350,7 @@ export const FIELD_CLASSES = defineFieldClasses({
     armedEventId: "internal",
     armedAt: "internal",
     disabledAt: "internal",
+    stopOwedAt: "internal",
     recordEventId: "internal",
     recordAt: "internal",
     version: "internal",

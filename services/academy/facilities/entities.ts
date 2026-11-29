@@ -504,6 +504,8 @@ export const StreamInputRow = defineEntity({
     armedEventId: publicIdRef("event").nullable(),
     armedAt: ts().nullable(),
     disabledAt: ts().nullable(),
+    /** An arm the provider may have taken while the rows did not (its answer and its undo failed): a stop is owed. */
+    stopOwedAt: ts().nullable(),
     recordEventId: publicIdRef("event").nullable(),
     recordAt: ts().nullable(),
     version: p.integer(),

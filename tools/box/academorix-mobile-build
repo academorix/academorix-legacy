@@ -10,9 +10,10 @@
 #   <profile>  a key of "build" in that commit's apps/mobile/eas.json
 #   --timeout-min N            how long to wait for EAS (1-600 minutes, default 90)
 #   --expect-version-name V    the proof fails unless the built versionName is V (e.g. 1.1.0)
-#   --min-version-code N       the proof fails unless the built versionCode is at least N (e.g. 42)
+#   --min-version-code N       the proof fails unless the built versionCode is at least N (e.g. 44)
 #   --check                    readiness only: arguments, preflight (including that the installed eas-cli is exactly
-#                              27.11.0 and matches the lockfile committed on the hub's development or main), and that EXPO_TOKEN is present
+#                              27.11.0 and matches the lockfile committed on the hub's development or main, which in turn
+#                              has the sha256 this tool pins), and that EXPO_TOKEN is present
 #                              and non-empty in Infisical (the value is held in memory for the check, then dropped;
 #                              never printed); no export, no install, no eas, nothing built
 #
@@ -69,16 +70,20 @@
 #      planted `eas` earlier on PATH is never called). That tree is `npm ci --ignore-scripts` from the lockfile
 #      committed at tools/box/eas-cli/ (eas-cli 27.11.0 pinned exactly, an integrity hash for every package), and
 #      the preflight (also --check) refuses unless the installed package.json and package-lock.json are
-#      byte-identical (sha256) to the ones on the hub's reviewed branch, the lockfile pins 27.11.0 with integrity
-#      hashes, and the installed tree's hidden lockfile and eas-cli's own package.json agree with it.
+#      byte-identical (sha256) to the ones on the hub's reviewed branch, the lockfile's sha256 is the one pinned in
+#      this file (EAS_LOCK_SHA256: a new lockfile needs a reviewed change of this file too), the lockfile pins 27.11.0
+#      with integrity hashes, and the installed tree's hidden lockfile and eas-cli's own package.json agree with it.
+#      The folders are versioned (eas-cli-27.11.0, bundletool-1.18.3, this file by the short id of its content) and
+#      reached through symlinks that `ln -sfn` switches, so an install never deletes anything.
 #
 # Owner steps (once):
 #   1. expo.dev, account academorix: robot user "box1-eas" with the Developer role, and its token (done 29 Nov).
 #   2. Infisical, project academorix-box-deploy, environment prod, folder /box/deploy: secret EXPO_TOKEN (done 29 Nov).
-#   3. On box 1 (exact commands: docs/runbooks/mobile-release.md, section 4f): install this file as
-#      /usr/local/lib/academorix-deploy/academorix-mobile-build (+ /usr/local/bin link and a sudoers line), eas-cli
-#      27.11.0 under /usr/local/lib/academorix-deploy/eas-cli (npm ci --ignore-scripts from the committed lockfile,
-#      T14), bundletool 1.18.3 next to it, the three folders, and
+#   3. On box 1 (exact commands: docs/runbooks/mobile-release.md, section 4f, short commands pasted one at a time,
+#      each with a CHECK line): install this file as /usr/local/lib/academorix-deploy/academorix-mobile-build-<short id>
+#      (+ the academorix-mobile-build symlink, the /usr/local/bin link and a sudoers line), eas-cli 27.11.0 under
+#      /usr/local/lib/academorix-deploy/eas-cli-27.11.0 (symlink eas-cli; npm ci --ignore-scripts from the committed
+#      lockfile, T14), bundletool 1.18.3 under bundletool-1.18.3 (symlink bundletool), Java 17, the three folders, and
 #      academorix-deploy in group build (the shared pnpm store is group-writable: hard links and its index need it),
 #      and apport off so core_pattern reads `core` (T6).
 #
@@ -100,6 +105,9 @@ readonly SECRET_NAME=EXPO_TOKEN INF_ENV=prod INF_PATH=/box/deploy
 readonly BUNDLETOOL_VERSION=1.18.3
 readonly BUNDLETOOL_PIN=a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
 readonly EAS_CLI_VERSION=27.11.0
+# sha256 of tools/box/eas-cli/package-lock.json (lockfileVersion 3, eas-cli 27.11.0, 526 entries, committed at ea6bf26319).
+# Change it only together with that file, in one reviewed commit.
+readonly EAS_LOCK_SHA256=75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6
 readonly CORE_STEP="sudo systemctl disable --now apport.service && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport && cat /proc/sys/kernel/core_pattern"
 
 hub="${MOBILE_BUILD_HUB:-/work/git/academorix.git}"
@@ -108,8 +116,9 @@ state_dir="${MOBILE_BUILD_STATE_DIR:-/work/state/idris-box}"
 store="${MOBILE_BUILD_STORE:-/work/.pnpm-store/v11}"
 tools_dir="${MOBILE_BUILD_TOOLS_DIR:-/usr/local/lib/academorix-deploy}"
 identity="${DEPLOY_IDENTITY:-/etc/academorix-deploy/infisical.env}"
-jar="${MOBILE_BUILD_BUNDLETOOL_JAR:-$tools_dir/bundletool-all-$BUNDLETOOL_VERSION.jar}"
+jar="${MOBILE_BUILD_BUNDLETOOL_JAR:-$tools_dir/bundletool/bundletool-all-$BUNDLETOOL_VERSION.jar}"
 jar_pin="${MOBILE_BUILD_BUNDLETOOL_SHA256:-$BUNDLETOOL_PIN}"
+lock_pin="${MOBILE_BUILD_EAS_LOCK_SHA256:-$EAS_LOCK_SHA256}"
 poll_base="${MOBILE_BUILD_POLL_BASE:-30}"
 poll_max="${MOBILE_BUILD_POLL_MAX:-120}"
 min_inodes="${MOBILE_BUILD_MIN_FREE_INODES:-2000000}"
@@ -543,7 +552,8 @@ log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeou
 # belongs to the tool, not to the app commit being built). Appends an owner step for anything that is not exactly that; on
 # success sets eas_bin and eas_lock_sha.
 #   1. that branch holds package.json and package-lock.json, and the installed copies are byte-identical to them
-#      (sha256), so the box runs what was reviewed and any later lock change shows up as a refusal;
+#      (sha256), so the box runs what was reviewed and any later lock change shows up as a refusal; the lockfile's
+#      sha256 must also be the one pinned in this file ($lock_pin, EAS_LOCK_SHA256);
 #   2. the lockfile itself pins eas-cli $EAS_CLI_VERSION and gives every installed package an integrity hash;
 #   3. the installed tree (npm's hidden lockfile) lists only versions and hashes the lockfile lists, with eas-cli at
 #      $EAS_CLI_VERSION, and node_modules/eas-cli/package.json says the same version.
@@ -565,6 +575,11 @@ verify_eas_cli() {
     fi
     if [ "$f" = package-lock.json ]; then eas_lock_sha="$have"; fi
   done
+  if [ "$eas_lock_sha" != "$lock_pin" ]; then
+    owner_steps+=("eas-cli $EAS_CLI_VERSION: $src/package-lock.json has sha256 ${eas_lock_sha:0:12}, this tool pins ${lock_pin:0:12}; the lockfile and the tool's EAS_LOCK_SHA256 change together in one reviewed commit: send this to the CTO")
+    eas_lock_sha=""
+    return 0
+  fi
   if ! jq -e --arg v "$EAS_CLI_VERSION" '
       (.lockfileVersion >= 2)
       and (.packages[""].dependencies["eas-cli"] == $v)
@@ -621,9 +636,13 @@ else
 fi
 verify_eas_cli
 if [ "$platform" = android ]; then
-  command -v java >/dev/null || owner_steps+=("Java 17: sudo apt-get install -y openjdk-17-jre-headless")
+  java_have="$(java -version 2>&1 || true)"
+  case "$java_have" in
+    *'version "17'*) ;;
+    *) owner_steps+=("Java 17 is missing: sudo apt-get install -y openjdk-17-jre-headless (then java -version must show version \"17)") ;;
+  esac
   if [ ! -r "$jar" ]; then
-    owner_steps+=("bundletool $BUNDLETOOL_VERSION: sudo curl -fsSL -o $jar https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar && echo '$BUNDLETOOL_PIN  $jar' | sha256sum -c - && sudo chmod 0644 $jar")
+    owner_steps+=("bundletool $BUNDLETOOL_VERSION: $jar is missing; run the bundletool steps of docs/runbooks/mobile-release.md section 4f (download to /work/tmp, sha256sum -c against $BUNDLETOOL_PIN, copy into the new folder $tools_dir/bundletool-$BUNDLETOOL_VERSION, ln -sfn $tools_dir/bundletool)")
   else
     jar_have="$(sha256sum -- "$jar" | cut -d' ' -f1)"
     [ "$jar_have" = "$jar_pin" ] || fail 1 "bundletool jar $jar has sha256 $jar_have, not the pinned $jar_pin (bundletool $BUNDLETOOL_VERSION); replace it"

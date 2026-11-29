@@ -225,47 +225,25 @@ function git(cwd, ...args) {
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();
 }
-// ---- the eas-cli pin (T14): a fake package.json and lockfile, as `npm install --package-lock-only` writes them ----
-// Fixture data only: no registry is ever called. Integrity values are made up (sha512- + 88 base64 characters).
-const fakeIntegrity = (seed) => `sha512-${createHash("sha512").update(seed).digest("base64")}`;
-const EAS_PKG = `${JSON.stringify(
-  {
-    name: "academorix-eas-cli",
-    version: "0.0.0",
-    private: true,
-    dependencies: { "eas-cli": "27.11.0" },
-  },
-  null,
-  2,
-)}\n`;
-function lockWith({ easVersion = "27.11.0", integrity = true, extra = {} } = {}) {
-  const entry = (name, version) => ({
-    version,
-    resolved: `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`,
-    ...(integrity ? { integrity: fakeIntegrity(`${name}@${version}`) } : {}),
-  });
-  return `${JSON.stringify(
-    {
-      name: "academorix-eas-cli",
-      version: "0.0.0",
-      lockfileVersion: 3,
-      requires: true,
-      packages: {
-        "": {
-          name: "academorix-eas-cli",
-          version: "0.0.0",
-          dependencies: { "eas-cli": easVersion },
-        },
-        "node_modules/eas-cli": entry("eas-cli", easVersion),
-        "node_modules/fake-dep": entry("fake-dep", "1.2.3"),
-        ...extra,
-      },
-    },
-    null,
-    2,
-  )}\n`;
+// ---- the eas-cli pin (T14): the REAL package.json and lockfile committed at tools/box/eas-cli ----
+// The tests read the committed files (never the npm registry): the lockfile the tool pins is the lockfile the
+// fixtures install, so a regenerated lockfile fails the pin test until the tool's EAS_LOCK_SHA256 changes with it.
+const EAS_PKG = readFileSync(join(HERE, "eas-cli", "package.json"), "utf8");
+const EAS_LOCK = readFileSync(join(HERE, "eas-cli", "package-lock.json"), "utf8");
+const EAS_LOCK_SHA = createHash("sha256")
+  .update(readFileSync(join(HERE, "eas-cli", "package-lock.json")))
+  .digest("hex");
+const shaOf = (text) => createHash("sha256").update(text).digest("hex");
+// A real, transitive package of the committed lockfile (not the root, not eas-cli itself).
+const REAL_DEP = Object.keys(JSON.parse(EAS_LOCK).packages).find(
+  (k) => k !== "" && k !== "node_modules/eas-cli" && JSON.parse(EAS_LOCK).packages[k].integrity,
+);
+// lockMutated(change): the committed lockfile with one change, as JSON text.
+function lockMutated(change) {
+  const l = JSON.parse(EAS_LOCK);
+  change(l);
+  return `${JSON.stringify(l, null, 2)}\n`;
 }
-const EAS_LOCK = lockWith();
 // npm ci writes node_modules/.package-lock.json: the same entries without the root.
 function hiddenLockOf(lockText) {
   const l = JSON.parse(lockText);
@@ -315,10 +293,21 @@ const MAIN_HUB = makeHub("hubsrc");
 const { sha: SHA, side: SIDE, hub: HUB } = MAIN_HUB;
 // Commits whose committed eas-cli lockfile is missing or bad; the box's installed copy (opts.eas.lock) can match it.
 const HUB_NOLOCK = makeHub("hubsrc-nolock", { lock: null });
-const BAD_PIN_LOCK = lockWith({ easVersion: "27.10.0" });
+const BAD_PIN_LOCK = lockMutated((l) => {
+  l.packages[""].dependencies["eas-cli"] = "27.10.0";
+  l.packages["node_modules/eas-cli"].version = "27.10.0";
+});
 const HUB_BADPIN = makeHub("hubsrc-badpin", { lock: BAD_PIN_LOCK });
-const NO_INTEGRITY_LOCK = lockWith({ integrity: false });
+const NO_INTEGRITY_LOCK = lockMutated((l) => {
+  delete l.packages[REAL_DEP].integrity;
+});
+// Lockfiles that are not the pinned one: the tests tell the tool to pin them (MOBILE_BUILD_EAS_LOCK_SHA256), so the
+// check under test is the one that fires, not the pin.
+const PIN_OF = (lock) => ({ MOBILE_BUILD_EAS_LOCK_SHA256: shaOf(lock) });
 const HUB_NOINTEGRITY = makeHub("hubsrc-nointegrity", { lock: NO_INTEGRITY_LOCK });
+// A valid lockfile (one more trailing newline) that is not the one the tool pins.
+const OTHER_LOCK = `${EAS_LOCK}\n`;
+const HUB_OTHERLOCK = makeHub("hubsrc-otherlock", { lock: OTHER_LOCK });
 
 // installEas(dir, { lock, version, mutate }): the pinned tree as the owner block leaves it: package.json, the
 // lockfile, node_modules/.package-lock.json, node_modules/eas-cli/package.json and the fake eas in .bin.
@@ -444,6 +433,7 @@ function run(args, opts = {}) {
     MOBILE_BUILD_TOOLS_DIR: tools,
     MOBILE_BUILD_BUNDLETOOL_JAR: JAR,
     MOBILE_BUILD_BUNDLETOOL_SHA256: opts.jarSha ?? JAR_SHA,
+    MOBILE_BUILD_EAS_LOCK_SHA256: EAS_LOCK_SHA,
     MOBILE_BUILD_POLL_BASE: "0",
     MOBILE_BUILD_POLL_MAX: "1",
     MOBILE_BUILD_MIN_FREE_INODES: "0",
@@ -476,7 +466,6 @@ function run(args, opts = {}) {
     : "";
   return { ...r, base, state, work, fake: readFileSync(fakeLog, "utf8"), log };
 }
-const EAS_LOCK_SHA = createHash("sha256").update(EAS_LOCK).digest("hex");
 const calls = (r, tool) => r.fake.split("\n").filter((l) => l.startsWith(`${tool}\t`));
 const networkCalls = (r) =>
   r.fake.split("\n").filter((l) => /^(infisical-\w+|eas|curl)\t/.test(l)).length;
@@ -965,10 +954,13 @@ test("preflight: a wrong bundletool jar or missing tools stop before any network
   });
   assert.equal(bare.status, 1);
   assert.match(bare.stderr, /not ready; owner steps:/);
-  assert.match(bare.stderr, /Java 17: sudo apt-get install -y openjdk-17-jre-headless/);
   assert.match(
     bare.stderr,
-    /bundletool 1\.18\.3: sudo curl -fsSL -o \S+no-such\.jar https:\/\/github\.com\/google\/bundletool\/releases\/download\/1\.18\.3\/bundletool-all-1\.18\.3\.jar && echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 {2}\S+' \| sha256sum -c -/,
+    /Java 17 is missing: sudo apt-get install -y openjdk-17-jre-headless \(then java -version must show version "17\)/,
+  );
+  assert.match(
+    bare.stderr,
+    /bundletool 1\.18\.3: \S+no-such\.jar is missing; run the bundletool steps of docs\/runbooks\/mobile-release\.md section 4f \(download to \/work\/tmp, sha256sum -c against a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29, copy into the new folder \S+\/bundletool-1\.18\.3, ln -sfn \S+\/bundletool\)/,
   );
   // The decoy eas that fakebin-bare puts on PATH is never used: eas-cli comes only from the pinned folder (T14).
   assert.match(
@@ -1254,7 +1246,7 @@ const EAS_CASES = [
           const h = JSON.parse(readFileSync(join(d, "node_modules", ".package-lock.json"), "utf8"));
           h.packages["node_modules/planted"] = {
             version: "6.6.6",
-            integrity: fakeIntegrity("planted"),
+            integrity: `sha512-${Buffer.from("planted").toString("base64")}`,
           };
           writeFileSync(join(d, "node_modules", ".package-lock.json"), JSON.stringify(h));
         },
@@ -1268,7 +1260,7 @@ const EAS_CASES = [
       eas: {
         mutate: (d) => {
           const h = JSON.parse(readFileSync(join(d, "node_modules", ".package-lock.json"), "utf8"));
-          h.packages["node_modules/fake-dep"].integrity = fakeIntegrity("swapped");
+          h.packages[REAL_DEP].integrity = `sha512-${Buffer.from("swapped").toString("base64")}`;
           writeFileSync(join(d, "node_modules", ".package-lock.json"), JSON.stringify(h));
         },
       },
@@ -1298,15 +1290,27 @@ const EAS_CASES = [
       /the hub's main has no tools\/box\/eas-cli\/package-lock\.json; commit the lockfile \(npm install --package-lock-only --ignore-scripts in tools\/box\/eas-cli, online, by Lukas\) and land it on development/,
   },
   {
+    name: "the committed (and installed) lockfile is not the one the tool pins",
+    opts: { hub: HUB_OTHERLOCK.hub, eas: { lock: OTHER_LOCK } },
+    sha: HUB_OTHERLOCK.sha,
+    expect: new RegExp(
+      `tools/box/eas-cli/package-lock\\.json has sha256 ${shaOf(OTHER_LOCK).slice(0, 12)}, this tool pins ${EAS_LOCK_SHA.slice(0, 12)}; the lockfile and the tool's EAS_LOCK_SHA256 change together in one reviewed commit`,
+    ),
+  },
+  {
     name: "the committed (and installed) lockfile pins another eas-cli",
-    opts: { hub: HUB_BADPIN.hub, eas: { lock: BAD_PIN_LOCK } },
+    opts: { hub: HUB_BADPIN.hub, eas: { lock: BAD_PIN_LOCK }, env: PIN_OF(BAD_PIN_LOCK) },
     sha: HUB_BADPIN.sha,
     expect:
       /the committed lockfile does not pin eas-cli 27\.11\.0 with an integrity hash for every package/,
   },
   {
     name: "the committed (and installed) lockfile lacks integrity hashes",
-    opts: { hub: HUB_NOINTEGRITY.hub, eas: { lock: NO_INTEGRITY_LOCK } },
+    opts: {
+      hub: HUB_NOINTEGRITY.hub,
+      eas: { lock: NO_INTEGRITY_LOCK },
+      env: PIN_OF(NO_INTEGRITY_LOCK),
+    },
     sha: HUB_NOINTEGRITY.sha,
     expect:
       /the committed lockfile does not pin eas-cli 27\.11\.0 with an integrity hash for every package/,
@@ -1342,6 +1346,234 @@ test("eas is never taken from PATH: with no pinned tree a decoy eas on PATH is n
   assert.equal(ok.status, 0, ok.stderr);
   assert.doesNotMatch(ok.fake, /path-eas-called/);
   assert.ok(calls(ok, "eas").length >= 2);
+});
+
+test("the tool pins the sha256 of the real committed eas-cli lockfile (lockfileVersion 3, eas-cli 27.11.0, integrity everywhere)", () => {
+  const lock = JSON.parse(EAS_LOCK);
+  assert.equal(lock.lockfileVersion, 3);
+  assert.equal(JSON.parse(EAS_PKG).dependencies["eas-cli"], "27.11.0");
+  assert.equal(lock.packages[""].dependencies["eas-cli"], "27.11.0");
+  assert.equal(lock.packages["node_modules/eas-cli"].version, "27.11.0");
+  const entries = Object.entries(lock.packages).filter(([key]) => key !== "");
+  assert.ok(entries.length > 100, `only ${entries.length} packages: this is not the real lockfile`);
+  for (const [key, entry] of entries) {
+    assert.match(entry.integrity ?? "", /^sha(256|384|512)-/, key);
+    assert.match(entry.resolved ?? "", /^https:\/\/registry\.npmjs\.org\//, key);
+  }
+  const pinned = /^readonly EAS_LOCK_SHA256=([0-9a-f]{64})$/m.exec(readFileSync(TOOL, "utf8"))?.[1];
+  assert.equal(
+    pinned,
+    EAS_LOCK_SHA,
+    "the tool's EAS_LOCK_SHA256 must change together with the lockfile",
+  );
+});
+
+test("--check and a build accept the real committed lockfile under the tool's own pin (no override)", () => {
+  const check = run([SHA, "android", "production", "--check"], {
+    env: { MOBILE_BUILD_EAS_LOCK_SHA256: "" },
+  });
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(
+    check.stderr,
+    new RegExp(`installed tree matches the committed lockfile \\(sha256 ${EAS_LOCK_SHA}\\)`),
+  );
+  assert.match(check.log, new RegExp(`lock_sha256=${EAS_LOCK_SHA}`));
+  const build = run([SHA, "android", "production"], {
+    env: { MOBILE_BUILD_EAS_LOCK_SHA256: "", FAKE_POLL: "FINISHED" },
+  });
+  assert.equal(build.status, 0, build.stderr);
+  assert.ok(calls(build, "eas").length >= 2);
+});
+
+// ---- the runbook's owner block (docs/runbooks/mobile-release.md, section 4f step 3): the CTO's rules, checked ----
+const RUNBOOK = readFileSync(
+  join(HERE, "..", "..", "docs", "runbooks", "mobile-release.md"),
+  "utf8",
+);
+const OWNER_START = RUNBOOK.indexOf("**Owner steps (once).**");
+const FIRST_RUN_START = RUNBOOK.indexOf("**First run (after step 11");
+const OWNER_BLOCK = RUNBOOK.slice(OWNER_START, FIRST_RUN_START);
+const FIRST_RUN = RUNBOOK.slice(
+  FIRST_RUN_START,
+  RUNBOOK.indexOf("## 5. Problems we hit and fixes"),
+);
+function blobId(file) {
+  const r = spawnSync(join(sysbin, "git"), ["hash-object", "--no-filters", file], {
+    env: GITENV,
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout.trim();
+}
+// ownerBlocks(): every fenced block of the owner block, as a command the owner pastes ("do", after a "Paste:"
+// line) or the CHECK that follows it ("check", after a "CHECK, expect ..." line).
+function ownerBlocks() {
+  const blocks = [];
+  let label = "";
+  const lines = OWNER_BLOCK.split("\n");
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.startsWith("Paste:")) label = "do";
+    else if (line.startsWith("CHECK, expect ")) label = line;
+    else if (line.startsWith("```bash")) {
+      const body = [];
+      i += 1;
+      while (!lines[i].startsWith("```")) {
+        body.push(lines[i]);
+        i += 1;
+      }
+      blocks.push({ kind: label === "do" ? "do" : "check", label, body });
+    }
+  }
+  return blocks;
+}
+const OWNER_COMMANDS = ownerBlocks();
+
+test("runbook 4f owner block: short literal commands pasted one at a time, each run followed by its CHECK, nothing deleted", () => {
+  const dos = OWNER_COMMANDS.filter((b) => b.kind === "do");
+  const checks = OWNER_COMMANDS.filter((b) => b.kind === "check");
+  assert.ok(dos.length >= 15, `only ${dos.length} commands`);
+  assert.ok(checks.length >= 12, `only ${checks.length} CHECK lines`);
+  for (const b of OWNER_COMMANDS) {
+    assert.equal(b.body.length, 1, `one command per paste, no script: ${b.body.join(" / ")}`);
+    const [cmd] = b.body;
+    assert.match(
+      cmd,
+      /^cd \/[A-Za-z0-9_./-]* && \S/,
+      `starts with cd into a literal folder: ${cmd}`,
+    );
+    assert.ok(cmd.length <= 420, `too long to be one short command: ${cmd}`);
+    assert.ok((cmd.match(/&&|\|\|/g) ?? []).length <= 3, `a chain, not a short command: ${cmd}`);
+    assert.doesNotMatch(
+      cmd,
+      /\brm\b|\brmdir\b|\bunlink\b|\bfind\b|\bxargs\b|\beval\b|\bexport\b|<<|bash -c|\bsh -c/,
+      `nothing is deleted and no wrapper: ${cmd}`,
+    );
+    assert.doesNotMatch(cmd, /\$[A-Za-z_{]/, `no variable in a command: ${cmd}`);
+    assert.doesNotMatch(cmd, /<[A-Za-z][^>\s]*>|\bTIP\b|\bTODO\b/, `no placeholder: ${cmd}`);
+    // A copy goes only to a NEW literal path, behind a `test ! -e` on that very path.
+    if (/\bcp\b/.test(cmd))
+      assert.match(
+        cmd,
+        /^cd \/\S+ && test ! -e (\/\S+) && sudo cp -a \/\S+ \1$/,
+        `cp only to a new literal path behind a test guard: ${cmd}`,
+      );
+  }
+  // Every run of commands is followed by a CHECK that says what to expect; the last block is the --check run.
+  OWNER_COMMANDS.forEach((b, i) => {
+    if (b.kind === "check") assert.match(b.label, /^CHECK, expect .*`[^`]+`/, b.label);
+    if (b.kind === "do" && OWNER_COMMANDS[i + 1]?.kind !== "do")
+      assert.equal(OWNER_COMMANDS[i + 1]?.kind, "check", `no CHECK after: ${b.body[0]}`);
+  });
+  assert.match(
+    OWNER_COMMANDS.at(-1).body[0],
+    /academorix-mobile-build fbb0958792 android production --check$/,
+  );
+  assert.match(OWNER_BLOCK, /If any CHECK fails[^]*stop and send that\s+step's output to the CTO/);
+  assert.doesNotMatch(OWNER_BLOCK, /<<'?OWNER|bash -euo pipefail/);
+});
+
+test("runbook 4f owner block: versioned folders and symlinks, apport, Java 17, usermod and the folders each checked on their own", () => {
+  const all = OWNER_COMMANDS.map((b) => b.body[0]);
+  const has = (re) => all.some((c) => re.test(c));
+  const L = "/usr/local/lib/academorix-deploy";
+  const toolBlob = blobId(TOOL);
+  const short = toolBlob.slice(0, 12);
+  // the tool, eas-cli and bundletool are installed into new versioned paths and reached through ln -sfn
+  assert.ok(has(new RegExp(`tee ${L}/academorix-mobile-build-${short} >/dev/null$`)));
+  assert.ok(
+    has(
+      new RegExp(
+        `^cd \\S+ && sudo ln -sfn ${L}/academorix-mobile-build-${short} ${L}/academorix-mobile-build$`,
+      ),
+    ),
+  );
+  assert.ok(
+    has(
+      new RegExp(
+        `sudo ln -sfn ${L}/academorix-mobile-build /usr/local/bin/academorix-mobile-build$`,
+      ),
+    ),
+  );
+  assert.ok(has(new RegExp(`sudo ln -sfn ${L}/eas-cli-27\\.11\\.0 ${L}/eas-cli$`)));
+  assert.ok(has(new RegExp(`sudo ln -sfn ${L}/bundletool-1\\.18\\.3 ${L}/bundletool$`)));
+  // sudoers through a file and visudo -c -f, before it is installed
+  assert.ok(
+    has(
+      /sudo visudo -c -f \/work\/tmp\/academorix-mobile-build\.sudoers && sudo install .* \/etc\/sudoers\.d\/academorix-mobile-build$/,
+    ),
+  );
+  // usermod and its own check
+  assert.ok(has(/sudo usermod -aG build academorix-deploy$/));
+  assert.ok(has(/id -nG academorix-deploy \| tr ' ' '\\n' \| grep -x build$/));
+  // the three folders: install at 2750, a separate stat -c %a check naming all three
+  assert.ok(
+    has(
+      /sudo install -d -o academorix-deploy -g build -m 2750 \/work\/tmp\/mobile-build \/work\/state\/idris-box\/artifacts \/work\/state\/idris-box\/logs\/mobile-build$/,
+    ),
+  );
+  assert.ok(
+    has(
+      /stat -c '%a %U:%G %n' \/work\/tmp\/mobile-build \/work\/state\/idris-box\/artifacts \/work\/state\/idris-box\/logs\/mobile-build$/,
+    ),
+  );
+  assert.match(OWNER_BLOCK, /`2750`|2750 academorix-deploy:build/);
+  // eas-cli: npm ci --ignore-scripts, never pnpm; bundletool with sha256sum -c against the tool's pin
+  assert.ok(has(/npm ci --ignore-scripts --no-audit --no-fund$/));
+  assert.ok(has(/sha256sum -c -$/));
+  assert.ok(
+    all
+      .filter((c) => c.endsWith("sha256sum -c -"))
+      .every((c) => c.includes("a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29")),
+  );
+  // Java 17: installed only if missing, with its own check
+  assert.ok(
+    has(
+      /java -version 2>&1 \| grep -q 'version "17' \|\| sudo apt-get install -y openjdk-17-jre-headless$/,
+    ),
+  );
+  assert.ok(has(/java -version 2>&1 \| grep -q 'version "17' && echo ok java 17$/));
+  // apport off, and core_pattern must print core
+  assert.ok(has(/sudo systemctl disable --now apport\.service$/));
+  assert.ok(has(/cat \/proc\/sys\/kernel\/core_pattern$/));
+});
+
+test("runbook 4f owner block: the tool, lockfile and package.json are named by their git blob ids and the lockfile by its sha256", () => {
+  const files = {
+    "tools/box/academorix-mobile-build": TOOL,
+    "tools/box/eas-cli/package-lock.json": join(HERE, "eas-cli", "package-lock.json"),
+    "tools/box/eas-cli/package.json": join(HERE, "eas-cli", "package.json"),
+  };
+  for (const [path, file] of Object.entries(files)) {
+    const id = blobId(file);
+    assert.match(
+      OWNER_BLOCK,
+      new RegExp(
+        `test "\\$\\(git rev-parse development:${path.replaceAll(".", "\\.")}\\)" = ${id} && echo ok`,
+      ),
+      `step 0 must name ${path} by blob ${id}`,
+    );
+  }
+  assert.match(OWNER_BLOCK, new RegExp(`git cat-file blob ${blobId(TOOL)} \\| sudo tee`));
+  assert.match(
+    OWNER_BLOCK,
+    new RegExp(`git cat-file blob ${blobId(join(HERE, "eas-cli", "package-lock.json"))} > `),
+  );
+  assert.match(
+    OWNER_BLOCK,
+    new RegExp(`git cat-file blob ${blobId(join(HERE, "eas-cli", "package.json"))} > `),
+  );
+  assert.match(OWNER_BLOCK, new RegExp(`${EAS_LOCK_SHA}  package-lock\\.json`));
+});
+
+test("runbook 4f first run: the development sha containing fbb0958792, android production, --min-version-code 44", () => {
+  assert.ok(
+    FIRST_RUN.includes(
+      "cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --min-version-code 44\n",
+    ),
+  );
+  assert.ok(FIRST_RUN.includes("fbb0958792cfc2ba74446c9607d60d388aba25aa"));
+  assert.doesNotMatch(RUNBOOK, /min-version-code 42/);
 });
 
 // =================================================================================================================
@@ -1668,6 +1900,7 @@ const MUTANTS = [
     ],
     args: [SHA, "android", "production", "--check"],
     eas: { mutate: (d) => writeFileSync(join(d, "package-lock.json"), `${EAS_LOCK} `) },
+    env: PIN_OF(`${EAS_LOCK} `),
     bites: (r) => r.status === 0,
   },
   {
@@ -1684,7 +1917,7 @@ const MUTANTS = [
         const h = JSON.parse(readFileSync(join(d, "node_modules", ".package-lock.json"), "utf8"));
         h.packages["node_modules/planted"] = {
           version: "6.6.6",
-          integrity: fakeIntegrity("planted"),
+          integrity: `sha512-${Buffer.from("planted").toString("base64")}`,
         };
         writeFileSync(join(d, "node_modules", ".package-lock.json"), JSON.stringify(h));
       },
@@ -1709,6 +1942,15 @@ const MUTANTS = [
     args: [HUB_NOINTEGRITY.sha, "android", "production", "--check"],
     hub: HUB_NOINTEGRITY.hub,
     eas: { lock: NO_INTEGRITY_LOCK },
+    env: PIN_OF(NO_INTEGRITY_LOCK),
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the lockfile's sha256 must be the one the tool pins",
+    edits: [['  if [ "$eas_lock_sha" != "$lock_pin" ]; then', "  if false; then"]],
+    args: [HUB_OTHERLOCK.sha, "android", "production", "--check"],
+    hub: HUB_OTHERLOCK.hub,
+    eas: { lock: OTHER_LOCK },
     bites: (r) => r.status === 0,
   },
 ];

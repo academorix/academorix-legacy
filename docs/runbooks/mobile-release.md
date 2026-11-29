@@ -604,7 +604,7 @@ takes a hub commit, a platform and an `eas.json` profile:
 
 ```bash
 sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build <sha> android production \
-  --expect-version-name 1.1.0 --min-version-code 42
+  --expect-version-name 1.1.0 --min-version-code 44
 ```
 
 It checks the arguments against the hub (before any network call), exports the commit with
@@ -622,7 +622,7 @@ Infisical). It builds only commits on the hub's `development` or `main`: EAS eva
 `app.config.ts` on the box, inside the process that holds the token. `--check` proves readiness without
 building: the arguments, that core dumps cannot reach a crash handler (no piped `core_pattern`), every
 tool and folder, that the installed eas-cli is exactly 27.11.0 and matches the lockfile committed at
-`tools/box/eas-cli/`, and that `EXPO_TOKEN` is present and non-empty in
+`tools/box/eas-cli/` (whose sha256 the tool pins), and that `EXPO_TOKEN` is present and non-empty in
 Infisical (the value is held in memory for the check and dropped; it is never printed).
 
 **Owner steps (once).**
@@ -631,105 +631,298 @@ Infisical (the value is held in memory for the check and dropped; it is never pr
    then create its token. (Done 29 Nov.)
 2. In Infisical, project `academorix-box-deploy`, environment `prod`, folder `/box/deploy`: add the
    secret `EXPO_TOKEN` with that token. (Done 29 Nov, about 19:35Z.)
-3. On box 1, as `build`: one paste-ready block. Set `TIP` to the reviewed hub commit (on `development` or
-   `main`) that holds the tool, then paste the rest as it is. It stops at the first step whose check
-   fails, and every step prints one `CHECK n ok: ...` line, so a finished paste shows eight of them.
-   Needs: root disk about 300 MB free for the eas-cli tree and bundletool; network once (npm registry and
-   GitHub); Java 17 (already installed, OpenJDK 17.0.21). Two things differ from a plain install:
+3. On box 1, as `build`: the install below. It is **short commands, pasted one at a time**, each followed by its own
+   CHECK line with the output to expect. **If any CHECK fails (different output, or nothing), stop and send that
+   step's output to the CTO; do not paste the next command.** Every command starts with `cd` into a literal folder,
+   can be pasted again safely (it skips or repeats harmlessly), and nothing in it deletes anything: the
+   tool, eas-cli and bundletool go into **new, versioned** folders and a symlink is switched with `ln -sfn`; old
+   versions stay where they are (removing one later is a separate step with a literal path, not part of this
+   install). The scratch files in `/work/tmp` (`eas-cli-27.11.0-install`, `eas-cli-27.11.0-cache`,
+   `bundletool-all-1.18.3.jar`, `academorix-mobile-build.sudoers`) also stay.
+   Needs: root disk about 300 MB free for the eas-cli tree; network once (npm registry and GitHub). Two things
+   differ from a plain install:
 
    - eas-cli is **not** installed with pnpm and never found on PATH. The tool runs only
-     `$L/eas-cli/node_modules/.bin/eas`, made by `npm ci --ignore-scripts` from the lockfile committed at
-     `tools/box/eas-cli/` (eas-cli 27.11.0 pinned exactly). `--check` (and every build) refuses unless the
+     `/usr/local/lib/academorix-deploy/eas-cli/node_modules/.bin/eas`, made by `npm ci --ignore-scripts` from the lockfile
+     committed at `tools/box/eas-cli/` (eas-cli 27.11.0 pinned exactly). `--check` (and every build) refuses unless the
      installed `package.json` and `package-lock.json` are byte-identical (sha256) to the ones on the hub's
-     `development` or `main`, the lockfile pins 27.11.0 with an integrity hash for every package, and the
-     installed tree matches it. A new lock on `development` therefore needs step 4 again.
-   - **apport must be off.** Box 1's `core_pattern` pipes crashes to apport, which ignores `ulimit -c 0` and
-     would write a crashing bash or infisical (token inside) to `/var/crash`. The tool refuses to read the
-     token until `/proc/sys/kernel/core_pattern` is a plain file pattern; step 6 turns apport off and checks it.
+     `development` or `main`, the lockfile's sha256 is the one pinned in the tool (`EAS_LOCK_SHA256`), the lockfile pins
+     27.11.0 with an integrity hash for every package, and the installed tree matches it. A new lock therefore needs a
+     new tool and these steps again.
+   - **apport must be off.** Step 10 turns it off and checks it.
+
+   The tool, the lockfile and `package.json` are taken from their **git blobs** in the hub, named by their full blob id
+   below: the owner pastes no commit id and no placeholder, and a file that is not exactly the reviewed one cannot be
+   installed. Step 0 proves the three blobs are what `development` holds.
+
+**Step 0. The reviewed files are on `development`**
+
+Nothing is installed yet. If a line prints nothing, Lukas has not landed the branch on `development`: stop here.
+
+CHECK, expect three lines `ok ... is on development`:
 
 ```bash
-export TIP=<reviewed commit that holds the tool and tools/box/eas-cli>
-bash -euo pipefail <<'OWNER'
-cd /work/git/academorix.git
-export L=/usr/local/lib/academorix-deploy HUB=/work/git/academorix.git
-chk() { local n="$1" d="$2"; shift 2; if "$@" >/dev/null 2>&1; then echo "CHECK $n ok: $d"; else echo "CHECK $n FAILED: $d" >&2; exit 1; fi; }
-git merge-base --is-ancestor "$TIP" development 2>/dev/null || git merge-base --is-ancestor "$TIP" main \
-  || { echo "TIP is on neither development nor main" >&2; exit 1; }
-
-# 1. The tool, root-owned, linked into /usr/local/bin.
-git show "$TIP:tools/box/academorix-mobile-build" | sudo tee "$L/academorix-mobile-build" >/dev/null
-sudo chown root:root "$L/academorix-mobile-build" && sudo chmod 0755 "$L/academorix-mobile-build"
-sudo ln -sfn "$L/academorix-mobile-build" /usr/local/bin/academorix-mobile-build
-chk 1 "tool equals ${TIP:0:10}, root:root 0755, linked in /usr/local/bin" bash -c \
-  'git show "$TIP:tools/box/academorix-mobile-build" | cmp - "$L/academorix-mobile-build" && [ "$(stat -c %U:%a "$L/academorix-mobile-build")" = root:755 ] && [ "$(readlink /usr/local/bin/academorix-mobile-build)" = "$L/academorix-mobile-build" ]'
-
-# 2. The sudoers line: build may run the tool as academorix-deploy, nothing else.
-printf '%s\n' 'build ALL=(academorix-deploy) NOPASSWD: /usr/local/bin/academorix-mobile-build *' \
-  > /work/tmp/academorix-mobile-build.sudoers
-sudo visudo -cf /work/tmp/academorix-mobile-build.sudoers \
-  && sudo install -o root -g root -m 0440 /work/tmp/academorix-mobile-build.sudoers /etc/sudoers.d/academorix-mobile-build
-rm -f /work/tmp/academorix-mobile-build.sudoers
-chk 2 "sudoers.d/academorix-mobile-build is valid, root:root 0440" bash -c \
-  'sudo visudo -cf /etc/sudoers.d/academorix-mobile-build && [ "$(sudo stat -c %U:%G:%a /etc/sudoers.d/academorix-mobile-build)" = root:root:440 ]'
-
-# 3. academorix-deploy joins group build (the shared pnpm store and /work are group build: hard links and the
-#    store index need it); the three folders.
-sudo usermod -aG build academorix-deploy
-sudo install -d -o academorix-deploy -g build -m 2750 /work/tmp/mobile-build \
-  /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build
-chk 3 "academorix-deploy is in group build and can write the three folders" bash -c \
-  'id -nG academorix-deploy | tr " " "\n" | grep -qx build && for d in /work/tmp/mobile-build /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build; do sudo -u academorix-deploy test -w "$d" || exit 1; done'
-
-# 4. eas-cli 27.11.0: npm ci --ignore-scripts from the committed lockfile, built unprivileged in /work/tmp, then
-#    copied into the root-owned folder the tool calls. Scratch is removed afterwards.
-E=/work/tmp/eas-cli-install
-rm -rf "$E" && mkdir -p "$E/tree"
-git show "$TIP:tools/box/eas-cli/package.json" > "$E/tree/package.json"
-git show "$TIP:tools/box/eas-cli/package-lock.json" > "$E/tree/package-lock.json"
-( cd "$E/tree" && npm_config_cache="$E/cache" /opt/mise/bin/mise x node@24.22.3 -- npm ci --ignore-scripts --no-audit --no-fund )
-sudo rm -rf "${L:?}/eas-cli" && sudo install -d -o root -g root -m 0755 "$L/eas-cli"
-sudo cp -a "$E/tree/." "$L/eas-cli/" && sudo chown -R root:root "$L/eas-cli"
-rm -rf "$E"
-chk 4 "eas-cli 27.11.0 at $L/eas-cli, lockfile equals the committed one, owned by root" bash -c \
-  'git show "$TIP:tools/box/eas-cli/package-lock.json" | cmp - "$L/eas-cli/package-lock.json" && git show "$TIP:tools/box/eas-cli/package.json" | cmp - "$L/eas-cli/package.json" && [ "$(jq -r .version "$L/eas-cli/node_modules/eas-cli/package.json")" = 27.11.0 ] && [ -x "$L/eas-cli/node_modules/.bin/eas" ] && [ "$(stat -c %U "$L/eas-cli/node_modules/.bin/eas")" = root ]'
-
-# 5. bundletool 1.18.3, pinned by version and sha256.
-sudo curl -fsSL -o "$L/bundletool-all-1.18.3.jar" \
-  https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
-echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $L/bundletool-all-1.18.3.jar" | sha256sum -c - >/dev/null
-sudo chmod 0644 "$L/bundletool-all-1.18.3.jar"
-chk 5 "bundletool 1.18.3 matches its pinned sha256" bash -c \
-  'echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $L/bundletool-all-1.18.3.jar" | sha256sum -c -'
-
-# 6. Core dumps off (T6): apport off, so core_pattern is a plain file pattern and ulimit -c 0 holds.
-sudo systemctl disable --now apport.service && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport
-chk 6 "core_pattern is a plain file pattern (apport off)" bash -c \
-  '[ "$(cat /proc/sys/kernel/core_pattern)" = core ]'
-
-# 7. Readiness, nothing built: arguments, preflight (eas-cli vs the lockfile, core dumps, tools, folders),
-#    and that EXPO_TOKEN is present in Infisical.
-sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build "$TIP" android production --check \
-  2>&1 | tee /work/tmp/mobile-build-check.out
-chk 7 "academorix-mobile-build --check ends with ready" bash -c \
-  'grep -q "^academorix-mobile-build: ready: EXPO_TOKEN is present in Infisical prod:/box/deploy" /work/tmp/mobile-build-check.out && grep -q "^academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile" /work/tmp/mobile-build-check.out'
-rm -f /work/tmp/mobile-build-check.out
-
-# 8. The first-run commit (below) is on development.
-chk 8 "fbb0958792 is on the hub's development" git --git-dir="$HUB" merge-base --is-ancestor fbb0958792 development
-echo "ALL 8 CHECKS OK"
-OWNER
+cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/academorix-mobile-build)" = 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 && echo ok tool is on development
 ```
 
-Without Java (another box): `sudo apt-get install -y openjdk-17-jre-headless`. The tool prints the
-exact missing step itself when a tool, folder or permission is absent, and builds nothing.
-
-**First run (after `ALL 8 CHECKS OK`):** Android, profile `production`, from development `fbb0958792`
-(it holds `ce5d84dec8`, PR #1076, the foreground-service fix, and the resourceClass fix, PR #1077; check 8 proved
-it is on `development`):
+```bash
+cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/eas-cli/package-lock.json)" = 9c1f8aed689ffb552d8ce99a146258965b231a5b && echo ok lockfile is on development
+```
 
 ```bash
-sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production \
-  --expect-version-name 1.1.0 --min-version-code 42
+cd /work/git/academorix.git && test "$(git rev-parse development:tools/box/eas-cli/package.json)" = 1bae42a6135371e3234cefda671fd42622691cfb && echo ok package.json is on development
+```
+
+**Step 1. The tool, root-owned, in its own versioned file**
+
+The file name carries the first 12 characters of the tool's git blob id (`34bbf63557b0`), so a changed tool is a new file and the old one stays.
+
+Paste:
+
+```bash
+cd /work/git/academorix.git && test ! -e /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 | sudo tee /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 >/dev/null
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo chmod 0755 /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0
+```
+
+CHECK, expect `ok root:root 755`:
+
+```bash
+cd /work/git/academorix.git && git cat-file blob 34bbf63557b07c34c43f91ac0ea27f9beb076ac5 | cmp - /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 && stat -c "ok %U:%G %a" /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0
+```
+
+**Step 2. Switch the symlinks to that version**
+
+Paste:
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0 /usr/local/lib/academorix-deploy/academorix-mobile-build
+```
+
+```bash
+cd /usr/local/bin && sudo ln -sfn /usr/local/lib/academorix-deploy/academorix-mobile-build /usr/local/bin/academorix-mobile-build
+```
+
+CHECK, expect `/usr/local/lib/academorix-deploy/academorix-mobile-build-34bbf63557b0`:
+
+```bash
+cd /usr/local/bin && readlink -f /usr/local/bin/academorix-mobile-build
+```
+
+**Step 3. The sudoers line: `build` may run the tool as `academorix-deploy`, nothing else**
+
+`visudo -c -f` checks the file before `install` copies it; an invalid file is never installed.
+
+Paste:
+
+```bash
+cd /work/tmp && printf '%s\n' 'build ALL=(academorix-deploy) NOPASSWD: /usr/local/bin/academorix-mobile-build *' > /work/tmp/academorix-mobile-build.sudoers
+```
+
+```bash
+cd /work/tmp && sudo visudo -c -f /work/tmp/academorix-mobile-build.sudoers && sudo install -o root -g root -m 0440 /work/tmp/academorix-mobile-build.sudoers /etc/sudoers.d/academorix-mobile-build
+```
+
+CHECK, expect `/etc/sudoers.d/academorix-mobile-build: parsed OK`, then `ok root:root 440`:
+
+```bash
+cd /etc/sudoers.d && sudo visudo -c -f /etc/sudoers.d/academorix-mobile-build && sudo stat -c 'ok %U:%G %a' /etc/sudoers.d/academorix-mobile-build
+```
+
+**Step 4. `academorix-deploy` joins group `build`**
+
+The shared pnpm store and `/work` are group `build`: hard links and the store index need it.
+
+Paste:
+
+```bash
+cd /tmp && sudo usermod -aG build academorix-deploy
+```
+
+CHECK, expect `build`:
+
+```bash
+cd /tmp && id -nG academorix-deploy | tr ' ' '\n' | grep -x build
+```
+
+**Step 5. The three folders, mode 2750 with the setgid bit**
+
+Paste:
+
+```bash
+cd /work/tmp && sudo install -d -o academorix-deploy -g build -m 2750 /work/tmp/mobile-build /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build
+```
+
+CHECK, expect three lines, each starting `2750 academorix-deploy:build` (the leading 2 of 2750 is the setgid bit):
+
+```bash
+cd /work/tmp && stat -c '%a %U:%G %n' /work/tmp/mobile-build /work/state/idris-box/artifacts /work/state/idris-box/logs/mobile-build
+```
+
+**Step 6. eas-cli 27.11.0: build the tree unprivileged from the committed lockfile**
+
+The lockfile is read from its git blob, so it cannot differ from the reviewed one; the tool pins this same sha256.
+
+Paste:
+
+```bash
+cd /work/tmp && mkdir -p /work/tmp/eas-cli-27.11.0-install
+```
+
+```bash
+cd /work/git/academorix.git && git cat-file blob 1bae42a6135371e3234cefda671fd42622691cfb > /work/tmp/eas-cli-27.11.0-install/package.json
+```
+
+```bash
+cd /work/git/academorix.git && git cat-file blob 9c1f8aed689ffb552d8ce99a146258965b231a5b > /work/tmp/eas-cli-27.11.0-install/package-lock.json
+```
+
+CHECK, expect `75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6  package-lock.json`:
+
+```bash
+cd /work/tmp/eas-cli-27.11.0-install && sha256sum package-lock.json
+```
+
+**Step 6b. `npm ci --ignore-scripts` (network once: the npm registry)**
+
+Paste:
+
+```bash
+cd /work/tmp/eas-cli-27.11.0-install && npm_config_cache=/work/tmp/eas-cli-27.11.0-cache /opt/mise/bin/mise x node@24.22.3 -- npm ci --ignore-scripts --no-audit --no-fund
+```
+
+CHECK, expect `27.11.0`:
+
+```bash
+cd /work/tmp/eas-cli-27.11.0-install && jq -r .version node_modules/eas-cli/package.json
+```
+
+**Step 7. Copy the tree into its own versioned, root-owned folder and switch the symlink**
+
+`cp` writes only to a new path (`test ! -e` first); an existing `eas-cli-27.11.0` is left alone and the CHECK lines show whether it is the right one.
+
+Paste:
+
+```bash
+cd /work/tmp && test ! -e /usr/local/lib/academorix-deploy/eas-cli-27.11.0 && sudo cp -a /work/tmp/eas-cli-27.11.0-install /usr/local/lib/academorix-deploy/eas-cli-27.11.0
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo chown -R root:root /usr/local/lib/academorix-deploy/eas-cli-27.11.0
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/eas-cli-27.11.0 /usr/local/lib/academorix-deploy/eas-cli
+```
+
+CHECK, expect `/usr/local/lib/academorix-deploy/eas-cli-27.11.0`:
+
+```bash
+cd /usr/local/lib/academorix-deploy && readlink -f /usr/local/lib/academorix-deploy/eas-cli
+```
+
+CHECK, expect `75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6  package-lock.json`, then `27.11.0`:
+
+```bash
+cd /usr/local/lib/academorix-deploy/eas-cli && sha256sum package-lock.json && jq -r .version node_modules/eas-cli/package.json
+```
+
+CHECK, expect `root`:
+
+```bash
+cd /usr/local/lib/academorix-deploy/eas-cli && stat -L -c %U node_modules/.bin/eas
+```
+
+**Step 8. bundletool 1.18.3, pinned by version and sha256**
+
+Paste:
+
+```bash
+cd /work/tmp && curl -fsSL -o /work/tmp/bundletool-all-1.18.3.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+```
+
+CHECK, expect `bundletool-all-1.18.3.jar: OK`:
+
+```bash
+cd /work/tmp && echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool-all-1.18.3.jar" | sha256sum -c -
+```
+
+**Step 8b. Put the checked jar into its own versioned folder and switch the symlink**
+
+Paste:
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo install -d -o root -g root -m 0755 /usr/local/lib/academorix-deploy/bundletool-1.18.3
+```
+
+```bash
+cd /work/tmp && test ! -e /usr/local/lib/academorix-deploy/bundletool-1.18.3/bundletool-all-1.18.3.jar && sudo install -o root -g root -m 0644 /work/tmp/bundletool-all-1.18.3.jar /usr/local/lib/academorix-deploy/bundletool-1.18.3/bundletool-all-1.18.3.jar
+```
+
+```bash
+cd /usr/local/lib/academorix-deploy && sudo ln -sfn /usr/local/lib/academorix-deploy/bundletool-1.18.3 /usr/local/lib/academorix-deploy/bundletool
+```
+
+CHECK, expect `bundletool-all-1.18.3.jar: OK`:
+
+```bash
+cd /usr/local/lib/academorix-deploy/bundletool && echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  bundletool-all-1.18.3.jar" | sha256sum -c -
+```
+
+**Step 9. Java 17, only if it is missing**
+
+Box 1 already has OpenJDK 17 (17.0.21), so the install normally does nothing.
+
+Paste:
+
+```bash
+cd /tmp && java -version 2>&1 | grep -q 'version "17' || sudo apt-get install -y openjdk-17-jre-headless
+```
+
+CHECK, expect `ok java 17`:
+
+```bash
+cd /tmp && java -version 2>&1 | grep -q 'version "17' && echo ok java 17
+```
+
+**Step 10. Core dumps off (T6): apport off, so `core_pattern` is a plain file pattern**
+
+Box 1's `core_pattern` pipes crashes to apport, which ignores `ulimit -c 0` and would write a crashing bash or infisical (token inside) to `/var/crash`. The tool refuses to read the token until the pattern is a plain file pattern.
+
+Paste:
+
+```bash
+cd /tmp && sudo systemctl disable --now apport.service
+```
+
+```bash
+cd /etc/default && sudo sed -i 's/^enabled=1/enabled=0/' /etc/default/apport
+```
+
+CHECK, expect `core`:
+
+```bash
+cd /tmp && cat /proc/sys/kernel/core_pattern
+```
+
+**Step 11. Readiness, nothing built**
+
+This is the last step and its own CHECK: it proves the arguments, core dumps, every tool and folder, eas-cli against the lockfile, and that `EXPO_TOKEN` is in Infisical (held in memory, never printed). It builds nothing.
+
+CHECK, expect the last two lines: `academorix-mobile-build: eas-cli 27.11.0: installed tree matches the committed lockfile (sha256 75a69343f52246e0045cad4d3e9a6484953b6af964f76a9f057cf50c3753b4a6)` and `academorix-mobile-build: ready: EXPO_TOKEN is present in Infisical prod:/box/deploy; tools, folders and the store are in place; nothing was built`:
+
+```bash
+cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --check
+```
+
+**First run (after step 11 ends with `ready`):** Android, profile `production`, from the hub's `development`
+(`fbb0958792cfc2ba74446c9607d60d388aba25aa` on 29 Nov; the commit `fbb0958792` holds `ce5d84dec8`, PR #1076, the
+foreground-service fix, and the resourceClass fix, PR #1077; step 11 proves it is on `development`):
+
+```bash
+cd /tmp && sudo -u academorix-deploy /usr/local/bin/academorix-mobile-build fbb0958792 android production --min-version-code 44
 ```
 
 The proof must show `FOREGROUND_SERVICE*` all `no`, `AD_ID no`, no `mediaPlayback` service, versionCode

@@ -17,6 +17,7 @@ import {
 } from "@academorix/peripherals";
 
 import type { DeskNativeModules } from "../types/desk-native-modules.type";
+import type { DeskTerminalWiring } from "../types/desk-terminal-wiring.type";
 import { nativePeripheralsProvider } from "./native-peripherals-provider.function";
 
 /** What the phone's factory needs. */
@@ -27,6 +28,8 @@ export interface MobilePeripheralsInput {
   readonly savedDevices: unknown;
   /** This build's desk Expo modules. */
   readonly modules: DeskNativeModules;
+  /** Our server and the phone's prompts for the card terminal (wave h5); without them it stays `no_driver`. */
+  readonly terminal?: DeskTerminalWiring | null;
 }
 
 /**
@@ -42,6 +45,6 @@ export function createMobilePeripherals(input: MobilePeripheralsInput): Peripher
     platform: "native",
     devices: parsed.success ? parsed.data : deviceConfigsSchema.parse({}),
     academySwitches: input.academySwitches,
-    provider: nativePeripheralsProvider(input.modules),
+    provider: nativePeripheralsProvider(input.modules, input.terminal ?? null),
   });
 }

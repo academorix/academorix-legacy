@@ -15,6 +15,7 @@ describe("academySwitchesOf", () => {
       cashDrawer: false,
       labelPrinter: false,
       barcodeScanner: false,
+      cardTerminal: false,
     });
   });
 
@@ -25,13 +26,15 @@ describe("academySwitchesOf", () => {
         "peripherals.cashDrawer": "true",
         "peripherals.labelPrinter": 1,
         "peripherals.barcodeScanner": null,
-        "peripherals.cardTerminal": true,
+        "peripherals.cardTerminal": "true",
       }),
     ).toEqual({
       receiptPrinter: true,
       cashDrawer: false,
       labelPrinter: false,
       barcodeScanner: false,
+      cardTerminal: false,
     });
+    expect(academySwitchesOf({ "peripherals.cardTerminal": true }).cardTerminal).toBe(true);
   });
 });

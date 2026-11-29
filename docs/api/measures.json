@@ -6,7 +6,7 @@
   "sourceFiles": 2146,
   "sourceLines": 444149,
   "testFiles": 1259,
-  "testLines": 282772,
+  "testLines": 282774,
   "endpoints": 2486
  },
  "casts": {
@@ -1554,7 +1554,7 @@
   },
   "video-analysis": {
    "sourceLines": 18390,
-   "testLines": 15272,
+   "testLines": 15274,
    "casts": {
     "asAny": 0,
     "asNever": 280,

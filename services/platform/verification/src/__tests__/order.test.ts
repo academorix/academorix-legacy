@@ -6,7 +6,7 @@ import { tenancy, verification } from "~encore/clients";
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
 import type { Em } from "../../../../lib/kit/action";
-import { auditRecorded } from "../../../audit/events";
+import { auditRecorded } from "../../../audit/src/infra/topics";
 import { POLICY_VERSION, type CaseStatus } from "../../domain";
 import { VerificationCaseRow, VerificationConsentRow, VerificationReviewRow } from "../../entities";
 import { getOrm } from "../../orm";

@@ -46,7 +46,7 @@ import type {
   AuditChainStatusWire,
   AuditLogPageWire,
   RecordHistoryWire,
-} from "../platform/audit/wire";
+} from "../platform/audit/src/modules/audit/functions/wire";
 import type {
   ApprovalInboxWire,
   DayPassSaleWire,

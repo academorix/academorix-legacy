@@ -5,7 +5,11 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ai, facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { fakeEngine, overrideEngine, type EngineRequest } from "../../platform/ai/engine";
+import {
+  fakeEngine,
+  overrideEngine,
+  type EngineRequest,
+} from "../../platform/ai/src/modules/ai/functions/engine";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { VenueModelRow, VenueVersionRow } from "./entities";
 import { getOrm } from "./orm";
@@ -159,7 +163,7 @@ describe("the compact plan (pure)", () => {
 
   it("tells the model the kinds, their sizes and rules, and fits the AI service's limits", () => {
     const system = venueDraftSystemPrompt();
-    expect(system.length).toBeLessThan(8_000); // MAX_SYSTEM in services/platform/ai/api.ts
+    expect(system.length).toBeLessThan(8_000); // MAX_SYSTEM in services/platform/ai/src/modules/ai/actions/api.ts
     expect(system).toContain("padel = Padel court, usual 20 x 10 m");
     expect(system).toContain("International Padel Federation");
     expect(kindsCatalogue().length).toBeGreaterThan(20);

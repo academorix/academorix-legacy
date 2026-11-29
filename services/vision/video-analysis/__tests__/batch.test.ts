@@ -11,7 +11,7 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { idem } from "../../../lib/testing";
-import { storeUpload } from "../../../platform/files/upload";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "../allowance";
 import { FakeBatchClient } from "../batch-client";
 import { batchTargetFor, setBatchRuntimeForTests, type BatchRuntime } from "../batch-config";

@@ -6,7 +6,7 @@ import { AGENT_TOOL_NAMES } from "../../agent/functions/names";
  * How many tools one model request may carry, and which ones (ACA-2131). Pure.
  *
  * Where the limit comes from. Every step goes through the engine (`ai.step`,
- * services/platform/ai/step-call.ts), whose guard refuses a call with more than
+ * services/platform/ai/src/modules/ai/functions/step-call.ts), whose guard refuses a call with more than
  * `ENGINE_TOOL_GUARD` (12) tools ("at most 12 tools"). The guard runs on the parsed call before the
  * engine picks a provider, so it is the same for Anthropic and for Bedrock (GLM-5 on Converse).
  * Neither provider's own documented limit is below it, but a request near it is slow and the model
@@ -29,7 +29,7 @@ import { AGENT_TOOL_NAMES } from "../../agent/functions/names";
  * once per request by name only (`droppedLogFields`): never a question, id or person.
  */
 
-/** The engine's own refusal (services/platform/ai/step-call.ts `MAX_TOOLS`); both providers. */
+/** The engine's own refusal (services/platform/ai/src/modules/ai/functions/step-call.ts `MAX_TOOLS`); both providers. */
 export const ENGINE_TOOL_GUARD = 12;
 
 /** One cap per engine, each below the guard (headroom for a protocol tool added later). */

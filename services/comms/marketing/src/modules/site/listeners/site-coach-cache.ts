@@ -1,6 +1,9 @@
 import { Subscription } from "encore.dev/pubsub";
 
-import { grantChanged, type GrantChangedV1 } from "../../../../../../platform/iam/events";
+import {
+  grantChanged,
+  type GrantChangedV1,
+} from "../../../../../../platform/iam/src/modules/grants/events/events";
 import {
   settingsChanged,
   type SettingsChangedV1,

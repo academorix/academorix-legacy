@@ -6,10 +6,10 @@ import { config, files, identity, safety, video_analysis } from "~encore/clients
 import { idem } from "../../../lib/testing";
 import { MetricReadingRow } from "../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../coaching/development/src/database/orm";
-import { careFiles } from "../../../platform/files/bucket";
-import { FileRow } from "../../../platform/files/entities";
-import { getOrm as filesOrm } from "../../../platform/files/orm";
-import { storeUpload } from "../../../platform/files/upload";
+import { careFiles } from "../../../platform/files/src/modules/files/services/bucket";
+import { FileRow } from "../../../platform/files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../../platform/files/src/database/orm";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import {
   VideoEventRow,
   VideoJobRow,

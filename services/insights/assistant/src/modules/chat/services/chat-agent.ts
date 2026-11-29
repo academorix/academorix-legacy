@@ -268,7 +268,7 @@ export async function webSearchOn(a: Caller): Promise<boolean> {
 
 /**
  * Whether the provider in effect for web questions has web search (the Claude API does; Amazon
- * Bedrock does not — services/platform/ai/provider-features.ts). Only hides the web choice: a web
+ * Bedrock does not — services/platform/ai/src/modules/provider/functions/provider-features.ts). Only hides the web choice: a web
  * question that still arrives is refused by the engine with "not available with this AI
  * provider", never answered without the web. Fails closed.
  */

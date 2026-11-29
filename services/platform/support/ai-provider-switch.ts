@@ -9,8 +9,11 @@ import type {
   ProviderSwitchEffective,
   ProviderSwitchPlan,
   ProviderSwitchRules,
-} from "../ai/provider-switch-api";
-import type { OpsProviderSwitch, SwitchChange } from "../ai/provider-switch";
+} from "../ai/src/modules/provider/actions/provider-switch-api";
+import type {
+  OpsProviderSwitch,
+  SwitchChange,
+} from "../ai/src/modules/provider/functions/provider-switch";
 import {
   capabilitiesOf,
   operatorWith,

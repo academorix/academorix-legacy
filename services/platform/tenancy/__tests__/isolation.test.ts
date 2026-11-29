@@ -4,8 +4,8 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { FileRow } from "../../files/entities";
-import { getOrm as filesOrm } from "../../files/orm";
+import { FileRow } from "../../files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../files/src/database/orm";
 import { AcademyRollupRow, ScopeRow } from "../entities";
 import { markRollupDirty, recordConcern } from "../rollups";
 import { getOrm } from "../orm";

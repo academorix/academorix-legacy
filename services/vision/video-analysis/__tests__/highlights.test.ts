@@ -4,11 +4,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { files, notifications, safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { FileRow } from "../../../platform/files/entities";
-import { fakeScan } from "../../../platform/files/fake-scan";
-import { getOrm as filesOrm } from "../../../platform/files/orm";
-import { onFileUploaded } from "../../../platform/files/scan";
-import { storeUpload } from "../../../platform/files/upload";
+import { FileRow } from "../../../platform/files/src/database/entities/entities";
+import { fakeScan } from "../../../platform/files/src/__tests__/fake-scan";
+import { getOrm as filesOrm } from "../../../platform/files/src/database/orm";
+import { onFileUploaded } from "../../../platform/files/src/modules/files/actions/scan";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { HighlightClipRow, HighlightPersonRow, HighlightReelRow } from "../highlight-entities";
 import { _setClipRunner, LocalFakeClipRunner, type HighlightClipRunner } from "../highlight-runner";
 import { HIGHLIGHT_NOTIFICATION, runHighlightRetention } from "../highlights";

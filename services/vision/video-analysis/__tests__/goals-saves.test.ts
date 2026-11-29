@@ -17,7 +17,7 @@ import { video_analysis } from "~encore/clients";
 import { idem } from "../../../lib/testing";
 import { MetricReadingRow } from "../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../coaching/development/src/database/orm";
-import { storeUpload } from "../../../platform/files/upload";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { coachedFixture } from "../access";
 import { VideoPlayerMetricRow } from "../entities";
 import { getOrm } from "../orm";

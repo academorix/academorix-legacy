@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { competition, video_analysis } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { storeUpload } from "../../../platform/files/upload";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { VideoEventRow, VideoTrackIdentityRow } from "../entities";
 import { MAX_EVENTS } from "../events-api";
 import { runRetention } from "../internal";

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, settings, video_analysis } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { storeUpload } from "../../../platform/files/upload";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { MAX_ANALYSIS_ATTEMPTS } from "../api";
 import { setVideoAllowanceForTests } from "../allowance";
 import { VideoJobRow, VideoMatchRow } from "../entities";

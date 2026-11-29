@@ -10,7 +10,7 @@ import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { intentsPort } from "../../read_model/services/core";
 import { ConsentRow } from "../../../database/entities/entities";
 import { DEMO_FAMILY_CONSENT_CHANNEL } from "../actions/family-consent";

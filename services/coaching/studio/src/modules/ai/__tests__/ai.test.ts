@@ -13,10 +13,10 @@ import {
   careWorld,
   giveFamilyConsent,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import { boardFacts, readProposal, studioSystemPrompt } from "../actions/ai";
 import type { BoardContentWire } from "../../studio/functions/wire";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/store";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 
 /*
  * Studio AI (row 12.12, plan §77): proposal → preview → apply/reject. The test engine calls the

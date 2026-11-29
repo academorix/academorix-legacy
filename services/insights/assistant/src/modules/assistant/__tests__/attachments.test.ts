@@ -12,11 +12,11 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import { auditRecorded } from "../../../../../../platform/audit/events";
-import { FAKE_ATTACHMENT_TOKENS } from "../../../../../../platform/ai/engine";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
-import { careFiles } from "../../../../../../platform/files/bucket";
-import { onFileUploaded } from "../../../../../../platform/files/scan";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
+import { FAKE_ATTACHMENT_TOKENS } from "../../../../../../platform/ai/src/modules/ai/functions/engine";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
 import { agentSession, setStepOpenerForTests } from "../../chat/services/chat-agent";
 import type { ChatInFrame, ChatOutFrame } from "../../chat/functions/chat-dispatch";
 

@@ -12,7 +12,7 @@ import { idem } from "../../../lib/testing";
 import { giveFamilyConsent } from "../../../care/safety/src/__tests__/test-world";
 import { MetricReadingRow } from "../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../coaching/development/src/database/orm";
-import { storeUpload } from "../../../platform/files/upload";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import {
   VideoEventRow,
   VideoPlayerMetricRow,

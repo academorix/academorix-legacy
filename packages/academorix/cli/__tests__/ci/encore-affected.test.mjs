@@ -727,7 +727,7 @@ test("the three repository readers of the launch branch are listed where their d
 
 test("the tool cap test reruns when the engine step call it reads changes (ACA-2131)", () => {
   assert.deepEqual(READS["insights/assistant/agent/tool-cap.test.ts"], [
-    "services/platform/ai/step-call.ts",
+    "services/platform/ai/src/modules/ai/functions/step-call.ts",
   ]);
 });
 

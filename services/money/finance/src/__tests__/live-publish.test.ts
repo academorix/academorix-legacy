@@ -2,11 +2,11 @@ import { newPublicId, fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, finance } from "~encore/clients";
 
-import { onFileUploaded } from "../../../../platform/files/scan";
-import { careFiles } from "../../../../platform/files/bucket";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
 import { makeWorld, type World } from "../../../commerce/src/__tests__/test-world";
 import { idem } from "../../../../lib/testing";
-import { runExportJob } from "../../../../platform/files/export-testing";
+import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
 
 /*
  * Live publish tests: each endpoint that creates / updates a finance record

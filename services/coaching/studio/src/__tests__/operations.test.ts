@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { studio } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
-import { auditRecorded } from "../../../../platform/audit/events";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 
 /*

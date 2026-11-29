@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { SITE_ACCESS_HOURS, type SiteVisibilityMode } from "@academorix/domain";
 
-import type { AuditFieldChangeV1 } from "../../../../../../platform/audit/events";
+import type { AuditFieldChangeV1 } from "../../../../../../platform/audit/src/infra/topics";
 import type { RateLimitRule } from "../../../../../../lib/rate-limit";
 
 /*

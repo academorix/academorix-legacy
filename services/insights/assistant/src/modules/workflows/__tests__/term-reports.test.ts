@@ -10,7 +10,7 @@ import {
   giveFamilyConsent,
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import { AiDraftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { runTermReports, termReportsForCoach } from "../actions/term-reports";

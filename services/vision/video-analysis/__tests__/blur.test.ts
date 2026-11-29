@@ -12,8 +12,8 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { idem } from "../../../lib/testing";
-import { careFiles } from "../../../platform/files/bucket";
-import { storeUpload } from "../../../platform/files/upload";
+import { careFiles } from "../../../platform/files/src/modules/files/services/bucket";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "../allowance";
 import { failBatchJob, handleWorkerCall } from "../batch-runner";
 import { settleHeldGpuJobs, sweepBlurs } from "../blur";

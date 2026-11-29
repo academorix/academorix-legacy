@@ -1,4 +1,4 @@
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 

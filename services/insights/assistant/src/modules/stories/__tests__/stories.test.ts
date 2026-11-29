@@ -23,8 +23,11 @@ import type { AuthData } from "../../../../../../lib/auth-data";
 import { communityFake } from "../../../../../../lib/contracts/community-fake";
 import { createStoryDraftProblem } from "../../../../../../lib/contracts/community";
 import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { fakeEngine, overrideEngine } from "../../../../../../platform/ai/engine";
-import { careFiles } from "../../../../../../platform/files/bucket";
+import {
+  fakeEngine,
+  overrideEngine,
+} from "../../../../../../platform/ai/src/modules/ai/functions/engine";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
 import { AiDraftRow, StoryDraftRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { wireCommunityStories } from "../functions/community";

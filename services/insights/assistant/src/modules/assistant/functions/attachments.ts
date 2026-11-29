@@ -14,7 +14,7 @@ import type { AgentProfile } from "../../chat/functions/profile";
  * Attachments on a chat question (ACA-1513, `ai.attachments`). A question may name up to five
  * files the person uploaded for the assistant (purpose `assistant_attachment`, images and PDFs).
  * Only the ids travel: the question's every model step names them and the engine
- * (`services/platform/ai/step.ts`) signs a two-minute link per file for that step and checks each
+ * (`services/platform/ai/src/modules/ai/actions/step.ts`) signs a two-minute link per file for that step and checks each
  * file again. Before the question starts this service refuses, with a stable code each:
  *
  * - the switch: `ai.attachments` off for the academy, or a provider that can't read images and

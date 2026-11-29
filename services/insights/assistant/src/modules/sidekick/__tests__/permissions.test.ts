@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config } from "~encore/clients";
 
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import {
   buildTestWorld,
   type TestWorld,
@@ -16,7 +16,7 @@ import { aiPermissionsFor, assertCapabilityPermitted, NOT_PERMITTED } from "../a
 import { agentSession } from "../../chat/services/chat-agent";
 import type { ChatOutFrame } from "../../chat/functions/chat-dispatch";
 import { handleMcp } from "../../connectors/actions/mcp";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 
 /*
  * AI permissions (plan ai-full-scope §14): `ai.permissions` off = every endpoint not_found and the

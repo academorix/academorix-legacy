@@ -8,7 +8,7 @@ import type { AuthData } from "../../../lib/auth-data";
 import { envConfig } from "../../../lib/env-config";
 import { consume } from "../../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { auditRecorded } from "../../audit/events";
+import { auditRecorded } from "../../audit/src/infra/topics";
 import { resolveAuth, sessionTooOld } from "../auth";
 import { getAuth } from "../better-auth";
 import { signupAttempts } from "../cache";

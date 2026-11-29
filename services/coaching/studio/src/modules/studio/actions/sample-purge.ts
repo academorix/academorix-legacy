@@ -11,7 +11,7 @@ import { getOrm } from "../../../database/orm";
  * operator roster and a fresh second factor in support). Before `mayLeaveVideoAnalysis`, a coach
  * could open the demo engine's positions as a board, which Studio shows with no "Sample result"
  * label. video-analysis sends only the board ids the open itself audited for a sample match
- * (`video_match.moment_opened`, read back through platform/audit/sample-links.ts), never a guess.
+ * (`video_match.moment_opened`, read back through platform/audit/src/modules/audit/actions/sample-links.ts), never a guess.
  *
  * Studio never deletes a board (AGENTS.md): these are archived, like any board a coach archives,
  * and drop out of every list and read. `apply` false only counts. A board archived already is not

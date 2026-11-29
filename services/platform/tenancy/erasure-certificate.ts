@@ -7,7 +7,7 @@ import { files } from "~encore/clients";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { systemAuditMessage } from "../../lib/system-audit";
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import { TenantRow, type Tenant } from "./entities";
 import {
   certificateKeptUntil,

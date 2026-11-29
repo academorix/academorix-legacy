@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { getOrm as iamOrm } from "../iam/orm";
+import { getOrm as iamOrm } from "../iam/src/database/orm";
 import { db as identityDb } from "../identity/db";
 import { getOrm as identityOrm } from "../identity/orm";
 import { deliverIntent } from "./core";

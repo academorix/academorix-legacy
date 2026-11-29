@@ -16,7 +16,7 @@
  *   - skills progress: one reading per counted attempt, keyed by (athlete, `skills.<kind>`, the
  *     attempt's `createdAt`) — `toProgress`. The same rule against real attempts.
  *   - Coach Studio boards: the board id the open audited (`video_match.moment_opened`, field
- *     `boardId`) for a sample match; audit hands them over (platform/audit/sample-links.ts).
+ *     `boardId`) for a sample match; audit hands them over (platform/audit/src/modules/audit/actions/sample-links.ts).
  * And HOW (`purgeMode`): development and staging delete; production only reports counts unless the
  * caller passes the owner-confirmed flag. Production is the server's own environment, never a
  * request field.

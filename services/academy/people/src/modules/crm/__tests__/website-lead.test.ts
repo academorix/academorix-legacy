@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { people } from "~encore/clients";
 
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { LeadRow, TrialBookingRow } from "../../../database/entities/entities";
 import { applyTrialSession } from "../../athletes/actions/internal";
 import { getOrm } from "../../../database/orm";

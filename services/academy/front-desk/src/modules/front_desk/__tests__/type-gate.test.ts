@@ -9,7 +9,7 @@ import {
   moduleFiles,
   outcomeOf,
 } from "../../../../../../lib/testing";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/store";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { gate } from "../functions/gate";
 

@@ -18,13 +18,22 @@ const LINK_ENDPOINTS: [file: string, path: string][] = [
   ["vision/video-analysis/trial-day-api.ts", "/video/trials/sessions/:id/upload"],
   ["vision/video-analysis/highlights-api.ts", "/video/highlights/:id/play"],
   ["vision/video-analysis/trial-day-api.ts", "/video/trials/clips/:id/play"],
-  ["platform/files/api.ts", "/internal/files/owned-url"],
-  ["platform/files/api.ts", "/internal/files/owned-urls"],
-  ["platform/files/video-upload.ts", "/internal/files/video-uploads"],
-  ["platform/files/video-upload.ts", "/internal/files/video-uploads/resign"],
-  ["platform/files/skill-clip.ts", "/internal/files/skill-clips"],
-  ["platform/files/video-job-files.ts", "/internal/files/video-jobs/input"],
-  ["platform/files/video-job-files.ts", "/internal/files/video-jobs/outputs"],
+  ["platform/files/src/modules/files/actions/api.ts", "/internal/files/owned-url"],
+  ["platform/files/src/modules/files/actions/api.ts", "/internal/files/owned-urls"],
+  ["platform/files/src/modules/video/actions/video-upload.ts", "/internal/files/video-uploads"],
+  [
+    "platform/files/src/modules/video/actions/video-upload.ts",
+    "/internal/files/video-uploads/resign",
+  ],
+  ["platform/files/src/modules/video/actions/skill-clip.ts", "/internal/files/skill-clips"],
+  [
+    "platform/files/src/modules/video/actions/video-job-files.ts",
+    "/internal/files/video-jobs/input",
+  ],
+  [
+    "platform/files/src/modules/video/actions/video-job-files.ts",
+    "/internal/files/video-jobs/outputs",
+  ],
 ];
 
 /** The options object of the `api(…)` call whose path is exactly `path`. */

@@ -13,7 +13,7 @@ import { requireFreshStrongSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { authAs } from "../../lib/synthetic-auth";
 import { parseVatPeriod } from "../../lib/vat-period";
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";

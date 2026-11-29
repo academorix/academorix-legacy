@@ -5,9 +5,9 @@ import { files, iam, identity, marketing, settings, tenancy } from "~encore/clie
 
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
-import { FileRow } from "../../../../../../platform/files/entities";
-import { getOrm as filesOrm } from "../../../../../../platform/files/orm";
-import { getOrm as iamOrm } from "../../../../../../platform/iam/orm";
+import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
+import { getOrm as iamOrm } from "../../../../../../platform/iam/src/database/orm";
 import { onCoachGrantChanged, onShowMeChanged } from "../listeners/site-coach-cache";
 import {
   COACH_PHOTO_SIZE,

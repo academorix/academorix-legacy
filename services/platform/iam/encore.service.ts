@@ -5,7 +5,7 @@ import { impersonationGuard } from "../../lib/impersonation";
 import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { readAppSecret } from "../../lib/secrets";
-import { supportRecorder } from "./support-recorder";
+import { supportRecorder } from "./src/modules/iam/functions/support-recorder";
 import { principalGuard } from "../../lib/principal-guard";
 
 /*

@@ -8,7 +8,7 @@ import { ai, assistant } from "~encore/clients";
 
 import type { OperatorFeedbackWire } from "../../../../../../insights/assistant/src/modules/drafts/functions/operator-feedback-wire";
 import { guard } from "../../../../../../lib/errors";
-import type { AiSpendWire } from "../../../../../ai/credits-wire";
+import type { AiSpendWire } from "../../../../../ai/src/modules/credits/functions/credits-wire";
 import { operatorFor } from "../../../../operator-console";
 
 /*

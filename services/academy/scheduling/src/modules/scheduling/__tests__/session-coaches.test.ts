@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import type { TeamChangedV1 } from "../../../../../../platform/tenancy/events";
 import { EventRow, SeriesRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

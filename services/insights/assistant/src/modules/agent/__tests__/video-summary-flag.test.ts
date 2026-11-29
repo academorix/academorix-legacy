@@ -4,7 +4,7 @@ import { ai, assistant, safety, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { idem } from "../../../../../../lib/testing";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import { coachedFixture } from "../../../../../../vision/video-analysis/access";
 import { startWorkflow } from "../../../../../../vision/video-analysis/pipeline";
 import { LocalFakeRunner } from "../../../../../../vision/video-analysis/runner";

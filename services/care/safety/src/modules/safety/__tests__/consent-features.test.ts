@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, config, safety, settings } from "~encore/clients";
 
 import { authAs, idem } from "../../../../../../lib/testing";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/store";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { forgetConsentFeatures } from "../listeners/consent-features";
 import { careWorld, type CareWorld } from "../../../__tests__/test-world";
 

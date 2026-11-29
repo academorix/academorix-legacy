@@ -18,7 +18,11 @@ import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
-import { SWITCH_ONLY_WRITE, switchOnlyWrite, tierWriteRefusal } from "../ai/provider-switch";
+import {
+  SWITCH_ONLY_WRITE,
+  switchOnlyWrite,
+  tierWriteRefusal,
+} from "../ai/src/modules/provider/functions/provider-switch";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, people } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
-import { auditRecorded } from "../../../../platform/audit/events";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { recordChanged } from "../../../../platform/live/src/infra/topics";
 import { draft } from "../../../people/src/__tests__/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";

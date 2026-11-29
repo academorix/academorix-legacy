@@ -17,7 +17,7 @@ import { canonicalArgs } from "../../chat/functions/confirm-rule";
 import { consumeConfirmation, issueConfirmation } from "../../chat/services/confirmations";
 import { AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent";
 import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "../actions/mcp";
-import { flagStoreUnreachableForTest } from "../../../../../../platform/config/store";
+import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 
 /*
  * Spec 058 E.42: the billing MCP tool server. It speaks JSON-RPC (initialize, tools/list,

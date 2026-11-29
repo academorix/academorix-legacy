@@ -5,8 +5,8 @@ import { forms, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import { auditRecorded } from "../../../audit/events";
-import type { FormDocumentWire } from "../../wire";
+import { auditRecorded } from "../../../audit/src/infra/topics";
+import type { FormDocumentWire } from "../modules/forms/services/wire";
 
 /*
  * The order of the four writes of this service (save a draft, publish, discard, assign a form to

@@ -2,7 +2,7 @@
 // gen-service/1 declaration sha256 5df8ee2c0a9a9c07.
 
 import { makeAuditRecorders } from "../../../../../../lib/kit/audit";
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 
 const recorders = makeAuditRecorders((m) => auditRecorded.publish(m));
 

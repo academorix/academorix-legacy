@@ -1159,7 +1159,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // AI credits (ADR 0038): an owner set one member's monthly cap (ids and numbers only)
   "ai_member_cap.changed": a("Member AI credit cap changed", "settings", "ai_settings", "update"),
-  // The academy's own AI provider key (ACA-1390 / AI-D11, services/platform/ai/academy-key.ts): the
+  // The academy's own AI provider key (ACA-1390 / AI-D11, services/platform/ai/src/modules/ai/actions/academy-key.ts): the
   // provider and the field name or test status only, never the key
   "ai.academy_key_set": a("Own AI key set", "settings", "ai_settings", "update"),
   "ai.academy_key_removed": a("Own AI key removed", "settings", "ai_settings", "delete"),

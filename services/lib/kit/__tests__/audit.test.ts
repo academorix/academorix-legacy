@@ -1,7 +1,7 @@
 import { newPublicId } from "@academorix/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AuditRecordedV1 } from "../../../platform/audit/events";
+import type { AuditRecordedV1 } from "../../../platform/audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "../../audit";
 import type { AuthData } from "../../auth-data";
 import { authAs, grant } from "../../synthetic-auth";

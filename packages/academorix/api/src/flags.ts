@@ -448,7 +448,7 @@ export type FlagFormat =
 export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
 /**
  * Model ids offered on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`),
- * the same list the server checks (services/platform/ai/bedrock-policy.ts).
+ * the same list the server checks (services/platform/ai/src/modules/ai/functions/bedrock-policy.ts).
  */
 export { BEDROCK_MODEL_ID };
 /**
@@ -848,7 +848,7 @@ export const CAPABILITY_FLAGS = {
    * `fast` (Haiku-class: summaries, labels, classification, short translations), and `vision`
    * (Idris r2: any call that carries an image, whatever its capability; Kimi K2.5 only, the one
    * allow-listed model that takes images). Which capability runs on which text tier is code
-   * (services/platform/ai/routing.ts `TIER_MAP`). Each value must be on
+   * (services/platform/ai/src/modules/ai/functions/routing.ts `TIER_MAP`). Each value must be on
    * its tier's allow-list (bedrock-offers.ts `MODEL_TIER_ALLOW`), so the Ops selector offers those
    * only; empty means the tier's default. The server also refuses a model with no offer (so no
    * price) in the Region in effect, at the Ops write and on every call. Global only. Replaces
@@ -1194,7 +1194,7 @@ export const CAPABILITY_FLAGS = {
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
-   * (services/platform/config/catalog-coverage.test.ts reserves them until then).
+   * (services/platform/config/src/__tests__/catalog-coverage.test.ts reserves them until then).
    */
   /**
    * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
@@ -1207,7 +1207,7 @@ export const CAPABILITY_FLAGS = {
   "ai.credits.tokenPriced": onFromLaunch("Academorix AI: credits priced from tokens", true),
   /**
    * The platform's AI spend ceiling a calendar month (UTC), in micro-US$ of provider cost, across
-   * every academy and the platform buckets (services/platform/ai/budget.ts). Reached: every new
+   * every academy and the platform buckets (services/platform/ai/src/modules/ai/services/budget.ts). Reached: every new
    * question answers resource_exhausted `ai_monthly_budget_reached` until the 1st; a question
    * already under way finishes. Operators get a log alert at 80% and 100%. 0 = no ceiling.
    * Production US$200 (200,000,000; CTO 2026-11-25, the owner's Anthropic workspace limit). Global.
@@ -1265,7 +1265,7 @@ export const CAPABILITY_FLAGS = {
   "ai.publicHelp": onFromLaunch("Academorix AI: public help chat", false),
   /**
    * The public help chat's cost cap: credits (US$0.01 of provider cost each) a UTC day, for every
-   * visitor together (services/platform/ai/budget.ts `assertPublicDailyCap`, checked before every
+   * visitor together (services/platform/ai/src/modules/ai/services/budget.ts `assertPublicDailyCap`, checked before every
    * public-bucket model call). Reached: every public question answers resource_exhausted until
    * 00:00 UTC. 0 = no public question reaches a model. On top of the per visitor limit (10 an
    * hour) and the bucket's 600 an hour. Global only. 200 everywhere (owner decision 28 Nov 2026,
@@ -1415,7 +1415,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
+   * Where a match video's bytes are stored (`services/platform/files/src/modules/video/services/video-storage.ts`): "fake"
    * (the local fake: parts in the private `care-files` bucket), "gcs" (the Doha bucket in GCP
    * me-central1, ADR 0073: one resumable upload session per video, short signed reads, keyless)
    * or "s3" (the superseded AWS me-central-1 bucket, refused everywhere; browser uploads in parts).
@@ -1850,7 +1850,7 @@ export function overrideRefusal(
 /**
  * Flags renamed after values may have been stored under their old key (ACA-2616): the store reads
  * an old key's global override as the new key's (`moveLegacyOverrides`) until the new key is
- * written, and a write of the new key removes the old row (services/platform/config/store.ts).
+ * written, and a write of the new key removes the old row (services/platform/config/src/modules/flags/services/store.ts).
  * Nothing is copied by a migration, so the old row and its history stay as they were.
  */
 export const LEGACY_FLAG_MOVES = [

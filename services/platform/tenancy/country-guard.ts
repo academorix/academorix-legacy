@@ -12,7 +12,7 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import { systemAuditMessage } from "../../lib/system-audit";
 import type { BillingProvider } from "./billing-provider";
 import { getOrm } from "./orm";

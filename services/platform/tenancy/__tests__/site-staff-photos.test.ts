@@ -4,8 +4,8 @@ import { files, iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { FileRow } from "../../files/entities";
-import { getOrm as filesOrm } from "../../files/orm";
+import { FileRow } from "../../files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../files/src/database/orm";
 
 /*
  * The website's staff photo reads (sites revamp, content contract §4): the same clause as

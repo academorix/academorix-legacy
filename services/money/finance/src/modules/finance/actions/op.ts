@@ -9,7 +9,10 @@ import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
-import { auditRecorded, type AuditRecordedV1 } from "../../../../../../platform/audit/events";
+import {
+  auditRecorded,
+  type AuditRecordedV1,
+} from "../../../../../../platform/audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { idempotencyActor } from "../../../../../../lib/idempotency";

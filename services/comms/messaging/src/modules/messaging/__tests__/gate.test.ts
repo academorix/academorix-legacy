@@ -15,7 +15,7 @@ import { authAs, idem } from "../../../../../../lib/testing";
 import {
   flagEnvForTest,
   flagStoreUnreachableForTest,
-} from "../../../../../../platform/config/store";
+} from "../../../../../../platform/config/src/modules/flags/services/store";
 import { MessageRow, ThreadRow } from "../../../database/entities/entities";
 import {
   gateKey,

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, marketing, scheduling, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { operatorAuth } from "../../../../../../platform/config/test-world";
+import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import {
   dayFromNow,
   opsWorld,

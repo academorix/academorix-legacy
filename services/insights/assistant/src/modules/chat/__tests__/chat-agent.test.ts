@@ -14,8 +14,8 @@ import {
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
-import { CACHED_CONTEXT_HEADER } from "../../../../../../platform/ai/step-call";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
+import { CACHED_CONTEXT_HEADER } from "../../../../../../platform/ai/src/modules/ai/functions/step-call";
 import { REQUEST_TOOL_CAP } from "../functions/tool-cap";
 import {
   agentFlag,
@@ -36,7 +36,7 @@ import { NEW_CHAT } from "../../threads/functions/title";
  * the engine's step (switches, budget, redaction, metering), so these assert what a provider
  * would see, the per-step usage rows and the one credit per question. `encore test` can't open
  * the authenticated `ai.step` stream either, so each step goes to its buffered twin
- * `ai.stepOnce` (the same `runStep`, platform/ai/step.ts) through `bufferedStepSocket`.
+ * `ai.stepOnce` (the same `runStep`, platform/ai/src/modules/ai/actions/step.ts) through `bufferedStepSocket`.
  *
  * The family tools read the guardian's children from people, so the booking test has its own
  * family: a child people registered (guardian invite claimed), on U10's roster in scheduling with

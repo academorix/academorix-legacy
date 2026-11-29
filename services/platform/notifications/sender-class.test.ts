@@ -97,8 +97,8 @@ describe("account mail stays on the root (ACA-2163)", () => {
   it("finds the known callers (so the scan cannot go quiet)", () => {
     const rels = callers.map((c) => c.rel.split(sep).join("/"));
     for (const known of [
-      "platform/iam/invites.ts",
-      "platform/iam/invite-reminders.ts",
+      "platform/iam/src/modules/staff_invites/actions/invites.ts",
+      "platform/iam/src/modules/staff_invites/actions/invite-reminders.ts",
       "platform/identity/mailer.ts",
       "platform/support/src/modules/support_access/services/notify.service.ts",
       "platform/support/help.ts",

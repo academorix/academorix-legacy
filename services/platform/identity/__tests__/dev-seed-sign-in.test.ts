@@ -11,7 +11,7 @@ import {
   type TestEnvAccess,
   type TestEnvDeps,
 } from "../../../lib/test-env-only";
-import { auditRecorded, type AuditRecordedV1 } from "../../audit/events";
+import { auditRecorded, type AuditRecordedV1 } from "../../audit/src/infra/topics";
 import { getAuth } from "../better-auth";
 import { db } from "../db";
 import { handoffHash } from "../console-handoff-redeem";

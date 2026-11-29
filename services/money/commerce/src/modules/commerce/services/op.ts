@@ -5,7 +5,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
-import type { AuditRecordedV1 } from "../../../../../../platform/audit/events";
+import type { AuditRecordedV1 } from "../../../../../../platform/audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { idempotencyActor } from "../../../../../../lib/idempotency";

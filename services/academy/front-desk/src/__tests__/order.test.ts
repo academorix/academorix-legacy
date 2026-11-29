@@ -5,7 +5,7 @@ import { frontdesk } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../../lib/testing";
-import { auditRecorded } from "../../../../platform/audit/events";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { opsWorld, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*

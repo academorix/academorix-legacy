@@ -2,7 +2,10 @@ import { createOutbox } from "@academorix/workflows";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
-import { auditRecorded, type AuditRecordedV1 } from "../../../../../../platform/audit/events";
+import {
+  auditRecorded,
+  type AuditRecordedV1,
+} from "../../../../../../platform/audit/src/infra/topics";
 import {
   goalAchieved,
   goalStatusChanged,

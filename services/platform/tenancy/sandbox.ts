@@ -4,7 +4,7 @@ import type { TenantThemeInput } from "@academorix/theming";
 import { api, type Header } from "encore.dev/api";
 import { commerce, iam, identity, settings } from "~encore/clients";
 
-import type { AuditFieldChangeV1 } from "../audit/events";
+import type { AuditFieldChangeV1 } from "../audit/src/infra/topics";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";

@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { auditRecorded } from "../../audit/events";
+import { auditRecorded } from "../../audit/src/infra/topics";
 import { redeemAcademyInvite } from "../academy-invites";
 import { db } from "../db";
 import { fakeStripeBilling } from "../fake-stripe-billing";

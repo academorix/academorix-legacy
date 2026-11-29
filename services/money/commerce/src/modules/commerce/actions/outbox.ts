@@ -6,7 +6,10 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { announce, memberChange, recordChange } from "../../../../../../lib/realtime/changes";
-import { auditRecorded, type AuditRecordedV1 } from "../../../../../../platform/audit/events";
+import {
+  auditRecorded,
+  type AuditRecordedV1,
+} from "../../../../../../platform/audit/src/infra/topics";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {
   commerceNotice,

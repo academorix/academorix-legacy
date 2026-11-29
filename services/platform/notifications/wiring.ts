@@ -9,7 +9,7 @@ import {
   type AwardIssuedV1,
   type CoachNoteSharedV1,
 } from "../../coaching/development/src/infra/topics";
-import { fileQuarantined, type FileQuarantinedV1 } from "../files/events";
+import { fileQuarantined, type FileQuarantinedV1 } from "../files/src/infra/topics";
 import {
   reportDigestRequested,
   weeklyDigestRequested,

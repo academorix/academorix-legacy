@@ -14,7 +14,7 @@ import { tenancy } from "~encore/clients";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { CF_ACCESS_JWT_HEADER, testEnvOnly, type TestEnvAccess } from "../../lib/test-env-only";
-import { auditRecorded, type AuditRecordedV1 } from "../audit/events";
+import { auditRecorded, type AuditRecordedV1 } from "../audit/src/infra/topics";
 import { handoffHash } from "./console-handoff-redeem";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";

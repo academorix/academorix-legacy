@@ -16,7 +16,7 @@ import { logOperatorAction } from "./src/modules/operator_roster/services/trail.
  * docs/policies/tenant-erasure.md). The exit path when an academy's agreement ends and it does
  * not continue: an operator closes the academy for it, which starts the same chain as the owner's
  * own closure — `closing` (read-only, the owner may still cancel) → `due` → every service's
- * erasure run, files' objects first (services/platform/files/erasure.ts) → `erased`.
+ * erasure run, files' objects first (services/platform/files/src/modules/files/listeners/erasure.ts) → `erased`.
  *
  *   GET  /support/operator/tenants/:id/erasure   the state, dates and which services have reported
  *   POST /support/operator/tenants/:id/erasure   start it: the roster's `support` capability, a fresh

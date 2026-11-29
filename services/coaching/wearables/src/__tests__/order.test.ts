@@ -5,7 +5,7 @@ import { wearables } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../../lib/testing";
-import { auditRecorded } from "../../../../platform/audit/events";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import { handleFootbarCallback } from "../modules/wearables/actions/connect";
 import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";

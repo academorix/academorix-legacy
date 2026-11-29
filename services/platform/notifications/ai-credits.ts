@@ -1,7 +1,7 @@
 import { notificationIntent } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 
-import { aiCreditAlert, type AiCreditAlertV1 } from "../ai/events";
+import { aiCreditAlert, type AiCreditAlertV1 } from "../ai/src/infra/topics";
 import { deliverIntent, type DeliverResult } from "./core";
 
 /*

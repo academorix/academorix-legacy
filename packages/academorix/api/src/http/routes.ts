@@ -531,7 +531,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /tenancy/billing/video-top-up",
     impl: (c) => (input) => wire(c.enc.tenancy.buyVideoTopUp({ ...input })),
   },
-  // --- access grants (services/platform/iam/api.ts) — Settings → Users & access ------------------
+  // --- access grants (services/platform/iam/src/modules/grants/actions/api.ts) — Settings → Users & access ------------------
   accessGrants: {
     service: "iam",
     endpoint: "GET /iam/grants",

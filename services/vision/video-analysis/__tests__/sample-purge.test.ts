@@ -12,7 +12,7 @@ import {
 import { getOrm as devOrm } from "../../../coaching/development/src/database/orm";
 import { BoardRow } from "../../../coaching/studio/src/database/entities/entities";
 import { getOrm as studioOrm } from "../../../coaching/studio/src/database/orm";
-import { appendAuditEvent } from "../../../platform/audit/chain";
+import { appendAuditEvent } from "../../../platform/audit/src/modules/audit/services/chain";
 import { coachedFixture } from "../access";
 import { VideoMatchRow, VideoTrackIdentityRow } from "../entities";
 import { getOrm } from "../orm";

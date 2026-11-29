@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../../../../../lib/testing";
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 import { linkFamily } from "../../../../../../academy/people/src/__tests__/testing";
 import { makeWorld, type World } from "../../../__tests__/test-world";

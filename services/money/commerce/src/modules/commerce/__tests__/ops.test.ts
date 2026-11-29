@@ -5,8 +5,8 @@ import { commerce, files } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { idem } from "../../../../../../lib/testing";
-import { careFiles } from "../../../../../../platform/files/bucket";
-import { onFileUploaded } from "../../../../../../platform/files/scan";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
 import { fakeStripeState, signStripePayload } from "../services/stripe";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 import { handleStripeWebhook } from "../actions/webhook";

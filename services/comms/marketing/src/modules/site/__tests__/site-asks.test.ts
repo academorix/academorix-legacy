@@ -12,7 +12,7 @@ import {
 
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import {
   opsWorld,
   type OpsWorld,

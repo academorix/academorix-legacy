@@ -25,7 +25,7 @@ import type { IncomingMessage } from "node:http";
 import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";

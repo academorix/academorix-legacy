@@ -4,9 +4,9 @@ import { files, medical, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../../lib/testing";
-import { auditRecorded } from "../../../../platform/audit/events";
-import { careFiles } from "../../../../platform/files/bucket";
-import { onFileUploaded } from "../../../../platform/files/scan";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
 import {
   setSessionTimes,
   soonSession,

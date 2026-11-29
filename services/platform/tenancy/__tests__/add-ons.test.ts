@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { testSlug } from "../../../lib/testing";
-import { auditRecorded, type AuditRecordedV1 } from "../../audit/events";
+import { auditRecorded, type AuditRecordedV1 } from "../../audit/src/infra/topics";
 import { getOrm } from "../orm";
 
 /*

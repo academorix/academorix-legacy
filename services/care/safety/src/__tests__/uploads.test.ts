@@ -5,8 +5,8 @@ import { files, safety } from "~encore/clients";
 import type { AuthData } from "../../../../lib/auth-data";
 import { idem } from "../../../../lib/testing";
 import { soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
-import { careFiles } from "../../../../platform/files/bucket";
-import { onFileUploaded } from "../../../../platform/files/scan";
+import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /* Row 15.30: pickup photos and incident photos are real uploads, read only through safety. */

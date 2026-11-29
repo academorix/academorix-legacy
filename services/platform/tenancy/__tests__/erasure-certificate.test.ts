@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { auditRecorded } from "../../audit/events";
+import { auditRecorded } from "../../audit/src/infra/topics";
 import { TenantRow } from "../entities";
 import { onErasureHandled } from "../erasure";
 import { issueErasureCertificate } from "../erasure-certificate";

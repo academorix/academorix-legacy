@@ -3,10 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { files, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { brandAssets, careFiles } from "../../files/bucket";
-import { FileRow } from "../../files/entities";
-import { getOrm as filesOrm } from "../../files/orm";
-import { onFileUploaded, overrideScanProvider, type Verdict } from "../../files/scan";
+import { brandAssets, careFiles } from "../../files/src/modules/files/services/bucket";
+import { FileRow } from "../../files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../files/src/database/orm";
+import {
+  onFileUploaded,
+  overrideScanProvider,
+  type Verdict,
+} from "../../files/src/modules/files/actions/scan";
 import { onBrandLogoReady } from "../brand-logo-ready";
 import { THEME_KEY } from "../theme-store";
 

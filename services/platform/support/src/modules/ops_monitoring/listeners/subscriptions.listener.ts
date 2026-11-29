@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { Subscription } from "encore.dev/pubsub";
 
-import { auditRecorded } from "../../../../../audit/events";
+import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { postOpsEvent } from "../services/ops-slack.service";
 
 /** Tenant lifecycle events (sign-up, plan change, suspension, dispute, failed payout) → Slack. */

@@ -2,7 +2,11 @@ import { newPublicId } from "@academorix/db";
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { currentRequest } from "encore.dev";
 
-import type { AuditFieldChangeV1, AuditRecordedV1, AuditTargetV1 } from "../platform/audit/events";
+import type {
+  AuditFieldChangeV1,
+  AuditRecordedV1,
+  AuditTargetV1,
+} from "../platform/audit/src/infra/topics";
 import type { AuthData } from "./auth-data";
 
 /*

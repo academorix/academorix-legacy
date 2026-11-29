@@ -122,7 +122,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "academy",
     note: "Off until the academy turns it on, and available only after the data protection sign-off. Processing is pinned to the United States (inference_geo us); nothing is stored there.",
-    evidence: "services/platform/ai/inference-geo.ts",
+    evidence: "services/platform/ai/src/modules/ai/functions/inference-geo.ts",
     regionKey: "anthropic",
   }),
   E({
@@ -137,7 +137,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "A platform flag, off; the same recorded exception as Anthropic.",
-    evidence: "services/platform/ai/bedrock-policy.ts",
+    evidence: "services/platform/ai/src/modules/ai/functions/bedrock-policy.ts",
     regionKey: "bedrock",
   }),
   E({
@@ -446,7 +446,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Runs inside the region.",
-    evidence: "services/platform/files/scan.ts, infra/platform/src/upload-scan-stack.ts",
+    evidence:
+      "services/platform/files/src/modules/files/actions/scan.ts, infra/platform/src/upload-scan-stack.ts",
     regionKey: "fileScan",
   }),
   E({

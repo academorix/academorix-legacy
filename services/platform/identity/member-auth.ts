@@ -5,7 +5,7 @@ import { getAuthData } from "~encore/auth";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { systemAuditMessage } from "../../lib/system-audit";
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import { authDataFor } from "./auth";
 import { db } from "./db";
 import { memberAuthRefusal } from "./member-auth-rule";

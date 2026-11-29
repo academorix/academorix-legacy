@@ -6,7 +6,7 @@
 import { appMeta } from "encore.dev";
 import { warn } from "encore.dev/log";
 
-import type { AuditRecordedV1 } from "../../../../../audit/events";
+import type { AuditRecordedV1 } from "../../../../../audit/src/infra/topics";
 import { slackOpsWebhook } from "../../support_chat/services/secrets.service";
 
 /*

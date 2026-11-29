@@ -3,7 +3,7 @@ import { assistant, config } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { authAs, idem } from "../../../../../../lib/testing";
-import { fakeAi } from "../../../../../../platform/ai/fake-ai";
+import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import { PUBLIC_CANT_HELP, PUBLIC_HELP_PER_VISITOR } from "../functions/public-help-rule";
 
 /*

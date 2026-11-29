@@ -18,7 +18,10 @@ import {
   type EnrollmentChangedV1,
 } from "../../../../../../academy/people/src/infra/topics";
 import { authAs } from "../../../../../../lib/synthetic-auth";
-import { grantChanged, type GrantChangedV1 } from "../../../../../../platform/iam/events";
+import {
+  grantChanged,
+  type GrantChangedV1,
+} from "../../../../../../platform/iam/src/modules/grants/events/events";
 import {
   consentChanged,
   type ConsentChangedV1,
@@ -26,7 +29,7 @@ import {
 import {
   flagOverrideChanged,
   type FlagOverrideChangedV1,
-} from "../../../../../../platform/config/events";
+} from "../../../../../../platform/config/src/infra/topics";
 import { accountErased, type AccountErasedV1 } from "../../../../../../platform/identity/events";
 import { recordSystemAudit } from "../../community/functions/audit-publish";
 import { reconcileConcerns } from "../../moderation/services/concerns";

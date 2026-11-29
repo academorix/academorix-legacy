@@ -8,7 +8,7 @@ import { commerce, config, iam, identity, marketing, tenancy } from "~encore/cli
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { rateLimitKey } from "../../../../../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
-import { operatorAuth } from "../../../../../../platform/config/test-world";
+import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import {
   opsWorld,
   type OpsWorld,

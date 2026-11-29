@@ -4,7 +4,7 @@ import { support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { idem, outcomeOf } from "../../../../lib/testing";
-import { auditRecorded } from "../../../audit/events";
+import { auditRecorded } from "../../../audit/src/infra/topics";
 import { getOrm } from "../../orm";
 import {
   operatorWithCapabilities,

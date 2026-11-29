@@ -12,7 +12,7 @@ import {
   moduleEndpoints,
   moduleFiles,
 } from "../../../../../../lib/testing";
-import { flagEnvForTest } from "../../../../../../platform/config/store";
+import { flagEnvForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 import { moneyGate } from "../functions/gate";
 

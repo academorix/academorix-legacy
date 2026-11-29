@@ -3,7 +3,7 @@ import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { flagStoreUnreachableForTest } from "../../config/store";
+import { flagStoreUnreachableForTest } from "../../config/src/modules/flags/services/store";
 import { BRAND_IMPORT_FAILED, BRAND_IMPORT_FLAG } from "../brand-import";
 import { BrandProviderError, overrideBrandProvider } from "../brand-provider";
 import { fakeBrandLookups } from "../fake-brand";

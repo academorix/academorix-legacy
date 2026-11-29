@@ -1,6 +1,6 @@
 import { organizationBreakGlassIntent, type Iso } from "@academorix/domain";
 
-import type { AuditRecordedV1 } from "../audit/events";
+import type { AuditRecordedV1 } from "../audit/src/infra/topics";
 import type { OrgMemberNotice } from "./org-member-notices";
 
 /*

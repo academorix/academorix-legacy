@@ -1,14 +1,14 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
-import ai from "../ai/settings-definitions";
+import ai from "../ai/src/modules/ai/functions/settings-definitions";
 import assistant from "../../insights/assistant/src/modules/sidekick/functions/settings";
 import attendance from "../../academy/attendance/src/modules/attendance/attendance.settings";
 import calendar from "../../academy/calendar-sync/src/modules/calendar_sync/functions/settings-definitions";
 import commerce from "../../money/commerce/src/modules/settings/functions/settings-definitions";
 import community from "../../comms/community/src/modules/community/functions/settings-definitions";
-import config from "../config/settings";
+import config from "../config/src/modules/flags/functions/settings";
 import facilities from "../../venue/facilities/settings-definitions";
-import files from "../files/settings-definitions";
+import files from "../files/src/modules/files/functions/settings-definitions";
 import development from "../../coaching/development/src/modules/development/functions/settings-definitions";
 import documents from "../../care/documents/src/modules/documents/functions/settings-definitions.function";
 import finance from "../../money/finance/src/modules/finance/functions/settings-definitions";

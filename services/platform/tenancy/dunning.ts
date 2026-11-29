@@ -7,7 +7,7 @@ import type { AuditInput } from "../../lib/audit";
 import { coded, guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";
-import { auditRecorded } from "../audit/events";
+import { auditRecorded } from "../audit/src/infra/topics";
 import { dunningStage, dunningThresholds, DUNNING_DEFAULTS } from "./dunning-rules";
 import { TenantRow } from "./entities";
 import { dunningStageReached } from "./events";

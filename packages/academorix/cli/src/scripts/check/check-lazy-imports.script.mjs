@@ -17,13 +17,15 @@ import { fileURLToPath } from "node:url";
 
 /** Package → what to do instead. */
 export const HEAVY = {
-  sharp: "services/platform/files/sharp-lazy.ts (loadSharp)",
-  "heic-decode": "services/platform/files/sharp-lazy.ts (loadHeicDecode)",
+  sharp: "services/platform/files/src/modules/images/functions/sharp-lazy.ts (loadSharp)",
+  "heic-decode":
+    "services/platform/files/src/modules/images/functions/sharp-lazy.ts (loadHeicDecode)",
   "@react-pdf/renderer": "packages/figentra/pdf/src/primitives.ts (reactPdf)",
   "@react-email/components": "packages/academorix/emails/src/react-email.ts (reactEmail)",
-  ai: 'lazyRequire<typeof import("ai")>("ai") as in services/platform/ai/engine.ts',
-  "@ai-sdk/amazon-bedrock": "lazyRequire as in services/platform/ai/engine.ts",
-  "@ai-sdk/anthropic": "lazyRequire as in services/platform/ai/engine.ts",
+  ai: 'lazyRequire<typeof import("ai")>("ai") as in services/platform/ai/src/modules/ai/functions/engine.ts',
+  "@ai-sdk/amazon-bedrock":
+    "lazyRequire as in services/platform/ai/src/modules/ai/functions/engine.ts",
+  "@ai-sdk/anthropic": "lazyRequire as in services/platform/ai/src/modules/ai/functions/engine.ts",
   "node-forge":
     "lazyRequire as in services/platform/wallet/src/modules/wallet/drivers/apple-wallet.driver.ts",
   "@node-saml/node-saml": "lazyRequire as in services/platform/identity/sso.ts",

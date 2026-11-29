@@ -6,7 +6,7 @@ import { identity, notifications, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import type { CustomHostnames } from "../cloudflare";
 import { checkLiveDomain, decideHealth, dueHealthDomains, nextHealthDue } from "../domain-health";
-import { auditRecorded } from "../../audit/events";
+import { auditRecorded } from "../../audit/src/infra/topics";
 import { customDomainRemoved } from "../events";
 import {
   checkDomain,

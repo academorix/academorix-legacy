@@ -6,7 +6,7 @@ import { facilities, scheduling } from "~encore/clients";
 import { auditMessage } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
-import { auditRecorded } from "../../platform/audit/events";
+import { auditRecorded } from "../../platform/audit/src/infra/topics";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { VenueModelRow } from "./entities";
 import { getOrm } from "./orm";

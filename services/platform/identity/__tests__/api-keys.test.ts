@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, medical, messaging, safety, support, tenancy } from "~encore/clients";
 
 import { can } from "../../../lib/authz";
-import { auditRecorded } from "../../audit/events";
+import { auditRecorded } from "../../audit/src/infra/topics";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
 import { resolveAuth } from "../auth";
 import { getAuth } from "../better-auth";

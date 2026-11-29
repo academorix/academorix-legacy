@@ -14,9 +14,9 @@ import {
   type TestWorld,
 } from "../../../academy/people/src/__tests__/testing";
 import { idem } from "../../../lib/testing";
-import { FileRow } from "../../../platform/files/entities";
-import { getOrm as filesOrm } from "../../../platform/files/orm";
-import { storeUpload } from "../../../platform/files/upload";
+import { FileRow } from "../../../platform/files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../../platform/files/src/database/orm";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { _setClipRunner, LocalFakeClipRunner, type HighlightClipRunner } from "../highlight-runner";
 import { getOrm } from "../orm";
 import { TRIAL_ANALYSIS_NEEDS_CONSENT } from "../consent-snapshot";

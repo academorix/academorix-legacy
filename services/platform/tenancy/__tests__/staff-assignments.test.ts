@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import { clearStaff } from "../../../care/safety/src/__tests__/testing";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { auditRecorded, type AuditRecordedV1 } from "../../audit/events";
+import { auditRecorded, type AuditRecordedV1 } from "../../audit/src/infra/topics";
 import { staffTransferCompleted, type StaffTransferCompletedV1 } from "../events";
 import { getOrm } from "../orm";
 

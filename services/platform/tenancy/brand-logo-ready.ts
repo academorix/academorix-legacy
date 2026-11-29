@@ -3,7 +3,7 @@ import { LockMode } from "@mikro-orm/core";
 import { Subscription } from "encore.dev/pubsub";
 import { files } from "~encore/clients";
 
-import { brandLogoReady } from "../files/events";
+import { brandLogoReady } from "../files/src/infra/topics";
 import { TenantRow } from "./entities";
 import { tenantUpdated } from "./events";
 import { getOrm } from "./orm";

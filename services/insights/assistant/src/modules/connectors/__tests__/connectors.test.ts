@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config, safety } from "~encore/clients";
 
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import {
   careWorld,
   giveFamilyConsent,

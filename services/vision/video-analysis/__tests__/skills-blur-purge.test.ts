@@ -10,8 +10,8 @@ import { safety, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { idem } from "../../../lib/testing";
-import { careFiles } from "../../../platform/files/bucket";
-import { storeUpload } from "../../../platform/files/upload";
+import { careFiles } from "../../../platform/files/src/modules/files/services/bucket";
+import { storeUpload } from "../../../platform/files/src/modules/files/actions/upload";
 import { VideoBlurRow } from "../blur-entities";
 import { BLUR_TTL_MS, BLUR_VERSION, CURRENT_BLUR_PARAMS_SHA256 } from "../blur-rules";
 import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "../cloudrun-client";

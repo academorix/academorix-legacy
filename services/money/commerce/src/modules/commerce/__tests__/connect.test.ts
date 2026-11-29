@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { authAs, grant, idem } from "../../../../../../lib/testing";
 import {
   connectOAuthRedirectUri,

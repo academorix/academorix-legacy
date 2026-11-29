@@ -1,7 +1,7 @@
 import { AI_TURN_BUDGET_MESSAGE } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { TURN_BUDGET_SPENT } from "../../../../../../platform/ai/step-call";
+import { TURN_BUDGET_SPENT } from "../../../../../../platform/ai/src/modules/ai/functions/step-call";
 import { TURN_BUDGET } from "../functions/turn";
 
 /*

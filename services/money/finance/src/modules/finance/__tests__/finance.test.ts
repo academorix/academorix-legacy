@@ -2,12 +2,12 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files, finance, tenancy } from "~encore/clients";
 
-import { onFileUploaded } from "../../../../../../platform/files/scan";
-import { careFiles } from "../../../../../../platform/files/bucket";
+import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
+import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
 import type { AuthData } from "../../../../../../lib/auth-data";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 import { idem } from "../../../../../../lib/testing";
-import { runExportJob } from "../../../../../../platform/files/export-testing";
+import { runExportJob } from "../../../../../../platform/files/src/__tests__/export-testing";
 import { ExpenseRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

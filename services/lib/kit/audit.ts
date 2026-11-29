@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 
-import type { AuditRecordedV1 } from "../../platform/audit/events";
+import type { AuditRecordedV1 } from "../../platform/audit/src/infra/topics";
 import { auditMessage, type AuditInput } from "../audit";
 import type { AuthData } from "../auth-data";
 

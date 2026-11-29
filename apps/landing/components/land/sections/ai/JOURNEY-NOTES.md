@@ -100,10 +100,10 @@ Full inventory produced from the code on 2026-11-14 (paths relative to the repos
   (`ai-consent.ts:14-31`); athletes under 18 do not use AI (`minors-rule.ts:6-9`); staff whose only
   roles are medical or DSL get no AI (`role-rule.ts:10-17`).
 - Redaction on every part sent: emails → `[email]`, IBANs → `[iban]`, 9+ digit runs → `[number]`
-  (`services/platform/ai/redact.ts:9-36`); first names are sent by design.
+  (`services/platform/ai/src/modules/ai/functions/redact.ts:9-36`); first names are sent by design.
 - One gate: platform switch `ai.engine`, academy switch `ai.enabled` (after the AI notice is accepted),
   a switch per capability (`ai.capabilities.off`); 20 requests a minute per person, 600 an hour per
-  academy (`services/platform/ai/api.ts:268-269`); at most 6 steps and 60,000 tokens per question
+  academy (`services/platform/ai/src/modules/ai/actions/api.ts:268-269`); at most 6 steps and 60,000 tokens per question
   (flags; `agent/turn.ts:68`); 2,000 output tokens per call (`api.ts:643`).
 - Model routing: the Claude API (`claude-sonnet-5-5`) in the US (`inference-geo.ts`); short tasks such
   as conversation titles on the small model (`routing.ts`, `ai.routing.smallModel`); prompt caching on
@@ -114,7 +114,7 @@ Full inventory produced from the code on 2026-11-14 (paths relative to the repos
 - Audit: an `ai_usage` row and an `ai.generated` event with ids and counts, never text (`api.ts:691`);
   the family access-log line "Academorix AI drafted from <source> for <member>" (`ai-access-log.ts`).
 - Retention: drafts 90 days (`drafts.ts:20-23`), saved conversations 90 days, usage rows 13 months then
-  without the person (`services/platform/ai/retention.ts:14-20`).
+  without the person (`services/platform/ai/src/modules/ai/actions/retention.ts:14-20`).
 
 **Sidekick, the assistant**: one-tap drafts (`capabilities.ts:112-211`: coach brief, player summary,
 session notes, assessment wording, athlete progress and drills for 18+, family week, billing explainer,

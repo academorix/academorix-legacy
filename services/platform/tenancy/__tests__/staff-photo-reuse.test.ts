@@ -5,9 +5,9 @@ import { files, iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { careFiles } from "../../files/bucket";
-import { FileRow } from "../../files/entities";
-import { getOrm as filesOrm } from "../../files/orm";
+import { careFiles } from "../../files/src/modules/files/services/bucket";
+import { FileRow } from "../../files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../files/src/database/orm";
 import { getOrm } from "../orm";
 import { _staffPhotoReuseFault, REUSE_CONSENT_VERSION } from "../staff-photo-reuse";
 import { onStaffPhotoAccountErased } from "../staff-photos";

@@ -9,7 +9,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import { auditRecorded } from "../../../../../../platform/audit/events";
+import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 import { onAccountErasedSiteAsks } from "../listeners/site-asks-erasure";
 import { coachesLive, SHOW_ME_KEY } from "../services/site-coaches";

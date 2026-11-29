@@ -12,7 +12,7 @@ import { config, facilities, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
-import { auditRecorded } from "../../platform/audit/events";
+import { auditRecorded } from "../../platform/audit/src/infra/topics";
 import { at, opsWorld, TZ, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { HireQuoteRow } from "./entities";
 import { getOrm } from "./orm";

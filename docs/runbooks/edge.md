@@ -20,8 +20,10 @@ one table in code.
   original URL, headers and body. The edge reads only the host. It logs and stores nothing.
 - **Owned list:** `apps/edge/src/owned.ts` names the zone routes the edge owns, per environment. A
   host moves to the edge by adding one line there, and moves back by taking the line out.
-- **Routes:** `tools/scripts/cf-edge-routes.mjs` applies the owned list after each edge deploy.
-  The edge's `wrangler.jsonc` has no routes of its own. Wrangler refuses a pattern that already
+- **Routes:** `apps/edge/wrangler.jsonc` is the one place the routes are **declared**
+  (`env.declared-production`, `env.declared-staging`: see [Declared routes](#declared-routes-aca-2088-step-1)).
+  `tools/scripts/cf-edge-routes.mjs` **attaches** the owned list after each edge deploy. The deployed
+  blocks of `wrangler.jsonc` have no routes of their own: wrangler refuses a pattern that already
   exists for another Worker or for no Worker (the ACA-2032 exclusions), and it never hands a route
   back.
 - **Staging and production** differ only in the table they read (`EDGE_ENV` in `wrangler.jsonc`)
@@ -38,15 +40,17 @@ Production (`academorix-edge`):
 
 | Host | App | Worker (binding) |
 | --- | --- | --- |
-| `academorix.com`, `www.academorix.com` | web | `academorix-web` (WEB) |
+| `academorix.com`, `www.academorix.com`, `apps.academorix.com` (the apps store, ACA-2603) | web | `academorix-web` (WEB) |
 | `app.`, `auth.`, `console.`, `go.academorix.com` | console | `academorix-console` (CONSOLE) |
 | `help.academorix.com` | docs | `academorix-docs` (DOCS) |
+| `docs.academorix.com` | none: **301** to `help.academorix.com`, path and query kept, answered by the edge | none |
 | `ops.academorix.com` | ops | `academorix-operator` (OPS) |
-| `oversight-demo.academorix.com` | oversight | `academorix-oversight-demo` (OVERSIGHT) |
 | `pitch.academorix.com` | pitch | `academorix-pitch` (PITCH) |
-| `<slug>.sites.academorix.com` (one label) | sites | `academorix-sites` (SITES) |
+| `<slug>.sites.academorix.com`, `<slug>.academorix.site` (one label) | sites | `academorix-sites` (SITES) |
 | `support.`, `crm.`, `errors.academorix.com` | none: **404** from the edge until their apps exist (ACA-2119, ACA-2121) | none |
-| `staging.academorix.com` | none: **404** (the staging edge serves it) | none |
+| `oversight-demo.`, `oversight.academorix.com` | none: **404**. Oversight is "Beta, by invitation": no production Worker and no OVERSIGHT binding (owner, 29 Nov) | none |
+| `staging.academorix.com`, `apps-staging.`, `oversight-staging.academorix.com` | none: **404** (the staging edge serves them) | none |
+| `api.`, `staging.api.`, `downloads.`, `assets.`, `investors.academorix.com` | none: **404** if one ever arrives. They stay **out of the edge** (see below) | none |
 | any other one label, `<slug>.academorix.com` | console (academy host) | `academorix-console` |
 | an academy's own domain (Cloudflare for SaaS) | console, or sites by lookup (below) | `academorix-console` |
 | a look-alike of ours (`academorix.com.evil.com`, `evilacademorix.com`, an `xn--` look-alike) | none: **404** | none |
@@ -61,11 +65,39 @@ Staging (`academorix-edge-staging`):
 | `staging.help.academorix.com` | docs | `academorix-docs-staging` (DOCS) |
 | `staging.ops.academorix.com` | ops | `academorix-operator-staging` (OPS) |
 | `<slug>-sites-staging.academorix.com` (one label under the zone, ACA-2171) | sites | `academorix-sites-staging` (SITES) |
+| `apps-staging.academorix.com` (the apps store) | web | `academorix-web-staging` (WEB) |
+| `oversight-staging.academorix.com` (Oversight, staging only) | oversight | `academorix-oversight-staging` (OVERSIGHT) |
 | anything else | none: **404** | none |
 
-Staging has no oversight or pitch host on this zone: Oversight staging lives on
-`academorix.online`, and pitch has one Worker. Staging has no host map either, so it has no slug
-hosts and no custom domains.
+Every staging host goes through `academorix-edge-staging`. The apps store and Oversight hosts are one
+label under the zone, like the staging sites (ACA-2171): Universal SSL and the proxied
+`*.academorix.com` record cover them, so they need no DNS change and no certificate. (A two-level
+`staging.apps.` would need its own certificate.) Pitch has one Worker and no staging host. Staging has
+no host map either, so it has no slug hosts and no custom domains. Oversight's staging Worker must
+exist in the account before the staging edge deploys (a service binding to a missing Worker fails the
+deploy): check it with the production list in "First production move" below.
+
+**Branded 404.** An unknown, reserved or excluded host gets a full-page 404 drawn by the edge: the
+brand's `error` drawing, "Page not found" and one link to the website, in English or Arabic by
+`Accept-Language` (right to left in Arabic), light and dark, with the security headers of ADR 0014 §9
+(CSP with `frame-ancestors 'none'`, HSTS, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
+It never echoes the host or the path, and it is never the console. The drawing is a copy of the sites
+Worker's `outage/art.json` entry; a test fails when they differ.
+
+**Hosts that stay out of the edge.** `api.`, `staging.api.`, `downloads.`, `assets.` and `investors.`
+(`EXCLUDED_HOSTS` in `src/table.ts`): the edge owns no route for them in any environment, each is in
+`ROUTES` with `excluded: true` and no Worker to fall back to, and `apps/edge/wrangler.jsonc` names the
+same list (`EDGE_EXCLUDED_HOSTS`). A request for one that still reaches the edge gets the 404 page
+(`X-Academorix-Edge: excluded`), never an app and never the console's academy-host catch-all. When the
+catch-alls move (step 4), each of them keeps its own route or Custom Domain; a test pins the list.
+
+**`X-Tenant-Hint` (ADR 0014 §5).** The page of an academy host sends the header on its API calls, and
+the server takes it only for a tenant the caller belongs to. The edge never makes a hint up: the public
+tenant id comes from the API's Bootstrap Config (the edge knows a slug at most), and the console's
+same-origin `/api` proxy forwards the page's own header, so overwriting it would break the per-tab
+academy. The rule: the header the visitor sent reaches the console on an academy host (`<slug>.` or an
+academy's own domain), and is **dropped** on every other host (landing, apps store, help, ops, pitch,
+sites, the console's own `console.` / `auth.` / `go.` hosts and every staging host). Nothing is added.
 
 **Unknown hosts.** In production, any other single label under the zone goes to the console. That is
 what the console's `*.academorix.com/*` route does today. The console then decides: academy slug,
@@ -115,10 +147,13 @@ Move one host per change, in this order:
 
 1. `help.academorix.com/*`
 2. `*.sites.academorix.com/*`
-3. `oversight-demo.academorix.com/*`
-4. Console and website, with the rest: `academorix.com/*`, `www.`, `app.`, `auth.`, `console.`,
-   `go.`, `ops.`, `pitch.`, the reserved `support.` / `crm.` / `errors.`, and last the two
-   catch-alls `*.academorix.com/*` and `*/*`.
+3. Console and website, with the rest: `academorix.com/*`, `www.`, `apps.`, `docs.`, `auth.`,
+   `console.`, `go.`, `ops.`, `pitch.`, the reserved `support.` / `crm.` / `errors.`, and last the two
+   catch-alls `*.academorix.com/*` and `*/*`. (`*.academorix.site/*` is on another zone: it stays declared
+   until `cf-edge-routes.mjs` learns that zone.)
+
+Oversight is not a production move: it has no production Worker (owner, 29 Nov). After launch it gets
+its own binding and a table entry in one change.
 
 A test enforces the order: nothing of a later step may be owned before every route of the earlier
 steps. If time is short, the minimum is help and sites.
@@ -146,7 +181,7 @@ steps. If time is short, the minimum is help and sites.
 Take the line out of `owned.ts` and run the same `workflow_dispatch` (env `prod`, target `edge`).
 The routes step hands the route back to its fallback:
 
-- **no Worker** for a host with a Custom Domain (help, oversight-demo, the apex, www, app., auth.,
+- **no Worker** for a host with a Custom Domain (help, docs., the apex, www, app., auth.,
   console., ops., pitch.): the app's Custom Domain serves it again, as before the move;
 - **the app's Worker** for a zone-route host (`academorix-sites`, `academorix-console`).
 
@@ -265,7 +300,7 @@ For each row: the app Worker, then the DNS name.
 
 #### Production: the cut-over plan (ACA-2152 item 1 is the hold; this is its order)
 
-Same order as the production moves (help → sites → oversight → console and website with the rest →
+Same order as the production moves (help → sites → console and website with the rest →
 the catch-alls). Per host that has a Custom Domain:
 
 1. **Change A** (the move): the `owned.ts` line and the host in `DETACH_PENDING.production`
@@ -300,7 +335,7 @@ edge-owned hosts and are detached by the steps above; its only door is the edge'
 an overlong `xn--` label must answer 404, not 500). Staging is not held.
 
 1. Make sure every bound Worker exists in the account: `academorix-console`, `academorix-docs`,
-   `academorix-operator`, `academorix-web`, `academorix-sites`, `academorix-oversight-demo`,
+   `academorix-operator`, `academorix-web`, `academorix-sites`,
    `academorix-pitch`. A service binding to a Worker that doesn't exist fails the deploy.
    Also make sure the `production` and `staging` GitHub Environments both have the
    `CLOUDFLARE_ACCOUNT_ID` secret (check the name only, never the value): the routes step looks the
@@ -315,14 +350,53 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
    `help.academorix.com` passes the host check, served by `docs`.
 5. Watch for 24 hours. Then move sites the same way.
 
+### Declared routes (ACA-2088 step 1)
+
+`apps/edge/wrangler.jsonc` is the one place the edge's routes are declared. Two blocks, `env.declared-production`
+and `env.declared-staging`, list every route the edge can own, each with its zone. They are **declared, not
+attached**: CI deploys the top level (production) and `--env staging` only, and a test pins that the
+workflow and the package scripts never name a `declared-*` block. Attaching is `cf-edge-routes.mjs` from
+`src/owned.ts`: staging attaches every declared route; production attaches **none** until step 4 (cutover
+in a quiet slot, one host at a time, by CI). Wrangler cannot attach them itself, because it refuses a
+pattern that already belongs to another Worker or to no Worker (the ACA-2032 exclusions).
+
+`src/declared-routes.test.ts` keeps three lists in step: the declared routes, `ROUTES` in `src/table.ts`
+(fallbacks and probes) and `OWNED` in `src/owned.ts` (what is attached). The production declaration is:
+`academorix.com/*`, `www.`, `apps.`, `help.`, `docs.` (a 301 to help), `ops.`, `pitch.`, `auth.`, `console.`,
+`go.`, the reserved `support.` / `crm.` / `errors.`, `*.sites.academorix.com/*`, `*.academorix.site/*` (zone
+`academorix.site`), `*.academorix.com/*` (academy hosts) and `*/*` (custom hostnames, the Cloudflare for SaaS
+fallback). Production bindings: CONSOLE, WEB, DOCS, OPS, SITES, PITCH. No OVERSIGHT.
+
+### Staging host matrix (ACA-2088 step 2, box 2 browser runner)
+
+`apps/edge/test/host-matrix.json` lists every staging host with its app, the statuses it may answer and the
+security headers that app sets (each with the file that sets it: CSP / `frame-ancestors`, HSTS,
+`X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). `apps/edge/test/browser/<host>.json` is the
+runner's spec for each host (format: the header of `/work/browser-runner/run-job.mjs`); it looks at the
+page, signs in nowhere and uses no account. **Staging only; never run against production.** After the
+staging edge is deployed, on box 2 (at most two jobs at once):
+
+```sh
+ssh build@academorix-box2 /work/browser-runner/browser-job submit apps/edge/test/browser/<host>.json
+ssh build@academorix-box2 /work/browser-runner/browser-job wait <id>
+```
+
+The runner reads text and selectors, not response headers, so the headers are checked by
+`node apps/edge/test/staging-headers.mjs` (plain GETs of the same hosts; it refuses a non-staging host):
+it checks the status, `X-Academorix-Edge` (the app the matrix names; none for `staging.ops`, which Access
+answers first) and every listed header. `apps/web` sets no site-wide security header today and Ops sets only
+`Referrer-Policy: no-referrer`, so the matrix requires none of the others there.
+`src/host-matrix.test.ts` keeps the matrix, the staging table, the apps' header files and the specs in step.
+
 ### Where things are
 
 | What | Where |
 | --- | --- |
 | Table, routes it can own, fallbacks | `apps/edge/src/table.ts` |
 | Owned routes per environment | `apps/edge/src/owned.ts` |
-| Worker | `apps/edge/src/index.ts`, `apps/edge/wrangler.jsonc` |
-| Tests | `apps/edge/src/edge.test.ts`, `ci/scripts/edge-scripts.test.mjs` |
+| Worker, branded 404 page | `apps/edge/src/index.ts`, `apps/edge/src/state-page.ts`, `apps/edge/src/state-art.ts`, `apps/edge/wrangler.jsonc` (declared routes) |
+| Staging host matrix, runner specs, header probe | `apps/edge/test/` |
+| Tests | `apps/edge/src/*.test.ts` (`edge`, `edge-router`, `declared-routes`, `host-matrix`), `ci/scripts/edge-scripts.test.mjs` |
 | Route takeover and hand-back | `tools/scripts/cf-edge-routes.mjs` |
 | Latency and error check | `tools/scripts/edge-host-check.mjs` |
 | One host, one owner check (static and live) | `tools/scripts/edge-domain-check.mjs`, `apps/edge/src/detach.ts`, `ci/scripts/edge-domain-check.test.mjs` |

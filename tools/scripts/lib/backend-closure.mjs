@@ -26,7 +26,21 @@
 // lists one in `dependencies` / `optionalDependencies`). Type-only imports are erased and pass; test
 // files are not part of a bundle and are not roots.
 //
-//   node tools/scripts/check-backend-closure.mjs [--root <repo root>]
+// A second rule keeps the bundle startable (second hotfix, ACA-2850, 29 Nov 2026): Encore bundles a
+// workspace package only where a tsconfig `paths` entry maps the import to source. The bundler reads
+// the `paths` of the tsconfig nearest to the IMPORTING file, so a package under `packages/` that
+// value-imports another workspace package needs its own `paths` entry for it (`packages/figentra/db`
+// and `packages/academorix/api` have them). Without one the import stays external, and Node loads the
+// package's `exports` default, `dist/index.mjs`, which a production build never creates: staging died
+// again with ERR_MODULE_NOT_FOUND '@academorix/domain/dist/index.mjs' (`@academorix/emails` imported
+// `defaultCastId` from `@academorix/domain` with no `paths` in its tsconfig). The finding is
+// `unbundled-workspace-import`.
+//
+// A third entry point reads the real output: `--bundle <main.mjs>` (and `--externals <list>`) fails
+// when the built bundle, or the build's list of external packages, names a `@academorix/*` or
+// `@figentra/*` package at all. Nothing of the workspace may be resolved at runtime.
+//
+//   node tools/scripts/check-backend-closure.mjs [--root <repo root>] [--bundle <main.mjs>]... [--externals <file>]...
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
@@ -175,34 +189,83 @@ function pickExport(target, dir) {
   return null;
 }
 
-/** `services/tsconfig.json` `paths` (Encore follows these): [{ prefix, suffix, star, targets }]. */
-function pathAliases(root) {
-  const file = join(root, "services", "tsconfig.json");
-  if (!existsSync(file)) return [];
-  try {
-    const text = readFileSync(file, "utf8").replace(/^\s*\/\/.*$/gm, "");
-    const paths = JSON.parse(text).compilerOptions?.paths ?? {};
-    return Object.entries(paths).map(([key, targets]) => {
-      const [prefix, suffix] = key.includes("*") ? key.split("*") : [key, ""];
-      return {
-        key,
-        star: key.includes("*"),
-        prefix,
-        suffix,
-        targets,
-        base: join(root, "services"),
-      };
-    });
-  } catch {
-    return [];
+/**
+ * A tsconfig as JSON: comments and trailing commas are allowed in the file. Strings are skipped, so a
+ * `paths` key such as "@academorix/*" is not read as the start of a block comment.
+ */
+function readJsonc(file) {
+  const text = readFileSync(file, "utf8");
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j;
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+      out += "\n";
+    } else if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end < 0 ? text.length : end + 1;
+    } else out += c;
   }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 }
 
 /**
- * A workspace import -> the file it loads, or null when it cannot be told (then the whole package is
- * read, the safe side).
+ * The `paths` of a tsconfig as { key, star, prefix, suffix, targets, base }, following `extends` like
+ * TypeScript does: the nearest `paths` wins whole, and its targets resolve against the config that
+ * wrote them (or its `baseUrl`).
  */
-function resolveWorkspace(specifier, pkg, aliases) {
+function aliasesOfConfig(file, depth = 0) {
+  if (depth > 5 || !isFile(file)) return [];
+  let config;
+  try {
+    config = readJsonc(file);
+  } catch {
+    return [];
+  }
+  const options = config.compilerOptions ?? {};
+  if (options.paths) {
+    const base = options.baseUrl ? resolve(dirname(file), options.baseUrl) : dirname(file);
+    return Object.entries(options.paths).map(([key, targets]) => {
+      const [prefix, suffix] = key.includes("*") ? key.split("*") : [key, ""];
+      return { key, star: key.includes("*"), prefix, suffix, targets, base };
+    });
+  }
+  const parent = typeof config.extends === "string" ? config.extends : null;
+  if (parent?.startsWith(".")) {
+    const next = resolve(dirname(file), parent);
+    return aliasesOfConfig(next.endsWith(".json") ? next : `${next}.json`, depth + 1);
+  }
+  return [];
+}
+
+/** `services/tsconfig.json` `paths` (Encore follows these for the services' own sources). */
+function pathAliases(root) {
+  return aliasesOfConfig(join(root, "services", "tsconfig.json"));
+}
+
+/**
+ * The tsconfig the bundler reads for `file`: the nearest `tsconfig.json` going up, not past `root`.
+ * Returns { config, aliases } (`config` is null when there is none).
+ */
+function tsconfigFor(file, root, cache) {
+  const dir = dirname(file);
+  if (cache.has(dir)) return cache.get(dir);
+  const config = join(dir, "tsconfig.json");
+  let found;
+  if (isFile(config)) found = { config, aliases: aliasesOfConfig(config) };
+  else if (dir === root || dirname(dir) === dir) found = { config: null, aliases: [] };
+  else found = tsconfigFor(join(dirname(dir), "x"), root, cache);
+  cache.set(dir, found);
+  return found;
+}
+
+/** The file a `paths` entry maps `specifier` to, or null (then the import stays external). */
+function matchAlias(specifier, aliases) {
   for (const a of aliases) {
     if (!a.star && a.key !== specifier) continue;
     if (a.star && !(specifier.startsWith(a.prefix) && specifier.endsWith(a.suffix))) continue;
@@ -214,6 +277,16 @@ function resolveWorkspace(specifier, pkg, aliases) {
       if (f) return f;
     }
   }
+  return null;
+}
+
+/**
+ * A workspace import -> the file it loads, or null when it cannot be told (then the whole package is
+ * read, the safe side).
+ */
+function resolveWorkspace(specifier, pkg, aliases) {
+  const mapped = matchAlias(specifier, aliases);
+  if (mapped) return mapped;
   const sub = specifier.slice(pkg.name.length);
   const key = sub === "" ? "." : `.${sub}`;
   const ex = pkg.json.exports;
@@ -251,6 +324,7 @@ export function scanBackendClosure(root) {
   const declared = new Set(prodEdges(services));
   const packages = workspacePackages(root);
   const aliases = pathAliases(root);
+  const configs = new Map();
   const rel = (p) => relative(root, p).split(sep).join("/");
   const servicesDir = join(root, "services");
 
@@ -317,6 +391,26 @@ export function scanBackendClosure(root) {
       }
       const pkg = packages.get(name);
       if (!pkg) continue; // third-party: not walked
+      // Encore bundles a workspace import only where the importing file's own tsconfig maps it.
+      const own = tsconfigFor(file, root, configs);
+      if (!matchAlias(specifier, own.aliases)) {
+        const source = resolveWorkspace(specifier, pkg, []);
+        const where = own.config ? rel(own.config) : `${rel(dirname(file))} (no tsconfig.json)`;
+        const entry = source
+          ? relative(own.config ? dirname(own.config) : dirname(file), source)
+              .split(sep)
+              .join("/")
+          : "<path to its source entry>";
+        findings.push({
+          rule: "unbundled-workspace-import",
+          path: rel(file),
+          line,
+          message:
+            `${label} imports ${specifier}, a workspace package, but ${where} has no "paths" entry for it: ` +
+            `Encore leaves it external and Node loads ${pkg.name}/dist at runtime, which a production build does not ship.`,
+          fix: `Add "paths": { "${specifier}": ["${entry}"] } to ${where}, as packages/figentra/db/tsconfig.json does.`,
+        });
+      }
       const target = resolveWorkspace(specifier, pkg, aliases);
       if (target) push(target);
       else pushPackage(pkg);
@@ -349,4 +443,62 @@ export function scanBackendClosure(root) {
       a.path.localeCompare(b.path) || (a.line ?? 0) - (b.line ?? 0) || a.rule.localeCompare(b.rule),
   );
   return { closure: [...reached.keys()].sort(), findings };
+}
+
+/** Bare module specifiers a built bundle imports: static, re-exported, dynamic and required. */
+export function bundleSpecifiers(source) {
+  const found = new Map();
+  const at = (index) => source.slice(0, index).split("\n").length;
+  const add = (specifier, index) => {
+    if (!/^(node:|\.|\/|file:|data:)/.test(specifier) && !found.has(specifier))
+      found.set(specifier, at(index));
+  };
+  let m;
+  const stat = /(^|[;\n}])(\s*)(?:import|export)\s*(?:[\w*${}\s,]*?from\s*)?["']([^"'\n]+)["']/g;
+  while ((m = stat.exec(source))) add(m[3], m.index + m[1].length + m[2].length);
+  const dyn = /\b(?:import|require)\(\s*["']([^"'\n]+)["']\s*\)/g;
+  while ((m = dyn.exec(source))) add(m[1], m.index);
+  return [...found].map(([specifier, line]) => ({ specifier, line }));
+}
+
+/** Is this specifier a package of this workspace (a scope of ours, or a name under `packages/`)? */
+const isWorkspaceName = (name, packages) =>
+  packages.has(name) || name.startsWith("@academorix/") || name.startsWith("@figentra/");
+
+/**
+ * The built bundle, or the build's list of external packages, must not name a workspace package:
+ * Node would resolve it to its `dist/`, which a production build does not have (the second hotfix of
+ * ACA-2850). `entries` is [{ specifier, line }]; `label` names the file for the message.
+ */
+export function scanWorkspaceRuntimeImports(root, entries, label) {
+  const packages = workspacePackages(root);
+  const out = [];
+  for (const { specifier, line } of entries) {
+    const name = packageNameOf(specifier);
+    if (!isWorkspaceName(name, packages)) continue;
+    out.push({
+      rule: "bundle-workspace-import",
+      path: label,
+      line: line ?? null,
+      message: `${label} imports ${specifier} at runtime: a workspace package left external resolves to its dist/, which the production image does not contain.`,
+      fix:
+        "Map it in the importing package's tsconfig `paths` so the bundler inlines its source " +
+        "(packages/figentra/db/tsconfig.json shows the shape), or stop importing it from the backend.",
+    });
+  }
+  return out;
+}
+
+/** A list of external packages: a JSON array of names, or one name per line (`#` starts a comment). */
+export function externalsFrom(text) {
+  try {
+    const json = JSON.parse(text);
+    if (Array.isArray(json)) return json.filter((n) => typeof n === "string");
+  } catch {
+    // not JSON: fall through to lines
+  }
+  return text
+    .split("\n")
+    .map((l) => l.replace(/#.*$/, "").trim())
+    .filter(Boolean);
 }

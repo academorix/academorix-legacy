@@ -2771,6 +2771,22 @@ export type Explainer = {
   href: string;
 };
 
+export type SiteSearchForm = {
+  label: string;
+  placeholder: string;
+  button: string;
+};
+
+export type None = {
+  title: string;
+  line: string;
+};
+
+export type Home = {
+  label: string;
+  href: string;
+};
+
 export type Board = {
   label: string;
   heading?: string;
@@ -3929,7 +3945,7 @@ export type AoStoreHeroSubnav = {
   questions: string;
 };
 
-export type Home = {
+export type AoStoreHeroHome = {
   time: string;
   own: string;
   apps: Array<{
@@ -8222,7 +8238,7 @@ export type AoStoreHero = {
   notify?: AoStoreHeroNotify;
   comingNote?: string;
   subnav: AoStoreHeroSubnav;
-  home: Home;
+  home: AoStoreHeroHome;
   listing: Listing;
   alt: string;
   listingAlt: string;
@@ -9854,6 +9870,22 @@ export type ModuleHero = {
   sceneHeight?: number;
   phoneShot?: ProductShot;
   bleed?: boolean;
+};
+
+export type SiteSearch = {
+  _type: "siteSearch";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  form: SiteSearchForm;
+  results: string;
+  count: string;
+  short: string;
+  none: None;
+  home: Home;
 };
 
 export type CertificateCheck = {
@@ -20838,6 +20870,9 @@ export type Legal = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -21822,6 +21857,9 @@ export type Resource = {
     | ({
         _key: string;
       } & CertificateCheck)
+    | ({
+        _key: string;
+      } & SiteSearch)
     | ({
         _key: string;
       } & ModuleHero)
@@ -22843,6 +22881,9 @@ export type Solution = {
     | ({
         _key: string;
       } & CertificateCheck)
+    | ({
+        _key: string;
+      } & SiteSearch)
     | ({
         _key: string;
       } & ModuleHero)
@@ -23869,6 +23910,9 @@ export type Sport = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -24854,6 +24898,9 @@ export type Page = {
       } & CertificateCheck)
     | ({
         _key: string;
+      } & SiteSearch)
+    | ({
+        _key: string;
       } & ModuleHero)
     | ({
         _key: string;
@@ -25381,6 +25428,9 @@ export type AllSanitySchemaTypes =
   | Limited
   | Unavailable
   | Explainer
+  | SiteSearchForm
+  | None
+  | Home
   | Board
   | ModuleSplitCard
   | Extra
@@ -25472,7 +25522,7 @@ export type AllSanitySchemaTypes =
   | AoStoreHeroCapsule
   | AoStoreHeroNotify
   | AoStoreHeroSubnav
-  | Home
+  | AoStoreHeroHome
   | Listing
   | AoVideoHeroCapsule
   | AoVideoHeroNotify
@@ -25854,6 +25904,7 @@ export type AllSanitySchemaTypes =
   | ModuleCards
   | ModuleOverview
   | ModuleHero
+  | SiteSearch
   | CertificateCheck
   | StatusBoard
   | LibraryChangelogTop
@@ -26950,6 +27001,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SecurityHero)
           | ({
               _key: string;
+            } & SiteSearch)
+          | ({
+              _key: string;
             } & SolutionCards)
           | ({
               _key: string;
@@ -27932,6 +27986,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -28917,6 +28974,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -29937,6 +29997,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -30960,6 +31023,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -31958,6 +32024,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SecurityHero)
           | ({
               _key: string;
+            } & SiteSearch)
+          | ({
+              _key: string;
             } & SolutionCards)
           | ({
               _key: string;
@@ -32940,6 +33009,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -33925,6 +33997,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -34945,6 +35020,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)
@@ -35968,6 +36046,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SecurityHero)
+          | ({
+              _key: string;
+            } & SiteSearch)
           | ({
               _key: string;
             } & SolutionCards)

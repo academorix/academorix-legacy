@@ -5,22 +5,39 @@ const CONTEXT = "https://schema.org";
 /** The one Organization node's id: stable, the same on every page and in every locale. */
 export const organizationId = (siteUrl: string): string => `${siteUrl}/#organization`;
 
+/** The query parameter of the website's search page (`/search?q=`, components/land/routes/search-route.tsx). */
+export const SEARCH_PARAM = "q";
+
 /**
- * WebSite node. No `SearchAction`: the site has no search endpoint yet (add it with one).
- * `publisherId` links it to the Organization node by `@id`.
+ * WebSite node. `publisherId` links it to the Organization node by `@id`. `searchUrl` (the search
+ * page in the visited language, ACA-2482) adds the SearchAction: `<searchUrl>?q={search_term_string}`;
+ * an address that is not https adds nothing.
  */
 export function websiteLd(o: {
   name: string;
   url: string;
   inLanguage: string;
   publisherId?: string;
+  searchUrl?: string;
 }) {
-  const { publisherId, ...rest } = o;
+  const { publisherId, searchUrl, ...rest } = o;
   return {
     "@context": CONTEXT,
     "@type": "WebSite",
     ...rest,
     ...(publisherId ? { publisher: { "@id": publisherId } } : {}),
+    ...(searchUrl?.startsWith("https://")
+      ? {
+          potentialAction: {
+            "@type": "SearchAction",
+            target: {
+              "@type": "EntryPoint",
+              urlTemplate: `${searchUrl}?${SEARCH_PARAM}={search_term_string}`,
+            },
+            "query-input": "required name=search_term_string",
+          },
+        }
+      : {}),
   };
 }
 

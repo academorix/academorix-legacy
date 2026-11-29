@@ -209,4 +209,37 @@ export const certificateCheck = defineSection(
   ],
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [statusBoard, certificateCheck];
+export const siteSearch = defineSection("siteSearch", "Site search (public page)", [
+  obj(
+    "form",
+    [
+      str("label", { required: true, description: "Over the search field." }),
+      str("placeholder", { required: true, description: "Inside the empty field." }),
+      str("button", { required: true, description: "The submit button (Search)." }),
+    ],
+    { required: true },
+  ),
+  str("results", { required: true, description: "The results list's name for a screen reader." }),
+  str("count", {
+    required: true,
+    description: 'How many pages matched: "Pages that match “{query}”: {count}".',
+  }),
+  str("short", { required: true, description: "A query shorter than two letters." }),
+  obj(
+    "none",
+    [
+      str("title", { required: true, description: 'Nothing matched: "No pages match “{query}”".' }),
+      str("line", { required: true, description: "What to try instead." }),
+    ],
+    { required: true },
+  ),
+  obj("home", [str("label", { required: true }), str("href", { required: true })], {
+    required: true,
+  }),
+]);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  statusBoard,
+  certificateCheck,
+  siteSearch,
+];

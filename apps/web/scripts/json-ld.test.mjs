@@ -13,6 +13,7 @@ import {
   offersLd,
   organizationId,
   organizationLd,
+  SEARCH_PARAM,
   softwareAppLd,
   webPageKind,
   webPageLd,
@@ -395,6 +396,9 @@ test("no priced plan falls back to a bare Offer", () => {
  */
 const REQUIRED = {
   WebSite: ["name", "url"],
+  // The website's search (ACA-2482): the WebSite's SearchAction and its target.
+  SearchAction: ["target", "query-input"],
+  EntryPoint: ["urlTemplate"],
   BreadcrumbList: ["itemListElement"],
   ListItem: ["position", "name", "item"],
   MobileApplication: ["name", "operatingSystem", "applicationCategory"],
@@ -568,7 +572,7 @@ test("every document page carries its own typed node, with the one Organization 
  * table validates (SEO-T01): a new node type cannot reach the site before its required properties
  * are listed. A `"@type": o.kind ?? "WebPage"` counts its literal fallback; the typed page kinds
  * are listed too. The academy sites run the same scan in apps/sites/scripts/site-ld.test.mjs.
- * No WebSite `SearchAction` until the site has a search endpoint (lib/marketing/ld.ts).
+ * The WebSite's `SearchAction` targets the website's search page (ACA-2482, lib/marketing/ld.ts).
  */
 test("every JSON-LD @type the marketing site emits has its required properties validated", () => {
   const found = new Map();
@@ -593,8 +597,70 @@ test("every JSON-LD @type the marketing site emits has its required properties v
   for (const r of ["../lib", "../components", "../app"]) walk(r);
   for (const page of ["/about", "/contact", "/pricing"])
     found.set(webPageKind(page), "webPageKind");
-  for (const t of ["WebSite", "Organization", "SoftwareApplication", "Article", "WebPage"])
+  for (const t of [
+    "WebSite",
+    "Organization",
+    "SoftwareApplication",
+    "Article",
+    "WebPage",
+    "SearchAction",
+    "EntryPoint",
+  ])
     assert.ok(found.has(t), `the scan sees ${t}`);
   const missing = [...found].filter(([t]) => !(t in REQUIRED)).map(([t, f]) => `${t} (${f})`);
   assert.deepEqual(missing, [], "add each type to REQUIRED with its required properties");
+});
+
+// --- ACA-2482: the WebSite's SearchAction -----------------------------------------------------------
+
+test("the WebSite names the website's search page as its SearchAction target (ACA-2482)", () => {
+  const ld = websiteLd({
+    name: "A",
+    url: "https://a.test",
+    inLanguage: "ar",
+    publisherId: organizationId("https://a.test"),
+    searchUrl: "https://a.test/ar/search",
+  });
+  assert.equal(SEARCH_PARAM, "q");
+  assert.deepEqual(ld.potentialAction, {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: "https://a.test/ar/search?q={search_term_string}",
+    },
+    "query-input": "required name=search_term_string",
+  });
+  assert.equal("searchUrl" in ld, false);
+  assert.deepEqual(schemaErrors(ld), []);
+});
+
+test("no SearchAction without an https search page (ACA-2482)", () => {
+  const base = { name: "A", url: "https://a.test", inLanguage: "en" };
+  assert.equal("potentialAction" in websiteLd(base), false);
+  for (const searchUrl of ["http://a.test/search", "javascript:alert(1)", "/search", ""])
+    assert.equal("potentialAction" in websiteLd({ ...base, searchUrl }), false, searchUrl);
+});
+
+test("every page's WebSite node points at the search page in the visited language (ACA-2482)", () => {
+  const shell = readFileSync(
+    new URL("../components/land/shell/root-shell.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(shell, /searchUrl: absoluteUrl\(localePath\(SEARCH_PATH, locale\)\)/);
+  const search = readFileSync(new URL("../lib/marketing/search.ts", import.meta.url), "utf8");
+  assert.match(search, /export const SEARCH_PATH = "\/search";/);
+  // The page that answers it: `/search`, reading `?q=` (the field's name and the route's).
+  const page = readFileSync(new URL("../app/[locale]/search/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /searchRoute\(\)/);
+  const route = readFileSync(
+    new URL("../components/land/routes/search-route.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(route, /\(await searchParams\)\.q/);
+  const form = readFileSync(
+    new URL("../components/land/sections/flows/site-search-form.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(form, /name="q"/);
+  assert.match(form, /method="get"/);
 });

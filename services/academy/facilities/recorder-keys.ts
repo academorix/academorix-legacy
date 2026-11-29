@@ -3,7 +3,7 @@ import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { getOrm } from "./orm";
 
 /*
- * `recorder_keys` (global by design, migration 6; ACA-2832): the SHA-256 of a live pairing code or of a recorder's
+ * `recorder_keys` (global by design, migration 7; ACA-2832): the SHA-256 of a live pairing code or of a recorder's
  * credential, with the academy and the row it opens. Looked up before the academy is known (a code typed on the box,
  * the box's credential on every request), so it lives outside RLS and is code-enforced here: every statement names
  * one hash or one row, nothing lists the table, and no secret is ever stored. Ids are public ids outside this file.

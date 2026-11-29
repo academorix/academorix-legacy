@@ -257,7 +257,7 @@ export const HireQuoteRow = defineEntity({
 });
 
 /*
- * The venue recorder (ACA-2832, Cameras 3; migration 6, behind `venue.cameras.available` + `venue.cameras`). Ids, times,
+ * The venue recorder (ACA-2832, Cameras 3; migration 7, behind `venue.cameras.available` + `venue.cameras`). Ids, times,
  * counts and the academy's own words only: never a person's name, a check-in or a consent answer. `recorder_keys`
  * (global, hashes + ids) has no entity: it is read and written with SQL in recorder-keys.ts.
  */

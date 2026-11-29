@@ -27,6 +27,7 @@ import { IdleLock } from "./components/idle-lock";
 import { RouteError } from "./components/route-error";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
+import { useEnrolHold } from "./lib/enrol-hold";
 import { api, identity, sessionLock } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
@@ -360,6 +361,8 @@ function OperatorGate({
   }, [lockOnServer]);
 
   const access = support.data ? accessOf(support.data) : null;
+  // ACA-2764: the operator-floor set-up holds the gate until its codes are saved (enrol-hold.ts).
+  const enrolHold = useEnrolHold();
   // Past the operator maximum age the server refuses every operator route: end the session here
   // too, once, so the sign-in screen says why.
   const expired = access === "expired";
@@ -396,6 +399,7 @@ function OperatorGate({
   // gate does the same the moment this tab or another one locks, before the server is re-read).
   if (access === "locked") return <OpsLockScreen onSignOut={onSignOut} />;
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
+  if (enrolHold) return <AccessScreen access="enrol_more" onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
     <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>

@@ -1,6 +1,6 @@
 import { useMyOperatorRecovery, useMySecurity } from "@academorix/api/react";
 import { Button, Card, Spinner } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AuthFrame } from "@/components/auth-frame";
 import { ConfirmFactor } from "@/components/confirm-factor";
@@ -8,6 +8,7 @@ import { SpotIllustration } from "@/components/spot-illustration";
 import { OperatorRecoveryPanel } from "@/components/operator-recovery";
 import { TwoStepSetup } from "@/components/two-step-setup";
 import { gatePlanFor } from "@/lib/confirm";
+import { setEnrolHold } from "@/lib/enrol-hold";
 import { useT } from "@/lib/i18n";
 import { recoveryUnderWay, recoveryView } from "@/lib/recovery";
 import { StatusNote } from "@/ui";
@@ -27,6 +28,11 @@ import { StatusNote } from "@/ui";
  * anything. Once the server says THIS session may enrol after an approved recovery
  * (`canEnrolNow`), the gate offers the set-up (with new backup codes) instead.
  *
+ * ACA-2764 (`enrol_more`, board AuthSetup): the factor was proved, but Ops opens only with TWO
+ * second factors (a passkey and the app, or two passkeys) plus backup codes, a server rule. The
+ * gate shows what the account has and offers what is missing (`TwoStepSetup` with `more`); the
+ * server's answer opens Ops once it holds.
+ *
  * A locked session is not shown here: it gets the shared lock screen (`screens/lock.tsx`, ui.md
  * "Lock screen (console and Ops)").
  *
@@ -38,28 +44,36 @@ export function AccessScreen({
   access,
   onSignOut,
 }: {
-  access: "not_operator" | "factor_required";
+  access: "not_operator" | "factor_required" | "enrol_more";
   onSignOut: () => void;
 }) {
   const t = useT();
-  const factor = access === "factor_required";
+  const more = access === "enrol_more";
+  const factor = access === "factor_required" || more;
   const security = useMySecurity(factor);
   // Once a set-up starts here it stays on screen while the server's answer moves under it.
   const [enrolling, setEnrolling] = useState(false);
+  // ACA-2764: the floor set-up keeps the gate on screen until it is done (lib/enrol-hold.ts).
+  useEffect(() => {
+    setEnrolHold(more && enrolling);
+    return () => setEnrolHold(false);
+  }, [more, enrolling]);
   const plan = security.data ? gatePlanFor(security.data, enrolling) : null;
   // Operator recovery (ACA-2707): the server's answer for this account and THIS session.
-  const recovery = useMyOperatorRecovery(factor);
+  const recovery = useMyOperatorRecovery(factor && !more);
   const view = recoveryView(recovery.data);
   const [askedToRecover, setAskedToRecover] = useState(false);
   // One place for the set-up, so a set-up started after a recovery is not remounted when the
   // server's answer moves under it (the account gains a factor, the recovery is used).
   const stage = !plan
     ? null
-    : plan.kind === "enrol" || view === "enrol"
-      ? "setup"
-      : askedToRecover || recoveryUnderWay(view)
-        ? "recovery"
-        : "confirm";
+    : more
+      ? "more"
+      : plan.kind === "enrol" || view === "enrol"
+        ? "setup"
+        : askedToRecover || recoveryUnderWay(view)
+          ? "recovery"
+          : "confirm";
   const confirming = stage === "confirm" || stage === "recovery";
   return (
     <AuthFrame wide>
@@ -74,12 +88,14 @@ export function AccessScreen({
               {t(
                 !factor
                   ? "ops.gate.notOperator"
-                  : confirming
-                    ? "ops.gate.secondStepTitle"
-                    : "ops.gate.addSecondStep",
+                  : more
+                    ? "ops.gate.moreTitle"
+                    : confirming
+                      ? "ops.gate.secondStepTitle"
+                      : "ops.gate.addSecondStep",
               )}
             </h1>
-            {confirming ? null : (
+            {confirming || more ? null : (
               <p className="text-sm text-muted">
                 {t(factor ? "ops.gate.addSecondStepBody" : "ops.access.notOperatorBody")}
               </p>
@@ -99,6 +115,23 @@ export function AccessScreen({
               <Spinner size="sm" />
               {t("ops.confirm.loading")}
             </p>
+          ) : stage === "more" && security.data ? (
+            <>
+              <TwoStepSetup
+                hasPassword={security.data.hasPassword}
+                more={{
+                  passkeys: security.data.passkeys,
+                  totp: security.data.totp,
+                  codes: security.data.backupCodesRemaining ?? 0,
+                }}
+                onEnrolling={setEnrolling}
+              />
+              <div className="border-t border-separator pt-4">
+                <Button size="sm" variant="ghost" onPress={onSignOut}>
+                  {t("ops.signOut")}
+                </Button>
+              </div>
+            </>
           ) : stage === "confirm" && plan.kind === "confirm" ? (
             <>
               <ConfirmFactor

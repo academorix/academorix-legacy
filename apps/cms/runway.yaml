@@ -25,8 +25,8 @@ paths:
     - .oxlintrc.jsonc
     - apps/console/src/components/dashboard/help/registry.ts
     - apps/console/src/components/dashboard/nav.ts
-    - apps/landing/lib/marketing/content/**
-    - apps/landing/lib/sanity/normalize.ts
+    - apps/landing/src/constants/marketing/content/**
+    - apps/landing/src/functions/sanity/normalize.ts
     - apps/landing/scripts/land-i18n-assemble.mjs
     - apps/landing/scripts/company-name-rule.mjs
     - packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs
@@ -75,4 +75,4 @@ legacy:
 notes:
   - The token is named SANITY_DEPLOY_TOKEN in packages/academorix/cli/src/scripts/ci/README.md and docs/runbooks/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which no file declares). No workflow uses it.
   - No workflow, script, EAS or Cloudflare config deploys the studio.
-  - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/landing/lib/marketing/content/schema/**, packages/academorix/brand/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/landing content and apps/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."
+  - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/landing/src/constants/marketing/content/schema/**, packages/academorix/brand/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/landing content and apps/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."

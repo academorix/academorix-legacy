@@ -72,7 +72,7 @@ control). A step whose fixed port is taken fails with the port named
 the machine's database cluster: run it alone, and rerun a failing file on its own
 (`cd services && encore test <dir>/<file>.test.ts`) before calling a failure real.
 
-**Google Fonts offline.** `apps/landing/components/site/fonts.ts` loads nine `next/font/google`
+**Google Fonts offline.** `apps/landing/src/components/site/fonts.ts` loads nine `next/font/google`
 families at build time, and this machine's route to `fonts.googleapis.com` is flaky (one family
 timing out fails the build). Every web build in `ci:local` therefore runs under
 `pnpm academorix ci google-fonts-mock --run -- <command>`: it derives the exact stylesheet URLs from

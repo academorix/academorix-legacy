@@ -173,7 +173,7 @@ declaration; the app is in **Sports**, so Play Console may not show the form. If
 - Addressing CSAM: **Yes** (removal, account suspension, reporting to the authorities; §5 of the page).
 - Compliance with child safety laws: **Yes** (§7 of the page).
 - Child safety point of contact: the address in §8 of the page (`legal@academorix.com` until the owner
-  names a dedicated one: change `CHILD_SAFETY_EMAIL` in `apps/landing/lib/marketing/content/docs/legal.ts`
+  names a dedicated one: change `CHILD_SAFETY_EMAIL` in `apps/landing/src/constants/marketing/content/docs/legal.ts`
   and the Arabic and Russian sentences that name it).
 
 Owner: confirm the contact, then enter the URL and the contact in Play Console.

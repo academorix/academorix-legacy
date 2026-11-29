@@ -6,7 +6,7 @@ still open (citation verifier, check pass, per-athlete AI consent, drafts table,
 The rest of this document is the original plan, written 2026-09-29. As of that 2026-09-29 snapshot every AI
 surface in the product was "coming soon" (later built, see the status above and `docs/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
 (`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards described what they would do, and the
-landing's `/ai` page (`apps/landing/lib/marketing/content/docs/ai.ts`) described the engine in
+landing's `/ai` page (`apps/landing/src/constants/marketing/content/docs/ai.ts`) described the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
 the owner has to decide first.
 

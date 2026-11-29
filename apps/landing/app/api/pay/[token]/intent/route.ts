@@ -1,4 +1,4 @@
-import { createPayIntent } from "@/lib/pay/api";
+import { createPayIntent } from "@/src/functions/pay/api";
 
 /**
  * PUBLIC BY DESIGN — the pay page's card step (row 2.59). The token is the credential; this only

@@ -23,7 +23,7 @@ paths:
     - apps/console/scripts/check-cursors.mjs
     - apps/console/scripts/check-pickers.mjs
     - apps/console/scripts/radius-codemod.mjs
-    - apps/landing/lib/i18n/locale.ts
+    - apps/landing/src/functions/i18n/locale.ts
     - packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs
     - packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs
     - packages/academorix/cli/src/scripts/check/check-rtl.script.mjs

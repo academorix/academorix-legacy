@@ -1,5 +1,5 @@
 // The internal catalogue is noindex; its card is the brand's generic one (no page document).
-import { pageOgImage } from "@/lib/marketing/og";
+import { pageOgImage } from "@/src/functions/marketing/og";
 
 const og = pageOgImage("internal-motion");
 export const alt = og.alt;

@@ -1,6 +1,6 @@
 /**
  * Section types of the "sports" area — mirrors
- * `apps/landing/lib/marketing/content/schema/land/sports.ts` field for field. A sport's words, card,
+ * `apps/landing/src/constants/marketing/content/schema/land/sports.ts` field for field. A sport's words, card,
  * attributes, boards and competition formats come from the sport registry in code, never from here.
  */
 import {

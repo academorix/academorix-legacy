@@ -1,7 +1,7 @@
 /**
  * New section types of the "coach-studio" area (the layered Coach Studio page for every sport,
  * boards LandCoachStudioLayers*, canvas v43) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/coach-studio.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/coach-studio.ts` field for field.
  */
 import {
   bool,

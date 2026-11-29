@@ -19,10 +19,10 @@
  *   non-material correction (`docs/policies/legal/v1.0.1/CHANGES.md`).
  *
  * Writes, from the current version:
- * - `apps/landing/lib/marketing/content/docs/legal-v1.generated.ts`: the three English documents
+ * - `apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts`: the three English documents
  *   (title, version line, "English prevails" line, summary, the short version, numbered clauses
  *   with their anchors), read by `docs/legal.ts`;
- * - `apps/landing/lib/marketing/content/ar/legal-v1.generated.ts`: English → Arabic for every string
+ * - `apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts`: English → Arabic for every string
  *   of those documents, paired block by block with the `.ar.md`, spread into `ar/legal.ts` STRINGS.
  *
  * The Markdown shape it accepts (and refuses anything else): `# Title`, `**version line**`, the
@@ -40,7 +40,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
-const CONTENT = join(ROOT, "apps/landing/lib/marketing/content");
+const CONTENT = join(ROOT, "apps/landing/src/constants/marketing/content");
 export const OUT_EN = join(CONTENT, "docs/legal-v1.generated.ts");
 export const OUT_AR = join(CONTENT, "ar/legal-v1.generated.ts");
 export const SLUGS = ["terms", "privacy", "dpa"];

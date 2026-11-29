@@ -99,7 +99,7 @@ test("the repository's own baseline matches the tree", () => {
     "apps/console/src",
     "apps/ops/src",
     "apps/landing/app",
-    "apps/landing/components",
+    "apps/landing/src/components",
     "apps/sites/app",
     "apps/sites/src/components",
   ].map((d) => join(repo, d));

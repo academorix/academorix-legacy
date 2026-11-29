@@ -1,4 +1,4 @@
-import { libraryHubRoute } from "@/components/land/sections/library/hub-route";
+import { libraryHubRoute } from "@/src/components/land/sections/library/hub-route";
 
 // A type below six items redirects to its shelf on /resources (PAGE-TYPES section 6).
 const route = libraryHubRoute();

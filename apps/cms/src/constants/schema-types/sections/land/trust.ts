@@ -1,6 +1,6 @@
 /**
  * New section types of the "trust" area (`/trust`, the trust centre) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/trust.ts` field for field. Also the residency map
+ * `apps/landing/src/constants/marketing/content/schema/land/trust.ts` field for field. Also the residency map
  * (`residencyMap`), the optional `map` field of the existing `dataResidency` section
  * (`../safety.ts`).
  *

@@ -50,7 +50,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
      "invoice", and every answer carries `X-Robots-Tag: noindex, nofollow`.
 4. **Before production: the privacy wording.** The Help Centre's *Where your data is stored* says
    data is stored in the UAE (owner rule, 2026-11-12), and the landing's privacy policy and DPA
-   (`apps/landing/lib/marketing/content/docs/legal.ts`, `REGION`) now name the UAE too. Check they
+   (`apps/landing/src/constants/marketing/content/docs/legal.ts`, `REGION`) now name the UAE too. Check they
    still agree before step 5, and hold the Help Centre's production deploy if they do not.
 5. **Production.** GitHub → Actions → **frontends** → **Run workflow** → branch `main`, env `prod`,
    target `docs` → approve the `production` environment. This creates `academorix-docs` and the

@@ -5,7 +5,7 @@
  * module only computes, so `./legal-republish.test.ts` checks it offline.
  *
  * Why it exists: the site never serves a legal document or the /legal index from the dataset
- * (`apps/landing/lib/marketing/content/legal-pin.ts`), so the dataset's copies stay stale until someone
+ * (`apps/landing/src/constants/marketing/content/legal-pin.ts`), so the dataset's copies stay stale until someone
  * writes them. They still show in the Studio (read-only, `../src/constants/schema-types/documents/repo-pinned.ts`),
  * so they should say what the site says.
  *
@@ -21,8 +21,8 @@
  */
 import type { Schema } from "sanity";
 
-import type { AnyDoc } from "../../landing/lib/marketing/content/schema";
-import { draftDoc, type Dictionary } from "../../landing/lib/marketing/content/translate";
+import type { AnyDoc } from "../../landing/src/constants/marketing/content/schema";
+import { draftDoc, type Dictionary } from "../../landing/src/constants/marketing/content/translate";
 import { createConverter, type Json } from "./to-sanity";
 
 /** The languages written: English, Arabic and Russian (the desk's main languages). */

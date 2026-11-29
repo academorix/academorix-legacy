@@ -42,7 +42,7 @@ the new number and the privacy notice and the apps' wording have been updated fo
 description says so.
 
 A failed settings read never gives zero or "keep forever": the reader falls back to the last good value, else the code
-default (`services/lib/retention-window.ts`). The test `apps/landing/scripts/retention-published.test.mjs`
+default (`services/lib/retention-window.ts`). The test `apps/landing/scripts/__tests__/retention-published.test.mjs`
 pins every default to a sentence that states it in a published text, so a changed default fails until the text changes.
 
 ## Why the account grace can only be lengthened

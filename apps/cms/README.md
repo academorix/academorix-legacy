@@ -33,9 +33,9 @@ scripts/validate.ts     Studio validation rules run offline (required, min/max, 
 scripts/extract-schema.ts  offline schema.json for typegen
 ```
 
-The schemas mirror the landing's TS content model (`apps/landing/lib/marketing/content/schema/*.ts`)
+The schemas mirror the landing's TS content model (`apps/landing/src/constants/marketing/content/schema/*.ts`)
 field for field. Where Sanity cannot store a TS shape directly, a small value object stands in and
-`apps/landing/lib/sanity/normalize.ts` converts it back:
+`apps/landing/src/functions/sanity/normalize.ts` converts it back:
 
 | TS                                                       | Sanity                                                                |
 | -------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ documents. Ids that look like `page-home-ar`, `page-home-zh-hans`, `translation-
 
 **Legal pages are read-only here (27 Nov 2026).** The site serves every `legal` document and the
 /legal index (`page-legal` and its translations) from `docs/policies/legal/v1.0.1` in the repo, never from the
-dataset (`apps/landing/lib/marketing/content/legal-pin.ts`). The Studio keeps them visible but read-only:
+dataset (`apps/landing/src/constants/marketing/content/legal-pin.ts`). The Studio keeps them visible but read-only:
 no edit, create, publish, unpublish, discard, duplicate or delete, and a "Read-only: from repo" badge
 (`src/constants/schema-types/documents/repo-pinned.ts`). A legal change is a new `docs/policies/legal/vX` approved by the
 owner; `scripts/republish-legal-from-repo.ts` (the owner runs it, dry-run first) brings the dataset's
@@ -90,7 +90,7 @@ cd apps/cms && npx sanity exec scripts/republish-legal-from-repo.ts --with-user-
 pnpm --filter @academorix/cms dev        # Studio on :3333 (landing dev must run on :3100 for Presentation)
 pnpm --filter @academorix/cms typecheck
 pnpm --filter @academorix/cms build      # static Studio in dist/
-pnpm --filter @academorix/cms typegen    # schema.json → apps/landing/lib/sanity/sanity.types.ts
+pnpm --filter @academorix/cms typegen    # schema.json → apps/landing/src/types/sanity/sanity.types.ts
 pnpm --filter @academorix/cms seed       # writes seed/landing*.ndjson (never touches the dataset)
 pnpm --filter @academorix/cms test       # seed checks only: schema, validation rules, Arabic completeness, translation integrity, round-trip, all languages
 ```
@@ -108,11 +108,11 @@ object shapes are hoisted into their own named types.
 Every word the landing renders — pages, sports, solutions, resources, legal, navigation and the
 site-wide copy in `siteSettings` (footer, contact, social links, chrome labels, notices, consent
 banner, 404 page, SEO defaults, form labels and messages, component labels) — is authored here.
-`apps/landing/lib/marketing/content/{local.ts,docs/*,navigation.ts,ar/*}` is a **build-time
+`apps/landing/src/constants/marketing/content/{local.ts,docs/*,navigation.ts,ar/*}` is a **build-time
 fallback snapshot only**: the loader serves it when Sanity is unreachable, disabled or has no
 document yet (logging `[content] fallback` in production), and `pnpm seed` turns it into NDJSON.
 Editing the snapshot does not change the live site. A test
-(`apps/landing/scripts/content-boundary.test.mjs`, run by `pnpm --filter @academorix/landing test`) fails
+(`apps/landing/scripts/__tests__/content-boundary.test.mjs`, run by `pnpm --filter @academorix/landing test`) fails
 if anything outside `lib/marketing/content/` imports it.
 
 `siteSettings` strings may carry `{tokens}` (`From {price} / month`); each field's description in

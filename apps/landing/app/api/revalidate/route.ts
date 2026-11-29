@@ -1,6 +1,6 @@
 /**
  * Sanity GROQ-webhook target: on publish/unpublish/delete, revalidate the cached reads of the
- * changed document (see the tags in `lib/marketing/content/index.ts`).
+ * changed document (see the tags in `src/constants/marketing/content/index.ts`).
  *
  * Public surface on purpose (a webhook); every request must carry a valid
  * `sanity-webhook-signature` made with `SANITY_REVALIDATE_SECRET` — a secret a human sets on
@@ -12,7 +12,7 @@ import { revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 import { parseBody } from "next-sanity/webhook";
 
-import { SANITY_TAG } from "@/lib/sanity/fetch";
+import { SANITY_TAG } from "@/src/functions/sanity/fetch";
 
 interface WebhookPayload {
   _type?: string;

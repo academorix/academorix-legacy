@@ -1,6 +1,6 @@
 /**
  * Section types of four add-on pages (sms-sender, store-app, video-analysis, e-signatures): mirrors
- * `apps/landing/lib/marketing/content/schema/land/addons-b.ts` field for field. Registered from
+ * `apps/landing/src/constants/marketing/content/schema/land/addons-b.ts` field for field. Registered from
  * `./index.ts`. Every word of the drawings is a field; prices are never here (the capsule and the
  * price table are written from the price book).
  */

@@ -23,10 +23,10 @@ import { ICONS, PICTOGRAM_NAMES, TONES, type ListOption } from "./lists";
  * prints "AED 29.00"; `{{amount:KEY}}` prints the number alone; `{{currency}}` the currency code).
  * Keys: `plan.<plan>.month`, `plan.<plan>.overage`, `addon.<addon>.<plan>[.setup|.unit]`,
  * `meter.<meter>`, `pack.<pack>`, `founding.<offer>.<month|list>`, `example.<line>`; the full
- * grammar is `apps/landing/lib/marketing/prices/tokens.ts`. Leave a token exactly as written.
+ * grammar is `apps/landing/src/constants/marketing/prices/tokens.ts`. Leave a token exactly as written.
  */
 export const PRICE_TOKEN_NOTE =
-  'A price is a token, never typed: {{price:addon.own_domain.starter}} prints "AED 29.00" in the visitor\'s currency. Keys and grammar: apps/landing/lib/marketing/prices/tokens.ts.';
+  'A price is a token, never typed: {{price:addon.own_domain.starter}} prints "AED 29.00" in the visitor\'s currency. Keys and grammar: apps/landing/src/constants/marketing/prices/tokens.ts.';
 
 export interface Common {
   title?: string;

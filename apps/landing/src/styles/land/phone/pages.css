@@ -1,0 +1,68 @@
+/*
+ * Phone: the overview, company and trust pages, ACA-2291 (a phone shows everything desktop shows).
+ * Every rule sits inside the phone query and is unlayered (src/styles/land/phone/index.css).
+ */
+@media (max-width: 767px) {
+  /* ── /product · the platform map: each tile keeps its moment of sample data (the register count,
+     the leads, the ledger line …) and its summary chip under it, as desktop shows both, so the
+     tiles are one column, the title on the icon's row ── */
+  .pf-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-tile {
+    gap: 12px;
+    padding: 16px;
+  }
+  .pf-tm {
+    display: flex;
+  }
+  .pf-one {
+    display: inline-flex;
+  }
+  .pf-tt {
+    flex-basis: auto;
+    order: 0;
+    font-size: 15px;
+  }
+
+  /* ── Trust · the residency map's phone crop (the Gulf and Europe): the AI arcs' middle pills are
+     meant to go below 1100 px (the legend says the same words, "processed, not used to train
+     models"), but the status chip's own display won over the layered rule, so they ran off the
+     crop's edges cut in half; and "Your academy", centred on a point near the crop's right edge, was
+     cut there: it now runs from its point towards the map's middle ── */
+  .tm-map .tm-pill {
+    display: none;
+  }
+  .tm-map .tm-home {
+    transform: translate(calc(-100% + 16px), -50%);
+  }
+
+  /* ── /security · the hero keeps the access log desktop shows beside the layers (every staff
+     read of a child's sensitive records), under them, with its note under the screen ── */
+  .tr-logw {
+    display: block;
+    height: auto;
+    margin-block-start: 8px;
+    padding: 0;
+  }
+  .tr-logw-lift {
+    position: relative;
+    inset: auto;
+    max-width: none;
+    margin-block-start: 12px;
+  }
+
+  /* ── /oversight · the hero's audience (licensing offices, inspectors, federations …) and what each
+     does, which the phone board left out: one column under the title ── */
+  .ov-aud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  /* ── /enterprise · the hero's label says its whole line ("… groups, federations and authorities"),
+     wrapping under the strong words ── */
+  .en-hero .en-label > span {
+    display: inline;
+  }
+}

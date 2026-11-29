@@ -1,7 +1,7 @@
 /**
  * Section types of "How academies are verified" (`/trust/how-academies-are-verified`, ACA-2323) —
- * mirrors `apps/landing/lib/marketing/content/schema/land/verification.ts` field for field; drawn by
- * `apps/landing/components/land/sections/verification/`.
+ * mirrors `apps/landing/src/constants/marketing/content/schema/land/verification.ts` field for field; drawn by
+ * `apps/landing/src/components/land/sections/verification/`.
  *
  * The page shows the four marks the product names (Verified academy, Verified coach, Identity
  * checked, Guardian verified): four marks for four subjects, not levels of one academy. A field

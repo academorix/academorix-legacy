@@ -1,6 +1,6 @@
 /**
  * New section types of the "safety" area (`/safety`, boards LandSafetyPageP1 to P4) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/safety.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/safety.ts` field for field.
  */
 import {
   bool,

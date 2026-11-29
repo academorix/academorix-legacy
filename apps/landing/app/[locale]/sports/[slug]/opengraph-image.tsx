@@ -1,4 +1,4 @@
-import { collectionOgImage, sportCard } from "@/lib/marketing/og";
+import { collectionOgImage, sportCard } from "@/src/functions/marketing/og";
 
 const og = collectionOgImage("sport", sportCard);
 export const alt = og.alt;

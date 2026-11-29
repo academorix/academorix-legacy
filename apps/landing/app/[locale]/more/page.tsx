@@ -1,4 +1,4 @@
-import { moreRoute } from "@/components/land/routes/more-route";
+import { moreRoute } from "@/src/components/land/routes/more-route";
 
 const route = moreRoute();
 

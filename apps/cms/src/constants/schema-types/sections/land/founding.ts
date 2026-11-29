@@ -1,6 +1,6 @@
 /**
  * New section types of the "founding" area (`/founding`) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/founding.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/founding.ts` field for field.
  *
  * Numbers are never typed: words carry `{tokens}` the site fills from the founding offer's Ops
  * settings and the price book (`{plan}`, `{list}`, `{months}` free months, `{places}`,

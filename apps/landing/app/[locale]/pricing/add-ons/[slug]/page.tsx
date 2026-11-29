@@ -1,4 +1,4 @@
-import { addOnRoute } from "@/components/land/sections/addons/route";
+import { addOnRoute } from "@/src/components/land/sections/addons/route";
 
 /** The sixteen add-on pages: `/pricing/add-ons/payroll-wps`, `/pricing/add-ons/own-domain`, … */
 const route = addOnRoute();

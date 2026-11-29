@@ -11,10 +11,10 @@ import { test } from "node:test";
 
 import { createSchema } from "sanity";
 
-import { toDictionary } from "../../../landing/lib/marketing/content/dictionaries";
-import { LOCAL_DOCS } from "../../../landing/lib/marketing/content/local";
-import { LEGAL_V1 } from "../../../landing/lib/marketing/content/docs/legal-v1.generated";
-import type { Dictionary } from "../../../landing/lib/marketing/content/translate";
+import { toDictionary } from "../../../landing/src/constants/marketing/content/dictionaries";
+import { LOCAL_DOCS } from "../../../landing/src/constants/marketing/content/local";
+import { LEGAL_V1 } from "../../../landing/src/constants/marketing/content/docs/legal-v1.generated";
+import type { Dictionary } from "../../../landing/src/constants/marketing/content/translate";
 // The company-name rule (ACA-2113), shared with the web app's guard; typed by its `.d.mts`.
 import {
   COMPANY_NAME,

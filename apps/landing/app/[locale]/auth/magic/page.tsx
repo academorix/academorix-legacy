@@ -1,4 +1,4 @@
-import { magicLinkRoute } from "@/components/auth/magic-link-route";
+import { magicLinkRoute } from "@/src/components/auth/magic-link-route";
 
 const route = magicLinkRoute();
 export const generateMetadata = route.generateMetadata;

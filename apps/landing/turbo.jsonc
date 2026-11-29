@@ -9,7 +9,7 @@
   "tags": ["app", "tier:app"],
   "tasks": {
     "build": {
-      // The legal version the site serves is read at build time (lib/marketing/content/legal-version.ts):
+      // The legal version the site serves is read at build time (src/constants/marketing/content/legal-version.ts):
       // a build with another value is another output, never a cache hit of the other one.
       "env": ["LEGAL_VERSION", "LEGAL_EFFECTIVE_DATE"],
     },

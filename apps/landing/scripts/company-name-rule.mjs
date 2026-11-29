@@ -184,7 +184,8 @@ export const ALLOWLIST = {
   "docs/policies/legal/review-pack-aca-2326.md":
     "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
   "apps/landing/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
-  "apps/landing/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
+  "apps/landing/scripts/__tests__/company-name.test.mjs":
+    "the rule's test (the forms it must catch)",
 };
 
 /**
@@ -235,13 +236,13 @@ export const EMIRATE_ONLY = {
     "the legal text v1.0.1 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
   "docs/policies/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
-  "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts":
+  "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":
     "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
-  "apps/landing/lib/marketing/content/ar/legal-v1.generated.ts":
+  "apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts":
     "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the same governing-law sentences",
   "docs/policies/legal/v2.2/terms.en.md":
     "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
-  "apps/landing/lib/marketing/content/docs/legal-v22.generated.ts":
+  "apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts":
     "CTO-approved 27 Nov (Idris), decision 24: generated from docs/policies/legal/v2.2 by packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs, the same courts sentence of Academy Terms 20",
 };
 
@@ -311,11 +312,11 @@ const stripHistory = (text) => text.replace(UNREGISTERED_ALONE, (m) => m.replace
 export const LEGAL_TEXT_PATHS = {
   "apps/landing/public/i18n/":
     "the language dictionaries: the translation of each sentence of the legal text (the documents' pages)",
-  "apps/landing/lib/marketing/content/ar/legal.ts":
+  "apps/landing/src/constants/marketing/content/ar/legal.ts":
     "the Arabic dictionary of the legal documents (source of public/i18n/ar.json)",
-  "apps/landing/lib/marketing/content/ru/legal.ts":
+  "apps/landing/src/constants/marketing/content/ru/legal.ts":
     "the Russian dictionary of the legal documents (source of public/i18n/ru.json)",
-  "apps/landing/lib/marketing/content/ru/pages.ts":
+  "apps/landing/src/constants/marketing/content/ru/pages.ts":
     "the Russian dictionary of the pages: the legal documents' own summaries (their hero)",
 };
 
@@ -326,7 +327,7 @@ export const LEGAL_TEXT_PATHS = {
  */
 export const CODE_ONLY_FIELDS = {
   "siteSettings.footer.copyright":
-    "the footer's copyright line: the settings loader always serves the snapshot's (`withLegalFooter`, `lib/marketing/legal-footer.ts`)",
+    "the footer's copyright line: the settings loader always serves the snapshot's (`withLegalFooter`, `src/functions/marketing/legal-footer.ts`)",
   "siteSettings.footer.legalNotice":
     "the legal notice (footer, /facts, llms.txt): the settings loader always serves the snapshot's (`withLegalFooter`)",
   "siteSettings.legalEntity.legalName":
@@ -336,10 +337,10 @@ export const CODE_ONLY_FIELDS = {
 /**
  * The English content sources that may type the company's name: the module generated from the
  * versioned legal text we serve (`docs/policies/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
- * Every other English content source reads it from `LEGAL_ENTITY` (`lib/marketing/site.ts`).
+ * Every other English content source reads it from `LEGAL_ENTITY` (`src/functions/marketing/site.ts`).
  */
 export const TYPED_NAME_SOURCES = {
-  "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts":
+  "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts":
     "generated from docs/policies/legal/v1.0.1 by packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs: the pinned legal text names the company itself",
 };
 
@@ -359,8 +360,8 @@ export const holdsLegalText = (path) => typeof path === "string" && under(LEGAL_
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const GENERATED = [
-  "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts",
-  "apps/landing/lib/marketing/content/ar/legal-v1.generated.ts",
+  "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
+  "apps/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",
 ];
 const LITERAL = /"((?:[^"\\]|\\.)*)"/g;
 

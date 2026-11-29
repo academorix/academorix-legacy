@@ -1,6 +1,6 @@
 /**
  * New section types of the "oversight" area (`/oversight`, the Academorix Oversight page) —
- * mirrors `apps/landing/lib/marketing/content/schema/land/oversight.ts` field for field.
+ * mirrors `apps/landing/src/constants/marketing/content/schema/land/oversight.ts` field for field.
  *
  * The authority in the pictures is invented and every figure in them is sample data; no real
  * authority, emblem, flag or seal. `anchor` is the section's in-page id from the product bar.

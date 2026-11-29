@@ -1,0 +1,792 @@
+/* The Academorix AI sidekick, family demo (ACA-2386): a guardian's phone with the sidekick answering
+   about one child's week, and a note on each side of it on a wide screen
+   (src/components/land/sections/home/ai-sidekick/demo-family.tsx). The phone is the kit's PhoneFrame
+   (src/styles/land.css, section 7) in the page's own theme: its `.light` / `.dark` class sets the theme
+   tokens inside it, so everything on the screen reads --surface, --foreground, --muted, --separator
+   and friends; the notes stand on the dark band. Logical properties throughout: the screen turns
+   right to left with the answer's language (`dir` on .aisf-screen), not the page's.
+   Motion (ui.md 5g.11): transform and opacity with the motion tokens; each line arrives once; the
+   conversation fades out before the other language re-types it; the toast rises, holds and leaves
+   by its own animation (no timer). While held (`data-held`) the looping marks (spinner, carets, the
+   thinking mark) stop on their frame; settled (`data-settled`: reduced motion, the
+   server render) shows the finished answer with no entrances. */
+
+.aisf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+
+/* ── the notes beside the phone (on the dark band) ─────────────────────────────────────────── */
+.aisf-note {
+  max-inline-size: 250px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.aisf-note.is-start {
+  justify-self: end;
+  text-align: end;
+}
+.aisf-note b {
+  display: block;
+  margin-block: 10px 8px;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.aisf-note:lang(ar) b {
+  font-family: var(--font-arabic-display);
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.aisf-bars {
+  display: flex;
+  gap: 4px;
+}
+.aisf-note.is-start .aisf-bars {
+  justify-content: flex-end;
+}
+.aisf-bars > i {
+  display: block;
+  inline-size: 3px;
+  block-size: 12px;
+  background: var(--accent);
+  transform: skewX(-20deg);
+}
+
+/* ── the phone ─────────────────────────────────────────────────────────────────────────────── */
+/* The phone fills the stage's cell from top to bottom: the frame, its body and its screen are one
+ * flex column each, and the screen takes the height the bezel leaves (the stage's height is this
+ * phone at its own proportions: ai-sidekick-shell.css, --aisk-h). */
+.aisf-phone {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-self: center;
+  inline-size: min(300px, 100%);
+}
+.aisf-phone > .ld-phoneframe,
+.aisf-phone .ld-phonebody,
+.aisf-phone .ld-phonescreen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.aisf-screen {
+  /* "ink" tiles (the AI mark, ticks, the question bubble, the pressed chip and switch): ink with
+     volt on paper, volt with ink at night, so they stand out on either surface */
+  --aisf-ink: var(--ink);
+  --aisf-on-ink: var(--volt);
+  --aisf-line: var(--separator);
+  --aisf-edge: var(--border);
+  --aisf-sunk: var(--surface-secondary);
+  --aisf-faint: color-mix(in oklab, var(--muted) 72%, var(--surface));
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  /* the status line and the home indicator of the frame sit over these */
+  padding-block: 13.4cqw 6cqw;
+  background: var(--surface);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: start;
+}
+.ld-phoneframe.dark .aisf-screen {
+  --aisf-ink: var(--volt);
+  --aisf-on-ink: var(--ink);
+}
+.aisf-screen:lang(ar) {
+  font-family: var(--font-arabic);
+}
+.aisf-screen :focus-visible,
+.aisf-lang-b:focus-visible,
+.aisf-btn:focus-visible,
+.aisf-chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.aisf-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.aisf-screen :lang(ar) .aisf-mono,
+.aisf-screen:lang(ar) .aisf-mono {
+  font-family: var(--font-mono), var(--font-arabic);
+}
+
+/* the sidekick panel fills the screen */
+.aisf-sk {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.aisf-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--aisf-line);
+}
+.aisf-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  background: var(--aisf-ink);
+  color: var(--aisf-on-ink);
+}
+.aisf-mark.is-xs {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+}
+.aisf-ti {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+.aisf-ti b {
+  font-size: 14px;
+  font-weight: 700;
+}
+.aisf-screen:lang(ar) .aisf-ti b {
+  font-family: var(--font-arabic-display);
+  font-weight: 800;
+}
+.aisf-ti span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* the answer-language switch: EN | العربية */
+.aisf-lang {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--aisf-line);
+  border-radius: 9px;
+  background: var(--aisf-sunk);
+}
+.aisf-lang-b {
+  min-block-size: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.aisf-lang-b:lang(ar) {
+  font-family: var(--font-arabic);
+  font-size: 12px;
+  font-weight: 700;
+}
+.aisf-lang-b:hover {
+  color: var(--foreground);
+}
+.aisf-lang-b[aria-pressed="true"] {
+  background: var(--aisf-ink);
+  color: var(--aisf-on-ink);
+}
+
+/* the conversation: its own scroll box */
+.aisf-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+  contain: size;
+}
+.aisf-greet {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--aisf-edge);
+  border-radius: 10px;
+  background: var(--aisf-sunk);
+  color: var(--muted);
+}
+.aisf-convo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: opacity var(--motion-snap) var(--ease-burst);
+}
+.aisf-convo[data-leaving] {
+  opacity: 0;
+}
+.aisf-user {
+  align-self: flex-end;
+  max-inline-size: 86%;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border-end-end-radius: 4px;
+  background: var(--aisf-ink);
+  color: var(--aisf-on-ink);
+  font-weight: 500;
+}
+
+/* the steps */
+.aisf-steps {
+  padding: 5px 10px;
+  border: 1px solid var(--aisf-line);
+  border-radius: 10px;
+  background: var(--aisf-sunk);
+}
+.aisf-step {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+}
+.aisf-st-ico {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.aisf-spin {
+  inline-size: 12px;
+  block-size: 12px;
+  border: 1.5px solid var(--aisf-edge);
+  border-block-start-color: var(--foreground);
+  border-radius: 50%;
+  animation: aisf-turn calc(var(--motion-sweep) * 2) linear infinite;
+}
+.aisf-tick {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: var(--aisf-ink);
+  color: var(--aisf-on-ink);
+  animation: aisf-pop var(--motion-snap) var(--ease-burst) both;
+}
+.aisf-tick svg {
+  inline-size: 10px;
+  block-size: 10px;
+}
+.aisf-tick.is-s {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+.aisf-st-t {
+  min-inline-size: 0;
+}
+.aisf-step:not([data-done]) .aisf-st-t {
+  color: var(--muted);
+}
+.aisf-st-r {
+  font-family: var(--font-mono), var(--font-arabic);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* the answer, streamed */
+.aisf-say {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.aisf-convo:lang(ar) .aisf-say {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.aisf-say[data-streaming]::after,
+.aisf-composer[data-typing] .aisf-cmp-text::after {
+  content: "";
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 0.95em;
+  margin-inline-start: 3px;
+  background: var(--foreground);
+  vertical-align: -0.1em;
+  animation: aisf-blink calc(var(--motion-sweep) * 2) steps(1) infinite;
+}
+.aisf-composer[data-typing] .aisf-cmp-text::after {
+  inline-size: 2px;
+  margin-inline-start: 1px;
+}
+
+/* the week */
+.aisf-blk {
+  padding: 2px 12px 6px;
+  border: 1px solid var(--aisf-line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.aisf-blk-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.aisf-blk-h .aisf-mono {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.aisf-week {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aisf-wk {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-block-start: 1px solid var(--aisf-line);
+}
+.aisf-wk > div {
+  min-inline-size: 0;
+}
+.aisf-wk small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono), var(--font-arabic);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.aisf-wk span:not(.aisf-pill) {
+  display: block;
+  font-weight: 600;
+}
+.aisf-wk .aisf-mono {
+  display: inline;
+  font-weight: 500;
+}
+
+/* status pills: a dot and the word (colour is never the only signal) */
+.aisf-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  inline-size: max-content;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.aisf-pill::before {
+  content: "";
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.aisf-pill.is-ok {
+  background: var(--success-soft);
+  color: var(--success-soft-foreground);
+}
+.aisf-pill.is-amber {
+  background: var(--warning-soft);
+  color: var(--warning-soft-foreground);
+}
+.aisf-pill.is-plain {
+  background: var(--aisf-sunk);
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--aisf-line);
+}
+
+.aisf-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+.aisf-goal-i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  background: var(--aisf-ink);
+  color: var(--aisf-on-ink);
+}
+.aisf-goal-i svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.aisf-inv {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+  margin-block-start: 6px;
+  padding: 8px 0 4px;
+  border-block-start: 1px solid var(--aisf-line);
+}
+.aisf-inv > div {
+  flex: 1 1 auto;
+}
+.aisf-inv b {
+  display: block;
+  font-size: 12.5px;
+}
+.aisf-inv .aisf-mono {
+  font-size: 12px;
+}
+
+/* the "Needs your yes" card */
+.aisf-act {
+  overflow: hidden;
+  border: 1px solid var(--aisf-ink);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--aisf-ink);
+}
+.aisf-act[data-decided="no"] {
+  border-color: var(--aisf-line);
+  box-shadow: none;
+}
+.aisf-act-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px 0;
+}
+.aisf-yes-chip {
+  padding: 5px 7px;
+  border: 1px solid color-mix(in oklab, var(--accent) 55%, var(--border));
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.aisf-convo:lang(ar) .aisf-yes-chip {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.aisf-act-t {
+  padding: 8px 12px 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.aisf-act-m {
+  padding: 4px 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.aisf-act-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px 8px;
+}
+.aisf-btn {
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.aisf-convo:lang(ar) .aisf-btn {
+  font-weight: 700;
+}
+.aisf-btn.is-primary {
+  border-color: color-mix(in oklab, var(--accent) 70%, var(--ink));
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.aisf-btn.is-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+.aisf-btn.is-ghost:hover {
+  color: var(--foreground);
+}
+.aisf-act-f {
+  margin: 0;
+  padding: 0 12px 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.aisf-act-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  font-weight: 600;
+  outline: none;
+}
+.aisf-act[data-decided="no"] .aisf-act-done {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* the chip and the composer */
+.aisf-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 6px;
+  border-block-start: 1px solid var(--aisf-line);
+}
+.aisf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.aisf-chip {
+  padding: 7px 11px;
+  border: 1px solid var(--aisf-edge);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: start;
+  cursor: pointer;
+}
+.aisf-screen:lang(ar) .aisf-chip {
+  font-weight: 500;
+}
+.aisf-chip:hover {
+  border-color: var(--foreground);
+}
+.aisf-chip[aria-pressed="true"] {
+  border-color: var(--aisf-ink);
+  background: var(--aisf-ink);
+  color: var(--aisf-on-ink);
+}
+.aisf-composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-block: 6px;
+  padding-inline: 12px 6px;
+  border: 1px solid var(--aisf-line);
+  border-radius: 12px;
+  background: var(--aisf-sunk);
+}
+.aisf-cmp-text,
+.aisf-cmp-ph {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.aisf-cmp-ph {
+  color: var(--aisf-faint);
+}
+.aisf-cmp-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  background: var(--aisf-line);
+  color: var(--muted);
+  transition: transform var(--motion-quick) var(--ease-press);
+}
+.aisf-cmp-send svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.aisf-composer[data-typing] .aisf-cmp-send {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.aisf-composer[data-sent] .aisf-cmp-send {
+  transform: scale(0.86);
+}
+
+/* the toast after Add: rises, holds, leaves (one animation, no timer) */
+.aisf-toast {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 22cqw;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: max-content;
+  max-inline-size: calc(100% - 24px);
+  margin-inline: auto;
+  padding-block: 10px;
+  padding-inline: 10px 16px;
+  border: 1px solid var(--aisf-line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 14px 40px color-mix(in oklab, var(--ink) 40%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: aisf-toast calc(var(--motion-sweep) * 6) var(--ease-burst) both;
+}
+.aisf-toast:lang(ar) {
+  font-family: var(--font-arabic);
+}
+
+/* ── motion ────────────────────────────────────────────────────────────────────────────────── */
+.aisf-arr {
+  animation: aisf-arrive var(--motion-sprint) var(--ease-burst) both;
+}
+.aisf-stg {
+  animation: aisf-arrive var(--motion-sprint) var(--ease-burst) calc(var(--i, 0) * 45ms) both;
+}
+@keyframes aisf-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes aisf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes aisf-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes aisf-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes aisf-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  12%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes aisf-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  90% {
+    opacity: 1;
+  }
+}
+/* held (hover, focus, hidden tab, off screen): the looping marks stop on their frame (the toast
+   answers a press, so it plays on) */
+.aisf[data-held] :is(.aisf-spin, .ai-thinking .ai-mark-bars > rect),
+.aisf[data-held] .aisf-say::after,
+.aisf[data-held] .aisf-cmp-text::after {
+  animation-play-state: paused;
+}
+/* settled (reduced motion, the server render): the finished answer, nothing arrives; the toast
+   only fades in and out */
+.aisf[data-settled] :is(.aisf-arr, .aisf-stg, .aisf-tick) {
+  animation: none;
+}
+.aisf[data-settled] .aisf-convo {
+  transition: none;
+}
+.aisf[data-settled] .aisf-toast {
+  animation: aisf-fade 2400ms linear both;
+}
+
+/* ── narrower windows: the phone alone ─────────────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .aisf {
+    grid-template-columns: minmax(0, 300px);
+    justify-content: center;
+  }
+  .aisf-note {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  /* a phone's stage: a wider phone, so it keeps iPhone proportions at the stage's height */
+  .aisf {
+    grid-template-columns: minmax(0, 330px);
+  }
+  .aisf-phone {
+    inline-size: min(330px, 100%);
+  }
+}

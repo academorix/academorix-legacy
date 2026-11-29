@@ -609,7 +609,7 @@ export namespace marketing {
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
     /**
-     * The landing's languages (`apps/landing/lib/i18n/locale.ts`).
+     * The landing's languages (`apps/landing/src/functions/i18n/locale.ts`).
      */
     export type LeadLocale = "en" | "ar" | "ru"
 

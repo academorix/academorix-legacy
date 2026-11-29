@@ -9,20 +9,20 @@
  *   node packages/academorix/cli/bin/academorix.mjs gen legal-v22 --check   # fails when a source changed (SHA256SUMS) or the
  *                                              # generated file is stale (run by the web tests)
  *
- * Writes `apps/landing/lib/marketing/content/docs/legal-v22.generated.ts`: the nine English texts
+ * Writes `apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts`: the nine English texts
  * (title, version, summary, contents label, sections with their anchors), read by `docs/legal.ts`,
  * which fills the `{{company}}` and `{{legalContact}}` settings (`TOKENS`) when it builds a page.
  * The record holds no Arabic: every other language shows the English text with the
  * translation-pending notice (English prevails).
  *
  * v2.2 is NOT served until the owner flips the server-side setting `legal.version`
- * (`apps/landing/lib/marketing/content/legal-version.ts`); its effective date is the setting
+ * (`apps/landing/src/constants/marketing/content/legal-version.ts`); its effective date is the setting
  * `legal.effectiveDate`, unset until the owner names it, so the version line is built by the site,
  * not written here.
  *
  * Only `<slug>.en.md` of `SLUGS` is read: the private approval record they were taken from is kept
  * in the private legal store, not in the repository, and is never read, generated or served
- * (`apps/landing/scripts/legal-record-private.test.mjs`).
+ * (`apps/landing/scripts/__tests__/legal-record-private.test.mjs`).
  *
  * The Markdown shape it accepts (and refuses anything else): `# Title`, `**Version 2.2**`, one
  * summary paragraph (a sentence of the text itself), `## Contents` with `- ` items (numbers escaped
@@ -36,7 +36,10 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
 export const SRC = join(ROOT, "docs/policies/legal/v2.2");
-export const OUT = join(ROOT, "apps/landing/lib/marketing/content/docs/legal-v22.generated.ts");
+export const OUT = join(
+  ROOT,
+  "apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts",
+);
 /** The nine public texts, at the routes of the record's Version Control Register. */
 export const SLUGS = [
   "terms",

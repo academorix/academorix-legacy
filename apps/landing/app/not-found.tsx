@@ -1,6 +1,6 @@
-import "@/styles/globals.css";
+import "@/src/styles/globals.css";
 
-import { LastResort } from "@/components/land/states/last-resort";
+import { LastResort } from "@/src/components/land/states/last-resort";
 
 /** An address with no valid language segment (`/xx/...`): no shell to draw, so a plain page. */
 export default function RootNotFound() {

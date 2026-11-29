@@ -1,9 +1,9 @@
 /**
  * New section types of the "integrations" area (`/integrations` and `/integrations/<slug>`) —
- * mirrors `apps/landing/lib/marketing/content/schema/land/integrations.ts` field for field.
+ * mirrors `apps/landing/src/constants/marketing/content/schema/land/integrations.ts` field for field.
  *
  * Which providers exist, their category, status and logo come from the product's catalogue in
- * code (`apps/landing/components/land/sections/integrations/catalogue.ts`): sections name providers
+ * code (`apps/landing/src/components/land/sections/integrations/catalogue.ts`): sections name providers
  * by slug and editors change only the words. Price lines and the API allowance are written from
  * the price book when the seed is built: edit them there, not here.
  */

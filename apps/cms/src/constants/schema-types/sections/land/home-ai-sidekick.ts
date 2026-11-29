@@ -2,7 +2,7 @@
  * `homeAiSidekick`: "Your academy's sidekick" on the home page (ACA-2386): Academorix AI played for
  * the owner, a coach, a family and Vision, with the trust strip and the calls to action.
  *
- * Its words are code today (`apps/landing/lib/marketing/content/ai-sidekick-*.ts`, one interface per
+ * Its words are code today (`apps/landing/src/constants/marketing/content/ai-sidekick-*.ts`, one interface per
  * part: `AiSidekickShellCopy`, `OwnerCopy`, `AiSidekickCoachCopy`, `AiSidekickFamilyCopy`,
  * `AiSidekickVisionCopy`). These fields mirror those interfaces so the copy can move to the dataset
  * (ACA-2546). Each group is optional: a document without it keeps the band's words from code, so the

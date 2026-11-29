@@ -43,7 +43,7 @@ const entries = (paths: readonly string[], lang: Lang) =>
  * and leave the list 60 days after it.
  */
 export function HomeLists({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
-  // Latin digits in Arabic too, as the site (apps/landing/lib/i18n/locale.ts).
+  // Latin digits in Arabic too, as the site (apps/landing/src/functions/i18n/locale.ts).
   const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : lang, {
     day: "numeric",
     month: "short",

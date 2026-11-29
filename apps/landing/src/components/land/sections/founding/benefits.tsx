@@ -1,0 +1,43 @@
+/**
+ * `foundingBenefits` — what founding academies get: plain cards (an icon on its tile, a title, a
+ * sentence) beside a shot of the plan step showing the free months before anything is paid.
+ */
+import type { FoundingBenefitsSection } from "@/src/constants/marketing/content";
+import { hostingFlagLabel, showsHostingFlag } from "@/src/functions/marketing/hosting-flag";
+
+import { Picto, Section } from "../../kit/base";
+import { CountryFlag } from "../../kit/country-flag";
+import { Shot } from "../../kit/shot";
+import type { SectionProps } from "../types";
+import { offerText, offerValuesNow } from "./offer";
+
+export async function FoundingBenefits({ section, site }: SectionProps<FoundingBenefitsSection>) {
+  const values = await offerValuesNow(site.locale);
+  return (
+    <Section section={section} tone={section.tone ?? "muted"}>
+      <div className="grid items-start gap-12 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,520px)]">
+        <ul className="ld-fgrid c2 gap-x-8! gap-y-10!">
+          {section.items.map((f) => (
+            <li key={f.title} className="ld-feat plain">
+              <Picto icon={f.icon} size="sm" />
+              <h3 className="ld-h3 flex items-center gap-2">
+                {showsHostingFlag(f) ? (
+                  <CountryFlag code="QA" label={hostingFlagLabel(site.settings.land)} size="sm" />
+                ) : null}
+                {offerText(f.title, values)}
+              </h3>
+              <p className="ld-small text-muted">{offerText(f.body, values)}</p>
+            </li>
+          ))}
+        </ul>
+        {section.shot ? (
+          <Shot
+            shot={section.shot}
+            sizes="(max-width: 1099px) 92vw, 520px"
+            words={site.settings.land.status}
+          />
+        ) : null}
+      </div>
+    </Section>
+  );
+}

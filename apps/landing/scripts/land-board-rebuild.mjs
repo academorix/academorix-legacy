@@ -49,9 +49,9 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = resolve(WEB, "../..");
 const SRC_DIR = join(WEB, "scripts", "land-shots-src");
 export const BOARDS_DIR = join(SRC_DIR, "boards");
-const GENERATED = join(WEB, "lib", "marketing", "live-shots", "generated");
-const CSS_MAIN = join(WEB, "styles", "land", "live-shots.css");
-const CSS_BOX = join(WEB, "styles", "land", "live-shots-box.css");
+const GENERATED = join(WEB, "src", "constants", "marketing", "live-shots", "generated");
+const CSS_MAIN = join(WEB, "src", "styles", "land", "live-shots.css");
+const CSS_BOX = join(WEB, "src", "styles", "land", "live-shots-box.css");
 const BLOBS = join(WEB, "public", "shots", "_blob");
 const BOX_CANVASES = [
   "/work/reference/design/academorix-canvases/academorix-site-canvas/project",

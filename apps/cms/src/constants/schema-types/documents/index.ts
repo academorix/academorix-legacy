@@ -1,6 +1,6 @@
 /**
  * Document types — mirrors `DocTypeMap`, `NavigationDoc` and `SiteSettingsDoc` in
- * `apps/landing/lib/marketing/content/schema/index.ts`.
+ * `apps/landing/src/constants/marketing/content/schema/index.ts`.
  *
  * Every document carries a hidden `language` field (EN/AR, document-level localisation via
  * `@sanity/document-internationalization`). Slugs are unique per type *and* language, so the

@@ -1,6 +1,6 @@
 /**
  * New section types of the "library" area (`/resources`, the resource hubs, the article, playbook
- * and template pages, `/legal`) — mirrors `apps/landing/lib/marketing/content/schema/land/library.ts`
+ * and template pages, `/legal`) — mirrors `apps/landing/src/constants/marketing/content/schema/land/library.ts`
  * field for field: `libraryLatest`, `libraryShelf`, `libraryKit` (covers, words and each
  * document's extras, read by the resource pages), `libraryHubTop`, `libraryMore`, `libraryHelp`,
  * `libraryNewsletter` and `libraryChangelogTop` (canvas v43, PAGE-TYPES section 6).

@@ -31,12 +31,12 @@ test("a Tailwind backdrop blur in a screen fails", () => {
 
 test("a backdrop-filter in a stylesheet, a string or an inline style fails", () => {
   assert.deepEqual(
-    found("apps/landing/styles/land/x.css", `.card {\n  backdrop-filter: blur(12px);\n}`),
+    found("apps/landing/src/styles/land/x.css", `.card {\n  backdrop-filter: blur(12px);\n}`),
     ["backdrop-filter: blur(12px)"],
   );
   assert.deepEqual(
     found(
-      "apps/landing/styles/land/x.css",
+      "apps/landing/src/styles/land/x.css",
       `.card { -webkit-backdrop-filter: blur(20px) saturate(1.2); }`,
     ),
     ["-webkit-backdrop-filter: blur(20px) saturate(1.2)"],
@@ -53,7 +53,7 @@ test("a backdrop-filter in a stylesheet, a string or an inline style fails", () 
 
 test("the line of each finding is given", () => {
   const f = scan(
-    "apps/landing/styles/x.css",
+    "apps/landing/src/styles/x.css",
     `.a {\n  color: red;\n}\n.b {\n  backdrop-filter: blur(9px);\n}`,
   );
   assert.equal(f[0]?.line, 5);
@@ -64,7 +64,7 @@ test("the glass utility, the scrim, a phone frame's iOS chrome and fallbacks pas
   const scrim = `"bg-background/55 backdrop-blur-[6px] [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"`;
   assert.deepEqual(found("apps/console/src/scrim.tsx", `const SCRIM = ${scrim};`), []);
   assert.deepEqual(
-    found("apps/landing/styles/land.css", `.ld-scrim { backdrop-filter: blur(6px); }`),
+    found("apps/landing/src/styles/land.css", `.ld-scrim { backdrop-filter: blur(6px); }`),
     [],
   );
   assert.deepEqual(
@@ -82,16 +82,16 @@ test("the glass utility, the scrim, a phone frame's iOS chrome and fallbacks pas
     [],
   );
   assert.deepEqual(
-    found("apps/landing/styles/land.css", `@media (x) { .h { backdrop-filter: none; } }`),
+    found("apps/landing/src/styles/land.css", `@media (x) { .h { backdrop-filter: none; } }`),
     [],
   );
-  assert.deepEqual(found("apps/landing/styles/land.css", `.ld-sticky { @apply glass; }`), []);
+  assert.deepEqual(found("apps/landing/src/styles/land.css", `.ld-sticky { @apply glass; }`), []);
 });
 
 test("the files whose role is the glass itself pass; the same text elsewhere fails", () => {
   const recipe = `.bar { backdrop-filter: blur(var(--ld-glass-blur)) saturate(var(--ld-glass-saturate)); }`;
-  assert.deepEqual(found("apps/landing/styles/land/glass.css", recipe), []);
-  assert.equal(found("apps/landing/styles/land/other.css", recipe).length, 1);
+  assert.deepEqual(found("apps/landing/src/styles/land/glass.css", recipe), []);
+  assert.equal(found("apps/landing/src/styles/land/other.css", recipe).length, 1);
   const utility = `@utility glass { backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); }`;
   assert.deepEqual(found("packages/figentra/theming/css/roles.css", utility), []);
   assert.equal(found("apps/console/src/styles.css", utility).length, 1);
@@ -109,7 +109,7 @@ test("comments and look-alike names are not findings", () => {
 
 test("a backdrop class in a stylesheet's @apply fails, with any variant", () => {
   assert.deepEqual(
-    found("apps/landing/styles/x.css", `.bar {\n  @apply bg-surface/70 backdrop-blur-xl;\n}`),
+    found("apps/landing/src/styles/x.css", `.bar {\n  @apply bg-surface/70 backdrop-blur-xl;\n}`),
     ["backdrop-blur-xl"],
   );
   assert.deepEqual(
@@ -120,18 +120,19 @@ test("a backdrop class in a stylesheet's @apply fails, with any variant", () => 
     ["backdrop-blur", "backdrop-saturate-150", "backdrop-blur-sm"],
   );
   assert.equal(
-    scan("apps/landing/styles/x.css", `.a {\n  color: red;\n  @apply backdrop-blur;\n}`)[0]?.line,
+    scan("apps/landing/src/styles/x.css", `.a {\n  color: red;\n  @apply backdrop-blur;\n}`)[0]
+      ?.line,
     3,
   );
   assert.deepEqual(
     found(
-      "apps/landing/styles/x.css",
+      "apps/landing/src/styles/x.css",
       `.a { @apply glass is-floating; }\n.s { @apply backdrop-blur-[6px] motion-reduce:backdrop-blur-none; }`,
     ),
     [],
   );
   assert.deepEqual(
-    found("apps/landing/styles/x.css", `.my-backdrop-blur-card { color: red; }`),
+    found("apps/landing/src/styles/x.css", `.my-backdrop-blur-card { color: red; }`),
     [],
   );
 });
@@ -172,7 +173,7 @@ test("a feature query is not a finding; a blur behind one is", () => {
   );
   assert.deepEqual(
     found(
-      "apps/landing/styles/x.css",
+      "apps/landing/src/styles/x.css",
       `@supports not (backdrop-filter: blur(1px)) {\n  .a { background: var(--surface); }\n}`,
     ),
     [],
@@ -183,7 +184,7 @@ test("a feature query is not a finding; a blur behind one is", () => {
   );
   assert.deepEqual(
     found(
-      "apps/landing/styles/x.css",
+      "apps/landing/src/styles/x.css",
       `@supports (backdrop-filter: blur(1px)) {\n  .a { backdrop-filter: blur(12px); }\n}`,
     ),
     ["backdrop-filter: blur(12px)"],

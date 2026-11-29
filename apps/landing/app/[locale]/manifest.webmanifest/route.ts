@@ -1,5 +1,5 @@
-import { webManifest } from "@/lib/marketing/web-app";
-import { PRERENDERED_LOCALES, isLocale } from "@/lib/i18n/locale";
+import { webManifest } from "@/src/functions/marketing/web-app";
+import { PRERENDERED_LOCALES, isLocale } from "@/src/functions/i18n/locale";
 
 /**
  * Per-locale web app manifest: `/ar/manifest.webmanifest`, `/ru/manifest.webmanifest` (prerendered) and,

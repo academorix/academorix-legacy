@@ -1,7 +1,7 @@
 /**
  * New section types of the "apps" area (`/download`, canvas v43 boards LandDownload and
  * LandDownloadStates) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/apps.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/apps.ts` field for field.
  *
  * Store and download links are never content: they come from the site config and the newest
  * desktop release on the download host. Words with `{tokens}` are filled by the site; keep the

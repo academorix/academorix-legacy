@@ -1,7 +1,7 @@
 /**
  * `siteSettings` — site-wide copy, one document per language (`siteSettings-en`,
  * `siteSettings-ar`). Mirrors `SiteSettingsDoc` in
- * `apps/landing/lib/marketing/content/schema/site.ts` field for field; the seed fails on any field
+ * `apps/landing/src/constants/marketing/content/schema/site.ts` field for field; the seed fails on any field
  * the TS model has and this schema lacks.
  *
  * Strings may carry `{tokens}` (e.g. `From {price} / month`) that the landing fills in; the

@@ -1,0 +1,252 @@
+/* Styles of the "founding" area that Tailwind utilities and src/styles/land.css do not cover: the offer
+   card (its large price and the places meter), the venue pictures, the terms list, the home
+   announcement bar and the pricing callout. Tokens only; logical properties; everything inside
+   @layer components. Boards: LandFoundingP1 to P4. */
+@layer components {
+  /* ── hero ── */
+  .fd-hero {
+    padding-block: var(--ld-sec-tight) var(--ld-sec);
+  }
+
+  /* the offer card */
+  .fd-offer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding: 32px;
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+  }
+  .fd-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 12px;
+    margin: 0;
+  }
+  .fd-price b {
+    font: italic 900 clamp(64px, 6.1vw, 88px) / 0.85 var(--font-display);
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .fd-cur {
+    padding-bottom: 6px;
+    font: italic 800 32px/1 var(--font-display);
+  }
+  .fd-per {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-bottom: 6px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .fd-per s {
+    font-weight: 500;
+  }
+  .fd-terms {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px 20px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .fd-terms dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+  .fd-terms dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .fd-ic {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--mark);
+  }
+  .fd-places {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid var(--separator);
+  }
+  .fd-meter {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .fd-meter i {
+    display: block;
+    height: 10px;
+    border-radius: var(--radius-mark);
+    background: var(--surface-tertiary);
+    transform: skewX(var(--lean));
+  }
+  [dir="rtl"] .fd-meter i {
+    transform: skewX(calc(-1 * var(--lean)));
+  }
+  .fd-meter i.on {
+    background: var(--mark);
+  }
+
+  /* pictures of academies like the visitor's */
+  .fd-pics {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    list-style: none;
+    padding: 0;
+  }
+  .fd-pic {
+    position: relative;
+    height: 240px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .fd-pic .ld-photo {
+    border-radius: 0;
+  }
+  /* the short caption on the picture's foot (board: .fd-pic .ld-cap) */
+  .fd-pic-cap {
+    position: absolute;
+    inset-inline: 16px;
+    bottom: 16px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--background) 88%, transparent);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  /* the plain terms */
+  .fd-tbl {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border-top: 1px solid var(--separator);
+  }
+  .fd-row {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: 8px 24px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--separator);
+    font-size: var(--ld-body-size);
+    line-height: 1.5;
+  }
+  .fd-row dt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-weight: 600;
+  }
+  .fd-row dt .fd-ic {
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+  }
+  .fd-row dd {
+    margin: 0;
+    color: var(--muted);
+  }
+  .fd-row dd b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* ── the home announcement bar: slim, dark, never lime ── */
+  .fd-bar {
+    position: relative;
+    /* below the site header (z 40) and its docked menu panel: an open menu covers the bar */
+    z-index: 1;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .fd-bar-in {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 64px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  /* the bar's and the callout's link: the kit's action link (.ld-more: hover, pressed, focus) at
+     the bar's size */
+  .fd-bar-more {
+    min-height: 28px;
+    font-size: 14px;
+    color: inherit;
+  }
+  .fd-bar-more:active {
+    opacity: 0.8;
+  }
+  /* the close is a library icon button: only its place is ours */
+  .fd-x {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 12px;
+    translate: 0 -50%;
+  }
+
+  /* ── the pricing callout above Pro ── */
+  .fd-callout {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 14px;
+  }
+  .fd-callout p {
+    margin: 0;
+  }
+
+  @media (max-width: 767px) {
+    .fd-offer {
+      padding: 20px;
+    }
+    .fd-pics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fd-pic {
+      height: 180px;
+    }
+    .fd-pic:first-child {
+      grid-column: 1 / -1;
+    }
+    .fd-row {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 14px 0;
+    }
+    .fd-bar-more {
+      min-height: 24px;
+      font-size: 13px;
+    }
+    .fd-bar-in {
+      justify-content: flex-start;
+      padding-block: 10px;
+      padding-inline: 16px 52px;
+      font-size: 13px;
+    }
+    .fd-x {
+      inset-inline-end: 4px;
+    }
+  }
+}

@@ -43,7 +43,7 @@ test("fifteen languages, English first, primary three then the other twelve", ()
 
 test("the landing's list is the same: ids, order, own-script names, direction, Beta", () => {
   const src = readFileSync(
-    new URL("../../../../../landing/lib/i18n/locale.ts", import.meta.url),
+    new URL("../../../../../landing/src/functions/i18n/locale.ts", import.meta.url),
     "utf8",
   );
   const list = src.slice(src.indexOf("export const LOCALES = ["), src.indexOf("] as const;"));

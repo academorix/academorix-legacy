@@ -1,6 +1,6 @@
 /**
  * New section types of the "modules" area (the capability page template, /product/<slug>) —
- * mirrors `apps/landing/lib/marketing/content/schema/land/modules.ts` field for field (the field guide
+ * mirrors `apps/landing/src/constants/marketing/content/schema/land/modules.ts` field for field (the field guide
  * is the comment at the top of that file). Prices and counts in the words are written from the
  * price book when the seed is built: edit them there, not here.
  */

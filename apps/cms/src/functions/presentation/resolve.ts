@@ -1,6 +1,6 @@
 /**
  * Presentation tool: where each document renders on the landing, so editors can jump between
- * the desk and the live preview. Paths mirror `pathOf()` in `apps/landing/lib/marketing/content`.
+ * the desk and the live preview. Paths mirror `pathOf()` in `apps/landing/src/constants/marketing/content`.
  */
 import {
   defineDocuments,

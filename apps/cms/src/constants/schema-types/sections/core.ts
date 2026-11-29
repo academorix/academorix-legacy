@@ -1,4 +1,4 @@
-/** Core sections — mirrors `apps/landing/lib/marketing/content/schema/core.ts` field for field. */
+/** Core sections — mirrors `apps/landing/src/constants/marketing/content/schema/core.ts` field for field. */
 import { defineArrayMember, defineField } from "sanity";
 
 import {

@@ -1,7 +1,7 @@
 import { defineI18n } from "fumadocs-core/i18n";
 
 /**
- * Help centre languages, the product's three (apps/landing/lib/i18n/locale.ts): English under /en,
+ * Help centre languages, the product's three (apps/landing/src/functions/i18n/locale.ts): English under /en,
  * Arabic under /ar (right to left), Russian under /ru; every URL carries its language
  * (next.config.mjs explains why English is prefixed here). An article without an `.ar.mdx` /
  * `.ru.mdx` file shows the English one (`fallbackLanguage`), marked as untranslated and kept

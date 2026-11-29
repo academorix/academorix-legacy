@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { MotionCatalogue } from "@/components/land/internal/motion-catalogue";
-import { isLocale } from "@/lib/i18n/locale";
-import { motionCatalogueCopy } from "@/lib/marketing/content/motion-catalogue";
+import { MotionCatalogue } from "@/src/components/land/internal/motion-catalogue";
+import { isLocale } from "@/src/functions/i18n/locale";
+import { motionCatalogueCopy } from "@/src/constants/marketing/content/motion-catalogue";
 
 /**
  * The internal motion catalogue (ACA-2385 part B, ui.md 5g.11 "Catalogue"): every motion pattern of

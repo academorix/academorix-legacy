@@ -163,7 +163,10 @@ export const READS = {
   "insights/assistant/agent/tool-cap.test.ts": ["services/platform/ai/step-call.ts"],
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
-  "insights/assistant/public-help-corpus.test.ts": ["apps/landing/lib/marketing/"],
+  "insights/assistant/public-help-corpus.test.ts": [
+    "apps/landing/src/functions/marketing/",
+    "apps/landing/src/constants/marketing/",
+  ],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
   "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
   "lib/provider-mode.test.ts": ["apps/e2e/preview/support/"],
@@ -172,7 +175,7 @@ export const READS = {
   "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
   "platform/website/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
-    "apps/landing/lib/i18n/locale.ts",
+    "apps/landing/src/functions/i18n/locale.ts",
   ],
 };
 

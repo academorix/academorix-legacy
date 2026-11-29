@@ -5,7 +5,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
-src = pathlib.Path("/Users/akouta/Projects/academorix/apps/landing/lib/marketing/content/library/templates.ts").read_text()
+src = pathlib.Path("/Users/akouta/Projects/academorix/apps/landing/src/constants/marketing/content/library/templates.ts").read_text()
 titles = re.findall(r'^\s{6}title: "([^"]+)"', src, re.M)
 bodies = re.findall(r'body: `\n(.*?)`,', src, re.S)
 slugs = re.findall(r'^\s{4}"([a-z-]+)",\n\s{4}\{ en:', src, re.M)

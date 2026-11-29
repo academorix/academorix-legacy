@@ -1,4 +1,4 @@
-import { libraryOgImage } from "@/lib/marketing/og";
+import { libraryOgImage } from "@/src/functions/marketing/og";
 
 const og = libraryOgImage();
 export const alt = og.alt;

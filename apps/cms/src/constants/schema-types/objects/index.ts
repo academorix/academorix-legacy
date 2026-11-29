@@ -370,7 +370,7 @@ export const photoRef = defineType({
   fields: [
     str("photo", {
       required: true,
-      description: "Library id, e.g. img-037 (apps/landing/lib/marketing/photos.ts).",
+      description: "Library id, e.g. img-037 (apps/landing/src/functions/marketing/photos.ts).",
       regex: { pattern: /^img-[0-9]{3}$/, name: "a library id (img-000)" },
     }),
     defineField({

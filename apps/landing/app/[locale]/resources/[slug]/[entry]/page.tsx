@@ -1,4 +1,4 @@
-import { libraryEntryRoute } from "@/components/land/sections/library/entry-route";
+import { libraryEntryRoute } from "@/src/components/land/sections/library/entry-route";
 
 const route = libraryEntryRoute();
 

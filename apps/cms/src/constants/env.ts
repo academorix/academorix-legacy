@@ -15,7 +15,7 @@ export const apiVersion = "2025-09-01";
 export const previewOrigin = process.env.SANITY_STUDIO_PREVIEW_ORIGIN || "http://localhost:3100";
 
 /**
- * Document languages: the fifteen of the landing (`apps/landing/lib/i18n/locale.ts`; owner decision,
+ * Document languages: the fifteen of the landing (`apps/landing/src/functions/i18n/locale.ts`; owner decision,
  * 16 Nov 2026). `id` is the landing's lowercase URL prefix, stored in each document's `language`
  * field and matched by the landing's `coalesce(language, "en") == $language` queries. EN is the base
  * language; AR, UR and FA render right-to-left on the site. Titles are in the language's own script

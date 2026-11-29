@@ -1,6 +1,6 @@
 // Pay links are minted at runtime: opt back out of the layout's dynamicParams = false.
 export const dynamicParams = true;
-import { pageOgImage } from "@/lib/marketing/og";
+import { pageOgImage } from "@/src/functions/marketing/og";
 
 // A pay link shares the generic card — never the invoice, the payer or the amount.
 const og = pageOgImage("download");

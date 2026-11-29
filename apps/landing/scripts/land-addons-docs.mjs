@@ -4,7 +4,7 @@
  *
  *   node scripts/land-addons-docs.mjs [content-dir]
  *
- * WARNING (hand-maintained since 16 Nov): `lib/marketing/content/docs/land/addons.ts` has been EDITED BY HAND
+ * WARNING (hand-maintained since 16 Nov): `src/constants/marketing/content/docs/land/addons.ts` has been EDITED BY HAND
  * since 16 Nov (every add-on Live, Workforce instead of Operations, no Coming wording, one related row,
  * whole phones in the heroes). Do NOT run this generator blindly: a run overwrites those edits with the
  * design lane's older content files. Treat the file as hand-maintained; only re-run this after the content
@@ -13,11 +13,11 @@
  * `academorix-design-canvases/landing-addons-canvas/content`), normalises the words every page
  * shares (name, headline, sentence, needs, questions, related, closing, feature rows) and writes
  *
- *   lib/marketing/content/docs/land/addons.ts          the typed words, committed
+ *   src/constants/marketing/content/docs/land/addons.ts          the typed words, committed
  *   scripts/land-addons-price-report.json              the price tokens each page carries
  *
  * Prices are never copied: an amount in the content files' words becomes a price TOKEN
- * (`{{price:addon.own_domain.starter}}`, `lib/marketing/prices/tokens.ts`) by matching its value to the
+ * (`{{price:addon.own_domain.starter}}`, `src/constants/marketing/prices/tokens.ts`) by matching its value to the
  * add-on's own entries in the price book (`tokenKeysOf` in `docs/land/addons-prices.ts`); the content
  * loader fills the token from the public catalogue in the visitor's currency. The page's capsule and
  * table are written from the price book by `docs/land/addons-prices.ts` when the snapshot is built,
@@ -41,13 +41,14 @@ const DEFAULT_DIR =
 const DIR = resolve(process.argv[2] ?? DEFAULT_DIR);
 // `LAND_ADDONS_OUT` / `LAND_ADDONS_REPORT` redirect the output (a dry run that leaves the committed words alone).
 const OUT = resolve(
-  process.env.LAND_ADDONS_OUT ?? resolve(HERE, "../lib/marketing/content/docs/land/addons.ts"),
+  process.env.LAND_ADDONS_OUT ??
+    resolve(HERE, "..", "src", "constants", "marketing", "content", "docs", "land", "addons.ts"),
 );
 const REPORT = resolve(
   process.env.LAND_ADDONS_REPORT ?? resolve(HERE, "land-addons-price-report.json"),
 );
 
-const prices = await import("../lib/marketing/content/docs/land/addons-prices.ts");
+const prices = await import("../src/constants/marketing/content/docs/land/addons-prices.ts");
 const { ADDON_SLUGS } = prices;
 
 /** A related slug in a content file that is not a page's slug. */
@@ -456,9 +457,9 @@ const header = `/**
  * change the content files (or the script) and run it again. Committed so a build needs neither.
  *
  * The words only. Prices are never typed here: an amount is a price token
- * (\`{{price:addon.<id>.<plan>}}\`, \`lib/marketing/prices/tokens.ts\`), and the price capsule, the
+ * (\`{{price:addon.<id>.<plan>}}\`, \`src/constants/marketing/prices/tokens.ts\`), and the price capsule, the
  * "Price by plan" table and the status come from the price book when the documents are built
- * (\`./addons-prices.ts\`, \`./addons-build.ts\`). \`scripts/prices-in-content.test.mjs\` fails on a
+ * (\`./addons-prices.ts\`, \`./addons-build.ts\`). \`scripts/__tests__/prices-in-content.test.mjs\` fails on a
  * literal amount.
  */
 import { buildAddOnDocs, type AddOnWords } from "./addons-build";

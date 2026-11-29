@@ -256,8 +256,8 @@ describe("the legal pages and web dictionaries on this base agree with the conse
   it("no legal page, legal source or web dictionary keeps the old Ireland hosting wording", () => {
     const sources = [
       ...LEGAL,
-      "apps/landing/lib/marketing/content/docs/legal.ts",
-      "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts",
+      "apps/landing/src/constants/marketing/content/docs/legal.ts",
+      "apps/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
     ];
     const offenders = sources.filter((f) => IRELAND_HOSTING.test(norm(read(f))));
     const dir = join(ROOT, "apps/landing/public/i18n");

@@ -1,7 +1,7 @@
-import { PRODUCT_PREFIX, productAreas } from "@/lib/marketing/content/product-areas";
-import { PRERENDERED_LOCALES, copyLocale } from "@/lib/i18n/locale";
-import { getPage } from "@/lib/marketing/content";
-import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/lib/marketing/og";
+import { PRODUCT_PREFIX, productAreas } from "@/src/constants/marketing/content/product-areas";
+import { PRERENDERED_LOCALES, copyLocale } from "@/src/functions/i18n/locale";
+import { getPage } from "@/src/constants/marketing/content";
+import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/src/functions/marketing/og";
 
 export const alt = "Academorix";
 export const size = OG_SIZE;

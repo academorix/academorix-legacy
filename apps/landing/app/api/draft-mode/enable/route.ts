@@ -6,8 +6,8 @@
  */
 import { defineEnableDraftMode } from "next-sanity/draft-mode";
 
-import { client } from "@/lib/sanity/client";
-import { readToken } from "@/lib/sanity/env";
+import { client } from "@/src/functions/sanity/client";
+import { readToken } from "@/src/functions/sanity/env";
 
 export async function GET(request: Request) {
   const token = readToken();

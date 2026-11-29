@@ -53,7 +53,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Highlight marker: one per headline, only its own word (0.08em above cap height to 0.12em below baseline, 0.12em ends), never over another line, mirrors in RTL, never on body text, buttons or links | [5g.1](#5g1-foundations) |
 | SHOULD | One title and at most two heading levels below it per page | [5g.1](#5g1-foundations) |
 | MUST | Gaps from the scale 4 to 48 and the gap table; marketing-only `space-16` to `space-20` | [Spacing scale](#spacing-scale) |
-| MUST | Landing: one control height. Fields and buttons that sit side by side share one height from `--ld-control-sm` / `-md` / `-lg` (36 / 40 / 48 px, `apps/landing/styles/land/states-forms.css`); the label sits above the row, never inside it, in English and Arabic | [§4](#4-visual-rules) |
+| MUST | Landing: one control height. Fields and buttons that sit side by side share one height from `--ld-control-sm` / `-md` / `-lg` (36 / 40 / 48 px, `apps/landing/src/styles/land/states-forms.css`); the label sits above the row, never inside it, in English and Arabic | [§4](#4-visual-rules) |
 | MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
@@ -473,7 +473,7 @@ Inviting people to the apps → `AppLinks` (store buttons with QR codes + the de
 `GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
 `components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
 `desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
-have one source, the landing's `APP_LINKS` (`apps/landing/lib/marketing/site.ts`).
+have one source, the landing's `APP_LINKS` (`apps/landing/src/functions/marketing/site.ts`).
 Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
 `CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
 hand-made `aria-pressed` buttons.
@@ -490,9 +490,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary
   Tailwind colours outside token files and charts (`check-platform` enforces it in the console).
   One written exception: colour DATA that a library control needs in a fixed notation, such as the
-  swatches a visitor tries on a sample academy (`apps/landing/components/land/sections/white-label/try-colour.tsx`,
+  swatches a visitor tries on a sample academy (`apps/landing/src/components/land/sections/white-label/try-colour.tsx`,
   `ColorSwatchPicker` reads hex while the programme tokens are oklch). Each literal is its token converted to
-  sRGB, the screen paints from the tokens, and a node test (`apps/landing/scripts/try-colour.test.mjs`) holds
+  sRGB, the screen paints from the tokens, and a node test (`apps/landing/scripts/__tests__/try-colour.test.mjs`) holds
   every literal within one step of its token. A hex that only styles is never allowed.
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
@@ -820,7 +820,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
   row) is filled once per app at zero specificity — the `Cursors` block in
   `apps/console/src/styles.css`, mirrored in `apps/ops/src/styles/styles.css` and
-  `apps/landing/styles/globals.css` (`apps/sites/src/styles/site.css` for the plain academy site). Screens
+  `apps/landing/src/styles/globals.css` (`apps/sites/src/styles/site.css` for the plain academy site). Screens
   never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
   the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
   `<div>` / `<span>` / `<li>` without a role.
@@ -1831,7 +1831,7 @@ theme verdict.
 **By default.** Card and Table need no class on the screen. `@academorix/theming/surfaces.css` (imported by the
 console and Ops after the C look, `controls.css` and `controls-rows.css`, so the ladder wins by order) gives every
 `.card` variant and every `.table-root` variant the surface, the edge and no shadow, the muted header and the
-hairline rows, and the tinted rows. The landing's frames (`apps/landing/styles/land.css`) follow item 5: no grey tray,
+hairline rows, and the tinted rows. The landing's frames (`apps/landing/src/styles/land.css`) follow item 5: no grey tray,
 the address bar on the surface, the stage a surface with one edge. HeroUI Native (the phone) draws the same ladder
 with its own tokens: `surface` on `background`, one `border`, no shadow. The phone's tokens
 (`packages/figentra/theming/css/native.css`) carry the same lightness values, measured by mobile-revamp: ground to
@@ -2208,7 +2208,7 @@ A country or region name is preceded by its flag, from `country-flag-icons`, dec
 ### Verification marks (ACA-2323)
 
 One slanted shield with four meanings (board VerifiedMarks), on the landing drawn by `VerifyMark`
-(`apps/landing/components/land/sections/verification/mark.tsx`): **Verified academy** (the solid shield
+(`apps/landing/src/components/land/sections/verification/mark.tsx`): **Verified academy** (the solid shield
 with a crest band), **Verified coach** (solid), **Identity checked** and **Guardian verified** (the
 hollow shield), and the **certificate seal** (solid, a star and two ribbon tails). Grass green with a
 white check on light, lime with an ink check on dark, a ring in the colour of the surface under it.
@@ -2328,7 +2328,7 @@ The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, a
 the announcement banner, the site header, and the page's sub-nav (the product bar on product, solution,
 sport and resource pages; the add-on navigation on add-on pages). Owner round 2, 26 Nov, ACA-2449.
 
-**One stack, one controller** (`apps/landing/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
+**One stack, one controller** (`apps/landing/src/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
 
 - **MUST** The banner and the header sit in one sticky wrapper (`.ld-stack`); the sub-nav pins directly
   under it. No bar sets its own `top` or reacts to scroll by itself; the controller writes
@@ -2364,7 +2364,7 @@ sport and resource pages; the add-on navigation on add-on pages). Owner round 2,
 - **MUST** Keyboard and focus order stay banner, header, sub-nav, page; RTL mirrors by logical
   properties only.
 
-**Glass** (`apps/landing/styles/land/glass.css`, tokens `--ld-glass-*`).
+**Glass** (`apps/landing/src/styles/land/glass.css`, tokens `--ld-glass-*`).
 
 - **MUST** One recipe per tone, picked by the section under the stack: a section declares
   `data-tone="light"`, `"dark"` or `"media"` (a photo or video behind); without it, its `.dark` /
@@ -2773,7 +2773,7 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   reduced motion or data saver.
 
 **Landing band patterns** (ACA-2306, the `/product` overview; components in
-`apps/landing/components/land/sections/platform/`). A page of many bands gives each band its own shape, and two
+`apps/landing/src/components/land/sections/platform/`). A page of many bands gives each band its own shape, and two
 neighbouring bands never share a layout. These four are offered to any landing page; the motion rules are 5g.11.
 
 - **Constellation hero.** A split hero: the words on the reading-start side, and on the far side one sample record
@@ -2834,7 +2834,7 @@ neighbouring bands never share a layout. These four are offered to any landing p
 #### Landing navigation (`apps/landing`, owner, 26 Nov 2026)
 
 How the public site moves between pages and to sections. Built in
-`apps/landing/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
+`apps/landing/src/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
 "Page change" block of `styles/land.css`).
 
 - **MUST** A link to another page opens it at the top, at once: no smooth scroll from the old place, no
@@ -3225,7 +3225,7 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
 `@academorix/brand/tokens.css` (with its reduced-motion block; the collapse pair, `--motion-collapse` and
 `--ease-collapse`, are aliases of snap and burst there and follow them); no other stylesheet defines them again. On the landing the
-other names are aliases of them (`apps/landing/styles/land/motion.css`): the brand's `--duration-fast` → quick and
+other names are aliases of them (`apps/landing/src/styles/land/motion.css`): the brand's `--duration-fast` → quick and
 `--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
 `--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
 `components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
@@ -3261,7 +3261,7 @@ budget.
   they enter.
 - **MUST** Under reduced motion it shows its settled frame and never moves.
 
-**Kit** (web landing). One entry, `apps/landing/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
+**Kit** (web landing). One entry, `apps/landing/src/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
 `motion-client.tsx`, `enter-client.ts`, `styles/land/motion.css`, `enter.css`):
 
 | Piece | What |
@@ -3275,7 +3275,7 @@ budget.
 | `Presence` | a panel in and out with height and opacity (accordions, panels); instant under reduced motion |
 | `PRESS` | the press class: sink to `--press-scale`, spring back |
 
-- **MUST** The guard: an oxlint override in `.oxlintrc.jsonc` on `apps/landing/components/**` refuses a raw
+- **MUST** The guard: an oxlint override in `.oxlintrc.jsonc` on `apps/landing/src/components/**` refuses a raw
   `IntersectionObserver`, `setInterval` and imports of `motion`, `motion/react` and `framer-motion` outside
   `components/land/kit/**`. Its allow-list holds the components still being moved onto the kit ("migrating (ACA-2385)")
   and a few that watch the page rather than play anything (scroll spies, sticky bars, a form countdown); a file leaves the

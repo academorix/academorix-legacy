@@ -75,7 +75,7 @@ in this service (`names.ts`), except `requested_by_name` above.
 | --- | --- | --- |
 | Our hosting | Google Cloud, Doha, Qatar (me-central1), backups in the same region; planned move to AWS UAE (me-central-1) with 14 days' notice. | DPA §8 |
 | Footbar API | `https://api.footbar.com` (OAuth 2 with PKCE, then REST). One Academorix platform app serves every academy. | `packages/academorix/footbar/src/pkce.ts`, `README.md` |
-| Footbar's processing location | TO CONFIRM: where Footbar stores and processes data. Not stated in our DPA (CHANGES.md §10 item 16) or on the Trust page ("Not stated in our DPA"). | `docs/policies/legal/v1.0/CHANGES.md`; `apps/landing/lib/marketing/content/docs/land/trust.ts` |
+| Footbar's processing location | TO CONFIRM: where Footbar stores and processes data. Not stated in our DPA (CHANGES.md §10 item 16) or on the Trust page ("Not stated in our DPA"). | `docs/policies/legal/v1.0/CHANGES.md`; `apps/landing/src/constants/marketing/content/docs/land/trust.ts` |
 | Footbar contract | TO CONFIRM: a signed processor agreement (DPA) with Footbar, its terms on children's data, sub-processors, deletion on request and breach notice. | — |
 | What flows to Footbar from us | The OAuth authorise and token calls, and API reads naming the Footbar user id and session ids. We send no name, date of birth or academy record. The family signs in to Footbar on Footbar's page; their Footbar password never reaches the academy. | `connect.ts`, `footbar.ts`; catalog key `mobile.footbar.connect.password` |
 | What flows from Footbar | Session data (section 2). Webhooks are unsigned "hints": the body is never trusted, the service re-fetches through the API. The webhook path carries a secret token. | `webhook.ts`, `AGENTS.md` (wearables) |

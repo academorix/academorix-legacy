@@ -212,7 +212,7 @@ function main() {
   const webDir = fileURLToPath(new URL("..", import.meta.url));
   const base = take("--base") ?? webDir;
   const allowFile = take("--allow") ?? join(webDir, "scripts/check-pickers-allow.json");
-  const roots = args.length ? args : ["components", "app", "lib"];
+  const roots = args.length ? args : ["src", "app"];
   const allow = JSON.parse(readFileSync(allowFile, "utf8"));
 
   const { problems, scanned, usage } = scan(base, roots, allow);

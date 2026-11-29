@@ -1,7 +1,7 @@
 /**
- * Reads the landing's section registry (`components/land/sections/registry.tsx`) as SOURCE and
+ * Reads the landing's section registry (`src/components/land/sections/registry.tsx`) as SOURCE and
  * returns every section `_type` it can draw. Pure static analysis (the TypeScript parser, no
- * component is imported), so the content loader's shape guard (`lib/marketing/content/shape.ts`)
+ * component is imported), so the content loader's shape guard (`src/constants/marketing/content/shape.ts`)
  * can be generated from the registry and a test can prove the two never drift.
  *
  * It follows the spreads: `RENDERERS = { ...LAND_CORE, ...AREA_SECTIONS }` → the object literals
@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ts = createRequire(join(WEB, "package.json"))("typescript");
 
-const REGISTRY = join(WEB, "components/land/sections/registry.tsx");
+const REGISTRY = join(WEB, "src", "components", "land", "sections", "registry.tsx");
 const ROOT_CONST = "RENDERERS";
 
 /** A relative module specifier → the file it resolves to (`.ts`, `.tsx`, `/index.ts(x)`). */

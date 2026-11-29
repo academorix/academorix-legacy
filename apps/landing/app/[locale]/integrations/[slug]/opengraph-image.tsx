@@ -1,10 +1,10 @@
 import {
   INTEGRATION_DIRECTORY,
   INTEGRATION_DOC_PREFIX,
-} from "@/components/land/sections/integrations/catalogue";
-import { PRERENDERED_LOCALES, copyLocale } from "@/lib/i18n/locale";
-import { getPage } from "@/lib/marketing/content";
-import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/lib/marketing/og";
+} from "@/src/components/land/sections/integrations/catalogue";
+import { PRERENDERED_LOCALES, copyLocale } from "@/src/functions/i18n/locale";
+import { getPage } from "@/src/constants/marketing/content";
+import { OG_CONTENT_TYPE, OG_SIZE, renderDocOg } from "@/src/functions/marketing/og";
 
 export const alt = "Academorix";
 export const size = OG_SIZE;

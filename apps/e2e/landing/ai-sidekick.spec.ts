@@ -3,12 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { declineConsent, openLanding } from "../support/landing";
 
 /*
- * The Academorix AI sidekick band on the home page (ACA-2386, apps/landing/components/land/sections/home/
+ * The Academorix AI sidekick band on the home page (ACA-2386, apps/landing/src/components/land/sections/home/
  * ai-sidekick; spec /work/state/specs/ui/ai-sidekick/SPEC.md). It renders in English and Arabic at a
  * phone's and a desktop's width with no sideways scroll; the trust strip says where AI answers come
  * from (the United States) and never claims the data stays in the UAE (ACA-2253); the tabs move with
  * the arrow keys, Home and End; under reduced motion every role shows its finished answer and nothing
- * advances on its own. The play order itself is unit-tested (apps/landing/scripts/ai-sidekick-machine.test.mjs).
+ * advances on its own. The play order itself is unit-tested (apps/landing/scripts/__tests__/ai-sidekick-machine.test.mjs).
  */
 
 const LOCALES = [

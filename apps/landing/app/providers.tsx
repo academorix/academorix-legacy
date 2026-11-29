@@ -8,9 +8,9 @@ import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
 import { usePreviewTheme } from "@/app/preview-theme";
-import { PAGE_NAV_TYPES } from "@/components/land/shell/page-nav-types";
-import { LandingAnalytics } from "@/lib/analytics";
-import { initErrorReporting } from "@/lib/error-reporting";
+import { PAGE_NAV_TYPES } from "@/src/components/land/shell/page-nav-types";
+import { LandingAnalytics } from "@/src/components/analytics/analytics";
+import { initErrorReporting } from "@/src/functions/error-reporting";
 
 initErrorReporting();
 

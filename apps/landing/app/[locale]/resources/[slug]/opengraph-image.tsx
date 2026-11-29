@@ -1,5 +1,5 @@
-import { servedHubParams } from "@/components/land/sections/library/hub-state";
-import { collectionOgImage } from "@/lib/marketing/og";
+import { servedHubParams } from "@/src/components/land/sections/library/hub-state";
+import { collectionOgImage } from "@/src/functions/marketing/og";
 
 const og = collectionOgImage("resource");
 export const alt = og.alt;

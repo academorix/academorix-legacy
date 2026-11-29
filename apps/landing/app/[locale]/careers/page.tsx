@@ -1,4 +1,4 @@
-import { careersRoute } from "@/components/land/routes/careers-route";
+import { careersRoute } from "@/src/components/land/routes/careers-route";
 
 const route = careersRoute();
 

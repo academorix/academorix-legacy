@@ -1,6 +1,6 @@
 /**
  * New section types of the "platform" area — mirrors
- * `apps/landing/lib/marketing/content/schema/land/platform.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/platform.ts` field for field.
  */
 import { defineArrayMember, defineField } from "sanity";
 

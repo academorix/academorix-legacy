@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { declineConsent, openLanding } from "../support/landing";
 
 /*
- * Coach Studio's hero, "One board, built in layers" (apps/landing/components/land/sections/coach-studio,
+ * Coach Studio's hero, "One board, built in layers" (apps/landing/src/components/land/sections/coach-studio,
  * `kit/scroll-scrub.ts`, styles/land/coach-studio.css "scroll scrub"). Owner, 16 Nov: the layers are
  * driven by the scroll. The stage is pinned under the product bar; at the start the board is one
  * combined flat board, then it tilts and layers 02 to 07 lift apart in order (layer 01, the surface,

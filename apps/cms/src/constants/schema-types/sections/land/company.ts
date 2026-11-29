@@ -1,6 +1,6 @@
 /**
  * New section types of the "company" area (`/about`, `/contact`, `/careers`, `/press`) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/company.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/company.ts` field for field.
  */
 import {
   bool,
@@ -22,7 +22,7 @@ import {
   PRESS_MARKS,
   PRESS_PATTERNS,
   PRESS_TYPE_FACES,
-} from "../../../../../../landing/lib/marketing/content/schema/land/company";
+} from "../../../../../../landing/src/constants/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
 import { playerCardFields, playerCardLabelFields } from "./home";
 
@@ -31,7 +31,7 @@ const FLAGS = ["AE", "SA", "QA"];
 /** The shared icons plus the few the company boards draw that the shared set lacks. */
 const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
 
-/** The press kit's ZIPs (`apps/landing/lib/marketing/press-files.ts`): their size fills `{mb}`. */
+/** The press kit's ZIPs (`apps/landing/src/functions/marketing/press-files.ts`): their size fills `{mb}`. */
 const PRESS_FILE_KEYS = ["full", "logos", "pictures"];
 const pressFile = (description: string, name = "file") =>
   str(name, { list: PRESS_FILE_KEYS, description });

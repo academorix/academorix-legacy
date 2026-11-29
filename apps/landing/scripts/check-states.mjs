@@ -5,7 +5,7 @@
  * In the 2026-11 tree a plain `<a>`, `<Link>`, `<SmartLink>`, `<button>` or `<summary>` must show
  * hover and keyboard focus. It passes when its `className` (a string literal, or the literals
  * inside `cn(...)`) either
- *   - uses a class of the marketing layer that carries the states in styles/land.css
+ *   - uses a class of the marketing layer that carries the states in src/styles/land.css
  *     (STATEFUL below), or
  *   - spells out both `hover:` (or `data-[hovered`) and `focus-visible:`.
  * Kit components (`Cta`, `More`, HeroUI components) carry their own states and are not checked.
@@ -19,7 +19,7 @@ import { join, relative } from "node:path";
 
 const STATEFUL =
   /\b(ld-more|ld-feat|ld-fcard|ld-mlink|ld-chip|ld-faq-q|button|ld-menu)\b|buttonVariants\(/;
-const roots = process.argv.slice(2).length ? process.argv.slice(2) : ["components/land"];
+const roots = process.argv.slice(2).length ? process.argv.slice(2) : ["src/components/land"];
 const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {
@@ -34,10 +34,10 @@ roots.forEach(walk);
 // A rule counts for every class in its selector, so `:is(.a, .b):hover` and `.a:hover > .b` both do.
 const cssHover = new Set();
 const cssFocus = new Set();
-const cssFiles = ["styles/land.css"];
+const cssFiles = ["src/styles/land.css"];
 try {
-  for (const n of readdirSync("styles/land")) {
-    if (n.endsWith(".css") && n !== "live-shots.css") cssFiles.push(join("styles/land", n));
+  for (const n of readdirSync("src/styles/land")) {
+    if (n.endsWith(".css") && n !== "live-shots.css") cssFiles.push(join("src/styles/land", n));
   }
 } catch {}
 for (const f of cssFiles) {

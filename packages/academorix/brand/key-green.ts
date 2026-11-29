@@ -92,7 +92,7 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "avatar SVGs are drawn with literal fills",
   },
   {
-    path: "apps/landing/lib/marketing/og/tokens.ts",
+    path: "apps/landing/src/functions/marketing/og/tokens.ts",
     mode: "dark",
     pattern: 'volt: "{hex}"',
     why: "OG images render without the stylesheet",

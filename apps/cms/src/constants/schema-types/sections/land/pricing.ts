@@ -1,6 +1,6 @@
 /**
  * New section types of the "pricing" area — mirrors
- * `apps/landing/lib/marketing/content/schema/land/pricing.ts` field for field — and the optional
+ * `apps/landing/src/constants/marketing/content/schema/land/pricing.ts` field for field — and the optional
  * fields the 2026-11 design adds to the five pricing sections of `../pricing.ts` (exported here,
  * added there). Numbers are never typed here: prices, allowances and counts come from the price
  * list in code; these fields hold the words around them.

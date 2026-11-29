@@ -239,7 +239,7 @@ test("ld+json text can never close the script tag", () => {
 
 /**
  * Required properties per schema.org type (Google rich-result rules), the same check as
- * apps/landing/scripts/json-ld.test.mjs. A node that lacks one, or a type nobody listed here, fails
+ * apps/landing/scripts/__tests__/json-ld.test.mjs. A node that lacks one, or a type nobody listed here, fails
  * CI instead of silently dropping out of search results.
  */
 const REQUIRED = {

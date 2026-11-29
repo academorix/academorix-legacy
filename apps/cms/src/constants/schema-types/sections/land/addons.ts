@@ -1,6 +1,6 @@
 /**
  * New section types of the "addons" area (`/pricing/add-ons/<slug>`, the sixteen add-on pages) —
- * mirrors `apps/landing/lib/marketing/content/schema/land/addons.ts` field for field.
+ * mirrors `apps/landing/src/constants/marketing/content/schema/land/addons.ts` field for field.
  *
  * One `page` document per add-on (slug `add-on-<slug>`, path `/pricing/add-ons/<slug>`). The price
  * capsule, the "Price by plan" table and the status are written from the price book when the seed

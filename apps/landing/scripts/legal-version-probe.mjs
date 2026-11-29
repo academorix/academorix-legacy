@@ -2,7 +2,7 @@
 /**
  * What the site serves for the legal pages and /trust under this process's `legal.version`
  * (`LEGAL_VERSION`, `LEGAL_EFFECTIVE_DATE`), read through the REAL loader (`getPage` / `getAll` of
- * `lib/marketing/content/index.ts`) the way the server renders a page, with Sanity switched ON and
+ * `src/constants/marketing/content/index.ts`) the way the server renders a page, with Sanity switched ON and
  * its fetch replaced by a stub that answers from the snapshot and records every read. Prints one
  * line of JSON. Used by `legal-v22.test.mjs`, which runs it once per setting in a child process
  * (the setting is read once, when the module loads).
@@ -25,7 +25,8 @@ const FETCH_STUB =
   encodeURIComponent("export const sanityFetch = (o) => globalThis.__legalVersionSanity(o);");
 registerHooks({
   resolve(specifier, ctx, next) {
-    if (specifier === "@/lib/sanity/fetch") return { url: FETCH_STUB, shortCircuit: true };
+    if (specifier === "@/src/functions/sanity/fetch")
+      return { url: FETCH_STUB, shortCircuit: true };
     if (specifier.startsWith("@/")) {
       const p = resolve(WEB, specifier.slice(2));
       for (const c of [p, `${p}.ts`, `${p}.tsx`, `${p}/index.ts`])
@@ -39,7 +40,7 @@ globalThis.fetch = async () => {
   throw new TypeError("fetch failed: no network in this probe");
 };
 
-const C = "../lib/marketing/content";
+const C = "../src/constants/marketing/content";
 const { getAll, getPage } = await import(`${C}/index.ts`);
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { LEGAL_SETTINGS } = await import(`${C}/legal-version.ts`);

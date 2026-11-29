@@ -1,5 +1,5 @@
 /**
- * The "demo" area (`/demo`) — mirrors `apps/landing/lib/marketing/content/schema/land/demo.ts` field
+ * The "demo" area (`/demo`) — mirrors `apps/landing/src/constants/marketing/content/schema/land/demo.ts` field
  * for field. `demoBookingCopy` is the optional `booking` field of the existing `demoBooking`
  * section (`../core.ts`), the words around the coded demo request form; `demoCall` (ACA-2344) is
  * the one section type the area adds: how the 30 minutes of the call are spent.

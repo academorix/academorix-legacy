@@ -15,8 +15,8 @@
  * `key`, `variant`, `size` …) are not visible words and are not read. A single character, an icon
  * glyph, a code token (`sr-only`) and a format made only of `{{…}}` tokens pass.
  *
- * Not scanned (the documented last-resort words): `components/land/states/last-resort.tsx`
- * and `lib/marketing/product-bar.ts`. Provider marks are data, not copy.
+ * Not scanned (the documented last-resort words): `src/components/land/states/last-resort.tsx`
+ * and `src/functions/marketing/product-bar.ts`. Provider marks are data, not copy.
  *
  * A deliberate exception takes a comment on the same line or the line above:
  *   // words-ok: <reason>          (in JSX, a braces comment with the same words)
@@ -47,7 +47,7 @@ const SKIP_FILES = [
 ];
 const SKIP_DIRS = new Set(["node_modules", ".next", ".open-next", "dist"]);
 
-const roots = process.argv.slice(2).length ? process.argv.slice(2) : ["components/land", "app"];
+const roots = process.argv.slice(2).length ? process.argv.slice(2) : ["src/components/land", "app"];
 const files = [];
 const walk = (dir) => {
   let names;

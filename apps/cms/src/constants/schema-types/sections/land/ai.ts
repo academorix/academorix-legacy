@@ -1,7 +1,7 @@
 /**
  * New section types of the "ai" area (`/ai`, Academorix AI, boards LandAIPageP1 to P3, with the AI
  * journey's hero carousel and scroll journey restored in place of the static hero and phases) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/ai.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/ai.ts` field for field.
  *
  * Numbers are never typed: credits, video hours, prices, packs and trial days are built from the
  * price book in `@academorix/domain` by the site's document; the journey's words carry

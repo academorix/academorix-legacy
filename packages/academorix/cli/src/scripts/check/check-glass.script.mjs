@@ -19,7 +19,7 @@
  *
  *   - the files whose role is the glass itself: the utility's generator and the generated theme layer
  *     that carries it (`packages/figentra/theming`), and the landing's tone-aware recipe
- *     (`apps/landing/styles/land/glass.css`, ui.md "The landing's top stack");
+ *     (`apps/landing/src/styles/land/glass.css`, ui.md "The landing's top stack");
  *   - the scrim, the one overlay backdrop recipe of ui.md "Overlays" (the page colour at 55 % plus a
  *     6 px blur): `blur(6px)`, `var(--overlay-scrim-blur)` or the class `backdrop-blur-[6px]`;
  *   - the iOS 26 liquid glass a phone frame draws as part of the device's chrome (ui.md "Frames": the
@@ -86,7 +86,7 @@ const GLASS_FILES = [
   },
   {
     role: "the landing's tone-aware glass",
-    test: (p) => p === "apps/landing/styles/land/glass.css",
+    test: (p) => p === "apps/landing/src/styles/land/glass.css",
   },
 ];
 

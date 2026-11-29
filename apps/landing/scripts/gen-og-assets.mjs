@@ -1,5 +1,5 @@
 /**
- * Embeds the share-card fonts and brand SVGs into `lib/marketing/og/assets.embedded.ts`.
+ * Embeds the share-card fonts and brand SVGs into `src/functions/marketing/og/assets.embedded.ts`.
  *
  * The Cloudflare Worker has no filesystem, so the cards can't read `assets/og/*.ttf` at
  * request time (`/s/<token>` renders per request). Inlining the bytes makes the cards
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FONTS = join(WEB, "assets", "og");
 const BRAND = join(WEB, "..", "..", "packages", "academorix", "brand", "assets");
-export const OUT = join(WEB, "lib", "marketing", "og", "assets.embedded.ts");
+export const OUT = join(WEB, "src", "functions", "marketing", "og", "assets.embedded.ts");
 
 const FONT_FILES = [
   "BarlowCondensed-ExtraBoldItalic.ttf",

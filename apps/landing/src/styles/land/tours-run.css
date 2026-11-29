@@ -1,0 +1,962 @@
+/* Styles of the "tours-run" area: what the Pay, Finance, Coaching, app and Messaging boards
+   (canvas-v21-4) draw beyond the capability template (src/styles/land/modules.css, whose classes these
+   sections also use). Tokens only; logical properties. The first part sits inside @layer
+   components; the second part, at the end, is the live moments (outside any layer, like
+   src/styles/land/motion.css, so the rules win). */
+@layer components {
+  /* ── hero: chips and store tiles under the actions ───────────────────────────────────────────── */
+  /* The boards light the top of the hero only; the scene's own ground is the page background, so
+     the scene sits on the page without a visible box. */
+  .run-hero {
+    background:
+      radial-gradient(
+        ellipse 70% 60% at 50% 0,
+        color-mix(in oklch, var(--mark) 9%, transparent),
+        transparent 70%
+      ),
+      var(--background);
+  }
+  /* The product's "by Academorix" lockup (kit FamilyLockup, stacked, 30 px cap height) in place of
+     the hero label (LandModulePayments): the file's built-in clear space is cropped as the board
+     crops it. */
+  .run-lockup {
+    display: block;
+    flex: none;
+    margin-block: -16px -12px;
+    margin-inline: -10px -14px;
+    line-height: 0;
+  }
+  .run-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .run-stores {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .run-store {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding-block: 0;
+    padding-inline: 20px 12px;
+    border-radius: calc(var(--radius) * 2);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--border);
+    transition:
+      background-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+  .run-store-p {
+    font: 500 12px/1 var(--font-sans);
+    color: var(--muted);
+  }
+  .run-store-n {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font: 600 14px/1 var(--font-sans);
+  }
+  .run-stores-list {
+    margin-block: -16px 4px;
+  }
+
+  /* ── split: a titled problem box, a fine note with its chip, a tray of live rows ─────────────── */
+  .run-pain b {
+    font-weight: 600;
+  }
+  .run-body {
+    color: var(--muted);
+  }
+  .run-split.dark .run-body {
+    color: var(--foreground);
+  }
+  .run-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0;
+    font: 400 14px/1.5 var(--font-sans);
+    color: var(--muted);
+  }
+  .run-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    padding: 28px;
+    list-style: none;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .run-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--separator),
+      0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent);
+  }
+  .run-row-i {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--muted);
+  }
+  .run-row-pic {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    overflow: hidden;
+    border-radius: 50%;
+  }
+  .run-row-avs {
+    display: flex;
+    flex: none;
+  }
+  .run-row-avs img {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .run-row-avs img + img {
+    margin-inline-start: -8px;
+  }
+  .run-row-t {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .run-row-t b {
+    font: 600 14.5px/1.35 var(--font-sans);
+  }
+  .run-row-t small {
+    font: 400 13px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+  .run-row-tag {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 12px/1.2 var(--font-sans);
+  }
+
+  /* ── the card fee by plan ────────────────────────────────────────────────────────────────────── */
+  .run-fees {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .run-fees > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 22px 24px;
+    border-inline-start: 1px solid var(--separator);
+  }
+  .run-fees > div:first-child {
+    border-inline-start: 0;
+  }
+  .run-fees dd {
+    margin: 0;
+  }
+  .run-fee-k {
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .run-fee-v {
+    font: italic 800 32px/1 var(--font-display);
+    text-transform: uppercase;
+  }
+  .run-fee-d {
+    font: 400 13.5px/1.45 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* ── rows under hairlines (staff mode, download) ─────────────────────────────────────────────── */
+  .run-list {
+    display: grid;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--separator);
+  }
+  .run-list > li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--separator);
+    font: 500 16px/1.4 var(--font-sans);
+  }
+  .run-list-i {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: var(--muted);
+  }
+
+  [lang="ar"] :is(.run-row-t b, .run-row-t small, .run-list > li, .run-note) {
+    line-height: 1.7;
+  }
+
+  /* ── phone ───────────────────────────────────────────────────────────────────────────────────── */
+  @media (max-width: 767px) {
+    .run-hero.is-center .mod-hero-t {
+      align-items: center;
+      text-align: center;
+    }
+    .run-hero.is-center .run-chips,
+    .run-hero.is-center .run-stores {
+      justify-content: center;
+    }
+    .run-hero .run-stores {
+      flex-direction: column;
+    }
+    /* the phone boards draw the hero's actions full width */
+    .run-hero .ld-actions {
+      align-self: stretch;
+      align-items: stretch;
+    }
+    .run-hero .ld-actions > * {
+      justify-content: center;
+      width: 100%;
+    }
+    .run-store {
+      height: 48px;
+    }
+    .run-rows {
+      padding: 16px;
+    }
+    .run-fees {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .run-fees > div {
+      padding: 16px;
+      border-top: 1px solid var(--separator);
+    }
+    .run-fees > div:nth-child(-n + 2) {
+      border-top: 0;
+    }
+    .run-fees > div:nth-child(odd) {
+      border-inline-start: 0;
+    }
+    .run-fee-v {
+      font-size: 26px;
+    }
+    .run-stores-list {
+      margin-block: -8px 4px;
+    }
+  }
+}
+
+/* ═══ Live moments (PAGE-TYPES 8 and 13) ══════════════════════════════════════════════════════════
+   One small loop per captured screen, written as `[data-live] .axl .<board class>` rules against the
+   generated product screens (never edit those files; never a rule on the `.axl` root). `data-live`
+   is set by the motion script on the ONE frame most in view while the tab is visible, so a loop runs
+   only there; with reduced motion, no script or any other frame every screen shows its settled
+   state, exactly as drawn. Brand timings only: the loop is the frame's `--live-dur` (4 to 6 s), the
+   change lands in the first ~280 ms of its part's own offset `--at`, holds, and the start state comes
+   back at the end of the loop; curves are --ease-burst (arrive), --ease-sweep (draw) and
+   --ease-press (press). Only transform / translate / scale, opacity and clip-path move; every
+   direction here is vertical or from the part's own start edge, so the screens (which keep their own
+   direction) read the same on an Arabic page. No word is written here: the moments only move what the
+   screen already says.
+   ════════════════════════════════════════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: no-preference) {
+  /* a row, card or note arrives: uncovered from its top edge, 8px down */
+  @keyframes run-drop {
+    0% {
+      clip-path: inset(0 0 100% 0);
+      translate: 0 -8px;
+      opacity: 0;
+    }
+    6%,
+    92% {
+      clip-path: inset(-30%);
+      translate: 0 0;
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(-30%);
+      translate: 0 0;
+      opacity: 0;
+    }
+  }
+  /* a chip or badge lands */
+  @keyframes run-pop {
+    0% {
+      opacity: 0;
+      translate: 0 8px;
+      scale: 0.94;
+    }
+    4%,
+    92% {
+      opacity: 1;
+      translate: 0 0;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  /* a medal or a tick is set */
+  @keyframes run-tick {
+    0% {
+      scale: 0;
+    }
+    4%,
+    94% {
+      scale: 1;
+    }
+    100% {
+      scale: 0;
+    }
+  }
+  /* a button is pressed: down 2 percent and back */
+  @keyframes run-press {
+    0% {
+      scale: 1;
+    }
+    3% {
+      scale: 0.98;
+    }
+    7%,
+    100% {
+      scale: 1;
+    }
+  }
+  /* a bar fills from its start edge */
+  @keyframes run-fill {
+    0% {
+      scale: 0 1;
+    }
+    8%,
+    94% {
+      scale: 1 1;
+    }
+    100% {
+      scale: 0 1;
+    }
+  }
+  /* the card's stripe draws across on the lean (the board's own sweep) */
+  @keyframes run-stripe {
+    0% {
+      scale: 0 1;
+    }
+    8%,
+    94% {
+      scale: 1 1;
+    }
+    100% {
+      scale: 0 1;
+    }
+  }
+  /* a figure rolls up: uncovered from its baseline (works on inline text too) */
+  @keyframes run-num {
+    0% {
+      clip-path: inset(100% -10% -20% -10%);
+      translate: 0 0.5em;
+      opacity: 0;
+    }
+    6%,
+    92% {
+      clip-path: inset(-20% -10%);
+      translate: 0 0;
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(-20% -10%);
+      translate: 0 0;
+      opacity: 0;
+    }
+  }
+  /* a table cell is set */
+  @keyframes run-cell {
+    0% {
+      translate: 0 6px;
+      opacity: 0;
+    }
+    5%,
+    92% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    100% {
+      translate: 0 0;
+      opacity: 0;
+    }
+  }
+  /* the foil catches the light: the shine band crosses the card once */
+  @keyframes run-shine {
+    0% {
+      translate: -70% 0;
+      opacity: 0;
+    }
+    2% {
+      opacity: 1;
+    }
+    14%,
+    92% {
+      translate: 0 0;
+      opacity: 1;
+    }
+    100% {
+      translate: 0 0;
+      opacity: 0;
+    }
+  }
+
+  /* ── the one animation line of every part: name, the frame's loop, curve, offset, forever ────── */
+  /* arrives (rows, cards, notes) */
+  [data-live]
+    .axl
+    :is(
+      .pm-pk:nth-child(n + 2),
+      .hx-toast,
+      .pm-row2 + .pm-lines > .pm-ln:nth-child(6),
+      .pm-case .pm-pn:first-child > .li:nth-child(n + 2),
+      .pm-pn:has(> .card-h .count) > .li:nth-child(n + 2),
+      .pm-pn:has(> .card-h .who) > .li:nth-child(n + 3),
+      .pm-pn:has(> div > p) > .pm-lines > .pm-ln:nth-child(-n + 4),
+      .pm-prov,
+      .mc-cert,
+      .mc-gl,
+      .mc-cp > .sheet,
+      .ma-ni.un,
+      .ma-cp > .ma-tile,
+      .mm-note,
+      .notice.new,
+      .mm-page ol > li:last-child:has(.msg-out)
+    ) {
+    animation: run-drop var(--live-dur, 5s) var(--ease-burst) var(--at, 0s) infinite backwards;
+  }
+  /* chips and badges land */
+  [data-live]
+    .axl
+    :is(
+      .pm-pn .card-h .count,
+      .pm-pn:has(.pm-row2) .st-warn,
+      .pm-stack .pm-pn:first-child > .card-h > .st,
+      .pm-pn:has(> .pm-tbl):not(:has(.pm-btnrow)) > .card-h > .st-ok,
+      .pm-pn .row.g8.small > .st-ok,
+      .pm-tbl tbody tr .st:is(.st-ok, .st-warn, .st-bad, .st-new),
+      .hx-row-hot .st,
+      .hx-card div.col .st-bad,
+      .hx-card .hx-row .st-ok,
+      .hx-chip.is-ok,
+      .mc-pb,
+      .ma-mks .on,
+      .ma-rsvp .on,
+      .ma-qi .st,
+      .ma-pass,
+      .lh-pill,
+      .mm-page .tbl tbody tr .st:is(.st-ok, .st-warn, .st-bad),
+      .mm-page .setrow .st-ok,
+      .mm-page .sheet:has(.speed) > .li .st-ok,
+      .mm-sel .st-bad,
+      .notice.warn,
+      .mc-win .tbl tbody td.r .st-ok
+    ) {
+    animation: run-pop var(--live-dur, 5s) var(--ease-burst) var(--at, 0s) infinite backwards;
+  }
+  /* medals and ticks are set (the Messages and app trays and lists are this area's own markup) */
+  [data-live] .axl .mc-med .mc-md,
+  [data-live] .run-row-i,
+  [data-live] .run-list-i {
+    animation: run-tick var(--live-dur, 5s) var(--ease-burst) var(--at, 0s) infinite backwards;
+  }
+  /* buttons are pressed */
+  [data-live]
+    .axl
+    :is(
+      .pm-paybtn,
+      .pm-fld ~ .btn-lg,
+      .pm-pn:first-child .btn:first-child,
+      .pm-stack .pm-pn:last-child .btn:first-child,
+      .pm-btnrow > .btn:first-child,
+      .pm-pn .li .row.g8 > .btn-sm:first-child,
+      .mc-hd > .btn-key,
+      .mc-draft .btn-soft,
+      .row.sp > .btn-key,
+      .mc-ctl ~ .row .btn-key,
+      .ma-paybn .btn,
+      .ma-pass ~ .row .btn,
+      .composer .btn-icon,
+      .mm-split aside .btn:first-child
+    ) {
+    animation: run-press var(--live-dur, 5s) var(--ease-press) var(--at, 0s) infinite backwards;
+    transform-origin: 50% 50%;
+  }
+  /* bars fill from their start edge */
+  [data-live] .axl :is(.hx-bar > i, .mc-nb > i, .lh-bar > i, .speed > i) {
+    transform-origin: 0 50%;
+    animation: run-fill var(--live-dur, 5s) var(--ease-sweep) var(--at, 0s) infinite backwards;
+  }
+  [data-live] .axl:dir(rtl) :is(.hx-bar > i, .mc-nb > i, .lh-bar > i, .speed > i) {
+    transform-origin: 100% 50%;
+  }
+  /* the card's stripe */
+  [data-live] .axl .pay-card i:first-child {
+    transform-origin: 0 50%;
+    animation: run-stripe var(--live-dur, 5s) var(--ease-sweep) var(--at, 0s) infinite backwards;
+  }
+  [data-live] .axl:dir(rtl) .pay-card i:first-child {
+    transform-origin: 100% 50%;
+  }
+  /* figures roll up */
+  [data-live]
+    .axl
+    :is(
+      .pm-ln.tot .n,
+      .pm-pn .pm-fld .v.num,
+      .mc-chg > b:last-child,
+      .mc-hcs > span > b,
+      .ma-hcs > span > b
+    ) {
+    animation: run-num var(--live-dur, 5s) var(--ease-burst) var(--at, 0s) infinite backwards;
+  }
+  /* a ledger table's cells are set row by row */
+  [data-live] .axl .pm-tbl:not(:has(.st)):not(:has(~ .pm-btnrow)) tbody td {
+    animation: run-cell var(--live-dur, 5s) var(--ease-burst) var(--at, 0s) infinite backwards;
+  }
+  /* the foil catches the light */
+  [data-live] .axl :is(.mc-hcsh, .ma-hcsh) {
+    animation: run-shine var(--live-dur, 5s) var(--ease-sweep) var(--at, 0s) infinite backwards;
+  }
+
+  /* ── when each part moves (--at, inside the loop) ───────────────────────────────────────────── */
+  /* Pay · hero: the payment lands. The stripe draws, Pay is pressed, the toast arrives, the invoice turns Paid. */
+  [data-live] .axl .pay-card i:first-child {
+    --at: 0s;
+  }
+  [data-live] .axl .pm-paybtn {
+    --at: 0.5s;
+  }
+  [data-live] .axl .hx-toast {
+    --at: 0.8s;
+  }
+  [data-live] .axl .hx-row-hot .st {
+    --at: 1.2s;
+  }
+  /* Pay · plans and packs: the plans arrive one by one, the count lands */
+  [data-live] .axl .pm-pk:nth-child(2) {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-pk:nth-child(3) {
+    --at: 0.6s;
+  }
+  [data-live] .axl .pm-pk:nth-child(4) {
+    --at: 1s;
+  }
+  [data-live] .axl .pm-pn .card-h .count {
+    --at: 1.4s;
+  }
+  /* Pay · extra session: the price rolls up, Approve and bill is pressed */
+  [data-live] .axl .pm-pn:has(.pm-btnrow) .pm-ln.tot .n {
+    --at: 0.3s;
+  }
+  [data-live] .axl .pm-btnrow > .btn:first-child {
+    --at: 1s;
+  }
+  /* Pay · invoice: the card payment line arrives, To pay rolls, Part paid lands */
+  [data-live] .axl .pm-row2 + .pm-lines > .pm-ln:nth-child(6) {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-ln.tot .n {
+    --at: 0.6s;
+  }
+  [data-live] .axl .pm-pn:has(.pm-row2) .st-warn {
+    --at: 1.2s;
+  }
+  /* Pay · pay page: Pay, then the card button */
+  [data-live] .axl .pm-fld ~ .btn-lg {
+    --at: 1.3s;
+  }
+  /* Pay · put it right: the amounts roll, Send for approval then Record are pressed */
+  [data-live] .axl .pm-pn .pm-fld .v.num {
+    --at: 0.1s;
+  }
+  [data-live] .axl .pm-pn:first-child .btn:first-child {
+    --at: 0.6s;
+  }
+  [data-live] .axl .pm-stack .pm-pn:last-child .btn:first-child {
+    --at: 1.6s;
+  }
+  /* tables with chips: the status chips land row by row (payouts, budgets) */
+  [data-live] .axl .pm-tbl tbody tr:nth-child(1) .st {
+    --at: 0.3s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(2) .st {
+    --at: 0.7s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(3) .st {
+    --at: 1.1s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(4) .st {
+    --at: 1.5s;
+  }
+  /* lists that fill in turn: wallet entries, the invoice timeline, the approval queue, exports */
+  [data-live] .axl .pm-pn > .li:nth-child(2) {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-pn > .li:nth-child(3) {
+    --at: 0.6s;
+  }
+  [data-live] .axl .pm-pn > .li:nth-child(4) {
+    --at: 1s;
+  }
+  [data-live] .axl .pm-pn > .li:nth-child(5) {
+    --at: 1.4s;
+  }
+  [data-live] .axl .pm-pn > .li:nth-child(6) {
+    --at: 1.8s;
+  }
+  [data-live] .axl .pm-pn:has(> .card-h .count) .st-ok {
+    --at: 1.8s;
+  }
+  [data-live] .axl .pm-pn:has(> .card-h .count) .card-h .count {
+    --at: 0.1s;
+  }
+  /* Finance · payroll and its file: Approved lands, the first button is pressed, net pay rolls */
+  [data-live] .axl .pm-stack .pm-pn:first-child > .card-h > .st {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-stack .pm-pn:first-child .btn:first-child {
+    --at: 0.9s;
+  }
+  [data-live] .axl .pm-stack .pm-pn:last-child .pm-ln.tot .n {
+    --at: 1.4s;
+  }
+  /* Finance · hero: the budgets fill, the over-budget chip lands */
+  [data-live] .axl .hx-card .col:first-child .hx-bar > i {
+    --at: 0.3s;
+  }
+  [data-live] .axl .hx-card .col:last-child .hx-bar > i {
+    --at: 0.8s;
+  }
+  [data-live] .axl .hx-card div.col .st-bad {
+    --at: 1.4s;
+  }
+  /* Finance · money brief: the bridge to profit arrives line by line, Profit rolls */
+  [data-live] .axl .pm-pn:has(> div > p) > .pm-lines > .pm-ln:nth-child(1) {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-pn:has(> div > p) > .pm-lines > .pm-ln:nth-child(2) {
+    --at: 0.5s;
+  }
+  [data-live] .axl .pm-pn:has(> div > p) > .pm-lines > .pm-ln:nth-child(3) {
+    --at: 0.8s;
+  }
+  [data-live] .axl .pm-pn:has(> div > p) > .pm-lines > .pm-ln:nth-child(4) {
+    --at: 1.1s;
+  }
+  [data-live] .axl .pm-pn:has(> div > p) .pm-ln.tot .n {
+    --at: 1.5s;
+  }
+  /* Finance · session money: the reminder is approved */
+  [data-live] .axl .pm-pn .li .row.g8 > .btn-sm:first-child {
+    --at: 1s;
+  }
+  /* Finance · ledger: the journal is set row by row; the export and its chip */
+  [data-live] .axl .pm-tbl tbody tr:nth-child(1) td {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(2) td {
+    --at: 0.5s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(3) td {
+    --at: 0.8s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(4) td {
+    --at: 1.1s;
+  }
+  [data-live] .axl .pm-tbl tbody tr:nth-child(5) td {
+    --at: 1.4s;
+  }
+  [data-live] .axl .pm-pn:has(> .pm-tbl):not(:has(.pm-btnrow)) > .card-h > .st-ok {
+    --at: 1.8s;
+  }
+  [data-live] .axl .pm-pn .row.g8.small > .st-ok {
+    --at: 0.3s;
+  }
+  [data-live] .axl .pm-prov:nth-child(2) {
+    --at: 0.2s;
+  }
+  [data-live] .axl .pm-prov:nth-child(3) {
+    --at: 0.6s;
+  }
+  [data-live] .axl .pm-prov:nth-child(4) {
+    --at: 1s;
+  }
+
+  /* Coaching · hero: Pass lands on the belt ladder, Card approved lands, the foil catches the light */
+  [data-live] .axl .hx-card .hx-row .st-ok {
+    --at: 0.4s;
+  }
+  [data-live] .axl .hx-chip.is-ok {
+    --at: 0.4s;
+  }
+  [data-live] .axl :is(.mc-hcsh, .ma-hcsh) {
+    --at: 0.9s;
+  }
+  /* Coaching · test day: personal bests land down the grid */
+  [data-live] .axl .mc-cf tbody tr:nth-child(1) .mc-pb {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mc-cf tbody tr:nth-child(2) .mc-pb {
+    --at: 0.6s;
+  }
+  [data-live] .axl .mc-cf tbody tr:nth-child(3) .mc-pb {
+    --at: 0.9s;
+  }
+  [data-live] .axl .mc-cf tbody tr:nth-child(4) .mc-pb {
+    --at: 1.2s;
+  }
+  /* Coaching · goals: each goal arrives and its bar fills */
+  [data-live] .axl .mc-gl:nth-child(1) {
+    --at: 0.2s;
+  }
+  [data-live] .axl .mc-gl:nth-child(2) {
+    --at: 0.6s;
+  }
+  [data-live] .axl .mc-gl:nth-child(3) {
+    --at: 1s;
+  }
+  [data-live] .axl .mc-gl:nth-child(1) .mc-nb > i {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mc-gl:nth-child(2) .mc-nb > i {
+    --at: 0.7s;
+  }
+  [data-live] .axl .mc-gl:nth-child(3) .mc-nb > i {
+    --at: 1.1s;
+  }
+  /* Coaching · approvals: the suggested rating rolls, Approve and share is pressed */
+  [data-live] .axl .mc-chg > b:last-child {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mc-draft .btn-soft {
+    --at: 1.2s;
+  }
+  /* Coaching · grading: Pass lands for each athlete, then Record and promote is pressed */
+  [data-live] .axl .mc-win .tbl tbody tr:nth-child(1) td.r .st-ok {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mc-win .tbl tbody tr:nth-child(3) td.r .st-ok {
+    --at: 0.8s;
+  }
+  [data-live] .axl .row.sp > .btn-key {
+    --at: 1.5s;
+  }
+  /* Coaching · award: Issue and notify family is pressed, the certificate arrives */
+  [data-live] .axl .mc-hd > .btn-key {
+    --at: 0.5s;
+  }
+  [data-live] .axl .mc-cert {
+    --at: 1s;
+  }
+  /* Coaching · trophy shelf: the medals are set one by one */
+  [data-live] .axl .mc-med:nth-child(1) .mc-md {
+    --at: 0.2s;
+  }
+  [data-live] .axl .mc-med:nth-child(2) .mc-md {
+    --at: 0.5s;
+  }
+  [data-live] .axl .mc-med:nth-child(3) .mc-md {
+    --at: 0.8s;
+  }
+  [data-live] .axl .mc-med:nth-child(4) .mc-md {
+    --at: 1.1s;
+  }
+  /* Coaching · Card Studio and the card in the app: the stats roll, then Approve and share */
+  [data-live] .axl :is(.mc-hcs, .ma-hcs) > span > b {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mc-ctl ~ .row .btn-key {
+    --at: 1.8s;
+  }
+  [data-live] .axl .mc-cp > .sheet:nth-child(2) {
+    --at: 0.4s;
+  }
+  [data-live] .axl .mc-cp > .sheet:nth-child(3) {
+    --at: 0.9s;
+  }
+
+  /* App · the register, the week, the pay sheet: marks land, Pay is pressed */
+  [data-live] .axl .ma-mks .on {
+    --at: 0.3s;
+  }
+  [data-live] .axl .ma-rw + .ma-rw .ma-mks .on {
+    --at: 0.8s;
+  }
+  [data-live] .axl .ma-mks.two .on {
+    --at: 1.8s;
+  }
+  [data-live] .axl .ma-rsvp .on {
+    --at: 0.4s;
+  }
+  [data-live] .axl .ma-paybn .btn {
+    --at: 1.2s;
+  }
+  /* App · pass: the pass appears, Add to Wallet is pressed */
+  [data-live] .axl .ma-pass {
+    --at: 0.1s;
+  }
+  [data-live] .axl .ma-pass ~ .row .btn {
+    --at: 1s;
+  }
+  /* App · notifications: two unread pushes arrive; the pass and receipt tiles follow */
+  [data-live] .axl .ma-ni.un {
+    --at: 0.2s;
+  }
+  [data-live] .axl .ma-ni.un + .ma-ni.un {
+    --at: 0.7s;
+  }
+  [data-live] .axl .ma-cp > .ma-tile {
+    --at: 1.2s;
+  }
+  [data-live] .axl .ma-cp > .ma-tile + .ma-tile {
+    --at: 1.6s;
+  }
+  /* App · waiting changes: the three waiting chips land in turn */
+  [data-live] .axl .ma-off + .ma-qi .st {
+    --at: 0.3s;
+  }
+  [data-live] .axl .ma-qi + .ma-qi .st {
+    --at: 0.7s;
+  }
+  [data-live] .axl .ma-qi + .ma-qi + .ma-qi .st {
+    --at: 1.1s;
+  }
+
+  /* Messages · the thread: the reply arrives, the guardian note lands, who has read it fills */
+  [data-live] .axl .mm-page ol > li:last-child:has(.msg-out) {
+    --at: 0.4s;
+  }
+  [data-live] .axl .notice.new {
+    --at: 1s;
+  }
+  [data-live] .axl .lh-pill {
+    --at: 1.3s;
+  }
+  [data-live] .axl .lh-bar > i {
+    --at: 1.6s;
+  }
+  [data-live] .axl .mm-note {
+    --at: 0.6s;
+  }
+  [data-live] .axl .composer .btn-icon {
+    --at: 1.5s;
+  }
+  /* Messages · oversight: the reported chip lands, then the oversight notice */
+  [data-live] .axl .mm-sel .st-bad {
+    --at: 0.3s;
+  }
+  [data-live] .axl .notice.warn {
+    --at: 1s;
+  }
+  /* Messages · announcements: the read bar fills, the receipts land in turn */
+  [data-live] .axl .speed > i {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mm-page .sheet:has(.speed) > .li:nth-child(3) .st-ok {
+    --at: 0.7s;
+  }
+  [data-live] .axl .mm-page .sheet:has(.speed) > .li:nth-child(4) .st-ok {
+    --at: 1s;
+  }
+  [data-live] .axl .mm-page .sheet:has(.speed) > .li:nth-child(5) .st-ok {
+    --at: 1.3s;
+  }
+  [data-live] .axl .mm-page .sheet:has(.speed) > .li:nth-child(6) .st-ok {
+    --at: 1.6s;
+  }
+  /* Messages · wording and channels: the chips land row by row */
+  [data-live] .axl .mm-page .tbl tbody tr:nth-child(1) .st:is(.st-ok, .st-warn, .st-bad) {
+    --at: 0.3s;
+  }
+  [data-live] .axl .mm-page .tbl tbody tr:nth-child(2) .st:is(.st-ok, .st-warn, .st-bad) {
+    --at: 0.6s;
+  }
+  [data-live] .axl .mm-page .tbl tbody tr:nth-child(3) .st:is(.st-ok, .st-warn, .st-bad) {
+    --at: 0.9s;
+  }
+  [data-live] .axl .mm-page .tbl tbody tr:nth-child(6) .st:is(.st-ok, .st-warn, .st-bad) {
+    --at: 1.2s;
+  }
+  [data-live] .axl .mm-page .setrow:nth-child(2) .st-ok {
+    --at: 0.2s;
+  }
+  [data-live] .axl .mm-page .setrow:nth-child(3) .st-ok {
+    --at: 0.5s;
+  }
+  [data-live] .axl .mm-page .setrow:nth-child(4) .st-ok {
+    --at: 0.8s;
+  }
+  [data-live] .axl .mm-page .setrow:nth-child(5) .st-ok {
+    --at: 1.1s;
+  }
+  /* Messages · community: Approve is pressed once the queue's chips have landed */
+  [data-live] .axl .mm-split aside .btn:first-child {
+    --at: 1.8s;
+  }
+
+  /* ── the tray and the list of the page's own sections (RunSplit rows, RunList) ───────────────── */
+  [data-live] .run-row-i {
+    --at: 0.2s;
+  }
+  [data-live] .run-row:nth-child(2) .run-row-i {
+    --at: 0.6s;
+  }
+  [data-live] .run-row:nth-child(3) .run-row-i {
+    --at: 1s;
+  }
+  [data-live] .run-row:nth-child(4) .run-row-i {
+    --at: 1.4s;
+  }
+  [data-live] .run-list > li:nth-child(2) .run-list-i {
+    --at: 0.4s;
+  }
+  [data-live] .run-list > li:nth-child(3) .run-list-i {
+    --at: 0.8s;
+  }
+  [data-live] .run-list > li:nth-child(4) .run-list-i {
+    --at: 1.2s;
+  }
+  [data-live] .run-list > li:nth-child(5) .run-list-i {
+    --at: 1.6s;
+  }
+}

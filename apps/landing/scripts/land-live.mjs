@@ -8,11 +8,11 @@
  *   lib/marketing/live-shots/generated/<area>/<name>.ts   the screen's markup + its size (one module per
  *                                               shot; in a `generated` folder, which the illustration guard skips:
  *                                               the markup is captured product screens, not hand-written drawings)
- *   lib/marketing/live-shots/index.ts           "<area>/<name>" -> lazy import of that module
- *   styles/land/live-shots.css                  the canvas rules those screens use, scoped to `.axl`
+ *   src/constants/marketing/live-shots/index.ts           "<area>/<name>" -> lazy import of that module
+ *   src/styles/land/live-shots.css                  the canvas rules those screens use, scoped to `.axl`
  *   public/shots/_blob/<id>.<ext>               the pictures the screens show (canvas `/_blob/<id>`)
  *
- * components/land/kit/live-shot.tsx renders a shot. Everything here is generated: run it again
+ * src/components/land/kit/live-shot.tsx renders a shot. Everything here is generated: run it again
  * after any grab (it always rebuilds every shot of the manifest, the stylesheet is their union).
  *
  *   mise exec -- node apps/landing/scripts/land-live.mjs build
@@ -26,7 +26,7 @@
  * is reported and left out (the site keeps showing its picture).
  *
  * How the screen is kept identical to the board, and isolated from the site:
- * - The board's `.ax` root becomes `.axl` (the site has its own `.ax`, in styles/land/apps.css).
+ * - The board's `.ax` root becomes `.axl` (the site has its own `.ax`, in src/styles/land/apps.css).
  * - The ancestors between the board root and the frame are kept as `display: contents` elements,
  *   so the board's descendant selectors and inherited values (colour, font, custom properties)
  *   still reach the screen, while their boxes (heights, margins, bands) are gone.
@@ -48,7 +48,7 @@
  *   dropped with `--drop` (`drop`) are left out of the markup and the measured size; the inline
  *   styles it set with `--set` (`set`: a window's zoom, offset or size) are written the same way.
  * - Keyframes are renamed `axl-<name>`. @font-face is left out: the site serves the same families
- *   (styles/fonts.css). Boards that ask Google Fonts get the site's own @fontsource files instead,
+ *   (src/styles/fonts.css). Boards that ask Google Fonts get the site's own @fontsource files instead,
  *   so nothing is requested from outside while the boards are measured.
  * - The stylesheet is NOT in a cascade layer: the site's `.dark` tokens (theming theme.css) are
  *   unlayered, and Tailwind utilities / HeroUI component classes share names with canvas classes
@@ -58,7 +58,7 @@
  * names, so a full build there would drop the shots it cannot reach. A shot re-grabbed on the box is
  * recorded in `scripts/land-shots-src/manifest-box.jsonl` (`land-shot.mjs grab --box …`) and built
  * with `build --box`, which writes only those modules and their own stylesheet
- * (`styles/land/live-shots-box.css`, every rule under `.axl.axb`, scopes `lvb<n>`, keyframes `axb-*`):
+ * (`src/styles/land/live-shots-box.css`, every rule under `.axl.axb`, scopes `lvb<n>`, keyframes `axb-*`):
  * nothing of a main shot changes, and no main rule is written for them. The full build skips the
  * box targets and keeps their modules and pictures. `scripts/land-shots-src/photo-map.json` maps
  * photo library ids (`img-NNN` -> canvas blob address) for canvases with no `assets-landing.json`.
@@ -104,10 +104,10 @@ const MANIFEST_MAIN = join(SRC_DIR, "manifest.jsonl");
 const MANIFEST_BOX = join(SRC_DIR, "manifest-box.jsonl");
 /** Photo library ids the canvas folders on the box have no `assets-landing.json` for. */
 const PHOTO_MAP = join(SRC_DIR, "photo-map.json");
-const OUT_MODULES = join(WEB, "lib", "marketing", "live-shots");
+const OUT_MODULES = join(WEB, "src", "constants", "marketing", "live-shots");
 const OUT_GENERATED = join(OUT_MODULES, "generated");
-const OUT_CSS_MAIN = join(WEB, "styles", "land", "live-shots.css");
-const OUT_CSS_BOX = join(WEB, "styles", "land", "live-shots-box.css");
+const OUT_CSS_MAIN = join(WEB, "src", "styles", "land", "live-shots.css");
+const OUT_CSS_BOX = join(WEB, "src", "styles", "land", "live-shots-box.css");
 const OUT_BLOBS = join(WEB, "public", "shots", "_blob");
 /** Boards rebuilt from their generated shots (land-board-rebuild.mjs). */
 const REBUILT = join(SRC_DIR, "boards");
@@ -768,7 +768,7 @@ for (const d of [...new Set(blobDirs)].reverse())
 /* ── fonts: the site's own files answer the boards' Google Fonts link ───────────────────── */
 const LOCAL_FONT = "https://fonts.gstatic.com/__local/";
 let fontCss = "";
-for (const m of readFileSync(join(WEB, "styles", "fonts.css"), "utf8").matchAll(
+for (const m of readFileSync(join(WEB, "src", "styles", "fonts.css"), "utf8").matchAll(
   /@import "([^"]+)"/g,
 )) {
   const file = webRequire.resolve(m[1]);

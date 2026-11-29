@@ -1,9 +1,9 @@
 /**
  * The net under the landing's move to generated content types.
  *
- * The Studio schema is the source and `apps/landing/lib/sanity/sanity.types.ts` is generated from it,
+ * The Studio schema is the source and `apps/landing/src/types/sanity/sanity.types.ts` is generated from it,
  * but the landing still reads its content through hand-written types in
- * `apps/landing/lib/marketing/content/schema/`. Until the last of those is replaced, every `_type` the
+ * `apps/landing/src/constants/marketing/content/schema/`. Until the last of those is replaced, every `_type` the
  * hand-written model names must exist in the generated file, so a section cannot be renamed or
  * dropped in the Studio while the page still expects it.
  *

@@ -265,7 +265,7 @@ export const siteIcon = (favicon: string | null, logo: string | null): string =>
 /**
  * AI crawlers named on purpose (audit L12). On an academy site they follow the academy's
  * "don't index" switch exactly as search engines do: allowed on an open site, blocked on a
- * closed one. (Same list as apps/landing/lib/marketing/ai-crawlers.ts.)
+ * closed one. (Same list as apps/landing/src/functions/marketing/ai-crawlers.ts.)
  */
 export const AI_CRAWLERS: readonly string[] = [
   "GPTBot",

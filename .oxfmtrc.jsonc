@@ -49,7 +49,7 @@
     "**/CHANGELOG.md",
     "apps/cms/schema.json",
     "docs/product/design/**",
-    "apps/landing/lib/marketing/og/assets.embedded.ts",
+    "apps/landing/src/functions/marketing/og/assets.embedded.ts",
     "**/*.md",
     "**/*.yaml",
     "**/*.yml",

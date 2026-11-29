@@ -1,6 +1,6 @@
 import { permanentRedirect } from "next/navigation";
 
-import { isLocale, localePath } from "@/lib/i18n/locale";
+import { isLocale, localePath } from "@/src/functions/i18n/locale";
 
 /** The family page moved to `/solutions/families`; keep old links working (308), in the visitor's language. */
 export default async function FamiliesPage({ params }: { params: Promise<{ locale: string }> }) {

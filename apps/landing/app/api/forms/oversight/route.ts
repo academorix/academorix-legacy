@@ -1,4 +1,4 @@
-import { formHandler } from "@/lib/forms/handler";
+import { formHandler } from "@/src/functions/forms/handler";
 
 /**
  * Public form endpoint (no auth by design): validated, rate-limited, honeypot-guarded. The Oversight

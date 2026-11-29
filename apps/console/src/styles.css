@@ -1,4 +1,4 @@
-/* Academorix console styles — mirrors apps/landing/styles/globals.css (brand tokens + HeroUI + Pro). */
+/* Academorix console styles — mirrors apps/landing/src/styles/globals.css (brand tokens + HeroUI + Pro). */
 @import "tailwindcss";
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";

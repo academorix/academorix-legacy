@@ -695,6 +695,341 @@
           "to": "/apps\\/sites\\/src\\/components\\/site\\/sections\\/contact\\.tsx: 1 anchor site/"
         }
       ]
+    },
+    "landing": {
+      "rules": [
+        {
+          "from": "lib/marketing/content/",
+          "kind": "constants",
+          "name": "marketing/content"
+        },
+        {
+          "from": "lib/marketing/live-shots/",
+          "kind": "constants",
+          "name": "marketing/live-shots"
+        },
+        {
+          "from": "lib/marketing/og/",
+          "kind": "functions",
+          "name": "marketing/og"
+        },
+        {
+          "from": "lib/marketing/prices/",
+          "kind": "constants",
+          "name": "marketing/prices"
+        },
+        {
+          "from": "lib/marketing/regions/",
+          "kind": "constants",
+          "name": "marketing/regions"
+        },
+        {
+          "from": "lib/marketing/",
+          "kind": "module",
+          "name": "marketing"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "styles/",
+          "kind": "styles"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/landing/package.json",
+          "from": "check-cursors.mjs --root app --root components &&",
+          "to": "check-cursors.mjs --root app --root src/components &&"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "check rtl app components lib styles",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "check pressables app components &&",
+          "to": "check pressables app src/components &&"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "check illustrations app components lib &&",
+          "to": "check illustrations app src &&"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "scripts/check-states.mjs components/land",
+          "to": "scripts/check-states.mjs src/components/land"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "const SKIP_PREFIX = [\"lib/marketing/content/\", \"lib/marketing/live-shots/\"];",
+          "to": "const SKIP_PREFIX = [\"src/constants/marketing/content/\", \"src/constants/marketing/live-shots/\"];"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "...[\"app\", \"components\", \"lib\"].flatMap((d) => walk(join(WEB, d))),",
+          "to": "...[\"app\", \"src\"].flatMap((d) => walk(join(WEB, d))),"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "inDirs(\"app\", \"components\")",
+          "to": "inDirs(\"app\", \"src/components\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "...inDirs(\"lib\")]",
+          "to": "...inDirs(\"src/functions\", \"src/constants\", \"src/types\")]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/content-boundary.test.mjs",
+          "from": "const file = join(WEB, \"components\", \"x.tsx\");",
+          "to": "const file = join(WEB, \"src\", \"components\", \"x.tsx\");"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "  const M = join(WEB, \"lib\", \"marketing\");\n",
+          "to": "  const M = join(WEB, \"src\", \"functions\", \"marketing\");\n  const K = join(WEB, \"src\", \"constants\", \"marketing\");\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/founding-offer-copy.test.mjs",
+          "from": "join(M, \"content\",",
+          "to": "join(K, \"content\","
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/heading-structure.test.mjs",
+          "from": "rel(hit.file).startsWith(\"components/\")",
+          "to": "rel(hit.file).startsWith(\"src/components/\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/land-section.test.mjs",
+          "from": "const S = \"components/land/sections/\";",
+          "to": "const S = \"src/components/land/sections/\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/locale-table.test.mjs",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(d);",
+          "to": "for (const d of [\"app\", \"src\"]) walk(d);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/page-route-single.test.mjs",
+          "from": "    ...walk(join(WEB, \"lib\")),\n",
+          "to": "    ...walk(join(WEB, \"src\", \"functions\")),\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/page-route-single.test.mjs",
+          "from": "existsSync(join(WEB, \"components/site/translation-notice.tsx\"))",
+          "to": "existsSync(join(WEB, \"src/components/site/translation-notice.tsx\"))"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/people-avatars.test.mjs",
+          "from": "[...sources(\"components\"), ...sources(\"app\")]",
+          "to": "[...sources(\"src/components\"), ...sources(\"app\")]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "const M = \"../lib/marketing\";\n",
+          "to": "const M = \"../../src/functions/marketing\";\nconst K = \"../../src/constants/marketing\";\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "${M}/prices/",
+          "to": "${K}/prices/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "${M}/content/",
+          "to": "${K}/content/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "join(WEB, \"lib/marketing\")",
+          "to": "join(WEB, \"src/functions/marketing\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "callersOf(\"lib/marketing/plan-facts\")",
+          "to": "callersOf(\"src/functions/marketing/plan-facts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "callersOf(\"lib/marketing/residency\")",
+          "to": "callersOf(\"src/functions/marketing/residency\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/prices-in-content.test.mjs",
+          "from": "[\"components/land\", \"lib/marketing/og\", \"lib/marketing/prices\", \"lib/website\"]",
+          "to": "[\n    \"src/components/land\",\n    \"src/functions/marketing/og\",\n    \"src/constants/marketing/prices\",\n    \"src/functions/website\",\n    \"src/constants/website\",\n  ]"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/prices-in-content.test.mjs",
+          "from": "join(WEB, \"lib/marketing\"",
+          "to": "join(WEB, \"src/functions/marketing\""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/resources-index.test.mjs",
+          "from": "join(WEB, \"..\", \"docs\", \"lib\", \"site.ts\")",
+          "to": "join(WEB, \"..\", \"docs\", \"src\", \"functions\", \"site.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/self-hosted-fonts.test.mjs",
+          "from": "const SOURCE_DIRS = [\"app\", \"components\", \"lib\", \"styles\"];",
+          "to": "const SOURCE_DIRS = [\"app\", \"src\"];"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/enter-format.test.mjs",
+          "from": "resolve(fileURLToPath(import.meta.url), \"../../lib/marketing/live-shots/generated\")",
+          "to": "resolve(\n    fileURLToPath(import.meta.url),\n    \"../../../src/constants/marketing/live-shots/generated\",\n  )"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/brand-palette.test.mjs",
+          "from": "read(`../public/press/logos/${file}`)",
+          "to": "read(`../../public/press/logos/${file}`)"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/motion-kit.test.mjs",
+          "from": "join(KIT, \"..\", \"..\", \"..\", \"src\", \"components\", \"land\", \"kit\", ",
+          "to": "join(KIT, "
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/motion-kit.test.mjs",
+          "from": "join(KIT, \"..\", \"..\", \"..\", \"src\", \"styles\", \"land\", \"motion.css\")",
+          "to": "join(KIT, \"..\", \"..\", \"..\", \"styles\", \"land\", \"motion.css\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "scripts\\/([\\w.-]+\\.test\\.mjs)",
+          "to": "scripts\\/__tests__\\/([\\w.-]+\\.test\\.mjs)"
+        },
+        {
+          "file": "apps/landing/scripts/check-pickers.mjs",
+          "from": "const roots = args.length ? args : [\"components\", \"app\", \"lib\"];",
+          "to": "const roots = args.length ? args : [\"src\", \"app\"];"
+        },
+        {
+          "file": "apps/landing/scripts/check-states.mjs",
+          "from": ": [\"components/land\"];",
+          "to": ": [\"src/components/land\"];"
+        },
+        {
+          "file": "apps/landing/scripts/check-states.mjs",
+          "from": "\"styles/land\"",
+          "to": "\"src/styles/land\""
+        },
+        {
+          "file": "apps/landing/scripts/check-words.mjs",
+          "from": ": [\"components/land\", \"app\"];",
+          "to": ": [\"src/components/land\", \"app\"];"
+        },
+        {
+          "file": "apps/landing/scripts/css-cascade-proof.mjs",
+          "from": "o.rest[0] ?? \"styles\"",
+          "to": "o.rest[0] ?? \"src/styles\""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/analytics-rules.test.mjs",
+          "from": "/from \"@\\/(components\\/[^\"]+)\"/.exec(src)",
+          "to": "/from \"@\\/(src\\/components\\/[^\"]+)\"/.exec(src)"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "from": "`apps/landing/lib/marketing/content/${locale}/legal.ts`",
+          "to": "`apps/landing/src/constants/marketing/content/${locale}/legal.ts`"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "from": "  \"apps/landing/components\",\n  \"apps/landing/lib\",\n",
+          "to": "  \"apps/landing/src\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/json-ld.test.mjs",
+          "from": "for (const r of [\"../lib\", \"../../src/components\", \"../../app\"]) walk(r);",
+          "to": "for (const r of [\n    \"../../src/functions\",\n    \"../../src/constants\",\n    \"../../src/components\",\n    \"../../app\",\n  ])\n    walk(r);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/llms.test.mjs",
+          "from": "assert.match(facts, /from \"\\.\\/content\"/);",
+          "to": "assert.match(facts, /from \"\\.\\.\\/\\.\\.\\/constants\\/marketing\\/content\"/);"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/live-frame.test.mjs",
+          "from": "/import\\(\"@\\/lib\\/marketing\\/live-shots\"\\)/",
+          "to": "/import\\(\"@\\/src\\/constants\\/marketing\\/live-shots\"\\)/"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/plan-facts.test.mjs",
+          "from": "  ...walk(join(WEB, \"src/functions/marketing\")),\n].filter(",
+          "to": "  ...walk(join(WEB, \"src/functions/marketing\")),\n  ...walk(join(WEB, \"src/constants/marketing\")),\n].filter("
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "const DOCS = \"apps/landing/lib/marketing/content/docs/\";",
+          "to": "const DOCS = \"apps/landing/src/constants/marketing/content/docs/\";"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/landing-ui-pins.test.mjs",
+          "from": ")scripts/${name.replace(",
+          "to": ")scripts/__tests__/${name.replace("
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs",
+          "from": "join(ROOT, \"apps/landing/lib/marketing/content\")",
+          "to": "join(ROOT, \"apps/landing/src/constants/marketing/content\")"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
+          "from": "[\"apps/landing/lib/marketing/\"]",
+          "to": "[\n    \"apps/landing/src/functions/marketing/\",\n    \"apps/landing/src/constants/marketing/\",\n  ]"
+        },
+        {
+          "file": "packages/academorix/cli/src/commands/check/pressables.command.mjs",
+          "from": "\"apps/landing/components\",",
+          "to": "\"apps/landing/src/components\","
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-pressables.test.mjs",
+          "from": "    \"apps/landing/components\",\n",
+          "to": "    \"apps/landing/src/components\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
+          "from": "    \"apps/landing/components\",\n    \"apps/landing/lib\",\n",
+          "to": "    \"apps/landing/src\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "from": "    root: \"apps/landing\",\n    alias: \"\",\n    dirs: [\"app\", \"components\"],",
+          "to": "    root: \"apps/landing\",\n    alias: \"\",\n    dirs: [\"app\", \"src/components\"],"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/ci/box-green-split.script.mjs",
+          "from": "      \"scripts/legal-v1.test.mjs\",\n    ],\n    cwd: \"apps/landing\",",
+          "to": "      \"scripts/__tests__/legal-v1.test.mjs\",\n    ],\n    cwd: \"apps/landing\","
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+          "from": "assert.equal(frozen.args.at(-1), \"scripts/legal-v1.test.mjs\");",
+          "to": "assert.equal(frozen.args.at(-1), \"scripts/__tests__/legal-v1.test.mjs\");"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/ci/box-green-split.test.mjs",
+          "from": "[\"scripts/run-node-tests.mjs\", \"scripts/legal-v1.test.mjs\"]",
+          "to": "[\"scripts/run-node-tests.mjs\", \"scripts/__tests__/legal-v1.test.mjs\"]"
+        }
+      ]
     }
   }
 }

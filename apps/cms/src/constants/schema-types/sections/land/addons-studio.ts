@@ -1,7 +1,7 @@
 /**
  * Section types of three add-on pages: Showcase studio, Shop and Operations
  * (`/pricing/add-ons/showcase-studio`, `/shop`, `/operations`) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/addons-studio.ts` field for field. Registered from
+ * `apps/landing/src/constants/marketing/content/schema/land/addons-studio.ts` field for field. Registered from
  * `./index.ts`. Every word of the drawings is a field; prices of Academorix are never here (the
  * capsule and the price table are written from the price book). The prices on the Shop's shelf are
  * the invented academy's own shop prices (product data, not ours).

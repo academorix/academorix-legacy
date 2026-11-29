@@ -226,7 +226,7 @@ async function record({ base, out, routes, widths }) {
     return 1;
   }
   const here = dirname(fileURLToPath(import.meta.url));
-  const require = createRequire(resolve(here, "../../../apps/e2e/package.json"));
+  const require = createRequire(resolve(here, "..", "..", "e2e", "package.json"));
   const { chromium } = require("@playwright/test");
   mkdirSync(out, { recursive: true });
   for (const width of widths) {

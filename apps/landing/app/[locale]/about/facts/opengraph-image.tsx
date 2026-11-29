@@ -1,4 +1,4 @@
-import { factsOgImage } from "@/components/land/routes/facts-route";
+import { factsOgImage } from "@/src/components/land/routes/facts-route";
 
 const og = factsOgImage();
 export const alt = og.alt;

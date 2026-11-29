@@ -1,4 +1,4 @@
-import { pageOgImage } from "@/lib/marketing/og";
+import { pageOgImage } from "@/src/functions/marketing/og";
 
 const og = pageOgImage("enterprise");
 export const alt = og.alt;

@@ -1,31 +1,31 @@
 [
   {
-    "file": "components/land/sections/apps/beta-form.tsx",
+    "file": "src/components/land/sections/apps/beta-form.tsx",
     "maxOptions": 5,
     "reason": "Role field in the beta request (who you are): five fixed options (read 17 Nov)."
   },
   {
-    "file": "components/land/sections/demo/pickers.tsx",
+    "file": "src/components/land/sections/demo/pickers.tsx",
     "maxOptions": 7,
     "reason": "The demo form's role, academy size and country: one choice from a short list (7 at most). The picker switches itself to the library Autocomplete with a search field from eight options, and for several choices (the sports)."
   },
   {
-    "file": "components/land/sections/orgs/contact-form.tsx",
+    "file": "src/components/land/sections/orgs/contact-form.tsx",
     "maxOptions": 5,
     "reason": "Role field in the enterprise form: five fixed options (read 17 Nov)."
   },
   {
-    "file": "components/land/sections/oversight/briefing-form.tsx",
+    "file": "src/components/land/sections/oversight/briefing-form.tsx",
     "maxOptions": 5,
     "reason": "Role field in the briefing form: five fixed options (read 17 Nov)."
   },
   {
-    "file": "components/land/sections/trust/dpa-form.tsx",
+    "file": "src/components/land/sections/trust/dpa-form.tsx",
     "maxOptions": 7,
     "reason": "Country of the requester: six Gulf countries and 'Somewhere else' (read 17 Nov). A longer list becomes the searchable picker."
   },
   {
-    "file": "components/land/util/preferences/picker.tsx",
+    "file": "src/components/land/util/preferences/picker.tsx",
     "exception": true,
     "reason": "Footer language and currency pill the owner drew (N3): a listbox opening as a bottom sheet on phones. The lists are longer than eight, so this one is allowed by name, not by count."
   }

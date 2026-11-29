@@ -71,7 +71,7 @@ export const APPS = {
   web: {
     root: "apps/landing",
     alias: "",
-    dirs: ["app", "components"],
+    dirs: ["app", "src/components"],
     renderers: ["BrandIllustration", "SpotIllustration"],
     states: [],
     calls: [],

@@ -1,4 +1,4 @@
-import { collectionOgImage } from "@/lib/marketing/og";
+import { collectionOgImage } from "@/src/functions/marketing/og";
 
 const og = collectionOgImage("legal");
 export const alt = og.alt;

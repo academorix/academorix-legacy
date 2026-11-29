@@ -114,7 +114,7 @@ const positional = rest.filter(
 );
 
 /**
- * Frames the site redraws itself (components/land/kit/frames.tsx), and what to photograph inside
+ * Frames the site redraws itself (src/components/land/kit/frames.tsx), and what to photograph inside
  * each: the page inside a browser or window, the screen inside a phone or tablet, a whole stage
  * (only when it holds no device). Canvas v18 draws them with `fr-*` classes; the earlier `ld-*`
  * ones are still understood.

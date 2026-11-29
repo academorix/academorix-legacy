@@ -1,6 +1,6 @@
 /**
  * The 2026-11 redesign's generic new sections — mirrors
- * `apps/landing/lib/marketing/content/schema/land.ts` field for field. Page-specific new sections
+ * `apps/landing/src/constants/marketing/content/schema/land.ts` field for field. Page-specific new sections
  * live in `./land/<area>.ts`.
  */
 import {

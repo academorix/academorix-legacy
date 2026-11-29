@@ -1,6 +1,6 @@
 /*
  * Brand font faces, self-hosted from @fontsource (bundled at build time, no network), as on the
- * landing (apps/landing/styles/fonts.css). Each file is one subset with a unicode-range, so a browser
+ * landing (apps/landing/src/styles/fonts.css). Each file is one subset with a unicode-range, so a browser
  * downloads a face only when a rendered glyph needs it: the Arabic faces on /ar, the Roboto
  * Cyrillic fallback only for Cyrillic text.
  */

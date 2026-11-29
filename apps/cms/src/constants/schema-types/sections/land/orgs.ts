@@ -1,6 +1,6 @@
 /**
  * New section types of the "orgs" area (`/enterprise`, the Enterprise page) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/orgs.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/orgs.ts` field for field.
  *
  * Numbers that live in code (plan capacity, prices, the data region) are filled into the words by
  * the landing's document from `@academorix/domain`; an editor changing them here changes words only.

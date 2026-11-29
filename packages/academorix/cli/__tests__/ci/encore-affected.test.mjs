@@ -691,13 +691,13 @@ test("a change under the marketing pages runs the public help corpus test", () =
   mkdirSync(join(d, "services/insights/assistant"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
-    'import { AI_PAGES } from "../../../apps/landing/lib/marketing/content/docs/ai";\n',
+    'import { AI_PAGES } from "../../../apps/landing/src/constants/marketing/content/docs/ai";\n',
   );
   const r = scanRepo(d);
   // A file the test imports, and one only its imports reach (the scan stops at services/).
   for (const path of [
-    "apps/landing/lib/marketing/content/docs/ai.ts",
-    "apps/landing/lib/marketing/facts.ts",
+    "apps/landing/src/constants/marketing/content/docs/ai.ts",
+    "apps/landing/src/functions/marketing/facts.ts",
   ]) {
     const s = selectEncoreTests([path], r);
     assert.equal(s.mode, "affected", path);

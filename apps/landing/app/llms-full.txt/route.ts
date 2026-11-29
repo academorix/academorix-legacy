@@ -1,17 +1,17 @@
 import { stegaClean } from "next-sanity";
 
-import { localePath } from "@/lib/i18n/locale";
+import { localePath } from "@/src/functions/i18n/locale";
 import {
   getAll,
   getSiteSettings,
   hiddenPaths,
   isHiddenPath,
   pathOf,
-} from "@/lib/marketing/content";
-import { getSiteFacts } from "@/lib/marketing/facts";
-import { FACTS_LABELS } from "@/lib/marketing/facts-labels";
-import { llmsFullTxt, pageText, type FullPage } from "@/lib/marketing/llms-full";
-import { absoluteUrl } from "@/lib/marketing/site";
+} from "@/src/constants/marketing/content";
+import { getSiteFacts } from "@/src/functions/marketing/facts";
+import { FACTS_LABELS } from "@/src/functions/marketing/facts-labels";
+import { llmsFullTxt, pageText, type FullPage } from "@/src/functions/marketing/llms-full";
+import { absoluteUrl } from "@/src/functions/marketing/site";
 
 /** Prerendered with the pages; a content change in Sanity revalidates it through its tags. */
 export const dynamic = "force-static";

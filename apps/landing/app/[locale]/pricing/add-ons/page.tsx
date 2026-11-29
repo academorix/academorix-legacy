@@ -1,4 +1,4 @@
-import { pageRoute } from "@/components/land/page-route";
+import { pageRoute } from "@/src/components/land/page-route";
 
 const route = pageRoute("pricing-add-ons");
 export const generateMetadata = route.generateMetadata;

@@ -1,5 +1,5 @@
-import { SITE_URL } from "@/lib/marketing/site";
-import { securityTxt } from "@/lib/marketing/well-known";
+import { SITE_URL } from "@/src/functions/marketing/site";
+import { securityTxt } from "@/src/functions/marketing/well-known";
 
 // Per request, so Expires keeps rolling forward without a rebuild.
 export const dynamic = "force-dynamic";

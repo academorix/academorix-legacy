@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import "@/styles/globals.css";
+import "@/src/styles/globals.css";
 
-import { RootShell } from "@/components/land/shell/root-shell";
-import { PRERENDERED_LOCALES, isLocale } from "@/lib/i18n/locale";
-import { siteMetadata, siteViewport } from "@/lib/marketing/seo";
+import { RootShell } from "@/src/components/land/shell/root-shell";
+import { PRERENDERED_LOCALES, isLocale } from "@/src/functions/i18n/locale";
+import { siteMetadata, siteViewport } from "@/src/functions/marketing/seo";
 
 /**
  * The one root layout: `<html lang dir>` per locale; any segment that is not one of the fifteen

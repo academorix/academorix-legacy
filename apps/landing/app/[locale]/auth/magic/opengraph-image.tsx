@@ -1,4 +1,4 @@
-import { pageOgImage } from "@/lib/marketing/og";
+import { pageOgImage } from "@/src/functions/marketing/og";
 
 // A magic link opens the app, so it shares the download card.
 const og = pageOgImage("download");

@@ -1,6 +1,6 @@
 /**
  * New section types of the "roles" area — mirrors
- * `apps/landing/lib/marketing/content/schema/land/roles.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/roles.ts` field for field.
  */
 import {
   bool,

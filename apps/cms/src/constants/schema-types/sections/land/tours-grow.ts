@@ -1,7 +1,7 @@
 /**
  * New section types of the "tours-grow" area (what the Websites, Marketing, Reports, Apps and
  * Setup capability pages draw beyond the capability template) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/tours-grow.ts` field for field (the field guide is
+ * `apps/landing/src/constants/marketing/content/schema/land/tours-grow.ts` field for field (the field guide is
  * the comment at the top of that file). Prices, plan names and allowances in the words are written
  * from the price book when the seed is built: edit them there, not here.
  */

@@ -64,9 +64,9 @@ regexTarget = "line"
 regexes = [
   # apps/oversight/worker/__tests__/worker.test.ts:19, the token the fake API replies with
   '''^\s*const TOKEN = "QeoIfV75HSLcGwaHLZ0l7hpioNVJRuvZ";\s*$''',
-  # apps/landing/scripts/recognition-client.test.mjs:21, a hand-patterned certificate QR token
+  # apps/landing/scripts/__tests__/recognition-client.test.mjs:21, a hand-patterned certificate QR token
   '''^\s*const TOKEN = "7Gk2Qx9fT4mWz8LbQ1xZ3a";\s*$''',
-  # apps/landing/scripts/forms-acknowledge.test.mjs:86, the idempotency key the test expects
+  # apps/landing/scripts/__tests__/forms-acknowledge.test.mjs:86, the idempotency key the test expects
   '''^\s*assert\.equal\(ack\.idempotencyKey, "ack-enterprise-ref00001"\);\s*$''',
   # packages/oversight/api/src/contract.standards.test.ts:141 and 142, text keys (not credentials)
   '''^\s*before: \{ key: "renewal\.every_24_months" \},\s*$''',

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { LocalizedDocPage } from "@/components/land/page-route";
+import { LocalizedDocPage } from "@/src/components/land/page-route";
 import {
   INTEGRATION_DIRECTORY,
   INTEGRATION_DOC_PREFIX,
   integrationBySlug,
-} from "@/components/land/sections/integrations/catalogue";
-import { isLocale } from "@/lib/i18n/locale";
-import { getPage } from "@/lib/marketing/content";
-import { docMetadata } from "@/lib/marketing/seo";
+} from "@/src/components/land/sections/integrations/catalogue";
+import { isLocale } from "@/src/functions/i18n/locale";
+import { getPage } from "@/src/constants/marketing/content";
+import { docMetadata } from "@/src/functions/marketing/seo";
 
 /**
  * One page per provider of the product's integrations catalogue (`/integrations/stripe`,

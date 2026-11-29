@@ -1,4 +1,4 @@
-import { productRoute } from "@/components/land/page-route";
+import { productRoute } from "@/src/components/land/page-route";
 
 /** The product tour: one page per part of the platform (`/product/schedule`, `/product/money`, …). */
 const route = productRoute();

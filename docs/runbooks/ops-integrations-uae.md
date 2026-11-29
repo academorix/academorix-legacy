@@ -7,7 +7,7 @@ is an outside processor:
 | --- | --- | --- | --- |
 | Chatwoot | `https://support.academorix.com` | support chat for console staff and (with consent) guardians in the app | `services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts`, `apps/console/src/lib/chatwoot.ts`, `apps/mobile/app/help/chat.tsx` |
 | GlitchTip | `https://errors.academorix.com` | crash and error reports (Sentry-compatible) | DSNs only: `docs/runbooks/glitchtip-errors.md` |
-| Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/comms/marketing/crm-twenty.ts`, `apps/landing/lib/forms/persist.ts` |
+| Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/comms/marketing/crm-twenty.ts`, `apps/landing/src/functions/forms/persist.ts` |
 
 **Nothing changes until you set the values below.** The chat provider is `none`, the CRM flag is
 off, the landing's `CRM_HANDOFF` is unset, and the DSNs are the ones you have today. Values are

@@ -1,5 +1,5 @@
-import { SITE_URL, STATUS_URL } from "@/lib/marketing/site";
-import { humansTxt } from "@/lib/marketing/well-known";
+import { SITE_URL, STATUS_URL } from "@/src/functions/marketing/site";
+import { humansTxt } from "@/src/functions/marketing/well-known";
 
 export function GET(): Response {
   return new Response(humansTxt(SITE_URL, STATUS_URL), {

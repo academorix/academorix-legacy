@@ -41,7 +41,7 @@ const TEAM_INBOX = "hello@academorix.com";
 const MAX_ATTEMPTS = 12;
 
 type LeadKind = "demo" | "waitlist" | "dpa" | "beta";
-/** The landing's languages (`apps/landing/lib/i18n/locale.ts`). */
+/** The landing's languages (`apps/landing/src/functions/i18n/locale.ts`). */
 type LeadLocale = "en" | "ar" | "ru";
 
 const SUBJECT: Record<LeadKind, string> = {

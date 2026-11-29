@@ -1,6 +1,6 @@
 /**
  * New section types of the "white-label" area (`/white-label`) — mirrors
- * `apps/landing/lib/marketing/content/schema/land/white-label.ts` field for field.
+ * `apps/landing/src/constants/marketing/content/schema/land/white-label.ts` field for field.
  *
  * Screens are product shots captured from the board; the colour preview draws a fictional academy's
  * website (`mock`): editors change the words; the colours are the brand's tokens. Add-on terms

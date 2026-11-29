@@ -9,7 +9,7 @@
  * chunk group of the Worker (pages, Open Graph cards, sitemap, llms.txt, manifest), their Arabic
  * and Cyrillic text escaped to `\uXXXX` by the bundler, until the Worker passed Cloudflare's
  * 64 MiB limit. As assets they are read like the twelve on-demand languages
- * (`lib/marketing/content/dictionaries.ts`): from `public/` during `next build` (where Arabic and
+ * (`src/constants/marketing/content/dictionaries.ts`): from `public/` during `next build` (where Arabic and
  * Russian are prerendered), from the `ASSETS` binding in the Worker.
  *
  *   node scripts/gen-dictionary-assets.mjs           write both files
@@ -46,7 +46,7 @@ export async function dictionaryAssets() {
   await import("../../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs");
   const out = [];
   for (const { locale, module, name } of DICTIONARY_ASSETS) {
-    const mod = await import(join(WEB, "lib", "marketing", "content", module));
+    const mod = await import(join(WEB, "src", "constants", "marketing", "content", module));
     out.push({ locale, path: assetPath(locale), text: renderAsset(mod[name]) });
   }
   return out;

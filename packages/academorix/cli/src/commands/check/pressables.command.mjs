@@ -15,7 +15,7 @@ const spec = {
         "apps/console/src",
         "apps/ops/src",
         "apps/landing/app",
-        "apps/landing/components",
+        "apps/landing/src/components",
         "apps/sites/app",
         "apps/sites/src/components",
       ],

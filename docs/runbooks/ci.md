@@ -524,7 +524,7 @@ If the deploy job's `if:` uses `always()` or `!cancelled()` (to run past a skipp
 ## Content import (the landing's Sanity dataset)
 
 The landing reads every word from Sanity (project `8h1qe8ww`, dataset `production`); the repo's content under
-`apps/landing/lib/marketing/content/` is the snapshot the seed turns into change sets
+`apps/landing/src/constants/marketing/content/` is the snapshot the seed turns into change sets
 (`pnpm --filter @academorix/cms seed` writes `apps/cms/seed/change-*.ndjson`; the files are not committed).
 Writing to the dataset is a deploy, so it runs only through `.github/workflows/content-import.yml` (ACA-2108):
 

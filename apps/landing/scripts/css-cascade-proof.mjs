@@ -7,7 +7,7 @@
  *
  * `<before>` / `<after>` is a folder of stylesheets (read in the order of its `globals.css` @import
  * graph, or every .css file in path order when there is none) or a git ref (the files of
- * `apps/landing/styles` at that ref, read the same way). The marketing styles are one cascade in
+ * `apps/landing/src/styles` at that ref, read the same way). The marketing styles are one cascade in
  * `globals.css` import order, so source position is the order of the rules.
  *
  * Every rule is expanded to entries (layer, conditions, selector, property, value, important,
@@ -479,7 +479,7 @@ export function cascadeFiles(dir, entryName = "globals.css") {
   return files;
 }
 
-/** A folder, or a git ref whose `apps/landing/styles` is extracted to a temporary folder. */
+/** A folder, or a git ref whose `apps/landing/src/styles` is extracted to a temporary folder. */
 export function resolveSource(arg, cleanup) {
   if (existsSync(arg) && statSync(arg).isDirectory()) return resolve(arg);
   const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
@@ -488,12 +488,12 @@ export function resolveSource(arg, cleanup) {
   // No shell: the ref is an argument of `git` (never text inside a command line), and a ref that
   // starts with "-" is refused so it cannot be read as an option.
   if (arg.startsWith("-")) throw new Error(`not a folder or a git ref: ${arg}`);
-  const archive = execFileSync("git", ["-C", top, "archive", arg, "apps/landing/styles"], {
+  const archive = execFileSync("git", ["-C", top, "archive", arg, "apps/landing/src/styles"], {
     stdio: ["ignore", "pipe", "inherit"],
     maxBuffer: 256 * 1024 * 1024,
   });
   execFileSync("tar", ["-x", "-C", tmp], { input: archive, stdio: ["pipe", "ignore", "inherit"] });
-  return join(tmp, "apps/landing/styles");
+  return join(tmp, "apps/landing/src/styles");
 }
 
 /* ------------------------------------------------------------------------------- the proof */
@@ -715,7 +715,7 @@ function main() {
   const cleanup = [];
   try {
     if (o.merge) {
-      const dir = resolveSource(o.rest[0] ?? "styles", cleanup);
+      const dir = resolveSource(o.rest[0] ?? "src/styles", cleanup);
       const sheet = readSheets(cascadeFiles(dir, o.entry), dir);
       const groups = mergeCandidates(sheet, { minDecls: o.minDecls });
       const by = (s) => groups.filter((g) => g.status === s);

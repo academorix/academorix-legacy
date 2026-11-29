@@ -6,7 +6,7 @@ import {
   PRERENDERED_LOCALES,
   localePath,
   type Locale,
-} from "@/lib/i18n/locale";
+} from "@/src/functions/i18n/locale";
 import {
   COLLECTIONS,
   getAll,
@@ -20,11 +20,11 @@ import {
   type DocType,
   type LibraryDoc,
   type PostDoc,
-} from "@/lib/marketing/content";
-import { FACTS_DRAFT_LOCALES, FACTS_PATH } from "@/lib/marketing/facts-labels";
-import { indexableLocales, lastModifiedOf } from "@/lib/marketing/indexing";
-import { languageAlternates } from "@/lib/marketing/seo";
-import { absoluteUrl } from "@/lib/marketing/site";
+} from "@/src/constants/marketing/content";
+import { FACTS_DRAFT_LOCALES, FACTS_PATH } from "@/src/functions/marketing/facts-labels";
+import { indexableLocales, lastModifiedOf } from "@/src/functions/marketing/indexing";
+import { languageAlternates } from "@/src/functions/marketing/seo";
+import { absoluteUrl } from "@/src/functions/marketing/site";
 
 const DOC_TYPES: readonly DocType[] = ["page", "sport", "solution", "resource", "legal"];
 
@@ -39,7 +39,7 @@ interface Entry {
 }
 
 /**
- * Every indexable page, once per locale it is indexable in (`lib/marketing/indexing.ts`), each
+ * Every indexable page, once per locale it is indexable in (`src/functions/marketing/indexing.ts`), each
  * entry listing those locales as alternates (hreflang in the sitemap):
  *
  *   - a page that stands in English in /ar or /ru is listed in English only (audit L2);

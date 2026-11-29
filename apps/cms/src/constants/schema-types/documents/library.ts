@@ -1,6 +1,6 @@
 /**
  * Resource library documents — mirrors `LibraryTypeMap` in
- * `apps/landing/lib/marketing/content/schema/library.ts`: blog posts and guides, case studies,
+ * `apps/landing/src/constants/marketing/content/schema/library.ts`: blog posts and guides, case studies,
  * templates, webinars, changelog entries and help-center articles.
  *
  * Each is translated as a whole document (EN and AR, same slug) through the i18n plugin's

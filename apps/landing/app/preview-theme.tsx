@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { previewThemeFromSearch, type PreviewTheme } from "@/lib/preview-theme";
+import { previewThemeFromSearch, type PreviewTheme } from "@/src/functions/preview-theme";
 
 const never = () => () => {};
 const read = (): PreviewTheme | null =>
@@ -12,7 +12,7 @@ const read = (): PreviewTheme | null =>
  * The theme the Ops page preview asks for (`?theme=light|dark` while this page is framed), else
  * null. It is handed to next-themes as `forcedTheme`, which paints it and NEVER writes it to
  * storage (the theme setter would save it as the choice of whoever opens the frame; see
- * lib/preview-theme.ts). The server snapshot is null, so the markup matches on hydration; the
+ * src/functions/preview-theme.ts). The server snapshot is null, so the markup matches on hydration; the
  * frame then switches once on the client.
  */
 export function usePreviewTheme(): PreviewTheme | null {

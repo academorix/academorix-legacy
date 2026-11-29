@@ -7,7 +7,7 @@ kept out of the sitemap and search engines (`noindex`, canonical to English), an
 assistant help corpus. Nothing here is machine-translated.
 
 No good long-form Arabic or Russian source exists for these articles in the repo (the closest are the legal
-pages in `apps/landing/lib/marketing/content/{ar,ru}`, which await legal review, and the short in-product help in
+pages in `apps/landing/src/constants/marketing/content/{ar,ru}`, which await legal review, and the short in-product help in
 `packages/figentra/i18n/locales/{ar,ru}.json`, which the console already shows). So every article below needs a
 **native translation**.
 

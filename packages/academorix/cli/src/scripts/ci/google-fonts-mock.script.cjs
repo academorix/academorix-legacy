@@ -4,7 +4,7 @@
  *
  * When this machine can't reach fonts.googleapis.com from Node / Turbopack (IPv4 or IPv6 timing
  * out while another path still gets through), `next build` dies on the faces in
- * apps/landing/components/site/fonts.ts. Next reads `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` as a module
+ * apps/landing/src/components/site/fonts.ts. Next reads `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` as a module
  * path and looks each stylesheet URL up in its export. Two Turbopack details shape this file:
  *   - it evaluates the module and JSON-serialises the export, so the export must be a plain
  *     object holding every URL the build asks for (a lazy Proxy serialises to `{}`);
@@ -120,7 +120,7 @@ function nextFontHelpers() {
 function fontCalls() {
   const calls = [];
   for (const file of FONT_FILES) {
-    // A listed file may be gone (apps/landing/components/site/fonts.ts was removed): skip it.
+    // A listed file may be gone (apps/landing/src/components/site/fonts.ts was removed): skip it.
     if (!fs.existsSync(file)) continue;
     const src = fs.readFileSync(file, "utf8");
     const imported = /import\s*\{([^}]+)\}\s*from\s*["']next\/font\/google["']/.exec(src);

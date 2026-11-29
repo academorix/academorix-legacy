@@ -1,6 +1,6 @@
-import { isLocale, localePath } from "@/lib/i18n/locale";
-import { APP_LINKS, DOWNLOAD_HREF } from "@/lib/marketing/site";
-import { storeLinkTarget } from "@/lib/marketing/store-link";
+import { isLocale, localePath } from "@/src/functions/i18n/locale";
+import { APP_LINKS, DOWNLOAD_HREF } from "@/src/functions/marketing/site";
+import { storeLinkTarget } from "@/src/functions/marketing/store-link";
 
 // Depends on the visitor's User-Agent.
 export const dynamic = "force-dynamic";

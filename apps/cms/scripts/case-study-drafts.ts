@@ -10,8 +10,8 @@
  * Replace them with real stories only with the academy's written permission and results they
  * measured themselves.
  */
-import { rich } from "../../landing/lib/marketing/content/library/rich";
-import type { CaseStudyDoc } from "../../landing/lib/marketing/content/schema";
+import { rich } from "../../landing/src/constants/marketing/content/library/rich";
+import type { CaseStudyDoc } from "../../landing/src/constants/marketing/content/schema";
 
 const NOTE =
   "> Illustrative draft. This academy is made up. Do not publish: replace it with a real story, told with the academy's written permission.";

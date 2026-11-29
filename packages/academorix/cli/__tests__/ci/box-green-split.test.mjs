@@ -685,7 +685,7 @@ test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, 
 test("gate steps: the frozen-hash filter selects exactly the frozen v1.0 cases of legal-v1.test.mjs", () => {
   const frozen = GATE_STEPS[1];
   assert.equal(frozen.cwd, "apps/landing");
-  assert.equal(frozen.args.at(-1), "scripts/legal-v1.test.mjs");
+  assert.equal(frozen.args.at(-1), "scripts/__tests__/legal-v1.test.mjs");
   assert.equal(frozen.expectPassed, 3);
   const source = readFileSync(join(repo, "apps/landing", frozen.args.at(-1)), "utf8");
   const names = [...source.matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1]);
@@ -714,7 +714,7 @@ test("gate steps must fail: a plan without legal:check is not sound, run refuses
   ]);
   // A changed command (the frozen filter widened to every test) is not the runner's either.
   const widened = structuredClone(p);
-  widened.gates[1].args = ["scripts/run-node-tests.mjs", "scripts/legal-v1.test.mjs"];
+  widened.gates[1].args = ["scripts/run-node-tests.mjs", "scripts/__tests__/legal-v1.test.mjs"];
   widened.id = planId(widened);
   assert.match(
     verifyPlanDoc(widened).join(),

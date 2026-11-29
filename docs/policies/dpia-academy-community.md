@@ -259,7 +259,7 @@ should change them where they disagree.
   stores and delivers video is not confirmed; how long Cloudflare keeps a deleted video is not
   known. Stream keeps and serves video from Cloudflare's global network, not in the UAE (risk 11).
   The public sub-processor list names Cloudflare for website hosting only
-  (`apps/landing/lib/marketing/content/docs/legal.ts`), not for video. No call has yet been made to a
+  (`apps/landing/src/constants/marketing/content/docs/legal.ts`), not for video. No call has yet been made to a
   real Cloudflare account from this code (ADR 0034).
 - **Condition the signer accepts:** video stays `off` in `staging`, `staging-aws`, `prod` and
   `prod-aws` until the owner confirms the Cloudflare terms cover Stream, the privacy notice names

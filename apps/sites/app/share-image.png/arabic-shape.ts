@@ -1,5 +1,5 @@
 /**
- * A copy of apps/landing/lib/marketing/og/arabic-shape.ts (the sites app cannot import the web app);
+ * A copy of apps/landing/src/functions/marketing/og/arabic-shape.ts (the sites app cannot import the web app);
  * keep the two in step.
  *
  * Arabic text for Satori (`next/og`). Satori measures an Arabic word by its unjoined letters

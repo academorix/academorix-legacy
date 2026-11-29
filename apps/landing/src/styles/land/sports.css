@@ -1,0 +1,503 @@
+/* Styles of the "sports" area (the sports index and every sport page; canvas v43, boards LandSports
+   and LandSport*) that Tailwind utilities and src/styles/land.css do not cover. Tokens only; logical
+   properties; everything inside @layer components. Every sport page is the same light page with
+   hairline guides between sections and one dark band (for athletes). */
+
+/* The hero's first paint: local faces scaled to the brand faces' widths (Latin only) hold the
+   title's and the lead's lines until Barlow Condensed and Barlow arrive, so nothing moves. */
+@font-face {
+  font-family: "Academorix Sports Display Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans"), local("Roboto");
+  font-style: italic;
+  font-weight: 800 900;
+  size-adjust: 68.5%;
+  ascent-override: 92%;
+  descent-override: 24%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Academorix Sports Text Fallback";
+  src: local("Arial"), local("ArialMT"), local("Helvetica"), local("Liberation Sans");
+  font-style: normal;
+  font-weight: 300 500;
+  size-adjust: 96.5%;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer components {
+  :root:not(:lang(ar)) .sp-fit {
+    font-family:
+      var(--font-barlow-condensed), "Academorix Sports Display Fallback",
+      var(--font-roboto-condensed), var(--font-barlow), var(--font-roboto), ui-sans-serif,
+      system-ui, sans-serif;
+  }
+  :root:not(:lang(ar)) .sp-hero .ld-lead {
+    font-family:
+      var(--font-barlow), "Academorix Sports Text Fallback", var(--font-roboto), ui-sans-serif,
+      system-ui, sans-serif;
+  }
+
+  /* ── the hero: centred words on a soft lime wash, the board's scene full width under them ── */
+  .sp-hero {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    background: var(--background);
+    padding: 72px var(--ld-gutter) 0;
+  }
+  .sp-hero-wash {
+    position: absolute;
+    z-index: 0;
+    inset-inline: 0;
+    top: 0;
+    height: 520px;
+    background: radial-gradient(
+      60% 100% at 50% 0%,
+      color-mix(in oklch, var(--accent) 16%, transparent),
+      transparent 70%
+    );
+    pointer-events: none;
+  }
+  .sp-hero > :not(.sp-hero-wash) {
+    position: relative;
+    z-index: 1;
+  }
+  .sp-hero .ld-eyebrow {
+    justify-content: center;
+  }
+  .sp-hero h1 {
+    margin: 14px auto 0;
+    max-width: 1040px;
+  }
+  .sp-hero .ld-lead {
+    margin: 22px auto 0;
+    max-width: 760px;
+    color: var(--muted);
+  }
+  .sp-hero .ld-actions {
+    justify-content: center;
+    margin-top: 30px;
+  }
+  /* the scene: as wide as the board (1440), cut by the hero's bottom edge */
+  .sp-stage {
+    position: relative;
+    max-width: 1440px;
+    margin: 56px auto 0;
+    margin-inline: max(calc(var(--ld-gutter) * -1), calc((100% - 1440px) / 2));
+  }
+  .sp-stage .ld-shot > div > div {
+    border-radius: 0;
+  }
+  @media (max-width: 767px) {
+    .sp-hero h1 {
+      margin-top: 12px;
+    }
+    .sp-hero .ld-lead {
+      margin-top: 16px;
+    }
+    .sp-hero .ld-actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+    }
+    .sp-stage {
+      margin-top: 32px;
+    }
+  }
+
+  /* ── sections: no rule between them (PAGE-TYPES 17) ── */
+  .sp-sec {
+    position: relative;
+    padding: var(--ld-sec) var(--ld-gutter);
+  }
+
+  /* the slashed label over a title, with an optional status chip */
+  .sp-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .sp-label::before {
+    content: "";
+    width: 7px;
+    height: 17px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+    flex: none;
+  }
+  .sp-label b {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+
+  /* a row: the words beside the board's screen (5 to 7; flipped: 7 to 5, the words at the end) */
+  .sp-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 72px;
+    align-items: center;
+  }
+  .sp-row.flip {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .sp-row.flip > .sp-txt {
+    order: 2;
+  }
+  .sp-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .sp-txt h2 {
+    margin: 0;
+  }
+  .sp-txt > p:not(.sp-label) {
+    margin: 0;
+    font: 400 var(--ld-lead-size) / 1.55 var(--font-sans);
+    color: var(--muted);
+    max-width: 50ch;
+    text-wrap: pretty;
+  }
+  .sp-vis {
+    position: relative;
+    min-width: 0;
+  }
+  /* a captured screen in its crop: the board's pale tray, cut by the box */
+  .sp-crop {
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .sp-crop .ld-shot > div > div {
+    border-radius: 0;
+  }
+  /* the zoomed phone cut by its card, with one element lifted out in front */
+  .sp-phone {
+    position: relative;
+    height: 500px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .sp-phone > .lk-phonecrop {
+    position: absolute;
+    top: 32px;
+    inset-inline-start: 60%;
+    width: 340px;
+    translate: -50% 0;
+  }
+  [dir="rtl"] .sp-phone > .lk-phonecrop {
+    translate: 50% 0;
+  }
+  .sp-phone > .lk-lift {
+    inset-inline-start: 28px;
+    top: 210px;
+    width: 236px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    font: 500 14px/1.35 var(--font-sans);
+  }
+  .sp-phone > .lk-lift small {
+    font: 400 13px/1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  .sp-lift-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sp-lift-head svg {
+    width: 16px;
+    height: 16px;
+    color: var(--success);
+    flex: none;
+  }
+
+  /* "Works with": the provider's mark and its name on a neutral tile */
+  .sp-logos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .sp-logos-l {
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-inline-end: 4px;
+  }
+  .sp-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 13px/1 var(--font-sans);
+    color: var(--foreground);
+    white-space: nowrap;
+  }
+
+  /* the sport's words: the example beside the table of words */
+  .sp-words {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 72px;
+    align-items: start;
+  }
+  .sp-quote {
+    margin: 0;
+    padding: 24px 26px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sp-quote blockquote {
+    margin: 0;
+    font: 500 18px/1.45 var(--font-sans);
+    text-wrap: pretty;
+  }
+  .sp-quote figcaption {
+    font: 400 13px/1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  .sp-wt {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid var(--separator);
+  }
+  .sp-wt :is(th, td) {
+    width: 50%;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--separator);
+    text-align: start;
+    font: 400 16px/1.3 var(--font-sans);
+  }
+  .sp-wt td {
+    font-weight: 700;
+  }
+  .sp-wt thead th {
+    font: 600 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sp-wt thead th + th {
+    font: italic 800 18px/1 var(--font-display);
+    letter-spacing: 0;
+    text-transform: uppercase;
+    color: var(--foreground);
+  }
+  :lang(ar) .sp-wt thead :is(th) {
+    font-style: normal;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* what is measured: three facts on cards */
+  .sp-ph3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sp-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 28px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .sp-fact h3 {
+    margin: 0;
+  }
+  .sp-fact p {
+    margin: 0;
+    font: 400 15px/1.55 var(--font-sans);
+    color: var(--muted);
+  }
+
+  /* questions: the head on the reading-start side, the questions beside it */
+  .sp-faq {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  /* the index: a card per sport, its surface drawing on top */
+  .sp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sp-sc {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    overflow: hidden;
+    min-width: 0;
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      background-color 140ms,
+      box-shadow 140ms;
+  }
+  @media (hover: hover) {
+    .sp-sc:hover {
+      background: var(--surface-secondary);
+      box-shadow:
+        inset 0 0 0 1px var(--border),
+        0 12px 24px -12px color-mix(in oklch, var(--ink) 18%, transparent);
+    }
+  }
+  .sp-sc:active {
+    scale: 0.98;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-sc:active {
+      scale: none;
+    }
+  }
+  .sp-sc:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* the surface drawing: captured at the card's width, so its own ratio sets the height */
+  .sp-sv {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface-secondary);
+  }
+  .sp-sv .ld-shot > div > div {
+    border-radius: 0;
+  }
+  .sp-sv-words {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1152 / 453;
+  }
+  .sp-sv-words span {
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 13px/1 var(--font-sans);
+  }
+  .sp-sb {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 22px 22px;
+  }
+  .sp-sb h3 {
+    margin: 0;
+  }
+  .sp-sb .sp-w {
+    font: 500 14px/1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  .sp-sb .sp-k {
+    font: 400 14.5px/1.45 var(--font-sans);
+  }
+  .sp-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sp-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font: 600 12px/1 var(--font-sans);
+    color: var(--foreground);
+  }
+
+  /* ── phone width ── */
+  @media (max-width: 899px) {
+    .sp-row,
+    .sp-row.flip,
+    .sp-words,
+    .sp-faq {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+    .sp-row.flip > .sp-txt {
+      order: 0;
+    }
+    .sp-ph3,
+    .sp-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .sp-fact {
+      padding: 22px;
+    }
+  }
+  @media (min-width: 600px) and (max-width: 899px) {
+    .sp-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 767px) {
+    .sp-crop {
+      margin-inline: calc(var(--ld-gutter) * -1);
+      border-radius: 0;
+      box-shadow:
+        inset 0 1px 0 var(--separator),
+        inset 0 -1px 0 var(--separator);
+    }
+    .sp-phone {
+      height: 470px;
+      margin-inline: calc(var(--ld-gutter) * -1);
+      border-radius: 0;
+    }
+    .sp-phone > .lk-phonecrop {
+      inset-inline-start: 50%;
+      width: 320px;
+    }
+    .sp-phone > .lk-lift {
+      inset-inline-start: 16px;
+      top: auto;
+      bottom: 24px;
+    }
+  }
+}

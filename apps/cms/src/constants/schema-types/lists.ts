@@ -1,12 +1,12 @@
 /**
  * Option lists for string fields. Each mirrors a string-literal union in the landing's content
- * model (`apps/landing/lib/marketing/content/schema/*.ts`); a value outside the list is rejected by
+ * model (`apps/landing/src/constants/marketing/content/schema/*.ts`); a value outside the list is rejected by
  * Studio validation, exactly as the TS type would reject it.
  *
  * Icon keys and pictogram names are imported from their single source so the lists cannot drift.
  */
 import { PICTOGRAMS } from "../../../../../packages/academorix/brand/pictograms";
-import { ICON_KEYS } from "../../../../landing/lib/marketing/content/schema/icons";
+import { ICON_KEYS } from "../../../../landing/src/constants/marketing/content/schema/icons";
 
 export type ListOption = string | { title: string; value: string };
 

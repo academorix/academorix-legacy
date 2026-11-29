@@ -19,7 +19,7 @@ const json = args.includes("--json");
 const navOnly = args.includes("--nav");
 const prefixes = args.filter((a) => !a.startsWith("--"));
 
-const C = "../lib/marketing/content";
+const C = "../src/constants/marketing/content";
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
 const LOCALES = { ar: await import(`${C}/ar/index.ts`), ru: await import(`${C}/ru/index.ts`) };

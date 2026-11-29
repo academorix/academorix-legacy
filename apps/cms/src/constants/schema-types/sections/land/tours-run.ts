@@ -1,6 +1,6 @@
 /**
  * New section types of the "tours-run" area — mirrors
- * `apps/landing/lib/marketing/content/schema/land/tours-run.ts` field for field (the field guide is the
+ * `apps/landing/src/constants/marketing/content/schema/land/tours-run.ts` field for field (the field guide is the
  * comment at the top of that file). They extend the capability template's hero and split with what
  * the Pay, Finance, Coaching, app and Messaging boards add. Prices and fees in the words are written
  * from the price book when the seed is built: edit them there, not here.

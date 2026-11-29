@@ -18,13 +18,13 @@ export function GET(): Response {
           {
             appIDs: [APP_ID],
             components: [
-              // Share links (components/share/share-route.tsx), in every locale.
+              // Share links (src/components/share/share-route.tsx), in every locale.
               { "/": "/s/*" },
               { "/": "/ar/s/*" },
               { "/": "/ru/s/*" },
               // The mobile app's magic-link emails (apps/mobile lib/magic-link.ts).
               { "/": "/auth/magic*" },
-              // Family invites and academy join links (components/join/join-route.tsx).
+              // Family invites and academy join links (src/components/join/join-route.tsx).
               { "/": "/join/*" },
               { "/": "/ar/join/*" },
               { "/": "/ru/join/*" },

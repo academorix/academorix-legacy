@@ -38,7 +38,7 @@
  * documented double-submit difference, exit 1 on any FAIL). Other modes: `--form <name> --out
  * <file>` records a full run, `--record` records the compact fixture form, `--reduce <full> <out>`
  * converts, `--diff <a> <b>` compares two full runs (the determinism proof: two runs on one code
- * must be identical). `scripts/land-form-behaviour.test.mjs` checks the fixtures and the compare
+ * must be identical). `scripts/__tests__/land-form-behaviour.test.mjs` checks the fixtures and the compare
  * function without a browser.
  */
 import { createHash } from "node:crypto";
@@ -630,7 +630,7 @@ async function main() {
 
 async function runForm(formName, base, flows) {
   const form = FORMS[formName];
-  const require = createRequire(resolve(here, "../../../apps/e2e/package.json"));
+  const require = createRequire(resolve(here, "..", "..", "e2e", "package.json"));
   const { chromium } = require("@playwright/test");
   const browser = await chromium.launch();
   const result = { form: formName, flows: {} };

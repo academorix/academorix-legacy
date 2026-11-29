@@ -1,0 +1,485 @@
+/* Styles of the "white-label" area that Tailwind utilities and src/styles/land.css do not cover (keyframes, a
+   bespoke drawing). Tokens only; logical properties; everything inside @layer components.
+
+   The colour preview draws a fictional academy's website (components/land/sections/white-label/
+   mock.tsx); the other screens are captured from the board and drawn by the kit's frames. The academy's own colour is `--wl-c` with `--wl-on` for text on it: a programme
+   colour token stands in for the colour an academy picks; `.wl-c-base` is the standard look (the
+   Academorix accent). Text in the academy's colour on the page ground mixes it towards the foreground. */
+@layer components {
+  /* ── the academy's colour ─────────────────────────────────────────────────────────────────────────── */
+  .wl-c-base {
+    --wl-c: var(--accent);
+    --wl-on: var(--accent-foreground);
+  }
+  .wl-c-team {
+    --wl-c: var(--programme-team);
+    --wl-on: var(--programme-team-foreground);
+  }
+  .wl-c-aquatic {
+    --wl-c: var(--programme-aquatic);
+    --wl-on: var(--programme-aquatic-foreground);
+  }
+  .wl-c-individual {
+    --wl-c: var(--programme-individual);
+    --wl-on: var(--programme-individual-foreground);
+  }
+  .wl-c-academic {
+    --wl-c: var(--programme-academic);
+    --wl-on: var(--programme-academic-foreground);
+  }
+  .wl-c-combat {
+    --wl-c: var(--programme-combat);
+    --wl-on: var(--programme-combat-foreground);
+  }
+  .wl-c-elite {
+    --wl-c: var(--programme-elite);
+    --wl-on: var(--programme-elite-foreground);
+  }
+  /* the text colour on the academy colour, once the contrast check has chosen it */
+  .wl-on-dark {
+    --wl-on: var(--ink);
+  }
+  .wl-on-white {
+    --wl-on: var(--white);
+  }
+  /* the academy's brand (crest and links in its colour) or the standard look (a plain crest) */
+  .wl-own {
+    --wl-link: color-mix(in oklab, var(--wl-c) 72%, var(--foreground));
+    --wl-crest: var(--wl-c);
+    --wl-crest-on: var(--wl-on);
+  }
+  .wl-gen {
+    --wl-link: var(--link);
+    --wl-crest: var(--surface-tertiary);
+    --wl-crest-on: var(--muted);
+  }
+
+  /* the crest: a shield with the academy's initial (a symmetric shape: nothing to mirror) */
+  .wl-crest {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 25px;
+    padding-block-end: 4px;
+    flex: none;
+    background: var(--wl-crest);
+    color: var(--wl-crest-on);
+    clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+    font: 700 11px/1 var(--font-sans);
+  }
+  .wl-crest.lg {
+    width: 34px;
+    height: 39px;
+    font-size: 16px;
+  }
+  .wl-crest.inv {
+    background: var(--wl-on);
+    color: var(--wl-c);
+  }
+
+  /* ── the academy website ──────────────────────────────────────────────────────────────────────────── */
+  .wl-site {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+    text-align: start;
+  }
+  .wl-sh {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 52px;
+    padding-inline: 24px;
+    border-block-end: 1px solid var(--separator);
+    flex: none;
+  }
+  .wl-sh > b {
+    font: 600 14px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .wl-nav {
+    display: flex;
+    gap: 14px;
+    font: 500 12px/1 var(--font-sans);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .wl-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding-inline: 12px;
+    border-radius: var(--radius);
+    background: var(--wl-c);
+    color: var(--wl-on);
+    font: 600 12px/1 var(--font-sans);
+    white-space: nowrap;
+  }
+  .wl-btn.gh {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--border);
+    color: var(--foreground);
+  }
+  .wl-shero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 30px 24px 24px;
+    overflow: hidden;
+  }
+  .wl-ey {
+    font: 600 10px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+  .wl-st {
+    max-width: 520px;
+    font: italic 900 40px/0.92 var(--font-display);
+    text-transform: uppercase;
+  }
+  .wl-shero p {
+    max-width: 520px;
+    font: 400 13px/1.45 var(--font-sans);
+  }
+  .wl-shero .ld-bars {
+    position: absolute;
+    top: 30px;
+    inset-inline-end: 28px;
+    width: 120px;
+    gap: 8px;
+  }
+  .wl-shero .ld-bars > i {
+    height: 9px;
+    background: var(--wl-c);
+  }
+  .wl-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 16px 24px 12px;
+  }
+  .wl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    font: 400 11px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .wl-card b,
+  .wl-card .pr {
+    font: 600 13px/1.2 var(--font-sans);
+    color: var(--foreground);
+  }
+  .wl-card .lk {
+    font: 600 11px/1 var(--font-sans);
+    color: var(--wl-link);
+  }
+  .wl-pnote {
+    padding: 0 24px 12px;
+    font: 400 11px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .wl-sfoot {
+    display: flex;
+    align-items: center;
+    margin-block-start: auto;
+    min-height: 34px;
+    padding-inline: 24px;
+    border-block-start: 1px solid var(--separator);
+    font: 500 11px/1 var(--font-sans);
+    color: var(--muted);
+    flex: none;
+  }
+  /* looks: Bold (colour across the top), Clean (quiet ground, upright titles, softer corners),
+     Night (dark ground, the colour on buttons and links) */
+  .wl-bold .wl-shero {
+    background: var(--wl-c);
+    color: var(--wl-on);
+  }
+  .wl-bold .wl-shero .ld-bars > i {
+    background: var(--wl-on);
+    opacity: 0.85;
+  }
+  .wl-bold .wl-shero .wl-btn {
+    background: var(--wl-on);
+    color: var(--wl-c);
+  }
+  .wl-bold .wl-shero .wl-btn.gh {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px var(--wl-on);
+    color: var(--wl-on);
+  }
+  .wl-clean .wl-shero {
+    background: var(--surface-secondary);
+  }
+  .wl-clean .wl-st {
+    font: 600 34px/1.08 var(--font-sans);
+    text-transform: none;
+    letter-spacing: -0.01em;
+  }
+  .wl-clean :is(.wl-btn, .wl-card) {
+    border-radius: var(--radius-lg);
+  }
+  .wl-clean .wl-shero .ld-bars,
+  .wl-night .wl-shero .ld-bars {
+    display: none;
+  }
+  .wl-night .wl-shero {
+    background: var(--background);
+  }
+  /* Arabic: the display face is Changa, upright, never upper-cased */
+  [lang="ar"] .wl-st {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.3;
+    text-transform: none;
+  }
+  [lang="ar"] .wl-ey {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* a narrow site: the menu folds away, two programme cards */
+  @container (max-width: 620px) {
+    .wl-nav,
+    .wl-shero .ld-bars {
+      display: none;
+    }
+    .wl-st {
+      font-size: 30px;
+    }
+    .wl-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .wl-cards > :nth-child(n + 3) {
+      display: none;
+    }
+  }
+  @container (max-width: 420px) {
+    .wl-sh {
+      gap: 10px;
+      height: 46px;
+      padding-inline: 14px;
+    }
+    .wl-sh > b {
+      font-size: 13px;
+    }
+    .wl-shero {
+      padding: 20px 14px 18px;
+    }
+    .wl-st {
+      font-size: 24px;
+    }
+    .wl-cards {
+      padding-inline: 14px;
+      gap: 8px;
+    }
+    .wl-pnote,
+    .wl-sfoot {
+      padding-inline: 14px;
+    }
+  }
+
+  /* ── the hero: one family app in three academies' windows, each whole ── */
+  /* the product bar lies over the top of the page: the hero keeps the board's 40px under it */
+  .wl-hero {
+    padding-block-start: calc(40px + 56px);
+  }
+  .wl-hero-fig {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    container-type: inline-size;
+  }
+  /* the three windows stand whole on one top line, each down to its last card (ACA-2332: the
+     board's stagger read as a mistake, so the windows line up; no common cut) */
+  .wl-scene {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+    padding: 8px 12px 0;
+  }
+  .wl-scene > .wl-scene-item {
+    margin: 0;
+  }
+
+  /* ── the places: the whole phone, the academy it found lifted under the found card ──
+     (ACA-2335: the lift sits after the phone's grey card, inside the phone's edges, so both read
+     in full; its crest is the one the phone shows for the same academy) */
+  .wl-place-phone {
+    position: relative;
+    width: 372px;
+    max-width: 100%;
+  }
+  /* the whole phone: the box takes the phone's own height (nothing cut at its foot) */
+  .wl-place-phone > .lk-phonecrop {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  .wl-found-lift {
+    top: 52%;
+    inset-inline: 28px;
+  }
+  .wl-found {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .wl-found > span:last-child {
+    overflow-wrap: anywhere;
+  }
+  /* the crest the phone's found card draws (board LandWhiteLabelP1): the paper shield and its
+     mark on the academy's band, the band's rule under it */
+  .wl-found-crest {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    padding: 6px 12px;
+    background: color-mix(in oklab, var(--programme-aquatic) 40%, var(--ink));
+    border-block-end: 4px solid var(--programme-aquatic);
+  }
+  .wl-found-crest svg {
+    display: block;
+    width: 22px;
+    height: 25px;
+  }
+  .wl-found-crest .wl-shield {
+    fill: var(--paper);
+  }
+  .wl-found-crest .wl-mark {
+    fill: color-mix(in oklab, var(--programme-aquatic) 40%, var(--ink));
+  }
+
+  /* ── the brand kit: the head beside its ticked points ── */
+  .wl-kit {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 64px;
+    align-items: center;
+  }
+  .wl-kit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wl-kit-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font: 500 16px/1.4 var(--font-sans);
+  }
+  .wl-kit-list svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    color: var(--mark);
+  }
+
+  /* ── what white label takes away ── */
+  .wl-remove {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--ld-col-gap);
+    align-items: start;
+  }
+  .wl-remove-t {
+    min-width: 520px;
+  }
+  .wl-remove-t th:first-child {
+    width: 260px;
+  }
+  .wl-remove-t .wl-corner {
+    font: 600 12px/1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] .wl-remove-t .wl-corner {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* ── the brand add-ons by plan ── */
+  .wl-plans-t {
+    min-width: 720px;
+  }
+  .wl-plans-t th:first-child,
+  .wl-plans-t td:first-child {
+    width: 360px;
+  }
+
+  @media (max-width: 999px) {
+    .wl-kit,
+    .wl-remove {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 32px;
+    }
+  }
+  @media (max-width: 767px) {
+    .wl-hero {
+      padding-block-start: calc(32px + 48px);
+    }
+    /* on a phone the three windows stand one under the other, each whole */
+    .wl-scene {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 420px;
+      margin-inline: auto;
+      padding: 8px 0 0;
+    }
+    .wl-found-lift {
+      inset-inline: 22px;
+    }
+  }
+}
+
+/* ── the colour preview's site answers a press (sections/white-label/mock.tsx `MiniSite live`): its
+   buttons keep their look, the menu items and the cards' links underline on hover; the outlined
+   button keeps its outline under the hover and pressed tints (unlayered, as .ld-ex-press). ── */
+.wl-site .wl-x.wl-navl,
+.wl-site .wl-x.lk {
+  align-self: flex-start;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .wl-site .wl-x:is(.wl-navl, .lk)[data-hovered] {
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .wl-site .wl-x.wl-navl[data-hovered] {
+    color: var(--foreground);
+  }
+  .wl-site .wl-x.wl-btn.gh[data-hovered] {
+    box-shadow:
+      inset 0 0 0 1.5px var(--border),
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.wl-site .wl-x.wl-btn.gh[data-pressed] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--border),
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}

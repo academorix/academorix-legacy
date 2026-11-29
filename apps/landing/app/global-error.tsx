@@ -2,10 +2,10 @@
 
 import { useEffect } from "react";
 
-import "@/styles/globals.css";
+import "@/src/styles/globals.css";
 
-import { LastResort } from "@/components/land/states/last-resort";
-import { reportError } from "@/lib/error-reporting";
+import { LastResort } from "@/src/components/land/states/last-resort";
+import { reportError } from "@/src/functions/error-reporting";
 
 /**
  * The error boundary of the root layout itself: it replaces the whole document, so it brings its

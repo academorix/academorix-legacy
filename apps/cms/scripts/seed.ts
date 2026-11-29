@@ -1,5 +1,5 @@
 /**
- * Seed: converts the landing's build-time fallback snapshot (`apps/landing/lib/marketing/content`)
+ * Seed: converts the landing's build-time fallback snapshot (`apps/landing/src/constants/marketing/content`)
  * into Sanity documents and writes two files for `sanity dataset import`. It never talks to the
  * dataset.
  *
@@ -55,19 +55,19 @@ import { resolve } from "node:path";
 
 import { createSchema } from "sanity";
 
-import { AR, conflictingEntries } from "../../landing/lib/marketing/content/ar";
-import { toDictionary } from "../../landing/lib/marketing/content/dictionaries";
+import { AR, conflictingEntries } from "../../landing/src/constants/marketing/content/ar";
+import { toDictionary } from "../../landing/src/constants/marketing/content/dictionaries";
 import {
   RU,
   conflictingEntries as conflictingRussian,
-} from "../../landing/lib/marketing/content/ru";
-import { LOCAL_LIBRARY } from "../../landing/lib/marketing/content/library";
+} from "../../landing/src/constants/marketing/content/ru";
+import { LOCAL_LIBRARY } from "../../landing/src/constants/marketing/content/library";
 import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
-} from "../../landing/lib/marketing/content/local";
-import type { AnyDoc } from "../../landing/lib/marketing/content/schema";
+} from "../../landing/src/constants/marketing/content/local";
+import type { AnyDoc } from "../../landing/src/constants/marketing/content/schema";
 import {
   dictionaryFor,
   draftDoc,
@@ -75,14 +75,14 @@ import {
   isTechnical,
   translate,
   type Dictionary,
-} from "../../landing/lib/marketing/content/translate";
+} from "../../landing/src/constants/marketing/content/translate";
 import {
   toDoc,
   toLibraryDoc,
   toNavigation,
   type RawDoc,
   type RawLibraryDoc,
-} from "../../landing/lib/sanity/normalize";
+} from "../../landing/src/functions/sanity/normalize";
 import { BASE_LANGUAGE, LANGUAGES } from "../src/constants/env";
 import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../src/constants/schema-types";
 import { activeDebt } from "../../../packages/academorix/cli/src/scripts/check/temporary-debts.script.mjs";

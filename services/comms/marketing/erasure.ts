@@ -30,6 +30,8 @@ export async function onTenantErasure(
         known_tenants: "tenant_id",
         site_connect_requests: "tenant_id",
         site_schedule_due: "tenant_id",
+        // the Meta connector's OAuth states (global: the public callback has no academy yet)
+        meta_ad_oauth_states: "tenant_id",
       },
     },
   );

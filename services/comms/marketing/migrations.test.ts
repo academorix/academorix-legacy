@@ -9,6 +9,7 @@ import { getOrm } from "./orm";
 const GLOBAL = [
   "crm_leads",
   "known_tenants",
+  "meta_ad_oauth_states",
   "short_link_codes",
   "site_connect_requests",
   "site_language_reads",
@@ -27,6 +28,8 @@ describe("marketing migrations", () => {
     const s = await rlsState(await getOrm());
     const tenantOwned = [
       "marketing_settings",
+      "meta_ad_connections",
+      "boosts",
       "audiences",
       "templates",
       "campaigns",

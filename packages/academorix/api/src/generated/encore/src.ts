@@ -232,6 +232,25 @@ export namespace src {
 
     export type BillingInterval = "month" | "year"
 
+    /**
+     * The area an advert is shown in: a circle around a point (the venue).
+     */
+    export interface BoostArea {
+        latitude: number
+        longitude: number
+        radiusKm: number
+    }
+
+    /**
+     * Why a boost is paused: a member pressed Pause, or the server stopped spending on its own.
+     */
+    export type BoostPauseReason = "member" | "switched_off" | "add_on_ended" | "disconnected"
+
+    /**
+     * The life of a boost. Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type BoostState = "draft" | "submitted" | "launching" | "active" | "paused" | "ended" | "failed" | "cancelled"
+
     export interface CampaignResults {
         recipients: number
         sent: number

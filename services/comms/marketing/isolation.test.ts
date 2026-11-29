@@ -68,6 +68,9 @@ const TENANT_TABLES = [
   "site_word_overrides",
   "site_preview_grants",
   "site_visibility",
+  // the Meta ad-account connector and Boost (ACA-1521)
+  "meta_ad_connections",
+  "boosts",
 ];
 
 const code = async (p: Promise<unknown>) => {

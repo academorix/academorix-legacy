@@ -2,7 +2,7 @@
 // Purpose: proves the "cloudrun" runner end to end against a fake Cloud Run client: refused until the assessment is signed and a job is wired, then one execution per analysis with ids only, the signed start once per task attempt while Cloud Run runs it, the result loaded like the fake's, the poll's failure mapping and timeout, and cancellation on delete.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes); the Encore runtime and the test database only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { fromPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";

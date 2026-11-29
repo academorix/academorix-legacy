@@ -10,7 +10,7 @@ for mobile source maps set `SENTRY_URL`. No code change, no new secret in the ba
 has no error-reporting SDK).
 
 Nothing changes until the owner swaps the values. The no-personal-data rules stay exactly as in
-`docs/adr/0008-sentry-mobile-errors.md`: `sendDefaultPii: false`, no user, IP, screenshots, view
+`apps/docs/src/internal/adr/0008-sentry-mobile-errors.md`: `sendDefaultPii: false`, no user, IP, screenshots, view
 hierarchy or replay, navigation breadcrumbs only, no tracing.
 
 ## What reads what

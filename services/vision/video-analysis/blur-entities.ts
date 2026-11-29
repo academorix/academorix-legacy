@@ -2,7 +2,7 @@
 // Purpose: the `video_blurs` table: one Doha face-blur pass of one stored file — its version, parameters' hash, status, the CPU job and attempt whose output is the blurred copy, what the worker reported (size, hash, length, a count of regions) and when the copy expires.
 // Boundary: tenant-owned rows (RLS ENABLE + FORCE, migration 12); ids, codes and counts only: never a URL, an object key, a frame, a box or a face.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";

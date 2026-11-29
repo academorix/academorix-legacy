@@ -2,7 +2,7 @@
 // Purpose: the server's answer to "where was this video analysed?" — `processedIn` on every analysis read of every kind ("eu" | "us" when the shown result was processed abroad; null when it was processed in Doha, by the demo engine, or there is no result), from the SUCCEEDED job whose result the read shows: its runner and the region its Cloud Run execution ran in.
 // Boundary: pure functions over job rows (runner, status, external id, kind, owner and stored spec); no Encore, no database, no network. The apps only draw the answer ("Analysed on secure servers in the EU"); they never work it out from a runner name (AGENTS.md rule 5).
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
 
 import { executionRegion, GPU_REGIONS } from "./cloudrun-client";
 import { clipFileIds, type VideoJobKind } from "./kind-jobs-rules";

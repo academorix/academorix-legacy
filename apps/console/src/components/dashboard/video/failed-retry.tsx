@@ -2,7 +2,7 @@
 // Purpose: the failed analysis and its retry, and the run that is going again: what happened, the steps, try again or choose another video, the reference to quote, and Cancel this run.
 // Boundary: follows the VideoFailedRetry board on standard console parts; the server decides what is allowed (only a failed match with its video kept, at most three runs; cancel only while processing); a failed run says the step and never an error text; nothing was shared.
 // Runtime: browser
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { VIDEO_STAGES } from "@academorix/domain";
 import { isApiError, type VideoMatchView } from "@academorix/api";

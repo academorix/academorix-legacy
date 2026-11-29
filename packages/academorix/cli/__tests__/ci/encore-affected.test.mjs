@@ -192,7 +192,7 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
 test("a package the backend doesn't import, docs and notes run nothing", () => {
   for (const changed of [
     ["packages/academorix/web-ui/src/index.ts", "apps/landing/page.tsx"],
-    ["docs/adr/0001.md", ".github/workflows/ci.yml"],
+    ["apps/docs/src/internal/adr/0001.md", ".github/workflows/ci.yml"],
     ["services/academy/people/README.md", "services/endpoints.json"],
     ["packages/figentra/kit/src/index.test.ts", "packages/figentra/kit/README.md"],
   ]) {

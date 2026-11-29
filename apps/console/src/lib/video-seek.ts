@@ -2,7 +2,7 @@
 // Purpose: lets an answer about a match ask the match page to jump to a time in the coach's video, without the two knowing each other.
 // Boundary: browser memory only; a jump carries a time in milliseconds and nothing else; no jump is offered unless a player is on the page.
 // Runtime: browser
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { useSyncExternalStore } from "react";
 

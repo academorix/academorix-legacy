@@ -2,7 +2,7 @@
 // Purpose: pins the review timeline's pure rules: the typed clock, the draft checks that mirror the server, the counts.
 // Boundary: pure functions only; no React, no network.
 // Runtime: node --test
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { videoClock } from "@academorix/domain";
 import type { VideoEventView } from "@academorix/api";

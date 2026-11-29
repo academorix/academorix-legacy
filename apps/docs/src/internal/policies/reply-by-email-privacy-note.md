@@ -52,7 +52,7 @@ body, quoted history, signature and any attachment. Its `email.received` webhook
 recipients, subject, attachment names); the body is fetched with a second API call
 (`.agents/skills/resend/references/receiving.md:5`, `:62-86`, `:143-157`). Once the message is stored, the
 handler deletes the email from Resend through the API. Until then, and if a delete fails, Resend holds the full
-email, including the subject line, which can name a child (`docs/adr/0046-regional-cells-data-residency.md:271`).
+email, including the subject line, which can name a child (`apps/docs/src/internal/adr/0046-regional-cells-data-residency.md:271`).
 
 - **Condition before switch-on:** the deletion is proven, not assumed. Engineering shows (a) that Resend's API
   deletes a received email and its attachments, (b) what Resend still keeps after deletion (logs, metadata,
@@ -176,14 +176,14 @@ they can attach the file in the app.
 ## 6. Sub-processor and data residency
 
 **What changes.** Resend already processes outbound email: recipient address, subject and rendered body,
-including message previews that may name a child (`docs/adr/0046-regional-cells-data-residency.md:271`;
+including message previews that may name a child (`apps/docs/src/internal/adr/0046-regional-cells-data-residency.md:271`;
 `services/platform/notifications/providers/resend.ts:4-34`). Reply by email adds a **new kind of processing**:
 Resend **receives and holds** parents' and members' **free-text writing about children**, with quoted history,
 signatures and attachments, until it is deleted. Families can write about health, injuries, custody or
 safeguarding worries in a reply, so the content can be special category even though the product doesn't ask for it.
 
 **Against the owner's residency rule.** The owner's rule is that academy personal data stays in the home region
-(UAE first): `docs/adr/0046-regional-cells-data-residency.md:1-5`, `:47-56`;
+(UAE first): `apps/docs/src/internal/adr/0046-regional-cells-data-residency.md:1-5`, `:47-56`;
 `packages/academorix/domain/src/data-regions.ts:1-21`; the brief for this role names AWS me-central-1. The
 owner's decision of 14 Nov 2026 is that, once Amazon SES is live in-region, **only card payments and AI
 processing leave the UAE** (`apps/docs/src/internal/runbooks/integrations-and-secrets.md:110-115`, `:180-186`). Today every

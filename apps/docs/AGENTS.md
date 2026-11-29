@@ -6,7 +6,7 @@ served by a Cloudflare Worker through OpenNext. Articles are in `content/docs/`.
 The root `AGENTS.md` rules apply here; for the look, `apps/docs/src/internal/standards/ui.md`.
 
 Internal documents (runbooks, security, policies, DPIAs, specs, standards) live in `src/internal/` (index:
-`src/internal/README.md`); the architecture decision records stay at `docs/adr`. Nothing in the site imports the
+`src/internal/README.md`), the architecture decision records too (`src/internal/adr/`). Nothing in the site imports the
 internal documents, `source.config.ts` builds only `content/docs/`, and `scripts/check-public-build.mjs` fails
 `pnpm build` when one of them reaches the output. Never link a public article to one.
 

@@ -2,7 +2,7 @@
 // Purpose: pins the rules an event edit must pass: kind, time, position and track.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { describe, expect, it } from "vitest";
 

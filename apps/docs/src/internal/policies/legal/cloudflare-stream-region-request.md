@@ -88,7 +88,7 @@ Status: **Draft for counsel review.** Not legal advice. The owner may send part 
 
 | Fact | Where it comes from |
 |---|---|
-| Stream is the chosen provider, behind one interface, with a fake for tests | ADR 0034 (`docs/adr/0034-video-provider-interface.md`) |
+| Stream is the chosen provider, behind one interface, with a fake for tests | ADR 0034 (`apps/docs/src/internal/adr/0034-video-provider-interface.md`) |
 | No call has been made to a real Cloudflare account from this code yet | ADR 0034, Consequences |
 | Uploads: direct creator upload, `maxDurationSeconds`, `requireSignedURLs: true`, upload link valid 15 minutes, `meta: { tenant, kind }` | `services/comms/community/video/cloudflare.ts` `createUpload` |
 | Live: live input with `recording: { mode: "automatic", requireSignedURLs: true, timeoutSeconds: 30 }`; RTMPS only; WHIP URL never read | `cloudflare.ts` `createStream`; ADR 0034 decision 7 |

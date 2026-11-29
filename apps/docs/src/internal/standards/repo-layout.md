@@ -22,8 +22,8 @@ Keep at the root (tools look only there): `README.md`, `LICENSE`, `SECURITY.md`,
 
 Moves: `REMAINING-TASKS.md` goes (Linear is the work list; git keeps the history); `policy.yaml` and `policy/licenses.yaml` merge into `runway.yaml`; `policy/cast-baseline.json` moves to `.generated/`.
 
-**Root folders:** `apps/`, `services/`, `packages/`, `workers/`, `tools/`, `infra/`, `docs/`, `assets/`, `.agents/`,
-`.claude/`, `.github/`. Nothing else.
+**Root folders:** `apps/`, `services/`, `packages/`, `workers/`, `tools/`, `infra/`, `assets/`, `.agents/`,
+`.claude/`, `.github/`. Nothing else: there is no root docs folder (every document lives in `apps/docs/src/internal/`, section 8).
 
 ## 2. Every unit: the files at its top
 
@@ -118,7 +118,7 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 
 | What | Home |
 |---|---|
-| Internal documents | `apps/docs/src/internal/`, the internal collection of `apps/docs` (Window B, ACA-2841), with fixed folders: `standards/`, `runbooks/`, `specs/`, `security/`, `product/` (design, sales), `policies/` (legal, privacy, DPIAs), `release/`, `api/`, `privacy/`, `guides/`, `integrations/`, `oversight/`, `blueprints/`, `domain-connect/`. No loose files. The architecture decision records are the one exception: they stay at `docs/adr/`, because code, AGENTS.md files and Linear cite them by that path. Plans live in Linear and history in git: the plans and history folders of the root `docs/` were deleted (`cbc6fc6270` still holds them). |
+| Internal documents | `apps/docs/src/internal/`, the internal collection of `apps/docs` (Window B, ACA-2841), with fixed folders: `adr/`, `standards/`, `runbooks/`, `specs/`, `security/`, `product/` (design, sales), `policies/` (legal, privacy, DPIAs), `release/`, `api/`, `privacy/`, `guides/`, `integrations/`, `oversight/`, `blueprints/`, `domain-connect/`. No loose files. The architecture decision records live in `apps/docs/src/internal/adr/` like every other internal document: there is no root docs folder. Plans live in Linear and history in git: the plans and history folders of the old root `docs/` were deleted (`cbc6fc6270` still holds them). |
 | The public help site | `apps/docs`: the public collection is `apps/docs/content/docs`. The public build excludes the internal collection; `apps/docs/scripts/check-public-build.mjs` fails the build if any internal document reaches it, and `apps/docs/__tests__/public-pages.test.mjs` fails if a page that is public today is lost. |
 | CI scripts | `ci/scripts` and `tools/ci` merge into `tools/ci/` (stage 1). Workflows stay in `.github/workflows`. When deploy units land, each unit gets its `runway.yaml` plus one root `runway.yaml`, and `ci/` disappears. |
 | Agent setup | `.agents/` is the one home: agents (roles), hooks, rules, skills, specs, `roster.yml`, `models.yaml`. `.claude/` holds only `settings.json` plus generated copies. `.opencode/` is deleted. |

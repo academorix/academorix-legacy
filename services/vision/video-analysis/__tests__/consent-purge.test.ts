@@ -2,7 +2,7 @@
 // Purpose: proves a video consent withdrawal (ACA-2506 pilot blocker) removes at once every face-blurred copy and job output in derived/ of the matches that can show the athlete, never on the 2-day backstop: the listing of the job outputs holds nothing of them afterwards, the running GPU job is cancelled with its own runtime and its videos given back, a late upload into the cancelled job's prefix is swept once its link has expired, a match that can't show the athlete keeps its copy, an athlete who never consented and was never tracked is found through the match team's squad after the job settled, a trialist's withdrawal reaches their trial sessions' blurred copies and open jobs, and each purge is audited with ids and counts only (once; a redelivery removes nothing more).
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes, synthetic); the Encore runtime, the test database, the local fake storage and fake Cloud Run clients only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
 
 import { createHash } from "node:crypto";
 

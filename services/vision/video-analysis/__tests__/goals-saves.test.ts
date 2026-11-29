@@ -2,7 +2,7 @@
 // Purpose: proves goals and saves end to end in the service: a detected goal or save is stored as a guess below the family floor, the coach adds or confirms one, and approval turns only those into the player's goals / saves for development.
 // Boundary: encore test world of video-analysis with a stub runner (synthetic result, no footage); no provider is called; development readings carry no detection the coach did not confirm.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { withTenant } from "@academorix/db";
 import {

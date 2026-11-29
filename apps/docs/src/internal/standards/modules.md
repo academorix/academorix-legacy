@@ -1,6 +1,6 @@
 # Module standard
 
-Decision: [ADR 0048](../../../../../docs/adr/0048-modules-thin-services-logic-in-packages.md). Plan and stages:
+Decision: [ADR 0048](../adr/0048-modules-thin-services-logic-in-packages.md). Plan and stages:
 `cbc6fc6270:docs/plans/modules-and-addons-plan.md`. Package internals: [package.md](package.md). Add-ons add rules on
 top of this: [addons.md](addons.md).
 

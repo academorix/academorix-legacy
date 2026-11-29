@@ -4,7 +4,7 @@ Everything Academorix runs on AWS outside Encore: the support inbox (Chatwoot), 
 tracking (GlitchTip), the security baseline, upload malware scanning, budgets, the Bedrock user, the
 status page (Gatus), the Docker Hub pull-through cache and the CI build cache. Code: `infra/platform`
 (AWS CDK). Pipeline: `.github/workflows/infra-platform.yml`. Decision record and costs:
-`docs/adr/0044-platform-infrastructure-self-hosted-ops.md`.
+`apps/docs/src/internal/adr/0044-platform-infrastructure-self-hosted-ops.md`.
 
 **Paused until ACA-96 (ACA-2133).** The KS account has no GitHub OIDC provider or CI roles yet and AWS blocks
 instance launches in me-central-1 for it, so `infra-platform.yml` runs only by hand (`workflow_dispatch`) and

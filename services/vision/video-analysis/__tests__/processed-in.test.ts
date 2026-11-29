@@ -2,7 +2,7 @@
 // Purpose: proves `processedIn` on the reads against the database: a match's reads answer only from the newest SUCCEEDED run (a GPU run queued, running or failed says nothing, a succeeded EU run says "eu", a succeeded Doha run nothing), and each other GPU-capable kind (highlight reel, skills attempt, trial session, trial clips) finds the succeeded job that made it, in its own scope.
 // Boundary: encore test world of video-analysis with the local fake runner; GPU and CPU job rows are set on the database, no provider is called, no footage (zero bytes).
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
 
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";

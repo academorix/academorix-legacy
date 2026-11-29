@@ -154,7 +154,7 @@ After the first run, fill the blank in section 3 and tell the owner whether RTO 
 
 - Object storage and files (`care-files`). The old runbook said the bucket was unversioned, so a deleted file was gone. Today's state is unchecked.
 - Secrets and keys.
-- The move to AWS UAE. Its backups differ (see `docs/adr/0044-platform-infrastructure-self-hosted-ops.md` for the ops stack). This file needs a rewrite after the move.
+- The move to AWS UAE. Its backups differ (see `apps/docs/src/internal/adr/0044-platform-infrastructure-self-hosted-ops.md` for the ops stack). This file needs a rewrite after the move.
 - Switching the app to a restored instance (5c).
 - Tenant erasure: backups roll off on their normal cycle, 30 days with 30 daily backups (`apps/docs/src/internal/policies/tenant-erasure.md`; DPA section 11).
 

@@ -1,7 +1,7 @@
 # Package standard
 
-Decision: [ADR 0010](../../../../../docs/adr/0010-package-and-service-structure.md), decisions 2, 3 and 6 superseded by
-[ADR 0051](../../../../../docs/adr/0051-service-and-package-structure.md) (services stay flat; `@academorix/domain` splits by
+Decision: [ADR 0010](../adr/0010-package-and-service-structure.md), decisions 2, 3 and 6 superseded by
+[ADR 0051](../adr/0051-service-and-package-structure.md) (services stay flat; `@academorix/domain` splits by
 folder behind a re-export, not into packages). Scaffold with
 `pnpm academorix new package <dir> <@academorix/name> "<one-line purpose>"`; check with
 `pnpm academorix check package-shape` (warnings today, a CI failure once every package complies).

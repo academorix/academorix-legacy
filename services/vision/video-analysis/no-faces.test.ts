@@ -2,7 +2,7 @@
 // Purpose: proves by reading the stored shapes that video analysis keeps no face, crop, embedding, image or frame anywhere: not in a migration, an entity or a wire type.
 // Boundary: pure source reading (no database, no Encore); the live columns are checked by migrations.test.ts; the strict result schema by the domain package's result-schema tests.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

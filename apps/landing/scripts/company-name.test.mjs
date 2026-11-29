@@ -706,7 +706,7 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     // Living documents are not history (CTO ruling, option a: exact paths only).
     "apps/docs/src/internal/runbooks/mobile-release.md",
     "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md",
-    "docs/adr/0006-research-pay-go-live-checks.md",
+    "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md",
     "apps/docs/src/internal/policies/dpia-ai-us-inference-addendum-2026-11-25.md",
     "apps/docs/src/internal/runbooks/owner-decisions-2026-11-11.md",
     "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md.orig",
@@ -847,7 +847,10 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
     assert.equal(isPlaceOnly(path), true, path);
   }
   for (const path of Object.keys(ALLOWLIST)) assert.equal(isPlaceOnly(path), false, path);
-  assert.equal(isPlaceOnly("docs/adr/0006-research-pay-go-live-checks.md.orig"), false);
+  assert.equal(
+    isPlaceOnly("apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md.orig"),
+    false,
+  );
   assert.equal(isPlaceOnly("packages/academorix/domain/src/company-facts.ts"), false);
   assert.equal(isPlaceOnly(undefined), false);
 });
@@ -925,7 +928,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
   try {
     const plants = [
       [
-        "docs/adr/0006-research-pay-go-live-checks.md",
+        "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md",
         "Payout to Figentra Technologies LLC, RAKEZ licence 47034892.",
       ],
       [
@@ -955,7 +958,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
       assert.deepEqual(violations(planted, LEGAL, path), [line], `${path}: ${plant}`);
     }
     // Must pass: a third party's free zone appended to a carve-out file.
-    const adr = "docs/adr/0006-research-pay-go-live-checks.md";
+    const adr = "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md";
     const copy = join(dir, "adr-free-zone.md");
     writeFileSync(
       copy,
@@ -1110,7 +1113,7 @@ test("the exemptions are exactly the CTO-ruled paths and the two history folders
     isHistory("apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md"),
     false,
   );
-  assert.equal(isHistory("docs/adr/0006-research-pay-go-live-checks.md"), false);
+  assert.equal(isHistory("apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md"), false);
 });
 
 test("only the dated evidence and the rule's own two files are skipped whole", () => {
@@ -1224,7 +1227,7 @@ test("a history folder may quote the unregistered name, and nothing else of the 
 
 test("the two living documents name the company by its registered name", () => {
   for (const p of [
-    "docs/adr/0006-research-pay-go-live-checks.md",
+    "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md",
     "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md",
   ]) {
     const text = readFileSync(resolve(ROOT, p), "utf8");

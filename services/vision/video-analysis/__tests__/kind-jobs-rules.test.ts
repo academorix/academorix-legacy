@@ -2,7 +2,7 @@
 // Purpose: pins the kinds of remote video work (which flag each follows, which outputs each may write) and the footage-minute metering rule per job.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { describe, expect, it } from "vitest";
 

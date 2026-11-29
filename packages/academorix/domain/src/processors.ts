@@ -158,7 +158,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
     evidence:
-      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
+      "apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({
@@ -178,7 +178,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "One Academorix platform account for every region; Stripe's DPA and SCCs.",
-    evidence: "packages/academorix/domain/src/data-regions.ts, docs/adr/0046 §8",
+    evidence: "packages/academorix/domain/src/data-regions.ts, apps/docs/src/internal/adr/0046 §8",
     regionKey: "stripe",
   }),
   // --- messaging --------------------------------------------------------------------------------------------
@@ -316,7 +316,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
     evidence:
-      "services/platform/identity/uae-pass.ts, services/platform/identity/secrets.ts, docs/adr/0011",
+      "services/platform/identity/uae-pass.ts, apps/docs/src/internal/adr/0011, services/platform/identity/secrets.ts",
   }),
   E({
     key: "socialSignIn",
@@ -461,7 +461,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "The UAE cell: one home region per academy, fixed at sign-up.",
-    evidence: "packages/academorix/domain/src/data-regions.ts, docs/adr/0046",
+    evidence: "packages/academorix/domain/src/data-regions.ts, apps/docs/src/internal/adr/0046",
   }),
   E({
     key: "encoreCloud",
@@ -492,7 +492,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Every web request passes through it.",
-    evidence: "services/platform/tenancy/cloudflare.ts, docs/adr/0044 §4",
+    evidence: "services/platform/tenancy/cloudflare.ts, apps/docs/src/internal/adr/0044 §4",
   }),
   E({
     key: "cloudflareStream",
@@ -506,7 +506,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
-    evidence: "services/comms/community/video/registry.ts, docs/adr/0034",
+    evidence: "services/comms/community/video/registry.ts, apps/docs/src/internal/adr/0034",
     regionKey: "cloudflareStream",
   }),
   // --- monitoring -------------------------------------------------------------------------------------------
@@ -522,7 +522,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "No user, IP, screenshot or replay (ADR 0008).",
-    evidence: "packages/academorix/domain/src/data-regions.ts, docs/adr/0008",
+    evidence: "packages/academorix/domain/src/data-regions.ts, apps/docs/src/internal/adr/0008",
     regionKey: "sentry",
   }),
   E({
@@ -711,7 +711,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "operator",
     note: "The chat provider defaults to none; an operator picks Chatwoot, the academy turns the chat on, and a guardian consents. Traffic passes through Cloudflare's Tunnel.",
     evidence:
-      "services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts, docs/adr/0055",
+      "services/platform/support/src/modules/support_chat/queries/chatwoot.query.ts, apps/docs/src/internal/adr/0055",
   }),
   E({
     key: "twentyCrm",
@@ -782,7 +782,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Build artifacts only.",
-    evidence: "docs/adr/0044",
+    evidence: "apps/docs/src/internal/adr/0044",
   }),
   E({
     key: "infisical",

@@ -35,7 +35,7 @@
 
 **Interim rule on where Encore Cloud `staging` runs (lead, 17 Nov 2026; the owner has not yet confirmed it).**
 The repo contradicts itself: `docs/staging.md` and `services/figentra.yaml` say `me-central-1`;
-`apps/docs/src/internal/runbooks/ops-integrations-uae.md` and `docs/adr/0004-malware-scanning-guardduty.md` say the
+`apps/docs/src/internal/runbooks/ops-integrations-uae.md` and `apps/docs/src/internal/adr/0004-malware-scanning-guardduty.md` say the
 current API and its processors are in Ireland (`eu-west-1`); the paragraph under Context below calls it open.
 Until the owner has read the region in the Encore dashboard (academorix-xt52 → Environments → staging) and it is written
 here, **treat Encore Cloud `staging` as not in the UAE.** The rule holds wherever it runs:

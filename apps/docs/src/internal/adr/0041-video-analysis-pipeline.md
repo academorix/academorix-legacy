@@ -1,6 +1,6 @@
 # 0041 — Video analysis pipeline: deterministic computer vision first, language only over structured stats
 
-> **Superseded by ADR 0073** (`docs/adr/0073-video-analysis-cpu-doha.md`) for where video is stored and
+> **Superseded by ADR 0073** (`apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md`) for where video is stored and
 > processed. Today the video is stored in Qatar (Doha, GCP me-central1) and processed there on the CPU
 > job, or, with the owner's assessments, on the GPU job in the EU (europe-west4), with us-central1 only
 > as a declared fallback (off by default); nothing is kept where it is processed, and every result says

@@ -2,7 +2,7 @@
 // Purpose: serves the Ops app's video runs view and the operator's sample-result purge.
 // Boundary: operators only (the owning service re-checks the roster flag and the second factor); counts, words, stable codes and academy ids, never a person, a video or an error text.
 // Runtime: encore service (support)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md; CTO ruling 27 Nov 2026 (G-15 follow-up)
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md; CTO ruling 27 Nov 2026 (G-15 follow-up)
 
 import { tryFromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";

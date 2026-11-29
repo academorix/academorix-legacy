@@ -80,7 +80,7 @@ const PUBLISHED = {
   "retention.ocr.fieldDays": [
     {
       days: 30,
-      file: "docs/adr/0024-ocr-document-processing.md",
+      file: "apps/docs/src/internal/adr/0024-ocr-document-processing.md",
       sentence: "until the job is confirmed / discarded / expired + 30 days, then purged",
     },
   ],

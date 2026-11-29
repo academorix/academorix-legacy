@@ -2,7 +2,7 @@
 // Purpose: tells the coach who started a video analysis, once, when it is ready for review or could not finish.
 // Boundary: kind-only copy and ids; never a child, team, opponent or error text; best effort, never fails the job; recipient is the job's starter only.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { STAFF_PUSH_COPY } from "@academorix/domain";
 import { APIError } from "encore.dev/api";

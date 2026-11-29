@@ -94,7 +94,7 @@ bounced, complained; set its signing secret as `ResendWebhookSecret`.
 ## WhatsApp (Meta Cloud API)
 
 Academorix's managed WhatsApp Business number (`providers/whatsapp.ts` port, `whatsapp-send.ts`,
-webhooks in `whatsapp.ts`; ADR `docs/adr/0003-whatsapp-cloud-api.md`). Config:
+webhooks in `whatsapp.ts`; ADR `apps/docs/src/internal/adr/0003-whatsapp-cloud-api.md`). Config:
 `envConfig().whatsapp` — the Phone Number ID per environment (public) and the template name /
 languages. Without the number id, `WhatsAppAccessToken` or `WhatsAppAppSecret` the channel reports
 unavailable everywhere (`channelAvailability`) and a send fails `not configured: set …`.

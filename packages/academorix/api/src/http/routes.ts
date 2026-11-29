@@ -186,7 +186,7 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
   // Assistant capabilities + saved prompts (services/insights/assistant) over the AI engine's settings
-  // (services/platform/ai, docs/adr/0007-ai-engine.md).
+  // (services/platform/ai, apps/docs/src/internal/adr/0007-ai-engine.md).
   "assistant",
   "ai",
   // Onboarding (045): journey runs, drafts, summary, sample data.

@@ -35,7 +35,7 @@ index: `src/internal/README.md`). They are never part of the site: `source.confi
 server bundle traces the folder, Tailwind and turbo do not read it, and `pnpm build` ends with
 `scripts/check-public-build.mjs`, which fails when a sentence or path of one of them is in the output. The tests
 (`__tests__/public-build.test.mjs`, `__tests__/public-pages.test.mjs`) check the search and that no page that is public
-today is lost. The architecture decision records are not here: they stay at `docs/adr`.
+today is lost. The architecture decision records are internal documents too, in `src/internal/adr/`.
 
 ## Languages
 

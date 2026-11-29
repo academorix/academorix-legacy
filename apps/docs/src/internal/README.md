@@ -1,18 +1,19 @@
 # Internal documents
 
-The internal collection of `apps/docs`: runbooks, security, policies, DPIAs, specs and standards. It is read in the
-repository and is never part of the public Help Centre: `source.config.ts` builds only
+The internal collection of `apps/docs`: architecture decision records, runbooks, security, policies, DPIAs, specs and
+standards. It is read in the repository and is never part of the public Help Centre: `source.config.ts` builds only
 `content/docs`, and `scripts/check-public-build.mjs` fails the build when any
 document of this folder reaches the build output (`scripts/public-build.test.mjs` tests the check).
 
 Moved here from the root `docs/` folder by `academorix structure docs` (Window B, ACA-2841; the map is
-`.generated/structure/docs.json`). The architecture decision records stay at `docs/adr`: code, AGENTS.md files and
-Linear cite them by that path. `docs/plans` and `docs/history` were deleted: Linear holds the plans and git keeps
+`.generated/structure/docs.json`), the architecture decision records included: the repository has no root `docs/`
+folder. `docs/plans` and `docs/history` were deleted: Linear holds the plans and git keeps
 the history. A reference to a deleted document is written `cbc6fc6270:<path>`; read it with
 `git show cbc6fc6270:<path>`.
 
 | Folder | What it holds | Files |
 | --- | --- | --- |
+| [adr/](adr/) | the architecture decision records | 74 |
 | [api/](api/) | the generated API catalogues (actions, events, measures, add-ons, residency) and the release baseline | 6 |
 | [blueprints/](blueprints/) | generic how-tos that are not Academorix-specific | 1 |
 | [domain-connect/](domain-connect/) | the Domain Connect template for custom domains | 2 |

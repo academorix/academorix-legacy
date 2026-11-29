@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-11-11
 - Deciders: owner; drafted by Claude
-- Spec: [`apps/docs/src/internal/specs/055-academy-community`](../../apps/docs/src/internal/specs/055-academy-community/design.md) · CD-4
+- Spec: [`apps/docs/src/internal/specs/055-academy-community`](../specs/055-academy-community/design.md) · CD-4
 
 ## Context
 

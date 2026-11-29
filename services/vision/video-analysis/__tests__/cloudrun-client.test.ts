@@ -2,7 +2,7 @@
 // Purpose: proves the Cloud Run client for the Doha CPU job and the EU / US GPU jobs: each job in its one region (me-central1 unless a GPU region is asked for exactly), one execution per run with the overrides it was given, executions of this job only (the project id or its configured number), Cloud Run's counters mapped to one state, failures mapped to stable codes, the US fallback only on a capacity refusal, errors that never carry a token or an override value, and the metadata token cached.
 // Boundary: no network, no real project, no real token; pure (no Encore runtime), so plain vitest runs it.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { describe, expect, it } from "vitest";
 

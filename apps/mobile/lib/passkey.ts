@@ -4,7 +4,7 @@ import { Passkey, type PasskeyCreateRequest, type PasskeyGetRequest } from "reac
 
 /*
  * The platform passkey ceremony (iOS AuthenticationServices / Android Credential Manager via
- * react-native-passkey, docs/adr/0005). Identity hands the creation options over; the
+ * react-native-passkey, apps/docs/src/internal/adr/0005). Identity hands the creation options over; the
  * registration response goes back to `/identity/me/passkeys/native/verify`. Native errors are
  * renamed to the WebAuthn DOMException names `passkeyErrorName()` reads, so both apps explain a
  * failure the same way.

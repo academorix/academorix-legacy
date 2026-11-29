@@ -4,7 +4,7 @@ import { athleteId, expect, openConsole, test } from "../support/console-test";
 
 /*
  * The Academorix Assistant: one panel (✨ header button or ⌘J), no AI pages, built from HeroUI
- * Pro's AI components, backed by services/insights/assistant + services/platform/ai (docs/adr/0007-ai-engine.md).
+ * Pro's AI components, backed by services/insights/assistant + services/platform/ai (apps/docs/src/internal/adr/0007-ai-engine.md).
  * The academy's AI is off until an owner turns it on, and e2e environments set no provider
  * secret — so these runs assert the honest states: the switch, the refusal and the "not set
  * up" message naming the secret. Answers themselves are covered by the services' encore tests

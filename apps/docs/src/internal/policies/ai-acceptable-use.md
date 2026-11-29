@@ -1,7 +1,7 @@
 # Academorix AI: acceptable use
 
 **DRAFT for the owner's review (2026-11-12).** Scope document 3 in
-`cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` section 10. Facts come from `apps/docs/src/internal/standards/AI.md`, `docs/adr/0007-ai-engine.md`,
+`cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` section 10. Facts come from `apps/docs/src/internal/standards/AI.md`, `apps/docs/src/internal/adr/0007-ai-engine.md`,
 `services/platform/ai`, `services/insights/assistant` and the owner decisions of 2026-11-11. Where a rule
 is planned rather than built, it says so.
 

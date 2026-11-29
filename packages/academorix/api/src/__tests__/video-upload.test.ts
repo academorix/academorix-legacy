@@ -2,7 +2,7 @@
 // Purpose: pins the part uploader (3 GB layout, parallelism, retry, fresh links on expiry, progress never going back, abort, early refusal) and the Doha bucket's sequential resumable-session mode.
 // Boundary: fake file and fake put; no network, nothing allocated.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { VIDEO_MAX_UPLOAD_BYTES } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";

@@ -43,7 +43,7 @@ From `git diff --name-only $(git merge-base HEAD build/integrate-2026-11-15) HEA
 | `ci/scripts/illustration-allowlist.json` | five Oversight files listed (the AI mark, map thumbnails, the powered-by mark, the verified mark, the demo sign-in's drawing of areas) |
 | `ci/scripts/query-keys-baseline.json` | `packages/academorix/oversight-api/src/react/hooks.ts: 4` (the app itself is `0 baselined files` in the check's output) |
 | `ci/scripts/oversight-bundle-budget.json`, `.mjs`, `.test.mjs` | the bundle budget of the app (first load 655,360 B gzip, total 2,097,152, largest chunk 524,288), its script and its test |
-| `docs/adr/0060` to `0066` and `docs/adr/README.md` | seven ADRs, all Proposed, and the index lines |
+| `apps/docs/src/internal/adr/0060` to `0066` and `apps/docs/src/internal/adr/README.md` | seven ADRs, all Proposed, and the index lines |
 | `apps/docs/src/internal/policies/dpia-oversight.md` | the privacy assessment, DRAFT (the owner and the DPO sign it; row 21.12) |
 | `apps/docs/src/internal/specs/oversight-api.md`, `oversight-api.openapi.json`, `oversight-error-codes.md` | the contract's spec (generated parts via `gen:spec`), the OpenAPI file and the error code proposals |
 | `apps/docs/src/internal/standards/ui.md` | section 5h (Oversight) and mentions |

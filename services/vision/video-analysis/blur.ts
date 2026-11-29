@@ -2,7 +2,7 @@
 // Purpose: the Doha face-blur pass before any GPU job (ADR 0073 phase B, owner ruling 28 Nov 2026): finds or starts the blur of a stored file on the Doha CPU job, holds the GPU jobs that wait on it, loads its result, releases its held GPU jobs once the copy is ready (or fails them when it is not), and removes expired copies.
 // Boundary: acts for the person who started the GPU work (tenant from the caller or our own rows, never from a worker); stores ids, codes and counts only; the blurred copy's object key is built by platform/files from the blur job's ids.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { newPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";

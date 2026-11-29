@@ -2,7 +2,7 @@
 // Purpose: the Cloud Run runners — "cloudrun", the Doha CPU job (ADR 0073), and "cloudrun-gpu", the EU GPU job with its US fallback (ADR 0073 addendum): run one execution per job of any kind (a match, a highlight cut, a skills clip, a trial day) with per-job overrides, and the poll that settles executions whose callback was lost (failed, cancelled, timed out, finished without a result).
 // Boundary: hands Cloud Run only the job id, the academy's public id, the callback URL and the job's enrol token; the worker's signed calls, result loading, outputs cleanup and allowance settling are batch-runner.ts's, shared with the GPU job.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { warn } from "encore.dev/log";
 import { APIError } from "encore.dev/api";

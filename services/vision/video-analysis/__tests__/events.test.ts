@@ -2,7 +2,7 @@
 // Purpose: proves the review timeline: a coach lists, adds, corrects and removes events only while the match is in review, only on our side's tracks, and every edit is marked as coach-made.
 // Boundary: encore test world of video-analysis with the local fake runner; no provider is called; events never carry an athlete id.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";

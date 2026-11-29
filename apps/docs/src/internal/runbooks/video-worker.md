@@ -33,7 +33,7 @@
 
 The video analysis GPU worker (`workers/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
 instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflows/video-worker.yml`.
-Decision record: `docs/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
+Decision record: `apps/docs/src/internal/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
 detector licence: ADR 0042.
 
 Where the match video itself is stored (the real bucket, its privacy switch and the owner's steps) is in `apps/docs/src/internal/runbooks/video-storage.md`; the worker reads it through presigned links only.

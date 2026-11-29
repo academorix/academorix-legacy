@@ -1,10 +1,10 @@
 # Academorix AI plan — the Academorix Engine
 
 Status: **engine built 2026-10-11** — `services/platform/ai` (os tier) + capabilities in
-`services/insights/assistant`, see `docs/adr/0007-ai-engine.md` for what shipped and what of this plan is
+`services/insights/assistant`, see `apps/docs/src/internal/adr/0007-ai-engine.md` for what shipped and what of this plan is
 still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
 The rest of this document is the original plan, written 2026-09-29. As of that 2026-09-29 snapshot every AI
-surface in the product was "coming soon" (later built, see the status above and `docs/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
+surface in the product was "coming soon" (later built, see the status above and `apps/docs/src/internal/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
 (`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards described what they would do, and the
 landing's `/ai` page (`apps/landing/lib/marketing/content/docs/ai.ts`) described the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
@@ -741,7 +741,7 @@ The console also gets a `ai.actions_used` / `ai.allowance_remaining` pair of met
 ### 4.5 Token-priced credits (built, behind `ai.credits.tokenPriced`; ADR 0038)
 
 What §4.1–§4.4 proposed is now built as an integer credits ledger, off by default everywhere
-(`docs/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger"):
+(`apps/docs/src/internal/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger"):
 
 - **Unit.** One credit = US$0.01 (10,000 micro-US$) of provider cost at list price, after the 1.1×
   US inference multiplier. A question's credits = its cost ÷ 10,000, rounded to the nearest, at
@@ -1083,7 +1083,7 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ## 10. Infrastructure decisions for AI and video (2026-11-12)
 
 Recorded from `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` §18 (owner session, 2026-11-12). Each holds
-until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` carry the detail (ADR 0054 accepts 0037 and 0038 as built, 0040 is Accepted, 0039, 0041 and 0042 are still Proposed).
+until a later ADR replaces it; the drafts in `apps/docs/src/internal/adr/0037`–`0042` carry the detail (ADR 0054 accepts 0037 and 0038 as built, 0040 is Accepted, 0039, 0041 and 0042 are still Proposed).
 
 | Question | Decision | Why, and when to revisit |
 | --- | --- | --- |

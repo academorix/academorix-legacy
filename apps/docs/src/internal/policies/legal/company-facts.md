@@ -18,7 +18,7 @@ it); the guard's `LEGAL_FORM` in `apps/web/scripts/company-name-rule.mjs` is pin
 `company-name.test.mjs`, which then lists every dictionary entry and text that types the name. Until the
 new licence is issued, the name with the plain LLC form names a company that does not
 exist yet: the guard (and the Studio seed's `--check`) fails on it, and on any other form of the name, in
-everything we serve. Dated records under `apps/docs/src/internal/` and `docs/adr/` (outside `apps/docs/src/internal/policies/legal/`) may quote it as history.
+everything we serve. Dated records under `apps/docs/src/internal/` (outside `apps/docs/src/internal/policies/legal/`) may quote it as history.
 
 `COMPANY_FACTS` holds the licence number, the issuing authority and the registered address as `null`,
 and every surface that would print them leaves the line out.

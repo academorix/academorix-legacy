@@ -1,6 +1,6 @@
 # ai
 
-The platform AI engine (os tier, `docs/adr/0007-ai-engine.md`). Product-agnostic: providers,
+The platform AI engine (os tier, `apps/docs/src/internal/adr/0007-ai-engine.md`). Product-agnostic: providers,
 per-academy enablement, rate limits, metering, PII redaction and the audit of each model call.
 Product capabilities live in `services/insights/assistant`, which calls this service.
 

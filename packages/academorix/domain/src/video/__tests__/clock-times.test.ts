@@ -2,7 +2,7 @@
 // Purpose: pins how match-video times are found in an answer: single times, ranges, hours, and what is not a time.
 // Boundary: pure functions only.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { describe, expect, it } from "vitest";
 

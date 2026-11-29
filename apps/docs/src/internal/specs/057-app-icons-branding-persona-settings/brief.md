@@ -1,7 +1,7 @@
 # Spec 057 — App icons, branding everywhere, persona settings, first-run audit (owner brief, 2026-10-11)
 
 Status: **draft for owner review**. Target: **v1.1** (after the 1.0 release). Tasks: `REMAINING-TASKS.md` rows 15.19–15.21, 15.51, 15.52 (V.n ids)
-(V.1 …). Library decision: `docs/adr/0002-alternate-app-icons.md`.
+(V.1 …). Library decision: `apps/docs/src/internal/adr/0002-alternate-app-icons.md`.
 
 The brief is based on the code on `main` as of 2026-10-11. It builds on spec 042 (Member
 Config, `services/platform/config`), 043 (theming, `services/platform/tenancy/theme.ts`, `@academorix/theming`),

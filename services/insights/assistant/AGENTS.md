@@ -1,6 +1,6 @@
 # assistant — agent notes
 
-- Product tier of the AI engine (docs/adr/0007-ai-engine.md). No provider SDK here: model calls go
+- Product tier of the AI engine (apps/docs/src/internal/adr/0007-ai-engine.md). No provider SDK here: model calls go
   through `ai.generate` / `ai.stream` (`services/platform/ai`), which owns keys, limits, redaction, metering
   and audit.
 - Context is read from the owning services through `~encore/clients` as the caller — never a

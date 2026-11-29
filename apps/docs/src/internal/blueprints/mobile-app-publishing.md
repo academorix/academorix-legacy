@@ -48,7 +48,7 @@ code is written.
 | Google Play Console | The company, as an **organisation** account | D-U-N-S, identity and organisation verification, payments profile | Verification can take days. A new **personal** account (created after Nov 2023) must run a closed test (12 testers, 14 days) before production; an organisation account avoids that. Academorix has not recorded which type it has (`TODO(verify)` in the runbook). |
 | Expo / EAS | An Expo **organisation** (`<EXPO_OWNER>`), not a person | Org owner plus a robot user and an access token for CI | Academorix: org `academorix`, with the `figentra` user as Owner member. Builds consume EAS credits; the plan question is below. |
 | Firebase / FCM | The company Google account | One Firebase project per product, with an iOS and an Android app both registered for `<BUNDLE_ID>` | Needed for Android push (FCM V1) and for Google Sign-In config. Two humans must have access (see pitfalls). |
-| Sentry | The company | One project for the mobile app, DSN per environment | See ADR `docs/adr/0008-sentry-mobile-errors.md`. |
+| Sentry | The company | One project for the mobile app, DSN per environment | See ADR `apps/docs/src/internal/adr/0008-sentry-mobile-errors.md`. |
 | PostHog | The company | A project key (optional) | Analytics only after consent. |
 
 ### 1.1 Who must own what
@@ -152,7 +152,7 @@ bumped together. It is not recorded whether the remote counter advances for `--l
 - Play needs a separate 512x512 opaque icon and a 1024x500 feature graphic. Academorix generates both with
   `node apps/mobile/store/graphics/generate.mjs` (needs `rsvg-convert` and ImageMagick; checks size and no
   alpha). A Russian feature graphic reuses the English one because the brand font has no Cyrillic.
-- Alternate app icons: ADR `docs/adr/0002-alternate-app-icons.md` (optional).
+- Alternate app icons: ADR `apps/docs/src/internal/adr/0002-alternate-app-icons.md` (optional).
 
 ### 2.5 Deep links and universal links
 

@@ -2,7 +2,7 @@
 // Purpose: the pure rules an event edit must pass (kind, time, position, track), each answering a reason in words or null.
 // Boundary: no Encore, no database; events-api.ts turns a reason into the refusal; the console mirrors the same checks before it asks (events-model.ts).
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { VIDEO_EVENT_KINDS } from "@academorix/domain";
 

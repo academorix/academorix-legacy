@@ -2,7 +2,7 @@
 // Purpose: names the real video buckets per environment and their region: the Doha GCS bucket (validated to me-central1) and the superseded S3 bucket with the two secrets that open it.
 // Boundary: names only, never a value; both bucket maps stay empty until infrastructure creates the bucket; the GCS bucket needs no secret (runtime identity); S3 secrets are read through readAppSecret.
 // Runtime: encore service (files)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md, docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md, apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";

@@ -1,6 +1,6 @@
 /**
  * The Academorix Assistant (the contract) — services/insights/assistant (capabilities) over services/platform/ai
- * (the engine; docs/adr/0007-ai-engine.md).
+ * (the engine; apps/docs/src/internal/adr/0007-ai-engine.md).
  *
  *   assistantRun        one capability for the record on screen -> an AI-labelled DRAFT the
  *                       person edits before using it (nothing is written to a record)

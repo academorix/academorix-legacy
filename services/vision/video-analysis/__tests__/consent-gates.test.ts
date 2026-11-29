@@ -2,7 +2,7 @@
 // Purpose: proves the consent gates of video analysis: no consent, no suggestion, link or reading; a child needs both video consents; a withdrawal removes the link and everything derived from it.
 // Boundary: encore test world of video-analysis with the local fake runner; no provider is called; the consents are the safety service's, set by the guardians in the world.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

@@ -2,7 +2,7 @@
 // Purpose: proves the operator's video runs view counts runs per academy, shows failures by stable code, and answers platform operators only.
 // Boundary: encore test world of video-analysis with the local fake runner; the failed run is set on the rows; no provider is called; the answer holds no athlete, no name of a person and no error text.
 // Runtime: vitest (encore test), written to run on the testbed
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

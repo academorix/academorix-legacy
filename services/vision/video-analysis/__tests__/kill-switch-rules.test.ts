@@ -2,7 +2,7 @@
 // Purpose: pins the kill switches a running video job answers to (ACA-2506): the academy switch of each kind (video.analysis for a match and its blur, both video switches for a highlight cut, skills and trial day their own; an unknown blur owner fails closed), the global signed assessment for every Cloud Run job, the global GPU transfer assessment for a GPU job only, and a global switch the store couldn't answer is unknown (the worker retries), never off.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
 
 import { describe, expect, it } from "vitest";
 

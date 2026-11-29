@@ -2,7 +2,7 @@
 // Purpose: proves the other kinds of video work on the Doha CPU job against a fake Cloud Run client: selection per kind flag, one execution per kind job with ids only, the start answer's kind and spec, outputs limited to what the job's own spec names, footage minutes metered and reserved per kind, refusals and failures reaching the kind's records, and a match's reads untouched by a cut.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes); the Encore runtime and the test database only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";

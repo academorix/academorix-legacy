@@ -2,7 +2,7 @@
 // Purpose: the Doha face-blur pass's rules (ADR 0073 phase B, owner ruling 28 Nov 2026): the versioned blur parameters and their hash, the blur job's worker spec, what a blur result must say, when a blur may be reused, and the server's refusal of a GPU job whose blurred copy is missing, not ready, of another file, of an old version or expired.
 // Boundary: pure functions over rows the service read; no Encore, no database, no network; never a URL, an object key, a box or a face.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { createHash } from "node:crypto";
 

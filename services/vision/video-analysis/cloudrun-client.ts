@@ -2,7 +2,7 @@
 // Purpose: the Cloud Run Admin API (v2) calls the video service makes for its Cloud Run jobs (the Doha CPU job, and the EU GPU job with its US fallback) — run one execution with per-job overrides, read an execution, cancel it — plus the target check (each job in its one allowed region) and a scripted fake for tests.
 // Boundary: no SDK and no key file: the access token comes from the runtime identity (metadata server); every fetch is injectable; errors carry the action, HTTP status and Google's reason code only, never an override value, a token or a URL.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 /*
  * The Doha CPU job (ADR 0073): one Cloud Run job per environment in GCP me-central1, built from

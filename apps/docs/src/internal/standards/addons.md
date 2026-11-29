@@ -1,7 +1,7 @@
 # Add-on standard
 
-Decisions: [ADR 0047](../../../../../docs/adr/0047-apps-built-in-add-on-connection-pack.md) (what an add-on is, the gate),
-[ADR 0049](../../../../../docs/adr/0049-add-on-boundary-and-manifest.md) (boundary and manifest). An add-on is a module
+Decisions: [ADR 0047](../adr/0047-apps-built-in-add-on-connection-pack.md) (what an add-on is, the gate),
+[ADR 0049](../adr/0049-add-on-boundary-and-manifest.md) (boundary and manifest). An add-on is a module
 first: [modules.md](modules.md) applies in full. Plan: `cbc6fc6270:docs/plans/modules-and-addons-plan.md`.
 
 Status: the target shape. No add-on is built this way yet, add-on purchase does not exist (pricing decision

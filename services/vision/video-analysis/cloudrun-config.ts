@@ -2,7 +2,7 @@
 // Purpose: the Cloud Run jobs' configuration per environment — the Doha CPU job in me-central1 ("cloudrun") and the GPU job in europe-west4 with its US fallback in us-central1 ("cloudrun-gpu", ADR 0073 addendum) — the callback secret their keys derive from, where the worker calls back, and which runtime an execution belongs to.
 // Boundary: names only, never a value; the job maps stay empty until infrastructure creates the jobs; no key file (the service's runtime identity); each job validated to its one region at load.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 

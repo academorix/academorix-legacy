@@ -1,5 +1,5 @@
 /*
- * Where a fault that was caught is reported (docs/adr/0008-sentry-mobile-errors.md). Oversight has
+ * Where a fault that was caught is reported (apps/docs/src/internal/adr/0008-sentry-mobile-errors.md). Oversight has
  * no crash reporting yet: `reportError` does nothing today and exists so the error boundaries
  * (`components/route-error.tsx`) already call the one place that will.
  *

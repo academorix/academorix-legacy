@@ -2,7 +2,7 @@
 // Purpose: proves `processedIn`, the server's answer to "where was this video analysed?": nothing for the CPU job in Doha, the EU or the US for the GPU job from its execution's own region, nothing for the demo engine, the developer machine or the superseded batch seam, only from the succeeded job whose result is shown, and per kind (match, highlight reel, skills attempt, trial session and clips).
 // Boundary: pure; plain vitest, no Encore.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
 
 import { describe, expect, it } from "vitest";
 

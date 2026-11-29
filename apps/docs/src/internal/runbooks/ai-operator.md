@@ -5,7 +5,7 @@
 draft). Use it with `apps/docs/src/internal/runbooks/ai-incidents.md` (harmful output, data exposure, provider outage).
 Names only; no secret values.
 
-Related: `docs/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger",
+Related: `apps/docs/src/internal/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger",
 `apps/docs/src/internal/standards/AI.md` §4.5.
 
 ## 1. Who does what

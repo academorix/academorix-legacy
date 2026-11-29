@@ -2,7 +2,7 @@
 // Purpose: the kill switches a running video job answers to (ACA-2506): which academy switch each kind of work needs (video.analysis for a match, and so on), and the stop a worker's signed call gets when any switch is off now — the academy's, the global signed assessment for a Cloud Run job, and the global GPU transfer assessment for a GPU job.
 // Boundary: pure functions over a job's kind, runner and the switch values the service read; no Encore, no database, no network.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
 
 import type { VideoJobKind } from "./kind-jobs-rules";
 import { CLOUDRUN_GPU, isCloudRunRunner } from "./runner-choice";

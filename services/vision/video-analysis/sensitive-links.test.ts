@@ -2,7 +2,7 @@
 // Purpose: pins that every endpoint whose response carries a signed link to a child's video is `sensitive: true`, so request traces never keep the link.
 // Boundary: a source check only; no service is started.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

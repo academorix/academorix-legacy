@@ -2,7 +2,7 @@
 // Purpose: the pure rules of the consent-withdrawal purge (ACA-2506 pilot blocker): which match jobs' own records say a withdrawn athlete can be in their footage, how far back the purge looks, and the audit entry it writes (ids and counts only).
 // Boundary: pure functions only; no Encore, no database, no service call; reads ids from a job's stored consent and roster snapshots, never a name, a frame or an object key.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
 
 import type { AuditInput } from "../../lib/audit";
 

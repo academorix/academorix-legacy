@@ -2,7 +2,7 @@
 // Purpose: proves the superseded AWS Batch runner (ADR 0045) is refused by the Doha blur rule (owner ruling 28 Nov 2026): selection refuses "batch" with its code whatever is wired, AWS credentials and configuration in the environment included (fake values), a match is never submitted to Batch, a batch row from before the ruling is refused at its signed start with no read link of the original, and such a row still settles through the poll and the match's deletion.
 // Boundary: no network, no AWS, no real footage (zero bytes); the Encore runtime, the test database and a fake Batch client only.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";

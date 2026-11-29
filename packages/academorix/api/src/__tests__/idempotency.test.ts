@@ -2,7 +2,7 @@
 // Purpose: pins the idempotency helpers: a fresh key per intent, and the saved key of a resumable upload that survives a reload and never throws when storage is blocked.
 // Boundary: a fake localStorage on globalThis; no network.
 // Runtime: vitest
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

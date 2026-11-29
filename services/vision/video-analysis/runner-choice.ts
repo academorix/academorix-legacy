@@ -2,7 +2,7 @@
 // Purpose: which runner each kind of video work uses (one flag per kind, global default, one-academy pilot override) and the server-side refusal of "cloudrun" before the video privacy assessment is signed, of "cloudrun-gpu" before the EU / US transfer is assessed too (never by an academy override), of "batch" outright, and which runner may read an original.
 // Boundary: pure functions over the flag values the service read; no Encore, no database, no network.
 // Runtime: encore service (video-analysis), also plain node for tests
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 /*
  * One runner flag per kind of video work (ADR 0073), so switching one kind real never makes

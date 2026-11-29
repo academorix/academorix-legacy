@@ -212,7 +212,7 @@ export const PLACE_ONLY = {
     "the KYB plan: verifying customers' companies in UAE free zones, not our company",
   "apps/docs/src/internal/integrations/kyc-phase-0-decisions.md":
     "KYB decisions: customers' free-zone licences go to manual review, not our company",
-  "docs/adr/0006-research-pay-go-live-checks.md":
+  "apps/docs/src/internal/adr/0006-research-pay-go-live-checks.md":
     "Stripe's list of the UAE licence types a connected account (a customer's company) may hold, free zone ones included: not our company",
   "apps/docs/src/internal/policies/legal/staff-clock-location-counsel-note.md":
     "a counsel question about customer academies in a free zone with its own data protection law (DIFC, ADGM): not our company",

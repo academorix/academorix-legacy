@@ -2,7 +2,7 @@
 // Purpose: the pure rules of the review timeline screen: reading a typed clock, checking an event draft against the match, and counting events by kind.
 // Boundary: no React, no network; mirrors the server's checks (events-api.ts) so a mistake shows before the request, while the server stays the judge.
 // Runtime: browser
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { VIDEO_EVENT_KINDS } from "@academorix/domain";
 import type { VideoEventsView, VideoEventView } from "@academorix/api";

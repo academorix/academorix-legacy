@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n";
  */
 export function AppErrorScreen({ error, retry }: { error: Error; retry: () => Promise<void> }) {
   const t = useT();
-  // A value-free context only (docs/adr/0008-sentry-mobile-errors.md).
+  // A value-free context only (apps/docs/src/internal/adr/0008-sentry-mobile-errors.md).
   useEffect(() => {
     reportError(error, { area: "root" });
   }, [error]);

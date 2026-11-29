@@ -2,7 +2,7 @@
 // Purpose: reads the succeeded `video_jobs` rows behind the records a read shows (highlight reels, skills attempts, trial sessions and assessments) and answers each record's `processedIn` (processing-place.ts), so every analysis read of every kind says where it was processed.
 // Boundary: one query per call inside the caller's tenant transaction; no job is read for a record the demo engine made; the place itself is the pure `recordProcessedIn`.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md (Addendum: EU GPU processing)
 
 import type { EntityManager } from "@mikro-orm/postgresql";
 

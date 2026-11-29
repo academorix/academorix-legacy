@@ -2,7 +2,7 @@
 // Purpose: the S3 REST calls and presigning the real video bucket needs: multipart create, list, complete, abort, head, delete, count by prefix, presigned part and read URLs.
 // Boundary: no SDK; every fetch is injectable; takes its target (bucket, region, keys) from the caller and holds no secret itself.
 // Runtime: encore service (files)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import {
   amzDate,

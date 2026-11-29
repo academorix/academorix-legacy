@@ -24,7 +24,7 @@ on 27 Nov run on the box-green gate; nothing here was run by hand.
 | Task | What it is | State | Commit | Evidence |
 |---|---|---|---|---|
 | E.1 | owner / finance answer the five SOW section 16 confirmations + revenue-recognition default | DONE | `5db9ec58b0` | `decisions.md` (answered 2026-10-18, recognition on consumption) |
-| E.2 | ADR: session entitlements and pricing inside commerce | DONE | `edd6613868` | `docs/adr/0020-session-entitlements-and-pricing-in-commerce.md` |
+| E.2 | ADR: session entitlements and pricing inside commerce | DONE | `edd6613868` | `apps/docs/src/internal/adr/0020-session-entitlements-and-pricing-in-commerce.md` |
 | E.3 | price-book rules (`versionInEffect`, `resolveRate`, `eligible`) | DONE | `94e6f4c6f5` | `domain/src/commerce/price-book.ts`, `price-book-terms.test.ts` |
 | E.4 | entitlement unit buckets, derived balances, `chooseFunding` | DONE | `94e6f4c6f5` | `domain/src/commerce/entitlements.ts`, `entitlements.test.ts` |
 | E.5 | booking policy (deadline, outcome, no-show, excused, academy cancel) | DONE | `94e6f4c6f5` | `domain/src/commerce/booking-policy.ts`, `booking-policy.test.ts` |

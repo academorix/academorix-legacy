@@ -2,7 +2,7 @@
 // Purpose: the operator's read of video runs across academies (how many, of which kind, how they ended, how much GPU or CPU time and how many footage minutes, priced only at the rates an operator set), served to the Ops app by support.
 // Boundary: platform operators only (roster flag and a second factor, never inside a support session); counts, runner words, stable error codes and GPU seconds; no athlete, no video, no name of a person.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";

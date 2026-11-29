@@ -424,7 +424,7 @@ Mac and is never distributed.
 
 `.github/workflows/desktop-release.yml` builds macOS (universal), Windows (x64 + arm64) and Linux (x64 AppImage +
 `.deb` on Ubuntu 22.04, phase 2: ACA-1225, CTO decision 26 Nov) with `tauri-action`
-(owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); no new Rust: the Linux leg is
+(owner decision 3D.1 in [ADR-0013](../../docs/src/internal/adr/0013-desktop-app-scope.md); no new Rust: the Linux leg is
 packaging and signing only)
 and publishes to **our own download host**: the Cloudflare R2 bucket `academorix-downloads`, served at
 `https://downloads.academorix.com` (owner decision 2026-11-11; this replaces GitHub Releases, which
@@ -510,7 +510,7 @@ marker; no personal data. "Open at login", when turned on, is a login item for t
 with the system, no file of ours; Windows: a Run registry value; Linux: an autostart `.desktop` file).
 Nothing else is written: no API
 response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
-[ADR-0013](../../../docs/adr/0013-desktop-app-scope.md) (rule 4) and "Signing in" above.
+[ADR-0013](../../docs/src/internal/adr/0013-desktop-app-scope.md) (rule 4) and "Signing in" above.
 
 ### Uninstalling
 

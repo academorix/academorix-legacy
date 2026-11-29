@@ -1,6 +1,6 @@
 # apps/ops — agent guide
 
-Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `apps/docs/src/internal/standards/ui.md` first.
+Read ADR-0015 (`apps/docs/src/internal/adr/0015-ops-console.md`) and `apps/docs/src/internal/standards/ui.md` first.
 
 1. The page calls only its own origin (`/api/*`); never an API origin, a token or a tenant in the page.
 2. Access is the server's answer (`GET /support/session`: `operator` + `operatorFactor`); never decide it here.

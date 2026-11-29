@@ -2,7 +2,7 @@
 // Purpose: proves the coach notice reaches only the starter, names no child or team, and never repeats.
 // Boundary: encore test world of video-analysis; no provider is called.
 // Runtime: vitest (encore test)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";

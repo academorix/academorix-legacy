@@ -2,7 +2,7 @@
 // Purpose: proves the real video storages refuse everything while the privacy switch is off and behave once open: the S3 one (parts, resume, complete, remove, erase) against the fake S3, the Doha GCS one (one resumable session, complete, signed read, remove, erase, deletion sweep) against the fake GCS through the files endpoints.
 // Boundary: no real bucket, no real key; the S3 environment is injected.
 // Runtime: vitest (encore test)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: apps/docs/src/internal/adr/0041-video-analysis-pipeline.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";

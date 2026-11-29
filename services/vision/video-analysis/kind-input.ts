@@ -2,7 +2,7 @@
 // Purpose: which stored file a remote video job's worker reads, by the job's kind: the match video, the trial session's video or the skills clip.
 // Boundary: reads our own rows only (tenant from the job's row); never a URL, never input from the worker.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { withTenant } from "@academorix/db";
 

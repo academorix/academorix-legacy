@@ -2,7 +2,7 @@
 // Purpose: pins the two operator-set video rates: no default, validated, integer money only (minor units, micro-US$), and nothing priced while unset.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { describe, expect, it } from "vitest";
 

@@ -38,7 +38,7 @@ import {
 } from "./scan-gcp";
 
 /*
- * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
+ * Virus scanning (S.62, apps/docs/src/internal/adr/0004-malware-scanning-guardduty.md).
  *
  * A completed upload is `scanning` and sits in `scan_queue` until a verdict lands; it is never
  * downloadable before (`downloadUrl` answers failed_precondition). Two providers behind

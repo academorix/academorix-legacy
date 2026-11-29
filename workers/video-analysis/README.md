@@ -1,6 +1,6 @@
 # Video analysis worker
 
-Phase 5a of the video plan (`docs/adr/0041-video-analysis-pipeline.md`). One Python batch worker:
+Phase 5a of the video plan (`apps/docs/src/internal/adr/0041-video-analysis-pipeline.md`). One Python batch worker:
 a job spec in, a `VideoResultV1` JSON out. It is not a web service. The Encore backend
 (`services/vision/video-analysis`) owns the API, permissions, tenancy, consent and credits; this
 worker never sees an athlete id, a name or a face.
@@ -14,7 +14,7 @@ processed there by the CPU job (`"cloudrun"`), or, with the owner's assessments
 `europe-west4` (`"cloudrun-gpu"`), which keeps nothing; `us-central1` is only a declared fallback, off
 (`video.gpu.usFallback`). Every cloud run stays off until the owner signs off the video DPIA
 (`apps/docs/src/internal/policies/dpia-video-analysis.md`, DRAFT) and the detector licence
-(`docs/adr/0042-object-detector-licence.md`). The AWS Batch path below (GPUs in me-central-1) is history:
+(`apps/docs/src/internal/adr/0042-object-detector-licence.md`). The AWS Batch path below (GPUs in me-central-1) is history:
 ADR 0073 superseded it.
 
 ## Stages

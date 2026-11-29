@@ -157,7 +157,7 @@ describe("the codes", () => {
 describe("the catalogue", () => {
   it("registers every Oversight code, and no other oversight_ code", () => {
     const ours = [...OVERSIGHT_PROPOSED_CODES, ...OVERSIGHT_FAMILY_PROPOSED_CODES].sort();
-    expect(ours.length).toBe(216);
+    expect(ours.length).toBe(217);
     for (const code of ours) expect(isErrorCode(code), code).toBe(true);
     // OVERSIGHT_ERROR_CODES (error-codes-oversight.ts) is the only source of oversight_ codes.
     expect(ERROR_CODES.filter((c) => c.startsWith("oversight_")).sort()).toEqual(ours);

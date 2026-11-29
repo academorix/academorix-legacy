@@ -8,6 +8,7 @@ import {
 } from "../../lib/settings-client";
 import { settingsChanged } from "../../platform/settings/events";
 import type { MissingLocation } from "./rules-clock";
+import { presenceProofOf, type PresenceProofSetting } from "./rules-presence";
 import { RULED_MODES, type PlanRuleModes, type RuleMode } from "./rules-plan";
 
 /*
@@ -39,6 +40,7 @@ export const SETTING_KEYS = {
   placeRadiusMeters: "workforce.clock.placeRadiusMeters",
   noticeDays: "workforce.leave.noticeDays",
   missingLocation: "workforce.clock.missingLocation",
+  presenceProof: "workforce.clock.presenceProof",
   branchManagersSeeAll: "workforce.rota.branchManagersSeeAll",
   minRestHours: "workforce.rota.minRestHours",
   maxWeeklyHours: "workforce.rota.maxWeeklyHours",
@@ -64,6 +66,8 @@ export interface WorkforceSettings {
   noticeDays: number;
   /** A phone clock-in with no location reading: "flag" (default) or "refuse" (stricter). */
   missingLocation: MissingLocation;
+  /** A phone clock-in or -out without a presence proof: "optional" (default) records it, "require" refuses it (stricter). */
+  presenceProof: PresenceProofSetting;
   /** Managers and viewers reach the whole academy's rota (default true); false: their own venues. */
   branchManagersSeeAll: boolean;
   /** Hours of rest between one person's shifts the plan check wants (0..24, default 10). */
@@ -89,6 +93,7 @@ export const DEFAULT_SETTINGS: WorkforceSettings = {
   placeRadiusMeters: 150,
   noticeDays: 0,
   missingLocation: "flag",
+  presenceProof: "optional",
   branchManagersSeeAll: true,
   minRestHours: 10,
   maxWeeklyHours: 48,
@@ -115,6 +120,7 @@ export const noticeDaysOf = (v: unknown): number => whole(v, 0, 60, DEFAULT_SETT
 /** Anything but "refuse" is "flag": an unknown stored value never starts refusing clock-ins. */
 export const missingLocationOf = (v: unknown): MissingLocation =>
   v === "refuse" ? "refuse" : "flag";
+export { presenceProofOf };
 /** A stored value that isn't true or false falls back to the default (the whole academy's rota). */
 export const branchManagersSeeAllOf = (v: unknown): boolean =>
   typeof v === "boolean" ? v : DEFAULT_SETTINGS.branchManagersSeeAll;
@@ -133,7 +139,7 @@ export const firstAiderRuleOf = (v: unknown): RuleMode =>
   ruleOf(v, DEFAULT_SETTINGS.firstAiderRule);
 export const restRuleOf = (v: unknown): RuleMode => ruleOf(v, DEFAULT_SETTINGS.restRule);
 
-/** All thirteen values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
+/** All fourteen values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
 export async function workforceSettings(tenantId: string): Promise<WorkforceSettings> {
   const c = await getClient();
   const [
@@ -143,6 +149,7 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     placeRadiusMeters,
     noticeDays,
     missingLocation,
+    presenceProof,
     branchManagersSeeAll,
     minRestHours,
     maxWeeklyHours,
@@ -157,6 +164,7 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     c.value(tenantId, SETTING_KEYS.placeRadiusMeters),
     c.value(tenantId, SETTING_KEYS.noticeDays),
     c.value(tenantId, SETTING_KEYS.missingLocation),
+    c.value(tenantId, SETTING_KEYS.presenceProof),
     c.value(tenantId, SETTING_KEYS.branchManagersSeeAll),
     c.value(tenantId, SETTING_KEYS.minRestHours),
     c.value(tenantId, SETTING_KEYS.maxWeeklyHours),
@@ -178,6 +186,7 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     placeRadiusMeters: placeRadiusOf(placeRadiusMeters),
     noticeDays: noticeDaysOf(noticeDays),
     missingLocation: missingLocationOf(missingLocation),
+    presenceProof: presenceProofOf(presenceProof),
     branchManagersSeeAll: branchManagersSeeAllOf(branchManagersSeeAll),
     minRestHours: minRestHoursOf(minRestHours),
     maxWeeklyHours: maxWeeklyHoursOf(maxWeeklyHours),

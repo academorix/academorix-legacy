@@ -212,6 +212,7 @@ export type AuditTargetType =
   | "workforce_task"
   | "workforce_task_template"
   | "workforce_device"
+  | "workforce_presence"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -394,6 +395,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_task: "Duty task",
   workforce_task_template: "Task template",
   workforce_device: "Staff phone",
+  workforce_presence: "Presence proof",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2897,6 +2899,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Phone binding ended",
     "scheduling",
     "workforce_device",
+    "transition",
+  ),
+  // Presence proof (ACA-1975): the yes / no, method, purpose and ids; never a signature or anything biometric.
+  "workforce_presence.proved": a("Presence proved", "scheduling", "workforce_presence", "create"),
+  "workforce_presence.recorded_manually": a(
+    "Presence recorded by a manager",
+    "scheduling",
+    "workforce_presence",
+    "create",
+  ),
+  "workforce_presence.used": a(
+    "Presence proof used",
+    "scheduling",
+    "workforce_presence",
     "transition",
   ),
   // A member's account erased: their link on workforce records cleared (ids and counts only).

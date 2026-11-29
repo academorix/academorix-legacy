@@ -11,8 +11,10 @@ import { getOrm } from "./orm";
  * One member's account erased (`identity.account-erased`, DPIA C8), in every academy that holds
  * workforce records about them (`workforce_tenants_of_user`, migration 1: tenant ids only):
  *
- *   DELETED    availability windows, leave entitlements and bound phones (a person's own preferences,
- *              allowances and keys: no history worth keeping once the person is gone).
+ *   DELETED    availability windows, leave entitlements, bound phones and presence challenges (a person's own
+ *              preferences, allowances and keys: no history worth keeping once the person is gone).
+ *   PROOFS     a presence proof keeps its yes / no, time and device id; the person, the manager and the
+ *              manager's reason are cleared.
  *   RELEASED   a live assignment: status `released`, person link cleared; a future shift left
  *              with nobody on it goes back to `open` (past shifts keep their status).
  *   CANCELLED  an unfinished swap or cover offer the person asked or was named in.
@@ -47,6 +49,8 @@ export interface WorkforceErasureCounts {
   tasksCancelled: number;
   tasksCleared: number;
   devicesDeleted: number;
+  presenceChallengesDeleted: number;
+  presenceProofsCleared: number;
 }
 
 export const totalOf = (c: WorkforceErasureCounts): number =>
@@ -130,6 +134,22 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
     `DELETE FROM workforce_devices WHERE ${TENANT} AND staff_id = ?::uuid`,
     [u],
   );
+  // Presence proof: an open or answered challenge is the person's own; a proof keeps its yes / no, time and device id as part of
+  // the hours record, without the person, the manager or the manager's words.
+  const presenceChallengesDeleted = await count(
+    em,
+    `DELETE FROM workforce_presence_challenges WHERE ${TENANT} AND staff_id = ?::uuid`,
+    [u],
+  );
+  const presenceProofsCleared = await count(
+    em,
+    `UPDATE workforce_presence_proofs SET
+            staff_id = CASE WHEN staff_id = ?::uuid THEN NULL ELSE staff_id END,
+            recorded_by = CASE WHEN recorded_by = ?::uuid THEN NULL ELSE recorded_by END,
+            reason = NULL
+      WHERE ${TENANT} AND (staff_id = ?::uuid OR recorded_by = ?::uuid)`,
+    [u, u, u, u],
+  );
   const clockEventsCleared = await count(
     em,
     `UPDATE workforce_clock_events
@@ -212,6 +232,8 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
     tasksCancelled,
     tasksCleared,
     devicesDeleted,
+    presenceChallengesDeleted,
+    presenceProofsCleared,
   };
 }
 
@@ -254,6 +276,16 @@ export async function onAccountErased(
               { field: "tasksCancelled", after: done.tasksCancelled, class: "internal" },
               { field: "tasksCleared", after: done.tasksCleared, class: "internal" },
               { field: "devicesDeleted", after: done.devicesDeleted, class: "internal" },
+              {
+                field: "presenceChallengesDeleted",
+                after: done.presenceChallengesDeleted,
+                class: "internal",
+              },
+              {
+                field: "presenceProofsCleared",
+                after: done.presenceProofsCleared,
+                class: "internal",
+              },
             ],
             dedupeKey: `workforce.erased:${tenantID}:${msg.userId}`,
           });

@@ -15,6 +15,9 @@
  *              Version 1 of the shape is fixed here; workforce stores them and serves them at `/workforce/tasks`
  *              (`api-tasks.ts`): a manager creates, changes and cancels; the person (or whoever is on the
  *              shift, when nobody is named) ticks and unticks.
+ *   presence   `usePresenceProof` (POST /internal/workforce/presence/use) spends the caller's presence proof (ACA-1975):
+ *              a bound phone's signed yes / no for a clock-in, clock-out or inspection visit. Reader: the inspection
+ *              handshake's confirm step. The proof is the caller's own (AuthData), never named in the body.
  *
  * Tenant and caller come from the AuthData each call carries, never from these bodies. The internal calls
  * are `expose: false`: the calling service has already authorised its own reader (finance asks
@@ -184,4 +187,73 @@ export interface WorkforceTaskWire {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// --- presence proof --------------------------------------------------------------------------------
+
+/**
+ * Presence proof (ACA-1975, CTO decision 26 Nov): the person who owns a bound phone held it and passed the phone's own Face ID
+ * or fingerprint check at a clock-in, a clock-out or an inspector visit. The phone signs a one-time server challenge with a key
+ * its secure chip releases only after that check; workforce keeps a yes / no, the device id and the time, nothing biometric.
+ */
+export type WorkforcePresencePurpose = "clock_in" | "clock_out" | "inspection_visit";
+
+/** `device`: a signed challenge from the bound phone. `manual`: a manager's recorded entry (never a yes). */
+export type WorkforcePresenceMethod = "device" | "manual";
+
+/** Why a proof could not be used: not the caller's (or no such proof), already spent, for another purpose or subject, older than
+ * five minutes, a device "no", or a manual entry the reader did not accept. */
+export type WorkforcePresenceRefusal =
+  | "not_found"
+  | "used"
+  | "wrong_purpose"
+  | "stale"
+  | "not_verified"
+  | "manual_not_accepted";
+
+/**
+ * `usePresenceProof` (POST /internal/workforce/presence/use): spend the CALLER's proof (the person comes from the AuthData the
+ * call carries, never from this body) for a purpose and subject. Reader: the inspection handshake's confirm step (purpose
+ * `inspection_visit`, subject the handshake id). A proof is spent once; a refusal spends nothing.
+ */
+export interface WorkforceUsePresenceProofRequest {
+  /** The contract version: 1 (WORKFORCE_CONTRACT_VERSION). */
+  version: number;
+  /** The proof (`wpp_…`) the person's phone made. */
+  proofId: string;
+  purpose: WorkforcePresencePurpose;
+  /** What it proves (the inspection handshake id); must match the challenge's subject. */
+  subject?: string;
+  /** Whether a manager's manual entry is acceptable to this reader (default false). */
+  acceptManual?: boolean;
+  /**
+   * What spends it (the inspection handshake id), kept with the proof as what it proved: an id of 1 to 64 letters,
+   * digits, - or _. Default: the subject, else the proof id. A reader that cannot know its id when the phone asks
+   * for the challenge (the handshake: the person types the inspector's code) asks with no subject and names
+   * itself here.
+   */
+  ref?: string;
+}
+
+export interface WorkforcePresenceProofWire {
+  proofId: string;
+  method: WorkforcePresenceMethod;
+  /** The yes / no: true only for a device proof whose signature verified. */
+  verified: boolean;
+  /** The bound phone (`wdv_…`) for a device proof; null for a manual entry. */
+  deviceId: string | null;
+  /** When the server recorded the proof (ISO). */
+  at: string;
+}
+
+export interface WorkforceUsePresenceProofResponse {
+  /** The contract version: 1 (WORKFORCE_CONTRACT_VERSION). */
+  version: number;
+  /** False while the academy has the workforce module off: nothing below is meaningful. */
+  moduleOn: boolean;
+  /** The proof was the caller's, fitting and fresh, and is now spent. */
+  accepted: boolean;
+  refusal: WorkforcePresenceRefusal | null;
+  /** The spent proof; null when refused. */
+  proof: WorkforcePresenceProofWire | null;
 }

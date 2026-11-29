@@ -791,4 +791,13 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // R8 (ACA-2584): trial video from 18 (a trialist has no Consent Centre, so not safety's code)
   "people_trial_video_adult_trialist_decides",
   "people_trial_video_adult_signs_own_form",
+  "workforce_presence_no_device",
+  "workforce_presence_too_many",
+  "workforce_presence_purpose_invalid",
+  "workforce_presence_challenge_not_found",
+  "workforce_presence_challenge_used",
+  "workforce_presence_challenge_expired",
+  "workforce_presence_signature_invalid",
+  "workforce_presence_proof_invalid",
+  "workforce_presence_proof_required",
 ] as const;

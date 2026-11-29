@@ -32,6 +32,12 @@ export const HandshakeRow = defineEntity({
     representativeRole: p.text().nullable(),
     representativeName: p.text().nullable(),
     tokenUsedAt: ts().nullable(),
+    // The confirming person's presence proof (migration 2, ACA-1975): spent through the workforce contract.
+    presenceProofId: p.text().nullable(),
+    presenceMethod: p.text().nullable(),
+    presenceVerified: p.boolean().nullable(),
+    presenceDeviceId: p.text().nullable(),
+    presenceAt: ts().nullable(),
   },
 });
 

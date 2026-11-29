@@ -3,16 +3,16 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2275,
-  "sourceLines": 471157,
-  "testFiles": 1358,
-  "testLines": 305320,
-  "endpoints": 2598
+  "sourceFiles": 2278,
+  "sourceLines": 472450,
+  "testFiles": 1360,
+  "testLines": 306220,
+  "endpoints": 2602
  },
  "casts": {
   "services": {
    "asAny": 9,
-   "asNever": 3789,
+   "asNever": 3803,
    "asUnknownAs": 106
   },
   "workspaces": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 408,
   "can": 444,
-  "coded": 4401,
+  "coded": 4418,
   "defineEndpoint": 0,
-  "fromPublicId": 1771,
-  "guard": 2229,
-  "idempotent": 681,
-  "recordAudit": 584,
+  "fromPublicId": 1772,
+  "guard": 2233,
+  "idempotent": 684,
+  "recordAudit": 585,
   "recordSystemAudit": 81,
   "requirePermission": 351,
-  "tenantCaller": 1121,
-  "withTenant": 1833
+  "tenantCaller": 1122,
+  "withTenant": 1837
  },
  "handlers": {
-  "endpoints": 2598,
+  "endpoints": 2602,
   "unmeasured": 2,
   "median": 32,
   "p90": 89,
@@ -828,8 +828,8 @@
    }
   },
   "handshake": {
-   "sourceLines": 1340,
-   "testLines": 379,
+   "sourceLines": 1503,
+   "testLines": 509,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -838,9 +838,9 @@
    "ceremony": {
     "apiError": 0,
     "can": 0,
-    "coded": 20,
+    "coded": 22,
     "defineEndpoint": 0,
-    "fromPublicId": 2,
+    "fromPublicId": 3,
     "guard": 7,
     "idempotent": 0,
     "recordAudit": 0,
@@ -1756,32 +1756,32 @@
    }
   },
   "workforce": {
-   "sourceLines": 12025,
-   "testLines": 7988,
+   "sourceLines": 13083,
+   "testLines": 8758,
    "casts": {
     "asAny": 1,
-    "asNever": 202,
+    "asNever": 216,
     "asUnknownAs": 0
    },
    "ceremony": {
     "apiError": 0,
     "can": 15,
-    "coded": 133,
+    "coded": 148,
     "defineEndpoint": 0,
     "fromPublicId": 5,
-    "guard": 49,
-    "idempotent": 39,
-    "recordAudit": 24,
+    "guard": 53,
+    "idempotent": 42,
+    "recordAudit": 25,
     "recordSystemAudit": 1,
     "requirePermission": 0,
-    "tenantCaller": 7,
-    "withTenant": 60
+    "tenantCaller": 8,
+    "withTenant": 64
    },
    "handlers": {
-    "endpoints": 57,
-    "median": 60,
-    "p90": 121,
-    "max": 166
+    "endpoints": 61,
+    "median": 62,
+    "p90": 108,
+    "max": 173
    }
   }
  },
@@ -1816,7 +1816,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 19800,
+   "sourceLines": 19872,
    "testLines": 10326,
    "casts": {
     "asAny": 0,

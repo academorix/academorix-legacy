@@ -5,6 +5,11 @@
  * takes them from the session and narrows managers by venue reach. People are user ids (`usr_…`),
  * venues scheduling resources (`res_…`). HOURS ONLY: nothing here carries a rate or an amount; pay
  * stays in finance.
+ *
+ * The phone side (W5, ACA-1975, ACA-2486): a staff member binds their phone (the public half of its
+ * secure-chip key), asks for a one-time presence challenge, sends the signature their phone made
+ * after its own Face ID / fingerprint check, and clocks in or out with the proof id. Nothing
+ * biometric ever crosses: the server keeps a yes / no, the phone and the time.
  */
 
 import type { Idempotent } from "./idempotency";
@@ -167,6 +172,98 @@ export interface WorkforceHoursToPay {
   };
 }
 
+// --- the bound phone, the presence proof and the clock (W5, ACA-1975, ACA-2486) --------------------
+
+export type WorkforceDevicePlatform = "ios" | "android";
+/** `requested` waits for a manager; `active` is the person's phone; the rest are closed. */
+export type WorkforceDeviceStatus = "requested" | "active" | "rejected" | "revoked" | "replaced";
+
+/**
+ * A staff phone bound to its person (W5): only the PUBLIC half of the phone's secure-chip key is on
+ * the server, and reads carry its 16-hex fingerprint, never the key. `canDecide` / `canRevoke` are
+ * the server's answer for this caller.
+ */
+export interface WorkforceDevice {
+  id: string;
+  staffId: string;
+  label: string;
+  platform: WorkforceDevicePlatform;
+  /** The first 16 hex characters of the SHA-256 of the public key (as sent, UTF-8). */
+  fingerprint: string;
+  status: WorkforceDeviceStatus;
+  requestedAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  /** The manager's words to the person (a rejection or revoke reason). */
+  decisionNote: string | null;
+  canDecide: boolean;
+  canRevoke: boolean;
+}
+
+export type WorkforcePresencePurpose = "clock_in" | "clock_out" | "inspection_visit";
+/** `device`: the bound phone signed after its own Face ID / fingerprint check; `manual`: a manager's entry. */
+export type WorkforcePresenceMethod = "device" | "manual";
+
+/** A one-time challenge (60 seconds) for the caller's active phone; the phone signs `text` exactly. */
+export interface WorkforcePresenceChallenge {
+  id: string;
+  deviceId: string;
+  purpose: WorkforcePresencePurpose;
+  subject: string | null;
+  expiresAt: string;
+  text: string;
+}
+
+/** What the server keeps of a proof: a yes / no, the phone and the time. Never a signature or anything biometric. */
+export interface WorkforcePresenceProof {
+  id: string;
+  staffId: string | null;
+  method: WorkforcePresenceMethod;
+  /** True only for a device proof whose signature verified. */
+  verified: boolean;
+  deviceId: string | null;
+  purpose: WorkforcePresencePurpose;
+  subject: string | null;
+  at: string;
+  spent: boolean;
+}
+
+export type WorkforceClockKind = "in" | "out";
+export type WorkforceClockMethod = "own_phone" | "manager";
+/** The closed words a clock event's `flags` hold. */
+export type WorkforceClockWord =
+  | "off_site"
+  | "remote"
+  | "offline"
+  | "late"
+  | "early"
+  | "no_shift"
+  | "no_venue_pin"
+  | "manual"
+  | "duplicate_in"
+  | "no_open_in"
+  | "weak_location";
+
+/** One clock-in or clock-out. Never a coordinate: only at the venue yes / no and a distance. */
+export interface WorkforceClockEvent {
+  id: string;
+  staffId: string | null;
+  shiftId: string | null;
+  kind: WorkforceClockKind;
+  method: WorkforceClockMethod;
+  at: string;
+  phoneSeenAt: string | null;
+  recordedOffline: boolean;
+  atVenue: boolean | null;
+  distanceM: number | null;
+  flags: WorkforceClockWord[];
+  reason: string | null;
+  enteredBy: string | null;
+  /** The presence proof that backed a phone event; null without one. */
+  proof: { proofId: string; deviceId: string | null; verified: boolean; at: string } | null;
+  createdAt: string;
+}
+
 export interface WorkforceApi {
   /** `GET /workforce/tasks` — view / manage see every task in reach; self sees its own. */
   workforceTasks(query?: {
@@ -251,4 +348,52 @@ export interface WorkforceApi {
   workforceInsight(query: { from: string; to: string }): Promise<WorkforceInsight>;
   /** `GET /workforce/hours-to-pay` — view / manage: minutes per person for a pay period. */
   workforceHoursToPay(query: { from: string; to: string }): Promise<WorkforceHoursToPay>;
+
+  /**
+   * `GET /workforce/devices` — phones, newest first. Without `staffId` a view / manage holder gets
+   * everyone's in reach, so a screen about the caller's own phone passes the caller's own id; a
+   * caller with `workforce.self` alone may pass only their own.
+   */
+  workforceDevices(query?: {
+    status?: WorkforceDeviceStatus;
+    staffId?: string;
+  }): Promise<{ items: WorkforceDevice[] }>;
+  /** `POST /workforce/devices` — self: ask to bind this phone (its key's public half); a manager approves it. */
+  askWorkforceDevice(
+    input: Idempotent & { label: string; platform: WorkforceDevicePlatform; publicKey: string },
+  ): Promise<WorkforceDevice>;
+  /** `POST /workforce/devices/:id/revoke` — the person their own active phone, a manager any. */
+  revokeWorkforceDevice(
+    input: Idempotent & { id: string; note?: string | null },
+  ): Promise<WorkforceDevice>;
+  /** `POST /workforce/presence/challenge` — self: a 60-second challenge for the caller's active phone. */
+  requestWorkforcePresenceChallenge(
+    input: Idempotent & { purpose: WorkforcePresencePurpose; subject?: string },
+  ): Promise<WorkforcePresenceChallenge>;
+  /** `POST /workforce/presence/proof` — self: the phone's signature over the challenge's text; a yes / no proof. */
+  proveWorkforcePresence(
+    input: Idempotent & { challengeId: string; signature: string },
+  ): Promise<WorkforcePresenceProof>;
+  /**
+   * `GET /workforce/clock` — clock events, newest first. Without `staffId` a view / manage holder
+   * gets everyone's in reach, so a screen about the caller's own clock passes the caller's own id; a
+   * caller with `workforce.self` alone may pass only their own.
+   */
+  workforceClock(query?: {
+    staffId?: string;
+    from?: string;
+    to?: string;
+    exceptions?: boolean;
+    cursor?: string;
+    limit?: number;
+  }): Promise<WorkforcePage<WorkforceClockEvent>>;
+  /** `POST /workforce/clock` — self: clock in or out from the person's phone; `proofId` spends a presence proof. */
+  clockWorkforce(
+    input: Idempotent & {
+      kind: WorkforceClockKind;
+      shiftId?: string;
+      phoneSeenAt?: string;
+      proofId?: string;
+    },
+  ): Promise<WorkforceClockEvent>;
 }

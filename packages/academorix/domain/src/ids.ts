@@ -531,6 +531,10 @@ export const ID_PREFIX = {
   workforceTask: "wtk",
   /** Workforce: one staff phone bound (or asked to be bound) to a staff account. */
   workforceDevice: "wdv",
+  /** Workforce: one presence-proof challenge sent to a bound phone (60 seconds, answered once). */
+  workforcePresenceChallenge: "wpc",
+  /** Workforce: one presence proof (a bound phone's signed yes / no, or a manager's manual entry). */
+  workforcePresenceProof: "wpp",
   /** Workforce: one shift template (a named weekly pattern for a venue). */
   workforceTemplate: "wtp",
   /** Workforce: one slot of a shift template. */

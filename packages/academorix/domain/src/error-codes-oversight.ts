@@ -169,6 +169,7 @@ export const OVERSIGHT_ERROR_CODES = [
   "oversight_photo_refused",
   "oversight_place_not_confirmed",
   "oversight_precondition_failed",
+  "oversight_presence_refused",
   "oversight_projection_needed",
   "oversight_proof_picture_used",
   "oversight_provider_down",

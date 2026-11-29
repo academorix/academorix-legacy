@@ -33,9 +33,15 @@ about who they are beyond "the person the manager approved this phone for".
    - **clock:** `POST /workforce/clock` takes `proofId`; the proof must be the caller's own, a yes,
      of the matching purpose (`in` -> `clock_in`), unspent and fresh. The event's `proof` column
      keeps `{ v: 1, proofId, deviceId, verified: true, at }` and the proof row records the event id.
-   - **inspection visit:** the oversight handshake calls the contract's internal
-     `usePresenceProof` (`services/lib/contracts/workforce.ts`) with the handshake id as the
-     subject; the same rules apply and the answer is the proof's yes / no, method and device id.
+   - **inspection visit:** the oversight handshake's confirm step (`POST /inspections/handshake/confirm`
+     with `presenceProofId`) calls the contract's internal `usePresenceProof`
+     (`services/lib/contracts/workforce.ts`). The person types the inspector's code, so the phone can't
+     know the handshake id when it asks for the challenge: it asks with purpose `inspection_visit` and no
+     subject, and the handshake names itself as the contract's `ref` (kept as what spent the proof). The
+     proof is spent only once the code matched an open handshake, while its row is locked; a wrong code
+     spends nothing, a refused proof confirms nothing. The same rules apply (the caller's own, a yes or an
+     accepted manual entry, unspent, five minutes) and the handshake keeps the method, yes / no, device
+     id and time; the inspector sees the method, yes / no and time.
 5. **Setting `workforce.clock.presenceProof`.** `optional` (platform default: a clock-in without a
    proof is recorded as today) or `require` (stricter only: a phone clock-in without a valid proof is
    refused with `workforce_presence_proof_required`). With `require` an offline clock-in is refused:
@@ -70,8 +76,30 @@ do). Tenant erasure deletes every row.
 | Guessing a proof id | public ids, tenant RLS, and a proof is only usable by its own person |
 | A manager approving their own phone | refused unless they are the academy's only manager (audited `selfDecided`) |
 
-## Out of this slice
+## Where it is built
 
-The phone side (the key in the secure chip and the Face ID prompt) is the mobile workforce feature;
-the inspection handshake's confirm step reading `usePresenceProof` is the oversight side. Both build
-to this contract.
+- Server (this service): `rules-presence.ts` (pure: purposes, the signed text, the key and signature
+  checks, the two verdicts), `presence.ts` (`spendProof`, the one place a proof is spent),
+  `api-presence.ts` (challenge, proof, manual, the contract's `usePresenceProof`), migration
+  `6_workforce_presence`, the clock's `proofId` in `api-clock.ts`, the setting
+  `workforce.clock.presenceProof`.
+- Oversight (`services/oversight/handshake`): the confirm step's `presenceProofId`, spent through
+  `usePresenceProof` with `ref` = the handshake id; migration `2_handshake_presence` keeps it.
+- Phone: the local Expo module `apps/mobile/modules/presence-key` (Secure Enclave key with
+  `.biometryCurrentSet` on iOS; Android Keystore, StrongBox when present, signing inside a
+  BiometricPrompt with `BIOMETRIC_STRONG`; a new face or finger retires the key), and
+  `apps/mobile/components/workforce` (`provePresence`: challenge, OS check + signature, proof;
+  `PresenceProofButton`, which takes the two calls from the screen's mutation hooks).
+- Hooks (ACA-2486): `WorkforceApi` in `@academorix/api` (`workforceDevices`, `askWorkforceDevice`,
+  `revokeWorkforceDevice`, `requestWorkforcePresenceChallenge`, `proveWorkforcePresence`,
+  `workforceClock`, `clockWorkforce`; generated hooks from `hooks.config.json`) and
+  `InspectionHandshakeApi` (`confirmInspectionHandshake`, the hand-written
+  `useConfirmInspectionHandshake`: the handshake takes no Idempotency-Key and replays a repeat
+  confirmation to the same person itself).
+- Screens (ACA-2486), on the staff Me tab's Work card: Work phone (`/staff/work-phone`: set up this
+  phone with its secure-chip key, see whether it is this phone by the key's fingerprint, stop using
+  it), Clock in and out (`/staff/clock`: "Clock in with Face ID" sends `proofId`; without the check
+  unless the server answers `workforce_presence_proof_required`) and an inspector's visit
+  (`/staff/inspector-visit`: the eight digits, the representative, `presenceProofId` when this is
+  the approved phone). No position is read on the phone yet, so the academy's location rule answers
+  for itself.

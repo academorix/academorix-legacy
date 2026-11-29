@@ -23,7 +23,13 @@ endpoints). Server only, behind the `workforce` module flag.
 - `workforce_clock_events` is append-only: no endpoint updates or deletes a row. Position is read
   at the clock event only and reduced to `at_venue` (yes / no / null) and `distance_m`; the
   latitude and longitude of a phone are never stored, logged, audited or returned. No trail, no
-  biometrics. `proof` stays `{}` until W5.
+  biometrics. `proof` is `{}`, or the presence proof's ids, yes and time (`presence.ts` `ClockProof`).
+- Presence proof (ACA-1975, CTO decision 26 Nov, `docs/presence-proof.md`): `api-presence.ts`, pure rules in
+  `rules-presence.ts`, the one spend in `presence.ts` `spendProof` (inside the caller's transaction). The phone's
+  biometric check runs on the phone only; the server verifies a signature and keeps a yes / no, the device id and the
+  time. Never store, log, audit or return a signature, a biometric value or a match score. A challenge is answered once,
+  a proof spent once, by its own person, for the purpose and subject inside the signed text. W5 refuses a key the proof
+  could not verify with (`parsePublicKey`: P-256 SPKI or raw point, RSA 2048+).
 - Timesheets are never stored: `rules-timesheet.ts` pairs them from the clock on every read
   (`api-timesheet.ts`). The internal contract calls (`timesheets`, `onDuty`, shapes in
   `services/lib/contracts/workforce.ts`) take the tenant from the calling service's AuthData; that
@@ -36,7 +42,7 @@ endpoints). Server only, behind the `workforce` module flag.
   `workforce_task_template.created | updated | archived | applied`,
   `workforce_template.created | updated | archived | applied`, `workforce_rota.published` (with
   `overridden`, `overriddenKinds` and the manager's reason when warnings were overridden),
-  `workforce_member.erased`.
+  `workforce_presence.proved | recorded_manually | used`, `workforce_member.erased`.
   Ids, kinds, states, flags and counts only; never a coordinate, a note's text, a leave reason, a
   task's title or a task template's name or lines.
 - Duty tasks (`api-tasks.ts`, pure rules in `rules-tasks.ts`, shape `WorkforceTaskWire`): whose a task
@@ -106,6 +112,8 @@ On `identity.account-erased`, in every academy with records about the person
 | clock events | staff link, `at_venue`, `distance_m`, the phone's time, the manual-entry reason and `proof` cleared; instant, kind, method, flags and shift stay (the academy's hours record keeps its shape) |
 | the person as a manager (`assigned_by`, `decided_by`, `responded_by`, `set_by`, `entered_by`) | cleared |
 | duty tasks | a task given to the person with no shift is deleted; an open shift task naming them is cancelled; their name and tick (`done_by`) are cleared on every task |
+| bound phones, presence challenges | deleted |
+| presence proofs | the person, the recording manager and the manager's reason cleared; the yes / no, method, device id, purpose and time stay |
 | `workforce_shifts.created_by`, `workforce_tasks.created_by` | kept (ids that point at the anonymised user) |
 
 One `workforce_member.erased` audit event per academy, counts only. Tenant erasure deletes every
@@ -124,4 +132,5 @@ row of every table.
 | Duty tasks (title, due date, state, the person it names, who ticked it, the template line and checklist it came from) | `workforce_tasks` | internal | the academy's own words, never a child's name; the person sees their own, `workforce.view` holders all; never the title in audit; erased as above |
 | Task templates and checklists (name, kind, venue, the lines) | `workforce_task_templates` | internal | the academy's own words, never a person or a child; `workforce.view` / `workforce.manage` holders (venue reach); the lines and name never in audit; kept on account erasure (no person in them), deleted on tenant erasure |
 | Hours to pay and the insight (worked, planned and overtime minutes per staff id; counts) | computed on read from `workforce_clock_events`, `workforce_shifts`, `workforce_tasks` | personal | never stored; `workforce.view` / `workforce.manage` holders in venue reach; minutes only, no rate or amount; the staff member reads their own hours at `GET /workforce/timesheet` |
+| Presence proof (ACA-1975): a yes / no, method, device id, purpose, subject, the server's time, what spent it; a manager's reason for a manual entry; challenges (random bytes, 60 s) | `workforce_presence_proofs`, `workforce_presence_challenges` | personal | the person's own phone answers; never a signature, a biometric value or a match result (the OS check stays on the phone); the yes / no is read by the clock and the inspection handshake through the contract; the reason is in the audit of a manual entry; erased as above |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |

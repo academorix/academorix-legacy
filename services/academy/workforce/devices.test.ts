@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+
 import { stableCodeIn } from "@academorix/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { config, iam, tenancy, workforce } from "~encore/clients";
@@ -12,7 +14,18 @@ import { _resetModuleCache } from "./authz";
  * is ever returned, and one academy never reads another's. The module flag and the manager roll are stood in for (spies).
  */
 
-const key = (n: string) => `fixture-public-key-material-${n}`.padEnd(64, "k");
+/** A real P-256 public key per name (SPKI DER, base64url), as a phone's secure chip exports it; the same name, the same key. */
+const keys = new Map<string, string>();
+const key = (n: string): string => {
+  let k = keys.get(n);
+  if (!k) {
+    k = generateKeyPairSync("ec", { namedCurve: "prime256v1" })
+      .publicKey.export({ type: "spki", format: "der" })
+      .toString("base64url");
+    keys.set(n, k);
+  }
+  return k;
+};
 
 const fail = async (p: Promise<unknown>) => {
   try {
@@ -101,6 +114,21 @@ describe("ask", () => {
     expect((await fail(ask(A.staff, "g2", "  "))).code).toBe("workforce_device_label_invalid");
   });
 
+  it("refuses a key a presence proof could never be checked with (ACA-1975)", async () => {
+    const other = generateKeyPairSync("ec", { namedCurve: "secp256k1" })
+      .publicKey.export({ type: "spki", format: "der" })
+      .toString("base64url");
+    for (const publicKey of [other, "fixture-public-key-material".padEnd(64, "k")])
+      expect(
+        await fail(
+          workforce.askDevice(
+            { idempotencyKey: idem(), label: "Old phone", platform: "android", publicKey },
+            { authData: A.staff },
+          ),
+        ),
+      ).toMatchObject({ status: "invalid_argument", code: "workforce_device_key_invalid" });
+  });
+
   it("records a request that never returns the key, and allows one open request at a time", async () => {
     const w = await academy("wdo");
     const d = await ask(w.staff, "o1");
@@ -135,6 +163,22 @@ describe("decide", () => {
       [first.id]: "replaced",
       [second.id]: "active",
     });
+  });
+
+  it("narrows a manager's read to their own phones with their own staff id (the work-phone screen)", async () => {
+    const w = await academy("wdm");
+    managers = [w.owner.userID, w.otherManager.userID];
+    const theirs = await ask(w.staff, "m1");
+    const mine = await ask(w.otherManager, "m2", "Max's phone");
+    // Without a staff id a manager is answered everyone's phones, a colleague's request included.
+    const all = await workforce.listDevices({}, { authData: w.otherManager });
+    expect(all.items.map((d) => d.id)).toEqual(expect.arrayContaining([theirs.id, mine.id]));
+    const own = await workforce.listDevices(
+      { staffId: w.otherManager.userID },
+      { authData: w.otherManager },
+    );
+    expect(own.items.map((d) => d.id)).toEqual([mine.id]);
+    expect(own.items.every((d) => d.staffId === w.otherManager.userID)).toBe(true);
   });
 
   it("refuses a decision on an already closed request", async () => {

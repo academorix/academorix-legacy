@@ -2925,6 +2925,67 @@
     "path": "/workforce/hours-to-pay",
     "resource": "workforceInsight"
   },
+  "workforce.listDevices": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/devices",
+    "resource": "workforceDevices"
+  },
+  "workforce.askDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/devices",
+    "resource": "workforceDevices",
+    "invalidates": ["workforceDevices"],
+    "idempotent": true
+  },
+  "workforce.revokeDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/devices/:id/revoke",
+    "resource": "workforceDevices",
+    "invalidates": ["workforceDevices"],
+    "idempotent": true
+  },
+  "workforce.requestPresenceChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/presence/challenge",
+    "resource": "workforcePresence",
+    "invalidates": ["workforcePresence"],
+    "idempotent": true
+  },
+  "workforce.provePresence": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/presence/proof",
+    "resource": "workforcePresence",
+    "invalidates": ["workforcePresence"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "workforce.listClock": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/clock",
+    "resource": "workforceClock"
+  },
+  "workforce.clock": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/workforce/clock",
+    "resource": "workforceClock",
+    "invalidates": ["workforceClock", "workforcePresence", "workforceInsight"],
+    "idempotent": true,
+    "sensitive": true
+  },
   "workforce.insightToday": {
     "expose": true,
     "auth": true,

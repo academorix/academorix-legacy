@@ -58,6 +58,7 @@ import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WORKFORCE_ROUTES } from "./routes-workforce";
+import { INSPECTION_HANDSHAKE_ROUTES } from "./routes-inspection-handshake";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 import { HIRE_ROUTES } from "./routes-hire";
@@ -218,6 +219,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Workforce (ACA-937): duty tasks, task templates, checklists, shifts, insight, hours to pay
   // (routes-workforce.ts). The console shows the area behind the `workforce` module flag.
   "workforce",
+  // The inspection handshake's academy side (ACA-859, ACA-1975): the confirm step, with the person's
+  // presence proof (routes-inspection-handshake.ts). The server checks `inspections.confirm`.
+  "handshake",
   // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
   "webhooks",
   // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
@@ -1972,6 +1976,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WALLET_ROUTES,
   ...WORKFORCE_BOARD_ROUTES,
   ...WORKFORCE_ROUTES,
+  ...INSPECTION_HANDSHAKE_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).

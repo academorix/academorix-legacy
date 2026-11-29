@@ -3490,6 +3490,15 @@ export const endpointSpecs = {
       invalidates: ["workforceTaskTemplates"],
       idempotent: true,
     },
+    /** `POST /workforce/devices` (workforce.askDevice) */
+    askWorkforceDevice: {
+      resource: "workforceDevices",
+      op: "create",
+      method: "POST",
+      params: ["label", "platform", "publicKey"],
+      invalidates: ["workforceDevices"],
+      idempotent: true,
+    },
     /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask) */
     cancelWorkforceTask: {
       resource: "workforceTasks",
@@ -3498,6 +3507,16 @@ export const endpointSpecs = {
       params: ["id"],
       invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
       idempotent: true,
+    },
+    /** `POST /workforce/clock` (workforce.clock) */
+    clockWorkforce: {
+      resource: "workforceClock",
+      op: "create",
+      method: "POST",
+      params: ["accuracyM", "kind", "lat", "lng", "phoneSeenAt", "proofId", "shiftId"],
+      invalidates: ["workforceClock", "workforcePresence", "workforceInsight"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `POST /workforce/tasks/:id/done` (workforce.completeTask) */
     completeWorkforceTask: {
@@ -3541,6 +3560,20 @@ export const endpointSpecs = {
       method: "GET",
       params: ["kind", "on", "venueId"],
     },
+    /** `GET /workforce/clock` (workforce.listClock) */
+    workforceClock: {
+      resource: "workforceClock",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "exceptions", "from", "limit", "staffId", "to"],
+    },
+    /** `GET /workforce/devices` (workforce.listDevices) */
+    workforceDevices: {
+      resource: "workforceDevices",
+      op: "list",
+      method: "GET",
+      params: ["staffId", "status"],
+    },
     /** `GET /workforce/shifts` (workforce.listShifts) */
     workforceShifts: {
       resource: "workforceShifts",
@@ -3562,6 +3595,16 @@ export const endpointSpecs = {
       method: "GET",
       params: ["cursor", "from", "limit", "mine", "shiftId", "staffId", "state", "to"],
     },
+    /** `POST /workforce/presence/proof` (workforce.provePresence) */
+    proveWorkforcePresence: {
+      resource: "workforcePresence",
+      op: "action",
+      method: "POST",
+      params: ["challengeId", "signature"],
+      invalidates: ["workforcePresence"],
+      idempotent: true,
+      sensitive: true,
+    },
     /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask) */
     reopenWorkforceTask: {
       resource: "workforceTasks",
@@ -3569,6 +3612,24 @@ export const endpointSpecs = {
       method: "POST",
       params: ["id"],
       invalidates: ["workforceTasks", "workforceChecklists", "workforceInsight"],
+      idempotent: true,
+    },
+    /** `POST /workforce/presence/challenge` (workforce.requestPresenceChallenge) */
+    requestWorkforcePresenceChallenge: {
+      resource: "workforcePresence",
+      op: "action",
+      method: "POST",
+      params: ["purpose", "subject"],
+      invalidates: ["workforcePresence"],
+      idempotent: true,
+    },
+    /** `POST /workforce/devices/:id/revoke` (workforce.revokeDevice) */
+    revokeWorkforceDevice: {
+      resource: "workforceDevices",
+      op: "action",
+      method: "POST",
+      params: ["id", "note"],
+      invalidates: ["workforceDevices"],
       idempotent: true,
     },
     /** `PATCH /workforce/tasks/:id` (workforce.updateTask) */
@@ -3833,6 +3894,8 @@ export const endpointKeys = {
   workforce: {
     workforceHoursToPay: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceHoursToPay, params),
     workforceChecklists: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceChecklists, params),
+    workforceClock: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceClock, params),
+    workforceDevices: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceDevices, params),
     workforceShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceShifts, params),
     workforceTaskTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTaskTemplates, params),
     workforceTasks: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTasks, params),
@@ -3906,6 +3969,8 @@ export const resourceRoots = {
   websiteStructure: ["websiteStructure"],
   workforceBoard: ["workforceBoard"],
   workforceChecklists: ["workforceChecklists"],
+  workforceClock: ["workforceClock"],
+  workforceDevices: ["workforceDevices"],
   workforceInsight: ["workforceInsight"],
   workforceShifts: ["workforceShifts"],
   workforceTaskTemplates: ["workforceTaskTemplates"],

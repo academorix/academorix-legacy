@@ -30,6 +30,7 @@ import type { HighlightsApi } from "../highlights";
 import type { HireApi } from "../hire";
 import type { HistoryImportApi } from "../history-import";
 import type { HouseholdsApi } from "../households";
+import type { InspectionHandshakeApi } from "../inspection-handshake";
 import type { FamilyInvitesApi } from "../invites";
 import type { MarketingApi } from "../marketing";
 import type { MatchApi } from "../match";
@@ -117,6 +118,7 @@ export interface AcademorixClient
     HireApi,
     HistoryImportApi,
     HouseholdsApi,
+    InspectionHandshakeApi,
     MarketingApi,
     MatchApi,
     MedicalApi,
@@ -185,7 +187,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OperatorRecoveryApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceApi", "WorkforceBoardApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "InspectionHandshakeApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OperatorRecoveryApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceApi", "WorkforceBoardApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -350,6 +352,7 @@ export const CONTRACT_METHODS = {
   askRequirement: { part: "VerificationApi", service: "verification", endpoint: "POST /verification/review/academies/:id/requirement-asks", encore: ["verification.askRequirement"], idempotent: true, resource: "verification", sensitive: false },
   askSiteCoaches: { part: "WebsiteAsksApi", service: "marketing", endpoint: "POST /marketing/site/v2/coaches/ask", encore: ["marketing.askSiteCoaches"], idempotent: true, resource: null, sensitive: false },
   askSiteQuote: { part: "WebsiteAsksApi", service: "marketing", endpoint: "POST /marketing/site/v2/quotes/asks", encore: ["marketing.askSiteQuote"], idempotent: true, resource: null, sensitive: false },
+  askWorkforceDevice: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/devices", encore: ["workforce.askDevice"], idempotent: true, resource: "workforceDevices", sensitive: false },
   assessTrialVideo: { part: "TrialVideoApi", service: "video-analysis", endpoint: "POST /video/trials/sessions/:id/assess", encore: ["video_analysis.assessTrialVideo"], idempotent: true, resource: null, sensitive: false },
   assignCases: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/cases/assign", encore: ["commerce.assignCases"], idempotent: true, resource: null, sensitive: false },
   assignForm: { part: "FormsApi", service: "forms", endpoint: "PUT /forms/targets/:target", encore: ["forms.assignForm"], idempotent: true, resource: "forms", sensitive: false },
@@ -456,6 +459,7 @@ export const CONTRACT_METHODS = {
   checkWidgetPage: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/widget-check", encore: ["marketing.checkWidgetPage"], idempotent: false, resource: null, sensitive: false },
   cheerGoal: { part: "GoalsApi", service: "development", endpoint: "POST /development/goals/:goalId/cheers", encore: ["development.cheerGoal"], idempotent: true, resource: "goals", sensitive: false },
   chooseAcademyPlan: { part: "SignupApi", service: "tenancy", endpoint: "POST /tenancy/plan/choose", encore: ["tenancy.choosePlan"], idempotent: true, resource: null, sensitive: false },
+  clockWorkforce: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/clock", encore: ["workforce.clock"], idempotent: true, resource: "workforceClock", sensitive: true },
   closeAcademy: { part: "TenancyApi", service: "tenancy", endpoint: "POST /tenancy/close", encore: ["tenancy.closeAcademy"], idempotent: true, resource: "academyClosure", sensitive: false },
   closeEmergencyBroadcast: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/emergency-broadcasts/:id/close", encore: ["safety.closeEmergencyBroadcast"], idempotent: true, resource: null, sensitive: false },
   closeSkillChallenge: { part: "SkillsApi", service: "video-analysis", endpoint: "POST /video/skills/challenges/:id/close", encore: ["video_analysis.closeSkillChallenge"], idempotent: true, resource: null, sensitive: false },
@@ -492,6 +496,7 @@ export const CONTRACT_METHODS = {
   confirmFamilyInviteOnPaper: { part: "FamilyInvitesApi", service: "people", endpoint: "PUT /people/invites/:id/paper", encore: ["people.confirmFamilyInviteOnPaper"], idempotent: true, resource: "invites", sensitive: false },
   confirmFootbarConnect: { part: "WearablesClient", service: "wearables", endpoint: "POST /wearables/footbar/confirm", encore: ["wearables.confirmFootbarConnect"], idempotent: true, resource: null, sensitive: false },
   confirmFullTime: { part: "MatchApi", service: "competition", endpoint: "POST /competition/fixtures/:fixtureId/full-time/confirm", encore: ["competition.confirmFullTime"], idempotent: true, resource: "matchLog", sensitive: false },
+  confirmInspectionHandshake: { part: "InspectionHandshakeApi", service: "handshake", endpoint: "POST /inspections/handshake/confirm", encore: ["handshake.confirmInspectionHandshake"], idempotent: true, resource: null, sensitive: false },
   confirmMilestone: { part: "GoalsApi", service: "development", endpoint: "PUT /development/goals/:goalId/confirm", encore: ["development.confirmMilestone"], idempotent: true, resource: "goals", sensitive: false },
   confirmOcrJob: { part: "OcrApi", service: "ocr", endpoint: "PUT /ocr/jobs/:id/confirm", encore: ["ocr.confirmJob"], idempotent: true, resource: "ocr", sensitive: false },
   confirmReplyTo: { part: "AcademyAdminApi", service: "tenancy", endpoint: "POST /tenancy/branding/reply-to/confirm", encore: ["tenancy.confirmReplyTo"], idempotent: true, resource: null, sensitive: false },
@@ -1034,6 +1039,7 @@ export const CONTRACT_METHODS = {
   promoteAthlete: { part: "DevelopmentApi", service: "development", endpoint: "POST /development/pathways/:pathwayId/promotions", encore: ["development.promoteAthlete"], idempotent: true, resource: null, sensitive: false },
   proposePrivateSession: { part: "PrivateSessionsApi", service: "scheduling", endpoint: "PUT /private-sessions/bookings/:id/propose", encore: ["scheduling.proposePrivateSession"], idempotent: true, resource: "privateSessions", sensitive: false },
   proposeStudioBoardChanges: { part: "StudioApi", service: "studio", endpoint: "POST /studio/ai/proposals", encore: ["studio.proposeStudioBoardChanges"], idempotent: true, resource: null, sensitive: false },
+  proveWorkforcePresence: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/presence/proof", encore: ["workforce.provePresence"], idempotent: true, resource: "workforcePresence", sensitive: true },
   publicShare: { part: "SharesApi", service: "shares", endpoint: "GET /public/shares/:token", encore: ["development.publicShare"], idempotent: false, resource: "shares", sensitive: false },
   publicWebsiteCatalogue: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/catalogue", encore: ["website.publicWebsiteCatalogue"], idempotent: false, resource: "websitePublic", sensitive: false },
   publicWebsitePrivacyLead: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/privacy-lead", encore: ["website.publicWebsitePrivacyLead"], idempotent: false, resource: "websitePublic", sensitive: false },
@@ -1157,6 +1163,7 @@ export const CONTRACT_METHODS = {
   requestTrialVideoUpload: { part: "TrialVideoApi", service: "video-analysis", endpoint: "POST /video/trials/sessions/:id/upload", encore: ["video_analysis.requestTrialVideoUpload"], idempotent: true, resource: null, sensitive: false },
   requestUpload: { part: "FilesApi", service: "files", endpoint: "POST /files/uploads", encore: ["files.requestUpload"], idempotent: true, resource: null, sensitive: false },
   requestVerification: { part: "VerificationApi", service: "verification", endpoint: "POST /verification/requests", encore: ["verification.requestCheck"], idempotent: true, resource: "verification", sensitive: false },
+  requestWorkforcePresenceChallenge: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/presence/challenge", encore: ["workforce.requestPresenceChallenge"], idempotent: true, resource: "workforcePresence", sensitive: false },
   requirementOpenings: { part: "VerificationApi", service: "verification", endpoint: "GET /verification/review/requirement-openings", encore: ["verification.requirementOpenings"], idempotent: false, resource: "verification", sensitive: false },
   requirementQueue: { part: "VerificationApi", service: "verification", endpoint: "GET /verification/review/requirements", encore: ["verification.requirementQueue"], idempotent: false, resource: "verification", sensitive: false },
   requirementReview: { part: "VerificationApi", service: "verification", endpoint: "GET /verification/review/requirements/:id", encore: ["verification.requirementReview"], idempotent: false, resource: "verification", sensitive: true },
@@ -1218,6 +1225,7 @@ export const CONTRACT_METHODS = {
   revokeSupportGrant: { part: "SupportApi", service: "support", endpoint: "PUT /support/grants/:id/revoke", encore: ["support.revokeGrant"], idempotent: true, resource: null, sensitive: false },
   revokeWalletPass: { part: "WalletPassesApi", service: "wallet", endpoint: "PUT /wallet/passes/:id/revoke", encore: ["wallet.revokePass"], idempotent: true, resource: "walletPasses", sensitive: false },
   revokeWidgetKey: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/widget-keys/:id/revoke", encore: ["marketing.revokeWidgetKey"], idempotent: true, resource: null, sensitive: false },
+  revokeWorkforceDevice: { part: "WorkforceApi", service: "workforce", endpoint: "POST /workforce/devices/:id/revoke", encore: ["workforce.revokeDevice"], idempotent: true, resource: "workforceDevices", sensitive: false },
   rolloverSeason: { part: "CoreApi", service: "tenancy", endpoint: "POST /tenancy/rollover", encore: ["tenancy.rolloverSeason"], idempotent: true, resource: null, sensitive: false },
   rotateApiKey: { part: "AcademyAdminApi", service: "identity", endpoint: "PUT /identity/api-keys/:keyId/rotate", encore: ["identity.rotateApiKey"], idempotent: true, resource: null, sensitive: false },
   rotateWebhookSecret: { part: "WebhooksApi", service: "webhooks", endpoint: "POST /webhooks/endpoints/:id/rotate-secret", encore: ["webhooks.rotateSecret"], idempotent: true, resource: "webhooks", sensitive: false },
@@ -1667,6 +1675,8 @@ export const CONTRACT_METHODS = {
   withdrawPersonLink: { part: "PersonLinksApi", service: "person-registry", endpoint: "POST /person-registry/link-requests/:id/end + GET /person-registry/overview", encore: ["person_registry.endLinkRequest", "person_registry.linksOverview"], idempotent: true, resource: null, sensitive: false },
   withdrawQuoteAsk: { part: "WebsiteAsksApi", service: "marketing", endpoint: "POST /marketing/me/quote-asks/:id/withdraw", encore: ["marketing.withdrawQuoteAsk"], idempotent: true, resource: null, sensitive: false },
   workforceChecklists: { part: "WorkforceApi", service: "workforce", endpoint: "GET /workforce/checklists", encore: ["workforce.listChecklists"], idempotent: false, resource: "workforceChecklists", sensitive: false },
+  workforceClock: { part: "WorkforceApi", service: "workforce", endpoint: "GET /workforce/clock", encore: ["workforce.listClock"], idempotent: false, resource: "workforceClock", sensitive: false },
+  workforceDevices: { part: "WorkforceApi", service: "workforce", endpoint: "GET /workforce/devices", encore: ["workforce.listDevices"], idempotent: false, resource: "workforceDevices", sensitive: false },
   workforceHoursToPay: { part: "WorkforceApi", service: "workforce", endpoint: "GET /workforce/hours-to-pay", encore: ["workforce.hoursToPay"], idempotent: false, resource: "workforceInsight", sensitive: false },
   workforceInsight: { part: "WorkforceApi", service: "workforce", endpoint: "GET /workforce/insight", encore: ["workforce.workforceInsight"], idempotent: false, resource: "workforceInsight", sensitive: false },
   workforcePeriod: { part: "WorkforceBoardApi", service: "workforce", endpoint: "GET /workforce/insight/period", encore: ["workforce.insightPeriod"], idempotent: false, resource: "workforceBoard", sensitive: false },

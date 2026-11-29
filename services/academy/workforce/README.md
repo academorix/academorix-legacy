@@ -55,7 +55,7 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 |                                  | POST   | `/workforce/leave/:id/cancel`           | self               |  |
 |                                  | PUT    | `/workforce/leave-balances/:staffId`    | manage             | sets the entitlement for a year and kind |
 |                                  | GET    | `/workforce/leave-balances`             | view / self        | entitled, used (approved days, computed), remaining |
-| clock (api-clock)                | POST   | `/workforce/clock`                      | self               | own phone: place check against the venue pin |
+| clock (api-clock)                | POST   | `/workforce/clock`                      | self               | own phone: place check against the venue pin; `proofId` spends a presence proof (required with `workforce.clock.presenceProof` = `require`) |
 |                                  | POST   | `/workforce/clock/manual`               | manage             | a manager's entry, reason of 10 to 500 characters, audited |
 |                                  | GET    | `/workforce/clock`                      | view / self        | `exceptions` filter (events with flags) |
 | insight board (api-insight-board) | GET   | `/workforce/insight/today`              | view / manage      | W13: who is in by venue, who is late, shifts nobody holds, first aider and safeguarding lead on site (first aiders in as ids), minutes worked so far against the day's plan; `date?` |
@@ -88,6 +88,10 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 |                                  | GET    | `/workforce/devices`                    | view / self        | phones with fingerprint and status (never the key); `canDecide` / `canRevoke` come from the server |
 |                                  | POST   | `/workforce/devices/:id/approve`, `/reject` | manage         | approval makes it the person's one active phone and the earlier one `replaced`; never one's own unless the only manager |
 |                                  | POST   | `/workforce/devices/:id/revoke`         | manage / self (own) | lost phone or leaver; someone else's phone is `not_found` for a person |
+| presence (api-presence)          | POST   | `/workforce/presence/challenge`         | self               | ACA-1975: a 60-second one-time challenge for the caller's active phone (purpose `clock_in` / `clock_out` / `inspection_visit`, subject?) with the exact text to sign; at most five open |
+|                                  | POST   | `/workforce/presence/proof`             | self               | the phone's signature over that text: a yes / no proof with the device id and the server's time; the signature is never kept; a challenge is answered once |
+|                                  | POST   | `/workforce/presence/manual`            | manage             | a manager's entry for someone else's inspection visit (reason 10 to 500 characters, audited); never a yes, never one's own |
+| `usePresenceProof` (api-presence) | POST  | `/internal/workforce/presence/use`      | internal           | the contract's spend: the caller's own proof for a purpose and subject, once, inside five minutes; `ref` names what spent it (the inspection handshake's confirm step, which asks with no subject) |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid

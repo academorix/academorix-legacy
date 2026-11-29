@@ -9,7 +9,10 @@ import type {
 } from "../workforce";
 import type { HttpRoutes } from "./routes";
 
-/* Workforce (services/academy/workforce, ACA-937) — spread into `HTTP_ROUTES`. */
+/*
+ * Workforce (services/academy/workforce, ACA-937; the phone, presence proof and clock: W5, ACA-1975,
+ * ACA-2486) — spread into `HTTP_ROUTES`.
+ */
 
 /** Wire → contract: the same fields; the contract narrows the closed word lists. */
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
@@ -166,5 +169,72 @@ export const WORKFORCE_ROUTES: HttpRoutes = {
     endpoint: "GET /workforce/hours-to-pay",
     impl: (c) => (q) =>
       wire<WorkforceHoursToPay>(c.enc.workforce.hoursToPay({ from: q.from, to: q.to })),
+  },
+  workforceDevices: {
+    service: "workforce",
+    endpoint: "GET /workforce/devices",
+    impl: (c) => (q) => c.enc.workforce.listDevices({ status: q?.status, staffId: q?.staffId }),
+  },
+  askWorkforceDevice: {
+    service: "workforce",
+    endpoint: "POST /workforce/devices",
+    impl: (c) => (i) =>
+      c.enc.workforce.askDevice({
+        idempotencyKey: i.idempotencyKey,
+        label: i.label,
+        platform: i.platform,
+        publicKey: i.publicKey,
+      }),
+  },
+  revokeWorkforceDevice: {
+    service: "workforce",
+    endpoint: "POST /workforce/devices/:id/revoke",
+    impl: (c) => (i) =>
+      c.enc.workforce.revokeDevice(i.id, { idempotencyKey: i.idempotencyKey, note: i.note }),
+  },
+  requestWorkforcePresenceChallenge: {
+    service: "workforce",
+    endpoint: "POST /workforce/presence/challenge",
+    impl: (c) => (i) =>
+      c.enc.workforce.requestPresenceChallenge({
+        idempotencyKey: i.idempotencyKey,
+        purpose: i.purpose,
+        subject: i.subject,
+      }),
+  },
+  proveWorkforcePresence: {
+    service: "workforce",
+    endpoint: "POST /workforce/presence/proof",
+    impl: (c) => (i) =>
+      c.enc.workforce.provePresence({
+        idempotencyKey: i.idempotencyKey,
+        challengeId: i.challengeId,
+        signature: i.signature,
+      }),
+  },
+  workforceClock: {
+    service: "workforce",
+    endpoint: "GET /workforce/clock",
+    impl: (c) => (q) =>
+      c.enc.workforce.listClock({
+        staffId: q?.staffId,
+        from: q?.from,
+        to: q?.to,
+        exceptions: q?.exceptions,
+        cursor: q?.cursor,
+        limit: q?.limit,
+      }),
+  },
+  clockWorkforce: {
+    service: "workforce",
+    endpoint: "POST /workforce/clock",
+    impl: (c) => (i) =>
+      c.enc.workforce.clock({
+        idempotencyKey: i.idempotencyKey,
+        kind: i.kind,
+        shiftId: i.shiftId,
+        phoneSeenAt: i.phoneSeenAt,
+        proofId: i.proofId,
+      }),
   },
 };

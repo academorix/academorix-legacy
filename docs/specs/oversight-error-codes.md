@@ -1,6 +1,6 @@
 # Oversight error codes: the platform catalogue
 
-Status: REGISTERED (ACA-842, 26 Nov 2026). The 216 codes below (213 from reasons and the three family defaults) are
+Status: REGISTERED (ACA-842, 26 Nov 2026). The 217 codes below (214 from reasons and the three family defaults) are
 `OVERSIGHT_ERROR_CODES` in `packages/academorix/domain/src/error-codes-oversight.ts`, spread into `ERROR_CODES`. The
 source is `packages/academorix/oversight-api/src/core/reason-codes.ts` (`OVERSIGHT_REASON_CODES`);
 `core.reason-codes.test.ts` fails when this file, that table and the catalogue disagree.
@@ -72,7 +72,7 @@ authority connected its single sign-on and the session has not confirmed through
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Oversight codes (213 from reasons)
+## Oversight codes (214 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 
@@ -232,6 +232,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_person_in_text` | `invalid_argument` | 400 |
 | `oversight_photo_refused` | `failed_precondition`, `invalid_argument` | 400 |
 | `oversight_place_not_confirmed` | `failed_precondition` | 400 |
+| `oversight_presence_refused` | `failed_precondition` | 400 |
 | `oversight_proof_picture_used` | `failed_precondition` | 400 |
 | `oversight_projection_needed` | `failed_precondition` | 400 |
 | `oversight_provider_down` | `failed_precondition` | 400 |

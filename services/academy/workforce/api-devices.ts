@@ -31,6 +31,7 @@ import {
   type DevicePlatform,
   type DeviceStatus,
 } from "./rules-devices";
+import { parsePublicKey } from "./rules-presence";
 import { isUniqueViolation } from "./rules-swaps";
 
 /*
@@ -48,8 +49,7 @@ import { isUniqueViolation } from "./rules-swaps";
  * leaves the server again: reads carry the fingerprint, not the key. A manager never decides their own request unless they are the
  * academy's only manager (audited as `selfDecided`). One active phone and one open request per person; a key already in use in the
  * academy cannot bind to a second account (the refusal does not say whose). The signed challenge that USES a bound phone (and the
- * clock reading it) is the platform presence-proof piece shared with Inspection (device_proof_unavailable today) and is not here:
- * this is the binding and its approval, which both products need first.
+ * clock reading it) is the presence proof (ACA-1975, `api-presence.ts`), shared with the inspection handshake.
  */
 
 const NOTE_MAX = 500;
@@ -152,7 +152,10 @@ interface AskRequest {
   /** What the person calls the phone ("Lina's iPhone"), 1 to 60 characters. */
   label: string;
   platform: DevicePlatform;
-  /** The PUBLIC half of the key the phone made in its secure chip: base64url, no padding. */
+  /**
+   * The PUBLIC half of the key the phone made in its secure chip: base64url, no padding. P-256 as SPKI DER or the raw
+   * uncompressed point (the iOS export), or RSA of at least 2048 bits as SPKI DER.
+   */
   publicKey: string;
 }
 
@@ -169,7 +172,8 @@ export const askDevice = api(
           "give the phone a name of 1 to 60 characters",
         );
       const key = cleanPublicKey(req.publicKey);
-      if (!key.ok)
+      // A key the presence proof could never verify with (not P-256 or RSA-2048+) is refused now, not at the first clock-in.
+      if (!key.ok || !parsePublicKey(key.key))
         throw coded.invalidArgument(
           "workforce_device_key_invalid",
           "that is not a valid public key",

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1eda7qm";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1e3xczc";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -426,6 +426,7 @@ export type SettingKey =
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
   | "workforce.clock.placeRadiusMeters"
+  | "workforce.clock.presenceProof"
   | "workforce.leave.noticeDays"
   | "workforce.rota.branchManagersSeeAll"
   | "workforce.rota.credentialRule"
@@ -854,6 +855,7 @@ export interface SettingValues {
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
   "workforce.clock.placeRadiusMeters": number;
+  "workforce.clock.presenceProof": "require" | "optional";
   "workforce.leave.noticeDays": number;
   "workforce.rota.branchManagersSeeAll": boolean;
   "workforce.rota.credentialRule": "block" | "warn";
@@ -10301,6 +10303,39 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 1000,
     "unit": "setting.unit.meters"
   }),
+  "workforce.clock.presenceProof": /* @__PURE__ */ formMeta("workforce.clock.presenceProof", {
+    "module": "workforce",
+    "type": "enum",
+    "default": "optional",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "keywords": [
+      "clock",
+      "face",
+      "fingerprint",
+      "biometric",
+      "phone",
+      "proof",
+      "presence",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 5,
+    "options": [
+      {
+        "id": "require",
+        "i18n": "setting.option.workforcePresenceProof.require"
+      },
+      {
+        "id": "optional",
+        "i18n": "setting.option.workforcePresenceProof.optional"
+      }
+    ],
+    "stricterOnly": "rank"
+  }),
   "workforce.leave.noticeDays": /* @__PURE__ */ formMeta("workforce.leave.noticeDays", {
     "module": "workforce",
     "type": "integer",
@@ -11234,6 +11269,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weeklyDigest.off",
   "setting.option.workforceMissingLocation.flag",
   "setting.option.workforceMissingLocation.refuse",
+  "setting.option.workforcePresenceProof.optional",
+  "setting.option.workforcePresenceProof.require",
   "setting.option.workforceRotaRule.block",
   "setting.option.workforceRotaRule.warn",
   "setting.pages.billing",
@@ -11513,6 +11550,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.workforce.clock.missingLocation.description",
   "setting.workforce.clock.placeRadiusMeters",
   "setting.workforce.clock.placeRadiusMeters.description",
+  "setting.workforce.clock.presenceProof",
+  "setting.workforce.clock.presenceProof.description",
   "setting.workforce.leave.noticeDays",
   "setting.workforce.leave.noticeDays.description",
   "setting.workforce.rota.branchManagersSeeAll",

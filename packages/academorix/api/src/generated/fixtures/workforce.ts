@@ -47,6 +47,22 @@ export const archiveTaskTemplateFixture: Res<workforce.ServiceClient, "archiveTa
   version: 1,
 };
 
+/** `POST /workforce/devices` (workforce.askDevice) */
+export const askDeviceFixture: Res<workforce.ServiceClient, "askDevice"> = {
+  id: "id",
+  staffId: "staffId",
+  label: "label",
+  platform: "ios",
+  fingerprint: "fingerprint",
+  status: "requested",
+  requestedAt: "requestedAt",
+  decidedBy: null,
+  decidedAt: null,
+  decisionNote: null,
+  canDecide: false,
+  canRevoke: false,
+};
+
 /** `POST /workforce/tasks/:id/cancel` (workforce.cancelTask) */
 export const cancelTaskFixture: Res<workforce.ServiceClient, "cancelTask"> = {
   id: "id",
@@ -60,6 +76,25 @@ export const cancelTaskFixture: Res<workforce.ServiceClient, "cancelTask"> = {
   createdBy: "createdBy",
   createdAt: "createdAt",
   updatedAt: "updatedAt",
+};
+
+/** `POST /workforce/clock` (workforce.clock) */
+export const clockFixture: Res<workforce.ServiceClient, "clock"> = {
+  id: "id",
+  staffId: null,
+  shiftId: null,
+  kind: "in",
+  method: "own_phone",
+  at: "at",
+  phoneSeenAt: null,
+  recordedOffline: false,
+  atVenue: null,
+  distanceM: null,
+  flags: ["off_site"],
+  reason: null,
+  enteredBy: null,
+  proof: null,
+  createdAt: "createdAt",
 };
 
 /** `POST /workforce/tasks/:id/done` (workforce.completeTask) */
@@ -172,6 +207,50 @@ export const listChecklistsFixture: Res<workforce.ServiceClient, "listChecklists
   ],
 };
 
+/** `GET /workforce/clock` (workforce.listClock) */
+export const listClockFixture: Res<workforce.ServiceClient, "listClock"> = {
+  items: [
+    {
+      id: "id",
+      staffId: null,
+      shiftId: null,
+      kind: "in",
+      method: "own_phone",
+      at: "at",
+      phoneSeenAt: null,
+      recordedOffline: false,
+      atVenue: null,
+      distanceM: null,
+      flags: ["off_site"],
+      reason: null,
+      enteredBy: null,
+      proof: null,
+      createdAt: "createdAt",
+    },
+  ],
+  nextCursor: null,
+};
+
+/** `GET /workforce/devices` (workforce.listDevices) */
+export const listDevicesFixture: Res<workforce.ServiceClient, "listDevices"> = {
+  items: [
+    {
+      id: "id",
+      staffId: "staffId",
+      label: "label",
+      platform: "ios",
+      fingerprint: "fingerprint",
+      status: "requested",
+      requestedAt: "requestedAt",
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      canDecide: false,
+      canRevoke: false,
+    },
+  ],
+};
+
 /** `GET /workforce/shifts` (workforce.listShifts) */
 export const listShiftsFixture: Res<workforce.ServiceClient, "listShifts"> = {
   items: [
@@ -247,6 +326,19 @@ export const listTasksFixture: Res<workforce.ServiceClient, "listTasks"> = {
   nextCursor: null,
 };
 
+/** `POST /workforce/presence/proof` (workforce.provePresence) */
+export const provePresenceFixture: Res<workforce.ServiceClient, "provePresence"> = {
+  id: "id",
+  staffId: null,
+  method: "device",
+  verified: false,
+  deviceId: null,
+  purpose: "clock_in",
+  subject: null,
+  at: "at",
+  spent: false,
+};
+
 /** `POST /workforce/tasks/:id/reopen` (workforce.reopenTask) */
 export const reopenTaskFixture: Res<workforce.ServiceClient, "reopenTask"> = {
   id: "id",
@@ -260,6 +352,32 @@ export const reopenTaskFixture: Res<workforce.ServiceClient, "reopenTask"> = {
   createdBy: "createdBy",
   createdAt: "createdAt",
   updatedAt: "updatedAt",
+};
+
+/** `POST /workforce/presence/challenge` (workforce.requestPresenceChallenge) */
+export const requestPresenceChallengeFixture: Res<workforce.ServiceClient, "requestPresenceChallenge"> = {
+  id: "id",
+  deviceId: "deviceId",
+  purpose: "clock_in",
+  subject: null,
+  expiresAt: "expiresAt",
+  text: "text",
+};
+
+/** `POST /workforce/devices/:id/revoke` (workforce.revokeDevice) */
+export const revokeDeviceFixture: Res<workforce.ServiceClient, "revokeDevice"> = {
+  id: "id",
+  staffId: "staffId",
+  label: "label",
+  platform: "ios",
+  fingerprint: "fingerprint",
+  status: "requested",
+  requestedAt: "requestedAt",
+  decidedBy: null,
+  decidedAt: null,
+  decisionNote: null,
+  canDecide: false,
+  canRevoke: false,
 };
 
 /** `PATCH /workforce/tasks/:id` (workforce.updateTask) */
@@ -334,16 +452,23 @@ export const workforceInsightFixture: Res<workforce.ServiceClient, "workforceIns
 export const workforceFixtures = {
   "workforce.applyTaskTemplate": { method: "POST", path: "/workforce/task-templates/:id/apply", response: applyTaskTemplateFixture },
   "workforce.archiveTaskTemplate": { method: "POST", path: "/workforce/task-templates/:id/archive", response: archiveTaskTemplateFixture },
+  "workforce.askDevice": { method: "POST", path: "/workforce/devices", response: askDeviceFixture },
   "workforce.cancelTask": { method: "POST", path: "/workforce/tasks/:id/cancel", response: cancelTaskFixture },
+  "workforce.clock": { method: "POST", path: "/workforce/clock", response: clockFixture },
   "workforce.completeTask": { method: "POST", path: "/workforce/tasks/:id/done", response: completeTaskFixture },
   "workforce.createTask": { method: "POST", path: "/workforce/tasks", response: createTaskFixture },
   "workforce.createTaskTemplate": { method: "POST", path: "/workforce/task-templates", response: createTaskTemplateFixture },
   "workforce.hoursToPay": { method: "GET", path: "/workforce/hours-to-pay", response: hoursToPayFixture },
   "workforce.listChecklists": { method: "GET", path: "/workforce/checklists", response: listChecklistsFixture },
+  "workforce.listClock": { method: "GET", path: "/workforce/clock", response: listClockFixture },
+  "workforce.listDevices": { method: "GET", path: "/workforce/devices", response: listDevicesFixture },
   "workforce.listShifts": { method: "GET", path: "/workforce/shifts", response: listShiftsFixture },
   "workforce.listTaskTemplates": { method: "GET", path: "/workforce/task-templates", response: listTaskTemplatesFixture },
   "workforce.listTasks": { method: "GET", path: "/workforce/tasks", response: listTasksFixture },
+  "workforce.provePresence": { method: "POST", path: "/workforce/presence/proof", response: provePresenceFixture },
   "workforce.reopenTask": { method: "POST", path: "/workforce/tasks/:id/reopen", response: reopenTaskFixture },
+  "workforce.requestPresenceChallenge": { method: "POST", path: "/workforce/presence/challenge", response: requestPresenceChallengeFixture },
+  "workforce.revokeDevice": { method: "POST", path: "/workforce/devices/:id/revoke", response: revokeDeviceFixture },
   "workforce.updateTask": { method: "PATCH", path: "/workforce/tasks/:id", response: updateTaskFixture },
   "workforce.updateTaskTemplate": { method: "PATCH", path: "/workforce/task-templates/:id", response: updateTaskTemplateFixture },
   "workforce.workforceInsight": { method: "GET", path: "/workforce/insight", response: workforceInsightFixture },

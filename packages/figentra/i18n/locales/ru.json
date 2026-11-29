@@ -1941,6 +1941,8 @@
   "common.toast.dismiss": "Закрыть",
   "common.toast.escKey": "Esc",
   "common.toast.undo": "Отменить",
+  "common.consoleNotice.stop": "СТОП.",
+  "common.consoleNotice.warning": "Эта панель для разработчиков. Если вас попросили вставить сюда что-то, чтобы включить функцию или исправить аккаунт, — это мошенничество: так злоумышленник получит данные вашей академии.",
   "common.onb.category.announcements": "Объявления",
   "common.onb.category.documents": "Документы",
   "common.onb.category.marketing": "Новости и предложения",

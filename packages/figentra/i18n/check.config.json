@@ -72,6 +72,8 @@
     "console.rest.competition.timePlaceholder",
     "mobile.competition.fixture.timePlaceholder",
     "common.toast.escKey",
+    "common.consoleNotice.stop",
+    "common.consoleNotice.warning",
     "console.pay.title",
     "console.settings.organization.iban",
     "ops.detail.pay",

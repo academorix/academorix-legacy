@@ -18,6 +18,7 @@
   "dependencies": {
     "@academorix/brand": "workspace:^",
     "@academorix/console-kit": "workspace:^",
+    "@academorix/console-notice": "workspace:^",
     "@academorix/i18n": "workspace:^",
     "@academorix/logic": "workspace:^",
     "@academorix/oversight-api": "workspace:^",

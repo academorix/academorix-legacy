@@ -908,6 +908,9 @@ importers:
       '@academorix/console-kit':
         specifier: workspace:^
         version: link:../../packages/figentra/console-kit
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -1158,6 +1161,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
@@ -1568,6 +1574,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -1677,6 +1686,9 @@ importers:
       '@academorix/console-kit':
         specifier: workspace:^
         version: link:../../packages/figentra/console-kit
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../../packages/figentra/i18n
@@ -1934,6 +1946,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -2029,6 +2044,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/academorix/brand
+      '@academorix/console-notice':
+        specifier: workspace:^
+        version: link:../../packages/academorix/console-notice
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/academorix/domain
@@ -2248,6 +2266,21 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+
+  packages/academorix/console-notice:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/academorix/domain:
     dependencies:

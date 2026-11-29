@@ -1938,6 +1938,8 @@
   "common.toast.dismiss": "إغلاق",
   "common.toast.escKey": "Esc",
   "common.toast.undo": "تراجع",
+  "common.consoleNotice.stop": "توقّف.",
+  "common.consoleNotice.warning": "هذه اللوحة للمطوّرين. إذا طلب منك أحدٌ أن تلصق شيئًا هنا لتفعيل ميزة أو لإصلاح حسابك، فهذه عملية احتيال قد تمنحه بيانات أكاديميتك.",
   "common.onb.category.announcements": "الإعلانات",
   "common.onb.category.documents": "المستندات",
   "common.onb.category.marketing": "الأخبار والعروض",

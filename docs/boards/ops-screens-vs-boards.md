@@ -1,167 +1,167 @@
 # Ops screens compared with their boards
 
-- Issue: ACA-1060 (backlog row R1-14, "Compare the existing Ops screens with their boards").
-- Date: 2026-11-28. Checker lane, no owner input (CTO decision of 26 Nov).
-- Boards: the console design site of 18 Nov (`/work/hub-inputs/design-site-sites-2026-11-18.tar.gz`,
-  `sites/design/console/b/<Board>.html`, each board's drawing in the iframe `srcdoc`). Board names follow
-  `docs/plans/console-revamp-map-2026-11-16.md` section 5 ("Ops").
-- Code: `apps/operator/src` on the batch-22b head (`70e4baf4b5`). The first pass read batch-22
-  (`1147b89fec`); the Ops changes in between (Ops > Tours, the lock screen and ⌘L, the second-factor
-  dialog, typography roles) were read again and are reflected below.
-- How it was compared: the text, regions, controls and accessible labels drawn on each board against the
-  screens' JSX, message keys (English catalogue), hooks and the Ops navigation model (`lib/nav.ts`). No
-  browser was run (box rule). The visual pass the revamp map asks for (English and Arabic, light and dark,
-  1440 wide and phone width) is still owed per screen and is not claimed here.
-- Words: **Matches** (drawn and built alike), **Differs** (built, but not as drawn), **Missing** (drawn,
-  not built), **Extra** (built, not drawn; keep unless a board says otherwise).
+- Issue: ACA-1060 (backlog row R1-14, "Compare the existing Ops screens with their boards"); the gaps are
+  its children ACA-2631 to ACA-2639.
+- Date: 2026-11-29 (refresh). The first pass read batch-22 (`1147b89fec`), the recheck batch-22b
+  (`70e4baf4b5`); this refresh reads the batch-22c head (`c5d491ff2c`) plus the client fixes on branch
+  `feat/unblock-o1-ops-boards-2026-11-29`.
+- Code: `apps/operator/src` (Ops is `apps/operator`; there is no `apps/ops`). Routes in `src/app.tsx`, the
+  rail in `src/lib/nav.ts`.
+- How it was compared: a markup comparison. The text, regions, controls, states and accessible labels drawn on
+  each board against the screens' JSX, message keys (English catalogue), hooks and the navigation model. No
+  browser was run (box rule), so nothing here claims the visual pass (English and Arabic, light and dark, 1440
+  wide and phone width). The screens that need that render check on a Mac are listed at the end.
+- Words: **Matches** (drawn and built alike), **Fixed** (a code gap closed on this branch), **Left** (still
+  differs or missing; the reason and the child issue are named), **Extra** (built, not drawn; kept).
+
+## Where the boards are
+
+The eight Ops boards are not in the repository. They are in the console design site of 18 Nov, kept outside
+the repo as a hub input (`/work/hub-inputs/design-site-sites-2026-11-18.tar.gz`, `sites/design/console/b/<Board>.html`,
+each drawing in the iframe `srcdoc`), read only for this comparison. Board names follow
+`docs/plans/console-revamp-map-2026-11-16.md` section 5 ("Ops"). The only Ops design sources inside the repo
+are `docs/design/ai-sources/OpsSwitch{Night,Paper}{En,Ar}.dc.html`, which draw the AI provider switch, not any
+of these eight screens. So every screen below is **board needed (in the repo)**: its board has to be brought
+into the design repository before a design lane can sign it off. No board was invented here.
+
+Only `OpsHome` has a light twin (`LightOpsHome`). The other seven boards are drawn dark only, and none is drawn
+in Arabic or at phone width.
 
 ## Summary
 
-| Board | Screens today | Verdict | Biggest gaps |
+| Screen (route, file) | Board | Fixed on this branch | Left (child issue: why) |
 | --- | --- | --- | --- |
-| `OpsHome` (+ `LightOpsHome`) | `/` dashboard, `/health` | Differs | No Assistant brief, no sign-ins figure, no requests/errors chart, no per-service table with 30-day uptime, no recent releases |
-| `OpsAcademies` | `/tenants` | Differs | No figure tiles, saved views, monthly, last active and owner columns, export or "Invite an academy" action; no pages |
-| `OpsAcademy` | `/tenants/:id` | Differs | One long page instead of six tabs; no Assistant brief with usage figures, payments table with invoices, region card with move, or "Change plan" / "Start support session" in the header |
-| `OpsSettings` | `/flags`, `/settings`, `/operators` | Differs | Three pages instead of one with sections; no per-environment switch matrix, AI section ("Stop all AI now"), or second step / last sign-in on operators |
-| `OpsLeads` | `/leads`, `/invites`, `/sales-path` | Differs | Leads are signed-up academies, not sales leads; no New / Contacted / Demo booked / Invited / Signed up board, no "Add a lead", no lead drawer that sends the invitation |
-| `OpsReleases` | `/releases`, `/announcements`, `/tours` | Differs | No release history with statuses, no scheduled maintenance notice by region; "What's new" is edited under Tours with a role audience only, no plan or region audience, publish time or seen-by counts |
-| `OpsSupport` | `/support` | Missing (mostly) | Screen lists support grants only; no sessions table, "Start a session" drawer, "What the academy sees" preview or log export |
-| `OpsRegions` | none (country review is a dialog in Subscriptions) | Missing | No Regions page, no region cards, no moves between regions, no Regions item in the navigation |
-
-The shell parts every board shares are compared once, below, before the boards.
+| Shared shell (`components/app-shell.tsx`) | every board's rail and top bar (`OpsRail`) | Environment line in the rail head; "Find an academy" with ⌘K, Ctrl K and `/` opening one command menu; Back and Forward named for their page (⌘[ ⌘]); platform status chip from the health answer; Help with the shortcuts; the operator's name and "Everything here is recorded" | ACA-2631: rail counts for Leads, Support and Requirement reviews need count reads; "About this page" needs the page help content; the second-step kind ("passkey") is not in the session answer; the rail stays grouped by area (it holds many more pages than the board) |
+| Home (`/`, `screens/dashboard.tsx` + `screens/health.tsx`) | `OpsHome`, `LightOpsHome` | Date · environment · checked line; figures Academies live (total · on trial), Failed payments (30 days, past-due count), Support access open (next end); "Needs attention" count and an Open action on every row to the page that deals with it; Recent releases with All releases | ACA-2632: sign-ins today, the period switch, the requests and errors chart, the services table with last incident and 30-day uptime (Better Stack), and the Assistant brief need server reads; the list keeps the name "Needs attention" |
+| Academies (`/tenants`, `screens/tenants.tsx`) | `OpsAcademies` | Header counts (academies, regions live, athletes); Live, On trial and Past due tiles that filter; Export (CSV, formula cells neutralised); "Invite an academy"; pages of 25 | ACA-2633: Monthly, Last active and Owner columns and the Founding offer tile need the tenant list read to carry them; saved views and the layout and columns controls need a views model |
+| Academy (`/tenants/:id`, `screens/tenant-detail.tsx`) | `OpsAcademy` | Six tabs (Overview, Subscription, Payments, Members with the count, Switches, Activity) with the tab in the address; "Change plan" in the header; plan and data region beside the lifecycle | ACA-2634: AI credit and text usage tiles, the subscription invoices, "Start support session" and the Assistant brief with actions need server reads; the region card waits for Regions (ACA-2639) |
+| Settings (`/flags`, `/settings`, `/operators`; `screens/flags.tsx`, `platform-settings.tsx`, `operators.tsx`) | `OpsSettings` | "Stop all AI now" and "Switch all back on" in AI features (one write of `ai.capabilities.off`, behind a reason) | ACA-2635: one page with sections, the per-environment switch matrix with override counts, the second approver for flags and settings, the AI notice acceptance count and the operators' second step and last sign-in need server work |
+| Leads (`/leads`, `/invites`, `/sales-path`) | `OpsLeads` | Nothing | ACA-2636: the board's lead is a sales contact before an academy exists (New, Contacted, Demo booked, Invited, Signed up, a lead drawer that sends the invitation); today's lead is a signed-up academy. Needs a leads service and model first |
+| Releases (`/releases`, `/announcements`, `/tours`) | `OpsReleases` | "What academies are told" links to the platform notice and maintenance (roster `platform_config`) and to What's new on Tours | ACA-2637: the release history with statuses, the scheduled maintenance notice by region, What's new by plan or region with a publish time and the seen-by counts need server reads |
+| Support (`/support`, `screens/support.tsx`) | `OpsSupport` | Figures: grants open now (with the next end) and grants with special-category data; "Ends within the hour" beside each relative end time | ACA-2638: the sessions list, "Start a session" from Ops, "What the academy sees" and the log export need an operator session read and start endpoint (the grant activity read answers the grantor and the academy's owners only); an export also needs the audited export path (ui.md 5g.7) |
+| Regions (no route) | `OpsRegions` | Nothing (no screen exists; the country review is a dialog in Subscriptions) | ACA-2639: the Regions page, region cards and moves need a region registry and a move workflow (ADR on multi-region cells first) |
 
 ## The shared shell (every board)
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Rail head "Academorix Ops · Staff only · production" | `ops.app.title`; no environment line | Differs: the environment is not in the rail |
-| Search "Find an academy", ⌘K | Search lives on the dashboard only (`ops.dash.openAcademy`) | Missing in the rail and as a shortcut |
-| Rail order: Health, Academies, Regions, Leads and invitations, Billing and prices, Website, Releases, Support, Requirement reviews, Platform settings | `NAV_SECTIONS`: Overview, Academies (Academies, Leads, Sales path, Requirements, Invites), Revenue, Website, Platform (Flags, Platform settings, Starter policies, Releases, Tours, Announcements, History, Health, Jobs), AI, Support (Tickets, Support, Verification), Admin (Operators) | Differs: the rail is grouped by area with many more items; no Regions; "Leads and invitations" is two items; the board's single "Platform settings" is three |
-| Counts on rail items (Leads 4, Support 2, Requirement reviews 6, Website 3) | Only Website > Approvals has a badge (`badge: "approvals"`) | Missing for Leads, Support, Requirement reviews |
-| Operator chip "Lina Haddad · Operator · passkey", "Everything here is recorded" | `ops.shell.operator` and capabilities list | Differs: no second-step kind, no "recorded" line |
-| Top bar Back / Forward buttons and "You are here" | Breadcrumbs only | Missing back and forward |
-| Top bar status "All systems normal" | none | Missing (health is a page, not a top bar chip) |
-| Top bar Help | none | Missing |
-| Page header "About this page" button | none | Missing |
-| Theme and language controls | `ThemeSegment`, `LanguageMenu` in the top bar | Extra (not drawn on these boards; keep) |
-| Lock | Rail "Lock" button, ⌘L / Ctrl+L, idle lock and the Ops lock screen (`screens/lock.tsx`) | Extra (not drawn on these boards; keep, ui.md "Lock screen") |
+| Rail head "Academorix Ops · Staff only · production" | `ops.shell.staffOnly` with the environment from the health answer | Fixed |
+| Search "Find an academy", ⌘K | Rail button and `components/command-menu.tsx` (academies and the pages the operator can see), ⌘K, Ctrl K, `/` | Fixed |
+| Rail order: Health, Academies, Regions, Leads and invitations, Billing and prices, Website, Releases, Support, Requirement reviews, Platform settings | `NAV_SECTIONS` grouped by area with more pages; no Regions | Left (ACA-2631; Regions with ACA-2639) |
+| Counts on rail items (Leads 4, Support 2, Requirement reviews 6, Website 3) | Website > Approvals only | Left (ACA-2631: count reads) |
+| Operator chip "Lina Haddad · Operator · passkey", "Everything here is recorded" | The operator's own name, "Operator", capabilities, "Everything here is recorded" | Fixed, apart from the second-step kind (Left: not in the session answer) |
+| Top bar Back / Forward and "You are here" | Back and Forward named for their page, ⌘[ and ⌘], and the breadcrumb | Fixed |
+| Top bar status "All systems normal" | Status chip from `lib/shell-status.ts`; no chip until health is read | Fixed |
+| Top bar Help | Help popover with the shortcuts | Fixed |
+| Page header "About this page" | none | Left (ACA-2631: page help content) |
+| Theme and language controls; Lock (⌘L, idle lock, lock screen) | Top bar and rail | Extra (kept; ui.md "Lock screen") |
 
 ## OpsHome: platform health
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Title "Platform health", date · environment · "checked 1 min ago" | Dashboard title "Dashboard", "Signed in as"; health block shows environment and checked time | Differs: wording and placement |
-| Period switch 1 hour / 24 hours / 7 days | none (7-day history only, `HealthHistory`) | Missing |
-| Assistant brief with three suggested actions, "Nothing is sent or changed until you approve" | none on the dashboard (`/ai/assistant` is a separate page) | Missing |
-| Tiles: Academies live, Sign-ins today, Failed payments, Open support sessions | Tiles: Academies, Live, Setting up, Trial, Leads, Paying / MRR, Open invites | Differs: no sign-ins, failed payments or open support sessions tiles; server has no sign-in count read |
-| "Needs an operator" list (approval, failed job with retry, past due with open) | "Needs attention" list (`Attention`) with severities | Matches in purpose; differs in actions: no Remind / Retry buttons on rows |
-| Requests and errors chart, 24 hours, error rate | none | Missing; no request / error series read |
-| Services table: API, Database, File storage, Email, Text messages, Payments, AI provider; status, last incident, 30-day uptime | Health block with failures by channel and job; AI providers on `/health` | Differs: no per-service rows, no last incident, no uptime (uptime lives in Better Stack) |
-| Recent releases (version, name, where, Live / Testing / In review) | Releases is its own page | Missing on home |
-| Extra built, not drawn | Growth chart, academies by lifecycle and billing, usage per academy, recent operator activity, open-an-academy search | Extra (keep) |
+| Title "Platform health" | "Dashboard" (the rail's name for the page) | Left (the board folds Home and Health into one page; Ops keeps `/health` for the details, so the home keeps its rail name) |
+| Date · environment · "checked 1 min ago" | `ops.dash.dateLine` from the health answer; the greeting until health is read | Fixed |
+| Period switch 1 hour / 24 hours / 7 days | 7-day history squares only | Left (ACA-2632: the drawn series it switches do not exist) |
+| Assistant brief with three suggested actions | none (`/ai/assistant` is its own page) | Left (ACA-2632, with the Ops assistant ACA-651 / ACA-2446) |
+| Tile Academies live (12 in total · 2 on trial) | Academies live, hint total · on trial | Fixed |
+| Tile Sign-ins today | none | Left (ACA-2632: no sign-in count read) |
+| Tile Failed payments (1 academy past due) | Academies whose last payment failed in 30 days, hint the past-due count | Fixed (counts academies: the read carries the last failure per academy) |
+| Tile Open support sessions (next one ends in 42 min) | Support access open: grants open now, hint when the next one ends | Fixed for grants; sessions Left (ACA-2638) |
+| "Needs an operator" with a count and Remind / Retry / Open on each row | "Needs attention" with a count and an Open action per row (jobs and deliveries to Jobs, maintenance to Announcements, academies to their page) | Fixed (Retry itself stays on Jobs; Remind for a second approver needs ACA-2635) |
+| Requests and errors chart, 24 hours | none | Left (ACA-2632: no request / error series) |
+| Services table with status, last incident, 30-day uptime | Health block with failures by channel and job; AI providers on `/health` | Left (ACA-2632: per-service status and uptime read, Better Stack) |
+| Recent releases (version, name, where, status) and All releases | Newest versions across the App Store, Google Play, the web and EAS Update from the "Live now" read, with the provider's state and time | Fixed |
+| Extra built, not drawn | Setting up, Leads, Open invites and MRR tiles; growth chart; lifecycle and billing breakdowns; usage per academy; recent operator activity; open-an-academy search | Extra (kept) |
 
 ## OpsAcademies: academies
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Subtitle "12 academies · 1 region live · 2,140 athletes" | Static intro text (`ops.page.tenants`) | Differs: no counts |
-| Actions Export, Invite an academy | none on this page (invites are `/invites`) | Missing |
-| Figure tiles that filter: Live, On trial, Past due, Founding offer (7 of 10) | none | Missing |
-| Saved views (All, On trial, Past due, Founding offer, New view) | Filter pickers: Lifecycle, Billing, Plan, Region | Differs: filters exist, views do not |
-| Region filter chip "Region: UAE" | Region picker | Matches |
-| Layout, sort and group, columns controls | `ListScreen` sort by column; no layout or column picker | Differs |
-| Columns: Academy + host, Region, Plan (+ Founding), Status, Athletes, Monthly, Last active, Owner (photo), Actions | Academy, Address, Lifecycle, Billing, Plan, Trial ends, Athletes / limit, Actions | Differs: no Monthly, Last active, Owner; region shown only in the details drawer |
-| Row actions menu | Details drawer, Suspend / Reinstate with reason | Matches in kind |
-| Pages "1 to 7 of 12", 7 per page | Whole list in one table | Missing |
+| Subtitle "12 academies · 1 region live · 2,140 athletes" | Header counts from the list | Fixed |
+| Actions Export, Invite an academy | Export (CSV of the academies shown), "Invite an academy" to Invites (roster `support`) | Fixed |
+| Figure tiles that filter: Live, On trial, Past due, Founding offer (7 of 10) | Live, On trial, Past due as pressed toggles | Fixed, apart from Founding offer (Left, ACA-2633) |
+| Saved views (All, On trial, Past due, Founding offer, New view) | Filter pickers: Lifecycle, Billing, Plan, Region | Left (ACA-2633: views model) |
+| Region filter | Region picker | Matches |
+| Layout, sort and group, columns controls | Sort by column | Left (ACA-2633) |
+| Columns Monthly, Last active, Owner | not in the tenant list read | Left (ACA-2633: server) |
+| Row actions menu | Details drawer, Suspend / Reinstate with reason | Matches |
+| Pages "1 to 7 of 12" | Pages of 25 with "from to of total" | Fixed |
 
-## OpsAcademy: one academy, subscription and payments
+## OpsAcademy: one academy
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Header: name, host, region, status, plan chips; More; Change plan; Start support session | Page header with lifecycle chip and a More menu (Mark live, Suspend, Workbench, Erasure) | Differs: no Change plan or Start support session button; region and plan not in the header |
-| Tabs: Overview, Subscription, Payments, Members (23), Switches, Activity | One page of sections: Overview, Plan and subscription, Academorix Pay, Owners, Admins and finance, Support access, Modules, Feature flags, Timeline | Differs: the content is mostly there, laid out as one scroll |
-| Assistant brief from the academy's figures with three actions | "Summarise health" AI action (`useOperatorAcademyAiHealth`) | Differs: on demand, no suggested actions |
-| Tiles: Athletes of limit, Staff logins, AI credits used, Text messages used | "Usage against the plan" facts | Differs: no AI credit or text message figures |
-| Subscription card: waiting price change, plan and price, renews, price held until, paid by card | Plan, billing, interval, renews; founding offer section | Differs: no pending approval note, held price or card |
-| Recent payments table with invoice numbers | Balance and payouts read from Stripe (payouts, not the academy's own invoices) | Differs: subscription invoices not shown |
-| Region card: "Moving is a migration… two-person approval", Open the region | Data region as a fact | Missing (needs `OpsRegions`) |
+| Header: name, host, region, status, plan; More; Change plan; Start support session | Lifecycle, plan and data region beside the name; More; Change plan | Fixed, apart from Start support session (Left, ACA-2634 / ACA-2638) |
+| Tabs: Overview, Subscription, Payments, Members (23), Switches, Activity | The six tabs, Members with the count, the tab in the address, sideways scroll on a phone | Fixed |
+| Assistant brief with three actions | "Summarise health" on demand | Left (ACA-2634) |
+| Tiles: Athletes of limit, Staff logins, AI credits used, Text messages used | "Usage against the plan" facts | Left for AI credits and texts (ACA-2634: usage counters) |
+| Subscription card: waiting price change, held price, card | Plan, billing, interval, renews; founding offer | Left (ACA-2634) |
+| Recent payments with invoice numbers | Stripe balance and payouts | Left (ACA-2634: subscription invoices read) |
+| Region card with move | Data region as a fact | Left (ACA-2639) |
 | Activity list | Timeline with internal notes | Matches |
 
 ## OpsSettings: platform settings
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| One page with sections Feature switches, AI, Messaging, Payments, Security, Operators | `/flags` (feature flags, plan limits, AI features), `/settings` (every platform setting, grouped, searchable), `/operators` (roster) | Differs: split over three pages |
-| "Changes to Production, prices and fees need a second approver" note; "1 change waiting for approval by Qossai" | Reason required on every change; no second approver on flags or settings | Missing: two-person approval for flags and settings (Ops has it for Website changes and website words only) |
-| Feature switches as a matrix: Development, Staging, Production, academy overrides count | One value per flag for the current environment; overrides on the academy page | Differs: environments are not side by side; no overrides count |
-| AI: provider check now, notice version and acceptance (9 of 12), default credits by plan, "Stop all AI now" | AI features switch off one feature at a time (`/flags`); provider health on `/health` | Differs: no stop-all, no notice acceptance count |
-| Operators: invite, second step (Passkey / App code), last sign-in, invited and not signed in | Roster with capabilities, added date, invite dialog | Differs: no second step kind or last sign-in column |
+| One page with sections Feature switches, AI, Messaging, Payments, Security, Operators | `/flags`, `/settings`, `/operators` | Left (ACA-2635: the second approver and environment matrix come first; then one page) |
+| "Changes to Production, prices and fees need a second approver" | Reason on every change | Left (ACA-2635: server) |
+| Feature switches as a matrix across environments, overrides count | One value per flag for this environment | Left (ACA-2635: cross-environment read) |
+| AI: "Stop all AI now" | Stop all AI now / Switch all back on in AI features, behind a reason, for operators who may change flags | Fixed |
+| AI: provider check, notice version and acceptance (9 of 12), default credits by plan | Provider health on `/health`; credits by plan in plan limits | Left (ACA-2635: notice acceptance count read) |
+| Operators: invite, second step (Passkey / App code), last sign-in | Roster with capabilities, added date, invite, invited-until | Left (ACA-2635: second step and last sign-in not in the roster read) |
 | Search settings | `/settings` search | Matches |
 
 ## OpsLeads: sales board with the send invitation drawer
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Meaning of a lead: a demo request or sales contact before an academy exists | A signed-up academy that does not pay yet (`useOperatorLeads`); demo requests go to the team inbox (`ops.leads.note`) | Differs in meaning; the board needs a sales lead model (map row `OpsPipeline`: "a sales board beyond operatorLeads: to check") |
-| Subtitle "10 open leads · founding offer: 7 of 10 used"; Add a lead | Title and note; founding places on `/invites` | Missing: Add a lead; founding count not here |
-| Views: Open leads, Demo requests, Demo booked, Invited | List / Board switch | Differs |
-| Board columns New, Contacted, Demo booked, Invited, Signed up; cards with contact, size, source, country, age | Board columns setup, exploring, activated, lapsed (server-computed stage); cards with academy, athletes, trial end | Differs: other stages, no contact, source or age |
-| Lead drawer: contact, email, size, country, source, demo time; Send invitation with plan, founding offer and expiry; recent invitations | Invite form on `/invites` (founder email, note, expiry, language, founding offer) and invite list with statuses | Differs: the invite flow exists but is not opened from a lead |
+| A lead is a demo request or sales contact before an academy exists | A signed-up academy that does not pay yet; demo requests go to the team inbox | Left (ACA-2636: leads model) |
+| Subtitle with open leads and founding places; Add a lead | Title and note; founding places on Invites | Left (ACA-2636) |
+| Views and the five-stage board with contact, size, source, country, age | List / Board of four server stages | Left (ACA-2636) |
+| Lead drawer with Send invitation | Invite form on `/invites` | Left (ACA-2636: opened from a lead once leads exist) |
 
 ## OpsReleases: releases and announcements
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Subtitle "What is running where, and what academies are told about it" | `ops.page.releases` note on minimum and force-update versions | Differs |
-| Action "Change the minimum app version" | Per-platform release policy with Change and "Set minimum to live version" | Matches in kind |
-| Releases table: version, name, date, where (Staging, Production, Mobile build, Branded app), status (Testing, Live, Replaced, In store review, Refused by Apple, Rolled back) | Live versions per store / web / console and EAS Update channels | Differs: no release history or statuses |
-| Schedule a maintenance notice: start, length, region, preview strip, "seen from 24 hours before" | `/announcements`: banner or maintenance mode now, optional end time | Differs: no scheduled start, length, region or advance strip |
-| "What's new" announcement: title, rich body with @ mentions, audience (all, a plan, a region), publish time, console preview, save draft, schedule | Ops > Tours (`/tours`, `/tours/:id`): What's new is a tour kind with slides (one picture, words in English and Arabic), on / off, order and an audience by role, saved with a reason; slide preview beside the editor | Differs: slides instead of a rich body; no plan or region audience, publish time, draft or schedule |
-| Past announcements with "Seen by 184 of 231 staff" | none | Missing |
+| Subtitle "What is running where, and what academies are told about it" | Release policy note | Left (wording follows what the page holds today) |
+| Change the minimum app version | Per-platform policy with Change and "Set minimum to live version" | Matches |
+| Releases table with statuses (Testing, Live, Replaced, In store review, Refused, Rolled back) | Live now per store, web and EAS channel | Left (ACA-2637: release history read) |
+| Schedule a maintenance notice by start, length and region | Announcements: banner or maintenance now, optional end; linked from Releases | Fixed for the way there; Left for scheduling (ACA-2637) |
+| What's new with audience by plan or region, publish time, draft, schedule | Tours: What's new slides with a role audience; linked from Releases | Fixed for the way there; Left for the audience and schedule (ACA-2637) |
+| Past announcements with seen-by counts | none | Left (ACA-2637) |
 
-## OpsSupport: support sessions with the start a session drawer
+## OpsSupport: support sessions
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Lead "The only way to look inside an academy: granted by its owner, timed, with a reason, and logged" | `ops.page.support`: active grants, soonest expiry first | Differs |
-| "2 sessions open now", Start a session, Export the log | none | Missing |
-| Sessions table: academy, operator, reason, started, ends, Active / Ended / Expired | Grants table: academy, scope, member, granted by, reason, special category, expires | Differs: grants are shown, sessions are not |
-| "What the academy sees": the console with the support strip, End now, pages opened in this session, open the access log | none (`useSupportGrantActivity` exists in the API package) | Missing |
-| Drawer: academy, duration 30 min / 1 hour / 4 hours, required reason (10 to 500 characters, the owner sees it), grant shown, "Medical and safeguarding pages stay hidden" | none in Ops (sessions start from the console's operator view, `ops.support.note`) | Missing |
+| Lead "The only way to look inside an academy…" | Note on grants and the console's operator view | Matches in meaning |
+| "2 sessions open now" | Figures: grants open now with the next end; grants with special-category data | Fixed for grants; sessions Left (ACA-2638) |
+| Start a session, Export the log | none | Left (ACA-2638: start endpoint; audited export) |
+| Sessions table with Active / Ended / Expired | Grants table; relative end time and "Ends within the hour" | Left for sessions (ACA-2638) |
+| "What the academy sees" preview, pages opened, access log | none | Left (ACA-2638) |
+| Drawer: academy, duration, reason, "Medical and safeguarding pages stay hidden" | none in Ops | Left (ACA-2638) |
 
 ## OpsRegions: regions and data residency
 
-| Board element | Code today | Verdict |
+| Board element | Code now | Verdict |
 | --- | --- | --- |
-| Page "Regions", "Each region is its own copy of the platform. An academy lives in exactly one." | none; no route, no nav item | Missing |
-| Region cards: UAE (live, environment, academies, last backup, storage), Saudi Arabia (live, asked-to-be-told count), Demo (fake data only, EU Ireland, sign-up never offers it) | Data region shown as a fact on academies (`DataRegionName`) | Missing; no region read in `@academorix/api/react` |
-| Move an academy; moves table (from / to, asked by, step, window, actions; Open / Done / All) | none | Missing; the map row says "regions and residency beyond the country review: to check" |
-| Country review (payer's country against billing country) | `CountryReview` chip and dialog inside Subscriptions and Requirements | Extra relative to this board: it is billing, not residency |
+| Page "Regions", region cards, moves | none; no route, no rail item | Left (ACA-2639: region registry and move workflow) |
+| Country review | `CountryReview` in Subscriptions and Requirements | Extra (billing, not residency) |
 
-## The gaps, each filed as its own piece
+## Render check owed on a Mac
 
-Each gap below is filed as its own Linear issue under ACA-1060 (through the Linear ledger on 28 Nov), titled
-exactly as the bold line. None is started here. A piece with a server gap needs the server part first.
+No screen is signed off visually. Each needs to be opened next to its board in English and Arabic, light and
+dark, at 1440 wide and phone width, before ACA-1060 can close:
 
-1. **Ops shell: rail search with ⌘K, back and forward, status chip, Help, About this page, rail counts,
-   environment line.** Client only, apart from the rail counts for Leads, Support and Requirement reviews.
-2. **Ops home: Assistant brief, the four drawn tiles, requests and errors chart, services table with 30-day
-   uptime, recent releases.** Server gaps: sign-in count, request / error series, per-service uptime (Better
-   Stack read). Related: ACA-651 / ACA-2446 (Ops assistant).
-3. **Ops academies list: figure tiles, saved views, Monthly / Last active / Owner columns, export, Invite an
-   academy, pages.** Server gap: last active and owner on the tenant list read.
-4. **Ops academy page: six tabs, Change plan and Start support session, AI credit and text usage tiles,
-   subscription invoices.** Server gap: usage counters and invoices on the operator tenant read.
-5. **Ops platform settings: one page with sections, environment matrix, stop all AI, second approver,
-   operator second step and last sign-in.** Server gap: two-person approval for platform settings and flags,
-   cross-environment flag read. Builds on ACA-1036 (`/settings`).
-6. **Ops leads: a sales lead model (New, Contacted, Demo booked, Invited, Signed up) with the send-invitation
-   drawer.** Server gap: leads service (map row `OpsPipeline`). Related: ACA-650 (R1-32 sales boards);
-   ACA-1012 built today's four-stage board of signed-up academies.
-7. **Ops releases: release history, scheduled maintenance notice by region, What's new by plan or region
-   with publish time and seen-by counts.** Server gap: release log, scheduled notices, announcement audience
-   and seen-by reads. Builds on Ops > Tours (ACA-1540).
-8. **Ops support: sessions list, start a session from Ops, What the academy sees preview, log export.** Server
-   gap: operator support session list and start endpoint.
-9. **Ops regions: Regions page, region cards and moves between regions.** Server gap: region registry and
-   move workflow (ADR on multi-region cells first).
+- Shell: the rail head, search button and command menu, Back / Forward, status chip, Help popover (RTL mirroring
+  of the arrows and the ⌘ hints).
+- Home: the seven figures (two columns on a phone), "Needs attention" with the Open actions, Recent releases.
+- Academies: the filtering tiles (pressed state in both themes), Export, Invite, the pager.
+- Academy: the six tabs sideways on a phone, the header with plan and region.
+- Settings (`/flags`): the Stop all AI row and its dialog.
+- Releases: "What academies are told".
+- Support: the figures and the "Ends within the hour" chip.
+- Leads and Regions: nothing changed here; they wait on ACA-2636 and ACA-2639 (Regions has no screen).

@@ -16,7 +16,8 @@ export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
 
 /**
  * Erase deleted accounts within 30 days of the request (App Store guideline 5.1.1(v), Legal v2.2).
- * Hourly, so each account is erased in the last hours before its deadline (account-erase-job.ts).
+ * Hourly: an account is erased by the first run after its request is 28 days old, two days before
+ * the deadline (account-erase-job.ts). account-erase-job.test.ts fails if this goes back to daily.
  */
 export const _eraseDeletedAccountsHourly = new CronJob("identity-erase-deleted-accounts", {
   title: "Erase deleted accounts within 30 days of the deletion request",

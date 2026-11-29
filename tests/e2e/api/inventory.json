@@ -69555,7 +69555,7 @@
      "applied"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:717"
+   "source": "services/comms/community/lifecycle.ts:718"
   },
   {
    "service": "community",
@@ -69826,7 +69826,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:1300"
+   "source": "services/comms/community/lifecycle.ts:1301"
   },
   {
    "service": "community",
@@ -148276,7 +148276,7 @@
      "erased"
     ]
    },
-   "source": "services/platform/identity/account-erase-job.ts:52"
+   "source": "services/platform/identity/account-erase-job.ts:69"
   },
   {
    "service": "identity",
@@ -306049,7 +306049,7 @@
     ],
     "name": "MemberErasureLinksWire"
    },
-   "source": "services/care/safety/member-erasure.ts:163"
+   "source": "services/care/safety/member-erasure.ts:166"
   },
   {
    "service": "safety",

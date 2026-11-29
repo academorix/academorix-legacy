@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
+import { alertOnLastAttempt } from "../../lib/account-erased-retry";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
@@ -131,8 +132,10 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ rows: num
 
 export const _accountErased = new Subscription(accountErased, "safety-account-erased", {
   handler: async (msg) => {
-    await onAccountErased(msg);
+    await alertOnLastAttempt("safety-account-erased", msg.userId, () => onAccountErased(msg));
   },
+  // ACCOUNT_ERASED_RETRY (lib/account-erased-retry.ts): done well inside the 2-day erase margin.
+  retryPolicy: { minBackoff: "10s", maxBackoff: "10m", maxRetries: 20 },
 });
 
 /**

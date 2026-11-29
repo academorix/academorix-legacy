@@ -11,29 +11,39 @@ import { eraseSignInResidue } from "./sign-in-residue";
 import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 
 /**
- * Days within which a deletion request is erased (Legal v2.2: "individual deletion within 30
- * days"; the privacy notice, the delete-account page and the apps say the same): the platform
- * setting `retention.account.deletionGraceDays`, pinned to this default (its bounds are the default).
+ * The promise: days within which a deletion request is fully erased (Legal v2.2: "individual
+ * deletion within 30 days"; the privacy notice, the delete-account page, the apps and the emails
+ * state it). The platform setting `retention.account.deletionGraceDays`, pinned to this default.
+ * The sweep does not wait for this deadline: it erases {@link ERASE_MARGIN_DAYS} earlier.
  */
 export const ERASE_WITHIN_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
 /**
- * How long before that deadline the hourly sweep (jobs.ts) erases an account: two runs, so the
- * erasure lands inside the window even when one run fails. An account is erased between
- * `ERASE_WITHIN_DAYS` days minus this lead and `ERASE_WITHIN_DAYS` days after the request, never later.
+ * Days before the promised deadline at which the sweep erases an account: the room left for
+ * everything after the threshold to finish by day 30 — missed or failed hourly runs (jobs.ts), the
+ * time a run takes, and every `account-erased` subscriber's retries (`ACCOUNT_ERASED_RETRY`,
+ * `lib/account-erased-retry.ts`, about seven hours at worst). account-erase-job.test.ts checks
+ * the budget fits.
  */
-export const ERASE_SWEEP_LEAD_MS = 2 * 3_600_000;
+export const ERASE_MARGIN_DAYS = 2;
 
-/** The request time at or before which an account is due now (pure; `now` and the days given). */
-export function eraseThreshold(now: number, withinDays: number): Date {
-  return new Date(now - withinDays * 86_400_000 + ERASE_SWEEP_LEAD_MS);
+/** Days after the request at which the sweep erases an account: 30 promised less 2 of margin, 28. */
+export const ERASE_AFTER_DAYS = ERASE_WITHIN_DAYS - ERASE_MARGIN_DAYS;
+
+/**
+ * The request time at or before which an account is due now (pure): `promiseDays` (the setting)
+ * less {@link ERASE_MARGIN_DAYS} before `now`.
+ */
+export function eraseThreshold(now: number, promiseDays: number): Date {
+  return new Date(now - (promiseDays - ERASE_MARGIN_DAYS) * 86_400_000);
 }
 
 /**
  * Cron: erase-deleted-accounts (hourly).
  *
- * For each user whose deletion was requested long enough ago that a later sweep could miss the
- * 30-day deadline ({@link eraseThreshold}) and who is not erased yet, in ONE transaction:
+ * For each user whose deletion was requested at least {@link ERASE_AFTER_DAYS} days ago (28: the
+ * 30 days promised less the 2-day margin, {@link eraseThreshold}) and who is not erased yet, oldest
+ * request first, in ONE transaction:
  * - name → "Deleted user", email → deleted+<usr_…>@invalid.academorix.com, image cleared;
  * - accounts (passwords, OAuth), passkeys, 2FA and any session deleted;
  * - unused sign-in links and codes that carry the id, address or number (`verification`), and
@@ -46,21 +56,29 @@ export function eraseThreshold(now: number, withinDays: number): Date {
  * react to `account-erased`: people clears the guardian contact copy and the athlete login link
  * (`academy/people/member-erasure.ts`), commerce the saved-card details
  * (`money/commerce/member-erasure.ts`), and messaging, safety, notifications, assistant, ai and
- * community their own copies. Records the academy keeps (attendance, invoices, consents, audit
- * logs) stay, linked to the anonymised user.
+ * community their own copies. Every one of those subscriptions retries on `ACCOUNT_ERASED_RETRY`
+ * (`lib/account-erased-retry.ts`: hours at worst, inside the 2-day margin) and logs the alert
+ * `account_erased_dead_letter` when its last attempt fails, before the message dead-letters.
+ * Records the academy keeps (attendance, invoices, consents, audit logs) stay, linked to the
+ * anonymised user.
+ *
+ * Timeline of one request (account-erase-job.test.ts): requested at T; due from T + 28 days; the
+ * next hourly run (at most an hour later, more if runs fail) erases it; the subscribers finish
+ * within hours; everything is gone before T + 30 days.
  */
 export const eraseDeletedAccounts = api(
   { expose: false, method: "POST", path: "/internal/identity/erase-deleted-accounts" },
   async (): Promise<{ erased: number }> => {
-    const withinDays = await retentionWindowDays("retention.account.deletionGraceDays");
-    const threshold = eraseThreshold(Date.now(), withinDays);
+    const promiseDays = await retentionWindowDays("retention.account.deletionGraceDays");
+    const threshold = eraseThreshold(Date.now(), promiseDays);
 
     const ids: string[] = [];
     for await (const row of db.query<{ id: string }>`
       SELECT id FROM "user"
       WHERE "deletion_requested_at" IS NOT NULL
         AND "deletion_requested_at" <= ${threshold}
-        AND "erased_at" IS NULL`)
+        AND "erased_at" IS NULL
+      ORDER BY "deletion_requested_at", id`)
       ids.push(row.id);
 
     let erased = 0;

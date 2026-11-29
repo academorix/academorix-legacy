@@ -73,7 +73,10 @@ endpoints). Server only, behind the `workforce` module flag.
   its window (`rules-handover.ts` `handoverOpen`). One per person per shift (unique index). The note
   is cleaned and refused when it names a child's health (`healthTermsIn`, English / Arabic / Russian):
   that is an incident report. Readers: author, recipient, `workforce.view` holders in venue reach; only
-  the recipient marks it read. `workforce_handovers` is kept 90 days (`expires_at`); reads never show
+  the recipient marks it read. A handover with no recipient goes to the venue's next shift
+  (`takenOver`): everyone with a live assignment on a shift that is not cancelled at that venue,
+  starting from an hour before the handed-over shift ends until 12 hours after, gets it in the inbox
+  and the first of them to read it marks it read. `workforce_handovers` is kept 90 days (`expires_at`); reads never show
   one past it and `handover-retention.ts` deletes it daily (tenant ids from
   `workforce_handover_tenants_due`, deleted inside each academy's RLS context).
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
@@ -144,4 +147,4 @@ row of every table.
 | Hours to pay and the insight (worked, planned and overtime minutes per staff id; counts) | computed on read from `workforce_clock_events`, `workforce_shifts`, `workforce_tasks` | personal | never stored; `workforce.view` / `workforce.manage` holders in venue reach; minutes only, no rate or amount; the staff member reads their own hours at `GET /workforce/timesheet` |
 | Presence proof (ACA-1975): a yes / no, method, device id, purpose, subject, the server's time, what spent it; a manager's reason for a manual entry; challenges (random bytes, 60 s) | `workforce_presence_proofs`, `workforce_presence_challenges` | personal | the person's own phone answers; never a signature, a biometric value or a match result (the OS check stays on the phone); the yes / no is read by the clock and the inspection handshake through the contract; the reason is in the audit of a manual entry; erased as above |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |
-| Shift handover: the four checks, the note, author / recipient / reader ids | `workforce_handovers` | personal | the author's words about the venue and shift (never a child's health: refused); author, recipient and `workforce.view` in venue reach; never in audit (ids, checks, has-note only); kept 90 days; the author's erasure deletes it |
+| Shift handover: the four checks, the note, author / recipient / reader ids | `workforce_handovers` | personal | the author's words about the venue and shift (never a child's health: refused); author, recipient (or, with none, the venue's next-shift people) and `workforce.view` in venue reach; never in audit (ids, checks, has-note only); kept 90 days; the author's erasure deletes it |

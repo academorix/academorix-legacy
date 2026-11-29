@@ -11,8 +11,13 @@ import {
   pickHandoverShift,
   readChecks,
   splitNote,
+  takenOver,
+  takeoverFloor,
+  takesOver,
   type NextCandidate,
+  type OpenHandover,
   type ShiftSpan,
+  type TakingShift,
 } from "./rules-handover";
 
 /*
@@ -188,6 +193,67 @@ describe("nextPeople", () => {
     );
     expect(nextPeople(many, mine, "usr_me")).toHaveLength(10);
     expect(nextPeople(many, mine, "usr_me", 3)).toHaveLength(3);
+  });
+});
+
+describe("takesOver", () => {
+  const end = at("2026-11-28T17:30:00Z");
+
+  it("from an hour before the end until 12 hours after, both ends included", () => {
+    expect(takesOver(end, at("2026-11-28T16:30:00Z"))).toBe(true);
+    expect(takesOver(end, at("2026-11-28T17:30:00Z"))).toBe(true);
+    expect(takesOver(end, at("2026-11-29T05:30:00Z"))).toBe(true);
+    expect(takesOver(end, at("2026-11-28T16:29:00Z"))).toBe(false);
+    expect(takesOver(end, at("2026-11-29T05:31:00Z"))).toBe(false);
+  });
+});
+
+describe("takenOver", () => {
+  const ends = at("2026-11-28T17:30:00Z");
+  const open = (over: Partial<OpenHandover> = {}): OpenHandover => ({
+    id: "who_1",
+    venueId: "res_pitch",
+    shiftId: "wsh_out",
+    fromStaffId: "usr_omar",
+    toStaffId: null,
+    shiftEndsAt: ends,
+    ...over,
+  });
+  const mine = (over: Partial<TakingShift> = {}): TakingShift => ({
+    id: "wsh_in",
+    venueId: "res_pitch",
+    startsAt: at("2026-11-28T17:30:00Z"),
+    ...over,
+  });
+
+  it("a live shift of mine at the venue, starting in the window, takes it over", () => {
+    expect([...takenOver([open()], [mine()], "usr_karim")]).toEqual(["who_1"]);
+    const later = mine({ startsAt: at("2026-11-29T05:00:00Z") });
+    expect([...takenOver([open()], [later], "usr_karim")]).toEqual(["who_1"]);
+  });
+
+  it("not at another venue, not outside the window, not with no shift of mine", () => {
+    expect(takenOver([open()], [mine({ venueId: "res_hall" })], "usr_karim").size).toBe(0);
+    const tooLate = mine({ startsAt: at("2026-11-29T06:00:00Z") });
+    expect(takenOver([open()], [tooLate], "usr_karim").size).toBe(0);
+    const tooEarly = mine({ startsAt: at("2026-11-28T13:00:00Z") });
+    expect(takenOver([open()], [tooEarly], "usr_karim").size).toBe(0);
+    expect(takenOver([open()], [], "usr_karim").size).toBe(0);
+  });
+
+  it("never one with a recipient, one I wrote, the handed-over shift itself, or one gone", () => {
+    expect(takenOver([open({ toStaffId: "usr_noor" })], [mine()], "usr_karim").size).toBe(0);
+    expect(takenOver([open()], [mine()], "usr_omar").size).toBe(0);
+    expect(takenOver([open()], [mine({ id: "wsh_out" })], "usr_karim").size).toBe(0);
+    for (const gone of [{ venueId: null }, { shiftId: null }, { shiftEndsAt: null }])
+      expect(takenOver([open(gone)], [mine()], "usr_karim").size).toBe(0);
+  });
+
+  it("the floor reaches back 90 days, 12 hours and an hour", () => {
+    const now = at("2026-11-28T12:00:00Z");
+    expect(now.getTime() - takeoverFloor(now).getTime()).toBe(
+      HANDOVER_KEEP_DAYS * 24 * HOUR + 13 * HOUR,
+    );
   });
 });
 

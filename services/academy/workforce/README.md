@@ -94,8 +94,8 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `usePresenceProof` (api-presence) | POST  | `/internal/workforce/presence/use`      | internal           | the contract's spend: the caller's own proof for a purpose and subject, once, inside five minutes; `ref` names what spent it (the inspection handshake's confirm step, which asks with no subject) |
 | handover (api-handover)          | GET    | `/workforce/handover-draft`             | self               | ACA-1507 (flag `workforce.handover`): the caller's shift to hand over now (or `shiftId`) and the venue's next people, the first suggested |
 |                                  | POST   | `/workforce/handovers`                  | self               | the four checks and a note (1,000 characters, never a child's health); one per person per shift; from 30 min before the start to 12 h after the end |
-|                                  | GET    | `/workforce/handovers`                  | self / view        | `box` inbox (to me) / sent (by me) / all (view, in venue reach); `from`, `to`, cursor; never one past its 90 days |
-|                                  | POST   | `/workforce/handovers/:id/read`         | self (recipient)   | marks it read once; anyone else `not_found` |
+|                                  | GET    | `/workforce/handovers`                  | self / view        | `box` inbox (to me, and the venue's handovers to the next shift I take over) / sent (by me) / all (view, in venue reach); `from`, `to`, cursor; never one past its 90 days |
+|                                  | POST   | `/workforce/handovers/:id/read`         | self (recipient)   | marks it read once (for one to the next shift: the first person who takes over); anyone else `not_found` |
 
 The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
 `rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid

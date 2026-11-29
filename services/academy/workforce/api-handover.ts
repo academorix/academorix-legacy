@@ -41,6 +41,8 @@ import {
   nextPeople,
   pickHandoverShift,
   readChecks,
+  takenOver,
+  takeoverFloor,
 } from "./rules-handover";
 import { readAcademy } from "./venues";
 import { handoverWire, type HandoverDraftWire, type HandoverWire } from "./wire";
@@ -55,17 +57,23 @@ import { handoverWire, type HandoverDraftWire, type HandoverWire } from "./wire"
  *   GET  /workforce/handover-draft      the caller's shift to hand over now (or `shiftId`), who comes
  *                                       next at its venue (the first is the suggestion) (self)
  *   POST /workforce/handovers           hand over: shiftId, toStaffId?, the four checks, note? (self)
- *   GET  /workforce/handovers           box=inbox (to me, default) | sent (by me) | all (workforce.view
- *                                       or .manage: every handover in the caller's venue reach), from,
- *                                       to, cursor, limit; newest first; never one past its 90 days
- *   POST /workforce/handovers/:id/read  the recipient marks it read (once; a replay changes nothing)
+ *   GET  /workforce/handovers           box=inbox (to me, and the ones to the next shift I take over;
+ *                                       default) | sent (by me) | all (workforce.view or .manage: every
+ *                                       handover in the caller's venue reach), from, to, cursor, limit;
+ *                                       newest first; never one past its 90 days
+ *   POST /workforce/handovers/:id/read  the recipient, or for one to the next shift a person who takes
+ *                                       over, marks it read (once; a replay changes nothing)
  *
  * Rules (`rules-handover.ts`): one handover per person per shift; the shift must be the caller's
  * own live assignment, not cancelled, from 30 minutes before it starts to 12 hours after it ends;
- * the recipient is another active staff member of the academy (or nobody: the venue's next shift);
+ * the recipient is another active staff member of the academy, or nobody: the venue's next shift,
+ * that is everyone with a live (not released) assignment on a shift that is not cancelled at the
+ * same venue, starting from an hour before the handed-over shift ends until 12 hours after
+ * (`takenOver`, the same window as the draft's next people), worked out when it is read;
  * the note is at most 1,000 characters and never names a child's health (`workforce_handover_health_note`:
- * that is an incident report). Who reads a handover: its author, its recipient and `workforce.view`
- * holders whose venue reach holds its venue; anyone else gets `workforce_handover_not_found`.
+ * that is an incident report). Who reads a handover: its author, its recipient (or the people who
+ * take over, above) and `workforce.view` holders whose venue reach holds its venue; anyone else gets
+ * `workforce_handover_not_found`. The first recipient to read it marks it read (`readBy`).
  * Audit: `workforce_handover.sent | read` with ids, the four checks and whether a note was
  * written; never the note's words.
  */
@@ -105,6 +113,7 @@ async function present(
   em: Em,
   rows: readonly HandoverEntity[],
   viewer: string,
+  taken: ReadonlySet<string> = new Set(),
 ): Promise<HandoverWire[]> {
   const shiftIds = [...new Set(rows.flatMap((r) => (r.shiftId ? [r.shiftId] : [])))];
   const shifts = shiftIds.length ? await em.find(ShiftRow, { id: { $in: shiftIds } }) : [];
@@ -113,7 +122,51 @@ async function present(
     namesOf(rows.flatMap((r) => [r.fromStaffId ?? null, r.toStaffId ?? null])),
     venueNames(),
   ]);
-  return rows.map((r) => handoverWire(r, { names, venueNames: venues, shiftEnds, viewer }));
+  return rows.map((r) =>
+    handoverWire(r, { names, venueNames: venues, shiftEnds, viewer, takenOver: taken }),
+  );
+}
+
+/**
+ * The handovers to the venue's next shift (no recipient) that this staff member takes over now
+ * (`rules-handover.ts` `takenOver`): ids. `only` narrows the search to one handover.
+ */
+async function takenOverIds(
+  em: Em,
+  staffId: string,
+  now: Date,
+  only?: string,
+): Promise<Set<string>> {
+  const live = await em.find(AssignmentRow, { staffId, status: { $ne: "released" } });
+  if (live.length === 0) return new Set();
+  const mine = await em.find(ShiftRow, {
+    id: { $in: live.map((x) => x.shiftId) },
+    status: { $ne: "cancelled" },
+    startsAt: { $gte: takeoverFloor(now) },
+  });
+  if (mine.length === 0) return new Set();
+  const open = await em.find(HandoverRow, {
+    ...(only ? { id: only } : {}),
+    toStaffId: null,
+    venueId: { $in: [...new Set(mine.map((m) => m.venueId))] },
+    expiresAt: { $gt: now },
+  });
+  const handedIds = [...new Set(open.flatMap((h) => (h.shiftId ? [h.shiftId] : [])))];
+  if (handedIds.length === 0) return new Set();
+  const handed = await em.find(ShiftRow, { id: { $in: handedIds } });
+  const ends = new Map<string, Date>(handed.map((x) => [x.id, x.endsAt]));
+  return takenOver(
+    open.map((h) => ({
+      id: h.id,
+      venueId: h.venueId ?? null,
+      shiftId: h.shiftId ?? null,
+      fromStaffId: h.fromStaffId ?? null,
+      toStaffId: h.toStaffId ?? null,
+      shiftEndsAt: h.shiftId ? (ends.get(h.shiftId) ?? null) : null,
+    })),
+    mine.map((m) => ({ id: m.id, venueId: m.venueId, startsAt: m.startsAt })),
+    staffId,
+  );
 }
 
 /** The caller's live (not released) assignments on shifts that are not cancelled, within `from`..`to`. */
@@ -417,7 +470,6 @@ export const listHandovers = api(
         box === "all" ? await loadVenueReach(a, ["workforce.view", "workforce.manage"]) : null;
       const now = new Date();
       const and: FilterQuery<HandoverEntity>[] = [{ expiresAt: { $gt: now } }];
-      if (box === "inbox") and.push({ toStaffId: self });
       if (box === "sent") and.push({ fromStaffId: self });
       // A narrowed reach sees the handovers of its venues, and the ones the caller wrote or got.
       if (box === "all" && reach !== null)
@@ -434,13 +486,21 @@ export const listHandovers = api(
           ],
         });
       return withTenant(await getOrm(), a, async (em) => {
+        // The handovers to the next shift that the caller takes over: in the inbox, and theirs to mark read.
+        const taken = box === "sent" ? new Set<string>() : await takenOverIds(em, self, now);
+        const where: FilterQuery<HandoverEntity>[] =
+          box !== "inbox"
+            ? and
+            : taken.size > 0
+              ? [...and, { $or: [{ toStaffId: self }, { id: { $in: [...taken] } }] }]
+              : [...and, { toStaffId: self }];
         const rows = await em.find(
           HandoverRow,
-          { $and: and },
+          { $and: where },
           { orderBy: [{ createdAt: "desc" }, { id: "desc" }], limit: limit + 1 },
         );
         const page = pageOf(rows, limit, (r) => ({ at: r.createdAt, id: r.id }));
-        return { items: await present(em, page.rows, self), nextCursor: page.nextCursor };
+        return { items: await present(em, page.rows, self, taken), nextCursor: page.nextCursor };
       });
     }),
 );
@@ -469,20 +529,23 @@ export const readHandover = api(
         async () => {
           const now = new Date();
           const { wire, first } = await withTenant(await getOrm(), a, async (em) => {
-            // Only the recipient marks it read; anyone else learns nothing about it.
-            const h = await em.findOne(HandoverRow, {
-              id,
-              toStaffId: staffId,
-              expiresAt: { $gt: now },
-            });
-            if (!h) throw notFound();
+            // Only the recipient (or, for one to the next shift, a person who takes over) marks it
+            // read; anyone else learns nothing about it.
+            const h = await em.findOne(HandoverRow, { id, expiresAt: { $gt: now } });
+            const to = h ? (h.toStaffId ?? null) : null;
+            const taken =
+              h && to === null ? await takenOverIds(em, staffId, now, h.id) : new Set<string>();
+            if (!h || (to === null ? !taken.has(h.id) : to !== staffId)) throw notFound();
             const firstRead = !h.readAt;
             if (firstRead) {
               h.readAt = now;
               h.readBy = staffId;
               await em.flush();
             }
-            return { wire: (await present(em, [h], staffId))[0] ?? null, first: firstRead };
+            return {
+              wire: (await present(em, [h], staffId, taken))[0] ?? null,
+              first: firstRead,
+            };
           });
           if (!wire) throw notFound();
           if (first) await auditRead(a, wire, req.idempotencyKey);

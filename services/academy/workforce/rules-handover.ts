@@ -21,9 +21,19 @@
  *   pickHandoverShift(shifts: ShiftSpan[], now: Date, done: ReadonlySet<string>): ShiftSpan | null
  *       The caller's shift to hand over now: open (above), not already handed over, the one whose
  *       end is nearest to now (a tie goes to the one that started first).
+ *   takesOver(endsAt: Date, startsAt: Date): boolean
+ *       Whether a shift starting at `startsAt` takes over from one ending at `endsAt`: it starts from
+ *       an hour before that end until 12 hours after (the same window as `nextPeople`).
  *   nextPeople(candidates: NextCandidate[], after: ShiftSpan, self: string, limit = 10): NextCandidate[]
  *       The people on a shift at the same venue starting from an hour before `after` ends until
  *       12 hours after, earliest first, each person once, never `self`.
+ *   takeoverFloor(now: Date): Date
+ *       The earliest start of a shift that can still take over a handover kept now (90 days, plus
+ *       the 12 hours a shift stays open after its end, plus the hour before an end).
+ *   takenOver(handovers: OpenHandover[], mine: TakingShift[], self: string): Set<string>
+ *       The handovers to "the next shift" (no recipient) that `self` takes over: one of their live
+ *       shifts is at the handover's venue, is not the handed-over shift, and `takesOver` it. Never
+ *       one `self` wrote, one with a recipient, or one whose shift or venue is gone.
  *   handoverExpiry(createdAt: Date): Date
  *   splitNote(note: string | null): string[]                    the note's lines, for a reader
  */
@@ -205,19 +215,23 @@ export interface NextCandidate {
   startsAt: Date;
 }
 
+export function takesOver(endsAt: Date, startsAt: Date): boolean {
+  const end = endsAt.getTime();
+  const start = startsAt.getTime();
+  return start >= end - HOUR && start <= end + NEXT_SHIFT_LOOKAHEAD_H * HOUR;
+}
+
 export function nextPeople(
   candidates: readonly NextCandidate[],
   after: ShiftSpan,
   self: string,
   limit = 10,
 ): NextCandidate[] {
-  const from = after.endsAt.getTime() - HOUR;
-  const to = after.endsAt.getTime() + NEXT_SHIFT_LOOKAHEAD_H * HOUR;
   const seen = new Set<string>();
   const out: NextCandidate[] = [];
   const sorted = [...candidates]
     .filter((c) => c.shiftId !== after.id && c.staffId !== self)
-    .filter((c) => c.startsAt.getTime() >= from && c.startsAt.getTime() <= to)
+    .filter((c) => takesOver(after.endsAt, c.startsAt))
     .sort(
       (x, y) => x.startsAt.getTime() - y.startsAt.getTime() || x.staffId.localeCompare(y.staffId),
     );
@@ -226,6 +240,45 @@ export function nextPeople(
     seen.add(c.staffId);
     out.push(c);
     if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export function takeoverFloor(now: Date): Date {
+  return new Date(now.getTime() - HANDOVER_KEEP_DAYS * DAY - HANDOVER_CLOSES_AFTER_H * HOUR - HOUR);
+}
+
+/** A handover still kept, as `takenOver` reads it (the handed-over shift's end looked up). */
+export interface OpenHandover {
+  id: string;
+  venueId: string | null;
+  shiftId: string | null;
+  fromStaffId: string | null;
+  toStaffId: string | null;
+  shiftEndsAt: Date | null;
+}
+
+/** One of the caller's live shifts (assignment not released, shift not cancelled). */
+export interface TakingShift {
+  id: string;
+  venueId: string;
+  startsAt: Date;
+}
+
+export function takenOver(
+  handovers: readonly OpenHandover[],
+  mine: readonly TakingShift[],
+  self: string,
+): Set<string> {
+  const out = new Set<string>();
+  for (const h of handovers) {
+    const { venueId, shiftId, shiftEndsAt } = h;
+    if (h.toStaffId !== null || h.fromStaffId === self) continue;
+    if (venueId === null || shiftId === null || shiftEndsAt === null) continue;
+    const takes = mine.some(
+      (m) => m.venueId === venueId && m.id !== shiftId && takesOver(shiftEndsAt, m.startsAt),
+    );
+    if (takes) out.add(h.id);
   }
   return out;
 }

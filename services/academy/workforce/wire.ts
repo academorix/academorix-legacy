@@ -430,7 +430,8 @@ export interface HandoverChecksWire {
 }
 
 /**
- * A shift handover as its author, its recipient and `workforce.view` holders read it. Names come
+ * A shift handover as its author, its recipient (for one to the next shift: the people who take
+ * over at its venue) and `workforce.view` holders read it. Names come
  * from the academy's own member list at read time (null when not found); the venue's name from
  * the schedule. The note is the author's words (never a child's health).
  */
@@ -443,7 +444,10 @@ export interface HandoverWire {
   shiftEndsAt: string | null;
   fromStaffId: string | null;
   fromName: string | null;
-  /** null: for whoever runs the venue's next shift. */
+  /**
+   * null: for whoever runs the venue's next shift, that is everyone with a live shift at the venue
+   * starting from an hour before the handed-over shift ends until 12 hours after.
+   */
   toStaffId: string | null;
   toName: string | null;
   checks: HandoverChecksWire;
@@ -452,7 +456,10 @@ export interface HandoverWire {
   expiresAt: string;
   readAt: string | null;
   readBy: string | null;
-  /** The caller is the recipient and has not read it yet. */
+  /**
+   * Nobody has read it yet and the caller is its recipient, or (for one to the next shift) takes
+   * over at its venue; the first of them to read it marks it read.
+   */
   canMarkRead: boolean;
 }
 
@@ -462,6 +469,8 @@ export interface HandoverLookups {
   venueNames: ReadonlyMap<string, string>;
   shiftEnds: ReadonlyMap<string, Date>;
   viewer: string;
+  /** The handovers to the next shift that the viewer takes over (`rules-handover.ts` `takenOver`). */
+  takenOver: ReadonlySet<string>;
 }
 
 export const handoverWire = (r: HandoverEntity, l: HandoverLookups): HandoverWire => {
@@ -490,7 +499,7 @@ export const handoverWire = (r: HandoverEntity, l: HandoverLookups): HandoverWir
     expiresAt: r.expiresAt.toISOString(),
     readAt: iso(r.readAt ?? null),
     readBy: r.readBy ?? null,
-    canMarkRead: to !== null && to === l.viewer && !r.readAt,
+    canMarkRead: !r.readAt && (to === null ? l.takenOver.has(r.id) : to === l.viewer),
   };
 };
 

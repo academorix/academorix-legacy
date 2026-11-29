@@ -28,7 +28,10 @@ export interface Handover {
   shiftEndsAt: string | null;
   fromStaffId: string | null;
   fromName: string | null;
-  /** null: for whoever runs the venue's next shift. */
+  /**
+   * null: for whoever runs the venue's next shift (everyone with a live shift at the venue starting
+   * from an hour before the handed-over shift ends until 12 hours after).
+   */
   toStaffId: string | null;
   toName: string | null;
   checks: HandoverChecks;
@@ -37,7 +40,10 @@ export interface Handover {
   expiresAt: string;
   readAt: string | null;
   readBy: string | null;
-  /** The server's answer: the caller is the recipient and has not read it. */
+  /**
+   * The server's answer: nobody has read it and the caller is the recipient, or takes over at the
+   * venue for one to the next shift.
+   */
   canMarkRead: boolean;
 }
 

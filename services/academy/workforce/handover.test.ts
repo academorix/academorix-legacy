@@ -21,8 +21,11 @@ import { getOrm } from "./orm";
  * live shift inside its window; one handover per person per shift (a replay answers the same one);
  * a note with a child's health or over 1,000 characters is refused and nothing is written; the
  * recipient is another active staff member; only the author, the recipient and workforce.view
- * holders read it; only the recipient marks it read, once; another academy sees and changes nothing;
- * an expired handover is neither listed nor readable, and the purge deletes it.
+ * holders read it; only the recipient marks it read, once; a handover to the next shift reaches the
+ * people with a live shift at its venue starting from an hour before its shift ends to 12 hours after
+ * (and nobody at another venue, outside the window, on a cancelled shift or in another academy), the
+ * first of them marks it read; another academy sees and changes nothing; an expired handover is
+ * neither listed nor readable, and the purge deletes it.
  *
  * The staff roll (`iam.activeStaff`) is stood in for: these tests use synthetic sessions with no
  * stored grants. Flags are switched as an operator would (`config.setFlagOverride`).
@@ -382,11 +385,92 @@ describe("handing over", () => {
     const shiftId = await shiftFor({ ...A, staff: who }, who);
     const h = await send(who, shiftId);
     expect(h).toMatchObject({ toStaffId: null, note: null, canMarkRead: false, checks: CHECKS });
-    // Nobody's inbox: the recipient's box holds only what is addressed to them.
-    const inbox = await workforce.listHandovers({}, { authData: A.next });
-    expect(inbox.items.map((x) => x.id)).not.toContain(h.id);
     const all = await workforce.listHandovers({ box: "all" }, { authData: A.owner });
     expect(all.items.map((x) => x.id)).toContain(h.id);
+  });
+});
+
+describe("a handover to the next shift", () => {
+  const ids = (p: { items: { id: string }[] }) => p.items.map((x) => x.id);
+  const inboxOf = (who: AuthData) => workforce.listHandovers({}, { authData: who });
+  const markRead = (who: AuthData, id: string) =>
+    workforce.readHandover({ idempotencyKey: idem(), id }, { authData: who });
+
+  let author: AuthData;
+  let first: AuthData;
+  let second: AuthData;
+  let id = "";
+
+  beforeAll(async () => {
+    author = person(A, "Leaving");
+    first = person(A, "Taking over");
+    second = person(A, "Also next");
+    // The handed-over shift ends in 5 minutes; the next two at the venue start at its end and an hour later.
+    const shiftId = await shiftFor({ ...A, staff: author }, author, {
+      startsInMin: -235,
+      lengthMin: 240,
+    });
+    await shiftFor(A, first, { startsInMin: 5, lengthMin: 120 });
+    await shiftFor(A, second, { startsInMin: 65, lengthMin: 120 });
+    id = (await send(author, shiftId, { note: "Bay 4 gate sticks, use the side door" })).id;
+  });
+
+  it("reaches the person on the venue's next shift, to mark read", async () => {
+    const h = (await inboxOf(first)).items.find((x) => x.id === id);
+    expect(h).toMatchObject({ toStaffId: null, canMarkRead: true, readAt: null });
+    expect(h?.note).toBe("Bay 4 gate sticks, use the side door");
+  });
+
+  it("not someone at another venue, outside the window, or on a cancelled shift", async () => {
+    const elsewhere = person(A, "Other venue");
+    await shiftFor(A, elsewhere, { startsInMin: 5, lengthMin: 120, venueId: OTHER_VENUE });
+    const tooLate = person(A, "Tomorrow");
+    await shiftFor(A, tooLate, { startsInMin: 5 + 13 * 60, lengthMin: 120 });
+    const before = person(A, "Morning");
+    await shiftFor(A, before, { startsInMin: -600, lengthMin: 120 });
+    const cancelled = person(A, "Cancelled");
+    await shiftFor(A, cancelled, { startsInMin: 5, lengthMin: 120, status: "cancelled" });
+    for (const who of [elsewhere, tooLate, before, cancelled]) {
+      expect(ids(await inboxOf(who))).not.toContain(id);
+      expect(await outcome(markRead(who, id))).toEqual({
+        status: "not_found",
+        code: "workforce_handover_not_found",
+      });
+    }
+    // The author finds it under sent, never in their own inbox, and cannot mark it read.
+    expect(ids(await inboxOf(author))).not.toContain(id);
+    expect(ids(await workforce.listHandovers({ box: "sent" }, { authData: author }))).toContain(id);
+    expect(await outcome(markRead(author, id))).toEqual({
+      status: "not_found",
+      code: "workforce_handover_not_found",
+    });
+  });
+
+  it("not another academy, even for the same user id with a shift at the same venue id", async () => {
+    const twin = authAs({
+      tenantID: B.tenantId,
+      grants: [grant("coach", B.rootPath)],
+      userID: first.userID,
+      name: "Same id",
+    });
+    await shiftFor(B, twin, { startsInMin: 5, lengthMin: 120 });
+    expect(ids(await inboxOf(twin))).not.toContain(id);
+    expect(await outcome(markRead(twin, id))).toEqual({
+      status: "not_found",
+      code: "workforce_handover_not_found",
+    });
+  });
+
+  it("the first to read it marks it read, once; the others still see it, read", async () => {
+    const read = await markRead(first, id);
+    expect(read).toMatchObject({ readBy: first.userID, canMarkRead: false });
+    expect(read.readAt).not.toBeNull();
+    const seen = (await inboxOf(second)).items.find((x) => x.id === id);
+    expect(seen).toMatchObject({ readBy: first.userID, canMarkRead: false });
+    const again = await markRead(second, id);
+    expect(again).toMatchObject({ readBy: first.userID, readAt: read.readAt });
+    const [row] = (await handoversOf(A)).filter((r) => r.id === id);
+    expect(row?.readBy).toBe(first.userID);
   });
 });
 

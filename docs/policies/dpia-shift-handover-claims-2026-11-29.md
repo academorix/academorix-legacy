@@ -11,8 +11,11 @@ its own flag, off in every environment until an operator turns it on for one aca
   pickups all done, an issue to report, equipment back in store) and a short note (at most 1,000
   characters). One per person per shift.
 - **Whose data, who sees it:** the author's words about the venue and the shift. The author, the
-  recipient (another active staff member of the academy, or the venue's next shift) and
-  `workforce.view` holders whose venue reach holds the venue. Families never see it.
+  recipient and `workforce.view` holders whose venue reach holds the venue. The recipient is another
+  active staff member of the academy, or the venue's next shift: everyone with a live (not released)
+  assignment on a shift that is not cancelled at the same venue, starting from an hour before the
+  handed-over shift ends until 12 hours after; the first of them to open it marks it read. Nobody at
+  another venue or outside that window sees it. Families never see it.
 - **A child's health:** never in a handover. The server refuses a note that names a child's health or
   an injury (a short word list in English, Arabic and Russian); the screen sends the person to an
   incident report. A note may name a child for a pickup fact ("waited until 17:50, bay 4").

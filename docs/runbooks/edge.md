@@ -167,6 +167,28 @@ Every answer the edge hands on carries `X-Academorix-Edge: <app>`. Its own 404s 
 6. `node tools/scripts/cf-host-routes.mjs academorix.com --check-only`: the ACA-2032 host check. No
    app host answers with the console.
 
+### What runs on the box (staging only)
+
+`bash tools/scripts/deploy-frontends.sh staging edge` (box 1's frontends tool, target `edge`) runs the
+same steps as the CI job, in the same order, with the route step made safe:
+
+1. `cf-edge-bindings.mjs staging` (every bound Worker exists);
+2. `wrangler deploy --env staging` in `apps/edge`;
+3. `cf-edge-routes.mjs staging --check-only`: prints the plan, writes nothing, and **refuses (exit 1)** on any
+   refusal of the plan or on a plan that touches a **production pattern** (any pattern of `ROUTES.production`,
+   including the hosts both tables share such as `api.`) or points a route at a production Worker
+   (`refuseProductionTouch`, which also guards the real run and CI's);
+4. only when step 3 passed, `cf-edge-routes.mjs staging` (the real run).
+
+A failed step stops the rest: a failed deploy never reaches the routes, and a refused check never reaches the real
+run. The target fails if any of them fails. The Cloudflare token comes through the tool's usual injection
+(`vault`), never printed; the account id (an id, not a secret) is `/ci`'s `CLOUDFLARE_ACCOUNT_ID` or the one in
+`apps/edge/wrangler.jsonc`.
+
+**Production, and every other environment** (`staging-aws`, `dev`, `preview`), is refused for target `edge` before
+any command runs: no wrangler, no route command. Production's edge and its routes move one host at a time through
+`frontends.yml`, behind the owner's `/approve` (the cutover, step 4). The target is not part of `all`.
+
 When it runs:
 
 - **Staging:** every push to `main` that touches a frontend, and `workflow_dispatch` with env

@@ -3,7 +3,9 @@
 // Runs deploy-frontends.sh in a throwaway git checkout with pnpm, node, curl and infisical replaced
 // by stubs that only log their arguments: nothing is built, uploaded or fetched. Proves each Worker
 // step runs on its own: one step's failure stops that step only, every other step still runs and
-// reports its rc, and the script exits non-zero once all have run.
+// reports its rc, and the script exits non-zero once all have run. It also proves the edge target
+// (ACA-2088): staging only, bindings check -> deploy -> route check-only -> route apply, in that order,
+// and nothing after a failed step; every other environment runs no command at all.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -24,6 +26,8 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "deploy-frontends.s
 let tmp;
 let repo;
 let bin;
+const FILE_ACCOUNT = "0123456789abcdef0123456789abcdef";
+const ENV_ACCOUNT = "fedcba9876543210fedcba9876543210";
 
 // A stub logs "<cwd basename> <name> <args>" and fails (rc 1) when that line matches $STUB_FAIL.
 // When the line matches $STUB_DIRTY it first appends to each file in $STUB_DIRTY_FILES, as a Next
@@ -31,6 +35,7 @@ let bin;
 const STUB = `#!/usr/bin/env bash
 line="$(basename "$PWD") $(basename "$0") $*"
 printf '%s\\n' "$line" >> "$STUB_LOG"
+if [ -n "\${STUB_ENV_LOG:-}" ]; then printf '%s %s\\n' "$*" "\${CLOUDFLARE_ACCOUNT_ID:-}" >> "$STUB_ENV_LOG"; fi
 if [ -n "\${STUB_DIRTY:-}" ] && printf '%s' "$line" | grep -Eq -- "$STUB_DIRTY"; then
   for f in \${STUB_DIRTY_FILES:-}; do printf '%s\\n' "// rewritten by the build" >> "$f"; done
 fi
@@ -67,6 +72,12 @@ before(() => {
   }
   for (const app of ["web", "docs", "sites"])
     writeFileSync(join(repo, "apps", app, "next-env.d.ts"), "// type reference\n");
+  // The edge app: its wrangler.jsonc names the Cloudflare account (an id, not a secret).
+  mkdirSync(join(repo, "apps/edge"), { recursive: true });
+  writeFileSync(
+    join(repo, "apps/edge/wrangler.jsonc"),
+    `{\n  "name": "academorix-edge",\n  "account_id": "${FILE_ACCOUNT}", // an id, not a secret\n}\n`,
+  );
   mkdirSync(join(repo, "apps/web/public/i18n"), { recursive: true });
   writeFileSync(join(repo, "apps/web/public/i18n/en.json"), "{}\n");
   mkdirSync(join(tmp, "hooks"));
@@ -117,6 +128,8 @@ test("all pass: every step reports rc=0 and the script exits 0", () => {
   assert.match(out, /^== summary \(staging, [0-9a-f]+\): rc=0$/m);
   assert.match(calls, /^web pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
+  // `all` never carries the edge: no edge deploy and no route command (ACA-2088).
+  assert.doesNotMatch(calls, /cf-edge-routes|cf-edge-bindings|^edge /m);
 });
 
 test("landing over its size budget: the help centre still deploys, rc is non-zero", () => {
@@ -208,6 +221,121 @@ test("a failed academy sites build puts its next-env.d.ts back too", () => {
 test("an unknown target stops before any step", () => {
   const { rc, out, calls } = deploy(["staging", "nope"]);
   assert.equal(rc, 1, out);
-  assert.match(out, /target must be console, web, docs, operator, sites or all/);
+  assert.match(out, /target must be console, web, docs, operator, sites, edge or all/);
   assert.doesNotMatch(calls, /build/);
+});
+
+// --- the edge target (ACA-2088): the staging route step ---------------------------------------------
+
+const EDGE = {
+  bindings: /^repo node tools\/scripts\/cf-edge-bindings\.mjs staging$/m,
+  deploy: /^edge pnpm exec wrangler deploy --env staging$/m,
+  check: /^repo node tools\/scripts\/cf-edge-routes\.mjs staging --check-only$/m,
+  apply: /^repo node tools\/scripts\/cf-edge-routes\.mjs staging$/m,
+};
+const at = (calls, re) => calls.search(re);
+
+test("edge, staging: bindings check, deploy, route check-only, then the real route run, in that order", () => {
+  const { rc, out, calls } = deploy(["staging", "edge"]);
+  assert.equal(rc, 0, out);
+  const order = [EDGE.bindings, EDGE.deploy, EDGE.check, EDGE.apply].map((re) => at(calls, re));
+  assert.ok(
+    order.every((i) => i >= 0),
+    `all four commands ran:\n${calls}`,
+  );
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => a - b),
+    `in order:\n${calls}`,
+  );
+  // Exactly one check-only and one apply: the apply line carries no flag.
+  assert.equal(calls.match(/cf-edge-routes\.mjs/g).length, 2);
+  assert.ok(summary(out, "edge", 0), out);
+  // Nothing else of the frontends ran: the edge needs no build.
+  assert.doesNotMatch(calls, /build|opennextjs-cloudflare/);
+  // The token is injected by vault(), never printed.
+  assert.doesNotMatch(out, /stub-not-a-token/);
+});
+
+test("edge, staging: the route step gets the account id from apps/edge/wrangler.jsonc, or /ci's own", () => {
+  const log = join(tmp, "env-file.log");
+  writeFileSync(log, "");
+  assert.equal(
+    deploy(["staging", "edge"], "", { STUB_ENV_LOG: log, CLOUDFLARE_ACCOUNT_ID: "" }).rc,
+    0,
+  );
+  const lines = readFileSync(log, "utf8").split("\n");
+  for (const line of lines.filter((l) => l.includes("cf-edge-")))
+    assert.ok(line.endsWith(` ${FILE_ACCOUNT}`), line);
+  assert.equal(lines.filter((l) => l.includes("cf-edge-")).length, 3);
+  const log2 = join(tmp, "env-set.log");
+  writeFileSync(log2, "");
+  assert.equal(
+    deploy(["staging", "edge"], "", { STUB_ENV_LOG: log2, CLOUDFLARE_ACCOUNT_ID: ENV_ACCOUNT }).rc,
+    0,
+  );
+  for (const line of readFileSync(log2, "utf8")
+    .split("\n")
+    .filter((l) => l.includes("cf-edge-")))
+    assert.ok(line.endsWith(` ${ENV_ACCOUNT}`), line);
+});
+
+test("edge, staging: a refused or unreadable check-only means no real route run, and the step fails", () => {
+  const { rc, out, calls } = deploy(
+    ["staging", "edge"],
+    "cf-edge-routes\\.mjs staging --check-only$",
+  );
+  assert.equal(rc, 1, out);
+  assert.match(calls, EDGE.deploy);
+  assert.match(calls, EDGE.check);
+  assert.doesNotMatch(calls, EDGE.apply);
+  assert.equal(calls.match(/cf-edge-routes\.mjs/g).length, 1);
+  assert.match(out, /== edge: STOPPED — the route plan was refused/);
+  assert.ok(summary(out, "edge", 1), out);
+  assert.match(out, /^== summary \(staging, [0-9a-f]+\): rc=1$/m);
+});
+
+test("edge, staging: a failed real route run fails the edge target", () => {
+  const { rc, out, calls } = deploy(["staging", "edge"], "cf-edge-routes\\.mjs staging$");
+  assert.equal(rc, 1, out);
+  assert.match(calls, EDGE.check);
+  assert.match(calls, EDGE.apply);
+  assert.ok(summary(out, "edge", 1), out);
+});
+
+test("edge, staging: a failed edge deploy means no route step at all", () => {
+  const { rc, out, calls } = deploy(["staging", "edge"], "wrangler deploy --env staging$");
+  assert.equal(rc, 1, out);
+  assert.match(calls, EDGE.bindings);
+  assert.match(calls, EDGE.deploy);
+  assert.doesNotMatch(calls, /cf-edge-routes/);
+  assert.ok(summary(out, "edge", 1), out);
+});
+
+test("edge, staging: a failed bindings check stops before the deploy and the routes", () => {
+  const { rc, out, calls } = deploy(["staging", "edge"], "cf-edge-bindings\\.mjs staging$");
+  assert.equal(rc, 1, out);
+  assert.doesNotMatch(calls, /wrangler deploy|cf-edge-routes/);
+  assert.ok(summary(out, "edge", 1), out);
+});
+
+for (const [envName, extra] of [
+  ["prod", []],
+  ["staging-aws", []],
+  ["dev", []],
+  ["preview", ["--pr", "7"]],
+]) {
+  test(`edge, ${envName}: refused before any command runs, so zero route commands`, () => {
+    const { rc, out, calls } = deploy([envName, "edge", ...extra]);
+    assert.equal(rc, 1, out);
+    assert.equal(calls, "", `no command ran:\n${calls}`);
+    assert.doesNotMatch(out, /== edge: /);
+  });
+}
+
+test("production and every other environment never run the route step from an `all` deploy", () => {
+  for (const envName of ["prod", "staging-aws", "dev"]) {
+    const { calls } = deploy([envName, "all"]);
+    assert.doesNotMatch(calls, /cf-edge-routes|cf-edge-bindings|^edge /m, envName);
+  }
 });

@@ -23,6 +23,11 @@
 #   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
 #                                                             #   routes on the sites zone, checked after: ACA-2095)
+#   bash tools/scripts/deploy-frontends.sh staging edge       # the edge Worker (ACA-2088), STAGING ONLY and not in
+#                                                             #   `all`: bindings check, deploy, then the route step
+#                                                             #   (cf-edge-routes.mjs staging --check-only first, the
+#                                                             #   real run only if it passed). Production's edge is
+#                                                             #   deployed by frontends.yml behind the owner's approval.
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #   bash tools/scripts/deploy-frontends.sh dev all            # console + ops console + landing on workers.dev
@@ -38,7 +43,7 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|sites|all] [--pr <n>] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|sites|edge|all] [--pr <n>] [--ensure-keys]}"
 target="${2:-all}"
 [[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
@@ -97,6 +102,13 @@ case "$env_name" in
     cookie_domain=""; console_apex=""; same_origin=1; var_api=(--var "API_ORIGIN:$api") ;;
   *) echo "environment must be staging, staging-aws, prod, dev or preview" >&2; exit 1 ;;
 esac
+# The edge Worker and its route step (ACA-2088) run here for staging only. Production's edge, and its
+# routes, move one host at a time through frontends.yml behind the owner's approval (the cutover, step
+# 4): any other environment stops here, before a key is read, with no wrangler and no route command.
+if [[ $target == edge && $env_name != staging ]]; then
+  echo "edge: $env_name is not deployed here — only staging; production's edge goes through frontends.yml (docs/runbooks/edge.md). Nothing ran." >&2
+  exit 1
+fi
 app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
 # The web console a flow returns to from the desktop app (src/lib/return-origin.ts): its own
 # default on staging and prod; elsewhere the build names this environment's console.
@@ -347,6 +359,35 @@ deploy_sites() {
   )
 }
 
+# The edge Worker (ACA-2088, docs/runbooks/edge.md), STAGING ONLY: the same steps as the edge job of
+# frontends.yml, in the same order, with the route step made safe. A failed step stops the rest
+# (`|| return 1`: errexit does not hold everywhere a function is called), so a failed bindings check
+# or a failed deploy never reaches the routes, and a refused check-only never reaches the real run.
+# The Cloudflare account id is an id, not a secret: /ci's value when it has one, else the one in
+# apps/edge/wrangler.jsonc (the way ensure_worker reads a Worker's). The token only comes through vault().
+deploy_edge() {
+  [[ $env_name == staging ]] || { echo "edge: only staging runs here" >&2; return 1; }
+  local account="${CLOUDFLARE_ACCOUNT_ID:-}"
+  [[ -n "$account" ]] || account="$(sed -nE 's/.*"account_id": *"([0-9a-f]{32})".*/\1/p' apps/edge/wrangler.jsonc | head -1)"
+  [[ -n "$account" ]] || { echo "edge: no Cloudflare account id (CLOUDFLARE_ACCOUNT_ID, or account_id in apps/edge/wrangler.jsonc)" >&2; return 1; }
+  echo "== edge: every bound Worker exists"
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node tools/scripts/cf-edge-bindings.mjs staging || return 1
+  echo "== edge: deploy"
+  (cd apps/edge && vault pnpm exec wrangler deploy --env staging) || return 1
+  edge_routes "$account"
+}
+
+# The route step: what the zone would change is checked first (read only; it refuses on any refusal of
+# the plan or on a plan that touches a production pattern), and only a passing check runs the real thing.
+edge_routes() {
+  local account="$1"
+  echo "== edge: routes, check only"
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node tools/scripts/cf-edge-routes.mjs staging --check-only \
+    || { echo "== edge: STOPPED — the route plan was refused or could not be read; no route was written." >&2; return 1; }
+  echo "== edge: routes, apply"
+  CLOUDFLARE_ACCOUNT_ID="$account" vault node tools/scripts/cf-edge-routes.mjs staging || return 1
+}
+
 # Previews carry the console and the landing; dev has no academy websites (no slug hosts on
 # workers.dev).
 if [[ $env_name == preview && $target != console && $target != web && $target != all ]] ||
@@ -372,6 +413,7 @@ step_work() {
     landing) deploy_web ;;
     "help centre") deploy_docs ;;
     sites) deploy_sites ;;
+    edge) deploy_edge ;;
     "host routes" | "sites routes") vault node tools/scripts/cf-host-routes.mjs "$@" ;;
     *) echo "unknown step: $name" >&2; return 1 ;;
   esac
@@ -397,8 +439,8 @@ run_step() {
 }
 
 case "$target" in
-  console | web | docs | operator | sites | all) ;;
-  *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
+  console | web | docs | operator | sites | edge | all) ;;
+  *) echo "target must be console, web, docs, operator, sites, edge or all" >&2; exit 1 ;;
 esac
 case "$target" in
   console) run_step console ;;
@@ -406,6 +448,7 @@ case "$target" in
   docs) run_step "help centre" ;;
   operator) run_step operator ;;
   sites) run_step sites ;;
+  edge) run_step edge ;;
   all)
     run_step console
     if [[ $env_name != preview ]]; then run_step operator; fi

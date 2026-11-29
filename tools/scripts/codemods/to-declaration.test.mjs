@@ -717,6 +717,25 @@ describe("meta.risk carries the hand row's risk from the catalogue", () => {
     assert.equal(e.renameTrinket.risk, "L4");
   });
 
+  test("a hand row whose risk is unknown (L4 for want of a level, ACA-2720) keeps the table's level", () => {
+    const unknown = (name) => ({
+      key: `trinkets.${name}`,
+      service: "trinkets",
+      name,
+      risk: "L4",
+      riskSource: "unknown",
+      source: SRC,
+    });
+    const readRow = { ...unknown("createTrinket"), risk: "L3", riskSource: "permission" };
+    const root = withCatalogue({}, [unknown("listTrinkets"), readRow]);
+    const e = byName(convertService({ root, id: ID, ts }));
+    assert.equal(e.listTrinkets.risk, "L0");
+    assert.equal(e.listTrinkets.riskFrom, "table");
+    // a read risk still wins over the table
+    assert.equal(e.createTrinket.risk, "L3");
+    assert.equal(e.createTrinket.riskFrom, "catalogue");
+  });
+
   test("an unreadable catalogue is ignored", () => {
     const root = copy();
     mkdirSync(join(root, "docs/api"), { recursive: true });

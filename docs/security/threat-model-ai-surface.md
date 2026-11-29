@@ -215,7 +215,8 @@ write their own copy.
   - `toolRowRefusal` with `NEVER_TOOL_SERVICES` (`security/safety-lines.ts`), the ADR 0054 decision 4 denylist. It
     refuses:
     - any row that isn't a member-facing endpoint;
-    - an unread, L3 or L4 risk;
+    - an unread, L3 or L4 risk (every catalogue row has a risk: read from its permission, declared in `meta.risk`,
+      or L4 with `riskSource: "unknown"` when neither says, refused as unread whatever its level; ACA-2720);
     - `sensitive`;
     - care/medical, care/safety, care/documents, comms/messaging, comms/marketing, platform/audit, platform/identity
       and platform/support;

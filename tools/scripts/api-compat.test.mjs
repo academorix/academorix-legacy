@@ -6,6 +6,8 @@ import {
   compareCatalogueRows,
   CONVERSION_FILLABLE_FIELDS,
   CONVERSION_FREE_FIELDS,
+  riskFilled,
+  riskUnknown,
 } from "./api-compat.mjs";
 
 const str = { type: "string" };
@@ -302,7 +304,7 @@ test("--service limits the rows compared to that service", () => {
 });
 
 test("a conversion may fill an unknown risk, never change a stated one", () => {
-  assert.deepEqual(CONVERSION_FILLABLE_FIELDS, ["risk"]);
+  assert.deepEqual(CONVERSION_FILLABLE_FIELDS, ["risk", "riskSource"]);
   const filled = compareCatalogueRows({
     baseCatalogue: catalogue(row("things.create", "things", { risk: null })),
     headCatalogue: catalogue(row("things.create", "things", { risk: "L1" })),
@@ -318,4 +320,74 @@ test("a conversion may fill an unknown risk, never change a stated one", () => {
     headCatalogue: catalogue(row("things.create", "things", { risk: null })),
   });
   assert.match(emptied[0].message, /changed risk/);
+});
+
+// ACA-2720: every row has a risk; an unknown one is L4 with riskSource "unknown".
+test("a conversion may fill a risk that is unknown as L4, never make a stated one unknown", () => {
+  const unknown = { risk: "L4", riskSource: "unknown" };
+  const filled = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things", unknown)),
+    headCatalogue: catalogue(
+      row("things.create", "things", { risk: "L1", riskSource: "declared" }),
+    ),
+  });
+  assert.deepEqual(filled, []);
+  // unknown in both: null before ACA-2720, L4 unknown after it, is not a change
+  const both = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things", { risk: null })),
+    headCatalogue: catalogue(row("things.create", "things", unknown)),
+  });
+  assert.deepEqual(both, []);
+  const lost = compareCatalogueRows({
+    baseCatalogue: catalogue(
+      row("things.create", "things", { risk: "L4", riskSource: "declared" }),
+    ),
+    headCatalogue: catalogue(row("things.create", "things", unknown)),
+  });
+  assert.match(lost[0].message, /things\.create: a conversion changed riskSource\./);
+  const lowered = compareCatalogueRows({
+    baseCatalogue: catalogue(
+      row("things.create", "things", { risk: "L2", riskSource: "permission" }),
+    ),
+    headCatalogue: catalogue(
+      row("things.create", "things", { risk: "L1", riskSource: "declared" }),
+    ),
+  });
+  assert.match(lowered[0].message, /a conversion changed risk, riskSource\./);
+});
+
+test("a conversion may restate the table's level in meta.risk (permission -> declared)", () => {
+  const f = compareCatalogueRows({
+    baseCatalogue: catalogue(
+      row("things.create", "things", { risk: "L2", riskSource: "permission" }),
+    ),
+    headCatalogue: catalogue(
+      row("things.create", "things", { risk: "L2", riskSource: "declared" }),
+    ),
+  });
+  assert.deepEqual(f, []);
+  // a base catalogue from before riskSource existed compares cleanly with one that has it
+  const old = compareCatalogueRows({
+    baseCatalogue: catalogue(row("things.create", "things", { risk: "L1" })),
+    headCatalogue: catalogue(
+      row("things.create", "things", { risk: "L1", riskSource: "permission" }),
+    ),
+  });
+  assert.deepEqual(old, []);
+});
+
+test("riskUnknown and riskFilled", () => {
+  assert.equal(riskUnknown({ risk: null }), true);
+  assert.equal(riskUnknown({ risk: "L4", riskSource: "unknown" }), true);
+  assert.equal(riskUnknown({ risk: "L4", riskSource: "permission" }), false);
+  assert.equal(riskFilled("sensitive", { risk: null }, { risk: "L1" }), false);
+  assert.equal(riskFilled("risk", { risk: null }, { risk: "L1", riskSource: "declared" }), true);
+  assert.equal(
+    riskFilled(
+      "risk",
+      { risk: "L1", riskSource: "permission" },
+      { risk: "L2", riskSource: "permission" },
+    ),
+    false,
+  );
 });

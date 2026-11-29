@@ -42,7 +42,13 @@ export interface ActionToolMeta {
 }
 
 export interface ActionMeta {
-  /** The permission's risk level (packages/academorix/iam/src/permission-risk.ts). */
+  /**
+   * The row's risk level, L0 to L4 (`RISK_MEANING` in @academorix/domain). It wins over the level the
+   * catalogue reads from the permission (packages/academorix/iam/src/permission-risk.ts) and is the
+   * only way to give one to an endpoint whose permission is "member" or has no level. A row with
+   * neither counts as L4 (`riskSource: "unknown"` in docs/api/actions.json), so it is never a tool
+   * (ACA-2720).
+   */
   risk: ActionRisk;
   actors?: readonly ActionActor[];
   /** The ADR 0053 app key (an add-on id) the academy must have, or null for the core. */

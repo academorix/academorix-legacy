@@ -6,7 +6,9 @@
  *
  * Never relaxed:
  * - L3 and L4 rows are never tools (money, access, exports, mass messages, deletes, ownership,
- *   revealing masked data); a row whose risk is not read yet is refused too (fail closed);
+ *   revealing masked data); a row whose risk is not read yet is refused too (fail closed): the
+ *   catalogue gives such a row L4 with `riskSource: "unknown"` (ACA-2720), refused as unread
+ *   whatever its level says;
  * - never a tool: medical (clearances, injuries), safeguarding and everything else in care/safety
  *   (pickup people and codes, consents), documents and signatures, comms/messaging (message
  *   bodies), marketing sends, the audit log (reveal), identity and sign-in, support access;
@@ -29,6 +31,11 @@ export interface CatalogueRow {
   /** Null when the catalogue can't tell (a stream endpoint): never a tool. */
   write: boolean | null;
   risk: string | null;
+  /**
+   * Where the risk came from: "permission", "declared" or "unknown" (L4 because nothing said,
+   * ACA-2720). Absent in a catalogue written before it; "unknown" is never a tool.
+   */
+  riskSource?: string | null;
   sensitive: boolean;
   actors: readonly string[];
   endpoint: { expose: boolean; auth: boolean; path?: string; method?: string };
@@ -119,6 +126,7 @@ export function toolRowRefusal(
   if (!row.endpoint.expose || !row.endpoint.auth || !row.actors.includes("user"))
     return "not_member_endpoint";
   if (row.write === null) return "write_unread";
+  if (row.riskSource === "unknown") return "risk_unread";
   if (row.risk === null || !ACT_RISKS.has(row.risk))
     return row.risk === "L3" || row.risk === "L4" ? "risk_never" : "risk_unread";
   if (row.sensitive) return "sensitive";
@@ -132,7 +140,7 @@ export function toolRowRefusal(
 
 /** What an eligible row may be: a read (L0–L1) or an act behind the approval card (any write). */
 export function toolKind(row: CatalogueRow): "read" | "approved_act" | null {
-  if (row.write === null) return null;
+  if (row.write === null || row.riskSource === "unknown") return null;
   if (row.write) return "approved_act";
   return row.risk !== null && READ_RISKS.has(row.risk) ? "read" : null;
 }

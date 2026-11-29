@@ -165,6 +165,8 @@ never change, and a complete run ignores it. Same ownership as every other run w
       response: "SampleStateWire",
       typeImports: [{ from: "./sample", names: ["SampleStateWire"] }],
       handler: { file: "./sample", export: "sampleStateHandler" },
+      // whether sample data is loaded, and how much: no person in it
+      meta: { risk: "L0" },
     },
   ],
   handWritten: {

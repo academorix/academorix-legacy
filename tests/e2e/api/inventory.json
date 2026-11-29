@@ -8911,7 +8911,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/insights/assistant/mcp.ts:482"
+   "source": "services/insights/assistant/mcp.ts:525"
   },
   {
    "service": "assistant",

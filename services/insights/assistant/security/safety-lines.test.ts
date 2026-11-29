@@ -28,6 +28,7 @@ const RowSchema = z.object({
   source: z.string(),
   write: z.boolean().nullable(),
   risk: z.string().nullable(),
+  riskSource: z.enum(["permission", "declared", "unknown"]).nullable().optional(),
   sensitive: z.boolean(),
   actors: z.array(z.string()),
   endpoint: z.object({
@@ -101,6 +102,17 @@ describe("the safety lines over one row", () => {
     expect(toolRowRefusal(row({ risk: "L4" }))).toBe("risk_never");
     expect(toolRowRefusal(row({ risk: null }))).toBe("risk_unread");
     expect(toolRowRefusal(row({ risk: "L9" }))).toBe("risk_unread");
+  });
+
+  it("a risk nobody read is L4 and never a tool, even if its level was lowered by hand", () => {
+    expect(toolRowRefusal(row({ risk: "L4", riskSource: "unknown" }))).toBe("risk_unread");
+    expect(toolRowRefusal(row({ risk: "L0", riskSource: "unknown" }))).toBe("risk_unread");
+    expect(toolKind(row({ risk: "L0", riskSource: "unknown" }))).toBeNull();
+    expect(toolKind(row({ risk: "L1", riskSource: "unknown", write: true }))).toBeNull();
+    // a read or declared level passes this line as before
+    expect(toolRowRefusal(row({ risk: "L0", riskSource: "permission" }))).toBeNull();
+    expect(toolRowRefusal(row({ risk: "L1", riskSource: "declared" }))).toBeNull();
+    expect(toolRowRefusal(row({ risk: "L2", riskSource: "declared", write: true }))).toBeNull();
   });
 
   it("a sensitive row is never a tool", () => {
@@ -197,6 +209,18 @@ describe("the safety lines over one row", () => {
 describe("the denylist over the whole catalogue (docs/api/actions.json)", () => {
   it("reads every row", () => {
     expect(catalogue.length).toBeGreaterThan(1000);
+  });
+
+  it("every row has a risk from L0 to L4, and every unknown one is L4 and refused (ACA-2720)", () => {
+    expect(catalogue.filter((r) => !["L0", "L1", "L2", "L3", "L4"].includes(r.risk ?? ""))).toEqual(
+      [],
+    );
+    const unknown = catalogue.filter((r) => r.riskSource === "unknown");
+    expect(unknown.length).toBeGreaterThan(0);
+    expect(unknown.filter((r) => r.risk !== "L4").map((r) => r.key)).toEqual([]);
+    expect(
+      unknown.filter((r) => toolRowRefusal(r, specialFieldsOf(rowService(r))) === null),
+    ).toEqual([]);
   });
 
   it("every row switched on as a tool passes every safety line", () => {

@@ -129,8 +129,10 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
   assistant number only (`assistant_whatsapp_contacts`, the suppression list's keyed HMAC, no person
   or academy) and are confirmed from it; a STOP on the messaging number never stops the assistant.
   `sendFromAssistant` sends only from the assistant number, never to a stopped phone, and free-form
-  text only inside the window the phone opened. While no assistant number is set, everything is the
-  messaging number's, as before.
+  text only inside the window the phone opened. While no assistant number is set, an event naming the
+  messaging number (or none) is the messaging number's, as before, and an event naming any other number
+  is dropped: the assistant number receives on the shared app before its id is set, and its messages
+  must never reach the relay or its STOP the academies (F-AI-08).
 - **Fallback (13.2, a durable workflow since BL 14.15).** A transactional WhatsApp send that
   returns `sent` starts a `message-fallback` run (`workflows.ts`, run id `msg-fallback:<delivery>`)
   in the same transaction. Its async `whatsapp-delivered` step waits up to 10 minutes for the

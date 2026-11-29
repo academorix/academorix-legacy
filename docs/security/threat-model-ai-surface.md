@@ -301,8 +301,11 @@ Over an allowance MCP answers `MCP_RATE_LIMITED` with `data.retryAfter`; a chann
     Both share one signed webhook; after the one signature check each event is routed by the number it was sent to.
     The assistant number's inbound goes only to the assistant channel adapter (`assistant-whatsapp-inbound`), never
     to the messaging relay or a staff-family thread; the messaging number's events never reach the assistant; an
-    event for neither number, or naming none once the assistant number exists, is dropped. An assistant id equal
-    to the messaging id is never an assistant sender. STOP on one number never stops the other.
+    event for neither number, or naming none once the assistant number exists, is dropped. Before the assistant id
+    is configured (the number receives on the shared app first), an event naming any number but the messaging one
+    is dropped too, so the assistant number's traffic never takes the relay and its STOP never reaches an academy.
+    An assistant id equal to the messaging id is never an assistant sender. STOP on one number never stops the
+    other.
 - **Tests:** `security/channel-rules.test.ts`, `security/red-team.test.ts`,
   `services/platform/notifications/whatsapp-interactive.test.ts`.
 - **Applied today:** `services/platform/notifications/whatsapp.ts` routes every WhatsApp webhook event by

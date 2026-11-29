@@ -33,8 +33,9 @@ import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whats
  * Assistant's own number (whatsapp-interactive.ts). After the one signature check, every event is
  * routed by the number it was sent to (`whatsappSenderFor`): the messaging number's events take the
  * path below, unchanged; the assistant number's inbound goes only to the assistant channel adapter;
- * an event for neither is dropped. While no assistant number is configured, everything is the
- * messaging number's, as before.
+ * an event for neither is dropped. While no assistant number is configured, an event naming the
+ * messaging number (or none) is messaging's and an event naming any other number is dropped: the
+ * assistant number receives before its id is configured, and must never reach the relay (F-AI-08).
  */
 async function applyStatus(
   ev: {

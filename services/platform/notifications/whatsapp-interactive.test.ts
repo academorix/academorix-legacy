@@ -306,6 +306,29 @@ describe("a message on one sender never reaches the other (ACA-2733)", () => {
     expect(toAssistant).not.toHaveBeenCalled();
   });
 
+  it("before the assistant id is configured, a message naming another number reaches neither and stops nothing", async () => {
+    // The assistant number is on the shared Meta app before its id reaches env-config (F-AI-08).
+    wa = fakeWhatsApp();
+    setAssistantWhatsAppForTests(null);
+    expect(assistantPhoneNumberId()).toBe("");
+    await academyMessagedGuardian();
+    const windowBefore = String((await academyContact())?.last_inbound_at ?? null);
+    for (const to of [FAKE_ASSISTANT_NUMBER_ID, "999000111"])
+      for (const text of ["Hello", "STOP"]) {
+        const res = await handleWhatsAppWebhook(message(to, GUARDIAN_WA, text));
+        expect(res.status).toBe(200);
+      }
+    // Never relayed into the thread of the academy that last messaged the phone, nor the adapter.
+    expect(toMessaging).not.toHaveBeenCalled();
+    expect(toAssistant).not.toHaveBeenCalled();
+    // The STOP wrote no suppression and no opt-out, and nothing was sent in reply.
+    expect(await academySuppressed()).toBe(false);
+    expect((await academyContact())?.opted_out_at ?? null).toBeNull();
+    expect(String((await academyContact())?.last_inbound_at ?? null)).toBe(windowBefore);
+    expect(wa.sent()).toHaveLength(1); // only the academy's own message
+    expect((await academySend()).outcome.status).toBe("sent");
+  });
+
   it("once the assistant number exists, an event for another number, or none, reaches neither", async () => {
     wa = fakeWhatsApp({ assistant: true });
     await academyMessagedGuardian();

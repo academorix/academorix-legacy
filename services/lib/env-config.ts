@@ -143,7 +143,8 @@ export interface EnvConfig {
      * Meta app, kept apart from the academy messaging number above. Inbound messages to it go only to
      * the assistant channel adapter, never to a staff-family message thread. Its token is the secret
      * `WhatsAppAssistantAccessToken`; the app secret and the webhook are shared. "" = no assistant
-     * sender here (every inbound message is the messaging number's, as before). Never equal to
+     * sender here (an inbound message naming the messaging number, or none, is messaging's; one
+     * naming any other number is dropped, never relayed). Never equal to
      * `phoneNumberId` (an equal id counts as not configured).
      */
     readonly assistantPhoneNumberId: string;

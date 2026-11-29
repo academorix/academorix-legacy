@@ -124,10 +124,16 @@ export const LINK_FIRST =
  * - `unknown`: refused. Neither handler sees it.
  *
  * Until an assistant number is configured (a non-empty id that differs from the messaging id),
- * every event belongs to messaging, exactly as before the assistant sender existed. Once one is
- * configured, an event must name a number to be routed: an event that names neither number, or
- * names none, is refused rather than guessed. An assistant id equal to the messaging id is never
- * an assistant sender (one number can't be both): it counts as not configured.
+ * an event belongs to messaging only when it names the messaging number, names no number, or the
+ * messaging id is not known either; an event that names any other number is refused. The assistant
+ * number joins the shared Meta app (and starts receiving) before its id can be configured here, so
+ * "not configured" must never mean "everything is messaging's": that would hand the assistant
+ * number's traffic to the relay into staff-family threads, and its STOP to every academy (F-AI-08).
+ * Meta always names the receiving number, so messaging's own traffic is unchanged. Once an
+ * assistant number is configured, an event must name a number to be routed: an event that names
+ * neither number, or names none, is refused rather than guessed. An assistant id equal to the
+ * messaging id is never an assistant sender (one number can't be both): it counts as not
+ * configured.
  */
 export type WhatsAppSender = "messaging" | "assistant" | "unknown";
 
@@ -146,7 +152,11 @@ export function whatsappSenderFor(
   phoneNumberId: string | null | undefined,
   ids: WhatsAppSenderIds,
 ): WhatsAppSender {
-  if (!assistantSenderConfigured(ids)) return "messaging";
+  if (!assistantSenderConfigured(ids)) {
+    if (!phoneNumberId || ids.messaging === "" || phoneNumberId === ids.messaging)
+      return "messaging";
+    return "unknown";
+  }
   if (!phoneNumberId) return "unknown";
   if (phoneNumberId === ids.assistant) return "assistant";
   if (ids.messaging !== "" && phoneNumberId === ids.messaging) return "messaging";

@@ -140,18 +140,31 @@ describe("the two WhatsApp senders (ACA-2733)", () => {
     expect(whatsappSenderFor("222", { messaging: "", assistant: "222" })).toBe("assistant");
   });
 
-  it("keeps messaging exactly as before while no assistant number is configured", () => {
+  it("keeps the messaging number's own events while no assistant number is configured", () => {
     for (const assistant of ["", null]) {
       const before = { messaging: "111", assistant };
       expect(assistantSenderConfigured(before)).toBe(false);
-      for (const id of ["111", "222", "333", "", null, undefined])
+      for (const id of ["111", "", null, undefined])
         expect(whatsappSenderFor(id, before)).toBe("messaging");
     }
+  });
+
+  it("refuses another number while no assistant number is configured (F-AI-08)", () => {
+    // The assistant number receives before its id is configured: its events must never reach
+    // the messaging relay (a staff-family thread) or its STOP every academy.
+    for (const assistant of ["", null]) {
+      const before = { messaging: "111", assistant };
+      for (const id of ["222", "333"]) expect(whatsappSenderFor(id, before)).toBe("unknown");
+    }
+    // With no messaging id known either, nothing can be told apart: messaging's handler decides
+    // (and applies nothing without its own credentials).
+    expect(whatsappSenderFor("222", { messaging: "", assistant: "" })).toBe("messaging");
   });
 
   it("never treats the messaging number as the assistant, even when configured the same", () => {
     const same = { messaging: "111", assistant: "111" };
     expect(assistantSenderConfigured(same)).toBe(false);
     expect(whatsappSenderFor("111", same)).toBe("messaging");
+    expect(whatsappSenderFor("222", same)).toBe("unknown");
   });
 });

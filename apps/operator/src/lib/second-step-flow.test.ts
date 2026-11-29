@@ -28,6 +28,7 @@ test("an enrolment under way keeps the gate on it, even once the account has the
     kind: "confirm",
     passkey: true,
     totp: false,
+    backup: false,
   });
   assert.deepEqual(gatePlanFor({ passkeys: 0, totp: false }, false), { kind: "enrol" });
 });

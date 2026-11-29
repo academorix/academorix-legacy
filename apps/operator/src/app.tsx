@@ -49,6 +49,7 @@ import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
 import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
+import { RecoveryRequestsScreen } from "./screens/recovery-requests";
 import { PaymentsScreen } from "./screens/payments";
 import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { StarterPoliciesScreen } from "./screens/starter-policies";
@@ -107,6 +108,7 @@ const SCREENS: Record<string, ReactNode> = {
   support: <SupportScreen />,
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
+  recoveryRequests: <RecoveryRequestsScreen />,
   history: <HistoryScreen />,
   words: <WordsScreen />,
   templates: <TemplatesScreen />,

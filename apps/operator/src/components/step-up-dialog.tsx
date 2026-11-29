@@ -42,6 +42,7 @@ export function StepUpDialog() {
             ) : plan.kind === "confirm" ? (
               <ConfirmFactor
                 body={t("ops.stepUp.body")}
+                backup={plan.backup}
                 passkey={plan.passkey}
                 title={t("ops.stepUp.title")}
                 totp={plan.totp}

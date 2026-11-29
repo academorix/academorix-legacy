@@ -502,6 +502,14 @@ test("literalRefs reads a ../ string from the file's own folder when a root name
   assert.match(r.text, /read\("\.\.\/\.\.\/vite\.config\.ts"\)/);
 });
 
+test("replacePathTokens maps an app token written root-absolute, as Vite names a module", () => {
+  const pairs = [["components/x.tsx", "src/components/x/x.tsx"]];
+  assert.equal(
+    replacePathTokens('load("/components/x.tsx"); "a/components/x.tsx"', pairs, "demo", false).text,
+    'load("/src/components/x/x.tsx"); "a/components/x.tsx"',
+  );
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

@@ -1,4 +1,4 @@
-export { uuidv7, isUuid, uuidv7Time } from "./uuid";
+export { uuidv7, isUuid, uuidv7Time } from "./ids/uuid";
 // Product-free surface: id kinds arrive as a prefix map (`definePublicIds`, `defineEntityIds`).
 export {
   definePublicIds,
@@ -7,15 +7,15 @@ export {
   InvalidIdError,
   type IdPrefixes,
   type PublicId,
-} from "./public-id";
+} from "./ids/public-id";
 export {
   scopePredicate,
   isLtreePath,
   assertLtreePath,
   type ScopePredicateOptions,
   type SqlFragment,
-} from "./scope-predicate";
-export { PublicIdType, LtreeType } from "./types";
+} from "./rls/scope-predicate";
+export { PublicIdType, LtreeType } from "./core/types";
 export {
   defineEntityIds,
   ltree,
@@ -27,9 +27,9 @@ export {
   type EntityIdKinds,
   type TenantFilterArgs,
   type ScopeFilterArgs,
-} from "./entity";
-export { createOrmConfig, serviceOrm, type ServiceOrmOptions } from "./orm";
-export { confinedRole, DEFAULT_RLS_ROLE } from "./rls-role";
+} from "./core/entity";
+export { createOrmConfig, serviceOrm, type ServiceOrmOptions } from "./core/orm";
+export { confinedRole, DEFAULT_RLS_ROLE } from "./rls/rls-role";
 export {
   defineTenantContext,
   withGlobal,
@@ -38,7 +38,7 @@ export {
   NoTenantError,
   type TenantContext,
   type ScopeContext,
-} from "./context";
+} from "./rls/context";
 export {
   tenantTableSql,
   appendOnlySql,
@@ -47,5 +47,5 @@ export {
   SYSTEM_SETTING,
   RLS_STATE_SQL,
   type TenantTableOptions,
-} from "./rls";
-export { encodeCursor, decodeCursor, pageLimit, type CursorKey } from "./cursor";
+} from "./rls/rls";
+export { encodeCursor, decodeCursor, pageLimit, type CursorKey } from "./core/cursor";

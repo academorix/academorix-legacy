@@ -1,8 +1,8 @@
 import { ID_PREFIX } from "@academorix/domain";
 
 import { defineTenantContext } from "./context";
-import { defineEntityIds } from "./entity";
-import { definePublicIds } from "./public-id";
+import { defineEntityIds } from "../core/entity";
+import { definePublicIds } from "../ids/public-id";
 
 /*
  * The product binding: the only file in this package that names a product's id table.

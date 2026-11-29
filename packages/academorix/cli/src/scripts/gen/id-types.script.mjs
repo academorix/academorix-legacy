@@ -11,7 +11,7 @@
 // and stays as it is; nothing is switched over by this file. The output imports nothing, so it
 // cannot create an import cycle and scripts can read it.
 //
-// Id format, as ids.ts and packages/figentra/db/src/public-id.ts define it: `<prefix>_<rest>`.
+// Id format, as ids.ts and packages/figentra/db/src/ids/public-id.ts define it: `<prefix>_<rest>`.
 // Minted ids are `<prefix>_` plus 26 Crockford base32 characters (the row's UUID); the domain
 // check (`isId`) only asks for the prefix, an underscore and a non-empty rest, so test fixtures
 // like `ath_1` pass. This follows the domain check exactly; `parseId` also caps a value at 64.

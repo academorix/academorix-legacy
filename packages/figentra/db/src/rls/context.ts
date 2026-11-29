@@ -1,7 +1,7 @@
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 
-import { SCOPE_FILTER, TENANT_FILTER } from "./entity";
-import { InvalidIdError, decodePublicId } from "./public-id";
+import { SCOPE_FILTER, TENANT_FILTER } from "../core/entity";
+import { InvalidIdError, decodePublicId } from "../ids/public-id";
 import { SYSTEM_SETTING } from "./rls";
 import { confinedRole } from "./rls-role";
 import { scopePredicate } from "./scope-predicate";

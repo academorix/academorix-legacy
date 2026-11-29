@@ -10,4 +10,4 @@ export {
   scopedColumns,
   withTenant,
   withScope,
-} from "./binding";
+} from "./rls/binding";

@@ -6,7 +6,7 @@ import { FLAG_CATALOGUE, type FlagDefinition, type FlagKey } from "./flags";
  * (`video.privacy.assessmentSigned`), the AI assessment was revised for inference in any
  * geography (`ai.anthropic.globalAssessed`). Each one names the text it attests to and that
  * text's version. Config records every attestation with the operator who made it, the time and
- * the version (`flag_attestations`, config migration 4); a flag switched on without a record that
+ * the version (`flag_attestations`, config migration 6); a flag switched on without a record that
  * holds reads as off.
  *
  * When `version` changes here, every earlier attestation stops holding: the flag reads off and the

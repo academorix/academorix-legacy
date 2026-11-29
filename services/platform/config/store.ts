@@ -125,7 +125,7 @@ export async function effectiveFlags(
   }
 }
 
-// --- attestations (ACA-2587; migration 4) ---------------------------------------------------
+// --- attestations (ACA-2587; migration 6) ---------------------------------------------------
 
 /** The newest attestation row of one key, with who and when. */
 export interface AttestationRow extends AttestationRecord {

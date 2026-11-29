@@ -9,7 +9,7 @@ import { servicesDir } from "./test-world";
 
 /**
  * Global by design (see 1_config.up.sql): platform-wide or per user, operator-written.
- * `flag_attestations` (4_flag_attestations.up.sql, ACA-2587) is platform-operator data too.
+ * `flag_attestations` (6_flag_attestations.up.sql, ACA-2587) is platform-operator data too.
  */
 const GLOBAL = [
   "flag_attestations",

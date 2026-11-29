@@ -110,7 +110,7 @@ export const PlatformChangeHistoryRow = defineEntity({
 });
 
 /**
- * Global, append-only (trigger): every attestation of an attestation flag (ACA-2587, migration 4):
+ * Global, append-only (trigger): every attestation of an attestation flag (ACA-2587, migration 6):
  * who, when, which version, and the override_history row of the same write.
  */
 export const FlagAttestationRow = defineEntity({

@@ -3,20 +3,20 @@ import { useCan } from "@academorix/tenancy";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
-import { TAB_ICON } from "@/components/brand/tab-icons";
-import { composeAccessory } from "@/components/compose-accessory";
-import { useNeedsAction } from "@/components/staff/needs-action-list";
-import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
-import { useModuleOn } from "@/lib/modules";
-import { needsActionBadge } from "@/lib/needs-action";
-import { useQueueStatus } from "@/lib/queue-runtime";
-import { useSignedIn } from "@/lib/session";
-import { staffTabs, workspaceProfiles } from "@/lib/staff";
-import { nativeTabsLabelStyle } from "@/lib/typography";
+import { TAB_ICON } from "@/src/components/brand/tab-icons";
+import { composeAccessory } from "@/src/components/compose-accessory/compose-accessory";
+import { useNeedsAction } from "@/src/components/staff/needs-action-list";
+import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/src/components/i18n/i18n";
+import { useModuleOn } from "@/src/functions/modules";
+import { needsActionBadge } from "@/src/functions/needs-action";
+import { useQueueStatus } from "@/src/components/queue-runtime/queue-runtime";
+import { useSignedIn } from "@/src/components/session/session";
+import { staffTabs, workspaceProfiles } from "@/src/functions/staff";
+import { nativeTabsLabelStyle } from "@/src/functions/typography";
 
 /**
  * Staff mode tab set (spec 054 D3; Brand System board order): Today · Inbox · Athletes · Incidents · Me, each shown when
- * `staffTabs()` (lib/staff.ts) picks it for the caller's Workspace Profiles. Desk (spec 054 wave 2)
+ * `staffTabs()` (src/functions/staff.ts) picks it for the caller's Workspace Profiles. Desk (spec 054 wave 2)
  * carries a badge with the desk check-ins the server refused; Inbox carries the one badge to watch (D6): the requests
  * waiting under Needs action. Presentation only: the server decides every action.
  */

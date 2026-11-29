@@ -5,19 +5,19 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { GoalRow } from "@/components/goals/goal-row";
-import { openSharedGoal } from "@/components/goals/goals-list";
-import { TeamGoalCounts } from "@/components/goals/team-goal-counts";
-import { TeamGoalPoster } from "@/components/goals/team-goal-poster";
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Section } from "@/components/ui/section";
-import { ToneGlow } from "@/components/ui/tone-glow";
+import { GoalRow } from "@/src/components/goals/goal-row";
+import { openSharedGoal } from "@/src/components/goals/goals-list";
+import { TeamGoalCounts } from "@/src/components/goals/team-goal-counts";
+import { TeamGoalPoster } from "@/src/components/goals/team-goal-poster";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { Section } from "@/src/components/ui/section";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { useAllOfLevel } from "@academorix/tenancy";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/src/components/i18n/i18n";
 
 /** The picker value for "every team the coach covers". */
 const ALL = "__all__";

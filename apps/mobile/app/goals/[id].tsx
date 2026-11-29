@@ -2,10 +2,10 @@ import { useGoal } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 
-import { GoalDetailBody } from "@/components/goals/goal-detail";
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useI18n } from "@/lib/i18n";
+import { GoalDetailBody } from "@/src/components/goals/goal-detail";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * A goal for a guardian (cheer, see progress) or a coach (approve / decline, confirm a

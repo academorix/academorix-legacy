@@ -2,16 +2,16 @@ import { useMyTeams, useTeamMedicalStatus } from "@academorix/api/react";
 import { router } from "expo-router";
 import { useState } from "react";
 
-import { splitName } from "@/components/safety/labels";
-import { LinkRow, RowGroup } from "@/components/safety/link-row";
-import { Empty } from "@/components/ui/empty";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Face } from "@/components/ui/staff-avatar";
+import { splitName } from "@/src/components/safety/labels";
+import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { Face } from "@/src/components/ui/staff-avatar";
 
-import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
-import { useI18n } from "@/lib/i18n";
+import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/medical-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /*
  * Team medical status — coaches. Status words only (available / injured / cleared, and

@@ -12,33 +12,38 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Trophy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { ReadSection } from "@/components/development/read-section";
-import { readFailure } from "@/components/development/state-model";
-import { BAND_LABEL, BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
-import { SharePicture } from "@/components/share/share-picture";
-import { SkillsLink } from "@/components/skills/skills-link";
-import { AthleteEventMaps } from "@/components/studio/athlete-event-maps";
-import { ShareSheet } from "@/components/share/share-sheet";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { StatTile } from "@/components/ui/stat-tile";
-import { SpeedBars } from "@/components/ui/speed-bars";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useToneColour } from "@/components/ui/use-tone-colour";
-import { DataNum } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { shortDate } from "@/lib/format";
-import { useT } from "@/lib/i18n";
-import { useModuleOn } from "@/lib/modules";
-import { programmeOf, type Programme } from "@/lib/programme";
-import { useSignedIn } from "@/lib/session";
-import { shareGate, shortPublicName } from "@/lib/share";
+import { ReadSection } from "@/src/components/development/read-section";
+import { readFailure } from "@/src/components/development/state-model";
+import {
+  BAND_LABEL,
+  BAND_TONE,
+  TREND_LABEL,
+  TREND_TONE,
+} from "@/src/components/development/labels";
+import { SharePicture } from "@/src/components/share/share-picture";
+import { SkillsLink } from "@/src/components/skills/skills-link";
+import { AthleteEventMaps } from "@/src/components/studio/athlete-event-maps";
+import { ShareSheet } from "@/src/components/share/share-sheet";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { StatTile } from "@/src/components/ui/stat-tile";
+import { SpeedBars } from "@/src/components/ui/speed-bars";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useToneColour } from "@/src/components/ui/use-tone-colour";
+import { DataNum } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { shortDate } from "@/src/functions/format";
+import { useT } from "@/src/components/i18n/i18n";
+import { useModuleOn } from "@/src/functions/modules";
+import { programmeOf, type Programme } from "@/src/functions/programme";
+import { useSignedIn } from "@/src/components/session/session";
+import { shareGate, shortPublicName } from "@/src/functions/share";
 
 /**
  * One athlete's development (athlete, family, coach): performance-test results with norm

@@ -3,7 +3,7 @@ import {
   useDeclineFamilyInvite,
   useFamilyInvitePreview,
 } from "@academorix/api/react";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { normalizeReferralCode } from "@academorix/domain";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -12,21 +12,21 @@ import { CircleAlert } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { acceptPlan, invitePreviewFailure } from "@/components/enrollment/invite-preview-model";
-import { GoalDateField } from "@/components/goals/goal-date-field";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { savePendingReferral } from "@/lib/referral";
-import { useSession } from "@/lib/session";
-import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { acceptPlan, invitePreviewFailure } from "@/src/components/enrollment/invite-preview-model";
+import { GoalDateField } from "@/src/components/goals/goal-date-field";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { savePendingReferral } from "@/src/functions/referral";
+import { useSession } from "@/src/components/session/session";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * A family invite opened in the app (`https://academorix.com/join/<token>`). The preview is

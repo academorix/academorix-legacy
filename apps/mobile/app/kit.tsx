@@ -14,7 +14,7 @@
  *   appearance) to look at both; the same goes for the language and for right-to-left.
  *
  * Artwork that is not here yet: `ProductLockup` draws the Academorix wordmark alone until the
- * lockup art is supplied (`components/ui/lockups.ts`), so the four products look alike for now.
+ * lockup art is supplied (`src/components/ui/lockups.ts`), so the four products look alike for now.
  */
 import { Redirect, Stack } from "expo-router";
 import { Button, ListGroup, useThemeColor } from "heroui-native";
@@ -23,40 +23,40 @@ import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
-import { programmeTone } from "@/components/brand/programme-tone";
-import { BannerBar } from "@/components/ui/banner-bar";
-import { Notice } from "@/components/ui/notice";
-import { CodeDisplay, CodeField } from "@/components/ui/code-field";
-import { CountUp } from "@/components/ui/count-up";
-import { ExternalLink, ExternalMark } from "@/components/ui/external-mark";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { IllustrationPanel } from "@/components/ui/illustration-panel";
-import { GlassTag, MediaStage, Sticker } from "@/components/ui/media-stage";
-import { Icon } from "@/components/ui/icon";
-import { LinkCard } from "@/components/ui/link-card";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Pill } from "@/components/ui/pill";
-import { NavRow } from "@/components/ui/nav-row";
-import { PhotoCard } from "@/components/ui/photo-card";
-import { ProductLockup, type LockupProduct } from "@/components/ui/product-lockup";
-import { ProgressRing } from "@/components/ui/progress-ring";
-import { Rise } from "@/components/ui/rise";
-import { Screen } from "@/components/ui/screen";
-import { SpeedBars } from "@/components/ui/speed-bars";
-import { ChoiceChip } from "@/components/ui/choice-chip";
-import { ChoiceGroup } from "@/components/ui/choice-group";
-import { StatTile } from "@/components/ui/stat-tile";
-import { StoryRing, type StoryRingState } from "@/components/ui/story-ring";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { FormField } from "@/components/ui/form-field";
-import { FormScreen } from "@/components/ui/form-screen";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { AvatarGroup, Face, type AvatarGroupPerson } from "@/components/ui/staff-avatar";
-import { Avatar } from "@/components/ui/avatar";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Body, Eyebrow, Heading } from "@/components/ui/typography";
-import { PROGRAMMES, type Programme } from "@/lib/programme";
+import { programmeTone } from "@/src/components/brand/programme-tone";
+import { BannerBar } from "@/src/components/ui/banner-bar";
+import { Notice } from "@/src/components/ui/notice";
+import { CodeDisplay, CodeField } from "@/src/components/ui/code-field";
+import { CountUp } from "@/src/components/ui/count-up";
+import { ExternalLink, ExternalMark } from "@/src/components/ui/external-mark";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { IllustrationPanel } from "@/src/components/ui/illustration-panel";
+import { GlassTag, MediaStage, Sticker } from "@/src/components/ui/media-stage";
+import { Icon } from "@/src/components/ui/icon";
+import { LinkCard } from "@/src/components/ui/link-card";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Pill } from "@/src/components/ui/pill";
+import { NavRow } from "@/src/components/ui/nav-row";
+import { PhotoCard } from "@/src/components/ui/photo-card";
+import { ProductLockup, type LockupProduct } from "@/src/components/ui/product-lockup";
+import { ProgressRing } from "@/src/components/ui/progress-ring";
+import { Rise } from "@/src/components/ui/rise";
+import { Screen } from "@/src/components/ui/screen";
+import { SpeedBars } from "@/src/components/ui/speed-bars";
+import { ChoiceChip } from "@/src/components/ui/choice-chip";
+import { ChoiceGroup } from "@/src/components/ui/choice-group";
+import { StatTile } from "@/src/components/ui/stat-tile";
+import { StoryRing, type StoryRingState } from "@/src/components/ui/story-ring";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { FormField } from "@/src/components/ui/form-field";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { AvatarGroup, Face, type AvatarGroupPerson } from "@/src/components/ui/staff-avatar";
+import { Avatar } from "@/src/components/ui/avatar";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Body, Eyebrow, Heading } from "@/src/components/ui/typography";
+import { PROGRAMMES, type Programme } from "@/src/functions/programme";
 
 const PROGRAMME_LIST = Object.keys(PROGRAMMES) as Programme[];
 const STORY_STATES: StoryRingState[] = ["unseen", "seen", "live", "own"];

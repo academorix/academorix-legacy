@@ -4,12 +4,12 @@ import { Button } from "heroui-native";
 import { LifeBuoy, Plus } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { CaseRow } from "@/components/safety/case-row";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { useI18n } from "@/lib/i18n";
+import { CaseRow } from "@/src/components/safety/case-row";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** Help requests the family raised — billing questions, session quality, facilities… */
 export default function Cases() {

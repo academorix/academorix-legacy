@@ -18,7 +18,7 @@ import {
   type FileDraft,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import {
@@ -34,35 +34,35 @@ import {
 } from "lucide-react-native";
 import { useRef, useState } from "react";
 
-import { useToast } from "@/lib/toast";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
+import { useToast } from "@/src/functions/toast";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { activeMention, applyMention, collectMentions } from "@/src/functions/mentions";
 import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from "react-native";
 
-import { useMessageMenu, type MessageMenuOption } from "@/components/messages/message-menu";
-import { QUICK_REACTIONS } from "@/components/messages/reactions";
-import { useThreadFlags } from "@/components/messages/thread-flags";
-import { memberText } from "@/lib/member-text";
+import { useMessageMenu, type MessageMenuOption } from "@/src/components/messages/message-menu";
+import { QUICK_REACTIONS } from "@/src/components/messages/reactions";
+import { useThreadFlags } from "@/src/components/messages/thread-flags";
+import { memberText } from "@/src/functions/member-text";
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
 
-import { pickFile } from "@/components/care/pick-file";
-import { headerAction } from "@/components/header-toolbar";
-import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
-import { Bubble, DayDivider, isNewDay, QueuedBubble } from "@/components/messages/bubble";
-import { ReportPanel } from "@/components/messages/report-panel";
-import { ThreadHeader } from "@/components/messages/thread-header";
-import { VoiceRecorder } from "@/components/messages/voice";
-import { toastFailure } from "@/components/commerce/feedback";
-import { errorText } from "@/lib/error-text";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { QueryState } from "@/components/ui/screen";
-import { useSignedIn } from "@/lib/session";
-import { useQueue, useQueuedMessages } from "@/lib/queue-runtime";
-import { verticalScrollProps } from "@/lib/scroll";
-import { discardRecording, useAudio } from "@/lib/voice";
-import { FormField } from "@/components/ui/form-field";
+import { pickFile } from "@/src/components/care/pick-file";
+import { headerAction } from "@/src/components/header-toolbar/header-toolbar";
+import { FormatBar, useTextFormat } from "@/src/components/keyboard-format-bar/keyboard-format-bar";
+import { Bubble, DayDivider, isNewDay, QueuedBubble } from "@/src/components/messages/bubble";
+import { ReportPanel } from "@/src/components/messages/report-panel";
+import { ThreadHeader } from "@/src/components/messages/thread-header";
+import { VoiceRecorder } from "@/src/components/messages/voice";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { errorText } from "@/src/functions/error-text";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState } from "@/src/components/ui/screen";
+import { useSignedIn } from "@/src/components/session/session";
+import { useQueue, useQueuedMessages } from "@/src/components/queue-runtime/queue-runtime";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { discardRecording, useAudio } from "@/src/functions/voice";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * A conversation. Bubbles (mine on the end side) with sent / delivered / read on my messages,

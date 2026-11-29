@@ -4,11 +4,11 @@ import type { Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
-import { IncidentRow } from "@/components/safety/incident-row";
-import { Empty } from "@/components/ui/empty";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
+import { IncidentRow } from "@/src/components/safety/incident-row";
+import { Empty } from "@/src/components/ui/empty";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 type Item =
   | { key: string; kind: "header"; title: string }

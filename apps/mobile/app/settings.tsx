@@ -17,37 +17,48 @@ import * as WebBrowser from "expo-web-browser";
 import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import type { Href } from "expo-router";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { ListGroup } from "heroui-native";
 import type { ReactNode } from "react";
 import { Platform, Text, View } from "react-native";
 
-import { selfConsentReadable, showAiConsentRow } from "@/components/settings/ai-consent-row-model";
-import { CommunitySoundsRow } from "@/components/settings/community-sounds-row";
-import { DataExportRow } from "@/components/settings/data-export-row";
-import { SharedDeskSettings } from "@/components/settings/shared-desk-settings";
-import { ToursSettings } from "@/components/settings/tours-settings";
-import { USER_SETTING_GROUPS, UserSettings } from "@/components/settings/user-settings";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
-import { ExternalMark } from "@/components/ui/external-mark";
-import { NavRow as ListNavRow } from "@/components/ui/nav-row";
-import { Rise } from "@/components/ui/rise";
-import { Screen } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { Eyebrow, Heading } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { AppearanceEditor } from "@/components/appearance/appearance-editor";
-import { AppIconPicker } from "@/components/appearance/app-icon-picker";
-import { BrandingReadOnly, PoweredBy } from "@/components/appearance/branding";
-import { useSession } from "@/lib/session";
-import { biometricGate } from "@/lib/identity";
-import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
-import { useDigitsPreference, useI18n } from "@/lib/i18n";
-import { useRouteOn } from "@/lib/modules";
-import { PERSONA_SECTION_TITLE, groupsInSection, type SettingsSection } from "@/lib/settings-ia";
-import { staffLockRequired } from "@/lib/staff";
+import {
+  selfConsentReadable,
+  showAiConsentRow,
+} from "@/src/components/settings/ai-consent-row-model";
+import { CommunitySoundsRow } from "@/src/components/settings/community-sounds-row";
+import { DataExportRow } from "@/src/components/settings/data-export-row";
+import { SharedDeskSettings } from "@/src/components/settings/shared-desk-settings";
+import { ToursSettings } from "@/src/components/settings/tours-settings";
+import { USER_SETTING_GROUPS, UserSettings } from "@/src/components/settings/user-settings";
+import { LanguageSwitcher } from "@/src/components/ui/language-switcher";
+import { PersonalSetupRow } from "@/src/components/onboarding/onboarding-cards";
+import { ExternalMark } from "@/src/components/ui/external-mark";
+import { NavRow as ListNavRow } from "@/src/components/ui/nav-row";
+import { Rise } from "@/src/components/ui/rise";
+import { Screen } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { Eyebrow, Heading } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { AppearanceEditor } from "@/src/components/appearance/appearance-editor";
+import { AppIconPicker } from "@/src/components/appearance/app-icon-picker";
+import { BrandingReadOnly, PoweredBy } from "@/src/components/appearance/branding";
+import { useSession } from "@/src/components/session/session";
+import { biometricGate } from "@/src/functions/identity";
+import {
+  biometricName,
+  setBiometricPref,
+  useBiometrics,
+} from "@/src/components/biometrics/biometrics";
+import { useDigitsPreference, useI18n } from "@/src/components/i18n/i18n";
+import { useRouteOn } from "@/src/functions/modules";
+import {
+  PERSONA_SECTION_TITLE,
+  groupsInSection,
+  type SettingsSection,
+} from "@/src/functions/settings-ia";
+import { staffLockRequired } from "@/src/functions/staff";
 
 /*
  * Settings (spec 057 §5.2, V.22): the same eight sections for every persona — Account,

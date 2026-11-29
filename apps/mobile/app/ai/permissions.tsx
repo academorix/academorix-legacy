@@ -6,17 +6,17 @@ import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { AiPoster } from "@/components/ai/ai-poster";
-import { Rise } from "@/components/ui/rise";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { Eyebrow } from "@/components/ui/typography";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
-import { SwitchRow } from "@/components/ui/switch-row";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { AiPoster } from "@/src/components/ai/ai-poster";
+import { Rise } from "@/src/components/ui/rise";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { Eyebrow } from "@/src/components/ui/typography";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
+import { SwitchRow } from "@/src/components/ui/switch-row";
 
 /*
  * AI permissions on mobile (plan ai-full-scope §14; Permissions artboard): what Academorix AI may

@@ -13,9 +13,8 @@ export default defineConfig({
   ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
   test: {
     include: [
-      "lib/**/*.test.ts",
+      "src/**/*.test.ts",
       "walkthroughs/**/*.test.ts",
-      "components/**/*.test.ts",
       "scripts/**/*.test.ts",
       "scripts/**/*.test.mjs",
       "store/**/*.test.ts",

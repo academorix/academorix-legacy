@@ -6,25 +6,25 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { AiPoster } from "@/components/ai/ai-poster";
-import { NeedsConnection } from "@/components/ai/read-failed";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CodeDisplay } from "@/components/ui/code-field";
-import { Empty } from "@/components/ui/empty";
-import { ERROR_COPY } from "@/components/ui/error-kind";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending } from "@/components/ui/screen";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { Eyebrow } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { isConnectorTokenAlreadyShown } from "@/lib/connector-errors";
-import { memberText } from "@/lib/member-text";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
+import { AiPoster } from "@/src/components/ai/ai-poster";
+import { NeedsConnection } from "@/src/components/ai/read-failed";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CodeDisplay } from "@/src/components/ui/code-field";
+import { Empty } from "@/src/components/ui/empty";
+import { ERROR_COPY } from "@/src/components/ui/error-kind";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending } from "@/src/components/ui/screen";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { isConnectorTokenAlreadyShown } from "@/src/functions/connector-errors";
+import { memberText } from "@/src/functions/member-text";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Connect an outside assistant (plan ai-full-scope §14; `ai.connectors.consent`): the consent a

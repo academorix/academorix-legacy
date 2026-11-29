@@ -7,7 +7,7 @@
 #
 # Selectors in use (grepped 2026-10-04): "Take attendance for <session>" (Today CTA),
 # "Mark all present", "Submit attendance" (app/attendance/[eventId].tsx), "Session safety: ratio,
-# check-in, pickup, incidents" (components/event/coach-panel.tsx accessibilityLabel), "Staff on
+# check-in, pickup, incidents" (src/components/event/coach-panel.tsx accessibilityLabel), "Staff on
 # duty", "Roster · <n>", "Verify pickup" (app/safety/session/[eventId].tsx), "Six-digit pickup
 # code", "Verify code" (app/safety/verify/[eventId].tsx). Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 #

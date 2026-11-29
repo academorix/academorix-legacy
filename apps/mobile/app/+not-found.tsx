@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 
-import { MessageScreen } from "@/components/ui/message-screen";
-import { useT } from "@/lib/i18n";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { useT } from "@/src/components/i18n/i18n";
 
 /**
  * An address the app has no screen for (a stale deep link, a typo in a shared link): the shared

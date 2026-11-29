@@ -5,23 +5,23 @@ import { useActiveScope, useCan } from "@academorix/tenancy";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { DeskArrivalRow } from "@/components/front-desk/desk-arrival-row";
-import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
-import { DeskPoster } from "@/components/front-desk/desk-poster";
-import { DeskSessionChips } from "@/components/front-desk/desk-session-chips";
-import { DeskStats } from "@/components/front-desk/desk-stats";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { useSharedDesk } from "@/lib/shared-desk";
-import { deskActionAllowed } from "@/lib/shared-desk-policy";
-import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { DeskArrivalRow } from "@/src/components/front-desk/desk-arrival-row";
+import { DeskBranchPicker } from "@/src/components/front-desk/desk-branch-picker";
+import { DeskPoster } from "@/src/components/front-desk/desk-poster";
+import { DeskSessionChips } from "@/src/components/front-desk/desk-session-chips";
+import { DeskStats } from "@/src/components/front-desk/desk-stats";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
+import { deskActionAllowed } from "@/src/functions/shared-desk-policy";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Front desk: quick check-in at the gate (M9; board MobileStaffDesk frame 1 on the online roster).

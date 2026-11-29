@@ -12,22 +12,22 @@ import {
 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Callout } from "@/components/safety/callout";
-import { moduleOn } from "@/lib/config";
-import { LinkRow, RowGroup } from "@/components/safety/link-row";
-import { Empty } from "@/components/ui/empty";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { CheckInPassEntry } from "@/components/wallet/check-in-pass";
-import { Heading } from "@/components/ui/typography";
-import { AUTONOMY_KEYS, SESSION_STAGE_KEYS } from "@/components/safety/domain-labels";
-import { splitName } from "@/components/safety/labels";
-import { time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useRouteOn } from "@/lib/modules";
-import type { T } from "@/lib/message";
+import { Callout } from "@/src/components/safety/callout";
+import { moduleOn } from "@/src/functions/config";
+import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { CheckInPassEntry } from "@/src/components/wallet/check-in-pass";
+import { Heading } from "@/src/components/ui/typography";
+import { AUTONOMY_KEYS, SESSION_STAGE_KEYS } from "@/src/components/safety/domain-labels";
+import { splitName } from "@/src/components/safety/labels";
+import { time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useRouteOn } from "@/src/functions/modules";
+import type { T } from "@/src/types/message";
 
 /** Guardian safety hub: per child — live tracker, pickup codes, incidents, consents, medical, access log. */
 export default function SafetyHub() {

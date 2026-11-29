@@ -42,7 +42,7 @@ test("a referral link (?ref=, row 15.25) shows only a normalised code and hands 
   const block = route.slice(route.indexOf("const REFERRAL"));
   for (const l of ["en", "ar", "ru"]) assert.match(block, new RegExp(`\\n  ${l}: \\{`));
   // The app's share sheet mints the same link.
-  const lib = read(WEB, "..", "mobile", "lib", "referral.ts");
+  const lib = read(WEB, "..", "mobile", "src", "functions", "referral.ts");
   assert.match(lib, /siteUrl\(`\/join\/\$\{encodeURIComponent\(slug\)\}\?ref=/);
 });
 
@@ -133,11 +133,11 @@ test("a link without a usable token says it is incomplete, in every kind and lan
 
 test("one invite host in every environment: the app's origin is the origin the invite emails use (11.21)", () => {
   // The services' `siteUrl` per environment (services/lib/env-config.ts) and the app's own copy
-  // (apps/mobile/lib/site-url.ts) must name the same site for production and staging, or a link the
+  // (apps/mobile/src/functions/site-url.ts) must name the same site for production and staging, or a link the
   // app shares would open a different host than the one the invite email (and the universal-link
   // claim) uses.
   const services = read(WEB, "..", "..", "services", "lib", "env-config.ts");
-  const mobile = read(WEB, "..", "mobile", "lib", "site-url.ts");
+  const mobile = read(WEB, "..", "mobile", "src", "functions", "site-url.ts");
   for (const origin of ["https://academorix.com", "https://staging.academorix.com"]) {
     assert.ok(services.includes(`siteUrl: "${origin}"`), `services name ${origin}`);
     assert.ok(mobile.includes(`"${origin}"`), `the app names ${origin}`);
@@ -150,7 +150,7 @@ test("one invite host in every environment: the app's origin is the origin the i
   // The share sheet and the referral link mint join links through that one origin, never the console's.
   const share = read(WEB, "..", "mobile", "app", "share-academy.tsx");
   assert.match(share, /siteUrl\(`\/join\/\$\{tenant\.slug\}`\)/);
-  const referral = read(WEB, "..", "mobile", "lib", "referral.ts");
+  const referral = read(WEB, "..", "mobile", "src", "functions", "referral.ts");
   assert.match(referral, /siteUrl\(`\/join\//);
   // The invite email builds the same path on the services' site origin.
   const invites = read(WEB, "..", "..", "services", "academy", "people", "invites.ts");

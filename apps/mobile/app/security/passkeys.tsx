@@ -1,26 +1,26 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Button } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { CalmNotice } from "@/components/security/calm-notice";
-import { RequirementNotice } from "@/components/security/requirement-notice";
-import { SecurityRow } from "@/components/security/security-row";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { passkeyCancelled } from "@/lib/auth-errors";
-import { identity } from "@/lib/identity";
-import { passkeysSupported } from "@/lib/passkey";
-import { useFactorsChanged, usePasskeys } from "@/lib/security";
-import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { CalmNotice } from "@/src/components/security/calm-notice";
+import { RequirementNotice } from "@/src/components/security/requirement-notice";
+import { SecurityRow } from "@/src/components/security/security-row";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { passkeyCancelled } from "@/src/functions/auth-errors";
+import { identity } from "@/src/functions/identity";
+import { passkeysSupported } from "@/src/functions/passkey";
+import { useFactorsChanged, usePasskeys } from "@/src/functions/security";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Settings → Passkeys (spec 044, 6.1; L.37): the account's passkeys (every device, not only this

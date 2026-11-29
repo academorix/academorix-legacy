@@ -15,7 +15,7 @@ import {
   type Id,
   type OrderId,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio } from "heroui-native";
 import { Clock } from "lucide-react-native";
@@ -23,54 +23,54 @@ import { RadioButtonGroup } from "heroui-native-pro";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, I18nManager, ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
-import { outcomeOfError } from "@/components/shop/checkout-attempt";
-import { cardToday, usableMethods } from "@/components/commerce/card-expiry-model";
+import { useToast } from "@/src/functions/toast";
+import { halfOf, minorToInput, parseMinor } from "@/src/components/commerce/amount";
+import { outcomeOfError } from "@/src/components/shop/checkout-attempt";
+import { cardToday, usableMethods } from "@/src/components/commerce/card-expiry-model";
 import {
   CONFIRM_POLL_MAX,
   CONFIRM_POLL_MS,
   receiptStatus,
   type ReceiptStatus,
-} from "@/components/commerce/receipt-status-model";
-import { ChoiceChip } from "@/components/commerce/choice-chip";
-import { serviceCode, toastFailure, toastSuccess } from "@/components/commerce/feedback";
+} from "@/src/components/commerce/receipt-status-model";
+import { ChoiceChip } from "@/src/components/commerce/choice-chip";
+import { serviceCode, toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import {
   afterOutcome,
   attemptFor,
   FIRST_ATTEMPT,
   type PayAttempt,
   type PayOutcome,
-} from "@/lib/pay-attempt";
+} from "@/src/functions/pay-attempt";
 import { newIdempotencyKey } from "@academorix/api";
-import { HoldToPayButton } from "@/components/commerce/hold-to-pay-button";
-import { canHoldToPay, canSlideToPay } from "@/components/commerce/slide-to-pay";
-import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
-import { PaymentMethodRow } from "@/components/family/payment-method-row";
-import { PayLinkButton } from "@/components/commerce/pay-link-button";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Illustration } from "@/components/brand/illustration";
-import { Icon } from "@/components/ui/icon";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Empty } from "@/components/ui/empty";
-import { QueryPending } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
-import { DisplayNum, Eyebrow } from "@/components/ui/typography";
-import { KeyValue } from "@/components/commerce/rows";
-import { Callout } from "@/components/safety/callout";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { Rise } from "@/components/ui/rise";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useIsOnline } from "@/lib/connectivity";
-import { shortDate } from "@/lib/format";
-import { confirmWithBiometrics } from "@/lib/biometrics";
-import { finishCardAction, payWithSheet } from "@/lib/stripe";
-import { useCardPayments } from "@/lib/stripe-provider";
-import { useI18n } from "@/lib/i18n";
-import { useReducedMotion } from "@/lib/motion";
-import { verticalScrollProps } from "@/lib/scroll";
-import { FormField } from "@/components/ui/form-field";
+import { HoldToPayButton } from "@/src/components/commerce/hold-to-pay-button";
+import { canHoldToPay, canSlideToPay } from "@/src/components/commerce/slide-to-pay";
+import { SlideToPayButton, useScreenReader } from "@/src/components/commerce/slide-to-pay-button";
+import { PaymentMethodRow } from "@/src/components/family/payment-method-row";
+import { PayLinkButton } from "@/src/components/commerce/pay-link-button";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Illustration } from "@/src/components/brand/illustration";
+import { Icon } from "@/src/components/ui/icon";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Card } from "@/src/components/ui/section";
+import { DisplayNum, Eyebrow } from "@/src/components/ui/typography";
+import { KeyValue } from "@/src/components/commerce/rows";
+import { Callout } from "@/src/components/safety/callout";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { Rise } from "@/src/components/ui/rise";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { shortDate } from "@/src/functions/format";
+import { confirmWithBiometrics } from "@/src/components/biometrics/biometrics";
+import { finishCardAction, payWithSheet } from "@/src/functions/stripe";
+import { useCardPayments } from "@/src/components/stripe-provider/stripe-provider";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useReducedMotion } from "@/src/components/motion/motion";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { FormField } from "@/src/components/ui/form-field";
 
 const NEW_CARD = "__new";
 
@@ -107,7 +107,7 @@ export default function PaySplit() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [sheetBusy, setSheetBusy] = useState(false);
-  // One request key per attempt, tied to its body (`lib/pay-attempt.ts`): kept only to repeat the
+  // One request key per attempt, tied to its body (`src/functions/pay-attempt.ts`): kept only to repeat the
   // same request after `payment_unconfirmed` or a cancel, new after any final answer or change.
   const [attempt, setAttempt] = useState<PayAttempt>(FIRST_ATTEMPT);
   const [unconfirmedKey, setUnconfirmedKey] = useState<string | null>(null);

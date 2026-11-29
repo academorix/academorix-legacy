@@ -2,10 +2,10 @@ import { usePresenceRoom, useStudioPlan } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 
-import { PlanDetailBody } from "@/components/studio/plan-detail";
-import { PresenceAvatars } from "@/components/presence/presence-avatars";
-import { useI18n } from "@/lib/i18n";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { PlanDetailBody } from "@/src/components/studio/plan-detail";
+import { PresenceAvatars } from "@/src/components/presence/presence-avatars";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { QueryState, Screen } from "@/src/components/ui/screen";
 
 /** A session plan on the touchline. The body lives in components/studio/plan-detail (shared with the tablet pane). */
 export default function PlanScreen() {

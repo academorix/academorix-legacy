@@ -1,9 +1,9 @@
 import { isId, type Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
-import { WalletPassFlow } from "@/components/wallet/wallet-pass-flow";
-import { useI18n } from "@/lib/i18n";
-import { MessageScreen } from "@/components/ui/message-screen";
+import { WalletPassFlow } from "@/src/components/wallet/wallet-pass-flow";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { MessageScreen } from "@/src/components/ui/message-screen";
 
 /**
  * The Wallet pass sheet for one child (MobileFamilyWalletPass): add the membership pass, see that

@@ -1,13 +1,13 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 
-import { ScopePicker } from "@/components/settings/scope-picker";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { ScopePicker } from "@/src/components/settings/scope-picker";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
 
 /** The scope sheet behind the header chip: which of your teams / branches to show. */
 export default function SwitchScope() {

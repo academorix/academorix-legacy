@@ -28,30 +28,33 @@ import {
   CharacterPickerBody,
   CharacterPoster,
   type CharacterPerson,
-} from "@/components/onboarding/character-picker";
-import { characterRenderer, useCharacterOptions } from "@/components/onboarding/character-options";
-import { useCharacterPick } from "@/components/onboarding/use-character-pick";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { RoleAvatar } from "@/components/ui/role-avatar";
-import { QueryState } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { useAvatarPage } from "@/lib/avatar-page";
-import { characterPickerStatus } from "@/lib/character";
-import { CHARACTER_PICKER_AVAILABLE } from "@/lib/character-art";
-import { characterWrite, pickedCharacter } from "@/lib/character-pack";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useT } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useSignedIn } from "@/lib/session";
-import { useToast } from "@/lib/toast";
+} from "@/src/components/onboarding/character-picker";
+import {
+  characterRenderer,
+  useCharacterOptions,
+} from "@/src/components/onboarding/character-options";
+import { useCharacterPick } from "@/src/components/onboarding/use-character-pick";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { RoleAvatar } from "@/src/components/ui/role-avatar";
+import { QueryState } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { useAvatarPage } from "@/src/components/avatar-page/avatar-page";
+import { characterPickerStatus } from "@/src/functions/character";
+import { CHARACTER_PICKER_AVAILABLE } from "@/src/functions/character-art";
+import { characterWrite, pickedCharacter } from "@/src/functions/character-pack";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useT } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useSignedIn } from "@/src/components/session/session";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * The avatar sheet (docs/standards/ui.md, "Avatars"), over any tab:

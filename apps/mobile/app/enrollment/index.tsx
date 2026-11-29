@@ -4,19 +4,19 @@ import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
-import { OfferCard } from "@/components/enrollment/offer-card";
-import { CountUp } from "@/components/ui/count-up";
-import { Empty } from "@/components/ui/empty";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { DataNum, Eyebrow } from "@/components/ui/typography";
-import { localizedSport } from "@/lib/domain-labels";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { programmeOf } from "@/lib/programme";
+import { OfferCard } from "@/src/components/enrollment/offer-card";
+import { CountUp } from "@/src/components/ui/count-up";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { DataNum, Eyebrow } from "@/src/components/ui/typography";
+import { localizedSport } from "@/src/functions/domain-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { programmeOf } from "@/src/functions/programme";
 
 const REG_TONE: Record<string, Tone> = {
   submitted: "info",

@@ -2,27 +2,27 @@ import { useEffectiveSettings, useFlag, useMatchLive, useSaveSetting } from "@ac
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
-import { MatchScoreboard } from "@/components/competition/scoreboard";
-import { nameParts } from "@/components/competition/player-tile";
-import { staleSince } from "@/components/development/state-model";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Notice } from "@/components/ui/notice";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { time } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { useToast } from "@/lib/toast";
+import { MatchScoreboard } from "@/src/components/competition/scoreboard";
+import { nameParts } from "@/src/components/competition/player-tile";
+import { staleSince } from "@/src/components/development/state-model";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Notice } from "@/src/components/ui/notice";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { time } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * The live scoreboard (plan ai-full-scope §16, "LiveScore" / "ParentMatch" artboards). The server

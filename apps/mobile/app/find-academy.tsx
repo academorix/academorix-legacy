@@ -1,22 +1,22 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { Wordmark } from "@/components/brand/wordmark";
-import { IllustrationPanel } from "@/components/ui/illustration-panel";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/lib/academy-address";
-import { useAcademyHint } from "@/components/auth/academy-hint";
-import { useI18n } from "@/lib/i18n";
-import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useAppTheme } from "@/lib/theme-runtime";
-import { FormField } from "@/components/ui/form-field";
+import { Wordmark } from "@/src/components/brand/wordmark";
+import { IllustrationPanel } from "@/src/components/ui/illustration-panel";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/src/functions/academy-address";
+import { useAcademyHint } from "@/src/components/auth/academy-hint";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { AUTH_FORM_MAX_WIDTH } from "@/src/functions/layout";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
+import { FormField } from "@/src/components/ui/form-field";
 
 const SHEET_CONTENT = {
   width: "100%",

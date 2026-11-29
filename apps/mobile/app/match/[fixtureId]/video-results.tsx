@@ -10,19 +10,19 @@ import { videoMetricDisplay, type Id, type VideoMetricKey } from "@academorix/do
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
-import { IdentityReview } from "@/components/video/identity-review";
-import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
-import { ProcessedInNotice } from "@/components/video/processed-in-notice";
-import { SampleResultNotice } from "@/components/video/sample-result-notice";
-import { Empty } from "@/components/ui/empty";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum, Heading } from "@/components/ui/typography";
-import { localizedSport } from "@/lib/domain-labels";
-import { formatNumber, longDate, weekdayDayMonth } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { AiMark } from "@/src/components/ui/ai-mark";
+import { IdentityReview } from "@/src/components/video/identity-review";
+import { AskAboutMatch, MatchMomentSection } from "@/src/components/video/match-moment";
+import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
+import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { DataNum, Heading } from "@/src/components/ui/typography";
+import { localizedSport } from "@/src/functions/domain-labels";
+import { formatNumber, longDate, weekdayDayMonth } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * The coach's player stats from a match video (AI scope wave 2, `video.analysis.playerStats`):

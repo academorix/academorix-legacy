@@ -3,18 +3,18 @@ import type { RegistrationId, RegistrationStatus } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
-import { OpenInConsoleRow } from "@/components/staff/open-in-console-row";
-import { RowGroup } from "@/components/safety/link-row";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { localizedSport } from "@/lib/domain-labels";
-import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { OpenInConsoleRow } from "@/src/components/staff/open-in-console-row";
+import { RowGroup } from "@/src/components/safety/link-row";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { localizedSport } from "@/src/functions/domain-labels";
+import { shortDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const STATUS: Record<RegistrationStatus, { key: AcademorixMessageKey; tone: Tone }> = {
   submitted: { key: "mobile.enrollment.status.submitted", tone: "info" },

@@ -1,7 +1,7 @@
 import type { SafetyRosterRow, SessionSafetyView } from "@academorix/api";
 import { useAdvanceSession, useSessionSafety } from "@academorix/api/react";
 import type { Id, SessionStage } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import {
@@ -19,23 +19,23 @@ import {
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { Callout } from "@/components/safety/callout";
-import { moduleOn } from "@/lib/config";
-import { useIsOnline } from "@/lib/connectivity";
-import { toastFailure } from "@/components/commerce/feedback";
-import { splitName } from "@/components/safety/labels";
-import { CheckField } from "@/components/ui/check-field";
-import { Icon } from "@/components/ui/icon";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { timeRange } from "@/lib/format";
-import { memberText } from "@/lib/member-text";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { useToast } from "@/src/functions/toast";
+import { Callout } from "@/src/components/safety/callout";
+import { moduleOn } from "@/src/functions/config";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { splitName } from "@/src/components/safety/labels";
+import { CheckField } from "@/src/components/ui/check-field";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { timeRange } from "@/src/functions/format";
+import { memberText } from "@/src/functions/member-text";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 type Step = Exclude<SessionStage, "picked_up">;
 

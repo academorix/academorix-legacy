@@ -41,7 +41,7 @@ export const untitledQueryLines = (source) => {
 export const countUntitled = (files) => {
   const out = {};
   for (const [rel, src] of Object.entries(files)) {
-    if (!rel.endsWith(".tsx") || rel.includes(".test.") || rel === "components/ui/screen.tsx")
+    if (!rel.endsWith(".tsx") || rel.includes(".test.") || rel === "src/components/ui/screen.tsx")
       continue;
     const n = untitledQueryLines(src).length;
     if (n) out[rel] = n;

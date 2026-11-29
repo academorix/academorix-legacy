@@ -2,16 +2,16 @@ import { useFamilyConsentStatus, useMySecurity, useOnboardingSummary } from "@ac
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 
-import { HomeRedirect } from "@/lib/deep-link-runtime";
+import { HomeRedirect } from "@/src/components/deep-link-runtime/deep-link-runtime";
 import {
   FAMILY_CONSENT_ROUTE,
   familyConsentReadOnlySeen,
   needsFamilyConsentStep,
-} from "@/lib/family-consent";
-import { useFirstRunFlag } from "@/lib/first-run-store";
-import { PERSONAS } from "@/lib/persona";
-import { useSession } from "@/lib/session";
-import { hasSeenWelcome } from "@/lib/welcome-store";
+} from "@/src/functions/family-consent";
+import { useFirstRunFlag } from "@/src/functions/first-run-store";
+import { PERSONAS } from "@/src/functions/persona";
+import { useSession } from "@/src/components/session/session";
+import { hasSeenWelcome } from "@/src/functions/welcome-store";
 
 /**
  * Entry: signed out → sign-in; signed in → the active persona's tab set. A member whose personal

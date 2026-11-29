@@ -1,6 +1,6 @@
 # Sign out from ANY persona tab set and land on the sign-in form. Spec 050, criterion 6.4.
 # Coach and athlete: tab "Me" (mobile.tab.me). Family: tab "Family". Both render
-# components/shared/me-screen.tsx, whose `me.signOut` row opens the "Sign out?" alert.
+# src/components/shared/me-screen.tsx, whose `me.signOut` row opens the "Sign out?" alert.
 # Tabs have no testID (NativeTabs.Trigger takes none), so they stay addressed by label.
 appId: app.academorix.mobile
 ---

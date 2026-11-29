@@ -7,34 +7,34 @@ import {
 } from "@academorix/api/react";
 import { inDeskBranch } from "@academorix/domain";
 import { useActiveScope, useCan } from "@academorix/tenancy";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Button } from "heroui-native";
 import { ToggleButton, ToggleButtonGroup } from "heroui-native-pro";
 import { Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { QrScanner } from "@/components/safety/qr-scanner";
-import { useIsOnline } from "@/lib/connectivity";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { DeskBranchPicker } from "@/src/components/front-desk/desk-branch-picker";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { QrScanner } from "@/src/components/safety/qr-scanner";
+import { useIsOnline } from "@/src/functions/connectivity";
 import {
   credentialUid,
   OUTCOME,
   outcomeSound,
   scannerSounds,
   scannerVibrates,
-} from "@/lib/gate-check-in";
-import { playScanSound, preloadScanSounds, type ScanSound } from "@/lib/scanner-sound";
-import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/lib/toast";
+} from "@/src/functions/gate-check-in";
+import { playScanSound, preloadScanSounds, type ScanSound } from "@/src/functions/scanner-sound";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useToast } from "@/src/functions/toast";
 import { cancelNfcRead, canReadNfc, readTagUid } from "@/modules/nfc-reader";
 
 /*

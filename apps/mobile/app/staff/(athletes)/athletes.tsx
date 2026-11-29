@@ -2,13 +2,17 @@ import { useAdminAthleteInfinite } from "@academorix/api/react";
 import { Stack } from "expo-router";
 import { useDeferredValue, useMemo, useState } from "react";
 
-import { FilterSegment, bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
-import { AthleteRow } from "@/components/staff/athletes-row";
-import { AthletesPoster } from "@/components/staff/athletes-poster";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { useI18n } from "@/lib/i18n";
+import {
+  FilterSegment,
+  bottomToolbarOn,
+  filterToolbar,
+} from "@/src/components/bottom-toolbar/bottom-toolbar";
+import { AthleteRow } from "@/src/components/staff/athletes-row";
+import { AthletesPoster } from "@/src/components/staff/athletes-poster";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * Staff Athletes lookup (spec 054 D3; board MobileStaffToday frames 7 and 8): a poster with the

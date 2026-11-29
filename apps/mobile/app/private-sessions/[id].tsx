@@ -11,27 +11,27 @@ import { Button } from "heroui-native";
 import { CalendarClock, ChevronRight, MapPin, Receipt, type LucideIcon } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { CoachFace, coachSport, programmeFor } from "@/components/private-sessions/coach-face";
-import { familyPrice } from "@/components/private-sessions/family-price";
-import { INVOICE, PRIVATE_BOOKING } from "@/components/status";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Card, Section } from "@/components/ui/section";
-import { AvatarGroup } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { BigNum, Body, DataNum, Eyebrow } from "@/components/ui/typography";
-import * as Haptics from "@/lib/haptics";
-import { dayLabel, time, timeRange } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/lib/toast";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { CoachFace, coachSport, programmeFor } from "@/src/components/private-sessions/coach-face";
+import { familyPrice } from "@/src/components/private-sessions/family-price";
+import { INVOICE, PRIVATE_BOOKING } from "@/src/components/status/status";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { MorphConfirmButton } from "@/src/components/ui/morph-confirm-button";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Card, Section } from "@/src/components/ui/section";
+import { AvatarGroup } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { BigNum, Body, DataNum, Eyebrow } from "@/src/components/ui/typography";
+import * as Haptics from "@/src/functions/haptics";
+import { dayLabel, time, timeRange } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * One private session (family, adult athlete or its coach): when, where, who, the invoices the

@@ -280,7 +280,7 @@
     "هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.",
     "Authorization: Bearer amx_…"
   ],
-  "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib", "apps/console/src"],
+  "shellDirs": ["apps/mobile/app", "apps/mobile/src", "apps/console/src"],
   "keyDirs": [
     {
       "dir": "apps/ops/src",
@@ -324,6 +324,6 @@
     "apps/mobile/app/settings.tsx",
     "apps/mobile/app/forgot-password.tsx",
     "apps/mobile/app/onboarding.tsx",
-    "apps/mobile/components/onboarding/onboarding-cards.tsx"
+    "apps/mobile/src/components/onboarding/onboarding-cards.tsx"
   ]
 }

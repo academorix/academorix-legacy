@@ -17,15 +17,15 @@ import { ListGroup } from "heroui-native";
 import { Check, Circle } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
-import { NavRow } from "@/components/ui/nav-row";
-import { QueryPending, QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { useI18n } from "@/lib/i18n";
-import { useModuleOn } from "@/lib/modules";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { Icon } from "@/src/components/ui/icon";
+import { NavRow } from "@/src/components/ui/nav-row";
+import { QueryPending, QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useModuleOn } from "@/src/functions/modules";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const WHEN: readonly ChecklistWhen[] = ["before_first_session", "within_14_days", "optional"];
 

@@ -1,33 +1,33 @@
 import { useCreateCardSetup } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
+import { useToast } from "@/src/functions/toast";
 import {
   CARD_FAILURE_COPY,
   type CardFailure,
   cardFailureOf,
-} from "@/components/commerce/card-failure-model";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { Callout } from "@/components/safety/callout";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { heroPressAnimation } from "@/components/ui/press";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { useReducedMotion } from "@/lib/motion";
-import { saveCardWithSheet } from "@/lib/stripe";
-import { useCardPayments } from "@/lib/stripe-provider";
-import { verticalScrollProps } from "@/lib/scroll";
+} from "@/src/components/commerce/card-failure-model";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { Callout } from "@/src/components/safety/callout";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { heroPressAnimation } from "@/src/components/ui/press";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useReducedMotion } from "@/src/components/motion/motion";
+import { saveCardWithSheet } from "@/src/functions/stripe";
+import { useCardPayments } from "@/src/components/stripe-provider/stripe-provider";
+import { verticalScrollProps } from "@/src/functions/scroll";
 
 /**
  * Add a card. With a Stripe TEST publishable key configured (`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`)

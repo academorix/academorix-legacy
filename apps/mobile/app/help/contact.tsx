@@ -4,24 +4,24 @@ import { SUPPORT_TICKET_CATEGORIES, type SupportTicketCategory } from "@academor
 import { useCreateSupportTicket } from "@academorix/api/react";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Info } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure } from "@/components/commerce/feedback";
-import { NeedsConnection } from "@/components/ai/read-failed";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Icon } from "@/components/ui/icon";
-import { Title } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { NeedsConnection } from "@/src/components/ai/read-failed";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { Title } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { FormField } from "@/src/components/ui/form-field";
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 5000;

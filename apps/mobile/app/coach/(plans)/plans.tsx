@@ -6,22 +6,22 @@ import { useRef, useState, type ReactNode } from "react";
 import type { SearchBarCommands } from "react-native-screens";
 import { View } from "react-native";
 
-import { Pictogram, type PictoName } from "@/components/brand/pictogram";
-import { programmeTone } from "@/components/brand/programme-tone";
-import { PlanDetailPane } from "@/components/studio/plan-detail";
-import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
+import { Pictogram, type PictoName } from "@/src/components/brand/pictogram";
+import { programmeTone } from "@/src/components/brand/programme-tone";
+import { PlanDetailPane } from "@/src/components/studio/plan-detail";
+import { DetailPlaceholder, MasterDetail, useIsWide } from "@/src/components/ui/adaptive";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
 
 type PlanId = NonNullable<ReturnType<typeof useStudioPlans>["data"]>[number]["id"];
 

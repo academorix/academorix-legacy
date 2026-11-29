@@ -1,5 +1,5 @@
 # Shop: the shop home shows its "not open yet" state and /shop/basket shows the empty basket. Written without being run.
-# Swap the first assertion when the family catalogue read lands (components/shop/shop-gate.tsx); needs the payments module on.
+# Swap the first assertion when the family catalogue read lands (src/components/shop/shop-gate.tsx); needs the payments module on.
 appId: app.academorix.mobile
 name: family — shop not-open state and empty basket
 tags: [journey, family, shop]

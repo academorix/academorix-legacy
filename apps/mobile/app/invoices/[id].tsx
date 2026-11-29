@@ -7,29 +7,29 @@ import { Wallet } from "lucide-react-native";
 import { Fragment } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
-import { InvoicePdfButton } from "@/components/commerce/invoice-pdf-button";
-import { PayLinkButton } from "@/components/commerce/pay-link-button";
-import { PayOfflineNote } from "@/components/commerce/pay-offline-note";
-import { WalletPayButton } from "@/components/commerce/wallet-pay-button";
-import { isPayable } from "@/components/family/money";
-import { PayerNote } from "@/components/family/payer-note";
-import { INVOICE } from "@/components/status";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { DisplayNum, Eyebrow } from "@/components/ui/typography";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useIsOnline } from "@/lib/connectivity";
-import { shortDate } from "@/lib/format";
-import { primarySportKey } from "@/lib/sport-theme";
-import { useSignedIn } from "@/lib/session";
-import { useI18n } from "@/lib/i18n";
-import { useCardPayments } from "@/lib/stripe-provider";
+import { InvoicePdfButton } from "@/src/components/commerce/invoice-pdf-button";
+import { PayLinkButton } from "@/src/components/commerce/pay-link-button";
+import { PayOfflineNote } from "@/src/components/commerce/pay-offline-note";
+import { WalletPayButton } from "@/src/components/commerce/wallet-pay-button";
+import { isPayable } from "@/src/components/family/money";
+import { PayerNote } from "@/src/components/family/payer-note";
+import { INVOICE } from "@/src/components/status/status";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { DisplayNum, Eyebrow } from "@/src/components/ui/typography";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { shortDate } from "@/src/functions/format";
+import { primarySportKey } from "@/src/functions/sport-theme";
+import { useSignedIn } from "@/src/components/session/session";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useCardPayments } from "@/src/components/stripe-provider/stripe-provider";
 
 /**
  * F6 — one child's invoice: the tone pool of the child's programme, the amount (plain integer
@@ -44,7 +44,7 @@ export default function InvoiceDetail() {
   const q = useInvoice(id as Id<"invoice">);
   const family = useFamily();
   const online = useIsOnline();
-  // The in-app card form (a Stripe test key only, `lib/stripe.ts`). When it isn't ready but the
+  // The in-app card form (a Stripe test key only, `src/functions/stripe.ts`). When it isn't ready but the
   // academy takes cards, Pay opens the payer's pay link in the browser; when the academy takes no
   // cards, no Pay button: the family pays the academy directly and the academy records it.
   const cards = useCardPayments();

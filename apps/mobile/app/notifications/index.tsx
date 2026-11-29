@@ -9,27 +9,27 @@ import {
   type NotificationCategory,
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
 import { router, Stack } from "expo-router";
 import { Archive, SearchX, Settings2 } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
-import { AiHint, useScreenHint } from "@/components/ai/ai-hint";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { CATEGORY_SHORT } from "@/components/notifications/labels";
-import { NotificationRow } from "@/components/notifications/notification-row";
-import { PushPrimerCard } from "@/components/notifications/push-primer-card";
-import { headerAction, headerTextAction } from "@/components/header-toolbar";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { useNotificationCategoryOffered } from "@/lib/modules";
-import { useToast } from "@/lib/toast";
-import { useI18n } from "@/lib/i18n";
+import { AiHint, useScreenHint } from "@/src/components/ai/ai-hint";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { CATEGORY_SHORT } from "@/src/components/notifications/labels";
+import { NotificationRow } from "@/src/components/notifications/notification-row";
+import { PushPrimerCard } from "@/src/components/notifications/push-primer-card";
+import { headerAction, headerTextAction } from "@/src/components/header-toolbar/header-toolbar";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { useNotificationCategoryOffered } from "@/src/functions/modules";
+import { useToast } from "@/src/functions/toast";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
   { value: "all", labelKey: "mobile.notifications.inbox.folderAll" },

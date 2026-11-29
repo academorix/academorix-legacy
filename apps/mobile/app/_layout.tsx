@@ -24,59 +24,76 @@ import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Text, useColorScheme } from "react-native";
 
-import { AssistantProvider, AssistantSheetHost } from "@/components/ai/assistant";
-import { AppErrorScreen } from "@/components/app-error-screen";
-import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
+import { AssistantProvider, AssistantSheetHost } from "@/src/components/ai/assistant";
+import { AppErrorScreen } from "@/src/components/app-error-screen/app-error-screen";
+import {
+  KeyboardBarHost,
+  KeyboardRoot,
+} from "@/src/components/keyboard-format-bar/keyboard-format-bar";
 import {
   LimitedModeNotice,
   MaintenanceScreen,
   MemberConfigSync,
   UpdateScreen,
   useConfigGate,
-} from "@/components/config-gate";
-import { SupportFrame } from "@/components/impersonation-banner";
-import { FactorGraceBanner } from "@/components/security/factor-grace-banner";
-import { SandboxBanner } from "@/components/settings/sandbox-banner";
-import { PasskeyNudge } from "@/components/auth/passkey-nudge";
-import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
-import { FeedbackSettingsBridge } from "@/components/feedback-settings";
-import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
-import { FamilyConsentGuard } from "@/components/family-consent/family-consent-guard";
-import { useAssistantToolbar } from "@/components/header-toolbar";
-import { FONT } from "@/components/tab-stack";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { AppActivityPing } from "@/lib/activity-ping";
-import { AppAnalytics } from "@/lib/analytics";
-import { BiometricLock } from "@/lib/biometrics";
-import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
-import { MessageDeliveryAcks } from "@/lib/message-delivery";
-import { api } from "@/lib/api";
-import { reportError, withErrorReporting } from "@/lib/error-reporting";
-import { applyStoredAppearance } from "@/lib/appearance";
-import { MotionConfig } from "@/lib/motion";
-import { CommunitySoundSync } from "@/components/community/sound-sync";
-import { PreferencesSync } from "@/lib/preferences-sync";
-import { APP_ENV, CONFIG_ERROR } from "@/lib/config";
-import { backend } from "@/lib/live";
-import { hiddenModuleAt } from "@/lib/modules";
-import { queryClient } from "@/lib/query";
-import { useLiveModulesVersion } from "@/lib/remote-config";
-import { CardPaymentsProvider } from "@/lib/stripe-provider";
-import { FormatPreferences } from "@/components/settings/format-preferences";
-import { SessionProvider, useSession } from "@/lib/session";
-import { SupportChatRuntime } from "@/lib/support-chat-runtime";
-import { SharedDeskIdleSignOut, SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
-import { staffLockRequired } from "@/lib/staff";
-import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
-import { AppTenancy } from "@/lib/tenancy";
-import { ThemeRuntime } from "@/lib/theme-runtime";
-import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
-import { startupFonts } from "@/lib/typography";
-import { MutationQueueProvider } from "@/lib/queue-runtime";
-import { expoNetworkSource } from "@/lib/network-source";
-import { connectOnlineManager } from "@/lib/network-wiring";
-import { sheetScreens } from "@/lib/sheet-routes";
-import { GuideHost } from "@/components/guides/guide-host";
+} from "@/src/components/config-gate/config-gate";
+import { SupportFrame } from "@/src/components/impersonation-banner/impersonation-banner";
+import { FactorGraceBanner } from "@/src/components/security/factor-grace-banner";
+import { SandboxBanner } from "@/src/components/settings/sandbox-banner";
+import { PasskeyNudge } from "@/src/components/auth/passkey-nudge";
+import { AppIconOfferWatcher } from "@/src/components/appearance/app-icon-offer";
+import { FeedbackSettingsBridge } from "@/src/components/feedback-settings/feedback-settings";
+import { FirstRunPrompts } from "@/src/components/onboarding/first-run-prompts";
+import { FamilyConsentGuard } from "@/src/components/family-consent/family-consent-guard";
+import { useAssistantToolbar } from "@/src/components/header-toolbar/header-toolbar";
+import { FONT } from "@/src/components/tab-stack/tab-stack";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { AppActivityPing } from "@/src/components/activity-ping/activity-ping";
+import { AppAnalytics } from "@/src/components/analytics/analytics";
+import { BiometricLock } from "@/src/components/biometrics/biometrics";
+import {
+  NotificationTaps,
+  PrivacyCover,
+  useSettlePendingLink,
+} from "@/src/components/deep-link-runtime/deep-link-runtime";
+import { MessageDeliveryAcks } from "@/src/components/message-delivery/message-delivery";
+import { api } from "@/src/functions/api";
+import { reportError, withErrorReporting } from "@/src/functions/error-reporting";
+import { applyStoredAppearance } from "@/src/functions/appearance";
+import { MotionConfig } from "@/src/components/motion/motion";
+import { CommunitySoundSync } from "@/src/components/community/sound-sync";
+import { PreferencesSync } from "@/src/components/preferences-sync/preferences-sync";
+import { APP_ENV, CONFIG_ERROR } from "@/src/functions/config";
+import { backend } from "@/src/functions/live";
+import { hiddenModuleAt } from "@/src/functions/modules";
+import { queryClient } from "@/src/functions/query";
+import { useLiveModulesVersion } from "@/src/functions/remote-config";
+import { CardPaymentsProvider } from "@/src/components/stripe-provider/stripe-provider";
+import { FormatPreferences } from "@/src/components/settings/format-preferences";
+import { SessionProvider, useSession } from "@/src/components/session/session";
+import { SupportChatRuntime } from "@/src/components/support-chat-runtime/support-chat-runtime";
+import {
+  SharedDeskIdleSignOut,
+  SharedDeskShiftEnd,
+  useSharedDesk,
+} from "@/src/components/shared-desk/shared-desk";
+import { staffLockRequired } from "@/src/functions/staff";
+import {
+  AppI18n,
+  applyStoredDirection,
+  NavigationDirection,
+  TenantLabels,
+  useT,
+} from "@/src/components/i18n/i18n";
+import { AppTenancy } from "@/src/components/tenancy/tenancy";
+import { ThemeRuntime } from "@/src/components/theme-runtime/theme-runtime";
+import { BODY_MAX_FONT_SCALE } from "@/src/components/ui/typography";
+import { startupFonts } from "@/src/functions/typography";
+import { MutationQueueProvider } from "@/src/components/queue-runtime/queue-runtime";
+import { expoNetworkSource } from "@/src/functions/network-source";
+import { connectOnlineManager } from "@/src/functions/network-wiring";
+import { sheetScreens } from "@/src/functions/sheet-routes";
+import { GuideHost } from "@/src/components/guides/guide-host";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -88,7 +105,7 @@ applyStoredAppearance();
 applyStoredDirection();
 
 const heroConfig: HeroUINativeConfigRaw = {
-  // HeroUI body text follows components/ui/typography.tsx: up to 2× at accessibility sizes.
+  // HeroUI body text follows src/components/ui/typography.tsx: up to 2× at accessibility sizes.
   textProps: { maxFontSizeMultiplier: BODY_MAX_FONT_SCALE },
   devInfo: { stylingPrinciples: false },
 };
@@ -103,7 +120,7 @@ function RootStack() {
     "accent",
     "danger",
   ]);
-  // lib/appearance.ts keeps Appearance on the app's mode, so this is the app's, not the device's.
+  // src/functions/appearance.ts keeps Appearance on the app's mode, so this is the app's, not the device's.
   const dark = useColorScheme() === "dark";
   // Every native stack and NativeTabs paints its container from the navigation theme; without
   // one it is React Navigation's light DefaultTheme, which shows behind back transitions, sheets
@@ -127,7 +144,7 @@ function RootStack() {
   // Shared-desk mode (row 4.40): off unless the academy registered this device.
   const desk = useSharedDesk();
   // Barlow / Barlow Condensed, the Arabic faces (Tajawal, Changa) and the stored language's script
-  // faces (Noto Sans Devanagari / Bengali / Malayalam) — lib/typography.ts.
+  // faces (Noto Sans Devanagari / Bengali / Malayalam) — src/functions/typography.ts.
   const [fontsLoaded, fontError] = useFonts(startupFonts());
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
   const router = useRouter();
@@ -179,7 +196,7 @@ function RootStack() {
 
   const stack = (
     <>
-      {/* The default style ("auto") follows the app's colour scheme, which lib/appearance.ts sets
+      {/* The default style ("auto") follows the app's colour scheme, which src/functions/appearance.ts sets
           through Appearance. Reading useUniwind() here instead re-rendered the whole tree on a
           theme change, and Uniwind cancelled the transition ("Theme transition was cancelled"). */}
       <StatusBar />
@@ -742,7 +759,7 @@ export default withErrorReporting(RootLayout);
 
 /**
  * The app's last boundary: a screen that throws with no route boundary below it shows the brand's
- * error state with "Try again" (components/app-error-screen.tsx), never a blank or developer screen.
+ * error state with "Try again" (src/components/app-error-screen/app-error-screen.tsx), never a blank or developer screen.
  * The root layout's providers are gone when it renders, so it brings the two the message needs.
  */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {

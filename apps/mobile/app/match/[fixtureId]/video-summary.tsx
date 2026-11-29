@@ -5,18 +5,18 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ChevronRight, Play } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum, Heading } from "@/components/ui/typography";
-import { ProcessedInNotice } from "@/components/video/processed-in-notice";
-import { SampleResultNotice } from "@/components/video/sample-result-notice";
-import { orderMetrics, shownMetric, summaryCards } from "@/components/video/video-review";
-import { formatNumber, weekdayDayMonth } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
+import { AiMark } from "@/src/components/ui/ai-mark";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { DataNum, Heading } from "@/src/components/ui/typography";
+import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
+import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
+import { orderMetrics, shownMetric, summaryCards } from "@/src/components/video/video-review";
+import { formatNumber, weekdayDayMonth } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * A match's video numbers (phase 5a, ADR 0041; design board VideoPhone, boards 3 and 6): a

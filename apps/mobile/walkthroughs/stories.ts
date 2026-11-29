@@ -9,7 +9,7 @@ import {
   type Story,
 } from "@academorix/domain";
 
-import type { AcademorixMessageKey } from "../lib/message";
+import type { AcademorixMessageKey } from "../src/types/message";
 
 /*
  * The mobile Story Catalogue (spec 053, decision O1): one story per real persona tab.

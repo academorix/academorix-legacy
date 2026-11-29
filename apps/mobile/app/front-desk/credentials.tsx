@@ -15,24 +15,24 @@ import { Nfc, QrCode } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { Empty } from "@/components/ui/empty";
-import { FormField } from "@/components/ui/form-field";
-import { Icon } from "@/components/ui/icon";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useIsOnline } from "@/lib/connectivity";
-import { shortDate } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { useSharedDesk } from "@/lib/shared-desk";
-import { deskActionAllowed } from "@/lib/shared-desk-policy";
-import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { Empty } from "@/src/components/ui/empty";
+import { FormField } from "@/src/components/ui/form-field";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { shortDate } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { LTR_INPUT, useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
+import { deskActionAllowed } from "@/src/functions/shared-desk-policy";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Front desk — access credentials (board MobileStaffDesk frame 4): look up a holder's bands / cards and report one lost or

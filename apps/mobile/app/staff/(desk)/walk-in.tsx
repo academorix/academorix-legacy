@@ -5,16 +5,16 @@ import { Skeleton } from "heroui-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { DeskWalkInMatch } from "@/components/front-desk/desk-walk-in-match";
-import { Empty } from "@/components/ui/empty";
-import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Rise } from "@/components/ui/rise";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { useSharedDesk } from "@/lib/shared-desk";
-import { deskActionAllowed } from "@/lib/shared-desk-policy";
-import { FormField } from "@/components/ui/form-field";
+import { DeskWalkInMatch } from "@/src/components/front-desk/desk-walk-in-match";
+import { Empty } from "@/src/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Rise } from "@/src/components/ui/rise";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
+import { deskActionAllowed } from "@/src/functions/shared-desk-policy";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Walk-in lookup (spec 054 wave 2; board MobileStaffDesk frame 5): a family or athlete at the desk

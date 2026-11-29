@@ -3,7 +3,7 @@ import { router, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { storyGate } from "@/lib/story-gate";
+import { storyGate } from "@/src/functions/story-gate";
 
 import type { MobileTab } from "./stories";
 import { useStories } from "./use-stories";

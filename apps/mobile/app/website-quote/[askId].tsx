@@ -1,8 +1,8 @@
 import { useMyQuoteAsk } from "@academorix/api/react";
 import { useLocalSearchParams } from "expo-router";
 
-import { QueryState } from "@/components/ui/screen";
-import { QuoteAskBody } from "@/components/website/quote-ask";
+import { QueryState } from "@/src/components/ui/screen";
+import { QuoteAskBody } from "@/src/components/website/quote-ask";
 
 /**
  * A guardian's answer to the academy's ask to quote them on its website (board QuotePermission),

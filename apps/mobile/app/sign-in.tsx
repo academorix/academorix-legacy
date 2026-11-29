@@ -2,7 +2,7 @@ import { avatarRoleForAny } from "@academorix/domain";
 import { useDemoAccounts } from "@academorix/api/react";
 import type { LookupResult } from "@academorix/identity";
 import { LOGO_TILE, logoForMode, ownLogos } from "@academorix/theming";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, LinkButton, ListGroup, Spinner } from "heroui-native";
@@ -10,40 +10,40 @@ import { ChevronLeft, KeyRound, Mail } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { AuthFrame, useAuthLayout } from "@/components/auth/auth-frame";
-import { CreateAcademy } from "@/components/auth/create-academy";
-import { AuthOfflineNotice } from "@/components/auth/offline-notice";
-import { SocialButtons } from "@/components/auth/social-buttons";
-import { TipLine } from "@/components/auth/tip-line";
-import { TwoFactorStep } from "@/components/auth/two-factor-step";
-import { PoweredBy } from "@/components/appearance/branding";
-import { Wordmark } from "@/components/brand/wordmark";
-import { SpeedBar } from "@/components/brand/speed-bar";
-import { Avatar } from "@/components/ui/avatar";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { NavRow } from "@/components/ui/nav-row";
-import { PasswordField } from "@/components/ui/password-field";
-import { Rise } from "@/components/ui/rise";
-import { Eyebrow } from "@/components/ui/typography";
-import { academyLogoFor, academyLogoTile as logoTileFor } from "@/lib/academy-address";
-import { useAcademyHint } from "@/components/auth/academy-hint";
+import { Illustration } from "@/src/components/brand/illustration";
+import { AuthFrame, useAuthLayout } from "@/src/components/auth/auth-frame";
+import { CreateAcademy } from "@/src/components/auth/create-academy";
+import { AuthOfflineNotice } from "@/src/components/auth/offline-notice";
+import { SocialButtons } from "@/src/components/auth/social-buttons";
+import { TipLine } from "@/src/components/auth/tip-line";
+import { TwoFactorStep } from "@/src/components/auth/two-factor-step";
+import { PoweredBy } from "@/src/components/appearance/branding";
+import { Wordmark } from "@/src/components/brand/wordmark";
+import { SpeedBar } from "@/src/components/brand/speed-bar";
+import { Avatar } from "@/src/components/ui/avatar";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { NavRow } from "@/src/components/ui/nav-row";
+import { PasswordField } from "@/src/components/ui/password-field";
+import { Rise } from "@/src/components/ui/rise";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { academyLogoFor, academyLogoTile as logoTileFor } from "@/src/functions/academy-address";
+import { useAcademyHint } from "@/src/components/auth/academy-hint";
 import {
   authErrorKey,
   looksLikeEmail,
   signInNotice,
   type AuthMethodTried,
-} from "@/lib/auth-errors";
-import { identity } from "@/lib/identity";
-import { LTR_INPUT, useT } from "@/lib/i18n";
-import { APP_CALLBACK, MAGIC_LINK_CALLBACK } from "@/lib/magic-link";
-import { passkeysSupported } from "@/lib/passkey";
-import { PERSONAS } from "@/lib/persona";
-import { useSession } from "@/lib/session";
-import type { SocialToken } from "@/lib/social-sign-in";
-import { useAppTheme } from "@/lib/theme-runtime";
-import { FormField } from "@/components/ui/form-field";
+} from "@/src/functions/auth-errors";
+import { identity } from "@/src/functions/identity";
+import { LTR_INPUT, useT } from "@/src/components/i18n/i18n";
+import { APP_CALLBACK, MAGIC_LINK_CALLBACK } from "@/src/functions/magic-link";
+import { passkeysSupported } from "@/src/functions/passkey";
+import { PERSONAS } from "@/src/functions/persona";
+import { useSession } from "@/src/components/session/session";
+import type { SocialToken } from "@/src/functions/social-sign-in";
+import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
+import { FormField } from "@/src/components/ui/form-field";
 
 /**
  * Sign-in, email first (spec 044 + the 1.0 auth rebuild), in the app's Auth Frame:

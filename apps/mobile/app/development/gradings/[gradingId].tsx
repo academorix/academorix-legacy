@@ -13,25 +13,25 @@ import { useState } from "react";
 import { Check, Minus, X } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Face } from "@/components/ui/staff-avatar";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
-import { longDate } from "@/lib/format";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { programmeOf } from "@/lib/programme";
-import { useToast } from "@/lib/toast";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { longDate } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { programmeOf } from "@/src/functions/programme";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * One grading (row 2.34): the coach records each student's result at the mat. A pass moves the

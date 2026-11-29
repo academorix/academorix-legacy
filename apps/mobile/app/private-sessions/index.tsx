@@ -5,18 +5,18 @@ import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { PrivateBookingRow } from "@/components/private-sessions/booking-row";
-import { CoachFace, coachSport, programmeFor } from "@/components/private-sessions/coach-face";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { Body } from "@/components/ui/typography";
-import { dayLabel, time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { upcomingPrivate } from "@/lib/private-sessions";
+import { PrivateBookingRow } from "@/src/components/private-sessions/booking-row";
+import { CoachFace, coachSport, programmeFor } from "@/src/components/private-sessions/coach-face";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { Body } from "@/src/components/ui/typography";
+import { dayLabel, time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { upcomingPrivate } from "@/src/functions/private-sessions";
 
 /**
  * Private sessions for a family (or an adult athlete): its own bookings — only its own children

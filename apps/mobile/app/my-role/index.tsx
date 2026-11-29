@@ -3,15 +3,15 @@ import { router, Stack } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { useI18n } from "@/lib/i18n";
-import { programmeOf } from "@/lib/programme";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { programmeOf } from "@/src/functions/programme";
 
 /**
  * Athlete (and guardians for their children): boards and lineups the coach shared, read-only. A

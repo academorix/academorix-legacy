@@ -2,25 +2,25 @@ import { useAdminIncidents, useNotificationCounts } from "@academorix/api/react"
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 
-import { AcademyHeader } from "@/components/brand/academy-header";
-import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
-import { PushPrimerCard } from "@/components/notifications/push-primer-card";
-import { SnapshotCards } from "@/components/reports/snapshot-cards";
-import { useNow } from "@/components/coach/use-now";
-import { NeedsActionList, useNeedsAction } from "@/components/staff/needs-action-list";
-import { showIncidentsTile, staffTodayModel } from "@/components/staff/today-model";
-import { TodayAcademy } from "@/components/staff/today-academy";
-import { TodayPoster } from "@/components/staff/today-poster";
-import { TodayStats } from "@/components/staff/today-stats";
-import { OfflineBanner } from "@/components/ui/offline-banner";
-import { Rise } from "@/components/ui/rise";
-import { Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { weekdayDayMonth } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { useModuleOn } from "@/lib/modules";
-import { useSignedIn } from "@/lib/session";
-import { workspaceProfiles } from "@/lib/staff";
+import { AcademyHeader } from "@/src/components/brand/academy-header";
+import { FrontDeskEntry } from "@/src/components/front-desk/front-desk-entry";
+import { PushPrimerCard } from "@/src/components/notifications/push-primer-card";
+import { SnapshotCards } from "@/src/components/reports/snapshot-cards";
+import { useNow } from "@/src/components/coach/use-now";
+import { NeedsActionList, useNeedsAction } from "@/src/components/staff/needs-action-list";
+import { showIncidentsTile, staffTodayModel } from "@/src/components/staff/today-model";
+import { TodayAcademy } from "@/src/components/staff/today-academy";
+import { TodayPoster } from "@/src/components/staff/today-poster";
+import { TodayStats } from "@/src/components/staff/today-stats";
+import { OfflineBanner } from "@/src/components/ui/offline-banner";
+import { Rise } from "@/src/components/ui/rise";
+import { Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { weekdayDayMonth } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useModuleOn } from "@/src/functions/modules";
+import { useSignedIn } from "@/src/components/session/session";
+import { workspaceProfiles } from "@/src/functions/staff";
 
 /**
  * Staff Today (spec 054 D5; board MobileStaffToday frames 1, 2 and 9 to 13): the academy header

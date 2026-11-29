@@ -1,9 +1,9 @@
 import { isId, type Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 
-import { GoalForm } from "@/components/goals/goal-form";
-import { useI18n } from "@/lib/i18n";
-import { MessageScreen } from "@/components/ui/message-screen";
+import { GoalForm } from "@/src/components/goals/goal-form";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { MessageScreen } from "@/src/components/ui/message-screen";
 
 /**
  * Native formSheet route for "Propose a goal" / "New goal", opened from the athlete's Goals tab

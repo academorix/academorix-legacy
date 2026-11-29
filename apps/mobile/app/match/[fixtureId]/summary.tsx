@@ -11,27 +11,27 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormField } from "@/components/ui/form-field";
-import { AiAction } from "@/components/ui/ai-action";
-import { AiDraftLabel } from "@/components/ui/ai-draft-label";
-import { AiThinking } from "@/components/ui/ai-thinking";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { VideoReviewEntry } from "@/components/video/review-entry";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { DataNum } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { useToast } from "@/lib/toast";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormField } from "@/src/components/ui/form-field";
+import { AiAction } from "@/src/components/ui/ai-action";
+import { AiDraftLabel } from "@/src/components/ui/ai-draft-label";
+import { AiThinking } from "@/src/components/ui/ai-thinking";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { VideoReviewEntry } from "@/src/components/video/review-entry";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { DataNum } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * After the match (plan ai-full-scope §16, "CoachReport" artboard). Families see the approved report

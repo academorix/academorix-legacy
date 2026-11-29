@@ -3,7 +3,7 @@
 # personal journey (spec 045 1.1), then the persona's arrival journey (spec 057 §6.3). Put each
 # off so a journey starts on the persona root: the current academy, then "Finish later" on both
 # journeys. Spec 050, criterion 11.2. Button: `onboarding.finishLater` / `arrival.finishLater`
-# (components/onboarding/journey-frame.tsx); the waits keep the label so either journey matches.
+# (src/components/onboarding/journey-frame.tsx); the waits keep the label so either journey matches.
 appId: app.academorix.mobile
 ---
 - extendedWaitUntil:
@@ -50,7 +50,7 @@ appId: app.academorix.mobile
       - tapOn:
           id: "(onboarding|arrival)\\.finishLater"
 # After a password sign-in the app offers a passkey once, over home
-# (components/auth/passkey-nudge.tsx). "Don't ask again" so it never covers a journey.
+# (src/components/auth/passkey-nudge.tsx). "Don't ask again" so it never covers a journey.
 - extendedWaitUntil:
     visible:
       id: "passkeyNudge.never"

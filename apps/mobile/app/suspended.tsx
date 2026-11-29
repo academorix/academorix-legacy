@@ -2,11 +2,11 @@ import { Redirect, router } from "expo-router";
 import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { AuthFrame } from "@/components/auth/auth-frame";
-import { Title } from "@/components/ui/typography";
-import { useT } from "@/lib/i18n";
-import { useSession } from "@/lib/session";
+import { Illustration } from "@/src/components/brand/illustration";
+import { AuthFrame } from "@/src/components/auth/auth-frame";
+import { Title } from "@/src/components/ui/typography";
+import { useT } from "@/src/components/i18n/i18n";
+import { useSession } from "@/src/components/session/session";
 
 /**
  * Academy suspended (row 2.41): a platform operator suspended the active academy, so the server

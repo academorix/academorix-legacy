@@ -21,25 +21,25 @@ import {
   RETURN_REASON_KEY,
   RETURN_RESOLUTION_KEY,
   RETURN_STATUS,
-} from "@/components/commerce/labels";
-import { OrderTimeline } from "@/components/commerce/order-timeline";
-import { KeyValue, NavRow, RowDivider } from "@/components/commerce/rows";
-import { OrderCollection } from "@/components/shop/order-collection";
-import { OrderLineRows } from "@/components/shop/order-lines";
-import { OrderPayAction } from "@/components/shop/order-pay-action";
-import { INVOICE } from "@/components/status";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DisplayNum, Eyebrow } from "@/components/ui/typography";
-import { shortDate } from "@/lib/format";
-import { useRouteOn } from "@/lib/modules";
-import { useSignedIn } from "@/lib/session";
-import { useI18n } from "@/lib/i18n";
+} from "@/src/components/commerce/labels";
+import { OrderTimeline } from "@/src/components/commerce/order-timeline";
+import { KeyValue, NavRow, RowDivider } from "@/src/components/commerce/rows";
+import { OrderCollection } from "@/src/components/shop/order-collection";
+import { OrderLineRows } from "@/src/components/shop/order-lines";
+import { OrderPayAction } from "@/src/components/shop/order-pay-action";
+import { INVOICE } from "@/src/components/status/status";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DisplayNum, Eyebrow } from "@/src/components/ui/typography";
+import { shortDate } from "@/src/functions/format";
+import { useRouteOn } from "@/src/functions/modules";
+import { useSignedIn } from "@/src/components/session/session";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * One order: where it is (tracker), the collection code when the server has one, what's on it

@@ -3,17 +3,17 @@ import type { EmergencyKind } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
-import { Callout } from "@/components/safety/callout";
-import { RollCallPeople } from "@/components/safety/roll-call-people";
-import { RollCallSummary } from "@/components/safety/roll-call-summary";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { Title } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { Callout } from "@/src/components/safety/callout";
+import { RollCallPeople } from "@/src/components/safety/roll-call-people";
+import { RollCallSummary } from "@/src/components/safety/roll-call-summary";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { Title } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const KIND: Record<EmergencyKind, AcademorixMessageKey> = {
   weather: "mobile.safety.kind.emergency.weather",

@@ -1,26 +1,26 @@
 import { useCancelPickupCode, usePickupOverview } from "@academorix/api/react";
 import { pickupQrPayload, type Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { Share2 } from "lucide-react-native";
 import { Alert, ScrollView, Share, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
-import { useToast } from "@/lib/toast";
-import { useNow } from "@/components/coach/use-now";
-import { toastFailure } from "@/components/commerce/feedback";
-import { CODE_STATE, countdown } from "@/components/safety/labels";
-import { CodeDisplay } from "@/components/ui/code-field";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { QueryPending } from "@/components/ui/screen";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { Eyebrow } from "@/components/ui/typography";
-import { time } from "@/lib/format";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/src/functions/toast";
+import { useNow } from "@/src/components/coach/use-now";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { CODE_STATE, countdown } from "@/src/components/safety/labels";
+import { CodeDisplay } from "@/src/components/ui/code-field";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryPending } from "@/src/components/ui/screen";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { time } from "@/src/functions/format";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** One pickup code, big and readable, with its expiry countdown, share and cancel. A formSheet. */
 export default function PickupCodeSheet() {

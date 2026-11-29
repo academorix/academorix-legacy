@@ -5,19 +5,19 @@ import { router, Stack } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { longDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { programmeOf } from "@/lib/programme";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { longDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { programmeOf } from "@/src/functions/programme";
 
 /**
  * Gradings (row 2.34) for the teams the coach can read: planned first, then the latest held.

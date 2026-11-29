@@ -7,9 +7,9 @@
 #
 # Selectors (grepped 2026-10-17): testIDs story.root / story.next / story.skip / story.cta
 # (app/story/[id].tsx), settings.tours.reset / settings.tours.replay
-# (components/settings/tours-settings.tsx), tours.play.<story id> (app/tours.tsx); "Reset" is
+# (src/components/settings/tours-settings.tsx), tours.play.<story id> (app/tours.tsx); "Reset" is
 # mobile.tours.resetConfirm, "Tours reset" mobile.tours.resetDone; "Settings" is the row in
-# components/shared/me-screen.tsx (the family account tab is "Family").
+# src/components/shared/me-screen.tsx (the family account tab is "Family").
 appId: app.academorix.mobile
 name: J-story family - Home story, hold, swipe, CTA; not again on a second device; replay
 tags: [journey, family, stories]

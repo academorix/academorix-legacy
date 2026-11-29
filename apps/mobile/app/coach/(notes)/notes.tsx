@@ -1,13 +1,13 @@
 import { useCoachNotes, useMyTeams } from "@academorix/api/react";
 import { View } from "react-native";
 
-import { NoteCard, NotesOfflineLine } from "@/components/coach-notes/coach-notes";
-import { NotesHeader } from "@/components/coach-notes/notes-header";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
+import { NoteCard, NotesOfflineLine } from "@/src/components/coach-notes/coach-notes";
+import { NotesHeader } from "@/src/components/coach-notes/notes-header";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * Coach Notes — the notes on this coach's teams, newest first, under a quiet tone pool and a

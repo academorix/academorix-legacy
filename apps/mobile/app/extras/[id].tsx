@@ -7,27 +7,27 @@ import { SearchX } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Pill } from "@/components/ui/pill";
-import { heroPressAnimation } from "@/components/ui/press";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { shortDate } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { useReducedMotion } from "@/lib/motion";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill } from "@/src/components/ui/pill";
+import { heroPressAnimation } from "@/src/components/ui/press";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Card } from "@/src/components/ui/section";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DisplayNum, Eyebrow, Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { shortDate } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { useReducedMotion } from "@/src/components/motion/motion";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Spec 058 E.25 — the extra-session authorization sheet (a formSheet route, opened from the

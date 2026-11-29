@@ -4,21 +4,21 @@ import { Button } from "heroui-native";
 import { Clock } from "lucide-react-native";
 import { Text, View, ScrollView } from "react-native";
 
-import { ModerationContact } from "@/components/community/contact";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Notice } from "@/components/ui/notice";
-import { Rise } from "@/components/ui/rise";
-import { QueryState } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
+import { ModerationContact } from "@/src/components/community/contact";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Notice } from "@/src/components/ui/notice";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
 
-import type { AcademorixMessageKey } from "@/lib/message";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const RULES: readonly AcademorixMessageKey[] = [
   "mobile.community.rules.kind",

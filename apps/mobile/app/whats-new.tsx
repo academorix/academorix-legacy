@@ -1,16 +1,16 @@
 import { CHANGELOG_PATH, latestRelease, slideWords, WHATS_NEW_ID } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect } from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { verticalScrollProps } from "@/lib/scroll";
-import { siteUrl } from "@/lib/site-url";
+import { Illustration } from "@/src/components/brand/illustration";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { siteUrl } from "@/src/functions/site-url";
 import { useStories } from "@/walkthroughs/use-stories";
 
 /**

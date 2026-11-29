@@ -1,14 +1,14 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import { CircleAlert } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
-import { useT } from "@/lib/i18n";
-import { SupportEnterError, useSession } from "@/lib/session";
-import { supportTokenFrom } from "@/lib/support-session";
+import { Icon } from "@/src/components/ui/icon";
+import { useT } from "@/src/components/i18n/i18n";
+import { SupportEnterError, useSession } from "@/src/components/session/session";
+import { supportTokenFrom } from "@/src/functions/support-session";
 
 /**
  * `academorix://support/enter?token=…` — the operator-signed deep link from the Operator Console

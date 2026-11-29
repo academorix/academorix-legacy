@@ -16,19 +16,19 @@ import {
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 
-import { ReadFailed } from "@/components/ai/read-failed";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { NavRow } from "@/components/ui/nav-row";
-import { Rise } from "@/components/ui/rise";
-import { Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { presentSupportChat } from "@/lib/support-chat-runtime";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useToast } from "@/lib/toast";
-import { useMobileSupportChat } from "@/lib/use-support-chat";
+import { ReadFailed } from "@/src/components/ai/read-failed";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { NavRow } from "@/src/components/ui/nav-row";
+import { Rise } from "@/src/components/ui/rise";
+import { Screen } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { presentSupportChat } from "@/src/components/support-chat-runtime/support-chat-runtime";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useToast } from "@/src/functions/toast";
+import { useMobileSupportChat } from "@/src/hooks/use-support-chat";
 
 type Entry = "settings" | "profile" | "panel";
 

@@ -4,22 +4,22 @@ import { router } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { View } from "react-native";
 
-import { eligibilityPills } from "@/components/athlete-profile/labels";
-import { ProgrammeTag } from "@/components/brand/programme-tag";
-import { AthleteProgress } from "@/components/shared/athlete-progress";
-import { useIsWide, useReadableContentStyle } from "@/components/ui/adaptive";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
-import { Face } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
-import { programmeOf } from "@/lib/programme";
-import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+import { eligibilityPills } from "@/src/components/athlete-profile/labels";
+import { ProgrammeTag } from "@/src/components/brand/programme-tag";
+import { AthleteProgress } from "@/src/components/shared/athlete-progress";
+import { useIsWide, useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { ListSkeleton, QueryState, Screen } from "@/src/components/ui/screen";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { programmeOf } from "@/src/functions/programme";
+import { primarySportKey, sportTheme } from "@/src/functions/sport-theme";
 
 /**
  * Family Progress: each child's progress cards, attendance and recent record. One child opens with

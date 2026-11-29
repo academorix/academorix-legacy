@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 
-import { CountUp } from "@/components/ui/count-up";
-import { Rise } from "@/components/ui/rise";
-import { Body, Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { CountUp } from "@/src/components/ui/count-up";
+import { Rise } from "@/src/components/ui/rise";
+import { Body, Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
 
 /*
  * Reaction counts (a small sheet): each emoji with how many members used it, the number counting up

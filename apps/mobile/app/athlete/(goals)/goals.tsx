@@ -2,14 +2,14 @@ import { useAthleteGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 
-import { openGoalForm } from "@/components/goals/goal-form";
-import { GoalsList } from "@/components/goals/goals-list";
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useT } from "@/lib/i18n";
-import { useSignedIn } from "@/lib/session";
+import { openGoalForm } from "@/src/components/goals/goal-form";
+import { GoalsList } from "@/src/components/goals/goals-list";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useT } from "@/src/components/i18n/i18n";
+import { useSignedIn } from "@/src/components/session/session";
 
 /**
  * Athlete Goals — the targets agreed with a coach: a poster in the programme of the goals (how

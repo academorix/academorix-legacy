@@ -22,28 +22,28 @@ import {
   skillStatusLabel,
   skillStatusTone,
   skillValueText,
-} from "@/components/skills/labels";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { AiMark } from "@/components/ui/ai-mark";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ProcessedInNotice } from "@/components/video/processed-in-notice";
-import { SampleResultNotice } from "@/components/video/sample-result-notice";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
-import { useToast } from "@/lib/toast";
+} from "@/src/components/skills/labels";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { AiMark } from "@/src/components/ui/ai-mark";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
+import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * One skills challenge: the family records an attempt for their child (only with a skills

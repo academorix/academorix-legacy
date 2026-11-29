@@ -4,11 +4,11 @@ import { CheckCircle } from "lucide-react-native";
 import { useState } from "react";
 import { Text } from "react-native";
 
-import { InboxDecided, KIND_LABEL, NeedsActionDetail } from "@/components/staff/decision-bar";
-import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useI18n } from "@/lib/i18n";
-import { approvalItem } from "@/lib/needs-action";
+import { InboxDecided, KIND_LABEL, NeedsActionDetail } from "@/src/components/staff/decision-bar";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { approvalItem } from "@/src/functions/needs-action";
 
 /**
  * Approval detail sheet (spec 054 Requirement 5): one request, approve or reject with a reason.

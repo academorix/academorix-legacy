@@ -4,22 +4,22 @@ import { router, Stack } from "expo-router";
 import { FingerprintPattern, Share2, ShieldCheck } from "lucide-react-native";
 import { Share, View } from "react-native";
 
-import { Callout } from "@/components/safety/callout";
-import { CodeDisplay } from "@/components/ui/code-field";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Body } from "@/components/ui/typography";
-import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { PERSON_LINK_STATUS_KEY } from "@/lib/link-case-labels";
+import { Callout } from "@/src/components/safety/callout";
+import { CodeDisplay } from "@/src/components/ui/code-field";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Body } from "@/src/components/ui/typography";
+import { shortDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { PERSON_LINK_STATUS_KEY } from "@/src/functions/link-case-labels";
 
 /** A full name split for the face: first word and the rest. */
 function nameParts(name: string): { firstName: string; lastName: string } {

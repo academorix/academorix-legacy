@@ -10,26 +10,26 @@ import {
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { useToast } from "@/lib/toast";
-import { REFUND_REASON_KEY } from "@/components/commerce/labels";
+import { useToast } from "@/src/functions/toast";
+import { REFUND_REASON_KEY } from "@/src/components/commerce/labels";
 import { Clock } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { parseMinor } from "@/components/commerce/amount";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { initialRefundAmountText } from "@/components/commerce/refund-return-model";
-import { Callout } from "@/components/safety/callout";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { QueryPending } from "@/components/ui/screen";
-import { RefundProgress } from "@/components/commerce/refund-progress";
-import { Rise } from "@/components/ui/rise";
-import { DisplayNum, Eyebrow, Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { FormError, FormField } from "@/components/ui/form-field";
+import { parseMinor } from "@/src/components/commerce/amount";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { initialRefundAmountText } from "@/src/components/commerce/refund-return-model";
+import { Callout } from "@/src/components/safety/callout";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { QueryPending } from "@/src/components/ui/screen";
+import { RefundProgress } from "@/src/components/commerce/refund-progress";
+import { Rise } from "@/src/components/ui/rise";
+import { DisplayNum, Eyebrow, Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 /** A family asks for card or wallet credit only; cash / transfer refunds are staff decisions. */
 type FamilyRefundDestination = Extract<RefundDestination, "card" | "wallet">;

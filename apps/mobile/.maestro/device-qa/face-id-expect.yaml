@@ -1,5 +1,5 @@
 # Device QA (ACA-75): what the app shows when it comes back to the front. The script put it in
-# the background and brought it back with simctl; the lock rule is lib/biometrics.tsx
+# the background and brought it back with simctl; the lock rule is src/components/biometrics/biometrics.tsx
 # (LOCK_AFTER_MS = 30 s, the cover `biometricLock.cover`, Face ID asked at once).
 #   EXPECT=open      back within 30 s: no lock
 #   EXPECT=locked    back after 30 s: the cover is up (the script has not answered Face ID yet)

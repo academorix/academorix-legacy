@@ -19,7 +19,7 @@ describe("findHexOffenders", () => {
   it("flags tsx outside the allow-list only", () => {
     const files = {
       "components/viz/meter.tsx": 'fill="#B5FF56"',
-      "components/studio/board-view.tsx": 'stroke="#1a1a1a"',
+      "src/components/studio/board-view.tsx": 'stroke="#1a1a1a"',
       "components/viz/palette.ts": '"#B5FF56"',
       "components/viz/meter.test.tsx": '"#B5FF56"',
       "app/home.tsx": 'className="bg-accent"',

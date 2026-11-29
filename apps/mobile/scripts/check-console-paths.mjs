@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Spec 054 D12: every `CONSOLE_PATHS` entry in `lib/console-url.ts` must resolve to a route in
+ * Spec 054 D12: every `CONSOLE_PATHS` entry in `src/functions/console-url.ts` must resolve to a route in
  * `apps/console/src/app/router.tsx`, so a console route move can't break "Open in console" silently.
  * Route paths are joined through `children`; a `:param` segment matches any `:param`. The query
  * part of a target is not checked (the console page owns it). Exits 1 on any miss.
@@ -13,11 +13,11 @@ const ts = createRequire(import.meta.url)("typescript");
 const root = fileURLToPath(new URL("..", import.meta.url));
 const routerFile = fileURLToPath(new URL("../../console/src/app/router.tsx", import.meta.url));
 
-const map = readFileSync(`${root}lib/console-url.ts`, "utf8").match(
+const map = readFileSync(`${root}src/functions/console-url.ts`, "utf8").match(
   /CONSOLE_PATHS[^=]*=\s*\{([^}]*)\}/,
 );
 if (!map) {
-  console.error("check-console-paths: CONSOLE_PATHS not found in lib/console-url.ts");
+  console.error("check-console-paths: CONSOLE_PATHS not found in src/functions/console-url.ts");
   process.exit(1);
 }
 const targets = [...map[1].matchAll(/(\w+):\s*"([^"]+)"/g)].map(([, kind, path]) => ({

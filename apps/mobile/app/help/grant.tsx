@@ -10,28 +10,28 @@ import {
   type SupportGrantScope,
 } from "@academorix/api";
 import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/react";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
 import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { Illustration } from "@/components/brand/illustration";
-import { NeedsConnection } from "@/components/ai/read-failed";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Icon } from "@/components/ui/icon";
-import { Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useSignedIn } from "@/lib/session";
-import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { Illustration } from "@/src/components/brand/illustration";
+import { NeedsConnection } from "@/src/components/ai/read-failed";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useSignedIn } from "@/src/components/session/session";
+import { FormField } from "@/src/components/ui/form-field";
 
 /**
  * Grant support access (spec 046, criteria 1.1, 1.3, 1.6, 7.2): scope (the academy only for an

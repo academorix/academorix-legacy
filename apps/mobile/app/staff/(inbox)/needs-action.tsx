@@ -1,9 +1,9 @@
 import { Stack } from "expo-router";
 
-import { NeedsActionList, useNeedsAction } from "@/components/staff/needs-action-list";
-import { Screen } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
+import { NeedsActionList, useNeedsAction } from "@/src/components/staff/needs-action-list";
+import { Screen } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** Inbox · Needs action (spec 054 D6): approvals + submitted expenses waiting on the caller. */
 export default function NeedsActionScreen() {

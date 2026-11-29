@@ -5,20 +5,20 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ChevronRight, Link2 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum } from "@/components/ui/typography";
-import { ACTIVITY, weekHeading, weekKey } from "@/components/wearables/labels";
-import { formatDistance, formatSpeed } from "@/components/wearables/units";
-import { dayLabel, time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum } from "@/src/components/ui/typography";
+import { ACTIVITY, weekHeading, weekKey } from "@/src/components/wearables/labels";
+import { formatDistance, formatSpeed } from "@/src/components/wearables/units";
+import { dayLabel, time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * One athlete's imported Footbar sessions, newest first, grouped by week. A tone pool opens the

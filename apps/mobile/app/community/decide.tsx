@@ -1,14 +1,14 @@
-import { useCommunityOn } from "@/components/community/on";
+import { useCommunityOn } from "@/src/components/community/on";
 import type { Id } from "@academorix/domain";
 import { useCommunityPost } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 
-import { ModerationActions } from "@/components/community/moderation-actions";
-import { PostCard } from "@/components/community/post-card";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { ModerationActions } from "@/src/components/community/moderation-actions";
+import { PostCard } from "@/src/components/community/post-card";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
 
 /** Moderate one item from its menu (only offered when the server says `canModerate`). */
 export default function DecideSheet() {

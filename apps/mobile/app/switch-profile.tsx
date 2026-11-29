@@ -1,23 +1,23 @@
 import { avatarRoleForAny, type Persona } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Alert, ScrollView, Text, View } from "react-native";
 
-import { Crest } from "@/components/brand/crest";
-import { Pictogram, type PictoName } from "@/components/brand/pictogram";
-import { Avatar } from "@/components/ui/avatar";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { PERSONAS } from "@/lib/persona";
-import { useSignedIn } from "@/lib/session";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useI18n } from "@/lib/i18n";
-import { useLeaveGuard } from "@/lib/leave-guard";
+import { Crest } from "@/src/components/brand/crest";
+import { Pictogram, type PictoName } from "@/src/components/brand/pictogram";
+import { Avatar } from "@/src/components/ui/avatar";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { PERSONAS } from "@/src/functions/persona";
+import { useSignedIn } from "@/src/components/session/session";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useLeaveGuard } from "@/src/functions/leave-guard";
 
 const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   coach: "coach",

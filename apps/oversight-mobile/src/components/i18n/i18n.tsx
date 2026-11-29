@@ -42,7 +42,7 @@ import { applyScriptTypography } from "../../functions/typography";
  * - choosing a language of the other direction saves it, covers the screen with "Applying the
  *   language" in that language, and reloads the bundle. No restart prompt; a build that cannot
  *   reload itself says so and mirrors on the next launch.
- * The phone app's rules (`apps/mobile/lib/i18n.tsx`), kept the same so both apps behave alike.
+ * The phone app's rules (`apps/mobile/src/components/i18n/i18n.tsx`), kept the same so both apps behave alike.
  */
 
 export type AppKey = keyof typeof en;

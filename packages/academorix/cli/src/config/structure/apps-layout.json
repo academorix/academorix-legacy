@@ -1030,6 +1030,310 @@
           "to": "[\"scripts/run-node-tests.mjs\", \"scripts/__tests__/legal-v1.test.mjs\"]"
         }
       ]
+    },
+    "mobile": {
+      "rules": [
+        {
+          "from": "components/",
+          "kind": "components"
+        },
+        {
+          "from": "lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "types/",
+          "kind": "types"
+        }
+      ],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "."
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/mobile/package.json",
+          "from": "check query-keys app lib components",
+          "to": "check query-keys app src"
+        },
+        {
+          "file": "apps/mobile/package.json",
+          "from": "check illustrations app components lib",
+          "to": "check illustrations app src"
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"lib/**/*.test.ts\",\n",
+          "to": "      \"src/**/*.test.ts\",\n"
+        },
+        {
+          "file": "apps/mobile/vitest.config.ts",
+          "from": "      \"components/**/*.test.ts\",\n",
+          "to": ""
+        },
+        {
+          "file": "apps/mobile/scripts/check-a11y-pressables.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-hex.mjs",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-i18n-literals.mjs",
+          "from": "const files = [\"app\", \"components\"]",
+          "to": "const files = [\"app\", \"src/components\"]"
+        },
+        {
+          "file": "apps/mobile/scripts/check-pressed-state.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-pending.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-query-title.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-rtl-icons.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/check-toast-haptics.mjs",
+          "from": "for (const d of [\"app\", \"components\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src/components\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/scripts/hex-colours.mjs",
+          "from": "  \"components/studio/\",\n",
+          "to": "  \"src/components/studio/\",\n"
+        },
+        {
+          "file": "apps/mobile/scripts/hex-colours.mjs",
+          "from": "  \"components/player-card/\",\n",
+          "to": "  \"src/components/player-card/\",\n"
+        },
+        {
+          "file": "apps/mobile/scripts/hex-colours.mjs",
+          "from": "  \"components/brand/\",\n",
+          "to": "  \"src/components/brand/\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/data-location-copy.test.mjs",
+          "from": "  \"apps/mobile/components\",\n  \"apps/mobile/lib\",\n",
+          "to": "  \"apps/mobile/src\",\n"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"mobile\", \"lib\", \"referral.ts\")",
+          "to": "read(WEB, \"..\", \"mobile\", \"src\", \"functions\", \"referral.ts\")"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/join-route.test.mjs",
+          "from": "read(WEB, \"..\", \"mobile\", \"lib\", \"site-url.ts\")",
+          "to": "read(WEB, \"..\", \"mobile\", \"src\", \"functions\", \"site-url.ts\")"
+        },
+        {
+          "file": "packages/academorix/cli/__tests__/check/check-illustrations.test.mjs",
+          "from": "    \"apps/mobile/components\",\n    \"apps/mobile/lib\",\n",
+          "to": "    \"apps/mobile/src\",\n"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
+          "from": "join(root, \"apps/mobile/components\")",
+          "to": "join(root, \"apps/mobile/src/components\")"
+        },
+        {
+          "file": "packages/academorix/domain/src/sport-illustrations.ts",
+          "from": "`apps/mobile/lib/sport-illustrations.test.ts`",
+          "to": "`apps/mobile/src/functions/__tests__/sport-illustrations.test.ts`"
+        },
+        {
+          "file": "packages/figentra/i18n/check.config.json",
+          "from": "\"shellDirs\": [\"apps/mobile/app\", \"apps/mobile/components\", \"apps/mobile/lib\", \"apps/console/src\"]",
+          "to": "\"shellDirs\": [\"apps/mobile/app\", \"apps/mobile/src\", \"apps/console/src\"]"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "from": "    root: \"apps/mobile\",\n    alias: \"\",\n    dirs: [\"app\", \"components\"],",
+          "to": "    root: \"apps/mobile\",\n    alias: \"\",\n    dirs: [\"app\", \"src/components\"],"
+        },
+        {
+          "file": "packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs",
+          "from": "def: \"components/ui/message-screen.tsx\"",
+          "to": "def: \"src/components/ui/message-screen.tsx\""
+        },
+        {
+          "file": "apps/mobile/scripts/check-route-inventory.mjs",
+          "from": "/from\\s*\"(@\\/components\\/[^\"]+)\"/g",
+          "to": "/from\\s*\"(@\\/src\\/components\\/[^\"]+)\"/g"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/contract.ts",
+          "from": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\");",
+          "to": "const ROOT = join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"..\", \"..\");"
+        },
+        {
+          "file": "apps/mobile/src/components/video/__tests__/processed-in-notice.test.ts",
+          "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
+          "to": "read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        },
+        {
+          "file": "apps/mobile/src/components/video/__tests__/sample-result-notice.test.ts",
+          "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
+          "to": "read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        },
+        {
+          "file": "apps/mobile/src/components/notifications/__tests__/push-primer.test.ts",
+          "from": "[\"app\", \"components\", \"lib\", \"walkthroughs\"]",
+          "to": "[\"app\", \"src\", \"walkthroughs\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/app-icon.test.ts",
+          "from": "[\"app\", \"components\", \"lib\", \"walkthroughs\"]",
+          "to": "[\"app\", \"src\", \"walkthroughs\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/catalogs.test.ts",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/haptics.test.ts",
+          "from": "[\"app\", \"components\", \"lib\", \"walkthroughs\", \"store\"]",
+          "to": "[\"app\", \"src\", \"walkthroughs\", \"store\"]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "[...walk(\"app\"), ...walk(\"components\")]",
+          "to": "[...walk(\"app\"), ...walk(\"src/components\")]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "\"components/studio/\": ",
+          "to": "\"src/components/studio/\": "
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "[...walk(\"app\"), ...walk(\"components\"), ...walk(\"lib\")]",
+          "to": "[...walk(\"app\"), ...walk(\"src\")]"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/typography.test.ts",
+          "from": "for (const d of [\"app\", \"components\", \"lib\"]) walk(join(root, d));",
+          "to": "for (const d of [\"app\", \"src\"]) walk(join(root, d));"
+        },
+        {
+          "file": "apps/mobile/src/components/ui/__tests__/count-up.test.ts",
+          "from": "for (const dir of [\"app\", \"components\"])",
+          "to": "for (const dir of [\"app\", \"src/components\"])"
+        },
+        {
+          "file": "apps/mobile/src/components/onboarding/__tests__/permission-primer.test.ts",
+          "from": "[\"app\", \"components\", \"lib\"]",
+          "to": "[\"app\", \"src\"]"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/attendance.states.test.ts",
+          "from": "join(APP_ROOT, \"components\", \"front-desk\")",
+          "to": "join(APP_ROOT, \"src\", \"components\", \"front-desk\")"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/studio-help.states.test.ts",
+          "from": "for (const dir of [\"app/ai\", \"components/ai\"])",
+          "to": "for (const dir of [\"app/ai\", \"src/components/ai\"])"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/family-orders.test.ts",
+          "from": "join(\"components\", ",
+          "to": "join(\"src\", \"components\", "
+        },
+        {
+          "file": "apps/mobile/src/components/wallet/__tests__/hand-off.test.ts",
+          "from": "  ...readdirSync(__dirname)\n",
+          "to": "  ...readdirSync(join(__dirname, \"..\"))\n"
+        },
+        {
+          "file": "apps/mobile/src/components/wallet/__tests__/hand-off.test.ts",
+          "from": "    .map((f) => join(__dirname, f)),\n",
+          "to": "    .map((f) => join(__dirname, \"..\", f)),\n"
+        },
+        {
+          "file": "apps/mobile/src/constants/__tests__/interface-constants.test.ts",
+          "from": "read(\"../../src/components/commerce/receipt-status-model.ts\")",
+          "to": "read(\"../../components/commerce/receipt-status-model.ts\")"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/family-consent.test.ts",
+          "from": "\"../../src/components/family-consent/family-consent-guard.tsx\"",
+          "to": "\"../../components/family-consent/family-consent-guard.tsx\""
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/format-preferences.test.ts",
+          "from": "src(\"format.ts\")",
+          "to": "src(\"../format.ts\")"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/format-preferences.test.ts",
+          "from": "src(\"../../src/components/settings/format-preferences.tsx\")",
+          "to": "src(\"../../components/settings/format-preferences.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/clips/__tests__/saved-clip-model.test.ts",
+          "from": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"saved-clips-list.tsx\")",
+          "to": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"saved-clips-list.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/messages/__tests__/audio-player-hooks.test.ts",
+          "from": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"voice.tsx\")",
+          "to": "join(fileURLToPath(new URL(\".\", import.meta.url)), \"..\", \"voice.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/components/shop/__tests__/followups-g3.test.ts",
+          "from": "read(\"../../.maestro/journeys/family-shop-basket.yaml\")",
+          "to": "read(\"../../../../.maestro/journeys/family-shop-basket.yaml\")"
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/attendance.states.test.ts",
+          "from": "`components/front-desk/${f}`",
+          "to": "`src/components/front-desk/${f}`"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/people-avatars.test.ts",
+          "from": "from \"(@\\/components\\/(ui\\/",
+          "to": "from \"(@\\/src\\/components\\/(ui\\/"
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/format-preferences.test.ts",
+          "from": "src(\"i18n.tsx\")",
+          "to": "src(\"../../components/i18n/i18n.tsx\")"
+        },
+        {
+          "file": "apps/mobile/src/constants/__tests__/interface-constants.test.ts",
+          "from": "\"../../src/components/staff/me-claims.tsx\"",
+          "to": "\"../../components/staff/me-claims.tsx\""
+        },
+        {
+          "file": "apps/mobile/src/functions/__tests__/family-consent.test.ts",
+          "from": "\"../../src/components/family-consent/child-consent-notice.tsx\"",
+          "to": "\"../../components/family-consent/child-consent-notice.tsx\""
+        },
+        {
+          "file": "apps/mobile/src/components/pilot-states/__tests__/studio-help.states.test.ts",
+          "from": "from\\s*\"(?:@\\/components\\/ai|\\.\\.?)\\/read-failed\"",
+          "to": "from\\s*\"(?:@\\/src\\/components\\/ai|\\.\\.?)\\/read-failed\""
+        }
+      ]
     }
   }
 }

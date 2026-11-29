@@ -6,38 +6,38 @@ import {
   type ConcernSeverity,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { useLocalSearchParams } from "expo-router";
 import { Radio, RadioGroup } from "heroui-native";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
-import { ChoiceChip } from "@/components/commerce/choice-chip";
-import { ConcernReceipt } from "@/components/safety/concern-receipt";
-import { StepFooter } from "@/components/safety/incident-step-footer";
-import { StepHeader } from "@/components/safety/incident-step-header";
+import { ChoiceChip } from "@/src/components/commerce/choice-chip";
+import { ConcernReceipt } from "@/src/components/safety/concern-receipt";
+import { StepFooter } from "@/src/components/safety/incident-step-footer";
+import { StepHeader } from "@/src/components/safety/incident-step-header";
 import {
   createSubmitGate,
   nextStep,
   previousStep,
   stepForSubmitIssue,
-} from "@/components/safety/step-flow-model";
-import { KnownAthlete } from "@/components/safety/known-athlete";
-import { CONCERN_SEVERITIES, CONCERN_SEVERITY } from "@/components/safety/labels";
-import { errorText } from "@/lib/error-text";
-import { PhotoField } from "@/components/shared/photo-field";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { optionsQueryState } from "@/components/ui/searchable-state";
-import { useIsOnline } from "@/lib/connectivity";
-import { discardLocal, isLocalUri } from "@/lib/media";
-import { uploadSourceFromUri } from "@/lib/upload-source";
-import { useToast } from "@/lib/toast";
-import { optionalUpload } from "@/lib/uploads-unavailable";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { FormError, FormField } from "@/components/ui/form-field";
+} from "@/src/components/safety/step-flow-model";
+import { KnownAthlete } from "@/src/components/safety/known-athlete";
+import { CONCERN_SEVERITIES, CONCERN_SEVERITY } from "@/src/components/safety/labels";
+import { errorText } from "@/src/functions/error-text";
+import { PhotoField } from "@/src/components/shared/photo-field";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { optionsQueryState } from "@/src/components/ui/searchable-state";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { discardLocal, isLocalUri } from "@/src/functions/media";
+import { uploadSourceFromUri } from "@/src/functions/upload-source";
+import { useToast } from "@/src/functions/toast";
+import { optionalUpload } from "@/src/functions/uploads-unavailable";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 const STEPS = 3;
 type Step = 1 | 2 | 3;

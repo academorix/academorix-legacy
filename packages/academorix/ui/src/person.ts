@@ -1,7 +1,7 @@
 /*
  * The model of a person's picture (owner J, 19 Nov; CTO, 27 Nov; ui.md "Avatars" and "J
  * PersonAvatar"). No React, no DOM, no library, so the web part (`@academorix/ui/web`
- * `PersonAvatar`) and the phone's (`apps/mobile/components/ui/person-avatar.tsx`) read the same
+ * `PersonAvatar`) and the phone's (`apps/mobile/src/components/ui/person-avatar.tsx`) read the same
  * rules through `@academorix/ui/person`.
  *
  * A PERSON NEVER GETS INITIALS. What is drawn, first that applies:

@@ -1,5 +1,5 @@
 import type { AcademyBranding } from "@academorix/api";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import { Button } from "heroui-native";
@@ -12,21 +12,25 @@ import {
   useWindowDimensions,
   type ListViewToken,
 } from "react-native";
-import { useReducedMotion } from "@/lib/motion";
+import { useReducedMotion } from "@/src/components/motion/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useAcademyHint } from "@/components/auth/academy-hint";
-import { CreateAcademy } from "@/components/auth/create-academy";
-import { Illustration, type SpotName } from "@/components/brand/illustration";
-import { Wordmark } from "@/components/brand/wordmark";
-import { LanguageButton } from "@/components/onboarding/language-picker";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/lib/academy-address";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { useT } from "@/lib/i18n";
-import { useAppTheme } from "@/lib/theme-runtime";
-import { markWelcomeSeen, readAcademyHint, rememberAcademyHint } from "@/lib/welcome-store";
+import { useAcademyHint } from "@/src/components/auth/academy-hint";
+import { CreateAcademy } from "@/src/components/auth/create-academy";
+import { Illustration, type SpotName } from "@/src/components/brand/illustration";
+import { Wordmark } from "@/src/components/brand/wordmark";
+import { LanguageButton } from "@/src/components/onboarding/language-picker";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { academyLogoFor, academyLogoTile, workspaceSlugOf } from "@/src/functions/academy-address";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { useT } from "@/src/components/i18n/i18n";
+import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
+import {
+  markWelcomeSeen,
+  readAcademyHint,
+  rememberAcademyHint,
+} from "@/src/functions/welcome-store";
 
 const PAGES = [
   { key: "register", art: "welcome-register" },

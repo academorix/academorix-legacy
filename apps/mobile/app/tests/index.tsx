@@ -2,14 +2,14 @@ import { useMyTeams } from "@academorix/api/react";
 import { Stack } from "expo-router";
 import { Text, View } from "react-native";
 
-import { TestTeamRow } from "@/components/development/test-team-row";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { OfflineBanner } from "@/components/ui/offline-banner";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryPending } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
+import { TestTeamRow } from "@/src/components/development/test-team-row";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { OfflineBanner } from "@/src/components/ui/offline-banner";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryPending } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * Pitch-side testing: pick the team whose test results you are recording. A poster in the

@@ -5,25 +5,25 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
-import { BoardView } from "@/components/studio/board-view";
-import { ReadState } from "@/components/studio/read-state";
-import { PlayerStatus, playerHasStatus } from "@/components/studio/player-status";
-import { PresenceAvatars } from "@/components/presence/presence-avatars";
-import { nameParts } from "@/components/competition/player-tile";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { Heading } from "@/components/ui/typography";
-import { formatDate } from "@/lib/format";
-import { setPieceLabel } from "@/lib/domain-labels";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
+import { BoardView } from "@/src/components/studio/board-view";
+import { ReadState } from "@/src/components/studio/read-state";
+import { PlayerStatus, playerHasStatus } from "@/src/components/studio/player-status";
+import { PresenceAvatars } from "@/src/components/presence/presence-avatars";
+import { nameParts } from "@/src/components/competition/player-tile";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { Heading } from "@/src/components/ui/typography";
+import { formatDate } from "@/src/functions/format";
+import { setPieceLabel } from "@/src/functions/domain-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
 
 /** Match-day lineup: the starting shape, bench, captain and set-piece takers, with availability. */
 export default function LineupScreen() {

@@ -5,17 +5,17 @@ import { SearchX } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
 import type { SearchBarCommands } from "react-native-screens";
 
-import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
-import { RosterPoster } from "@/components/coach/roster-poster";
-import { RosterTeamRow } from "@/components/coach/roster-team-row";
-import { TeamDetailPane } from "@/components/coach/team-detail";
-import { TeamGoalsLink } from "@/components/goals/team-goals-link";
-import { MasterDetail, useIsWide } from "@/components/ui/adaptive";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryState } from "@/components/ui/screen";
+import { FilterSegment, filterToolbar } from "@/src/components/bottom-toolbar/bottom-toolbar";
+import { RosterPoster } from "@/src/components/coach/roster-poster";
+import { RosterTeamRow } from "@/src/components/coach/roster-team-row";
+import { TeamDetailPane } from "@/src/components/coach/team-detail";
+import { TeamGoalsLink } from "@/src/components/goals/team-goals-link";
+import { MasterDetail, useIsWide } from "@/src/components/ui/adaptive";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
 import { useAllOfLevel } from "@academorix/tenancy";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 type TeamFilter = "all" | "active" | "archived";
 

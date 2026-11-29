@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 
-import { ShopModuleGate, ShopUnavailable } from "@/components/shop/shop-gate";
-import { useI18n } from "@/lib/i18n";
+import { ShopModuleGate, ShopUnavailable } from "@/src/components/shop/shop-gate";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /*
  * Shop home. The shop is live at launch, but the family catalogue read (products, collections,

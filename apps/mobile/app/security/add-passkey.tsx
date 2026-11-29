@@ -1,22 +1,22 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { Illustration } from "@/components/brand/illustration";
-import { toastSuccess } from "@/components/commerce/feedback";
-import { dismissPasskeyNudge } from "@/components/auth/passkey-nudge";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CalmNotice } from "@/components/security/calm-notice";
-import { Title } from "@/components/ui/typography";
-import { authErrorKey, passkeyCancelled } from "@/lib/auth-errors";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useFactorsChanged } from "@/lib/security";
-import { useSession } from "@/lib/session";
+import { useToast } from "@/src/functions/toast";
+import { Illustration } from "@/src/components/brand/illustration";
+import { toastSuccess } from "@/src/components/commerce/feedback";
+import { dismissPasskeyNudge } from "@/src/components/auth/passkey-nudge";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CalmNotice } from "@/src/components/security/calm-notice";
+import { Title } from "@/src/components/ui/typography";
+import { authErrorKey, passkeyCancelled } from "@/src/functions/auth-errors";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { identity } from "@/src/functions/identity";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useFactorsChanged } from "@/src/functions/security";
+import { useSession } from "@/src/components/session/session";
 
 /**
  * "Add a passkey" — offered once after a password sign-in (`PasskeyNudge`): the platform sheet

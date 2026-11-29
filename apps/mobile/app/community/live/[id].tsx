@@ -10,27 +10,27 @@ import { Alert, Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AuthorAvatar } from "@/components/community/post-card";
-import { PersonAvatar } from "@/components/ui/person-avatar";
-import { ClipPlayer } from "@/components/community/clip-player";
-import { CommentComposer, usePendingComments } from "@/components/community/comments";
-import { myReaction } from "@/components/community/hooks";
-import { LiveStatePill } from "@/components/community/live-pill";
-import { liveRoomId } from "@/components/community/live-room";
-import { useCommunityOn } from "@/components/community/on";
-import { ReactButton, ReactionSummary, useFloaters } from "@/components/community/reaction-ui";
-import { toastFailure } from "@/components/commerce/feedback";
-import { Icon } from "@/components/ui/icon";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { QueryState } from "@/components/ui/screen";
-import { playCommunitySound } from "@/lib/community-sound";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { reportError } from "@/lib/error-reporting";
-import { useReducedMotion } from "@/lib/motion";
-import { useToast } from "@/lib/toast";
-import { memberText } from "@/lib/member-text";
+import { AuthorAvatar } from "@/src/components/community/post-card";
+import { PersonAvatar } from "@/src/components/ui/person-avatar";
+import { ClipPlayer } from "@/src/components/community/clip-player";
+import { CommentComposer, usePendingComments } from "@/src/components/community/comments";
+import { myReaction } from "@/src/components/community/hooks";
+import { LiveStatePill } from "@/src/components/community/live-pill";
+import { liveRoomId } from "@/src/components/community/live-room";
+import { useCommunityOn } from "@/src/components/community/on";
+import { ReactButton, ReactionSummary, useFloaters } from "@/src/components/community/reaction-ui";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { Icon } from "@/src/components/ui/icon";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { QueryState } from "@/src/components/ui/screen";
+import { playCommunitySound } from "@/src/functions/community-sound";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { reportError } from "@/src/functions/error-reporting";
+import { useReducedMotion } from "@/src/components/motion/motion";
+import { useToast } from "@/src/functions/toast";
+import { memberText } from "@/src/functions/member-text";
 
 function Rail({
   icon,

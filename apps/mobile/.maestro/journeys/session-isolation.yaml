@@ -1,7 +1,7 @@
 # J5 — Session isolation across people on one device (the multi-user sign-out bug).
 # Spec 050, Requirement 12 (criteria 12.1–12.4) and 6.1. SCAFFOLD — written, NOT yet run (task 7.7).
 #
-# Expected RED on the current code: lib/session.tsx clears the query cache while the persona
+# Expected RED on the current code: src/components/session/session.tsx clears the query cache while the persona
 # stacks are still mounted, keeps the push device registered to the previous person and keeps
 # per-person SecureStore keys (design K1). Run it once before tasks 14.1–14.3 to capture the leak,
 # then keep it green.

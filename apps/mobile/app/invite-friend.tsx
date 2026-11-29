@@ -2,14 +2,14 @@ import { useMyReferral } from "@academorix/api/react";
 import { Button } from "heroui-native";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { QueryPending } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { referralLink } from "@/lib/referral";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useSession } from "@/lib/session";
+import { Illustration } from "@/src/components/brand/illustration";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Title } from "@/src/components/ui/typography";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { referralLink } from "@/src/functions/referral";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useSession } from "@/src/components/session/session";
 
 /**
  * Invite a friend (row 15.25): the family's own referral code and link, and how many friends

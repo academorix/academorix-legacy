@@ -1,6 +1,6 @@
 /*
  * Academorix illustration tokens (docs/standards/ui.md, "Illustrations"). Generated from
- * illustrations.ts by apps/mobile/lib/illustration-set.test.ts; do not edit by hand. Import after
+ * illustrations.ts by apps/mobile/src/functions/__tests__/illustration-set.test.ts; do not edit by hand. Import after
  * tokens.css. Light: ink shapes on a pale lime panel. Dark: brand lime on near-black. These are
  * brand colours: an academy's accent never replaces them.
  */

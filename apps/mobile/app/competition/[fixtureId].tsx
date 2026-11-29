@@ -6,32 +6,32 @@ import {
   useFlag,
 } from "@academorix/api/react";
 import { parseSwimTime, type GalaSwim, type Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { MapPin, Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { useNow } from "@/components/coach/use-now";
-import { MatchShare } from "@/components/competition/match-share";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormField } from "@/components/ui/form-field";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { VideoReviewEntry } from "@/components/video/review-entry";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Card, Section } from "@/components/ui/section";
-import { Body, DataNum, DisplayNum } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { longDate, time } from "@/lib/format";
-import { deciderLabel, scorerLabel } from "@/lib/domain-labels";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
+import { useToast } from "@/src/functions/toast";
+import { useNow } from "@/src/components/coach/use-now";
+import { MatchShare } from "@/src/components/competition/match-share";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormField } from "@/src/components/ui/form-field";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { VideoReviewEntry } from "@/src/components/video/review-entry";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Card, Section } from "@/src/components/ui/section";
+import { Body, DataNum, DisplayNum } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { longDate, time } from "@/src/functions/format";
+import { deciderLabel, scorerLabel } from "@/src/functions/domain-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
 
 /**
  * One fixture: a poster in the sport's tone with the teams and the time, the venue, the score

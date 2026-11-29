@@ -9,7 +9,7 @@
 # Interactions now use `id:` testIDs (spec 050 design § Selectors); tabs and native alerts stay text.
 #
 # The Safety hub is opened by deep link (academorix://safety) because the Home "Safety" section's
-# action is a generic "Open" (components/safety/family-safety-entry.tsx) — task 5.3 adds
+# action is a generic "Open" (src/components/safety/family-safety-entry.tsx) — task 5.3 adds
 # home.safety.open.
 appId: app.academorix.mobile
 name: J2 family — pickup code issue and cancel

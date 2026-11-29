@@ -1,8 +1,8 @@
 import { MODULE_FLAGS, isModuleKey } from "@academorix/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { MessageScreen } from "@/components/ui/message-screen";
-import { useT } from "@/lib/i18n";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { useT } from "@/src/components/i18n/i18n";
 
 /**
  * The one "Coming soon" screen. A route whose module is off in this environment (module

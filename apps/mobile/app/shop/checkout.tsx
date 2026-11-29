@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 
-import { ShopModuleGate, ShopUnavailable } from "@/components/shop/shop-gate";
-import { useI18n } from "@/lib/i18n";
+import { ShopModuleGate, ShopUnavailable } from "@/src/components/shop/shop-gate";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /*
  * Check-out (C-shop-orders; MobileFamilyShopOrders frames 1 to 3). HIGH RISK money: this screen
@@ -13,7 +13,7 @@ import { useI18n } from "@/lib/i18n";
  *
  * The finished screens stay in `components/shop` (props-driven: `CheckoutView`, `CheckoutPlaced`)
  * with the idempotency rules (`checkout-attempt.ts`). When the commerce lane ships the contract
- * written in `components/shop/family-orders.ts` (family quote and place, payer from the session),
+ * written in `src/components/shop/family-orders.ts` (family quote and place, payer from the session),
  * wire the quote and the write here, reusing `attemptFor` / `afterOutcome`, and flip
  * `FAMILY_ORDER_ENDPOINTS_AVAILABLE`.
  */

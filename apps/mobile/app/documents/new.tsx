@@ -21,28 +21,28 @@ import {
   type DocumentType,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { DOCUMENT_TYPE_OPTIONS } from "@/components/athlete-profile/labels";
-import { OcrRead } from "@/components/shared/ocr-read";
-import { PhotoField } from "@/components/shared/photo-field";
-import { discardLocal, rememberPendingUpload } from "@/lib/media";
-import { uploadSourceFromUri } from "@/lib/upload-source";
-import { replacementNotInDate } from "@/components/care/document-new-model";
-import { ChoiceChip } from "@/components/commerce/choice-chip";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { useModuleOn } from "@/lib/modules";
-import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
-import { validationMessage } from "@/lib/validation-messages";
-import { FormError, FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { DOCUMENT_TYPE_OPTIONS } from "@/src/components/athlete-profile/labels";
+import { OcrRead } from "@/src/components/shared/ocr-read";
+import { PhotoField } from "@/src/components/shared/photo-field";
+import { discardLocal, rememberPendingUpload } from "@/src/functions/media";
+import { uploadSourceFromUri } from "@/src/functions/upload-source";
+import { replacementNotInDate } from "@/src/components/care/document-new-model";
+import { ChoiceChip } from "@/src/components/commerce/choice-chip";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useModuleOn } from "@/src/functions/modules";
+import { useHiddenDocumentTypes } from "@/src/hooks/use-hidden-document-types";
+import { validationMessage } from "@/src/functions/validation-messages";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 /**
  * Add a document record for a child (family) — type, number, issue and expiry dates. The

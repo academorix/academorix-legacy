@@ -5,10 +5,10 @@ import { Button } from "heroui-native";
 import { Flag, Target, Trophy, type LucideIcon } from "lucide-react-native";
 import { Text } from "react-native";
 
-import { SharePicture } from "@/components/share/share-picture";
-import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useI18n } from "@/lib/i18n";
+import { SharePicture } from "@/src/components/share/share-picture";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 const ICON: Record<ShareSnapshot["kind"], LucideIcon> = {
   card: Trophy,

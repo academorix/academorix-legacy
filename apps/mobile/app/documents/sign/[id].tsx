@@ -1,25 +1,25 @@
 import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@academorix/api/react";
 import { validateSignature, type Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useCallback, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
-import { DocumentSigned } from "@/components/care/document-signed";
-import { DocumentSignedCopy } from "@/components/care/document-signed-copy";
-import { SignaturePad } from "@/components/care/signature-pad";
-import { TemplateText } from "@/components/care/template-text";
-import { errorText } from "@/lib/error-text";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CheckField } from "@/components/ui/check-field";
-import { FormScreen } from "@/components/ui/form-screen";
-import { QueryState } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { validationMessage } from "@/lib/validation-messages";
-import { FormError, FormField } from "@/components/ui/form-field";
+import { DocumentSigned } from "@/src/components/care/document-signed";
+import { DocumentSignedCopy } from "@/src/components/care/document-signed-copy";
+import { SignaturePad } from "@/src/components/care/signature-pad";
+import { TemplateText } from "@/src/components/care/template-text";
+import { errorText } from "@/src/functions/error-text";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CheckField } from "@/src/components/ui/check-field";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { QueryState } from "@/src/components/ui/screen";
+import { Card } from "@/src/components/ui/section";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { validationMessage } from "@/src/functions/validation-messages";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 /*
  * Sign a waiver / consent form. The guardian reads the exact text, types their name as it is

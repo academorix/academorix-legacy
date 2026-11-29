@@ -1,25 +1,25 @@
-import { LiveStatePill, useLiveStateLabel } from "@/components/community/live-pill";
-import { useCommunityOn } from "@/components/community/on";
+import { LiveStatePill, useLiveStateLabel } from "@/src/components/community/live-pill";
+import { useCommunityOn } from "@/src/components/community/on";
 import type { CommunityLive } from "@academorix/api";
 import { useCommunityHome, useLiveSessions } from "@academorix/api/react";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { Pictogram } from "@/components/brand/pictogram";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { MediaStage } from "@/components/ui/media-stage";
-import { PressableScale } from "@/components/ui/press";
-import { Rise } from "@/components/ui/rise";
-import { StoryRing } from "@/components/ui/story-ring";
-import { PersonAvatar } from "@/components/ui/person-avatar";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { longDate } from "@/lib/format";
-import { memberText } from "@/lib/member-text";
-import { useI18n } from "@/lib/i18n";
-import { programmeOf, sportPictogram } from "@/lib/programme";
+import { Pictogram } from "@/src/components/brand/pictogram";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { MediaStage } from "@/src/components/ui/media-stage";
+import { PressableScale } from "@/src/components/ui/press";
+import { Rise } from "@/src/components/ui/rise";
+import { StoryRing } from "@/src/components/ui/story-ring";
+import { PersonAvatar } from "@/src/components/ui/person-avatar";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { longDate } from "@/src/functions/format";
+import { memberText } from "@/src/functions/member-text";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { programmeOf, sportPictogram } from "@/src/functions/programme";
 
 /**
  * Live now, scheduled and replays. A "Live now" row of avatars, audience chips, and a two-column

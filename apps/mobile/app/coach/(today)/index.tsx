@@ -14,45 +14,51 @@ import {
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { CommunityStrip } from "@/components/community/home-strip";
-import { FirstRunChecklist } from "@/components/onboarding/first-run-checklist";
-import { AiCard } from "@/components/ai/ai-card";
-import { AtRiskList, WorkloadCard } from "@/components/coach/insights";
-import { coachTodayModel, hasStarted } from "@/components/coach/today-model";
-import { attendanceOpen, useNow } from "@/components/coach/use-now";
-import { AcademyHeader } from "@/components/brand/academy-header";
-import { Pictogram } from "@/components/brand/pictogram";
-import { EventDetailPane } from "@/components/event/event-detail";
-import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
-import { CoachSessionRow } from "@/components/coach/session-row";
-import { TrialSessions } from "@/components/coach/trial-sessions";
-import { CoachPrivateSessions } from "@/components/private-sessions/coach-private-sessions";
-import { SnapshotCards } from "@/components/reports/snapshot-cards";
-import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Empty } from "@/components/ui/empty";
-import { Section } from "@/components/ui/section";
-import { StatTile } from "@/components/ui/stat-tile";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { PressableScale } from "@/components/ui/press";
-import { Rise } from "@/components/ui/rise";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Pill } from "@/components/ui/pill";
-import { RsvpBar } from "@/components/viz/rsvp-bar";
-import { dayLabel, relativeFromNow, time, timeRange, weekdayDayMonth } from "@/lib/format";
-import { programmeOf, sportPictogram } from "@/lib/programme";
-import { CoachFixturesLink } from "@/components/development/coach-fixtures-link";
-import { CoachGradingsLink } from "@/components/development/coach-gradings-link";
-import { SkillsLink } from "@/components/skills/skills-link";
-import { localizedSport } from "@/lib/domain-labels";
-import type { T } from "@/lib/message";
-import { useI18n } from "@/lib/i18n";
-import { OfflineBanner } from "@/components/ui/offline-banner";
-import { useRouteOn } from "@/lib/modules";
-import { useQueue } from "@/lib/queue-runtime";
-import { Callout } from "@/components/safety/callout";
+import { CommunityStrip } from "@/src/components/community/home-strip";
+import { FirstRunChecklist } from "@/src/components/onboarding/first-run-checklist";
+import { AiCard } from "@/src/components/ai/ai-card";
+import { AtRiskList, WorkloadCard } from "@/src/components/coach/insights";
+import { coachTodayModel, hasStarted } from "@/src/components/coach/today-model";
+import { attendanceOpen, useNow } from "@/src/components/coach/use-now";
+import { AcademyHeader } from "@/src/components/brand/academy-header";
+import { Pictogram } from "@/src/components/brand/pictogram";
+import { EventDetailPane } from "@/src/components/event/event-detail";
+import { FrontDeskEntry } from "@/src/components/front-desk/front-desk-entry";
+import { CoachSessionRow } from "@/src/components/coach/session-row";
+import { TrialSessions } from "@/src/components/coach/trial-sessions";
+import { CoachPrivateSessions } from "@/src/components/private-sessions/coach-private-sessions";
+import { SnapshotCards } from "@/src/components/reports/snapshot-cards";
+import { DetailPlaceholder, MasterDetail, useIsWide } from "@/src/components/ui/adaptive";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Empty } from "@/src/components/ui/empty";
+import { Section } from "@/src/components/ui/section";
+import { StatTile } from "@/src/components/ui/stat-tile";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { PressableScale } from "@/src/components/ui/press";
+import { Rise } from "@/src/components/ui/rise";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Pill } from "@/src/components/ui/pill";
+import { RsvpBar } from "@/src/components/viz/rsvp-bar";
+import {
+  dayLabel,
+  relativeFromNow,
+  time,
+  timeRange,
+  weekdayDayMonth,
+} from "@/src/functions/format";
+import { programmeOf, sportPictogram } from "@/src/functions/programme";
+import { CoachFixturesLink } from "@/src/components/development/coach-fixtures-link";
+import { CoachGradingsLink } from "@/src/components/development/coach-gradings-link";
+import { SkillsLink } from "@/src/components/skills/skills-link";
+import { localizedSport } from "@/src/functions/domain-labels";
+import type { T } from "@/src/types/message";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { OfflineBanner } from "@/src/components/ui/offline-banner";
+import { useRouteOn } from "@/src/functions/modules";
+import { useQueue } from "@/src/components/queue-runtime/queue-runtime";
+import { Callout } from "@/src/components/safety/callout";
 
 const openAttendance = (eventId: string) =>
   router.push({ pathname: "/attendance/[eventId]", params: { eventId } });

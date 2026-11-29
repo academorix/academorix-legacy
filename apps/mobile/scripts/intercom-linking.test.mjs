@@ -56,7 +56,10 @@ describe("Intercom linking (ACA-2375)", () => {
 
   it("the config plugin and the runtime ask for the same three keys", () => {
     const appConfig = readFileSync(join(here, "..", "app.config.ts"), "utf8");
-    const runtime = readFileSync(join(here, "..", "lib", "support-chat-runtime.tsx"), "utf8");
+    const runtime = readFileSync(
+      join(here, "..", "src", "components", "support-chat-runtime", "support-chat-runtime.tsx"),
+      "utf8",
+    );
     for (const k of INTERCOM_KEYS) {
       expect(appConfig).toContain(`process.env.${k}?.trim()`);
       expect(runtime).toContain(`process.env.${k}?.trim()`);

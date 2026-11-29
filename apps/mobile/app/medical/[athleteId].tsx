@@ -7,19 +7,19 @@ import { Lock, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 
-import { splitName } from "@/components/safety/labels";
-import { MedicalCardView } from "@/components/safety/medical-card-view";
-import { medicalCardFromProfile } from "@/components/safety/medical-profile-model";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { shortDate, time } from "@/lib/format";
-import { transition, useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { splitName } from "@/src/components/safety/labels";
+import { MedicalCardView } from "@/src/components/safety/medical-card-view";
+import { medicalCardFromProfile } from "@/src/components/safety/medical-profile-model";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/medical-labels";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { shortDate, time } from "@/src/functions/format";
+import { transition, useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const KIND_LABEL: Record<ClearanceKind, AcademorixMessageKey> = {
   pre_participation: "mobile.medical.kind.preParticipation",

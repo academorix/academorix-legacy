@@ -6,23 +6,23 @@ import { TriangleAlert } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { AudiencePicker } from "@/components/community/audience-picker";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
-import { Icon } from "@/components/ui/icon";
-import { Notice } from "@/components/ui/notice";
-import { QueryState } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useReachableAudiences } from "@/components/community/hooks";
-import { playCommunitySound } from "@/lib/community-sound";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
+import { AudiencePicker } from "@/src/components/community/audience-picker";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
+import { Icon } from "@/src/components/ui/icon";
+import { Notice } from "@/src/components/ui/notice";
+import { QueryState } from "@/src/components/ui/screen";
+import { Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useReachableAudiences } from "@/src/components/community/hooks";
+import { playCommunitySound } from "@/src/functions/community-sound";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Go live (staff, only where `home.livePaths` is not empty). Before starting, the audience's photo

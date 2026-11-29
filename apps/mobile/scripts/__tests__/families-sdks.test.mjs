@@ -24,11 +24,11 @@ describe("checkFamiliesSdks", () => {
   it("rejects a dropped option and a missing file", () => {
     const sources = {
       ...goodSources,
-      "lib/error-reporting.ts": "sendDefaultPii: true",
-      "lib/analytics.tsx": undefined,
+      "src/functions/error-reporting.ts": "sendDefaultPii: true",
+      "src/components/analytics/analytics.tsx": undefined,
     };
     const errors = checkFamiliesSdks({ deps: [], sources });
-    expect(errors).toContain("lib/error-reporting.ts must keep `sendDefaultPii: false`");
-    expect(errors).toContain("lib/analytics.tsx not found");
+    expect(errors).toContain("src/functions/error-reporting.ts must keep `sendDefaultPii: false`");
+    expect(errors).toContain("src/components/analytics/analytics.tsx not found");
   });
 });

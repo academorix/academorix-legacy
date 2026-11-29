@@ -25,7 +25,7 @@ describe("findBareSkeletons", () => {
       "app/a.tsx": bare,
       "app/b.tsx": "return <QueryPending query={q} />;",
       "app/a.test.tsx": bare,
-      "components/ui/screen.tsx": bare,
+      "src/components/ui/screen.tsx": bare,
       "lib/c.ts": bare,
     };
     expect(findBareSkeletons(files)).toEqual(["app/a.tsx:1"]);

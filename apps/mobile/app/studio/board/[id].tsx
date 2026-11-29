@@ -19,36 +19,36 @@ import {
   type BoardContent,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { LayoutGrid } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { BoardView } from "@/components/studio/board-view";
-import { boardSaveMode } from "@/components/studio/live-board-state";
-import { useLiveBoard } from "@/components/studio/use-live-board";
-import { SequenceView, SwimSetView } from "@/components/studio/set-view";
-import { StudioAiPanel } from "@/components/studio/studio-ai";
-import { StudioAiDrafts, type RemoteChange } from "@/components/studio/studio-ai-drafts";
-import { AiMark } from "@/components/ui/ai-mark";
+import { useToast } from "@/src/functions/toast";
+import { BoardView } from "@/src/components/studio/board-view";
+import { boardSaveMode } from "@/src/components/studio/live-board-state";
+import { useLiveBoard } from "@/src/components/studio/use-live-board";
+import { SequenceView, SwimSetView } from "@/src/components/studio/set-view";
+import { StudioAiPanel } from "@/src/components/studio/studio-ai";
+import { StudioAiDrafts, type RemoteChange } from "@/src/components/studio/studio-ai-drafts";
+import { AiMark } from "@/src/components/ui/ai-mark";
 import {
   clearStudioHandOff,
   peekStudioHandOff,
   studioPrefill,
-} from "@/components/studio/studio-handoff";
-import { PresenceAvatars } from "@/components/presence/presence-avatars";
-import { useIsWide } from "@/components/ui/adaptive";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Empty } from "@/components/ui/empty";
-import { Heading } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
+} from "@/src/components/studio/studio-handoff";
+import { PresenceAvatars } from "@/src/components/presence/presence-avatars";
+import { useIsWide } from "@/src/components/ui/adaptive";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Empty } from "@/src/components/ui/empty";
+import { Heading } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
 
 /** Tablet tool rail width (Play / Undo / Save stacked beside the field). */
 const RAIL_WIDTH = 200;

@@ -31,13 +31,13 @@ export const DENIED_SDKS = [
 
 /** Option literals that must stay in each source file (the Families verdict in 5a rests on them). */
 export const REQUIRED_OPTIONS = {
-  "lib/error-reporting.ts": [
+  "src/functions/error-reporting.ts": [
     "sendDefaultPii: false",
     "attachScreenshot: false",
     "attachViewHierarchy: false",
     "tracesSampleRate: 0",
   ],
-  "lib/analytics.tsx": [
+  "src/components/analytics/analytics.tsx": [
     "defaultOptIn: false",
     "captureAppLifecycleEvents: false",
     "enableSessionReplay: false",

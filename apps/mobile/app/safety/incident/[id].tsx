@@ -1,30 +1,30 @@
 import type { IncidentView } from "@academorix/api";
 import { useAdvanceRtp, useIncident, useSignOffIncident } from "@academorix/api/react";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Brain, ChevronsRight, CircleCheck, MessageCircleWarning } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { Callout } from "@/components/safety/callout";
-import { IncidentHeader } from "@/components/safety/incident-header";
-import { IncidentPhotos } from "@/components/safety/incident-photos";
-import { toastFailure } from "@/components/commerce/feedback";
-import { errorText } from "@/lib/error-text";
-import { RtpProgress } from "@/components/safety/rtp-progress";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Eyebrow } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { shortDate, time } from "@/lib/format";
-import { memberText } from "@/lib/member-text";
-import { useSignedIn } from "@/lib/session";
-import { useI18n } from "@/lib/i18n";
-import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { Callout } from "@/src/components/safety/callout";
+import { IncidentHeader } from "@/src/components/safety/incident-header";
+import { IncidentPhotos } from "@/src/components/safety/incident-photos";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { errorText } from "@/src/functions/error-text";
+import { RtpProgress } from "@/src/components/safety/rtp-progress";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { shortDate, time } from "@/src/functions/format";
+import { memberText } from "@/src/functions/member-text";
+import { useSignedIn } from "@/src/components/session/session";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { FormField } from "@/src/components/ui/form-field";
 
 /** One incident: what happened, first aid, outcome, return-to-play — sign-off for guardians, RTP advance for coaches. */
 export default function IncidentScreen() {

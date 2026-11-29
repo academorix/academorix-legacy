@@ -1,8 +1,8 @@
-import { rememberLink, systemPathFor } from "@/lib/deep-link";
-import { joinPathOf } from "@/lib/join-link";
-import { magicLinkPathOf } from "@/lib/magic-link";
-import { hiddenModuleAt } from "@/lib/modules";
-import { sharePathOf } from "@/lib/share";
+import { rememberLink, systemPathFor } from "@/src/functions/deep-link";
+import { joinPathOf } from "@/src/functions/join-link";
+import { magicLinkPathOf } from "@/src/functions/magic-link";
+import { hiddenModuleAt } from "@/src/functions/modules";
+import { sharePathOf } from "@/src/functions/share";
 
 /*
  * Incoming links, before expo-router matches them. Universal / app links for

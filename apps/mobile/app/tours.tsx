@@ -1,15 +1,15 @@
 import { useAssistantAvailability, useSavedGuides } from "@academorix/api/react";
 import { Button, ListGroup } from "heroui-native";
 
-import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
-import { GuideTarget } from "@/components/guides/guide-target";
-import { Empty } from "@/components/ui/empty";
-import { AiMark } from "@/components/ui/ai-mark";
-import { NavRow } from "@/components/ui/nav-row";
-import { Screen } from "@/components/ui/screen";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { useI18n } from "@/lib/i18n";
-import { useSession } from "@/lib/session";
+import { assistantGuideSteps, playGuide } from "@/src/components/guides/guide-host";
+import { GuideTarget } from "@/src/components/guides/guide-target";
+import { Empty } from "@/src/components/ui/empty";
+import { AiMark } from "@/src/components/ui/ai-mark";
+import { NavRow } from "@/src/components/ui/nav-row";
+import { Screen } from "@/src/components/ui/screen";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useSession } from "@/src/components/session/session";
 import { useStories } from "@/walkthroughs/use-stories";
 
 /**

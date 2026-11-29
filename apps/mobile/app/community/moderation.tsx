@@ -4,17 +4,17 @@ import { ShieldAlert } from "lucide-react-native";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 
-import { ModerationContact } from "@/components/community/contact";
-import { HOLD_TEXT, REASON_TEXT } from "@/components/community/labels";
-import { MediaCarousel } from "@/components/community/media";
-import { ModerationActions } from "@/components/community/moderation-actions";
-import { AuthorAvatar } from "@/components/community/post-card";
-import { Empty } from "@/components/ui/empty";
-import { Pill } from "@/components/ui/pill";
-import { ListScreen, QueryPending, QueryState } from "@/components/ui/screen";
-import { relativeFromNow } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
+import { ModerationContact } from "@/src/components/community/contact";
+import { HOLD_TEXT, REASON_TEXT } from "@/src/components/community/labels";
+import { MediaCarousel } from "@/src/components/community/media";
+import { ModerationActions } from "@/src/components/community/moderation-actions";
+import { AuthorAvatar } from "@/src/components/community/post-card";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill } from "@/src/components/ui/pill";
+import { ListScreen, QueryPending, QueryState } from "@/src/components/ui/screen";
+import { relativeFromNow } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
 
 /** Moderation queue (moderators only): child-safety and escalated items first. */
 export default function ModerationQueue() {

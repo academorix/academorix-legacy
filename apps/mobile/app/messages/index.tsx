@@ -5,19 +5,19 @@ import { CloudOff, ShieldCheck, SquarePen } from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
-import { headerAction } from "@/components/header-toolbar";
-import { InboxSummary } from "@/components/messages/inbox-summary";
-import { useMessageMenu } from "@/components/messages/message-menu";
-import { useThreadFlags } from "@/components/messages/thread-flags";
-import { HitRow, ThreadRow } from "@/components/messages/thread-row";
-import { Empty } from "@/components/ui/empty";
-import { GlassFab } from "@/components/ui/glass-fab";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { useI18n } from "@/lib/i18n";
-import { threadMatches } from "@/lib/thread-search";
+import { headerAction } from "@/src/components/header-toolbar/header-toolbar";
+import { InboxSummary } from "@/src/components/messages/inbox-summary";
+import { useMessageMenu } from "@/src/components/messages/message-menu";
+import { useThreadFlags } from "@/src/components/messages/thread-flags";
+import { HitRow, ThreadRow } from "@/src/components/messages/thread-row";
+import { Empty } from "@/src/components/ui/empty";
+import { GlassFab } from "@/src/components/ui/glass-fab";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { threadMatches } from "@/src/functions/thread-search";
 
 /*
  * Messages inbox — every persona. Threads with the academy's staff (families, athletes) or

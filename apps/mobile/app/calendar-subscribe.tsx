@@ -4,26 +4,26 @@ import {
   useCreateCalendarFeed,
   useRevokeCalendarFeed,
 } from "@academorix/api/react";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
 import { Button, Radio } from "heroui-native";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { CalendarX, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, ScrollView, Share, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ExternalLink } from "@/components/ui/external-mark";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, usePullRefresh } from "@/components/ui/screen";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { Empty } from "@/components/ui/empty";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/src/functions/toast";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { ExternalLink } from "@/src/components/ui/external-mark";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, usePullRefresh } from "@/src/components/ui/screen";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { Empty } from "@/src/components/ui/empty";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one

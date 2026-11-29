@@ -1,19 +1,19 @@
 import { useConsent } from "@academorix/analytics/native";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { ChartNoAxesColumn, ShieldCheck, Smartphone, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { analyticsProviderConfigured } from "@/lib/analytics";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { analyticsProviderConfigured } from "@/src/components/analytics/analytics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 const POINTS: {

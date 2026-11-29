@@ -13,39 +13,39 @@ import {
   type AttendanceStatus,
   type Id,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, TriangleAlert } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
-import { ATTENDANCE_ICON, RegisterTile } from "@/components/coach/register-tile";
-import { attendanceOpen, useNow } from "@/components/coach/use-now";
-import { ATTENDANCE } from "@/components/status";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Notice } from "@/components/ui/notice";
-import { OfflineBanner } from "@/components/ui/offline-banner";
-import { Pill } from "@/components/ui/pill";
-import { ListScreen, QueryPending, QueryState } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { CountUp } from "@/components/ui/count-up";
-import { Rise } from "@/components/ui/rise";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { dayLabel, timeRange } from "@/lib/format";
-import { localizedSport } from "@/lib/domain-labels";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { draftMarks } from "@/components/coach/register-status";
-import { useQueue, useQueuedMarks } from "@/lib/queue-runtime";
-import { useIsOnline } from "@/lib/connectivity";
+import { useToast } from "@/src/functions/toast";
+import { FilterSegment, filterToolbar } from "@/src/components/bottom-toolbar/bottom-toolbar";
+import { ATTENDANCE_ICON, RegisterTile } from "@/src/components/coach/register-tile";
+import { attendanceOpen, useNow } from "@/src/components/coach/use-now";
+import { ATTENDANCE } from "@/src/components/status/status";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Notice } from "@/src/components/ui/notice";
+import { OfflineBanner } from "@/src/components/ui/offline-banner";
+import { Pill } from "@/src/components/ui/pill";
+import { ListScreen, QueryPending, QueryState } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { CountUp } from "@/src/components/ui/count-up";
+import { Rise } from "@/src/components/ui/rise";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { dayLabel, timeRange } from "@/src/functions/format";
+import { localizedSport } from "@/src/functions/domain-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { draftMarks } from "@/src/components/coach/register-status";
+import { useQueue, useQueuedMarks } from "@/src/components/queue-runtime/queue-runtime";
+import { useIsOnline } from "@/src/functions/connectivity";
 
 type Athletes = Map<string, { firstName: string; lastName: string; photoUrl: string | null }>;
 

@@ -9,25 +9,25 @@ import {
   type SportKey,
   isId,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { Check } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
-import { useToast } from "@/lib/toast";
-import { SPECIAL_DESIGNS } from "@/components/player-card/special-designs";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { PressableScale } from "@/components/ui/press";
-import { QueryPending } from "@/components/ui/screen";
-import { SheetHeader } from "@/components/ui/sheet-header";
-import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { validationMessage } from "@/lib/validation-messages";
-import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { SPECIAL_DESIGNS } from "@/src/components/player-card/special-designs";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { PressableScale } from "@/src/components/ui/press";
+import { QueryPending } from "@/src/components/ui/screen";
+import { SheetHeader } from "@/src/components/ui/sheet-header";
+import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/src/functions/domain-labels";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { validationMessage } from "@/src/functions/validation-messages";
+import { FormField } from "@/src/components/ui/form-field";
 
 /**
  * Native formSheet route for awarding a special card (Player of the Match,

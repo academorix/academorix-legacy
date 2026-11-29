@@ -5,16 +5,16 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
-import { BoardView } from "@/components/studio/board-view";
-import { SequenceView, SwimSetView } from "@/components/studio/set-view";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { programmeOf } from "@/lib/programme";
+import { BoardView } from "@/src/components/studio/board-view";
+import { SequenceView, SwimSetView } from "@/src/components/studio/set-view";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { programmeOf } from "@/src/functions/programme";
 
 const MOVE: Record<ArrowType, AcademorixMessageKey> = {
   pass: "mobile.myRole.move.pass",

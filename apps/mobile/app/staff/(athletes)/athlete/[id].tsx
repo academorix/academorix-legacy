@@ -3,8 +3,8 @@ import type { Id } from "@academorix/domain";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView } from "react-native";
 
-import { AthleteProfile } from "@/components/staff/athletes-profile";
-import { QueryState, usePullRefresh } from "@/components/ui/screen";
+import { AthleteProfile } from "@/src/components/staff/athletes-profile";
+import { QueryState, usePullRefresh } from "@/src/components/ui/screen";
 
 /**
  * Staff athlete sheet (spec 054 D3; board MobileStaffToday frame 8): who the child is, their teams

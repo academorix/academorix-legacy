@@ -14,24 +14,24 @@ import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { toastFailure } from "@/components/commerce/feedback";
-import { splitName } from "@/components/safety/labels";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { useStaffTaskDone } from "@/lib/staff-task";
-import { useToast } from "@/lib/toast";
-import { validationMessage } from "@/lib/validation-messages";
-import { FormError, FormField } from "@/components/ui/form-field";
+import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/medical-labels";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { splitName } from "@/src/components/safety/labels";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { useStaffTaskDone } from "@/src/functions/staff-task";
+import { useToast } from "@/src/functions/toast";
+import { validationMessage } from "@/src/functions/validation-messages";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 const KINDS: readonly [ClearanceKind, AcademorixMessageKey][] = [
   ["pre_participation", "mobile.medical.kind.preParticipation"],

@@ -4,23 +4,23 @@ import { Archive, Trash2, type LucideIcon } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 import { Button, Spinner } from "heroui-native";
 
-import { CalmNotice } from "@/components/security/calm-notice";
-import { ExternalLink } from "@/components/ui/external-mark";
-import { Icon } from "@/components/ui/icon";
-import { Title } from "@/components/ui/typography";
-import { useSession } from "@/lib/session";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/lib/toast";
+import { CalmNotice } from "@/src/components/security/calm-notice";
+import { ExternalLink } from "@/src/components/ui/external-mark";
+import { Icon } from "@/src/components/ui/icon";
+import { Title } from "@/src/components/ui/typography";
+import { useSession } from "@/src/components/session/session";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useToast } from "@/src/functions/toast";
 import { useRequestAccountDeletion } from "@academorix/api/react";
 import { isApiError } from "@academorix/api";
 import { RETENTION_WINDOWS } from "@academorix/domain";
-import { consoleUrl } from "@/lib/console-url";
-import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
-import { verticalScrollProps } from "@/lib/scroll";
-import { FormField } from "@/components/ui/form-field";
-import * as Haptics from "@/lib/haptics";
-import { useIsOnline } from "@/lib/connectivity";
+import { consoleUrl } from "@/src/functions/console-url";
+import { AUTH_FORM_MAX_WIDTH } from "@/src/functions/layout";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { FormField } from "@/src/components/ui/form-field";
+import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity";
 
 /** On an iPad the sheet is wider than a phone: the form keeps the Auth Frame's column width. */
 /** The identity service's stable refusal for an academy owner (spec 054 B9). */

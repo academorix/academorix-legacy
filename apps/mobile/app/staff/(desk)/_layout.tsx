@@ -1,8 +1,8 @@
 import { Stack } from "expo-router";
 
-import { useTabHeaderOptions } from "@/components/tab-stack";
-import { useI18n, useTabTitle } from "@/lib/i18n";
-import { sheetScreens } from "@/lib/sheet-routes";
+import { useTabHeaderOptions } from "@/src/components/tab-stack/tab-stack";
+import { useI18n, useTabTitle } from "@/src/components/i18n/i18n";
+import { sheetScreens } from "@/src/functions/sheet-routes";
 
 /** Desk tab stack (spec 054 wave 2): the board, pickup, walk-in lookup, take payment, register. */
 export default function Layout() {

@@ -1,27 +1,27 @@
 import { isApiError, type HighlightReelView } from "@academorix/api";
 import { useFixtureHighlights, useFlag, usePlayHighlight } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Play } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { useChalk } from "@/components/story/dark";
-import { ProcessedInNotice } from "@/components/video/processed-in-notice";
-import { SampleResultNotice } from "@/components/video/sample-result-notice";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { GlassTag } from "@/components/ui/media-stage";
-import { PhotoCard } from "@/components/ui/photo-card";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useIsOnline } from "@/lib/connectivity";
-import { formatNumber, longDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { programmeOf } from "@/lib/programme";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { useChalk } from "@/src/components/story/dark";
+import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
+import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { GlassTag } from "@/src/components/ui/media-stage";
+import { PhotoCard } from "@/src/components/ui/photo-card";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { formatNumber, longDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { programmeOf } from "@/src/functions/programme";
 
 /**
  * A match's highlight reels (video.highlights): a guardian sees their own child's reel, an athlete

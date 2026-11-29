@@ -7,24 +7,24 @@ import { Ticket } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure } from "@/components/commerce/feedback";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Card, Section } from "@/components/ui/section";
-import { DisplayNum } from "@/components/ui/typography";
-import { heroPressAnimation } from "@/components/ui/press";
-import { useReducedMotion } from "@/lib/motion";
-import * as Haptics from "@/lib/haptics";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { useToast } from "@/lib/toast";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Card, Section } from "@/src/components/ui/section";
+import { DisplayNum } from "@/src/components/ui/typography";
+import { heroPressAnimation } from "@/src/components/ui/press";
+import { useReducedMotion } from "@/src/components/motion/motion";
+import * as Haptics from "@/src/functions/haptics";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Spec 058 E.25 — Plans & packs: the session packs the academy sells today (price, credits,

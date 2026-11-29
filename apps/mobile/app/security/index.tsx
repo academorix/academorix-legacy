@@ -3,14 +3,14 @@ import { router } from "expo-router";
 import { Fingerprint, ShieldCheck, Smartphone } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { DeviceList } from "@/components/security/device-list";
-import { RequirementNotice } from "@/components/security/requirement-notice";
-import { SecurityRow } from "@/components/security/security-row";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { useFactorsChanged, useSessions } from "@/lib/security";
+import { DeviceList } from "@/src/components/security/device-list";
+import { RequirementNotice } from "@/src/components/security/requirement-notice";
+import { SecurityRow } from "@/src/components/security/security-row";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useFactorsChanged, useSessions } from "@/src/functions/security";
 
 /*
  * Sign-in and security home (board: MobileArrivalSecurity 1): what protects the account (passkeys,

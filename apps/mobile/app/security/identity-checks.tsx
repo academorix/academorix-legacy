@@ -9,17 +9,17 @@ import { Button, Spinner } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { CalmNotice } from "@/components/security/calm-notice";
-import { Empty } from "@/components/ui/empty";
-import { ExternalMark } from "@/components/ui/external-mark";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { consoleUrl } from "@/lib/console-url";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { CalmNotice } from "@/src/components/security/calm-notice";
+import { Empty } from "@/src/components/ui/empty";
+import { ExternalMark } from "@/src/components/ui/external-mark";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { consoleUrl } from "@/src/functions/console-url";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Settings → Identity checks (row 17.6): the checks the academy asked of me (staff onboarding,

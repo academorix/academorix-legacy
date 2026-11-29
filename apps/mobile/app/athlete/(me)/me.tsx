@@ -1,12 +1,12 @@
 import { useAthlete } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 
-import { Avatar } from "@/components/ui/avatar";
-import { MeScreen } from "@/components/shared/me-screen";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useSignedIn } from "@/lib/session";
-import { primarySportKey } from "@/lib/sport-theme";
+import { Avatar } from "@/src/components/ui/avatar";
+import { MeScreen } from "@/src/components/shared/me-screen";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useSignedIn } from "@/src/components/session/session";
+import { primarySportKey } from "@/src/functions/sport-theme";
 
 /**
  * Athlete Me: the shared account screen under a quiet tone pool in the athlete's programme, with

@@ -1,7 +1,7 @@
 /*
  * The one rule for whether a build carries the Intercom SDK (ACA-2375): all three keys, set by a
  * human per EAS environment. Shared by react-native.config.js (autolinking), app.config.ts (the
- * config plugin) and the runtime guard (lib/support-chat-runtime.tsx).
+ * config plugin) and the runtime guard (src/components/support-chat-runtime/support-chat-runtime.tsx).
  */
 const INTERCOM_KEYS = [
   "EXPO_PUBLIC_INTERCOM_APP_ID",

@@ -1,21 +1,21 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { AuthFrame } from "@/components/auth/auth-frame";
-import { TwoFactorStep } from "@/components/auth/two-factor-step";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Rise } from "@/components/ui/rise";
-import { authErrorKey } from "@/lib/auth-errors";
-import { identity } from "@/lib/identity";
-import { useT } from "@/lib/i18n";
-import { useSession } from "@/lib/session";
+import { Illustration } from "@/src/components/brand/illustration";
+import { AuthFrame } from "@/src/components/auth/auth-frame";
+import { TwoFactorStep } from "@/src/components/auth/two-factor-step";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Rise } from "@/src/components/ui/rise";
+import { authErrorKey } from "@/src/functions/auth-errors";
+import { identity } from "@/src/functions/identity";
+import { useT } from "@/src/components/i18n/i18n";
+import { useSession } from "@/src/components/session/session";
 
 /**
- * The emailed sign-in link, opened on this phone (`lib/magic-link.ts`). The token is single-use
+ * The emailed sign-in link, opened on this phone (`src/functions/magic-link.ts`). The token is single-use
  * and lives 15 minutes; it is spent exactly once here (a ref guards a re-render) and never logged.
  * Signed in: the stack swaps to the app. Two-step on: the code step. Used or expired: say so and
  * offer the sign-in screen. Already signed in (an old link): straight home, the token untouched.

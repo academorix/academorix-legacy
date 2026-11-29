@@ -1,21 +1,21 @@
 import { isApiError } from "@academorix/api";
 import { useRequestPasswordReset } from "@academorix/api/react";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { AccessibilityInfo, ScrollView, Text, View } from "react-native";
 
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Rise } from "@/components/ui/rise";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
-import { verticalScrollProps } from "@/lib/scroll";
-import { FormField } from "@/components/ui/form-field";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Rise } from "@/src/components/ui/rise";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { AUTH_TABLET_MAX_WIDTH } from "@/src/functions/layout";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { FormField } from "@/src/components/ui/form-field";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

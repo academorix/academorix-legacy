@@ -101,7 +101,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 7. **Push (APNs).** An APNs key is assigned (REMAINING-TASKS 4.4 marks it done). The team is at Apple's
    limit of APNs keys, so the **Sign in with Apple key** and push cannot be two separate new keys:
    one key can carry both capabilities. `TODO(verify)` which key id currently serves push and that a test push reaches a
-   TestFlight build (`apps/mobile/lib/push.ts`, `expo-notifications`). `.p8` and key ids live in
+   TestFlight build (`apps/mobile/src/functions/push.ts`, `expo-notifications`). `.p8` and key ids live in
    EAS credentials / Infisical, never in the repo.
 8. **TestFlight internal group.** Group named exactly `Academorix Internal`, automatic distribution
    off (the workflows add builds explicitly), testers are App Store Connect users. `TODO(verify)`
@@ -329,7 +329,7 @@ from happening:
 1. **Runtime version.** `app.json` `version` and `store.config.json` `apple.version` are **1.1.0**.
    Under the `appVersion` policy every update published from this code carries runtime `1.1.0`, so
    no 1.0.0 binary (TestFlight, internal testing or store) ever receives it.
-2. **Native check.** `apps/mobile/lib/community-native.ts` checks for the `ExpoVideo` native
+2. **Native check.** `apps/mobile/src/functions/community-native.ts` checks for the `ExpoVideo` native
    module before `expo-video` is loaded. Without it the Home community strip is hidden and any
    community video screen shows "Update the app to watch video" instead of loading.
 

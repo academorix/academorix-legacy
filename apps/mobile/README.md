@@ -37,7 +37,7 @@ configuration error screen (`app/_layout.tsx`).
 
 `MODULE_FLAGS` in `@academorix/api` (`packages/academorix/api/src/flags.ts`) is the one coded list of product
 modules; `pilot: true` ones are on in staging and production, and development shows everything.
-Mobile routes map to modules in `lib/modules.ts`. A module that is off:
+Mobile routes map to modules in `src/functions/modules.ts`. A module that is off:
 
 - has no entry (the coach Plans tab is hidden; buttons that lead to it are not rendered);
 - shows the "Coming soon" screen (`app/coming-soon.tsx`) if reached anyway (a deep link, a push).
@@ -86,7 +86,7 @@ npx expo run:ios --configuration Release --device <udid>
   phone doesn't need the Mac afterwards.
 - `EXPO_PUBLIC_*` are inlined when Xcode's "Bundle React Native code and images" phase runs, which
   inherits this shell's environment — set them on the same command line. A build without
-  `EXPO_PUBLIC_API_URL` opens on "This app isn't configured" (`lib/config.ts`), which is the quick
+  `EXPO_PUBLIC_API_URL` opens on "This app isn't configured" (`src/functions/config.ts`), which is the quick
   check that the variables reached the bundle.
 - `ios/` is generated and gitignored. `expo run:ios` reuses it when present (run
   `npx expo prebuild -p ios` first if it's missing). Device signing uses the team set in the
@@ -111,7 +111,7 @@ to `main`) — see [`docs/runbooks/mobile-release.md`](../../docs/runbooks/mobil
 
 ## Card payments (Stripe test mode)
 
-`lib/stripe.ts` decides the state from the build:
+`src/functions/stripe.ts` decides the state from the build:
 
 | State        | When                                                            | Behaviour                                                                                                                                                                                                                                                                                                                                                 |
 | ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

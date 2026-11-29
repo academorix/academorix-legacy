@@ -7,23 +7,23 @@ import { Skeleton } from "heroui-native";
 import { CloudOff } from "lucide-react-native";
 import { useUniwind } from "uniwind";
 
-import { Empty } from "@/components/ui/empty";
-import { ERROR_COPY, type ErrorKind } from "@/components/ui/error-kind";
-import { SheetHeader } from "@/components/ui/sheet-header";
-import { useI18n } from "@/lib/i18n";
+import { Empty } from "@/src/components/ui/empty";
+import { ERROR_COPY, type ErrorKind } from "@/src/components/ui/error-kind";
+import { SheetHeader } from "@/src/components/ui/sheet-header";
+import { useI18n } from "@/src/components/i18n/i18n";
 import {
   chatwootEvent,
   chatwootIdentify,
   chatwootIdentityScript,
   chatwootNavigation,
   chatwootWidgetUrl,
-} from "@/lib/support-chat";
-import { useMobileSupportChat } from "@/lib/use-support-chat";
+} from "@/src/functions/support-chat";
+import { useMobileSupportChat } from "@/src/hooks/use-support-chat";
 
 /*
  * Support chat with Chatwoot (Figentra Desk, self-hosted at desk.figentra.com, UAE), opened from Help's
  * "Chat with support" while the provider is Chatwoot and the whole gate holds (operator flag,
- * guardian, recorded consent, the server's identity; lib/use-support-chat.ts).
+ * guardian, recorded consent, the server's identity; src/hooks/use-support-chat.ts).
  *
  * The widget page loads in `react-native-webview`, locked to the pinned Chatwoot origin:
  *   - `originWhitelist` is that origin only: the library hands any other top-level URL to the
@@ -127,7 +127,7 @@ export default function SupportChat() {
             originWhitelist={[cw.config.baseUrl]}
             // Keep this exact-origin check: the library's `originWhitelist` is a PREFIX match, so
             // "https://desk.figentra.com.evil.example" would pass it. `chatwootNavigation`
-            // compares the parsed origin (tested in lib/support-chat.test.ts).
+            // compares the parsed origin (tested in src/functions/__tests__/support-chat.test.ts).
             onShouldStartLoadWithRequest={(req) => {
               const where = chatwootNavigation(req.url, cw.config.baseUrl, req.isTopFrame ?? true);
               if (where === "external")

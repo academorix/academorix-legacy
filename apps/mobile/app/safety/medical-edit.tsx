@@ -7,28 +7,31 @@ import {
   type Id,
   type MedicalCondition,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Plus, Trash2 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, splitName } from "@/components/safety/labels";
-import { errorText } from "@/lib/error-text";
-import { medicalFormFields, shouldFillMedicalForm } from "@/components/safety/medical-edit-model";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Icon } from "@/components/ui/icon";
-import { PressableScale } from "@/components/ui/press";
-import { Face } from "@/components/ui/staff-avatar";
-import { QueryPending } from "@/components/ui/screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { validationMessage } from "@/lib/validation-messages";
-import { FormError, FormField } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, splitName } from "@/src/components/safety/labels";
+import { errorText } from "@/src/functions/error-text";
+import {
+  medicalFormFields,
+  shouldFillMedicalForm,
+} from "@/src/components/safety/medical-edit-model";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { PressableScale } from "@/src/components/ui/press";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { validationMessage } from "@/src/functions/validation-messages";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 /** Guardian edit of the medical card. A native formSheet route. */
 export default function MedicalEditSheet() {

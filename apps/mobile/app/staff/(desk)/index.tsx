@@ -6,27 +6,27 @@ import { CloudOff, LogOut } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { DeskActions } from "@/components/front-desk/desk-actions";
-import { DeskPoster } from "@/components/front-desk/desk-poster";
-import { DeskSessionChips } from "@/components/front-desk/desk-session-chips";
-import { DeskSessionGrid } from "@/components/front-desk/desk-session-grid";
-import { DeskStats } from "@/components/front-desk/desk-stats";
-import { ConflictRow } from "@/components/sync/conflict-row";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { checkInAllTargets, queuedAthletes } from "@/lib/desk-board";
-import { useDeskBoard } from "@/lib/desk-board-store";
-import { useQueuedCheckIn } from "@/lib/desk-check-in";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { useLeaveGuard } from "@/lib/leave-guard";
-import { useQueue, useQueueStatus } from "@/lib/queue-runtime";
-import { useSession } from "@/lib/session";
-import { useSharedDesk } from "@/lib/shared-desk";
-import { deskActionAllowed, type DeskAction } from "@/lib/shared-desk-policy";
+import { DeskActions } from "@/src/components/front-desk/desk-actions";
+import { DeskPoster } from "@/src/components/front-desk/desk-poster";
+import { DeskSessionChips } from "@/src/components/front-desk/desk-session-chips";
+import { DeskSessionGrid } from "@/src/components/front-desk/desk-session-grid";
+import { DeskStats } from "@/src/components/front-desk/desk-stats";
+import { ConflictRow } from "@/src/components/sync/conflict-row";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { checkInAllTargets, queuedAthletes } from "@/src/functions/desk-board";
+import { useDeskBoard } from "@/src/functions/desk-board-store";
+import { useQueuedCheckIn } from "@/src/functions/desk-check-in";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useLeaveGuard } from "@/src/functions/leave-guard";
+import { useQueue, useQueueStatus } from "@/src/components/queue-runtime/queue-runtime";
+import { useSession } from "@/src/components/session/session";
+import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
+import { deskActionAllowed, type DeskAction } from "@/src/functions/shared-desk-policy";
 
 /*
  * Staff Desk board (spec 054 wave 2, row 15.50; board MobileStaffDesk frames 1 and 11 to 15). The
@@ -35,7 +35,7 @@ import { deskActionAllowed, type DeskAction } from "@/lib/shared-desk-policy";
  * athlete rows (3 columns on a tablet, 2 on a large phone, 1 on a phone; each row at least 88 pt).
  * Every check-in goes through the offline queue (`desk.checkIn` with `observedAt`), so a row turns
  * "checked in" at once and the server confirms later; a refused one lands in the conflicts list.
- * Today's board is also kept on the device (lib/desk-board-store.tsx).
+ * Today's board is also kept on the device (src/functions/desk-board-store.tsx).
  */
 
 export default function DeskBoardScreen() {

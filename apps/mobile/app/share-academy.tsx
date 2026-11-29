@@ -1,14 +1,14 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Button } from "heroui-native";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { Title } from "@/components/ui/typography";
-import { setFirstRunFlag } from "@/lib/first-run-store";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useSession } from "@/lib/session";
-import { siteUrl } from "@/lib/site-url";
+import { Illustration } from "@/src/components/brand/illustration";
+import { Title } from "@/src/components/ui/typography";
+import { setFirstRunFlag } from "@/src/functions/first-run-store";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useSession } from "@/src/components/session/session";
+import { siteUrl } from "@/src/functions/site-url";
 
 /**
  * Share-your-academy-link sheet (TASKLIST 5.8) for console staff. The link is the academy's

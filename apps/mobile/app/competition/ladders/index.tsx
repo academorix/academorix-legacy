@@ -5,12 +5,12 @@ import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card } from "@/src/components/ui/section";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
 
 /**
  * Ladders (row 2.34): staff see every ladder; a player or their guardian the ladders they are

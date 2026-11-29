@@ -40,34 +40,34 @@ import {
 } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { AiResult } from "@/components/ai/ai-result";
-import { MatchScoreboard } from "@/components/competition/scoreboard";
-import { ReadNotice } from "@/components/development/read-notice";
-import { logGate } from "@/components/development/state-model";
-import { nameParts, PadTile, PlayerTile } from "@/components/competition/player-tile";
-import { useAiRun } from "@/components/ai/use-ai-run";
-import { AiAction } from "@/components/ui/ai-action";
-import { AiDraftLabel } from "@/components/ui/ai-draft-label";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormField } from "@/components/ui/form-field";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending, QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useI18n } from "@/lib/i18n";
-import { matchQueueKey } from "@/lib/match-queue-store";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
-import { useToast } from "@/lib/toast";
+import { AiResult } from "@/src/components/ai/ai-result";
+import { MatchScoreboard } from "@/src/components/competition/scoreboard";
+import { ReadNotice } from "@/src/components/development/read-notice";
+import { logGate } from "@/src/components/development/state-model";
+import { nameParts, PadTile, PlayerTile } from "@/src/components/competition/player-tile";
+import { useAiRun } from "@/src/components/ai/use-ai-run";
+import { AiAction } from "@/src/components/ui/ai-action";
+import { AiDraftLabel } from "@/src/components/ui/ai-draft-label";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormField } from "@/src/components/ui/form-field";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending, QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { matchQueueKey } from "@/src/functions/match-queue-store";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * Coach match mode (plan ai-full-scope §16, "MatchMode" artboard): clock, score and a one-tap event
@@ -153,7 +153,7 @@ function MatchMode({ f, fixtureId }: { f: FixtureDetail; fixtureId: string }) {
   const syncing = useRef(false);
 
   // Restore and persist the queue (ids only: persistableMatchQueue drops note text; sign-out
-  // drops it: lib/match-queue-store.ts).
+  // drops it: src/functions/match-queue-store.ts).
   useEffect(() => {
     AsyncStorage.getItem(matchQueueKey(fixtureId))
       .then((raw) => {

@@ -7,20 +7,20 @@ import {
   type PickupPersonContext,
   type PickupPersonValues,
 } from "@academorix/forms/schemas";
-import * as Haptics from "@/lib/haptics";
-import { discardLocal, isLocalUri } from "@/lib/media";
-import { uploadSourceFromUri } from "@/lib/upload-source";
-import { optionalUpload } from "@/lib/uploads-unavailable";
+import * as Haptics from "@/src/functions/haptics";
+import { discardLocal, isLocalUri } from "@/src/functions/media";
+import { uploadSourceFromUri } from "@/src/functions/upload-source";
+import { optionalUpload } from "@/src/functions/uploads-unavailable";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { LocalizedFormField } from "@/components/shared/localized-form-field";
-import { NativeDateField } from "@/components/shared/native-date-field";
-import { PhotoField } from "@/components/shared/photo-field";
+import { useToast } from "@/src/functions/toast";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { LocalizedFormField } from "@/src/components/shared/localized-form-field";
+import { NativeDateField } from "@/src/components/shared/native-date-field";
+import { PhotoField } from "@/src/components/shared/photo-field";
 import {
   pickupDefaultValues,
   pickupFormReady,
@@ -29,17 +29,17 @@ import {
   pickupRecordToKeep,
   pickupValuesFrom,
   type PickupPersonRecord,
-} from "@/components/safety/pickup-form-model";
-import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS } from "@/components/safety/labels";
-import { errorText } from "@/lib/error-text";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { FormScreen } from "@/components/ui/form-screen";
-import { QueryPending } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { validationMessage } from "@/lib/validation-messages";
-import { FormError } from "@/components/ui/form-field";
+} from "@/src/components/safety/pickup-form-model";
+import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS } from "@/src/components/safety/labels";
+import { errorText } from "@/src/functions/error-text";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { validationMessage } from "@/src/functions/validation-messages";
+import { FormError } from "@/src/components/ui/form-field";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,

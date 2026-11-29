@@ -5,19 +5,19 @@ import { Button, RadioGroup } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text } from "react-native";
 
-import { skillKindLabel } from "@/components/skills/labels";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending } from "@/components/ui/screen";
-import { SheetHeader } from "@/components/ui/sheet-header";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
+import { skillKindLabel } from "@/src/components/skills/labels";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending } from "@/src/components/ui/screen";
+import { SheetHeader } from "@/src/components/ui/sheet-header";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
 
 /**
  * The coach sets a skills challenge for a team (formSheet). The kinds are the ones the team's

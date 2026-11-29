@@ -2,13 +2,13 @@ import { useAnnouncements, useReportAnnouncementsSeen } from "@academorix/api/re
 import type { Announcement } from "@academorix/domain";
 import { useMemo } from "react";
 
-import { AnnouncementCard } from "@/components/shared/announcement-card";
-import { Empty } from "@/components/ui/empty";
-import { Eyebrow } from "@/components/ui/typography";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
+import { AnnouncementCard } from "@/src/components/shared/announcement-card";
+import { Empty } from "@/src/components/ui/empty";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** One row of the feed: a group title ("Pinned", "Latest") or an announcement. */
 type FeedRow =

@@ -11,40 +11,40 @@ import {
 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { CareerTimeline } from "@/components/athlete-profile/career-timeline";
-import { moduleOn } from "@/lib/config";
-import { ConsentsSection } from "@/components/athlete-profile/consents-section";
-import { DocumentsSection } from "@/components/athlete-profile/documents-section";
-import { EligibilityCard } from "@/components/athlete-profile/eligibility-card";
-import { GuardiansSection } from "@/components/athlete-profile/guardians-section";
+import { CareerTimeline } from "@/src/components/athlete-profile/career-timeline";
+import { moduleOn } from "@/src/functions/config";
+import { ConsentsSection } from "@/src/components/athlete-profile/consents-section";
+import { DocumentsSection } from "@/src/components/athlete-profile/documents-section";
+import { EligibilityCard } from "@/src/components/athlete-profile/eligibility-card";
+import { GuardiansSection } from "@/src/components/athlete-profile/guardians-section";
 import {
   ProfileCoaches,
   ProfileGlance,
   ProfilePoster,
   ProfileStatus,
   ProfileTeams,
-} from "@/components/athlete-profile/profile-header";
+} from "@/src/components/athlete-profile/profile-header";
 
-import { AiCard } from "@/components/ai/ai-card";
-import { AthleteNotesSection } from "@/components/coach-notes/coach-notes";
-import { ProfileGoalsSection } from "@/components/goals/goals-list";
-import { EnrollmentCard } from "@/components/player-card/enrollment-card";
-import { AddToWalletEntry } from "@/components/wallet/add-to-wallet-entry";
-import { ATTENDANCE } from "@/components/status";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { FootbarCard } from "@/components/wearables/footbar-card";
-import { Section } from "@/components/ui/section";
-import { dayLabel, time } from "@/lib/format";
-import { useSignedIn } from "@/lib/session";
-import { localizedSport } from "@/lib/domain-labels";
-import { programmeOf } from "@/lib/programme";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
+import { AiCard } from "@/src/components/ai/ai-card";
+import { AthleteNotesSection } from "@/src/components/coach-notes/coach-notes";
+import { ProfileGoalsSection } from "@/src/components/goals/goals-list";
+import { EnrollmentCard } from "@/src/components/player-card/enrollment-card";
+import { AddToWalletEntry } from "@/src/components/wallet/add-to-wallet-entry";
+import { ATTENDANCE } from "@/src/components/status/status";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { FootbarCard } from "@/src/components/wearables/footbar-card";
+import { Section } from "@/src/components/ui/section";
+import { dayLabel, time } from "@/src/functions/format";
+import { useSignedIn } from "@/src/components/session/session";
+import { localizedSport } from "@/src/functions/domain-labels";
+import { programmeOf } from "@/src/functions/programme";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
 
 /**
  * C6 + M2 — athlete profile for coaches and families. The server decides who may assess

@@ -15,12 +15,12 @@ import {
 } from "@academorix/domain";
 import { useMemo } from "react";
 
-import { moduleOn } from "@/lib/config";
-import { useI18n } from "@/lib/i18n";
-import { routeOn } from "@/lib/modules";
-import { useLiveModulesVersion } from "@/lib/remote-config";
-import { useSession } from "@/lib/session";
-import { toursStoreFor } from "@/lib/tours-store";
+import { moduleOn } from "@/src/functions/config";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { routeOn } from "@/src/functions/modules";
+import { useLiveModulesVersion } from "@/src/functions/remote-config";
+import { useSession } from "@/src/components/session/session";
+import { toursStoreFor } from "@/src/functions/tours-store";
 
 import { mobileStoriesWith, type MobileStory } from "./stories";
 

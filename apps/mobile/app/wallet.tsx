@@ -6,23 +6,23 @@ import { Gift, Hourglass, RotateCcw, Sparkles, Wallet as WalletIcon } from "luci
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
-import { AiCard } from "@/components/ai/ai-card";
-import { CREDIT_SOURCE_KEY, LEDGER_KIND_KEY } from "@/components/commerce/labels";
-import { ExtrasWaiting } from "@/components/commerce/extras-waiting";
-import { SessionUnits } from "@/components/commerce/session-units";
-import { Callout } from "@/components/safety/callout";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { CheckInPassEntry } from "@/components/wallet/check-in-pass";
-import { WalletLoadNotes } from "@/components/wallet/load-notes";
-import { DisplayNum, Eyebrow } from "@/components/ui/typography";
-import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { AiCard } from "@/src/components/ai/ai-card";
+import { CREDIT_SOURCE_KEY, LEDGER_KIND_KEY } from "@/src/components/commerce/labels";
+import { ExtrasWaiting } from "@/src/components/commerce/extras-waiting";
+import { SessionUnits } from "@/src/components/commerce/session-units";
+import { Callout } from "@/src/components/safety/callout";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { CheckInPassEntry } from "@/src/components/wallet/check-in-pass";
+import { WalletLoadNotes } from "@/src/components/wallet/load-notes";
+import { DisplayNum, Eyebrow } from "@/src/components/ui/typography";
+import { shortDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 const SOURCE_ICON = {
   refund: RotateCcw,

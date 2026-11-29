@@ -5,26 +5,26 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { AudiencePicker } from "@/components/community/audience-picker";
-import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
-import { useCommunityOn } from "@/components/community/on";
-import { AuthorAvatar } from "@/components/community/post-card";
-import { errorText } from "@/lib/error-text";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { QueryState } from "@/components/ui/screen";
-import { SheetHeader } from "@/components/ui/sheet-header";
-import { StripeRow } from "@/components/ui/stripe-row";
+import { AudiencePicker } from "@/src/components/community/audience-picker";
+import { useReachableAudiences, useRulesGate } from "@/src/components/community/hooks";
+import { useCommunityOn } from "@/src/components/community/on";
+import { AuthorAvatar } from "@/src/components/community/post-card";
+import { errorText } from "@/src/functions/error-text";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { QueryState } from "@/src/components/ui/screen";
+import { SheetHeader } from "@/src/components/ui/sheet-header";
+import { StripeRow } from "@/src/components/ui/stripe-row";
 import { useTrack } from "@academorix/analytics/native";
-import { playCommunitySound } from "@/lib/community-sound";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
+import { playCommunitySound } from "@/src/functions/community-sound";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Share a post inside the academy, to one of the places I may post to. The server refuses a wider

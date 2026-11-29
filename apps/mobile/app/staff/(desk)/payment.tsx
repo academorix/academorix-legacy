@@ -32,41 +32,41 @@ import { Banknote, ChevronRight, CloudOff, CreditCard, Plus, Wallet } from "luci
 import { useRef, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { parseMinor } from "@/components/commerce/amount";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure } from "@/components/commerce/feedback";
-import { DeskPayLink } from "@/components/front-desk/desk-pay-link";
-import { DeskReceipt, type DeskReceiptData } from "@/components/front-desk/desk-receipt";
+import { parseMinor } from "@/src/components/commerce/amount";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { DeskPayLink } from "@/src/components/front-desk/desk-pay-link";
+import { DeskReceipt, type DeskReceiptData } from "@/src/components/front-desk/desk-receipt";
 import {
   resolveDeskPayer,
   routeParam,
   type PayerChoice,
-} from "@/components/front-desk/desk-payer-resolve";
-import { splitName } from "@/components/safety/labels";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CheckField } from "@/components/ui/check-field";
-import { Empty } from "@/components/ui/empty";
-import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Icon } from "@/components/ui/icon";
-import { Notice } from "@/components/ui/notice";
-import { Pill } from "@/components/ui/pill";
-import { ProductLockup } from "@/components/ui/product-lockup";
-import { Rise } from "@/components/ui/rise";
-import { Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { BigNum, Eyebrow } from "@/components/ui/typography";
-import { confirmWithBiometrics } from "@/lib/biometrics";
-import { useIsOnline } from "@/lib/connectivity";
-import { buildDeskReceipt, recordedAmount } from "@/lib/desk-receipt";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { useSharedDesk } from "@/lib/shared-desk";
-import { useStaffTaskDone } from "@/lib/staff-task";
-import { deskActionAllowed } from "@/lib/shared-desk-policy";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
+} from "@/src/components/front-desk/desk-payer-resolve";
+import { splitName } from "@/src/components/safety/labels";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CheckField } from "@/src/components/ui/check-field";
+import { Empty } from "@/src/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/src/components/ui/error-kind";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { Notice } from "@/src/components/ui/notice";
+import { Pill } from "@/src/components/ui/pill";
+import { ProductLockup } from "@/src/components/ui/product-lockup";
+import { Rise } from "@/src/components/ui/rise";
+import { Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { BigNum, Eyebrow } from "@/src/components/ui/typography";
+import { confirmWithBiometrics } from "@/src/components/biometrics/biometrics";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { buildDeskReceipt, recordedAmount } from "@/src/functions/desk-receipt";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useSharedDesk } from "@/src/components/shared-desk/shared-desk";
+import { useStaffTaskDone } from "@/src/functions/staff-task";
+import { deskActionAllowed } from "@/src/functions/shared-desk-policy";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Take payment at the desk (spec 054 wave 2; console parity ACA-2442; board MobileStaffDesk frames 6

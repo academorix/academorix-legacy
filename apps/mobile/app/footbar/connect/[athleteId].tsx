@@ -5,7 +5,7 @@ import {
   useFootbarStatus,
 } from "@academorix/api/react";
 import { FOOTBAR_CONSENT_TEXT_VERSION, type Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -15,20 +15,20 @@ import { useState } from "react";
 import { ScrollView, Text, View, type ViewProps } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 
-import { useToast } from "@/lib/toast";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { QueryPending, usePullRefresh } from "@/components/ui/screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { FormError } from "@/components/ui/form-field";
+import { useToast } from "@/src/functions/toast";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryPending, usePullRefresh } from "@/src/components/ui/screen";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { FormError } from "@/src/components/ui/form-field";
 import {
   FamilyConsentChildNotice,
   useFamilyConsentLocked,
-} from "@/components/family-consent/child-consent-notice";
-import { footbarConnectOutcome, footbarReturnedError } from "@/lib/footbar-connect";
+} from "@/src/components/family-consent/child-consent-notice";
+import { footbarConnectOutcome, footbarReturnedError } from "@/src/functions/footbar-connect";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");

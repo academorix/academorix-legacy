@@ -7,28 +7,28 @@ import { ChevronRight, CircleCheck, Clock, ShoppingBag } from "lucide-react-nati
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { CASE_STATUS } from "@/components/commerce/labels";
-import { Callout } from "@/components/safety/callout";
-import { CaseMessage } from "@/components/safety/case-message";
-import { PhotoField } from "@/components/shared/photo-field";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { QueryState } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Heading } from "@/components/ui/typography";
-import { shortDate, time } from "@/lib/format";
-import { useSignedIn } from "@/lib/session";
-import { useI18n } from "@/lib/i18n";
-import { CASE_CATEGORY_KEY } from "@/lib/link-case-labels";
-import { discardLocal, isLocalUri } from "@/lib/media";
-import { uploadSourceFromUri } from "@/lib/upload-source";
-import { optionalUpload } from "@/lib/uploads-unavailable";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { useToast } from "@/src/functions/toast";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { CASE_STATUS } from "@/src/components/commerce/labels";
+import { Callout } from "@/src/components/safety/callout";
+import { CaseMessage } from "@/src/components/safety/case-message";
+import { PhotoField } from "@/src/components/shared/photo-field";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { QueryState } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Heading } from "@/src/components/ui/typography";
+import { shortDate, time } from "@/src/functions/format";
+import { useSignedIn } from "@/src/components/session/session";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { CASE_CATEGORY_KEY } from "@/src/functions/link-case-labels";
+import { discardLocal, isLocalUri } from "@/src/functions/media";
+import { uploadSourceFromUri } from "@/src/functions/upload-source";
+import { optionalUpload } from "@/src/functions/uploads-unavailable";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const OUTCOME: Record<NonNullable<CaseView["outcome"]>["kind"], AcademorixMessageKey> = {
   credit: "mobile.cases.outcome.credit",

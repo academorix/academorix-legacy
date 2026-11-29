@@ -2,23 +2,23 @@ import type { EventSummary } from "@academorix/api";
 import { useEvents, useMyTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
-import { ViewSegment } from "@/components/ui/view-segment";
+import { ViewSegment } from "@/src/components/ui/view-segment";
 import { ScrollView, View } from "react-native";
 
-import { bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { CoachSessionRow } from "@/components/coach/session-row";
-import { ScheduleAgenda } from "@/components/coach/schedule-agenda";
-import { DayStrip, dayKey } from "@/components/schedule/day-strip";
-import { SwipeableDays } from "@/components/schedule/swipeable-days";
-import { SubscribeRow } from "@/components/schedule/subscribe-row";
-import { Empty } from "@/components/ui/empty";
-import { OfflineBanner } from "@/components/ui/offline-banner";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { dayLabel } from "@/lib/format";
+import { bottomToolbarOn, filterToolbar } from "@/src/components/bottom-toolbar/bottom-toolbar";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { CoachSessionRow } from "@/src/components/coach/session-row";
+import { ScheduleAgenda } from "@/src/components/coach/schedule-agenda";
+import { DayStrip, dayKey } from "@/src/components/schedule/day-strip";
+import { SwipeableDays } from "@/src/components/schedule/swipeable-days";
+import { SubscribeRow } from "@/src/components/schedule/subscribe-row";
+import { Empty } from "@/src/components/ui/empty";
+import { OfflineBanner } from "@/src/components/ui/offline-banner";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { dayLabel } from "@/src/functions/format";
 import { useAllOfLevel } from "@academorix/tenancy";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 const DAYS = 14;
 

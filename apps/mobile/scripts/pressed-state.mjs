@@ -3,7 +3,7 @@
  * `Pressable` must show a pressed state. It passes with an `active:` class, a `style` function
  * (which receives `pressed`), a spread of props (its caller decides), or a `// pressed-ok: <why>`
  * comment on the line before it (a press-and-hold target, a backdrop, a full-screen tap zone).
- * Otherwise use `PressableScale` (components/ui/press.tsx) or add `active:opacity-70` on calm screens.
+ * Otherwise use `PressableScale` (src/components/ui/press.tsx) or add `active:opacity-70` on calm screens.
  * `PressableScale` and HeroUI `Button` draw their own pressed state and are not matched.
  */
 // `=>` is allowed inside the tag so an inline arrow function does not end the match early.

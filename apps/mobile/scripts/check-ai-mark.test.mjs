@@ -16,13 +16,13 @@ describe("check-ai-mark (mobile)", () => {
     expect(findSparkles(`import { Send, Sparkles } from "lucide-react-native";`)).toHaveLength(1);
     expect(findSparkles(`    sf: "sparkles",`)).toHaveLength(1);
     expect(findSparkles(`name="auto_awesome"`)).toHaveLength(1);
-    expect(findSparkles(`import { AiMark } from "@/components/ui/ai-mark";`)).toEqual([]);
+    expect(findSparkles(`import { AiMark } from "@/src/components/ui/ai-mark";`)).toEqual([]);
   });
 
   it("recognises the AI components", () => {
-    expect(isAiComponent("components/ai/chat/chat-turn.tsx")).toBe(true);
-    expect(isAiComponent("components/ui/ai-action.tsx")).toBe(true);
-    expect(isAiComponent("components/header-toolbar.tsx")).toBe(true);
+    expect(isAiComponent("src/components/ai/chat/chat-turn.tsx")).toBe(true);
+    expect(isAiComponent("src/components/ui/ai-action.tsx")).toBe(true);
+    expect(isAiComponent("src/components/header-toolbar/header-toolbar.tsx")).toBe(true);
     expect(isAiComponent("app/whats-new.tsx")).toBe(false);
   });
 

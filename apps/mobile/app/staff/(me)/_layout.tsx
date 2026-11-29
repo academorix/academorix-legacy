@@ -1,8 +1,8 @@
 import { Stack } from "expo-router";
 
-import { useProfileToolbar } from "@/components/header-toolbar";
-import { useTabHeaderOptions } from "@/components/tab-stack";
-import { useT, useTabTitle } from "@/lib/i18n";
+import { useProfileToolbar } from "@/src/components/header-toolbar/header-toolbar";
+import { useTabHeaderOptions } from "@/src/components/tab-stack/tab-stack";
+import { useT, useTabTitle } from "@/src/components/i18n/i18n";
 
 export default function Layout() {
   const tabTitle = useTabTitle();

@@ -26,7 +26,7 @@ A renderer switches on `card.layout` only. The renderers today:
 | Surface        | Component                                                                  |
 | -------------- | -------------------------------------------------------------------------- |
 | Console        | `apps/console/src/components/dashboard/player-card/` (`PlayerCardPreview`, `FlipCard`) |
-| Phone          | `apps/mobile/components/player-card/` (`PlayerCard`, `FlipCard`, `CardBack`, `EliteSheen`) |
+| Phone          | `apps/mobile/src/components/player-card/` (`PlayerCard`, `FlipCard`, `CardBack`, `EliteSheen`) |
 | Landing        | `apps/landing/src/components/land/kit/player-card.tsx` (+ `player-card-client.tsx`) |
 | Academy sites  | none yet; a site that shows a card uses the landing's component, not a new one |
 

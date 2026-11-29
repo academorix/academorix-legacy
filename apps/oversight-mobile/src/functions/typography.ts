@@ -22,7 +22,7 @@ import { Uniwind } from "uniwind";
 import type { Script } from "./locales";
 
 /*
- * Type per writing system, the phone app's rule (`apps/mobile/lib/typography.ts`): Barlow has no
+ * Type per writing system, the phone app's rule (`apps/mobile/src/functions/typography.ts`): Barlow has no
  * Arabic or Cyrillic glyphs, and the condensed italic title breaks Arabic joining. Arabic takes the
  * brand's Arabic faces (Tajawal for text, Changa for titles), upright with no letter-spacing;
  * Russian takes Roboto / Roboto Condensed. The `--font-*` variables behind the `font-*` classes are

@@ -4,19 +4,19 @@ import { Bell } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
-import { CATEGORY_SHORT } from "@/components/notifications/labels";
-import { NotificationRow } from "@/components/notifications/notification-row";
-import { EmergencyAlertCard } from "@/components/safety/emergency-alert-card";
-import { LinkRow, RowGroup } from "@/components/safety/link-row";
-import { NeedsActionList, useNeedsAction } from "@/components/staff/needs-action-list";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
-import { mergeAlerts, STAFF_ALERT_CATEGORIES } from "@/lib/staff";
+import { FilterSegment, filterToolbar } from "@/src/components/bottom-toolbar/bottom-toolbar";
+import { CATEGORY_SHORT } from "@/src/components/notifications/labels";
+import { NotificationRow } from "@/src/components/notifications/notification-row";
+import { EmergencyAlertCard } from "@/src/components/safety/emergency-alert-card";
+import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
+import { NeedsActionList, useNeedsAction } from "@/src/components/staff/needs-action-list";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { mergeAlerts, STAFF_ALERT_CATEGORIES } from "@/src/functions/staff";
 
 /**
  * Staff Inbox (spec 054 D6; board MobileStaffToday frames 3 to 5, 14, 15): a tone pool behind the

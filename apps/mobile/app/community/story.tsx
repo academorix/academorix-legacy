@@ -1,4 +1,4 @@
-import { useCommunityOn } from "@/components/community/on";
+import { useCommunityOn } from "@/src/components/community/on";
 import { useTrack } from "@academorix/analytics/native";
 import { useCommunityStories, useViewStory } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,25 +8,25 @@ import { useEffect, useRef, useState } from "react";
 import { I18nManager, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { myReaction, useReact } from "@/components/community/hooks";
-import { MediaCarousel } from "@/components/community/media";
-import { AuthorAvatar, HeldNotice } from "@/components/community/post-card";
-import { usePostMenu } from "@/components/community/post-menu";
+import { myReaction, useReact } from "@/src/components/community/hooks";
+import { MediaCarousel } from "@/src/components/community/media";
+import { AuthorAvatar, HeldNotice } from "@/src/components/community/post-card";
+import { usePostMenu } from "@/src/components/community/post-menu";
 import {
   ChromeChip,
   ChromeIconButton,
   StoryReactions,
   StorySegments,
-} from "@/components/story/chrome";
-import { AlwaysDark, useChalk } from "@/components/story/dark";
-import { ToneGround } from "@/components/ui/media-stage";
-import { Icon } from "@/components/ui/icon";
-import { useIsOnline } from "@/lib/connectivity";
-import { relativeFromNow } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
+} from "@/src/components/story/chrome";
+import { AlwaysDark, useChalk } from "@/src/components/story/dark";
+import { ToneGround } from "@/src/components/ui/media-stage";
+import { Icon } from "@/src/components/ui/icon";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { relativeFromNow } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
 
 /*
  * Story viewer: full screen, one story at a time, always dark. Tap the end half to go on, the start

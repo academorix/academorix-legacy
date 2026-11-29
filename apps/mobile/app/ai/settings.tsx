@@ -31,22 +31,22 @@ import {
 } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 
-import { NeedsConnection, ReadFailed } from "@/components/ai/read-failed";
-import { toastFailure } from "@/components/commerce/feedback";
-import { Empty } from "@/components/ui/empty";
-import { AiMark } from "@/components/ui/ai-mark";
-import { LinkRow, RowGroup } from "@/components/safety/link-row";
-import { QueryPending } from "@/components/ui/screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { useIsOnline } from "@/lib/connectivity";
-import { relativeFromNow } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
+import { NeedsConnection, ReadFailed } from "@/src/components/ai/read-failed";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { Empty } from "@/src/components/ui/empty";
+import { AiMark } from "@/src/components/ui/ai-mark";
+import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { relativeFromNow } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * The Sidekick settings on mobile (plan ai-full-scope §4; Coach / Parent / Sidekick artboards), a

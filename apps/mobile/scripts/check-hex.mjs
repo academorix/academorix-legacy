@@ -16,7 +16,7 @@ const walk = (d) => {
       files[relative(root, p).split(sep).join("/")] = readFileSync(p, "utf8");
   }
 };
-for (const d of ["app", "components", "lib"]) walk(join(root, d));
+for (const d of ["app", "src"]) walk(join(root, d));
 
 const offenders = findHexOffenders(files);
 if (offenders.length) {

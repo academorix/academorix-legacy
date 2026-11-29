@@ -3,15 +3,15 @@ import { avatarRoleFor, type AccessResource, type Id, type Role } from "@academo
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Text, View } from "react-native";
 
-import { splitName } from "@/components/safety/labels";
-import { Face } from "@/components/ui/staff-avatar";
-import { Empty } from "@/components/ui/empty";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { dayLabel, relativeFromNow, time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey, T } from "@/lib/message";
+import { splitName } from "@/src/components/safety/labels";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { dayLabel, relativeFromNow, time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey, T } from "@/src/types/message";
 
 const ROLE_KEYS: Partial<Record<Role, AcademorixMessageKey>> = {
   owner: "mobile.safety.access.role.owner",

@@ -13,38 +13,38 @@ import {
   skillStatusLabel,
   skillStatusTone,
   skillValueText,
-} from "@/components/skills/labels";
-import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
-import { pickSkillClip, type SkillClip } from "@/components/skills/pick-clip";
-import { toastFailure } from "@/components/commerce/feedback";
+} from "@/src/components/skills/labels";
+import { PermissionPrimerModal, primerStatus } from "@/src/components/onboarding/permission-primer";
+import { pickSkillClip, type SkillClip } from "@/src/components/skills/pick-clip";
+import { toastFailure } from "@/src/components/commerce/feedback";
 import {
   FamilyConsentChildNotice,
   useFamilyConsentLocked,
-} from "@/components/family-consent/child-consent-notice";
-import { AiThinking } from "@/components/ui/ai-thinking";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CountUp } from "@/components/ui/count-up";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Icon } from "@/components/ui/icon";
-import { GlassTag, MediaStage } from "@/components/ui/media-stage";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ProcessedInNotice } from "@/components/video/processed-in-notice";
-import { SampleResultNotice } from "@/components/video/sample-result-notice";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum } from "@/components/ui/typography";
-import * as Haptics from "@/lib/haptics";
-import { formatNumber } from "@/lib/format";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
-import { useToast } from "@/lib/toast";
-import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
+} from "@/src/components/family-consent/child-consent-notice";
+import { AiThinking } from "@/src/components/ui/ai-thinking";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CountUp } from "@/src/components/ui/count-up";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { GlassTag, MediaStage } from "@/src/components/ui/media-stage";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
+import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum } from "@/src/components/ui/typography";
+import * as Haptics from "@/src/functions/haptics";
+import { formatNumber } from "@/src/functions/format";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
+import { useToast } from "@/src/functions/toast";
+import { uploadsUnavailableText } from "@/src/functions/uploads-unavailable";
 
 /**
  * Record a skills challenge attempt (AI scope wave 2; behind `video.skillsChallenges`): film up to

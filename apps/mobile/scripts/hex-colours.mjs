@@ -5,20 +5,20 @@
  */
 export const HEX_ALLOWED = [
   // why: the Studio canvas draws pitch, kit and paint colours as content
-  "components/studio/",
+  "src/components/studio/",
   // why: PlayerCard designs are artwork (sheen, special editions), not theme chrome
-  "components/player-card/",
+  "src/components/player-card/",
   // why: academy brand marks paint the academy's own colour and pick contrast ink from it
-  "components/brand/",
+  "src/components/brand/",
   // why: third-party sign-in marks keep the provider's own colours
-  "components/auth/social-buttons.tsx",
+  "src/components/auth/social-buttons.tsx",
   // why: QR codes stay black on white in both themes so every scanner reads them
   "app/safety/code.tsx",
   "app/security/two-factor.tsx",
   "app/staff/(desk)/payment.tsx",
   // why: a white glyph on a black scrim over a camera feed / photo swatch, theme-independent
-  "components/safety/qr-scanner.tsx",
-  "components/appearance/appearance-editor.tsx",
+  "src/components/safety/qr-scanner.tsx",
+  "src/components/appearance/appearance-editor.tsx",
 ];
 
 const HEX = /(?<![\w&])#[0-9a-fA-F]{6}\b|(?<![\w&])#[0-9a-fA-F]{3}\b(?![\w-])/;

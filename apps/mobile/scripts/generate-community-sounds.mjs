@@ -79,7 +79,7 @@ const sounds = {
     attackMs: 6,
     decay: 4,
   }),
-  // Gate scanner (lib/scanner-sound.ts): distinct by pitch and rhythm, never by volume alone.
+  // Gate scanner (src/functions/scanner-sound.ts): distinct by pitch and rhythm, never by volume alone.
   "scan-success": concat(
     tone({ hz: 784, ms: 70, gain: 0.45, decay: 2.5 }),
     tone({

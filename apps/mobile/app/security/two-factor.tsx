@@ -1,7 +1,7 @@
 import type { MySecurity } from "@academorix/api";
 import { useMySecurity } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Button, FieldError } from "heroui-native";
 import { router } from "expo-router";
 import { Smartphone } from "lucide-react-native";
@@ -9,22 +9,22 @@ import { useState } from "react";
 import { AccessibilityInfo, Linking, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
-import { useToast } from "@/lib/toast";
-import { toastSuccess } from "@/components/commerce/feedback";
-import { BackupCodes } from "@/components/security/backup-codes";
-import { RequirementNotice } from "@/components/security/requirement-notice";
-import { SecurityRow } from "@/components/security/security-row";
-import { CodeField } from "@/components/ui/code-field";
-import { ExternalMark } from "@/components/ui/external-mark";
-import { Notice } from "@/components/ui/notice";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { PasswordField } from "@/components/ui/password-field";
-import { Pill } from "@/components/ui/pill";
-import { Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { useFactorsChanged } from "@/lib/security";
+import { useToast } from "@/src/functions/toast";
+import { toastSuccess } from "@/src/components/commerce/feedback";
+import { BackupCodes } from "@/src/components/security/backup-codes";
+import { RequirementNotice } from "@/src/components/security/requirement-notice";
+import { SecurityRow } from "@/src/components/security/security-row";
+import { CodeField } from "@/src/components/ui/code-field";
+import { ExternalMark } from "@/src/components/ui/external-mark";
+import { Notice } from "@/src/components/ui/notice";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { PasswordField } from "@/src/components/ui/password-field";
+import { Pill } from "@/src/components/ui/pill";
+import { Screen } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { LTR_INPUT, useI18n } from "@/src/components/i18n/i18n";
+import { identity } from "@/src/functions/identity";
+import { useFactorsChanged } from "@/src/functions/security";
 
 /*
  * Settings → Two-step verification (spec 044, 6.2 / 6.3; L.37). Turning it on: password → the

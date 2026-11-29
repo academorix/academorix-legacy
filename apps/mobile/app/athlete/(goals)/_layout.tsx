@@ -1,5 +1,5 @@
-import { FONT } from "@/components/tab-stack";
-import { makeTabStack } from "@/components/tab-stack-layout";
+import { FONT } from "@/src/components/tab-stack/tab-stack";
+import { makeTabStack } from "@/src/components/tab-stack-layout/tab-stack-layout";
 
 export default makeTabStack({
   screens: [

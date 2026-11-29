@@ -130,7 +130,7 @@ const firebaseFile = (fromEnv: string | undefined, local: string) =>
   fromEnv ?? (existsSync(local) ? local : undefined);
 
 /**
- * Native Google sign-in (lib/social-sign-in.ts, docs/adr/0009). iOS needs the reversed iOS OAuth
+ * Native Google sign-in (src/functions/social-sign-in.ts, docs/adr/0009). iOS needs the reversed iOS OAuth
  * client id as a URL scheme, set per EAS environment (`GOOGLE_IOS_URL_SCHEME`, public). Without
  * it the plugin is left out and the app hides the Google button on iOS; Android needs no scheme.
  */
@@ -163,7 +163,7 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
  * WebView (`react-native-webview`) is autolinked and needs a store build; the inbox comes from the
  * public build values `EXPO_PUBLIC_CHATWOOT_BASE_URL` / `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` (or the
  * server's settings), pinned to desk.figentra.com (staging uses its own test inbox there),
- * and the chat opens only behind flag + guardian + consent (lib/use-support-chat.ts).
+ * and the chat opens only behind flag + guardian + consent (src/hooks/use-support-chat.ts).
  */
 
 /**

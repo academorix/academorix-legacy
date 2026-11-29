@@ -29,7 +29,7 @@ describe("countUntitled and titleRegressions", () => {
     "app/a.tsx": `<QueryState query={q}>\n<QueryPending query={q} />`,
     "app/b.tsx": `<QueryState query={q} title="x">`,
     "app/c.test.tsx": `<QueryState query={q}>`,
-    "components/ui/screen.tsx": `<QueryState query={pending}>`,
+    "src/components/ui/screen.tsx": `<QueryState query={pending}>`,
   };
 
   it("counts per tsx file and skips tests and the component itself", () => {

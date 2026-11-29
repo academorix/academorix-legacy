@@ -60,10 +60,10 @@ export const APPS = {
   mobile: {
     root: "apps/mobile",
     alias: "",
-    dirs: ["app", "components"],
+    dirs: ["app", "src/components"],
     renderers: ["Illustration", "IllustrationPanel"],
     states: [
-      { name: "MessageScreen", prop: "illustration", def: "components/ui/message-screen.tsx" },
+      { name: "MessageScreen", prop: "illustration", def: "src/components/ui/message-screen.tsx" },
     ],
     calls: [],
     rootLayout: "app/_layout.tsx",

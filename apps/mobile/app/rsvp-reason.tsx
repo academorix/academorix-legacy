@@ -5,19 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
-import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/lib/toast";
-import { toastFailure } from "@/components/commerce/feedback";
-import { sendReason } from "@/components/family/rsvp-reason-model";
-import { useRsvpAction } from "@/components/family/use-rsvp-action";
-import { QueryPending } from "@/components/ui/screen";
-import { SheetHeader } from "@/components/ui/sheet-header";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Face } from "@/components/ui/staff-avatar";
-import { dayLabel, time } from "@/lib/format";
-import { programmeOf } from "@/lib/programme";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useToast } from "@/src/functions/toast";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { sendReason } from "@/src/components/family/rsvp-reason-model";
+import { useRsvpAction } from "@/src/components/family/use-rsvp-action";
+import { QueryPending } from "@/src/components/ui/screen";
+import { SheetHeader } from "@/src/components/ui/sheet-header";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { dayLabel, time } from "@/src/functions/format";
+import { programmeOf } from "@/src/functions/programme";
 
 /**
  * Native formSheet route for the RSVP cancellation reason on Android.

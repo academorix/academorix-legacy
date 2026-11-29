@@ -45,9 +45,9 @@ export function isAiComponent(rel) {
 
 /** AI entry points that live in a shared file. */
 const AI_FILES = new Set([
-  "components/header-toolbar.tsx",
-  "components/studio/studio-ai.tsx",
-  "components/player-card/enrollment-card.tsx",
+  "src/components/header-toolbar/header-toolbar.tsx",
+  "src/components/studio/studio-ai.tsx",
+  "src/components/player-card/enrollment-card.tsx",
 ]);
 
 /** Folders that hold no app source. */

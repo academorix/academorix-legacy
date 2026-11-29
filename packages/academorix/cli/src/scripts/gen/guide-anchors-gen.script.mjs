@@ -21,7 +21,7 @@ const OUT = join(root, "packages/academorix/domain/src/generated/guide-manifest.
 
 const SOURCES = {
   console: [join(root, "apps/console/src")],
-  mobile: [join(root, "apps/mobile/app"), join(root, "apps/mobile/components")],
+  mobile: [join(root, "apps/mobile/app"), join(root, "apps/mobile/src/components")],
 };
 
 const ANCHOR = /[gG]uideId(?:=\{?|:\s*)["']([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9_]+){1,4})["']\}?/g;

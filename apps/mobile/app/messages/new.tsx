@@ -8,7 +8,7 @@ import {
   useThreadPreview,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { Megaphone, ShieldCheck, Users } from "lucide-react-native";
@@ -16,26 +16,26 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
-import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
-import { MemberFace } from "@/components/messages/faces";
-import { memberRoleLine } from "@/components/messages/member-role-line";
-import { errorText } from "@/lib/error-text";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { optionsQueryState } from "@/components/ui/searchable-state";
-import { Title } from "@/components/ui/typography";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { useIsOnline } from "@/lib/connectivity";
-import { verticalScrollProps } from "@/lib/scroll";
-import { sendBlockFor } from "@/components/messages/send-gate";
-import { useI18n } from "@/lib/i18n";
-import { useSignedIn } from "@/lib/session";
-import { FormError, FormField } from "@/components/ui/form-field";
+import { FormatBar, useTextFormat } from "@/src/components/keyboard-format-bar/keyboard-format-bar";
+import { MemberFace } from "@/src/components/messages/faces";
+import { memberRoleLine } from "@/src/components/messages/member-role-line";
+import { errorText } from "@/src/functions/error-text";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { SearchableMultiSelect } from "@/src/components/ui/searchable-multi-select";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { optionsQueryState } from "@/src/components/ui/searchable-state";
+import { Title } from "@/src/components/ui/typography";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { sendBlockFor } from "@/src/components/messages/send-gate";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useSignedIn } from "@/src/components/session/session";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 /*
  * New message (a formSheet). Pick people from your contacts — the server decides who they

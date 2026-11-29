@@ -9,19 +9,19 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Alert, Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { DataNum } from "@/components/ui/typography";
-import * as Haptics from "@/lib/haptics";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useIsOnline } from "@/lib/connectivity";
-import { longDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { useToast } from "@/lib/toast";
+import { Empty } from "@/src/components/ui/empty";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { DataNum } from "@/src/components/ui/typography";
+import * as Haptics from "@/src/functions/haptics";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { longDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { useToast } from "@/src/functions/toast";
 
 /**
  * One ladder (row 2.34): the order (your rows marked), who you may challenge now inside the

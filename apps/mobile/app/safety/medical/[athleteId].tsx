@@ -5,18 +5,18 @@ import { Button } from "heroui-native";
 import { Eye, Pencil } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Callout } from "@/components/safety/callout";
-import { splitName } from "@/components/safety/labels";
-import { MedicalCardView } from "@/components/safety/medical-card-view";
-import { hasMedicalCard } from "@/components/safety/medical-profile-model";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Face } from "@/components/ui/staff-avatar";
-import { Title } from "@/components/ui/typography";
-import { dayLabel, time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { Callout } from "@/src/components/safety/callout";
+import { splitName } from "@/src/components/safety/labels";
+import { MedicalCardView } from "@/src/components/safety/medical-card-view";
+import { hasMedicalCard } from "@/src/components/safety/medical-profile-model";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { Title } from "@/src/components/ui/typography";
+import { dayLabel, time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * The medical card. Guardians always see (and edit) their own child's card. A coach passes the

@@ -2,11 +2,11 @@ import { useMessageInbox } from "@academorix/api/react";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
-import { TAB_ICON } from "@/components/brand/tab-icons";
-import { composeAccessory } from "@/components/compose-accessory";
-import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
-import { nativeTabsLabelStyle } from "@/lib/typography";
-import { useModuleOn } from "@/lib/modules";
+import { TAB_ICON } from "@/src/components/brand/tab-icons";
+import { composeAccessory } from "@/src/components/compose-accessory/compose-accessory";
+import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/src/components/i18n/i18n";
+import { nativeTabsLabelStyle } from "@/src/functions/typography";
+import { useModuleOn } from "@/src/functions/modules";
 import { usePersonaTabStory } from "@/walkthroughs/use-tab-story";
 
 /** Family tab set (Brand System mock d): Home · Schedule · Progress · Payments · Family. */
@@ -29,7 +29,7 @@ export default function FamilyTabs() {
       sidebarAdaptable
       tintColor={tint}
       iconColor={{ default: idle, selected: tint }}
-      // Arabic labels in the brand's Arabic face, sized so five fit (lib/typography.ts).
+      // Arabic labels in the brand's Arabic face, sized so five fit (src/functions/typography.ts).
       labelStyle={nativeTabsLabelStyle(script)}
     >
       {composeAccessory(canCompose)}

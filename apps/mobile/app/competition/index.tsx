@@ -4,26 +4,26 @@ import { router, Stack } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { View } from "react-native";
 
-import { useNow } from "@/components/coach/use-now";
-import { ReadNotice } from "@/components/development/read-notice";
-import { readFailure } from "@/components/development/state-model";
-import { Empty } from "@/components/ui/empty";
-import { CountUp } from "@/components/ui/count-up";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Section } from "@/components/ui/section";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum, Eyebrow } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { dayLabel, time } from "@/lib/format";
-import { COMPETITION_FORMAT_KEY } from "@/lib/domain-labels";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
+import { useNow } from "@/src/components/coach/use-now";
+import { ReadNotice } from "@/src/components/development/read-notice";
+import { readFailure } from "@/src/components/development/state-model";
+import { Empty } from "@/src/components/ui/empty";
+import { CountUp } from "@/src/components/ui/count-up";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Section } from "@/src/components/ui/section";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum, Eyebrow } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { dayLabel, time } from "@/src/functions/format";
+import { COMPETITION_FORMAT_KEY } from "@/src/functions/domain-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
 
 /**
  * Fixtures & results for the teams the viewer follows (athlete, family, coach). A poster in the

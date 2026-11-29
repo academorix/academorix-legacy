@@ -586,7 +586,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   mark and the edge once (console and mobile); a screen never draws them itself.
   - **Wrappers.** Console: `AiMark` and `AiAction` in `apps/console/src/components/platform`
     (`ai-mark.tsx`, `ai-action.tsx`, exported from `@/components/platform`); the console imports
-    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/mobile/components/ui`
+    `ai.css` once in `styles.css`. Mobile: `AiMark` and `AiAction` in `apps/mobile/src/components/ui`
     (react-native-svg, Reanimated, `useAiColours()` for the theme's resolved colours). Same props on
     both. `AiMark`: `size` (16 by default), `working` (the streak), `alone` (names it "Academorix
     AI"; otherwise decorative). `AiAction`: `action` (the words; the label adds "with Academorix
@@ -1187,7 +1187,7 @@ by page. The words always come from the app.
   two lines is a card, not a point. The words come from the page.
 - **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling; CTO, 27 Nov: a person never
   gets an initials tile). The one picture of a person: web `@academorix/ui/web`, phone
-  `apps/mobile/components/ui/person-avatar.tsx`, email `PersonAvatar` in `@academorix/emails` (`components/parts.tsx`);
+  `apps/mobile/src/components/ui/person-avatar.tsx`, email `PersonAvatar` in `@academorix/emails` (`components/parts.tsx`);
   the rules once, in `@academorix/ui/person`. Every people list (athletes, families, guardians, staff, the People 360
   header, pickers, presence) draws it. What it shows, first that applies: a photo the person consented to and chose
   (an athlete's where the screen may show one; a staff member's approved official photo, a signed URL never built from
@@ -1376,7 +1376,7 @@ outside the assistant never renders these.
   `Notice` ("Academorix AI didn't read these files") with the notice's own words and no retry; a
   credit stop keeps the paused state. The sent bubble lists its files (name and size, no preview);
   names live in memory only, never in a saved conversation or session storage.
-- **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
+- **Mobile** (`apps/mobile/src/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
   file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
   assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
   `AnswerBlocks` — `kpi` → `Card` + `DataNum` with a neutral Pro `TrendChip` (arrow + printed sign),
@@ -2729,7 +2729,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | 1180 and up | an editor's sticky preview sits beside its controls (section 5 "Editors with a live result") |
 | 1280 and up | the full sidebar under "Automatic" (section 4); a live preview beside a drawer (below: a Preview tab) |
 
-Mobile keys on the window width class, never the device type (`apps/mobile/lib/layout.ts`): compact below 600,
+Mobile keys on the window width class, never the device type (`apps/mobile/src/functions/layout.ts`): compact below 600,
 medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone layout.
 
 - **MUST** No sideways page scroll at any width down to 320 px. Sideways scrolling lives only inside its own row
@@ -3126,7 +3126,7 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
   person just did, never for something to read later (5e notice table). The web toast keeps the library's
   announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
-  On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  On the phone the same times hold through `useToast` (`apps/mobile/src/functions/toast.ts`):
   it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
   web `notify`: danger `'persistent'`, a
   toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
@@ -3499,14 +3499,14 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
 - **MUST** Pieces. Shared components only: `HeroPoster`, `ToneGlow`, `MediaStage` (with `GlassTag` and `Sticker`),
   `PhotoCard`, `StripeRow`, `StoryRing`, `LivePulse`, `CountUp`, `ProgressRing`, `SpeedBars`, `Rise`, `SuccessTick`,
   `CodeField` and `CodeDisplay`, `ProductLockup`, `ExternalMark` and `ExternalLink`, `IllustrationPanel`, `Face` and
-  `AvatarGroup`, `PressableScale` (`apps/mobile/components/ui`, `components/brand`, `lib/motion.tsx`). No screen draws
+  `AvatarGroup`, `PressableScale` (`apps/mobile/src/components/ui`, `components/brand`, `lib/motion.tsx`). No screen draws
   its own. A glass tag may sit on a picture (floating chrome on media).
 - **MUST** Motion. Entrances (`Rise`), counts, rings and bars play once. Loops only for live (the live pulse), a story's
   or clip's progress, and loading. At most one halo per screen. A counting number is a whole number that is not money:
   money never animates; amounts and prices are plain text. Reduced motion shows the settled state at once.
 - **MUST** Calm screens. Safeguarding, medical, incident, concern, document signing, account deletion and security
   screens take no poster, no tone pool, no `Rise` and no `CountUp`; their only motion is loading and the success tick.
-  Typed and shown codes there use the calm variants. `apps/mobile/components/ui/calm-screens.test.ts` fails if a listed
+  Typed and shown codes there use the calm variants. `apps/mobile/src/components/ui/__tests__/calm-screens.test.ts` fails if a listed
   calm route imports a banned piece.
 - **MUST** Always dark. Story, highlights, live video, camera and scanner screens are dark whatever the device theme.
 - **MUST** Children and pictures. A child is shown as the drawn character (`PersonAvatar`; never initials, CTO 27 Nov), never a bundled photo. Staff show

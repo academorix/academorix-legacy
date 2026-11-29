@@ -9,25 +9,28 @@ import {
   type RegistrationRequestContext,
   type RegistrationRequestValues,
 } from "@academorix/forms/schemas";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Text } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { familySafeMessage } from "@/components/commerce/feedback";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { LocalizedFormField } from "@/components/shared/localized-form-field";
-import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { FormScreen } from "@/components/ui/form-screen";
-import { QueryPending } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Title } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { clearPendingReferral, readPendingReferral } from "@/lib/referral";
+import { useToast } from "@/src/functions/toast";
+import { familySafeMessage } from "@/src/components/commerce/feedback";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { LocalizedFormField } from "@/src/components/shared/localized-form-field";
+import {
+  StoredFormFields,
+  type StoredFormHandle,
+} from "@/src/components/shared/stored-form-fields";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Title } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { clearPendingReferral, readPendingReferral } from "@/src/functions/referral";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,

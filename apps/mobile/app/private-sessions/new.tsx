@@ -11,19 +11,19 @@ import { Button, TextArea } from "heroui-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import * as Haptics from "@/lib/haptics";
-import { dayLabel, time } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { usePriceText } from "@/lib/price";
-import { toggleSlot, MAX_PREFERRED_SLOTS } from "@/lib/private-sessions";
-import { useToast } from "@/lib/toast";
-import { MessageScreen } from "@/components/ui/message-screen";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import * as Haptics from "@/src/functions/haptics";
+import { dayLabel, time } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { usePriceText } from "@/src/functions/price";
+import { toggleSlot, MAX_PREFERRED_SLOTS } from "@/src/functions/private-sessions";
+import { useToast } from "@/src/functions/toast";
+import { MessageScreen } from "@/src/components/ui/message-screen";
 
 /**
  * Request a private session (formSheet, row 4.36): who it is for (the family's own athletes,

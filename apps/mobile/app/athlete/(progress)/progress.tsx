@@ -1,17 +1,17 @@
 import { useAthlete } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 
-import { AiCard } from "@/components/ai/ai-card";
-import { AthleteProgress } from "@/components/shared/athlete-progress";
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Face } from "@/components/ui/staff-avatar";
-import { useI18n } from "@/lib/i18n";
-import { useSignedIn } from "@/lib/session";
-import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+import { AiCard } from "@/src/components/ai/ai-card";
+import { AthleteProgress } from "@/src/components/shared/athlete-progress";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useSignedIn } from "@/src/components/session/session";
+import { primarySportKey, sportTheme } from "@/src/functions/sport-theme";
 
 /**
  * A3: the athlete's progress. A poster in their programme's tone with their own face opens the

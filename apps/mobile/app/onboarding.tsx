@@ -24,10 +24,10 @@ import {
   type StepId,
 } from "@academorix/domain";
 import type { AcademorixLocale } from "@academorix/i18n/definitions/locales";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { LanguageSwitcher } from "@/src/components/ui/language-switcher";
 import { Fingerprint, KeyRound } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -38,12 +38,12 @@ import {
   View,
   type ViewInstance,
 } from "react-native";
-import { SafeAreaView } from "@/components/ui/styled";
-import { storedAppearance, type Appearance } from "@/lib/appearance";
-import { useAppTheme } from "@/lib/theme-runtime";
-import { PushPrimer } from "@/components/notifications/push-primer";
-import { ArrivalStep } from "@/components/onboarding/arrival-steps";
-import { initialOnboardingView } from "@/components/onboarding/initial-view-model";
+import { SafeAreaView } from "@/src/components/ui/styled";
+import { storedAppearance, type Appearance } from "@/src/functions/appearance";
+import { useAppTheme } from "@/src/components/theme-runtime/theme-runtime";
+import { PushPrimer } from "@/src/components/notifications/push-primer";
+import { ArrivalStep } from "@/src/components/onboarding/arrival-steps";
+import { initialOnboardingView } from "@/src/components/onboarding/initial-view-model";
 import {
   bool,
   leave,
@@ -54,23 +54,23 @@ import {
   Transition,
   type Nav,
   type StepCtx,
-} from "@/components/onboarding/journey-frame";
-import { PermissionPrimer } from "@/components/onboarding/permission-primer";
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { ViewSegment } from "@/components/ui/view-segment";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useBiometrics } from "@/lib/biometrics";
-import { useDigitsPreference, useI18n } from "@/lib/i18n";
-import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
-import { deviceJourneyCache, journeyScope } from "@/lib/onboarding";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useSession } from "@/lib/session";
+} from "@/src/components/onboarding/journey-frame";
+import { PermissionPrimer } from "@/src/components/onboarding/permission-primer";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { ViewSegment } from "@/src/components/ui/view-segment";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useBiometrics } from "@/src/components/biometrics/biometrics";
+import { useDigitsPreference, useI18n } from "@/src/components/i18n/i18n";
+import { AUTH_TABLET_MAX_WIDTH } from "@/src/functions/layout";
+import { deviceJourneyCache, journeyScope } from "@/src/functions/onboarding";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useSession } from "@/src/components/session/session";
 
 /*
  * The Personal Journey on the app (spec 045 Req 1–3, 8): language → appearance → notifications
@@ -82,7 +82,7 @@ import { useSession } from "@/lib/session";
  * transitions are 240 ms and off under reduced motion.
  *
  * `?journey=arrival` runs the arrival journey (spec 057 §6.3) in the same frame: the steps the
- * server's summary lists for this member, from `components/onboarding/arrival-steps.tsx`.
+ * server's summary lists for this member, from `src/components/onboarding/arrival-steps.tsx`.
  */
 
 type Persona = "coach" | "family" | "athlete" | "staff";
@@ -387,7 +387,7 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         await ctx.complete(answers());
       }}
     >
-      {/* The one primer (components/notifications/push-primer.tsx): the OS prompt only after "Turn on". */}
+      {/* The one primer (src/components/notifications/push-primer.tsx): the OS prompt only after "Turn on". */}
       <PushPrimer
         variant="inline"
         trigger="onboarding"

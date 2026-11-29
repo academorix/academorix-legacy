@@ -63,13 +63,13 @@ permissions.
 - Families policy obligations (only with under-13 age groups):
   - No ads SDK (none) and no AAID / Android ID collection from children. PostHog generates its own
     random id and is opted out until consent; Sentry is in the Android build (`@sentry/react-native`,
-    ADR 0008, `lib/error-reporting.ts`): no user, no IP, no screenshots, no view hierarchy, tracing off,
+    ADR 0008, `src/functions/error-reporting.ts`): no user, no IP, no screenshots, no view hierarchy, tracing off,
     navigation breadcrumbs only.
   - `com.google.android.gms.permission.AD_ID` is blocked (`android.blockedPermissions` in `app.json`), so the
     manifest has no advertising-ID access and the Ads ID declaration is "No". No installed SDK
     (`posthog-react-native`, `expo-*`) is known to collect it; recheck the merged manifest when adding SDKs.
   - Privacy policy must describe children's data (it does).
-  - Account creation is by the academy only; Apple and Google sign-in (ADR 0009, `lib/social-sign-in.ts`)
+  - Account creation is by the academy only; Apple and Google sign-in (ADR 0009, `src/functions/social-sign-in.ts`)
     exist as native sign-in options for already-linked accounts only (implicit sign-up disabled on the server;
     an unlinked Apple/Google account is refused, never created).
   - Teacher Approved: not applying.

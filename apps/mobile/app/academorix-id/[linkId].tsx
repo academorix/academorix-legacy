@@ -4,30 +4,34 @@ import {
   useRevokePersonLink,
 } from "@academorix/api/react";
 import { NEVER_SHARED, type ShareField } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, SearchX, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { Callout } from "@/components/safety/callout";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CheckField } from "@/components/ui/check-field";
-import { CodeDisplay } from "@/components/ui/code-field";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { Empty } from "@/components/ui/empty";
-import { ListSkeleton, QueryState, usePullRefresh } from "@/components/ui/screen";
-import { Rise } from "@/components/ui/rise";
-import { Face } from "@/components/ui/staff-avatar";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { shortDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { NEVER_SHARED_KEY, PERSON_LINK_STATUS_KEY, SHARE_FIELD_KEY } from "@/lib/link-case-labels";
+import { useToast } from "@/src/functions/toast";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { Callout } from "@/src/components/safety/callout";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CheckField } from "@/src/components/ui/check-field";
+import { CodeDisplay } from "@/src/components/ui/code-field";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { Empty } from "@/src/components/ui/empty";
+import { ListSkeleton, QueryState, usePullRefresh } from "@/src/components/ui/screen";
+import { Rise } from "@/src/components/ui/rise";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { shortDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import {
+  NEVER_SHARED_KEY,
+  PERSON_LINK_STATUS_KEY,
+  SHARE_FIELD_KEY,
+} from "@/src/functions/link-case-labels";
 
 /**
  * The approval sheet (a native formSheet): another academy asks to link a child's

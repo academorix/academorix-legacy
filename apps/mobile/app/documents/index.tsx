@@ -1,12 +1,12 @@
 import { useMyDocuments } from "@academorix/api/react";
 import { View } from "react-native";
 
-import { DocumentCard } from "@/components/care/document-card";
-import { DocumentSignatureRow } from "@/components/care/document-signature-row";
-import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { useI18n } from "@/lib/i18n";
+import { DocumentCard } from "@/src/components/care/document-card";
+import { DocumentSignatureRow } from "@/src/components/care/document-signature-row";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /*
  * Documents & forms — families. Forms waiting for a signature first, then each child's

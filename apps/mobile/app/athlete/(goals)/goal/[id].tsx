@@ -2,10 +2,10 @@ import { useGoal } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useLocalSearchParams } from "expo-router";
 
-import { GoalDetailBody } from "@/components/goals/goal-detail";
-import { useReadableContentStyle } from "@/components/ui/adaptive";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useT } from "@/lib/i18n";
+import { GoalDetailBody } from "@/src/components/goals/goal-detail";
+import { useReadableContentStyle } from "@/src/components/ui/adaptive";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useT } from "@/src/components/i18n/i18n";
 
 /** A goal, pushed inside the athlete's Goals tab (history, check-ins, cheers, timeline). */
 export default function AthleteGoalScreen() {

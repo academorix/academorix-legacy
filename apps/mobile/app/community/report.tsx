@@ -6,18 +6,18 @@ import { Button, Radio, RadioGroup } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { ModerationContact } from "@/components/community/contact";
-import { REASON_HELP, REASON_TEXT } from "@/components/community/labels";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { Title } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
-import { FormField } from "@/components/ui/form-field";
+import { ModerationContact } from "@/src/components/community/contact";
+import { REASON_HELP, REASON_TEXT } from "@/src/components/community/labels";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { Title } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * Report a post, story, comment or live session. The reporter is never named to anyone, the item

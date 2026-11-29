@@ -1,14 +1,14 @@
-import { useCommunityOn } from "@/components/community/on";
+import { useCommunityOn } from "@/src/components/community/on";
 import type { Id } from "@academorix/domain";
 import { useCommunityPost } from "@academorix/api/react";
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, View } from "react-native";
 
-import { CommentsPanel } from "@/components/community/comments";
-import { QueryState } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { CommentsPanel } from "@/src/components/community/comments";
+import { QueryState } from "@/src/components/ui/screen";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
 
 /*
  * Comments as a bottom sheet over the immersive feed: the post stays visible behind the first

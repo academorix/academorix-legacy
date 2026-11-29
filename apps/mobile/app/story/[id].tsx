@@ -1,7 +1,7 @@
 import { useTrack } from "@academorix/analytics/native";
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { isStoryAvailable, slideWords, STORY_INTERVAL_MS } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { Button } from "heroui-native";
 import { X } from "lucide-react-native";
@@ -24,20 +24,20 @@ import {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useReducedMotion } from "@/lib/motion";
+import { useReducedMotion } from "@/src/components/motion/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { usePrimerOffer } from "@/components/notifications/push-primer";
-import { ProgressBars } from "@/components/story/progress-bars";
-import { ChromeIconButton } from "@/components/story/chrome";
-import { AlwaysDark } from "@/components/story/dark";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n, useScript } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { routeOn } from "@/lib/modules";
-import { arabicTextStyle } from "@/lib/typography";
+import { usePrimerOffer } from "@/src/components/notifications/push-primer";
+import { ProgressBars } from "@/src/components/story/progress-bars";
+import { ChromeIconButton } from "@/src/components/story/chrome";
+import { AlwaysDark } from "@/src/components/story/dark";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n, useScript } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { routeOn } from "@/src/functions/modules";
+import { arabicTextStyle } from "@/src/functions/typography";
 import { illustrationFor } from "@/walkthroughs/story-art";
-import { Illustration as BrandIllustration } from "@/components/brand/illustration";
+import { Illustration as BrandIllustration } from "@/src/components/brand/illustration";
 import { FIRST_TAB_STORIES } from "@/walkthroughs/stories";
 import { useStories } from "@/walkthroughs/use-stories";
 

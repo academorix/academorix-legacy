@@ -1,11 +1,11 @@
 import { router, Stack } from "expo-router";
-import { useI18n } from "@/lib/i18n";
-import { useQueue } from "@/lib/queue-runtime";
-import { Empty } from "@/components/ui/empty";
-import { Screen } from "@/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useQueue } from "@/src/components/queue-runtime/queue-runtime";
+import { Empty } from "@/src/components/ui/empty";
+import { Screen } from "@/src/components/ui/screen";
 import { View } from "react-native";
-import { ConflictRow } from "@/components/sync/conflict-row";
-import type { QueueEntry } from "@/lib/mutation-queue";
+import { ConflictRow } from "@/src/components/sync/conflict-row";
+import type { QueueEntry } from "@/src/functions/mutation-queue";
 
 function review(entry: QueueEntry) {
   const { payload } = entry;

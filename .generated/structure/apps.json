@@ -10438,6 +10438,4039 @@
         }
       ],
       "notes": []
+    },
+    "mobile": {
+      "moves": [
+        {
+          "from": "components/__tests__/event-card-model.test.ts",
+          "to": "src/components/event-card-model/__tests__/event-card-model.test.ts"
+        },
+        {
+          "from": "components/__tests__/tab-stack-model.test.ts",
+          "to": "src/components/tab-stack-model/__tests__/tab-stack-model.test.ts"
+        },
+        {
+          "from": "components/ai/ai-assess-suggest.tsx",
+          "to": "src/components/ai/ai-assess-suggest.tsx"
+        },
+        {
+          "from": "components/ai/ai-card.tsx",
+          "to": "src/components/ai/ai-card.tsx"
+        },
+        {
+          "from": "components/ai/ai-hint.tsx",
+          "to": "src/components/ai/ai-hint.tsx"
+        },
+        {
+          "from": "components/ai/ai-panel.tsx",
+          "to": "src/components/ai/ai-panel.tsx"
+        },
+        {
+          "from": "components/ai/ai-poster.tsx",
+          "to": "src/components/ai/ai-poster.tsx"
+        },
+        {
+          "from": "components/ai/ai-result.tsx",
+          "to": "src/components/ai/ai-result.tsx"
+        },
+        {
+          "from": "components/ai/assistant-button.tsx",
+          "to": "src/components/ai/assistant-button.tsx"
+        },
+        {
+          "from": "components/ai/assistant-sheet.tsx",
+          "to": "src/components/ai/assistant-sheet.tsx"
+        },
+        {
+          "from": "components/ai/assistant.tsx",
+          "to": "src/components/ai/assistant.tsx"
+        },
+        {
+          "from": "components/ai/capabilities.ts",
+          "to": "src/components/ai/capabilities.ts"
+        },
+        {
+          "from": "components/ai/chat/__tests__/attachments-model.test.ts",
+          "to": "src/components/ai/chat/__tests__/attachments-model.test.ts"
+        },
+        {
+          "from": "components/ai/chat/__tests__/blocks-model.test.ts",
+          "to": "src/components/ai/chat/__tests__/blocks-model.test.ts"
+        },
+        {
+          "from": "components/ai/chat/__tests__/mode.test.ts",
+          "to": "src/components/ai/chat/__tests__/mode.test.ts"
+        },
+        {
+          "from": "components/ai/chat/answer-blocks.tsx",
+          "to": "src/components/ai/chat/answer-blocks.tsx"
+        },
+        {
+          "from": "components/ai/chat/answer-text.tsx",
+          "to": "src/components/ai/chat/answer-text.tsx"
+        },
+        {
+          "from": "components/ai/chat/approval-card.tsx",
+          "to": "src/components/ai/chat/approval-card.tsx"
+        },
+        {
+          "from": "components/ai/chat/ask-card.tsx",
+          "to": "src/components/ai/chat/ask-card.tsx"
+        },
+        {
+          "from": "components/ai/chat/attachments-model.ts",
+          "to": "src/components/ai/chat/attachments-model.ts"
+        },
+        {
+          "from": "components/ai/chat/blocks-model.ts",
+          "to": "src/components/ai/chat/blocks-model.ts"
+        },
+        {
+          "from": "components/ai/chat/chat-turn.tsx",
+          "to": "src/components/ai/chat/chat-turn.tsx"
+        },
+        {
+          "from": "components/ai/chat/mode.ts",
+          "to": "src/components/ai/chat/mode.ts"
+        },
+        {
+          "from": "components/ai/chat/pick-photos.ts",
+          "to": "src/components/ai/chat/pick-photos.ts"
+        },
+        {
+          "from": "components/ai/chat/step-progress.tsx",
+          "to": "src/components/ai/chat/step-progress.tsx"
+        },
+        {
+          "from": "components/ai/chat/thread-list.tsx",
+          "to": "src/components/ai/chat/thread-list.tsx"
+        },
+        {
+          "from": "components/ai/chat/use-chat-turns.ts",
+          "to": "src/components/ai/chat/use-chat-turns.ts"
+        },
+        {
+          "from": "components/ai/chat/web-toggle.tsx",
+          "to": "src/components/ai/chat/web-toggle.tsx"
+        },
+        {
+          "from": "components/ai/dictation/__tests__/dictation.test.ts",
+          "to": "src/components/ai/dictation/__tests__/dictation.test.ts"
+        },
+        {
+          "from": "components/ai/dictation/dictation-button.tsx",
+          "to": "src/components/ai/dictation/dictation-button.tsx"
+        },
+        {
+          "from": "components/ai/dictation/dictation.ts",
+          "to": "src/components/ai/dictation/dictation.ts"
+        },
+        {
+          "from": "components/ai/dictation/speech-engine.ts",
+          "to": "src/components/ai/dictation/speech-engine.ts"
+        },
+        {
+          "from": "components/ai/read-failed.tsx",
+          "to": "src/components/ai/read-failed.tsx"
+        },
+        {
+          "from": "components/ai/use-ai-run.ts",
+          "to": "src/components/ai/use-ai-run.ts"
+        },
+        {
+          "from": "components/app-error-screen.tsx",
+          "to": "src/components/app-error-screen/app-error-screen.tsx"
+        },
+        {
+          "from": "components/appearance/app-icon-offer.tsx",
+          "to": "src/components/appearance/app-icon-offer.tsx"
+        },
+        {
+          "from": "components/appearance/app-icon-picker.tsx",
+          "to": "src/components/appearance/app-icon-picker.tsx"
+        },
+        {
+          "from": "components/appearance/appearance-editor.tsx",
+          "to": "src/components/appearance/appearance-editor.tsx"
+        },
+        {
+          "from": "components/appearance/branding.tsx",
+          "to": "src/components/appearance/branding.tsx"
+        },
+        {
+          "from": "components/athlete-profile/__tests__/labels.test.ts",
+          "to": "src/components/athlete-profile/__tests__/labels.test.ts"
+        },
+        {
+          "from": "components/athlete-profile/career-timeline.tsx",
+          "to": "src/components/athlete-profile/career-timeline.tsx"
+        },
+        {
+          "from": "components/athlete-profile/consents-section.tsx",
+          "to": "src/components/athlete-profile/consents-section.tsx"
+        },
+        {
+          "from": "components/athlete-profile/documents-section.tsx",
+          "to": "src/components/athlete-profile/documents-section.tsx"
+        },
+        {
+          "from": "components/athlete-profile/eligibility-card.tsx",
+          "to": "src/components/athlete-profile/eligibility-card.tsx"
+        },
+        {
+          "from": "components/athlete-profile/guardians-section.tsx",
+          "to": "src/components/athlete-profile/guardians-section.tsx"
+        },
+        {
+          "from": "components/athlete-profile/labels.ts",
+          "to": "src/components/athlete-profile/labels.ts"
+        },
+        {
+          "from": "components/athlete-profile/profile-header.tsx",
+          "to": "src/components/athlete-profile/profile-header.tsx"
+        },
+        {
+          "from": "components/athlete-profile/team-poster.tsx",
+          "to": "src/components/athlete-profile/team-poster.tsx"
+        },
+        {
+          "from": "components/athlete/__tests__/home-model.test.ts",
+          "to": "src/components/athlete/__tests__/home-model.test.ts"
+        },
+        {
+          "from": "components/athlete/__tests__/training-streak.test.ts",
+          "to": "src/components/athlete/__tests__/training-streak.test.ts"
+        },
+        {
+          "from": "components/athlete/home-model.ts",
+          "to": "src/components/athlete/home-model.ts"
+        },
+        {
+          "from": "components/athlete/home-poster.tsx",
+          "to": "src/components/athlete/home-poster.tsx"
+        },
+        {
+          "from": "components/athlete/recent-list.tsx",
+          "to": "src/components/athlete/recent-list.tsx"
+        },
+        {
+          "from": "components/athlete/team-card.tsx",
+          "to": "src/components/athlete/team-card.tsx"
+        },
+        {
+          "from": "components/athlete/training-streak-model.ts",
+          "to": "src/components/athlete/training-streak-model.ts"
+        },
+        {
+          "from": "components/athlete/training-streak.tsx",
+          "to": "src/components/athlete/training-streak.tsx"
+        },
+        {
+          "from": "components/auth/academy-hint.ts",
+          "to": "src/components/auth/academy-hint.ts"
+        },
+        {
+          "from": "components/auth/auth-frame.tsx",
+          "to": "src/components/auth/auth-frame.tsx"
+        },
+        {
+          "from": "components/auth/brand-panel.tsx",
+          "to": "src/components/auth/brand-panel.tsx"
+        },
+        {
+          "from": "components/auth/create-academy.tsx",
+          "to": "src/components/auth/create-academy.tsx"
+        },
+        {
+          "from": "components/auth/offline-notice.tsx",
+          "to": "src/components/auth/offline-notice.tsx"
+        },
+        {
+          "from": "components/auth/passkey-nudge.tsx",
+          "to": "src/components/auth/passkey-nudge.tsx"
+        },
+        {
+          "from": "components/auth/social-buttons.tsx",
+          "to": "src/components/auth/social-buttons.tsx"
+        },
+        {
+          "from": "components/auth/tip-line.tsx",
+          "to": "src/components/auth/tip-line.tsx"
+        },
+        {
+          "from": "components/auth/two-factor-step.tsx",
+          "to": "src/components/auth/two-factor-step.tsx"
+        },
+        {
+          "from": "components/bottom-toolbar.tsx",
+          "to": "src/components/bottom-toolbar/bottom-toolbar.tsx"
+        },
+        {
+          "from": "components/brand/__tests__/illustration-size.test.ts",
+          "to": "src/components/brand/__tests__/illustration-size.test.ts"
+        },
+        {
+          "from": "components/brand/academy-header.tsx",
+          "to": "src/components/brand/academy-header.tsx"
+        },
+        {
+          "from": "components/brand/crest.tsx",
+          "to": "src/components/brand/crest.tsx"
+        },
+        {
+          "from": "components/brand/illustration-size.ts",
+          "to": "src/components/brand/illustration-size.ts"
+        },
+        {
+          "from": "components/brand/illustration.tsx",
+          "to": "src/components/brand/illustration.tsx"
+        },
+        {
+          "from": "components/brand/pictogram.tsx",
+          "to": "src/components/brand/pictogram.tsx"
+        },
+        {
+          "from": "components/brand/programme-tag.tsx",
+          "to": "src/components/brand/programme-tag.tsx"
+        },
+        {
+          "from": "components/brand/programme-tone.test.ts",
+          "to": "src/components/brand/__tests__/programme-tone.test.ts"
+        },
+        {
+          "from": "components/brand/programme-tone.ts",
+          "to": "src/components/brand/programme-tone.ts"
+        },
+        {
+          "from": "components/brand/speed-bar.tsx",
+          "to": "src/components/brand/speed-bar.tsx"
+        },
+        {
+          "from": "components/brand/sport-surface.tsx",
+          "to": "src/components/brand/sport-surface.tsx"
+        },
+        {
+          "from": "components/brand/tab-icons.ts",
+          "to": "src/components/brand/tab-icons.ts"
+        },
+        {
+          "from": "components/brand/wordmark.tsx",
+          "to": "src/components/brand/wordmark.tsx"
+        },
+        {
+          "from": "components/care/__tests__/document-expiry.test.ts",
+          "to": "src/components/care/__tests__/document-expiry.test.ts"
+        },
+        {
+          "from": "components/care/__tests__/document-new-model.test.ts",
+          "to": "src/components/care/__tests__/document-new-model.test.ts"
+        },
+        {
+          "from": "components/care/__tests__/signature-model.test.ts",
+          "to": "src/components/care/__tests__/signature-model.test.ts"
+        },
+        {
+          "from": "components/care/care-links.tsx",
+          "to": "src/components/care/care-links.tsx"
+        },
+        {
+          "from": "components/care/document-card.tsx",
+          "to": "src/components/care/document-card.tsx"
+        },
+        {
+          "from": "components/care/document-expiry-entry.tsx",
+          "to": "src/components/care/document-expiry-entry.tsx"
+        },
+        {
+          "from": "components/care/document-expiry.ts",
+          "to": "src/components/care/document-expiry.ts"
+        },
+        {
+          "from": "components/care/document-labels.ts",
+          "to": "src/components/care/document-labels.ts"
+        },
+        {
+          "from": "components/care/document-new-model.ts",
+          "to": "src/components/care/document-new-model.ts"
+        },
+        {
+          "from": "components/care/document-signature-row.tsx",
+          "to": "src/components/care/document-signature-row.tsx"
+        },
+        {
+          "from": "components/care/document-signed-copy.tsx",
+          "to": "src/components/care/document-signed-copy.tsx"
+        },
+        {
+          "from": "components/care/document-signed.tsx",
+          "to": "src/components/care/document-signed.tsx"
+        },
+        {
+          "from": "components/care/medical-labels.ts",
+          "to": "src/components/care/medical-labels.ts"
+        },
+        {
+          "from": "components/care/pick-file.ts",
+          "to": "src/components/care/pick-file.ts"
+        },
+        {
+          "from": "components/care/signature-model.ts",
+          "to": "src/components/care/signature-model.ts"
+        },
+        {
+          "from": "components/care/signature-pad.tsx",
+          "to": "src/components/care/signature-pad.tsx"
+        },
+        {
+          "from": "components/care/template-text.tsx",
+          "to": "src/components/care/template-text.tsx"
+        },
+        {
+          "from": "components/care/use-upload-document.ts",
+          "to": "src/components/care/use-upload-document.ts"
+        },
+        {
+          "from": "components/clips/save-clip-button.tsx",
+          "to": "src/components/clips/save-clip-button.tsx"
+        },
+        {
+          "from": "components/clips/saved-clip-model.test.ts",
+          "to": "src/components/clips/__tests__/saved-clip-model.test.ts"
+        },
+        {
+          "from": "components/clips/saved-clip-model.ts",
+          "to": "src/components/clips/saved-clip-model.ts"
+        },
+        {
+          "from": "components/clips/saved-clips-list.tsx",
+          "to": "src/components/clips/saved-clips-list.tsx"
+        },
+        {
+          "from": "components/clips/saved-clips-section.tsx",
+          "to": "src/components/clips/saved-clips-section.tsx"
+        },
+        {
+          "from": "components/coach-notes/coach-notes.tsx",
+          "to": "src/components/coach-notes/coach-notes.tsx"
+        },
+        {
+          "from": "components/coach-notes/notes-header.tsx",
+          "to": "src/components/coach-notes/notes-header.tsx"
+        },
+        {
+          "from": "components/coach/__tests__/attendance-pick.test.ts",
+          "to": "src/components/coach/__tests__/attendance-pick.test.ts"
+        },
+        {
+          "from": "components/coach/__tests__/rating-step.test.ts",
+          "to": "src/components/coach/__tests__/rating-step.test.ts"
+        },
+        {
+          "from": "components/coach/__tests__/register-status.test.ts",
+          "to": "src/components/coach/__tests__/register-status.test.ts"
+        },
+        {
+          "from": "components/coach/__tests__/session-row-model.test.ts",
+          "to": "src/components/coach/__tests__/session-row-model.test.ts"
+        },
+        {
+          "from": "components/coach/__tests__/today-model.test.ts",
+          "to": "src/components/coach/__tests__/today-model.test.ts"
+        },
+        {
+          "from": "components/coach/assess-sheet.tsx",
+          "to": "src/components/coach/assess-sheet.tsx"
+        },
+        {
+          "from": "components/coach/attendance-pick.ts",
+          "to": "src/components/coach/attendance-pick.ts"
+        },
+        {
+          "from": "components/coach/capacity-bar.tsx",
+          "to": "src/components/coach/capacity-bar.tsx"
+        },
+        {
+          "from": "components/coach/coach-me.tsx",
+          "to": "src/components/coach/coach-me.tsx"
+        },
+        {
+          "from": "components/coach/filter-chip.tsx",
+          "to": "src/components/coach/filter-chip.tsx"
+        },
+        {
+          "from": "components/coach/insights.tsx",
+          "to": "src/components/coach/insights.tsx"
+        },
+        {
+          "from": "components/coach/labels.ts",
+          "to": "src/components/coach/labels.ts"
+        },
+        {
+          "from": "components/coach/rating-step.ts",
+          "to": "src/components/coach/rating-step.ts"
+        },
+        {
+          "from": "components/coach/reason-prompt.tsx",
+          "to": "src/components/coach/reason-prompt.tsx"
+        },
+        {
+          "from": "components/coach/register-status.ts",
+          "to": "src/components/coach/register-status.ts"
+        },
+        {
+          "from": "components/coach/register-tile.tsx",
+          "to": "src/components/coach/register-tile.tsx"
+        },
+        {
+          "from": "components/coach/roster-poster.tsx",
+          "to": "src/components/coach/roster-poster.tsx"
+        },
+        {
+          "from": "components/coach/roster-team-row.tsx",
+          "to": "src/components/coach/roster-team-row.tsx"
+        },
+        {
+          "from": "components/coach/schedule-agenda.tsx",
+          "to": "src/components/coach/schedule-agenda.tsx"
+        },
+        {
+          "from": "components/coach/session-row-model.ts",
+          "to": "src/components/coach/session-row-model.ts"
+        },
+        {
+          "from": "components/coach/session-row.tsx",
+          "to": "src/components/coach/session-row.tsx"
+        },
+        {
+          "from": "components/coach/sport-icon.tsx",
+          "to": "src/components/coach/sport-icon.tsx"
+        },
+        {
+          "from": "components/coach/team-detail.tsx",
+          "to": "src/components/coach/team-detail.tsx"
+        },
+        {
+          "from": "components/coach/today-model.ts",
+          "to": "src/components/coach/today-model.ts"
+        },
+        {
+          "from": "components/coach/trial-sessions.tsx",
+          "to": "src/components/coach/trial-sessions.tsx"
+        },
+        {
+          "from": "components/coach/use-now.ts",
+          "to": "src/components/coach/use-now.ts"
+        },
+        {
+          "from": "components/commerce/__tests__/amount.test.ts",
+          "to": "src/components/commerce/__tests__/amount.test.ts"
+        },
+        {
+          "from": "components/commerce/__tests__/card-expiry-model.test.ts",
+          "to": "src/components/commerce/__tests__/card-expiry-model.test.ts"
+        },
+        {
+          "from": "components/commerce/__tests__/feedback-coded.test.ts",
+          "to": "src/components/commerce/__tests__/feedback-coded.test.ts"
+        },
+        {
+          "from": "components/commerce/__tests__/refund-return-model.test.ts",
+          "to": "src/components/commerce/__tests__/refund-return-model.test.ts"
+        },
+        {
+          "from": "components/commerce/__tests__/slide-to-pay.test.ts",
+          "to": "src/components/commerce/__tests__/slide-to-pay.test.ts"
+        },
+        {
+          "from": "components/commerce/amount-read.test.ts",
+          "to": "src/components/commerce/__tests__/amount-read.test.ts"
+        },
+        {
+          "from": "components/commerce/amount.ts",
+          "to": "src/components/commerce/amount.ts"
+        },
+        {
+          "from": "components/commerce/card-expiry-model.ts",
+          "to": "src/components/commerce/card-expiry-model.ts"
+        },
+        {
+          "from": "components/commerce/card-failure-model.test.ts",
+          "to": "src/components/commerce/__tests__/card-failure-model.test.ts"
+        },
+        {
+          "from": "components/commerce/card-failure-model.ts",
+          "to": "src/components/commerce/card-failure-model.ts"
+        },
+        {
+          "from": "components/commerce/choice-chip.tsx",
+          "to": "src/components/commerce/choice-chip.tsx"
+        },
+        {
+          "from": "components/commerce/extras-waiting.tsx",
+          "to": "src/components/commerce/extras-waiting.tsx"
+        },
+        {
+          "from": "components/commerce/feedback.ts",
+          "to": "src/components/commerce/feedback.ts"
+        },
+        {
+          "from": "components/commerce/followups-g2.test.ts",
+          "to": "src/components/commerce/__tests__/followups-g2.test.ts"
+        },
+        {
+          "from": "components/commerce/hold-to-pay-button.tsx",
+          "to": "src/components/commerce/hold-to-pay-button.tsx"
+        },
+        {
+          "from": "components/commerce/invoice-pdf-button.tsx",
+          "to": "src/components/commerce/invoice-pdf-button.tsx"
+        },
+        {
+          "from": "components/commerce/labels.ts",
+          "to": "src/components/commerce/labels.ts"
+        },
+        {
+          "from": "components/commerce/order-row.tsx",
+          "to": "src/components/commerce/order-row.tsx"
+        },
+        {
+          "from": "components/commerce/order-timeline.tsx",
+          "to": "src/components/commerce/order-timeline.tsx"
+        },
+        {
+          "from": "components/commerce/pay-amount-fit.test.ts",
+          "to": "src/components/commerce/__tests__/pay-amount-fit.test.ts"
+        },
+        {
+          "from": "components/commerce/pay-link-button.tsx",
+          "to": "src/components/commerce/pay-link-button.tsx"
+        },
+        {
+          "from": "components/commerce/pay-link-checking.test.ts",
+          "to": "src/components/commerce/__tests__/pay-link-checking.test.ts"
+        },
+        {
+          "from": "components/commerce/pay-offline-note.tsx",
+          "to": "src/components/commerce/pay-offline-note.tsx"
+        },
+        {
+          "from": "components/commerce/receipt-status-model.test.ts",
+          "to": "src/components/commerce/__tests__/receipt-status-model.test.ts"
+        },
+        {
+          "from": "components/commerce/receipt-status-model.ts",
+          "to": "src/components/commerce/receipt-status-model.ts"
+        },
+        {
+          "from": "components/commerce/refund-progress.tsx",
+          "to": "src/components/commerce/refund-progress.tsx"
+        },
+        {
+          "from": "components/commerce/refund-return-model.ts",
+          "to": "src/components/commerce/refund-return-model.ts"
+        },
+        {
+          "from": "components/commerce/refund-steps-model.test.ts",
+          "to": "src/components/commerce/__tests__/refund-steps-model.test.ts"
+        },
+        {
+          "from": "components/commerce/refund-steps-model.ts",
+          "to": "src/components/commerce/refund-steps-model.ts"
+        },
+        {
+          "from": "components/commerce/rows.tsx",
+          "to": "src/components/commerce/rows.tsx"
+        },
+        {
+          "from": "components/commerce/session-units.tsx",
+          "to": "src/components/commerce/session-units.tsx"
+        },
+        {
+          "from": "components/commerce/shortcuts.tsx",
+          "to": "src/components/commerce/shortcuts.tsx"
+        },
+        {
+          "from": "components/commerce/slide-to-pay-button.tsx",
+          "to": "src/components/commerce/slide-to-pay-button.tsx"
+        },
+        {
+          "from": "components/commerce/slide-to-pay.ts",
+          "to": "src/components/commerce/slide-to-pay.ts"
+        },
+        {
+          "from": "components/commerce/wallet-pay-button.tsx",
+          "to": "src/components/commerce/wallet-pay-button.tsx"
+        },
+        {
+          "from": "components/community/action-menu.tsx",
+          "to": "src/components/community/action-menu.tsx"
+        },
+        {
+          "from": "components/community/album-grid.tsx",
+          "to": "src/components/community/album-grid.tsx"
+        },
+        {
+          "from": "components/community/audience-glyph.tsx",
+          "to": "src/components/community/audience-glyph.tsx"
+        },
+        {
+          "from": "components/community/audience-picker.tsx",
+          "to": "src/components/community/audience-picker.tsx"
+        },
+        {
+          "from": "components/community/clip-player.tsx",
+          "to": "src/components/community/clip-player.tsx"
+        },
+        {
+          "from": "components/community/comments.tsx",
+          "to": "src/components/community/comments.tsx"
+        },
+        {
+          "from": "components/community/contact.tsx",
+          "to": "src/components/community/contact.tsx"
+        },
+        {
+          "from": "components/community/follow-avatar.tsx",
+          "to": "src/components/community/follow-avatar.tsx"
+        },
+        {
+          "from": "components/community/home-strip.tsx",
+          "to": "src/components/community/home-strip.tsx"
+        },
+        {
+          "from": "components/community/hooks.ts",
+          "to": "src/components/community/hooks.ts"
+        },
+        {
+          "from": "components/community/immersive-item.tsx",
+          "to": "src/components/community/immersive-item.tsx"
+        },
+        {
+          "from": "components/community/labels.ts",
+          "to": "src/components/community/labels.ts"
+        },
+        {
+          "from": "components/community/live-pill.tsx",
+          "to": "src/components/community/live-pill.tsx"
+        },
+        {
+          "from": "components/community/live-room.test.ts",
+          "to": "src/components/community/__tests__/live-room.test.ts"
+        },
+        {
+          "from": "components/community/live-room.ts",
+          "to": "src/components/community/live-room.ts"
+        },
+        {
+          "from": "components/community/media.tsx",
+          "to": "src/components/community/media.tsx"
+        },
+        {
+          "from": "components/community/moderation-actions.tsx",
+          "to": "src/components/community/moderation-actions.tsx"
+        },
+        {
+          "from": "components/community/on.ts",
+          "to": "src/components/community/on.ts"
+        },
+        {
+          "from": "components/community/paused-notice.tsx",
+          "to": "src/components/community/paused-notice.tsx"
+        },
+        {
+          "from": "components/community/pick-clip.ts",
+          "to": "src/components/community/pick-clip.ts"
+        },
+        {
+          "from": "components/community/post-card.tsx",
+          "to": "src/components/community/post-card.tsx"
+        },
+        {
+          "from": "components/community/post-menu.tsx",
+          "to": "src/components/community/post-menu.tsx"
+        },
+        {
+          "from": "components/community/reaction-ui.tsx",
+          "to": "src/components/community/reaction-ui.tsx"
+        },
+        {
+          "from": "components/community/sound-sync.tsx",
+          "to": "src/components/community/sound-sync.tsx"
+        },
+        {
+          "from": "components/community/story-tray.tsx",
+          "to": "src/components/community/story-tray.tsx"
+        },
+        {
+          "from": "components/competition/match-share.tsx",
+          "to": "src/components/competition/match-share.tsx"
+        },
+        {
+          "from": "components/competition/player-tile.tsx",
+          "to": "src/components/competition/player-tile.tsx"
+        },
+        {
+          "from": "components/competition/scoreboard.tsx",
+          "to": "src/components/competition/scoreboard.tsx"
+        },
+        {
+          "from": "components/compose-accessory.tsx",
+          "to": "src/components/compose-accessory/compose-accessory.tsx"
+        },
+        {
+          "from": "components/config-gate.tsx",
+          "to": "src/components/config-gate/config-gate.tsx"
+        },
+        {
+          "from": "components/development/__tests__/state-model.test.ts",
+          "to": "src/components/development/__tests__/state-model.test.ts"
+        },
+        {
+          "from": "components/development/assess-head.tsx",
+          "to": "src/components/development/assess-head.tsx"
+        },
+        {
+          "from": "components/development/coach-fixtures-link.tsx",
+          "to": "src/components/development/coach-fixtures-link.tsx"
+        },
+        {
+          "from": "components/development/coach-gradings-link.tsx",
+          "to": "src/components/development/coach-gradings-link.tsx"
+        },
+        {
+          "from": "components/development/development-card.tsx",
+          "to": "src/components/development/development-card.tsx"
+        },
+        {
+          "from": "components/development/labels.ts",
+          "to": "src/components/development/labels.ts"
+        },
+        {
+          "from": "components/development/read-notice.tsx",
+          "to": "src/components/development/read-notice.tsx"
+        },
+        {
+          "from": "components/development/read-section.tsx",
+          "to": "src/components/development/read-section.tsx"
+        },
+        {
+          "from": "components/development/state-model.ts",
+          "to": "src/components/development/state-model.ts"
+        },
+        {
+          "from": "components/development/suggestion-model.test.ts",
+          "to": "src/components/development/__tests__/suggestion-model.test.ts"
+        },
+        {
+          "from": "components/development/suggestion-model.ts",
+          "to": "src/components/development/suggestion-model.ts"
+        },
+        {
+          "from": "components/development/suggestion-queue.tsx",
+          "to": "src/components/development/suggestion-queue.tsx"
+        },
+        {
+          "from": "components/development/suggestion-row.tsx",
+          "to": "src/components/development/suggestion-row.tsx"
+        },
+        {
+          "from": "components/development/test-athlete-row.tsx",
+          "to": "src/components/development/test-athlete-row.tsx"
+        },
+        {
+          "from": "components/development/test-choice.tsx",
+          "to": "src/components/development/test-choice.tsx"
+        },
+        {
+          "from": "components/development/test-team-row.tsx",
+          "to": "src/components/development/test-team-row.tsx"
+        },
+        {
+          "from": "components/enrollment/__tests__/offer-pay-model.test.ts",
+          "to": "src/components/enrollment/__tests__/offer-pay-model.test.ts"
+        },
+        {
+          "from": "components/enrollment/enrollment-entry.tsx",
+          "to": "src/components/enrollment/enrollment-entry.tsx"
+        },
+        {
+          "from": "components/enrollment/invite-answer.tsx",
+          "to": "src/components/enrollment/invite-answer.tsx"
+        },
+        {
+          "from": "components/enrollment/invite-failure.test.ts",
+          "to": "src/components/enrollment/__tests__/invite-failure.test.ts"
+        },
+        {
+          "from": "components/enrollment/invite-preview-model.test.ts",
+          "to": "src/components/enrollment/__tests__/invite-preview-model.test.ts"
+        },
+        {
+          "from": "components/enrollment/invite-preview-model.ts",
+          "to": "src/components/enrollment/invite-preview-model.ts"
+        },
+        {
+          "from": "components/enrollment/offer-card.tsx",
+          "to": "src/components/enrollment/offer-card.tsx"
+        },
+        {
+          "from": "components/enrollment/offer-pay-model.ts",
+          "to": "src/components/enrollment/offer-pay-model.ts"
+        },
+        {
+          "from": "components/enrollment/use-offer-invoice.ts",
+          "to": "src/components/enrollment/use-offer-invoice.ts"
+        },
+        {
+          "from": "components/event-card-model.ts",
+          "to": "src/components/event-card-model/event-card-model.ts"
+        },
+        {
+          "from": "components/event-card-picture.tsx",
+          "to": "src/components/event-card-picture/event-card-picture.tsx"
+        },
+        {
+          "from": "components/event-card.tsx",
+          "to": "src/components/event-card/event-card.tsx"
+        },
+        {
+          "from": "components/event/coach-panel.tsx",
+          "to": "src/components/event/coach-panel.tsx"
+        },
+        {
+          "from": "components/event/event-detail.tsx",
+          "to": "src/components/event/event-detail.tsx"
+        },
+        {
+          "from": "components/event/family-panel.tsx",
+          "to": "src/components/event/family-panel.tsx"
+        },
+        {
+          "from": "components/event/session-booking-panel.tsx",
+          "to": "src/components/event/session-booking-panel.tsx"
+        },
+        {
+          "from": "components/family-consent/child-consent-notice.tsx",
+          "to": "src/components/family-consent/child-consent-notice.tsx"
+        },
+        {
+          "from": "components/family-consent/family-consent-guard.tsx",
+          "to": "src/components/family-consent/family-consent-guard.tsx"
+        },
+        {
+          "from": "components/family/__tests__/contact-prefs-model.test.ts",
+          "to": "src/components/family/__tests__/contact-prefs-model.test.ts"
+        },
+        {
+          "from": "components/family/__tests__/home-model.test.ts",
+          "to": "src/components/family/__tests__/home-model.test.ts"
+        },
+        {
+          "from": "components/family/__tests__/schedule-range-model.test.ts",
+          "to": "src/components/family/__tests__/schedule-range-model.test.ts"
+        },
+        {
+          "from": "components/family/announcement-preview.tsx",
+          "to": "src/components/family/announcement-preview.tsx"
+        },
+        {
+          "from": "components/family/child-card.tsx",
+          "to": "src/components/family/child-card.tsx"
+        },
+        {
+          "from": "components/family/contact-prefs-model.ts",
+          "to": "src/components/family/contact-prefs-model.ts"
+        },
+        {
+          "from": "components/family/day-grouped-events.tsx",
+          "to": "src/components/family/day-grouped-events.tsx"
+        },
+        {
+          "from": "components/family/family-services.tsx",
+          "to": "src/components/family/family-services.tsx"
+        },
+        {
+          "from": "components/family/home-model.ts",
+          "to": "src/components/family/home-model.ts"
+        },
+        {
+          "from": "components/family/home-poster.tsx",
+          "to": "src/components/family/home-poster.tsx"
+        },
+        {
+          "from": "components/family/household.tsx",
+          "to": "src/components/family/household.tsx"
+        },
+        {
+          "from": "components/family/invoice-banner.tsx",
+          "to": "src/components/family/invoice-banner.tsx"
+        },
+        {
+          "from": "components/family/invoice-row.tsx",
+          "to": "src/components/family/invoice-row.tsx"
+        },
+        {
+          "from": "components/family/match-day-card.tsx",
+          "to": "src/components/family/match-day-card.tsx"
+        },
+        {
+          "from": "components/family/membership-actions.tsx",
+          "to": "src/components/family/membership-actions.tsx"
+        },
+        {
+          "from": "components/family/membership-card.tsx",
+          "to": "src/components/family/membership-card.tsx"
+        },
+        {
+          "from": "components/family/money.ts",
+          "to": "src/components/family/money.ts"
+        },
+        {
+          "from": "components/family/next-up.tsx",
+          "to": "src/components/family/next-up.tsx"
+        },
+        {
+          "from": "components/family/payer-note.tsx",
+          "to": "src/components/family/payer-note.tsx"
+        },
+        {
+          "from": "components/family/payment-method-row.tsx",
+          "to": "src/components/family/payment-method-row.tsx"
+        },
+        {
+          "from": "components/family/plan-suggestion.tsx",
+          "to": "src/components/family/plan-suggestion.tsx"
+        },
+        {
+          "from": "components/family/quote-permission.tsx",
+          "to": "src/components/family/quote-permission.tsx"
+        },
+        {
+          "from": "components/family/rsvp-actions.tsx",
+          "to": "src/components/family/rsvp-actions.tsx"
+        },
+        {
+          "from": "components/family/rsvp-open.ts",
+          "to": "src/components/family/rsvp-open.ts"
+        },
+        {
+          "from": "components/family/rsvp-reason-model.test.ts",
+          "to": "src/components/family/__tests__/rsvp-reason-model.test.ts"
+        },
+        {
+          "from": "components/family/rsvp-reason-model.ts",
+          "to": "src/components/family/rsvp-reason-model.ts"
+        },
+        {
+          "from": "components/family/schedule-range-model.ts",
+          "to": "src/components/family/schedule-range-model.ts"
+        },
+        {
+          "from": "components/family/schedule-view.tsx",
+          "to": "src/components/family/schedule-view.tsx"
+        },
+        {
+          "from": "components/family/use-rsvp-action.ts",
+          "to": "src/components/family/use-rsvp-action.ts"
+        },
+        {
+          "from": "components/feedback-settings.tsx",
+          "to": "src/components/feedback-settings/feedback-settings.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-actions.tsx",
+          "to": "src/components/front-desk/desk-actions.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-arrival-row.tsx",
+          "to": "src/components/front-desk/desk-arrival-row.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-branch-picker.tsx",
+          "to": "src/components/front-desk/desk-branch-picker.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-confirm-figure.test.ts",
+          "to": "src/components/front-desk/__tests__/desk-confirm-figure.test.ts"
+        },
+        {
+          "from": "components/front-desk/desk-pay-link.tsx",
+          "to": "src/components/front-desk/desk-pay-link.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-payer-resolve.test.ts",
+          "to": "src/components/front-desk/__tests__/desk-payer-resolve.test.ts"
+        },
+        {
+          "from": "components/front-desk/desk-payer-resolve.ts",
+          "to": "src/components/front-desk/desk-payer-resolve.ts"
+        },
+        {
+          "from": "components/front-desk/desk-poster.tsx",
+          "to": "src/components/front-desk/desk-poster.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-receipt.tsx",
+          "to": "src/components/front-desk/desk-receipt.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-session-chips.tsx",
+          "to": "src/components/front-desk/desk-session-chips.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-session-grid.tsx",
+          "to": "src/components/front-desk/desk-session-grid.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-stats.tsx",
+          "to": "src/components/front-desk/desk-stats.tsx"
+        },
+        {
+          "from": "components/front-desk/desk-walk-in-match.tsx",
+          "to": "src/components/front-desk/desk-walk-in-match.tsx"
+        },
+        {
+          "from": "components/front-desk/front-desk-entry.tsx",
+          "to": "src/components/front-desk/front-desk-entry.tsx"
+        },
+        {
+          "from": "components/front-desk/pickup-offline-notice.test.ts",
+          "to": "src/components/front-desk/__tests__/pickup-offline-notice.test.ts"
+        },
+        {
+          "from": "components/goals/__tests__/calendar-day.test.ts",
+          "to": "src/components/goals/__tests__/calendar-day.test.ts"
+        },
+        {
+          "from": "components/goals/__tests__/due-bounds-model.test.ts",
+          "to": "src/components/goals/__tests__/due-bounds-model.test.ts"
+        },
+        {
+          "from": "components/goals/__tests__/goal-actions.test.ts",
+          "to": "src/components/goals/__tests__/goal-actions.test.ts"
+        },
+        {
+          "from": "components/goals/__tests__/goals-section-model.test.ts",
+          "to": "src/components/goals/__tests__/goals-section-model.test.ts"
+        },
+        {
+          "from": "components/goals/calendar-day.ts",
+          "to": "src/components/goals/calendar-day.ts"
+        },
+        {
+          "from": "components/goals/due-bounds-model.ts",
+          "to": "src/components/goals/due-bounds-model.ts"
+        },
+        {
+          "from": "components/goals/goal-actions.ts",
+          "to": "src/components/goals/goal-actions.ts"
+        },
+        {
+          "from": "components/goals/goal-date-field.tsx",
+          "to": "src/components/goals/goal-date-field.tsx"
+        },
+        {
+          "from": "components/goals/goal-detail.tsx",
+          "to": "src/components/goals/goal-detail.tsx"
+        },
+        {
+          "from": "components/goals/goal-form.tsx",
+          "to": "src/components/goals/goal-form.tsx"
+        },
+        {
+          "from": "components/goals/goal-ring.tsx",
+          "to": "src/components/goals/goal-ring.tsx"
+        },
+        {
+          "from": "components/goals/goal-row.tsx",
+          "to": "src/components/goals/goal-row.tsx"
+        },
+        {
+          "from": "components/goals/goal-share.tsx",
+          "to": "src/components/goals/goal-share.tsx"
+        },
+        {
+          "from": "components/goals/goal-sheets.tsx",
+          "to": "src/components/goals/goal-sheets.tsx"
+        },
+        {
+          "from": "components/goals/goals-list.tsx",
+          "to": "src/components/goals/goals-list.tsx"
+        },
+        {
+          "from": "components/goals/goals-section-model.ts",
+          "to": "src/components/goals/goals-section-model.ts"
+        },
+        {
+          "from": "components/goals/labels.ts",
+          "to": "src/components/goals/labels.ts"
+        },
+        {
+          "from": "components/goals/team-goal-counts.tsx",
+          "to": "src/components/goals/team-goal-counts.tsx"
+        },
+        {
+          "from": "components/goals/team-goal-poster.tsx",
+          "to": "src/components/goals/team-goal-poster.tsx"
+        },
+        {
+          "from": "components/goals/team-goal-sheet-head.tsx",
+          "to": "src/components/goals/team-goal-sheet-head.tsx"
+        },
+        {
+          "from": "components/goals/team-goals-link.tsx",
+          "to": "src/components/goals/team-goals-link.tsx"
+        },
+        {
+          "from": "components/guides/__tests__/guide-model.test.ts",
+          "to": "src/components/guides/__tests__/guide-model.test.ts"
+        },
+        {
+          "from": "components/guides/guide-host.tsx",
+          "to": "src/components/guides/guide-host.tsx"
+        },
+        {
+          "from": "components/guides/guide-model.ts",
+          "to": "src/components/guides/guide-model.ts"
+        },
+        {
+          "from": "components/guides/guide-player.tsx",
+          "to": "src/components/guides/guide-player.tsx"
+        },
+        {
+          "from": "components/guides/guide-target.tsx",
+          "to": "src/components/guides/guide-target.tsx"
+        },
+        {
+          "from": "components/guides/guide-targets.ts",
+          "to": "src/components/guides/guide-targets.ts"
+        },
+        {
+          "from": "components/header-toolbar.tsx",
+          "to": "src/components/header-toolbar/header-toolbar.tsx"
+        },
+        {
+          "from": "components/impersonation-banner.tsx",
+          "to": "src/components/impersonation-banner/impersonation-banner.tsx"
+        },
+        {
+          "from": "components/keyboard-format-bar.tsx",
+          "to": "src/components/keyboard-format-bar/keyboard-format-bar.tsx"
+        },
+        {
+          "from": "components/marketing/campaigns-card.tsx",
+          "to": "src/components/marketing/campaigns-card.tsx"
+        },
+        {
+          "from": "components/marketing/offer-card.tsx",
+          "to": "src/components/marketing/offer-card.tsx"
+        },
+        {
+          "from": "components/messages/__tests__/send-gate.test.ts",
+          "to": "src/components/messages/__tests__/send-gate.test.ts"
+        },
+        {
+          "from": "components/messages/attachments.tsx",
+          "to": "src/components/messages/attachments.tsx"
+        },
+        {
+          "from": "components/messages/audio-player-hooks.test.ts",
+          "to": "src/components/messages/__tests__/audio-player-hooks.test.ts"
+        },
+        {
+          "from": "components/messages/audio-player-hooks.ts",
+          "to": "src/components/messages/audio-player-hooks.ts"
+        },
+        {
+          "from": "components/messages/bubble-a11y.test.ts",
+          "to": "src/components/messages/__tests__/bubble-a11y.test.ts"
+        },
+        {
+          "from": "components/messages/bubble.tsx",
+          "to": "src/components/messages/bubble.tsx"
+        },
+        {
+          "from": "components/messages/chat-actions.test.ts",
+          "to": "src/components/messages/__tests__/chat-actions.test.ts"
+        },
+        {
+          "from": "components/messages/faces.tsx",
+          "to": "src/components/messages/faces.tsx"
+        },
+        {
+          "from": "components/messages/followups-g1.test.ts",
+          "to": "src/components/messages/__tests__/followups-g1.test.ts"
+        },
+        {
+          "from": "components/messages/inbox-summary.tsx",
+          "to": "src/components/messages/inbox-summary.tsx"
+        },
+        {
+          "from": "components/messages/member-role-line.test.ts",
+          "to": "src/components/messages/__tests__/member-role-line.test.ts"
+        },
+        {
+          "from": "components/messages/member-role-line.ts",
+          "to": "src/components/messages/member-role-line.ts"
+        },
+        {
+          "from": "components/messages/message-menu.tsx",
+          "to": "src/components/messages/message-menu.tsx"
+        },
+        {
+          "from": "components/messages/reactions.tsx",
+          "to": "src/components/messages/reactions.tsx"
+        },
+        {
+          "from": "components/messages/report-panel.tsx",
+          "to": "src/components/messages/report-panel.tsx"
+        },
+        {
+          "from": "components/messages/send-gate.ts",
+          "to": "src/components/messages/send-gate.ts"
+        },
+        {
+          "from": "components/messages/thread-flags.ts",
+          "to": "src/components/messages/thread-flags.ts"
+        },
+        {
+          "from": "components/messages/thread-header.tsx",
+          "to": "src/components/messages/thread-header.tsx"
+        },
+        {
+          "from": "components/messages/thread-row.tsx",
+          "to": "src/components/messages/thread-row.tsx"
+        },
+        {
+          "from": "components/messages/unread-label.test.ts",
+          "to": "src/components/messages/__tests__/unread-label.test.ts"
+        },
+        {
+          "from": "components/messages/voice.tsx",
+          "to": "src/components/messages/voice.tsx"
+        },
+        {
+          "from": "components/notifications/__tests__/preference-sync-model.test.ts",
+          "to": "src/components/notifications/__tests__/preference-sync-model.test.ts"
+        },
+        {
+          "from": "components/notifications/bell.tsx",
+          "to": "src/components/notifications/bell.tsx"
+        },
+        {
+          "from": "components/notifications/labels.ts",
+          "to": "src/components/notifications/labels.ts"
+        },
+        {
+          "from": "components/notifications/marketing-consent.tsx",
+          "to": "src/components/notifications/marketing-consent.tsx"
+        },
+        {
+          "from": "components/notifications/notification-row.tsx",
+          "to": "src/components/notifications/notification-row.tsx"
+        },
+        {
+          "from": "components/notifications/preference-sync-model.ts",
+          "to": "src/components/notifications/preference-sync-model.ts"
+        },
+        {
+          "from": "components/notifications/preview-model.test.ts",
+          "to": "src/components/notifications/__tests__/preview-model.test.ts"
+        },
+        {
+          "from": "components/notifications/preview-model.ts",
+          "to": "src/components/notifications/preview-model.ts"
+        },
+        {
+          "from": "components/notifications/push-primer-card.tsx",
+          "to": "src/components/notifications/push-primer-card.tsx"
+        },
+        {
+          "from": "components/notifications/push-primer.test.ts",
+          "to": "src/components/notifications/__tests__/push-primer.test.ts"
+        },
+        {
+          "from": "components/notifications/push-primer.tsx",
+          "to": "src/components/notifications/push-primer.tsx"
+        },
+        {
+          "from": "components/onboarding/__tests__/adult-athlete-model.test.ts",
+          "to": "src/components/onboarding/__tests__/adult-athlete-model.test.ts"
+        },
+        {
+          "from": "components/onboarding/__tests__/initial-view-model.test.ts",
+          "to": "src/components/onboarding/__tests__/initial-view-model.test.ts"
+        },
+        {
+          "from": "components/onboarding/__tests__/language-list-model.test.ts",
+          "to": "src/components/onboarding/__tests__/language-list-model.test.ts"
+        },
+        {
+          "from": "components/onboarding/adult-athlete-model.ts",
+          "to": "src/components/onboarding/adult-athlete-model.ts"
+        },
+        {
+          "from": "components/onboarding/arrival-steps.tsx",
+          "to": "src/components/onboarding/arrival-steps.tsx"
+        },
+        {
+          "from": "components/onboarding/attach-phone.tsx",
+          "to": "src/components/onboarding/attach-phone.tsx"
+        },
+        {
+          "from": "components/onboarding/character-options.tsx",
+          "to": "src/components/onboarding/character-options.tsx"
+        },
+        {
+          "from": "components/onboarding/character-picker.tsx",
+          "to": "src/components/onboarding/character-picker.tsx"
+        },
+        {
+          "from": "components/onboarding/character-step.tsx",
+          "to": "src/components/onboarding/character-step.tsx"
+        },
+        {
+          "from": "components/onboarding/coach-availability.tsx",
+          "to": "src/components/onboarding/coach-availability.tsx"
+        },
+        {
+          "from": "components/onboarding/first-run-checklist.tsx",
+          "to": "src/components/onboarding/first-run-checklist.tsx"
+        },
+        {
+          "from": "components/onboarding/first-run-prompts.tsx",
+          "to": "src/components/onboarding/first-run-prompts.tsx"
+        },
+        {
+          "from": "components/onboarding/initial-view-model.ts",
+          "to": "src/components/onboarding/initial-view-model.ts"
+        },
+        {
+          "from": "components/onboarding/journey-frame.tsx",
+          "to": "src/components/onboarding/journey-frame.tsx"
+        },
+        {
+          "from": "components/onboarding/language-list-model.ts",
+          "to": "src/components/onboarding/language-list-model.ts"
+        },
+        {
+          "from": "components/onboarding/language-picker.tsx",
+          "to": "src/components/onboarding/language-picker.tsx"
+        },
+        {
+          "from": "components/onboarding/offline-notice.tsx",
+          "to": "src/components/onboarding/offline-notice.tsx"
+        },
+        {
+          "from": "components/onboarding/onboarding-cards.tsx",
+          "to": "src/components/onboarding/onboarding-cards.tsx"
+        },
+        {
+          "from": "components/onboarding/permission-primer.test.ts",
+          "to": "src/components/onboarding/__tests__/permission-primer.test.ts"
+        },
+        {
+          "from": "components/onboarding/permission-primer.tsx",
+          "to": "src/components/onboarding/permission-primer.tsx"
+        },
+        {
+          "from": "components/onboarding/use-character-pick.ts",
+          "to": "src/components/onboarding/use-character-pick.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/coach-notifications.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/coach-notifications.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/community-development.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/community-development.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/family-athlete.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/family-athlete.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/messages.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/messages.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/payments.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/payments.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/safeguarding.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/safeguarding.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/schedule.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/schedule.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/toast-failure-a.test.ts",
+          "to": "src/components/pilot-states/__tests__/toast-failure-a.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/toast-failure-b.test.ts",
+          "to": "src/components/pilot-states/__tests__/toast-failure-b.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/toast-failure-c.test.ts",
+          "to": "src/components/pilot-states/__tests__/toast-failure-c.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/toast-failure-money.test.ts",
+          "to": "src/components/pilot-states/__tests__/toast-failure-money.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/toast-failure-safety.test.ts",
+          "to": "src/components/pilot-states/__tests__/toast-failure-safety.test.ts"
+        },
+        {
+          "from": "components/pilot-states/__tests__/toast-failure-security.test.ts",
+          "to": "src/components/pilot-states/__tests__/toast-failure-security.test.ts"
+        },
+        {
+          "from": "components/pilot-states/attendance.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/attendance.states.test.ts"
+        },
+        {
+          "from": "components/pilot-states/contract.ts",
+          "to": "src/components/pilot-states/contract.ts"
+        },
+        {
+          "from": "components/pilot-states/safeguarding-offline.test.ts",
+          "to": "src/components/pilot-states/__tests__/safeguarding-offline.test.ts"
+        },
+        {
+          "from": "components/pilot-states/studio-help.states.test.ts",
+          "to": "src/components/pilot-states/__tests__/studio-help.states.test.ts"
+        },
+        {
+          "from": "components/player-card/__tests__/card-back-rows.test.ts",
+          "to": "src/components/player-card/__tests__/card-back-rows.test.ts"
+        },
+        {
+          "from": "components/player-card/card-back-rows.ts",
+          "to": "src/components/player-card/card-back-rows.ts"
+        },
+        {
+          "from": "components/player-card/card-back.tsx",
+          "to": "src/components/player-card/card-back.tsx"
+        },
+        {
+          "from": "components/player-card/card-colours.ts",
+          "to": "src/components/player-card/card-colours.ts"
+        },
+        {
+          "from": "components/player-card/card-flip.tsx",
+          "to": "src/components/player-card/card-flip.tsx"
+        },
+        {
+          "from": "components/player-card/card-history.tsx",
+          "to": "src/components/player-card/card-history.tsx"
+        },
+        {
+          "from": "components/player-card/card-portrait.tsx",
+          "to": "src/components/player-card/card-portrait.tsx"
+        },
+        {
+          "from": "components/player-card/elite-sheen.tsx",
+          "to": "src/components/player-card/elite-sheen.tsx"
+        },
+        {
+          "from": "components/player-card/enrollment-card.tsx",
+          "to": "src/components/player-card/enrollment-card.tsx"
+        },
+        {
+          "from": "components/player-card/evolved-moment.tsx",
+          "to": "src/components/player-card/evolved-moment.tsx"
+        },
+        {
+          "from": "components/player-card/player-card.tsx",
+          "to": "src/components/player-card/player-card.tsx"
+        },
+        {
+          "from": "components/player-card/share-card-button.tsx",
+          "to": "src/components/player-card/share-card-button.tsx"
+        },
+        {
+          "from": "components/player-card/share-card-picture.tsx",
+          "to": "src/components/player-card/share-card-picture.tsx"
+        },
+        {
+          "from": "components/player-card/special-designs.ts",
+          "to": "src/components/player-card/special-designs.ts"
+        },
+        {
+          "from": "components/player-card/trophy-shelf.tsx",
+          "to": "src/components/player-card/trophy-shelf.tsx"
+        },
+        {
+          "from": "components/presence/presence-avatars.tsx",
+          "to": "src/components/presence/presence-avatars.tsx"
+        },
+        {
+          "from": "components/private-sessions/__tests__/family-price.test.ts",
+          "to": "src/components/private-sessions/__tests__/family-price.test.ts"
+        },
+        {
+          "from": "components/private-sessions/booking-row.tsx",
+          "to": "src/components/private-sessions/booking-row.tsx"
+        },
+        {
+          "from": "components/private-sessions/coach-face.tsx",
+          "to": "src/components/private-sessions/coach-face.tsx"
+        },
+        {
+          "from": "components/private-sessions/coach-private-sessions.tsx",
+          "to": "src/components/private-sessions/coach-private-sessions.tsx"
+        },
+        {
+          "from": "components/private-sessions/family-price.ts",
+          "to": "src/components/private-sessions/family-price.ts"
+        },
+        {
+          "from": "components/reports/snapshot-cards.tsx",
+          "to": "src/components/reports/snapshot-cards.tsx"
+        },
+        {
+          "from": "components/safety/__tests__/concern-receipt.test.ts",
+          "to": "src/components/safety/__tests__/concern-receipt.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/consent-kind-words.test.ts",
+          "to": "src/components/safety/__tests__/consent-kind-words.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/incident-report-model.test.ts",
+          "to": "src/components/safety/__tests__/incident-report-model.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/incident-validation.test.ts",
+          "to": "src/components/safety/__tests__/incident-validation.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/medical-edit-model.test.ts",
+          "to": "src/components/safety/__tests__/medical-edit-model.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/medical-profile-model.test.ts",
+          "to": "src/components/safety/__tests__/medical-profile-model.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/pickup-form-model.test.ts",
+          "to": "src/components/safety/__tests__/pickup-form-model.test.ts"
+        },
+        {
+          "from": "components/safety/__tests__/step-flow-model.test.ts",
+          "to": "src/components/safety/__tests__/step-flow-model.test.ts"
+        },
+        {
+          "from": "components/safety/callout.tsx",
+          "to": "src/components/safety/callout.tsx"
+        },
+        {
+          "from": "components/safety/card-photo-consent.tsx",
+          "to": "src/components/safety/card-photo-consent.tsx"
+        },
+        {
+          "from": "components/safety/case-message.tsx",
+          "to": "src/components/safety/case-message.tsx"
+        },
+        {
+          "from": "components/safety/case-row.tsx",
+          "to": "src/components/safety/case-row.tsx"
+        },
+        {
+          "from": "components/safety/concern-receipt.tsx",
+          "to": "src/components/safety/concern-receipt.tsx"
+        },
+        {
+          "from": "components/safety/consent-wording.test.ts",
+          "to": "src/components/safety/__tests__/consent-wording.test.ts"
+        },
+        {
+          "from": "components/safety/domain-labels.ts",
+          "to": "src/components/safety/domain-labels.ts"
+        },
+        {
+          "from": "components/safety/emergency-alert-card.tsx",
+          "to": "src/components/safety/emergency-alert-card.tsx"
+        },
+        {
+          "from": "components/safety/family-safety-entry.tsx",
+          "to": "src/components/safety/family-safety-entry.tsx"
+        },
+        {
+          "from": "components/safety/followups-g1.test.ts",
+          "to": "src/components/safety/__tests__/followups-g1.test.ts"
+        },
+        {
+          "from": "components/safety/incident-header.tsx",
+          "to": "src/components/safety/incident-header.tsx"
+        },
+        {
+          "from": "components/safety/incident-kind-change.test.ts",
+          "to": "src/components/safety/__tests__/incident-kind-change.test.ts"
+        },
+        {
+          "from": "components/safety/incident-photos.tsx",
+          "to": "src/components/safety/incident-photos.tsx"
+        },
+        {
+          "from": "components/safety/incident-report-model.ts",
+          "to": "src/components/safety/incident-report-model.ts"
+        },
+        {
+          "from": "components/safety/incident-review.tsx",
+          "to": "src/components/safety/incident-review.tsx"
+        },
+        {
+          "from": "components/safety/incident-row.tsx",
+          "to": "src/components/safety/incident-row.tsx"
+        },
+        {
+          "from": "components/safety/incident-sent.tsx",
+          "to": "src/components/safety/incident-sent.tsx"
+        },
+        {
+          "from": "components/safety/incident-step-footer.tsx",
+          "to": "src/components/safety/incident-step-footer.tsx"
+        },
+        {
+          "from": "components/safety/incident-step-header.tsx",
+          "to": "src/components/safety/incident-step-header.tsx"
+        },
+        {
+          "from": "components/safety/known-athlete.tsx",
+          "to": "src/components/safety/known-athlete.tsx"
+        },
+        {
+          "from": "components/safety/labels.ts",
+          "to": "src/components/safety/labels.ts"
+        },
+        {
+          "from": "components/safety/link-row.tsx",
+          "to": "src/components/safety/link-row.tsx"
+        },
+        {
+          "from": "components/safety/medical-card-parts.test.ts",
+          "to": "src/components/safety/__tests__/medical-card-parts.test.ts"
+        },
+        {
+          "from": "components/safety/medical-card-parts.ts",
+          "to": "src/components/safety/medical-card-parts.ts"
+        },
+        {
+          "from": "components/safety/medical-card-prompt.tsx",
+          "to": "src/components/safety/medical-card-prompt.tsx"
+        },
+        {
+          "from": "components/safety/medical-card-view.tsx",
+          "to": "src/components/safety/medical-card-view.tsx"
+        },
+        {
+          "from": "components/safety/medical-card-wording.test.ts",
+          "to": "src/components/safety/__tests__/medical-card-wording.test.ts"
+        },
+        {
+          "from": "components/safety/medical-edit-model.ts",
+          "to": "src/components/safety/medical-edit-model.ts"
+        },
+        {
+          "from": "components/safety/medical-profile-model.ts",
+          "to": "src/components/safety/medical-profile-model.ts"
+        },
+        {
+          "from": "components/safety/pickup-form-model.ts",
+          "to": "src/components/safety/pickup-form-model.ts"
+        },
+        {
+          "from": "components/safety/pickup-photo.tsx",
+          "to": "src/components/safety/pickup-photo.tsx"
+        },
+        {
+          "from": "components/safety/qr-scanner.tsx",
+          "to": "src/components/safety/qr-scanner.tsx"
+        },
+        {
+          "from": "components/safety/roll-call-people.tsx",
+          "to": "src/components/safety/roll-call-people.tsx"
+        },
+        {
+          "from": "components/safety/roll-call-summary.tsx",
+          "to": "src/components/safety/roll-call-summary.tsx"
+        },
+        {
+          "from": "components/safety/rtp-progress.tsx",
+          "to": "src/components/safety/rtp-progress.tsx"
+        },
+        {
+          "from": "components/safety/step-flow-model.ts",
+          "to": "src/components/safety/step-flow-model.ts"
+        },
+        {
+          "from": "components/safety/timeline.tsx",
+          "to": "src/components/safety/timeline.tsx"
+        },
+        {
+          "from": "components/schedule/conflict-banner.tsx",
+          "to": "src/components/schedule/conflict-banner.tsx"
+        },
+        {
+          "from": "components/schedule/day-strip.tsx",
+          "to": "src/components/schedule/day-strip.tsx"
+        },
+        {
+          "from": "components/schedule/month-grid.tsx",
+          "to": "src/components/schedule/month-grid.tsx"
+        },
+        {
+          "from": "components/schedule/session-row.tsx",
+          "to": "src/components/schedule/session-row.tsx"
+        },
+        {
+          "from": "components/schedule/subscribe-row.tsx",
+          "to": "src/components/schedule/subscribe-row.tsx"
+        },
+        {
+          "from": "components/schedule/swipeable-days.tsx",
+          "to": "src/components/schedule/swipeable-days.tsx"
+        },
+        {
+          "from": "components/security/__tests__/device-name.test.ts",
+          "to": "src/components/security/__tests__/device-name.test.ts"
+        },
+        {
+          "from": "components/security/account-deletion-wording.test.ts",
+          "to": "src/components/security/__tests__/account-deletion-wording.test.ts"
+        },
+        {
+          "from": "components/security/backup-codes.tsx",
+          "to": "src/components/security/backup-codes.tsx"
+        },
+        {
+          "from": "components/security/calm-notice.tsx",
+          "to": "src/components/security/calm-notice.tsx"
+        },
+        {
+          "from": "components/security/device-list.tsx",
+          "to": "src/components/security/device-list.tsx"
+        },
+        {
+          "from": "components/security/device-name.ts",
+          "to": "src/components/security/device-name.ts"
+        },
+        {
+          "from": "components/security/factor-grace-banner.tsx",
+          "to": "src/components/security/factor-grace-banner.tsx"
+        },
+        {
+          "from": "components/security/followup-102-104-106.test.ts",
+          "to": "src/components/security/__tests__/followup-102-104-106.test.ts"
+        },
+        {
+          "from": "components/security/followups-g5.test.ts",
+          "to": "src/components/security/__tests__/followups-g5.test.ts"
+        },
+        {
+          "from": "components/security/requirement-notice.tsx",
+          "to": "src/components/security/requirement-notice.tsx"
+        },
+        {
+          "from": "components/security/security-row.tsx",
+          "to": "src/components/security/security-row.tsx"
+        },
+        {
+          "from": "components/security/two-factor-no-password.test.ts",
+          "to": "src/components/security/__tests__/two-factor-no-password.test.ts"
+        },
+        {
+          "from": "components/settings/__tests__/academy-list-model.test.ts",
+          "to": "src/components/settings/__tests__/academy-list-model.test.ts"
+        },
+        {
+          "from": "components/settings/__tests__/ai-consent-row-model.test.ts",
+          "to": "src/components/settings/__tests__/ai-consent-row-model.test.ts"
+        },
+        {
+          "from": "components/settings/__tests__/scope-picker-model.test.ts",
+          "to": "src/components/settings/__tests__/scope-picker-model.test.ts"
+        },
+        {
+          "from": "components/settings/academy-list-model.ts",
+          "to": "src/components/settings/academy-list-model.ts"
+        },
+        {
+          "from": "components/settings/academy-list.tsx",
+          "to": "src/components/settings/academy-list.tsx"
+        },
+        {
+          "from": "components/settings/ai-consent-row-model.ts",
+          "to": "src/components/settings/ai-consent-row-model.ts"
+        },
+        {
+          "from": "components/settings/coach-exceptions.tsx",
+          "to": "src/components/settings/coach-exceptions.tsx"
+        },
+        {
+          "from": "components/settings/community-sounds-row.tsx",
+          "to": "src/components/settings/community-sounds-row.tsx"
+        },
+        {
+          "from": "components/settings/data-export-row.tsx",
+          "to": "src/components/settings/data-export-row.tsx"
+        },
+        {
+          "from": "components/settings/format-preferences.tsx",
+          "to": "src/components/settings/format-preferences.tsx"
+        },
+        {
+          "from": "components/settings/sandbox-banner.tsx",
+          "to": "src/components/settings/sandbox-banner.tsx"
+        },
+        {
+          "from": "components/settings/scope-picker-model.ts",
+          "to": "src/components/settings/scope-picker-model.ts"
+        },
+        {
+          "from": "components/settings/scope-picker.tsx",
+          "to": "src/components/settings/scope-picker.tsx"
+        },
+        {
+          "from": "components/settings/shared-desk-settings.tsx",
+          "to": "src/components/settings/shared-desk-settings.tsx"
+        },
+        {
+          "from": "components/settings/tours-settings.tsx",
+          "to": "src/components/settings/tours-settings.tsx"
+        },
+        {
+          "from": "components/settings/user-settings.tsx",
+          "to": "src/components/settings/user-settings.tsx"
+        },
+        {
+          "from": "components/share/share-picture.tsx",
+          "to": "src/components/share/share-picture.tsx"
+        },
+        {
+          "from": "components/share/share-sheet.tsx",
+          "to": "src/components/share/share-sheet.tsx"
+        },
+        {
+          "from": "components/share/use-share-sheet.ts",
+          "to": "src/components/share/use-share-sheet.ts"
+        },
+        {
+          "from": "components/shared/announcement-card.tsx",
+          "to": "src/components/shared/announcement-card.tsx"
+        },
+        {
+          "from": "components/shared/athlete-progress.tsx",
+          "to": "src/components/shared/athlete-progress.tsx"
+        },
+        {
+          "from": "components/shared/attendance-panel.tsx",
+          "to": "src/components/shared/attendance-panel.tsx"
+        },
+        {
+          "from": "components/shared/file-chips.tsx",
+          "to": "src/components/shared/file-chips.tsx"
+        },
+        {
+          "from": "components/shared/localized-form-field.tsx",
+          "to": "src/components/shared/localized-form-field.tsx"
+        },
+        {
+          "from": "components/shared/me-screen.tsx",
+          "to": "src/components/shared/me-screen.tsx"
+        },
+        {
+          "from": "components/shared/native-date-field.tsx",
+          "to": "src/components/shared/native-date-field.tsx"
+        },
+        {
+          "from": "components/shared/ocr-read.tsx",
+          "to": "src/components/shared/ocr-read.tsx"
+        },
+        {
+          "from": "components/shared/photo-field.tsx",
+          "to": "src/components/shared/photo-field.tsx"
+        },
+        {
+          "from": "components/shared/stored-form-fields.tsx",
+          "to": "src/components/shared/stored-form-fields.tsx"
+        },
+        {
+          "from": "components/shared/stored-form-view.tsx",
+          "to": "src/components/shared/stored-form-view.tsx"
+        },
+        {
+          "from": "components/shop/__tests__/basket-store.test.ts",
+          "to": "src/components/shop/__tests__/basket-store.test.ts"
+        },
+        {
+          "from": "components/shop/__tests__/checkout-attempt.test.ts",
+          "to": "src/components/shop/__tests__/checkout-attempt.test.ts"
+        },
+        {
+          "from": "components/shop/__tests__/loyalty-model.test.ts",
+          "to": "src/components/shop/__tests__/loyalty-model.test.ts"
+        },
+        {
+          "from": "components/shop/basket-store.ts",
+          "to": "src/components/shop/basket-store.ts"
+        },
+        {
+          "from": "components/shop/basket-view.tsx",
+          "to": "src/components/shop/basket-view.tsx"
+        },
+        {
+          "from": "components/shop/checkout-attempt.ts",
+          "to": "src/components/shop/checkout-attempt.ts"
+        },
+        {
+          "from": "components/shop/checkout-collection.tsx",
+          "to": "src/components/shop/checkout-collection.tsx"
+        },
+        {
+          "from": "components/shop/checkout-placed.tsx",
+          "to": "src/components/shop/checkout-placed.tsx"
+        },
+        {
+          "from": "components/shop/checkout-view.tsx",
+          "to": "src/components/shop/checkout-view.tsx"
+        },
+        {
+          "from": "components/shop/collection-view.tsx",
+          "to": "src/components/shop/collection-view.tsx"
+        },
+        {
+          "from": "components/shop/family-orders.test.ts",
+          "to": "src/components/shop/__tests__/family-orders.test.ts"
+        },
+        {
+          "from": "components/shop/family-orders.ts",
+          "to": "src/components/shop/family-orders.ts"
+        },
+        {
+          "from": "components/shop/followups-g3.test.ts",
+          "to": "src/components/shop/__tests__/followups-g3.test.ts"
+        },
+        {
+          "from": "components/shop/kit-pack.tsx",
+          "to": "src/components/shop/kit-pack.tsx"
+        },
+        {
+          "from": "components/shop/kit-prompt.tsx",
+          "to": "src/components/shop/kit-prompt.tsx"
+        },
+        {
+          "from": "components/shop/loyalty-card.tsx",
+          "to": "src/components/shop/loyalty-card.tsx"
+        },
+        {
+          "from": "components/shop/loyalty-model.ts",
+          "to": "src/components/shop/loyalty-model.ts"
+        },
+        {
+          "from": "components/shop/loyalty-panel.tsx",
+          "to": "src/components/shop/loyalty-panel.tsx"
+        },
+        {
+          "from": "components/shop/order-collection.tsx",
+          "to": "src/components/shop/order-collection.tsx"
+        },
+        {
+          "from": "components/shop/order-lines.tsx",
+          "to": "src/components/shop/order-lines.tsx"
+        },
+        {
+          "from": "components/shop/order-pay-action.tsx",
+          "to": "src/components/shop/order-pay-action.tsx"
+        },
+        {
+          "from": "components/shop/picture-carousel.tsx",
+          "to": "src/components/shop/picture-carousel.tsx"
+        },
+        {
+          "from": "components/shop/product-card.tsx",
+          "to": "src/components/shop/product-card.tsx"
+        },
+        {
+          "from": "components/shop/product-detail.tsx",
+          "to": "src/components/shop/product-detail.tsx"
+        },
+        {
+          "from": "components/shop/shop-gate.tsx",
+          "to": "src/components/shop/shop-gate.tsx"
+        },
+        {
+          "from": "components/shop/shop-home.tsx",
+          "to": "src/components/shop/shop-home.tsx"
+        },
+        {
+          "from": "components/shop/types.ts",
+          "to": "src/components/shop/types.ts"
+        },
+        {
+          "from": "components/shop/use-basket.ts",
+          "to": "src/components/shop/use-basket.ts"
+        },
+        {
+          "from": "components/skills/labels.ts",
+          "to": "src/components/skills/labels.ts"
+        },
+        {
+          "from": "components/skills/pick-clip.ts",
+          "to": "src/components/skills/pick-clip.ts"
+        },
+        {
+          "from": "components/skills/skills-link.tsx",
+          "to": "src/components/skills/skills-link.tsx"
+        },
+        {
+          "from": "components/staff/__tests__/expense-new-model.test.ts",
+          "to": "src/components/staff/__tests__/expense-new-model.test.ts"
+        },
+        {
+          "from": "components/staff/__tests__/me-claims-grants.test.ts",
+          "to": "src/components/staff/__tests__/me-claims-grants.test.ts"
+        },
+        {
+          "from": "components/staff/__tests__/me-id-model.test.ts",
+          "to": "src/components/staff/__tests__/me-id-model.test.ts"
+        },
+        {
+          "from": "components/staff/__tests__/today-model.test.ts",
+          "to": "src/components/staff/__tests__/today-model.test.ts"
+        },
+        {
+          "from": "components/staff/athletes-poster.tsx",
+          "to": "src/components/staff/athletes-poster.tsx"
+        },
+        {
+          "from": "components/staff/athletes-profile.tsx",
+          "to": "src/components/staff/athletes-profile.tsx"
+        },
+        {
+          "from": "components/staff/athletes-row.tsx",
+          "to": "src/components/staff/athletes-row.tsx"
+        },
+        {
+          "from": "components/staff/decision-bar.tsx",
+          "to": "src/components/staff/decision-bar.tsx"
+        },
+        {
+          "from": "components/staff/desk-personal-gate.tsx",
+          "to": "src/components/staff/desk-personal-gate.tsx"
+        },
+        {
+          "from": "components/staff/expense-new-level.test.ts",
+          "to": "src/components/staff/__tests__/expense-new-level.test.ts"
+        },
+        {
+          "from": "components/staff/expense-new-model.ts",
+          "to": "src/components/staff/expense-new-model.ts"
+        },
+        {
+          "from": "components/staff/followups-r8.test.ts",
+          "to": "src/components/staff/__tests__/followups-r8.test.ts"
+        },
+        {
+          "from": "components/staff/inbox-expense-facts.tsx",
+          "to": "src/components/staff/inbox-expense-facts.tsx"
+        },
+        {
+          "from": "components/staff/inbox-kind-tile.tsx",
+          "to": "src/components/staff/inbox-kind-tile.tsx"
+        },
+        {
+          "from": "components/staff/inbox-receipt.tsx",
+          "to": "src/components/staff/inbox-receipt.tsx"
+        },
+        {
+          "from": "components/staff/me-claims-model.test.ts",
+          "to": "src/components/staff/__tests__/me-claims-model.test.ts"
+        },
+        {
+          "from": "components/staff/me-claims-model.ts",
+          "to": "src/components/staff/me-claims-model.ts"
+        },
+        {
+          "from": "components/staff/me-claims.tsx",
+          "to": "src/components/staff/me-claims.tsx"
+        },
+        {
+          "from": "components/staff/me-credentials.tsx",
+          "to": "src/components/staff/me-credentials.tsx"
+        },
+        {
+          "from": "components/staff/me-id-card.tsx",
+          "to": "src/components/staff/me-id-card.tsx"
+        },
+        {
+          "from": "components/staff/me-id-entry.tsx",
+          "to": "src/components/staff/me-id-entry.tsx"
+        },
+        {
+          "from": "components/staff/me-id-gate.tsx",
+          "to": "src/components/staff/me-id-gate.tsx"
+        },
+        {
+          "from": "components/staff/me-id-model.ts",
+          "to": "src/components/staff/me-id-model.ts"
+        },
+        {
+          "from": "components/staff/me-id-panel.tsx",
+          "to": "src/components/staff/me-id-panel.tsx"
+        },
+        {
+          "from": "components/staff/me-payslips.tsx",
+          "to": "src/components/staff/me-payslips.tsx"
+        },
+        {
+          "from": "components/staff/me-photo-stage.tsx",
+          "to": "src/components/staff/me-photo-stage.tsx"
+        },
+        {
+          "from": "components/staff/me-photo-where.tsx",
+          "to": "src/components/staff/me-photo-where.tsx"
+        },
+        {
+          "from": "components/staff/me-staff.tsx",
+          "to": "src/components/staff/me-staff.tsx"
+        },
+        {
+          "from": "components/staff/me-tasks.tsx",
+          "to": "src/components/staff/me-tasks.tsx"
+        },
+        {
+          "from": "components/staff/me-week.tsx",
+          "to": "src/components/staff/me-week.tsx"
+        },
+        {
+          "from": "components/staff/needs-action-list.tsx",
+          "to": "src/components/staff/needs-action-list.tsx"
+        },
+        {
+          "from": "components/staff/needs-action-preview.test.ts",
+          "to": "src/components/staff/__tests__/needs-action-preview.test.ts"
+        },
+        {
+          "from": "components/staff/open-in-console-row.tsx",
+          "to": "src/components/staff/open-in-console-row.tsx"
+        },
+        {
+          "from": "components/staff/today-academy.tsx",
+          "to": "src/components/staff/today-academy.tsx"
+        },
+        {
+          "from": "components/staff/today-model.ts",
+          "to": "src/components/staff/today-model.ts"
+        },
+        {
+          "from": "components/staff/today-poster.tsx",
+          "to": "src/components/staff/today-poster.tsx"
+        },
+        {
+          "from": "components/staff/today-stats.tsx",
+          "to": "src/components/staff/today-stats.tsx"
+        },
+        {
+          "from": "components/status.ts",
+          "to": "src/components/status/status.ts"
+        },
+        {
+          "from": "components/story/chrome.tsx",
+          "to": "src/components/story/chrome.tsx"
+        },
+        {
+          "from": "components/story/dark.tsx",
+          "to": "src/components/story/dark.tsx"
+        },
+        {
+          "from": "components/story/progress-bars.tsx",
+          "to": "src/components/story/progress-bars.tsx"
+        },
+        {
+          "from": "components/story/stickers.tsx",
+          "to": "src/components/story/stickers.tsx"
+        },
+        {
+          "from": "components/studio/__tests__/live-board-state.test.ts",
+          "to": "src/components/studio/__tests__/live-board-state.test.ts"
+        },
+        {
+          "from": "components/studio/__tests__/live-board-sync.test.ts",
+          "to": "src/components/studio/__tests__/live-board-sync.test.ts"
+        },
+        {
+          "from": "components/studio/__tests__/studio-handoff.test.ts",
+          "to": "src/components/studio/__tests__/studio-handoff.test.ts"
+        },
+        {
+          "from": "components/studio/athlete-event-maps.tsx",
+          "to": "src/components/studio/athlete-event-maps.tsx"
+        },
+        {
+          "from": "components/studio/board-view.tsx",
+          "to": "src/components/studio/board-view.tsx"
+        },
+        {
+          "from": "components/studio/event-map-view.tsx",
+          "to": "src/components/studio/event-map-view.tsx"
+        },
+        {
+          "from": "components/studio/field-skia.tsx",
+          "to": "src/components/studio/field-skia.tsx"
+        },
+        {
+          "from": "components/studio/live-board-state.ts",
+          "to": "src/components/studio/live-board-state.ts"
+        },
+        {
+          "from": "components/studio/live-board-sync.ts",
+          "to": "src/components/studio/live-board-sync.ts"
+        },
+        {
+          "from": "components/studio/my-role-section.tsx",
+          "to": "src/components/studio/my-role-section.tsx"
+        },
+        {
+          "from": "components/studio/palette.ts",
+          "to": "src/components/studio/palette.ts"
+        },
+        {
+          "from": "components/studio/pitch-skia.tsx",
+          "to": "src/components/studio/pitch-skia.tsx"
+        },
+        {
+          "from": "components/studio/plan-detail.tsx",
+          "to": "src/components/studio/plan-detail.tsx"
+        },
+        {
+          "from": "components/studio/player-status.tsx",
+          "to": "src/components/studio/player-status.tsx"
+        },
+        {
+          "from": "components/studio/read-state.tsx",
+          "to": "src/components/studio/read-state.tsx"
+        },
+        {
+          "from": "components/studio/set-view.tsx",
+          "to": "src/components/studio/set-view.tsx"
+        },
+        {
+          "from": "components/studio/studio-ai-drafts.tsx",
+          "to": "src/components/studio/studio-ai-drafts.tsx"
+        },
+        {
+          "from": "components/studio/studio-ai.tsx",
+          "to": "src/components/studio/studio-ai.tsx"
+        },
+        {
+          "from": "components/studio/studio-handoff.ts",
+          "to": "src/components/studio/studio-handoff.ts"
+        },
+        {
+          "from": "components/studio/use-live-board.ts",
+          "to": "src/components/studio/use-live-board.ts"
+        },
+        {
+          "from": "components/sync/conflict-row.tsx",
+          "to": "src/components/sync/conflict-row.tsx"
+        },
+        {
+          "from": "components/tab-stack-layout.tsx",
+          "to": "src/components/tab-stack-layout/tab-stack-layout.tsx"
+        },
+        {
+          "from": "components/tab-stack-layouts.test.ts",
+          "to": "src/components/__tests__/tab-stack-layouts.test.ts"
+        },
+        {
+          "from": "components/tab-stack-model.ts",
+          "to": "src/components/tab-stack-model/tab-stack-model.ts"
+        },
+        {
+          "from": "components/tab-stack.tsx",
+          "to": "src/components/tab-stack/tab-stack.tsx"
+        },
+        {
+          "from": "components/ui/__tests__/banner-bar-model.test.ts",
+          "to": "src/components/ui/__tests__/banner-bar-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/choice-chip-model.test.ts",
+          "to": "src/components/ui/__tests__/choice-chip-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/error-kind.test.ts",
+          "to": "src/components/ui/__tests__/error-kind.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/form-field-model.test.ts",
+          "to": "src/components/ui/__tests__/form-field-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/form-screen-model.test.ts",
+          "to": "src/components/ui/__tests__/form-screen-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/lean.test.ts",
+          "to": "src/components/ui/__tests__/lean.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/link-card-model.test.ts",
+          "to": "src/components/ui/__tests__/link-card-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/live-pulse-claim.test.ts",
+          "to": "src/components/ui/__tests__/live-pulse-claim.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/lockups.test.ts",
+          "to": "src/components/ui/__tests__/lockups.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/media-stage-ratio.test.ts",
+          "to": "src/components/ui/__tests__/media-stage-ratio.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/message-screen-model.test.ts",
+          "to": "src/components/ui/__tests__/message-screen-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/nav-row-model.test.ts",
+          "to": "src/components/ui/__tests__/nav-row-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/notice-model.test.ts",
+          "to": "src/components/ui/__tests__/notice-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/query-view.test.ts",
+          "to": "src/components/ui/__tests__/query-view.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/rise-delay.test.ts",
+          "to": "src/components/ui/__tests__/rise-delay.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/searchable-state.test.ts",
+          "to": "src/components/ui/__tests__/searchable-state.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/stat-tile-model.test.ts",
+          "to": "src/components/ui/__tests__/stat-tile-model.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/story-ring-state.test.ts",
+          "to": "src/components/ui/__tests__/story-ring-state.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/switch-row-state.test.ts",
+          "to": "src/components/ui/__tests__/switch-row-state.test.ts"
+        },
+        {
+          "from": "components/ui/__tests__/timeline-status.test.ts",
+          "to": "src/components/ui/__tests__/timeline-status.test.ts"
+        },
+        {
+          "from": "components/ui/adaptive.tsx",
+          "to": "src/components/ui/adaptive.tsx"
+        },
+        {
+          "from": "components/ui/ai-action.tsx",
+          "to": "src/components/ui/ai-action.tsx"
+        },
+        {
+          "from": "components/ui/ai-draft-label.tsx",
+          "to": "src/components/ui/ai-draft-label.tsx"
+        },
+        {
+          "from": "components/ui/ai-mark.tsx",
+          "to": "src/components/ui/ai-mark.tsx"
+        },
+        {
+          "from": "components/ui/ai-not-for-role.tsx",
+          "to": "src/components/ui/ai-not-for-role.tsx"
+        },
+        {
+          "from": "components/ui/ai-status.tsx",
+          "to": "src/components/ui/ai-status.tsx"
+        },
+        {
+          "from": "components/ui/ai-thinking.tsx",
+          "to": "src/components/ui/ai-thinking.tsx"
+        },
+        {
+          "from": "components/ui/avatar.tsx",
+          "to": "src/components/ui/avatar.tsx"
+        },
+        {
+          "from": "components/ui/banner-bar-model.ts",
+          "to": "src/components/ui/banner-bar-model.ts"
+        },
+        {
+          "from": "components/ui/banner-bar.tsx",
+          "to": "src/components/ui/banner-bar.tsx"
+        },
+        {
+          "from": "components/ui/button-spinner.tsx",
+          "to": "src/components/ui/button-spinner.tsx"
+        },
+        {
+          "from": "components/ui/calm-screens.test.ts",
+          "to": "src/components/ui/__tests__/calm-screens.test.ts"
+        },
+        {
+          "from": "components/ui/cast-heads.ts",
+          "to": "src/components/ui/cast-heads.ts"
+        },
+        {
+          "from": "components/ui/check-field.tsx",
+          "to": "src/components/ui/check-field.tsx"
+        },
+        {
+          "from": "components/ui/choice-chip-model.ts",
+          "to": "src/components/ui/choice-chip-model.ts"
+        },
+        {
+          "from": "components/ui/choice-chip.tsx",
+          "to": "src/components/ui/choice-chip.tsx"
+        },
+        {
+          "from": "components/ui/choice-group.tsx",
+          "to": "src/components/ui/choice-group.tsx"
+        },
+        {
+          "from": "components/ui/code-field-logic.ts",
+          "to": "src/components/ui/code-field-logic.ts"
+        },
+        {
+          "from": "components/ui/code-field.test.ts",
+          "to": "src/components/ui/__tests__/code-field.test.ts"
+        },
+        {
+          "from": "components/ui/code-field.tsx",
+          "to": "src/components/ui/code-field.tsx"
+        },
+        {
+          "from": "components/ui/count-up.test.ts",
+          "to": "src/components/ui/__tests__/count-up.test.ts"
+        },
+        {
+          "from": "components/ui/count-up.tsx",
+          "to": "src/components/ui/count-up.tsx"
+        },
+        {
+          "from": "components/ui/date-field.tsx",
+          "to": "src/components/ui/date-field.tsx"
+        },
+        {
+          "from": "components/ui/empty.tsx",
+          "to": "src/components/ui/empty.tsx"
+        },
+        {
+          "from": "components/ui/error-kind.ts",
+          "to": "src/components/ui/error-kind.ts"
+        },
+        {
+          "from": "components/ui/external-mark.tsx",
+          "to": "src/components/ui/external-mark.tsx"
+        },
+        {
+          "from": "components/ui/feedback-alert.test.ts",
+          "to": "src/components/ui/__tests__/feedback-alert.test.ts"
+        },
+        {
+          "from": "components/ui/feedback-alert.tsx",
+          "to": "src/components/ui/feedback-alert.tsx"
+        },
+        {
+          "from": "components/ui/form-field-model.ts",
+          "to": "src/components/ui/form-field-model.ts"
+        },
+        {
+          "from": "components/ui/form-field.tsx",
+          "to": "src/components/ui/form-field.tsx"
+        },
+        {
+          "from": "components/ui/form-screen-model.ts",
+          "to": "src/components/ui/form-screen-model.ts"
+        },
+        {
+          "from": "components/ui/form-screen.tsx",
+          "to": "src/components/ui/form-screen.tsx"
+        },
+        {
+          "from": "components/ui/glass-fab.tsx",
+          "to": "src/components/ui/glass-fab.tsx"
+        },
+        {
+          "from": "components/ui/glass.tsx",
+          "to": "src/components/ui/glass.tsx"
+        },
+        {
+          "from": "components/ui/hero-poster.tsx",
+          "to": "src/components/ui/hero-poster.tsx"
+        },
+        {
+          "from": "components/ui/icon.tsx",
+          "to": "src/components/ui/icon.tsx"
+        },
+        {
+          "from": "components/ui/illustration-panel.tsx",
+          "to": "src/components/ui/illustration-panel.tsx"
+        },
+        {
+          "from": "components/ui/kit-adoption.test.ts",
+          "to": "src/components/ui/__tests__/kit-adoption.test.ts"
+        },
+        {
+          "from": "components/ui/language-switcher.tsx",
+          "to": "src/components/ui/language-switcher.tsx"
+        },
+        {
+          "from": "components/ui/lean.ts",
+          "to": "src/components/ui/lean.ts"
+        },
+        {
+          "from": "components/ui/link-card-model.ts",
+          "to": "src/components/ui/link-card-model.ts"
+        },
+        {
+          "from": "components/ui/link-card.tsx",
+          "to": "src/components/ui/link-card.tsx"
+        },
+        {
+          "from": "components/ui/live-pulse-claim.ts",
+          "to": "src/components/ui/live-pulse-claim.ts"
+        },
+        {
+          "from": "components/ui/live-pulse.tsx",
+          "to": "src/components/ui/live-pulse.tsx"
+        },
+        {
+          "from": "components/ui/lockups.ts",
+          "to": "src/components/ui/lockups.ts"
+        },
+        {
+          "from": "components/ui/media-stage-ratio.ts",
+          "to": "src/components/ui/media-stage-ratio.ts"
+        },
+        {
+          "from": "components/ui/media-stage.tsx",
+          "to": "src/components/ui/media-stage.tsx"
+        },
+        {
+          "from": "components/ui/message-screen-model.ts",
+          "to": "src/components/ui/message-screen-model.ts"
+        },
+        {
+          "from": "components/ui/message-screen.tsx",
+          "to": "src/components/ui/message-screen.tsx"
+        },
+        {
+          "from": "components/ui/morph-confirm-button.tsx",
+          "to": "src/components/ui/morph-confirm-button.tsx"
+        },
+        {
+          "from": "components/ui/nav-row-model.ts",
+          "to": "src/components/ui/nav-row-model.ts"
+        },
+        {
+          "from": "components/ui/nav-row.tsx",
+          "to": "src/components/ui/nav-row.tsx"
+        },
+        {
+          "from": "components/ui/notice-model.ts",
+          "to": "src/components/ui/notice-model.ts"
+        },
+        {
+          "from": "components/ui/notice.tsx",
+          "to": "src/components/ui/notice.tsx"
+        },
+        {
+          "from": "components/ui/offline-banner.tsx",
+          "to": "src/components/ui/offline-banner.tsx"
+        },
+        {
+          "from": "components/ui/password-field.tsx",
+          "to": "src/components/ui/password-field.tsx"
+        },
+        {
+          "from": "components/ui/person-avatar.tsx",
+          "to": "src/components/ui/person-avatar.tsx"
+        },
+        {
+          "from": "components/ui/photo-card.tsx",
+          "to": "src/components/ui/photo-card.tsx"
+        },
+        {
+          "from": "components/ui/pill.tsx",
+          "to": "src/components/ui/pill.tsx"
+        },
+        {
+          "from": "components/ui/press.tsx",
+          "to": "src/components/ui/press.tsx"
+        },
+        {
+          "from": "components/ui/product-lockup.tsx",
+          "to": "src/components/ui/product-lockup.tsx"
+        },
+        {
+          "from": "components/ui/progress-ring.tsx",
+          "to": "src/components/ui/progress-ring.tsx"
+        },
+        {
+          "from": "components/ui/query-view.ts",
+          "to": "src/components/ui/query-view.ts"
+        },
+        {
+          "from": "components/ui/rise-delay.ts",
+          "to": "src/components/ui/rise-delay.ts"
+        },
+        {
+          "from": "components/ui/rise.tsx",
+          "to": "src/components/ui/rise.tsx"
+        },
+        {
+          "from": "components/ui/role-avatar.tsx",
+          "to": "src/components/ui/role-avatar.tsx"
+        },
+        {
+          "from": "components/ui/screen.tsx",
+          "to": "src/components/ui/screen.tsx"
+        },
+        {
+          "from": "components/ui/searchable-multi-select.tsx",
+          "to": "src/components/ui/searchable-multi-select.tsx"
+        },
+        {
+          "from": "components/ui/searchable-select.tsx",
+          "to": "src/components/ui/searchable-select.tsx"
+        },
+        {
+          "from": "components/ui/searchable-state.ts",
+          "to": "src/components/ui/searchable-state.ts"
+        },
+        {
+          "from": "components/ui/section.tsx",
+          "to": "src/components/ui/section.tsx"
+        },
+        {
+          "from": "components/ui/sheet-header.tsx",
+          "to": "src/components/ui/sheet-header.tsx"
+        },
+        {
+          "from": "components/ui/sign-in-email-field.test.ts",
+          "to": "src/components/ui/__tests__/sign-in-email-field.test.ts"
+        },
+        {
+          "from": "components/ui/speed-bars.tsx",
+          "to": "src/components/ui/speed-bars.tsx"
+        },
+        {
+          "from": "components/ui/staff-avatar.tsx",
+          "to": "src/components/ui/staff-avatar.tsx"
+        },
+        {
+          "from": "components/ui/stat-tile-model.ts",
+          "to": "src/components/ui/stat-tile-model.ts"
+        },
+        {
+          "from": "components/ui/stat-tile.tsx",
+          "to": "src/components/ui/stat-tile.tsx"
+        },
+        {
+          "from": "components/ui/story-ring-state.ts",
+          "to": "src/components/ui/story-ring-state.ts"
+        },
+        {
+          "from": "components/ui/story-ring.tsx",
+          "to": "src/components/ui/story-ring.tsx"
+        },
+        {
+          "from": "components/ui/stripe-row.tsx",
+          "to": "src/components/ui/stripe-row.tsx"
+        },
+        {
+          "from": "components/ui/styled.tsx",
+          "to": "src/components/ui/styled.tsx"
+        },
+        {
+          "from": "components/ui/success-tick.tsx",
+          "to": "src/components/ui/success-tick.tsx"
+        },
+        {
+          "from": "components/ui/surface-ladder.test.ts",
+          "to": "src/components/ui/__tests__/surface-ladder.test.ts"
+        },
+        {
+          "from": "components/ui/switch-row-state.ts",
+          "to": "src/components/ui/switch-row-state.ts"
+        },
+        {
+          "from": "components/ui/switch-row.tsx",
+          "to": "src/components/ui/switch-row.tsx"
+        },
+        {
+          "from": "components/ui/timeline-status.ts",
+          "to": "src/components/ui/timeline-status.ts"
+        },
+        {
+          "from": "components/ui/tone-glow.tsx",
+          "to": "src/components/ui/tone-glow.tsx"
+        },
+        {
+          "from": "components/ui/typography.tsx",
+          "to": "src/components/ui/typography.tsx"
+        },
+        {
+          "from": "components/ui/use-tone-colour.ts",
+          "to": "src/components/ui/use-tone-colour.ts"
+        },
+        {
+          "from": "components/ui/view-segment-fit.test.ts",
+          "to": "src/components/ui/__tests__/view-segment-fit.test.ts"
+        },
+        {
+          "from": "components/ui/view-segment-fit.ts",
+          "to": "src/components/ui/view-segment-fit.ts"
+        },
+        {
+          "from": "components/ui/view-segment.tsx",
+          "to": "src/components/ui/view-segment.tsx"
+        },
+        {
+          "from": "components/video/__tests__/video-review.test.ts",
+          "to": "src/components/video/__tests__/video-review.test.ts"
+        },
+        {
+          "from": "components/video/confirm-number.tsx",
+          "to": "src/components/video/confirm-number.tsx"
+        },
+        {
+          "from": "components/video/identity-review.tsx",
+          "to": "src/components/video/identity-review.tsx"
+        },
+        {
+          "from": "components/video/match-moment.tsx",
+          "to": "src/components/video/match-moment.tsx"
+        },
+        {
+          "from": "components/video/metric-row.tsx",
+          "to": "src/components/video/metric-row.tsx"
+        },
+        {
+          "from": "components/video/processed-in-notice.test.ts",
+          "to": "src/components/video/__tests__/processed-in-notice.test.ts"
+        },
+        {
+          "from": "components/video/processed-in-notice.tsx",
+          "to": "src/components/video/processed-in-notice.tsx"
+        },
+        {
+          "from": "components/video/review-entry.tsx",
+          "to": "src/components/video/review-entry.tsx"
+        },
+        {
+          "from": "components/video/sample-result-notice.test.ts",
+          "to": "src/components/video/__tests__/sample-result-notice.test.ts"
+        },
+        {
+          "from": "components/video/sample-result-notice.tsx",
+          "to": "src/components/video/sample-result-notice.tsx"
+        },
+        {
+          "from": "components/video/video-review.ts",
+          "to": "src/components/video/video-review.ts"
+        },
+        {
+          "from": "components/video/video-who-flag.test.ts",
+          "to": "src/components/video/__tests__/video-who-flag.test.ts"
+        },
+        {
+          "from": "components/viz/attendance-ring.tsx",
+          "to": "src/components/viz/attendance-ring.tsx"
+        },
+        {
+          "from": "components/viz/kpi-card.tsx",
+          "to": "src/components/viz/kpi-card.tsx"
+        },
+        {
+          "from": "components/viz/rsvp-bar.tsx",
+          "to": "src/components/viz/rsvp-bar.tsx"
+        },
+        {
+          "from": "components/viz/sparkline.tsx",
+          "to": "src/components/viz/sparkline.tsx"
+        },
+        {
+          "from": "components/viz/speed-meter.tsx",
+          "to": "src/components/viz/speed-meter.tsx"
+        },
+        {
+          "from": "components/viz/trend-chart.tsx",
+          "to": "src/components/viz/trend-chart.tsx"
+        },
+        {
+          "from": "components/wallet/__tests__/load-note-state.test.ts",
+          "to": "src/components/wallet/__tests__/load-note-state.test.ts"
+        },
+        {
+          "from": "components/wallet/__tests__/pass-model.test.ts",
+          "to": "src/components/wallet/__tests__/pass-model.test.ts"
+        },
+        {
+          "from": "components/wallet/__tests__/ticket-model.test.ts",
+          "to": "src/components/wallet/__tests__/ticket-model.test.ts"
+        },
+        {
+          "from": "components/wallet/add-to-wallet-entry.tsx",
+          "to": "src/components/wallet/add-to-wallet-entry.tsx"
+        },
+        {
+          "from": "components/wallet/check-in-pass.tsx",
+          "to": "src/components/wallet/check-in-pass.tsx"
+        },
+        {
+          "from": "components/wallet/followups-g4.test.ts",
+          "to": "src/components/wallet/__tests__/followups-g4.test.ts"
+        },
+        {
+          "from": "components/wallet/hand-off.test.ts",
+          "to": "src/components/wallet/__tests__/hand-off.test.ts"
+        },
+        {
+          "from": "components/wallet/hand-off.ts",
+          "to": "src/components/wallet/hand-off.ts"
+        },
+        {
+          "from": "components/wallet/load-note-state.ts",
+          "to": "src/components/wallet/load-note-state.ts"
+        },
+        {
+          "from": "components/wallet/load-notes.tsx",
+          "to": "src/components/wallet/load-notes.tsx"
+        },
+        {
+          "from": "components/wallet/pass-face.tsx",
+          "to": "src/components/wallet/pass-face.tsx"
+        },
+        {
+          "from": "components/wallet/pass-model.ts",
+          "to": "src/components/wallet/pass-model.ts"
+        },
+        {
+          "from": "components/wallet/pass-panel.tsx",
+          "to": "src/components/wallet/pass-panel.tsx"
+        },
+        {
+          "from": "components/wallet/pass-wording.test.ts",
+          "to": "src/components/wallet/__tests__/pass-wording.test.ts"
+        },
+        {
+          "from": "components/wallet/ticket-back.tsx",
+          "to": "src/components/wallet/ticket-back.tsx"
+        },
+        {
+          "from": "components/wallet/ticket-face.tsx",
+          "to": "src/components/wallet/ticket-face.tsx"
+        },
+        {
+          "from": "components/wallet/ticket-model.ts",
+          "to": "src/components/wallet/ticket-model.ts"
+        },
+        {
+          "from": "components/wallet/ticket-panel.tsx",
+          "to": "src/components/wallet/ticket-panel.tsx"
+        },
+        {
+          "from": "components/wallet/ticket-unavailable.tsx",
+          "to": "src/components/wallet/ticket-unavailable.tsx"
+        },
+        {
+          "from": "components/wallet/use-pass-facts.ts",
+          "to": "src/components/wallet/use-pass-facts.ts"
+        },
+        {
+          "from": "components/wallet/wallet-pass-flow.tsx",
+          "to": "src/components/wallet/wallet-pass-flow.tsx"
+        },
+        {
+          "from": "components/wearables/event-load-panel.tsx",
+          "to": "src/components/wearables/event-load-panel.tsx"
+        },
+        {
+          "from": "components/wearables/footbar-card.tsx",
+          "to": "src/components/wearables/footbar-card.tsx"
+        },
+        {
+          "from": "components/wearables/labels.ts",
+          "to": "src/components/wearables/labels.ts"
+        },
+        {
+          "from": "components/wearables/splits-chart.tsx",
+          "to": "src/components/wearables/splits-chart.tsx"
+        },
+        {
+          "from": "components/wearables/team-load-panel.tsx",
+          "to": "src/components/wearables/team-load-panel.tsx"
+        },
+        {
+          "from": "components/wearables/units.ts",
+          "to": "src/components/wearables/units.ts"
+        },
+        {
+          "from": "components/website/quote-ask.tsx",
+          "to": "src/components/website/quote-ask.tsx"
+        },
+        {
+          "from": "components/website/website-profile-screen.test.ts",
+          "to": "src/components/website/__tests__/website-profile-screen.test.ts"
+        },
+        {
+          "from": "components/website/website-profile-screen.tsx",
+          "to": "src/components/website/website-profile-screen.tsx"
+        },
+        {
+          "from": "lib/__tests__/academy-address.test.ts",
+          "to": "src/functions/__tests__/academy-address.test.ts"
+        },
+        {
+          "from": "lib/__tests__/app-user-agent.test.ts",
+          "to": "src/functions/__tests__/app-user-agent.test.ts"
+        },
+        {
+          "from": "lib/__tests__/assistant-context.test.ts",
+          "to": "src/functions/__tests__/assistant-context.test.ts"
+        },
+        {
+          "from": "lib/__tests__/assistant-vocabulary.test.ts",
+          "to": "src/functions/__tests__/assistant-vocabulary.test.ts"
+        },
+        {
+          "from": "lib/__tests__/audience-paths.test.ts",
+          "to": "src/functions/__tests__/audience-paths.test.ts"
+        },
+        {
+          "from": "lib/__tests__/auth-flows.test.ts",
+          "to": "src/functions/__tests__/auth-flows.test.ts"
+        },
+        {
+          "from": "lib/__tests__/avatar-club.test.ts",
+          "to": "src/functions/__tests__/avatar-club.test.ts"
+        },
+        {
+          "from": "lib/__tests__/character-asset-map.test.ts",
+          "to": "src/functions/__tests__/character-asset-map.test.ts"
+        },
+        {
+          "from": "lib/__tests__/character-pack.test.ts",
+          "to": "src/functions/__tests__/character-pack.test.ts"
+        },
+        {
+          "from": "lib/__tests__/character.test.ts",
+          "to": "src/functions/__tests__/character.test.ts"
+        },
+        {
+          "from": "lib/__tests__/clip-url.test.ts",
+          "to": "src/functions/__tests__/clip-url.test.ts"
+        },
+        {
+          "from": "lib/__tests__/community-native.test.ts",
+          "to": "src/functions/__tests__/community-native.test.ts"
+        },
+        {
+          "from": "lib/__tests__/community-sound.test.ts",
+          "to": "src/functions/__tests__/community-sound.test.ts"
+        },
+        {
+          "from": "lib/__tests__/config-store.test.ts",
+          "to": "src/functions/__tests__/config-store.test.ts"
+        },
+        {
+          "from": "lib/__tests__/connector-errors.test.ts",
+          "to": "src/functions/__tests__/connector-errors.test.ts"
+        },
+        {
+          "from": "lib/__tests__/console-url.test.ts",
+          "to": "src/functions/__tests__/console-url.test.ts"
+        },
+        {
+          "from": "lib/__tests__/domain-labels.test.ts",
+          "to": "src/functions/__tests__/domain-labels.test.ts"
+        },
+        {
+          "from": "lib/__tests__/error-text.test.ts",
+          "to": "src/functions/__tests__/error-text.test.ts"
+        },
+        {
+          "from": "lib/__tests__/event-tagging.test.ts",
+          "to": "src/functions/__tests__/event-tagging.test.ts"
+        },
+        {
+          "from": "lib/__tests__/first-run.test.ts",
+          "to": "src/functions/__tests__/first-run.test.ts"
+        },
+        {
+          "from": "lib/__tests__/gate-check-in.test.ts",
+          "to": "src/functions/__tests__/gate-check-in.test.ts"
+        },
+        {
+          "from": "lib/__tests__/gestures.test.ts",
+          "to": "src/functions/__tests__/gestures.test.ts"
+        },
+        {
+          "from": "lib/__tests__/idempotency.test.ts",
+          "to": "src/functions/__tests__/idempotency.test.ts"
+        },
+        {
+          "from": "lib/__tests__/image-cache.test.ts",
+          "to": "src/functions/__tests__/image-cache.test.ts"
+        },
+        {
+          "from": "lib/__tests__/join-link.test.ts",
+          "to": "src/functions/__tests__/join-link.test.ts"
+        },
+        {
+          "from": "lib/__tests__/kpi-trend.test.ts",
+          "to": "src/functions/__tests__/kpi-trend.test.ts"
+        },
+        {
+          "from": "lib/__tests__/layout.test.ts",
+          "to": "src/functions/__tests__/layout.test.ts"
+        },
+        {
+          "from": "lib/__tests__/list.test.ts",
+          "to": "src/functions/__tests__/list.test.ts"
+        },
+        {
+          "from": "lib/__tests__/match-day.test.ts",
+          "to": "src/functions/__tests__/match-day.test.ts"
+        },
+        {
+          "from": "lib/__tests__/match-queue-store.test.ts",
+          "to": "src/functions/__tests__/match-queue-store.test.ts"
+        },
+        {
+          "from": "lib/__tests__/media-fit.test.ts",
+          "to": "src/functions/__tests__/media-fit.test.ts"
+        },
+        {
+          "from": "lib/__tests__/member-text.test.ts",
+          "to": "src/functions/__tests__/member-text.test.ts"
+        },
+        {
+          "from": "lib/__tests__/mentions.test.ts",
+          "to": "src/functions/__tests__/mentions.test.ts"
+        },
+        {
+          "from": "lib/__tests__/mutation-queue.test.ts",
+          "to": "src/functions/__tests__/mutation-queue.test.ts"
+        },
+        {
+          "from": "lib/__tests__/needs-action.test.ts",
+          "to": "src/functions/__tests__/needs-action.test.ts"
+        },
+        {
+          "from": "lib/__tests__/network-wiring.test.ts",
+          "to": "src/functions/__tests__/network-wiring.test.ts"
+        },
+        {
+          "from": "lib/__tests__/passkey.test.ts",
+          "to": "src/functions/__tests__/passkey.test.ts"
+        },
+        {
+          "from": "lib/__tests__/pay-attempt.test.ts",
+          "to": "src/functions/__tests__/pay-attempt.test.ts"
+        },
+        {
+          "from": "lib/__tests__/persona.test.ts",
+          "to": "src/functions/__tests__/persona.test.ts"
+        },
+        {
+          "from": "lib/__tests__/picker-asset.test.ts",
+          "to": "src/functions/__tests__/picker-asset.test.ts"
+        },
+        {
+          "from": "lib/__tests__/picker-options.test.ts",
+          "to": "src/functions/__tests__/picker-options.test.ts"
+        },
+        {
+          "from": "lib/__tests__/preferences-reconcile.test.ts",
+          "to": "src/functions/__tests__/preferences-reconcile.test.ts"
+        },
+        {
+          "from": "lib/__tests__/private-sessions.test.ts",
+          "to": "src/functions/__tests__/private-sessions.test.ts"
+        },
+        {
+          "from": "lib/__tests__/push-token.test.ts",
+          "to": "src/functions/__tests__/push-token.test.ts"
+        },
+        {
+          "from": "lib/__tests__/queue-guard.test.ts",
+          "to": "src/functions/__tests__/queue-guard.test.ts"
+        },
+        {
+          "from": "lib/__tests__/queue-storage.test.ts",
+          "to": "src/functions/__tests__/queue-storage.test.ts"
+        },
+        {
+          "from": "lib/__tests__/referral.test.ts",
+          "to": "src/functions/__tests__/referral.test.ts"
+        },
+        {
+          "from": "lib/__tests__/request-keys.test.ts",
+          "to": "src/functions/__tests__/request-keys.test.ts"
+        },
+        {
+          "from": "lib/__tests__/route-modules.test.ts",
+          "to": "src/functions/__tests__/route-modules.test.ts"
+        },
+        {
+          "from": "lib/__tests__/scanner-sound.test.ts",
+          "to": "src/functions/__tests__/scanner-sound.test.ts"
+        },
+        {
+          "from": "lib/__tests__/screen-insets.test.ts",
+          "to": "src/functions/__tests__/screen-insets.test.ts"
+        },
+        {
+          "from": "lib/__tests__/scroll.test.ts",
+          "to": "src/functions/__tests__/scroll.test.ts"
+        },
+        {
+          "from": "lib/__tests__/session-reset.test.ts",
+          "to": "src/functions/__tests__/session-reset.test.ts"
+        },
+        {
+          "from": "lib/__tests__/settings-ia.test.ts",
+          "to": "src/functions/__tests__/settings-ia.test.ts"
+        },
+        {
+          "from": "lib/__tests__/share.test.ts",
+          "to": "src/functions/__tests__/share.test.ts"
+        },
+        {
+          "from": "lib/__tests__/shared-desk-policy.test.ts",
+          "to": "src/functions/__tests__/shared-desk-policy.test.ts"
+        },
+        {
+          "from": "lib/__tests__/sheet-routes-model.test.ts",
+          "to": "src/functions/__tests__/sheet-routes-model.test.ts"
+        },
+        {
+          "from": "lib/__tests__/sibling.test.ts",
+          "to": "src/functions/__tests__/sibling.test.ts"
+        },
+        {
+          "from": "lib/__tests__/sport-illustrations.test.ts",
+          "to": "src/functions/__tests__/sport-illustrations.test.ts"
+        },
+        {
+          "from": "lib/__tests__/staff-photo.test.ts",
+          "to": "src/functions/__tests__/staff-photo.test.ts"
+        },
+        {
+          "from": "lib/__tests__/staff-task.test.ts",
+          "to": "src/functions/__tests__/staff-task.test.ts"
+        },
+        {
+          "from": "lib/__tests__/staff.test.ts",
+          "to": "src/functions/__tests__/staff.test.ts"
+        },
+        {
+          "from": "lib/__tests__/story-gate.test.ts",
+          "to": "src/functions/__tests__/story-gate.test.ts"
+        },
+        {
+          "from": "lib/__tests__/support-session.test.ts",
+          "to": "src/functions/__tests__/support-session.test.ts"
+        },
+        {
+          "from": "lib/__tests__/theme-store.test.ts",
+          "to": "src/functions/__tests__/theme-store.test.ts"
+        },
+        {
+          "from": "lib/__tests__/thread-search.test.ts",
+          "to": "src/functions/__tests__/thread-search.test.ts"
+        },
+        {
+          "from": "lib/__tests__/toast.test.ts",
+          "to": "src/functions/__tests__/toast.test.ts"
+        },
+        {
+          "from": "lib/__tests__/uae-pass.test.ts",
+          "to": "src/functions/__tests__/uae-pass.test.ts"
+        },
+        {
+          "from": "lib/__tests__/upload-source.test.ts",
+          "to": "src/functions/__tests__/upload-source.test.ts"
+        },
+        {
+          "from": "lib/__tests__/uploads-unavailable.test.ts",
+          "to": "src/functions/__tests__/uploads-unavailable.test.ts"
+        },
+        {
+          "from": "lib/__tests__/welcome-store.test.ts",
+          "to": "src/functions/__tests__/welcome-store.test.ts"
+        },
+        {
+          "from": "lib/academy-address.ts",
+          "to": "src/functions/academy-address.ts"
+        },
+        {
+          "from": "lib/activity-ping.tsx",
+          "to": "src/components/activity-ping/activity-ping.tsx"
+        },
+        {
+          "from": "lib/agenda-events.ts",
+          "to": "src/functions/agenda-events.ts"
+        },
+        {
+          "from": "lib/ai-mark-set.test.ts",
+          "to": "src/functions/__tests__/ai-mark-set.test.ts"
+        },
+        {
+          "from": "lib/ai-states.test.ts",
+          "to": "src/functions/__tests__/ai-states.test.ts"
+        },
+        {
+          "from": "lib/analytics.tsx",
+          "to": "src/components/analytics/analytics.tsx"
+        },
+        {
+          "from": "lib/announce.ts",
+          "to": "src/functions/announce.ts"
+        },
+        {
+          "from": "lib/api.ts",
+          "to": "src/functions/api.ts"
+        },
+        {
+          "from": "lib/app-icon.test.ts",
+          "to": "src/functions/__tests__/app-icon.test.ts"
+        },
+        {
+          "from": "lib/app-icon.ts",
+          "to": "src/functions/app-icon.ts"
+        },
+        {
+          "from": "lib/app-user-agent.ts",
+          "to": "src/functions/app-user-agent.ts"
+        },
+        {
+          "from": "lib/appearance.ts",
+          "to": "src/functions/appearance.ts"
+        },
+        {
+          "from": "lib/assistant-context.ts",
+          "to": "src/functions/assistant-context.ts"
+        },
+        {
+          "from": "lib/assistant-sheet-host.test.ts",
+          "to": "src/functions/__tests__/assistant-sheet-host.test.ts"
+        },
+        {
+          "from": "lib/audience-paths.ts",
+          "to": "src/functions/audience-paths.ts"
+        },
+        {
+          "from": "lib/auth-errors.ts",
+          "to": "src/functions/auth-errors.ts"
+        },
+        {
+          "from": "lib/avatar-club.ts",
+          "to": "src/functions/avatar-club.ts"
+        },
+        {
+          "from": "lib/avatar-page.tsx",
+          "to": "src/components/avatar-page/avatar-page.tsx"
+        },
+        {
+          "from": "lib/biometric-keys.ts",
+          "to": "src/functions/biometric-keys.ts"
+        },
+        {
+          "from": "lib/biometrics.tsx",
+          "to": "src/components/biometrics/biometrics.tsx"
+        },
+        {
+          "from": "lib/calendar.ts",
+          "to": "src/functions/calendar.ts"
+        },
+        {
+          "from": "lib/card-photo.ts",
+          "to": "src/functions/card-photo.ts"
+        },
+        {
+          "from": "lib/card-tiers.ts",
+          "to": "src/functions/card-tiers.ts"
+        },
+        {
+          "from": "lib/catalogs.test.ts",
+          "to": "src/functions/__tests__/catalogs.test.ts"
+        },
+        {
+          "from": "lib/catalogs.ts",
+          "to": "src/functions/catalogs.ts"
+        },
+        {
+          "from": "lib/character-art.ts",
+          "to": "src/functions/character-art.ts"
+        },
+        {
+          "from": "lib/character-asset-table.ts",
+          "to": "src/functions/character-asset-table.ts"
+        },
+        {
+          "from": "lib/character-pack.ts",
+          "to": "src/functions/character-pack.ts"
+        },
+        {
+          "from": "lib/character.ts",
+          "to": "src/functions/character.ts"
+        },
+        {
+          "from": "lib/clip-handoff.ts",
+          "to": "src/functions/clip-handoff.ts"
+        },
+        {
+          "from": "lib/clip-url.ts",
+          "to": "src/functions/clip-url.ts"
+        },
+        {
+          "from": "lib/community-native.ts",
+          "to": "src/functions/community-native.ts"
+        },
+        {
+          "from": "lib/community-sound.ts",
+          "to": "src/functions/community-sound.ts"
+        },
+        {
+          "from": "lib/config-store.ts",
+          "to": "src/functions/config-store.ts"
+        },
+        {
+          "from": "lib/config.ts",
+          "to": "src/functions/config.ts"
+        },
+        {
+          "from": "lib/connectivity.ts",
+          "to": "src/functions/connectivity.ts"
+        },
+        {
+          "from": "lib/connector-errors.ts",
+          "to": "src/functions/connector-errors.ts"
+        },
+        {
+          "from": "lib/console-url.ts",
+          "to": "src/functions/console-url.ts"
+        },
+        {
+          "from": "lib/dark-mode.test.ts",
+          "to": "src/functions/__tests__/dark-mode.test.ts"
+        },
+        {
+          "from": "lib/deep-link-runtime.tsx",
+          "to": "src/components/deep-link-runtime/deep-link-runtime.tsx"
+        },
+        {
+          "from": "lib/deep-link.test.ts",
+          "to": "src/functions/__tests__/deep-link.test.ts"
+        },
+        {
+          "from": "lib/deep-link.ts",
+          "to": "src/functions/deep-link.ts"
+        },
+        {
+          "from": "lib/default-avatar-set.test.ts",
+          "to": "src/functions/__tests__/default-avatar-set.test.ts"
+        },
+        {
+          "from": "lib/desk-activity.ts",
+          "to": "src/functions/desk-activity.ts"
+        },
+        {
+          "from": "lib/desk-board-device.ts",
+          "to": "src/functions/desk-board-device.ts"
+        },
+        {
+          "from": "lib/desk-board-store.tsx",
+          "to": "src/functions/desk-board-store.tsx"
+        },
+        {
+          "from": "lib/desk-board.ts",
+          "to": "src/functions/desk-board.ts"
+        },
+        {
+          "from": "lib/desk-check-in.ts",
+          "to": "src/functions/desk-check-in.ts"
+        },
+        {
+          "from": "lib/desk-photo.test.ts",
+          "to": "src/functions/__tests__/desk-photo.test.ts"
+        },
+        {
+          "from": "lib/desk-receipt.test.ts",
+          "to": "src/functions/__tests__/desk-receipt.test.ts"
+        },
+        {
+          "from": "lib/desk-receipt.ts",
+          "to": "src/functions/desk-receipt.ts"
+        },
+        {
+          "from": "lib/desk-register.test.ts",
+          "to": "src/functions/__tests__/desk-register.test.ts"
+        },
+        {
+          "from": "lib/desk-register.ts",
+          "to": "src/functions/desk-register.ts"
+        },
+        {
+          "from": "lib/domain-labels.ts",
+          "to": "src/functions/domain-labels.ts"
+        },
+        {
+          "from": "lib/error-reporting-host.test.ts",
+          "to": "src/functions/__tests__/error-reporting-host.test.ts"
+        },
+        {
+          "from": "lib/error-reporting.ts",
+          "to": "src/functions/error-reporting.ts"
+        },
+        {
+          "from": "lib/error-text.ts",
+          "to": "src/functions/error-text.ts"
+        },
+        {
+          "from": "lib/event-tagging.ts",
+          "to": "src/functions/event-tagging.ts"
+        },
+        {
+          "from": "lib/expo-ui-peer.test.ts",
+          "to": "src/functions/__tests__/expo-ui-peer.test.ts"
+        },
+        {
+          "from": "lib/family-consent.test.ts",
+          "to": "src/functions/__tests__/family-consent.test.ts"
+        },
+        {
+          "from": "lib/family-consent.ts",
+          "to": "src/functions/family-consent.ts"
+        },
+        {
+          "from": "lib/first-run-store.ts",
+          "to": "src/functions/first-run-store.ts"
+        },
+        {
+          "from": "lib/first-run.ts",
+          "to": "src/functions/first-run.ts"
+        },
+        {
+          "from": "lib/footbar-connect.test.ts",
+          "to": "src/functions/__tests__/footbar-connect.test.ts"
+        },
+        {
+          "from": "lib/footbar-connect.ts",
+          "to": "src/functions/footbar-connect.ts"
+        },
+        {
+          "from": "lib/format-preferences.test.ts",
+          "to": "src/functions/__tests__/format-preferences.test.ts"
+        },
+        {
+          "from": "lib/format-preferences.ts",
+          "to": "src/functions/format-preferences.ts"
+        },
+        {
+          "from": "lib/format.ts",
+          "to": "src/functions/format.ts"
+        },
+        {
+          "from": "lib/gate-check-in.ts",
+          "to": "src/functions/gate-check-in.ts"
+        },
+        {
+          "from": "lib/gestures.ts",
+          "to": "src/functions/gestures.ts"
+        },
+        {
+          "from": "lib/global-css.test.ts",
+          "to": "src/functions/__tests__/global-css.test.ts"
+        },
+        {
+          "from": "lib/haptics.test.ts",
+          "to": "src/functions/__tests__/haptics.test.ts"
+        },
+        {
+          "from": "lib/haptics.ts",
+          "to": "src/functions/haptics.ts"
+        },
+        {
+          "from": "lib/heroui-native-peers.test.ts",
+          "to": "src/functions/__tests__/heroui-native-peers.test.ts"
+        },
+        {
+          "from": "lib/i18n.tsx",
+          "to": "src/components/i18n/i18n.tsx"
+        },
+        {
+          "from": "lib/idempotency.ts",
+          "to": "src/functions/idempotency.ts"
+        },
+        {
+          "from": "lib/identity.ts",
+          "to": "src/functions/identity.ts"
+        },
+        {
+          "from": "lib/illustration-set.test.ts",
+          "to": "src/functions/__tests__/illustration-set.test.ts"
+        },
+        {
+          "from": "lib/image-cache.ts",
+          "to": "src/functions/image-cache.ts"
+        },
+        {
+          "from": "lib/interface-constants.test.ts",
+          "to": "src/constants/__tests__/interface-constants.test.ts"
+        },
+        {
+          "from": "lib/interface-constants.ts",
+          "to": "src/constants/interface-constants.ts"
+        },
+        {
+          "from": "lib/join-link.ts",
+          "to": "src/functions/join-link.ts"
+        },
+        {
+          "from": "lib/kpi-trend.ts",
+          "to": "src/functions/kpi-trend.ts"
+        },
+        {
+          "from": "lib/layout.ts",
+          "to": "src/functions/layout.ts"
+        },
+        {
+          "from": "lib/leave-guard.ts",
+          "to": "src/functions/leave-guard.ts"
+        },
+        {
+          "from": "lib/link-case-labels.ts",
+          "to": "src/functions/link-case-labels.ts"
+        },
+        {
+          "from": "lib/list.ts",
+          "to": "src/functions/list.ts"
+        },
+        {
+          "from": "lib/live.ts",
+          "to": "src/functions/live.ts"
+        },
+        {
+          "from": "lib/magic-link.ts",
+          "to": "src/functions/magic-link.ts"
+        },
+        {
+          "from": "lib/match-day.ts",
+          "to": "src/functions/match-day.ts"
+        },
+        {
+          "from": "lib/match-queue-store.ts",
+          "to": "src/functions/match-queue-store.ts"
+        },
+        {
+          "from": "lib/media-fit.ts",
+          "to": "src/functions/media-fit.ts"
+        },
+        {
+          "from": "lib/media.ts",
+          "to": "src/functions/media.ts"
+        },
+        {
+          "from": "lib/member-text.ts",
+          "to": "src/functions/member-text.ts"
+        },
+        {
+          "from": "lib/mentions.ts",
+          "to": "src/functions/mentions.ts"
+        },
+        {
+          "from": "lib/message-delivery.tsx",
+          "to": "src/components/message-delivery/message-delivery.tsx"
+        },
+        {
+          "from": "lib/message.ts",
+          "to": "src/types/message.ts"
+        },
+        {
+          "from": "lib/modules.ts",
+          "to": "src/functions/modules.ts"
+        },
+        {
+          "from": "lib/motion-tokens.test.ts",
+          "to": "src/constants/__tests__/motion-tokens.test.ts"
+        },
+        {
+          "from": "lib/motion-tokens.ts",
+          "to": "src/constants/motion-tokens.ts"
+        },
+        {
+          "from": "lib/motion.tsx",
+          "to": "src/components/motion/motion.tsx"
+        },
+        {
+          "from": "lib/mutation-queue.ts",
+          "to": "src/functions/mutation-queue.ts"
+        },
+        {
+          "from": "lib/needs-action.ts",
+          "to": "src/functions/needs-action.ts"
+        },
+        {
+          "from": "lib/network-source.ts",
+          "to": "src/functions/network-source.ts"
+        },
+        {
+          "from": "lib/network-wiring.ts",
+          "to": "src/functions/network-wiring.ts"
+        },
+        {
+          "from": "lib/onboarding.ts",
+          "to": "src/functions/onboarding.ts"
+        },
+        {
+          "from": "lib/open-in-console.ts",
+          "to": "src/functions/open-in-console.ts"
+        },
+        {
+          "from": "lib/pass-secret-cache.test.ts",
+          "to": "src/functions/__tests__/pass-secret-cache.test.ts"
+        },
+        {
+          "from": "lib/pass-secret-cache.ts",
+          "to": "src/functions/pass-secret-cache.ts"
+        },
+        {
+          "from": "lib/passkey-cancel.test.ts",
+          "to": "src/functions/__tests__/passkey-cancel.test.ts"
+        },
+        {
+          "from": "lib/passkey.ts",
+          "to": "src/functions/passkey.ts"
+        },
+        {
+          "from": "lib/pay-attempt.ts",
+          "to": "src/functions/pay-attempt.ts"
+        },
+        {
+          "from": "lib/pay-link-cache.test.ts",
+          "to": "src/functions/__tests__/pay-link-cache.test.ts"
+        },
+        {
+          "from": "lib/pay-link-cache.ts",
+          "to": "src/functions/pay-link-cache.ts"
+        },
+        {
+          "from": "lib/people-avatars.test.ts",
+          "to": "src/functions/__tests__/people-avatars.test.ts"
+        },
+        {
+          "from": "lib/person-picture.test.ts",
+          "to": "src/functions/__tests__/person-picture.test.ts"
+        },
+        {
+          "from": "lib/person-picture.ts",
+          "to": "src/functions/person-picture.ts"
+        },
+        {
+          "from": "lib/persona.ts",
+          "to": "src/functions/persona.ts"
+        },
+        {
+          "from": "lib/picker-asset.ts",
+          "to": "src/functions/picker-asset.ts"
+        },
+        {
+          "from": "lib/picker-options.ts",
+          "to": "src/functions/picker-options.ts"
+        },
+        {
+          "from": "lib/pickup-fallback.ts",
+          "to": "src/functions/pickup-fallback.ts"
+        },
+        {
+          "from": "lib/preferences-reconcile.ts",
+          "to": "src/functions/preferences-reconcile.ts"
+        },
+        {
+          "from": "lib/preferences-sync.tsx",
+          "to": "src/components/preferences-sync/preferences-sync.tsx"
+        },
+        {
+          "from": "lib/price.ts",
+          "to": "src/functions/price.ts"
+        },
+        {
+          "from": "lib/private-sessions.ts",
+          "to": "src/functions/private-sessions.ts"
+        },
+        {
+          "from": "lib/programme.ts",
+          "to": "src/functions/programme.ts"
+        },
+        {
+          "from": "lib/push-token.ts",
+          "to": "src/functions/push-token.ts"
+        },
+        {
+          "from": "lib/push.ts",
+          "to": "src/functions/push.ts"
+        },
+        {
+          "from": "lib/query.ts",
+          "to": "src/functions/query.ts"
+        },
+        {
+          "from": "lib/queue-device.ts",
+          "to": "src/functions/queue-device.ts"
+        },
+        {
+          "from": "lib/queue-guard.ts",
+          "to": "src/functions/queue-guard.ts"
+        },
+        {
+          "from": "lib/queue-runtime.tsx",
+          "to": "src/components/queue-runtime/queue-runtime.tsx"
+        },
+        {
+          "from": "lib/queue-storage.ts",
+          "to": "src/functions/queue-storage.ts"
+        },
+        {
+          "from": "lib/referral.ts",
+          "to": "src/functions/referral.ts"
+        },
+        {
+          "from": "lib/remote-config.ts",
+          "to": "src/functions/remote-config.ts"
+        },
+        {
+          "from": "lib/request-keys.ts",
+          "to": "src/functions/request-keys.ts"
+        },
+        {
+          "from": "lib/route-modules.ts",
+          "to": "src/functions/route-modules.ts"
+        },
+        {
+          "from": "lib/scanner-sound.ts",
+          "to": "src/functions/scanner-sound.ts"
+        },
+        {
+          "from": "lib/screen-insets.ts",
+          "to": "src/functions/screen-insets.ts"
+        },
+        {
+          "from": "lib/scroll.ts",
+          "to": "src/functions/scroll.ts"
+        },
+        {
+          "from": "lib/security.ts",
+          "to": "src/functions/security.ts"
+        },
+        {
+          "from": "lib/session-reset.ts",
+          "to": "src/functions/session-reset.ts"
+        },
+        {
+          "from": "lib/session.tsx",
+          "to": "src/components/session/session.tsx"
+        },
+        {
+          "from": "lib/settings-ia.ts",
+          "to": "src/functions/settings-ia.ts"
+        },
+        {
+          "from": "lib/share.ts",
+          "to": "src/functions/share.ts"
+        },
+        {
+          "from": "lib/shared-desk-policy.ts",
+          "to": "src/functions/shared-desk-policy.ts"
+        },
+        {
+          "from": "lib/shared-desk.tsx",
+          "to": "src/components/shared-desk/shared-desk.tsx"
+        },
+        {
+          "from": "lib/sheet-routes-model.ts",
+          "to": "src/functions/sheet-routes-model.ts"
+        },
+        {
+          "from": "lib/sheet-routes.tsx",
+          "to": "src/functions/sheet-routes.tsx"
+        },
+        {
+          "from": "lib/sibling.ts",
+          "to": "src/functions/sibling.ts"
+        },
+        {
+          "from": "lib/site-url.ts",
+          "to": "src/functions/site-url.ts"
+        },
+        {
+          "from": "lib/sms-runbook.test.ts",
+          "to": "src/functions/__tests__/sms-runbook.test.ts"
+        },
+        {
+          "from": "lib/social-sign-in.ts",
+          "to": "src/functions/social-sign-in.ts"
+        },
+        {
+          "from": "lib/sport-theme.ts",
+          "to": "src/functions/sport-theme.ts"
+        },
+        {
+          "from": "lib/staff-photo.ts",
+          "to": "src/functions/staff-photo.ts"
+        },
+        {
+          "from": "lib/staff-task-model.ts",
+          "to": "src/functions/staff-task-model.ts"
+        },
+        {
+          "from": "lib/staff-task.ts",
+          "to": "src/functions/staff-task.ts"
+        },
+        {
+          "from": "lib/staff.ts",
+          "to": "src/functions/staff.ts"
+        },
+        {
+          "from": "lib/story-gate.ts",
+          "to": "src/functions/story-gate.ts"
+        },
+        {
+          "from": "lib/stripe-provider.tsx",
+          "to": "src/components/stripe-provider/stripe-provider.tsx"
+        },
+        {
+          "from": "lib/stripe.ts",
+          "to": "src/functions/stripe.ts"
+        },
+        {
+          "from": "lib/support-chat-runtime.tsx",
+          "to": "src/components/support-chat-runtime/support-chat-runtime.tsx"
+        },
+        {
+          "from": "lib/support-chat.test.ts",
+          "to": "src/functions/__tests__/support-chat.test.ts"
+        },
+        {
+          "from": "lib/support-chat.ts",
+          "to": "src/functions/support-chat.ts"
+        },
+        {
+          "from": "lib/support-session.ts",
+          "to": "src/functions/support-session.ts"
+        },
+        {
+          "from": "lib/tenancy.tsx",
+          "to": "src/components/tenancy/tenancy.tsx"
+        },
+        {
+          "from": "lib/theme-runtime.tsx",
+          "to": "src/components/theme-runtime/theme-runtime.tsx"
+        },
+        {
+          "from": "lib/theme-store.ts",
+          "to": "src/functions/theme-store.ts"
+        },
+        {
+          "from": "lib/thread-search.ts",
+          "to": "src/functions/thread-search.ts"
+        },
+        {
+          "from": "lib/toast.ts",
+          "to": "src/functions/toast.ts"
+        },
+        {
+          "from": "lib/tours-store.ts",
+          "to": "src/functions/tours-store.ts"
+        },
+        {
+          "from": "lib/typography.test.ts",
+          "to": "src/functions/__tests__/typography.test.ts"
+        },
+        {
+          "from": "lib/typography.ts",
+          "to": "src/functions/typography.ts"
+        },
+        {
+          "from": "lib/uae-pass.ts",
+          "to": "src/functions/uae-pass.ts"
+        },
+        {
+          "from": "lib/ui-tools/__tests__/registry.test.ts",
+          "to": "src/functions/ui-tools/__tests__/registry.test.ts"
+        },
+        {
+          "from": "lib/ui-tools/registry.ts",
+          "to": "src/functions/ui-tools/registry.ts"
+        },
+        {
+          "from": "lib/ui-tools/runner-model.ts",
+          "to": "src/functions/ui-tools/runner-model.ts"
+        },
+        {
+          "from": "lib/ui-tools/runner.ts",
+          "to": "src/functions/ui-tools/runner.ts"
+        },
+        {
+          "from": "lib/unit-conditions.test.ts",
+          "to": "src/functions/__tests__/unit-conditions.test.ts"
+        },
+        {
+          "from": "lib/upload-source.ts",
+          "to": "src/functions/upload-source.ts"
+        },
+        {
+          "from": "lib/uploads-unavailable.ts",
+          "to": "src/functions/uploads-unavailable.ts"
+        },
+        {
+          "from": "lib/use-hidden-document-types.ts",
+          "to": "src/hooks/use-hidden-document-types.ts"
+        },
+        {
+          "from": "lib/use-support-chat.ts",
+          "to": "src/hooks/use-support-chat.ts"
+        },
+        {
+          "from": "lib/validation-messages.ts",
+          "to": "src/functions/validation-messages.ts"
+        },
+        {
+          "from": "lib/voice.ts",
+          "to": "src/functions/voice.ts"
+        },
+        {
+          "from": "lib/welcome-store.ts",
+          "to": "src/functions/welcome-store.ts"
+        },
+        {
+          "from": "types/expo.d.ts",
+          "to": "src/types/expo.d.ts"
+        }
+      ],
+      "notes": []
     }
   },
   "summary": {
@@ -10451,6 +14484,7 @@
     "ops": 236,
     "oversight": 322,
     "sites": 227,
-    "landing": 1642
+    "landing": 1642,
+    "mobile": 1007
   }
 }

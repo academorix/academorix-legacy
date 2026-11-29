@@ -7,32 +7,32 @@ import {
   usePlayHighlight,
   useRejectHighlight,
 } from "@academorix/api/react";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Stack } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { ReadNotice } from "@/components/development/read-notice";
-import { reviewShare } from "@/components/development/state-model";
-import { AiMark } from "@/components/ui/ai-mark";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { MessageScreen } from "@/components/ui/message-screen";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Rise } from "@/components/ui/rise";
-import { Face } from "@/components/ui/staff-avatar";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { ProcessedInNotice } from "@/components/video/processed-in-notice";
-import { SampleResultNotice } from "@/components/video/sample-result-notice";
-import { useIsOnline } from "@/lib/connectivity";
-import { formatNumber, longDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
+import { ReadNotice } from "@/src/components/development/read-notice";
+import { reviewShare } from "@/src/components/development/state-model";
+import { AiMark } from "@/src/components/ui/ai-mark";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { MessageScreen } from "@/src/components/ui/message-screen";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Rise } from "@/src/components/ui/rise";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { ProcessedInNotice } from "@/src/components/video/processed-in-notice";
+import { SampleResultNotice } from "@/src/components/video/sample-result-notice";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { formatNumber, longDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
 
 /**
  * The coach's highlight reel approvals on the phone (video.highlights). Each reel shows one

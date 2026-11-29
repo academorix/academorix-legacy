@@ -1,21 +1,21 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { DEFAULT_PHONE_CODE_LENGTH } from "@academorix/identity";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text } from "react-native";
 
-import { AuthFrame } from "@/components/auth/auth-frame";
-import { TwoFactorStep } from "@/components/auth/two-factor-step";
-import { AuthOfflineNotice } from "@/components/auth/offline-notice";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { CodeField } from "@/components/ui/code-field";
-import { Rise } from "@/components/ui/rise";
-import { authErrorKey } from "@/lib/auth-errors";
-import { identity } from "@/lib/identity";
-import { useT } from "@/lib/i18n";
-import { useSession } from "@/lib/session";
-import { FormField } from "@/components/ui/form-field";
+import { AuthFrame } from "@/src/components/auth/auth-frame";
+import { TwoFactorStep } from "@/src/components/auth/two-factor-step";
+import { AuthOfflineNotice } from "@/src/components/auth/offline-notice";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { CodeField } from "@/src/components/ui/code-field";
+import { Rise } from "@/src/components/ui/rise";
+import { authErrorKey } from "@/src/functions/auth-errors";
+import { identity } from "@/src/functions/identity";
+import { useT } from "@/src/components/i18n/i18n";
+import { useSession } from "@/src/components/session/session";
+import { FormField } from "@/src/components/ui/form-field";
 
 /** E.164, as the server's validator (`isE164` in services/platform/identity/phone-verify.ts). */
 const E164 = /^\+[1-9]\d{7,14}$/;

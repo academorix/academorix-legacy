@@ -2,18 +2,18 @@ import { useEvent } from "expo";
 import { router } from "expo-router";
 import type * as ExpoVideo from "expo-video";
 
-import { expoVideo } from "@/lib/community-native";
+import { expoVideo } from "@/src/functions/community-native";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Text, View, useWindowDimensions } from "react-native";
 
-import { ChromeIconButton } from "@/components/story/chrome";
-import { AlwaysDark } from "@/components/story/dark";
-import { clearClipHandoff, peekClipHandoff } from "@/lib/clip-handoff";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { useReducedMotion } from "@/lib/motion";
-import { UpdateForVideo } from "@/components/community/clip-player";
+import { ChromeIconButton } from "@/src/components/story/chrome";
+import { AlwaysDark } from "@/src/components/story/dark";
+import { clearClipHandoff, peekClipHandoff } from "@/src/functions/clip-handoff";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useReducedMotion } from "@/src/components/motion/motion";
+import { UpdateForVideo } from "@/src/components/community/clip-player";
 
 // Read only on a binary that has the native module (callers check `expoVideo` first).
 const VideoView = expoVideo?.VideoView as typeof ExpoVideo.VideoView;

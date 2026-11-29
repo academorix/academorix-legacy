@@ -5,13 +5,13 @@ import { ListGroup } from "heroui-native";
 import { ChevronRight, MessageSquareQuote } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill, type Tone } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useNameWords } from "@/components/website/quote-ask";
-import { formatDate } from "@/lib/format";
-import { useT } from "@/lib/i18n";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill, type Tone } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useNameWords } from "@/src/components/website/quote-ask";
+import { formatDate } from "@/src/functions/format";
+import { useT } from "@/src/components/i18n/i18n";
 
 const day = (iso: string) =>
   formatDate(new Date(iso), { day: "numeric", month: "short", year: "numeric" });

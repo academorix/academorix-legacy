@@ -1,5 +1,5 @@
-import { FamilyLead, Household } from "@/components/family/household";
-import { MeScreen } from "@/components/shared/me-screen";
+import { FamilyLead, Household } from "@/src/components/family/household";
+import { MeScreen } from "@/src/components/shared/me-screen";
 
 /**
  * Family tab — the household (poster, children, guardians, places) first, then the account,

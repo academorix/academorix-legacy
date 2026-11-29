@@ -5,11 +5,11 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 
-import { StoredFormView } from "@/components/shared/stored-form-view";
-import { QueryPending, Screen } from "@/components/ui/screen";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/lib/toast";
+import { StoredFormView } from "@/src/components/shared/stored-form-view";
+import { QueryPending, Screen } from "@/src/components/ui/screen";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * A published academy form (row 12.37), drawn with the native renderer — the same version the

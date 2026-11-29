@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 
-import { ShopModuleGate, ShopUnavailable } from "@/components/shop/shop-gate";
-import { useI18n } from "@/lib/i18n";
+import { ShopModuleGate, ShopUnavailable } from "@/src/components/shop/shop-gate";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /*
  * The basket. HIGH RISK money: the server has no family quote (the only quote is the staff one,
@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
  * family screen never calls it, so there is no price to show and the route shows the shop's "not
  * open yet" state, the same as the shop home and check-out. The finished `BasketView` stays in
  * `components/shop` (props-driven; prices are always the quote's answer, never added up on the
- * device). When the commerce lane ships the contract in `components/shop/family-orders.ts`, wire
+ * device). When the commerce lane ships the contract in `src/components/shop/family-orders.ts`, wire
  * `useBasket` and the family quote here.
  */
 export default function BasketRoute() {

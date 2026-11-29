@@ -9,32 +9,32 @@ import {
   type NotificationChannel,
   type Preference,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { LinkButton, ListGroup, useThemeColor } from "heroui-native";
 import { ToggleButton } from "heroui-native-pro";
-import { ViewSegment } from "@/components/ui/view-segment";
+import { ViewSegment } from "@/src/components/ui/view-segment";
 import { Lock, Moon } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure } from "@/components/commerce/feedback";
-import { useToast } from "@/lib/toast";
-import { FilterChip } from "@/components/coach/filter-chip";
-import { ChoiceChip } from "@/components/ui/choice-chip";
-import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels";
-import { MarketingConsentSection } from "@/components/notifications/marketing-consent";
-import { preferenceNeedsSync } from "@/components/notifications/preference-sync-model";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Eyebrow } from "@/components/ui/typography";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useNotificationCategoryOffered } from "@/lib/modules";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { FormField } from "@/components/ui/form-field";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useToast } from "@/src/functions/toast";
+import { FilterChip } from "@/src/components/coach/filter-chip";
+import { ChoiceChip } from "@/src/components/ui/choice-chip";
+import { CATEGORY_ICON, CHANNEL_SHORT } from "@/src/components/notifications/labels";
+import { MarketingConsentSection } from "@/src/components/notifications/marketing-consent";
+import { preferenceNeedsSync } from "@/src/components/notifications/preference-sync-model";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useNotificationCategoryOffered } from "@/src/functions/modules";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { FormField } from "@/src/components/ui/form-field";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 

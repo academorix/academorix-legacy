@@ -5,15 +5,15 @@ import { KeyRound, Smartphone } from "lucide-react-native";
 import { useCallback } from "react";
 import { Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { AuthFrame } from "@/components/auth/auth-frame";
-import { RequirementNotice } from "@/components/security/requirement-notice";
-import { Icon } from "@/components/ui/icon";
-import { QueryPending } from "@/components/ui/screen";
-import { Title } from "@/components/ui/typography";
-import { useT } from "@/lib/i18n";
-import { passkeysSupported } from "@/lib/passkey";
-import { useSession } from "@/lib/session";
+import { Illustration } from "@/src/components/brand/illustration";
+import { AuthFrame } from "@/src/components/auth/auth-frame";
+import { RequirementNotice } from "@/src/components/security/requirement-notice";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Title } from "@/src/components/ui/typography";
+import { useT } from "@/src/components/i18n/i18n";
+import { passkeysSupported } from "@/src/functions/passkey";
+import { useSession } from "@/src/components/session/session";
 
 /**
  * Enrolment required (spec 044, 7.4): the active academy's Security Policy covers one of the

@@ -1,18 +1,18 @@
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { OfflineNotice } from "@/components/onboarding/offline-notice";
-import { Rise } from "@/components/ui/rise";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { Title } from "@/components/ui/typography";
-import { useI18n } from "@/lib/i18n";
-import { inviteRouteOf } from "@/lib/join-link";
-import { AUTH_FORM_MAX_WIDTH } from "@/lib/layout";
-import { verticalScrollProps } from "@/lib/scroll";
-import { FormField } from "@/components/ui/form-field";
+import { OfflineNotice } from "@/src/components/onboarding/offline-notice";
+import { Rise } from "@/src/components/ui/rise";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { Title } from "@/src/components/ui/typography";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { inviteRouteOf } from "@/src/functions/join-link";
+import { AUTH_FORM_MAX_WIDTH } from "@/src/functions/layout";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { FormField } from "@/src/components/ui/form-field";
 
 const SHEET_CONTENT = {
   width: "100%",

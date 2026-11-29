@@ -1,7 +1,7 @@
 /**
  * Row 4.24: a screen waiting on a query shows a designed loading, offline and error state. A bare
  * `<ListSkeleton />` as the whole "not ready yet" branch stays up forever when the fetch fails or
- * the device is offline; `QueryPending` (components/ui/screen.tsx) shows the skeleton and then the
+ * the device is offline; `QueryPending` (src/components/ui/screen.tsx) shows the skeleton and then the
  * right state. Allowed: a skeleton passed to `QueryState`'s `skeleton` prop.
  */
 const BARE = /(?:return|pending=\{|\?|&&)\s*<ListSkeleton\b/;
@@ -17,7 +17,7 @@ export const findBareSkeletons = (files) =>
   Object.entries(files)
     .filter(
       ([rel]) =>
-        rel.endsWith(".tsx") && !rel.includes(".test.") && rel !== "components/ui/screen.tsx",
+        rel.endsWith(".tsx") && !rel.includes(".test.") && rel !== "src/components/ui/screen.tsx",
     )
     .flatMap(([rel, src]) => bareSkeletonLines(src).map((l) => `${rel}:${l}`))
     .sort();

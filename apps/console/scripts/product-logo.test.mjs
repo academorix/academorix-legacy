@@ -29,7 +29,7 @@ test("--brand-mark is a brand primitive in light and dark, never a tenant token"
 });
 
 test("mobile wordmark uses the baseline mark, not the runtime --color-mark", () => {
-  const src = read("../../mobile/components/brand/wordmark.tsx");
+  const src = read("../../mobile/src/components/brand/wordmark.tsx");
   assert.doesNotMatch(src, /--color-mark/);
   assert.match(src, /SEMANTIC_TOKENS_BY_MODE/);
 });

@@ -1,48 +1,48 @@
 import type { IncidentView } from "@academorix/api";
 import { useFileUpload, useReportIncident, useSessionSafety } from "@academorix/api/react";
 import { INCIDENT_KIND_LABELS, type Id, type IncidentKind } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { ChoiceChip } from "@/components/commerce/choice-chip";
-import { useNow } from "@/components/coach/use-now";
+import { useToast } from "@/src/functions/toast";
+import { ChoiceChip } from "@/src/components/commerce/choice-chip";
+import { useNow } from "@/src/components/coach/use-now";
 import {
   buildIncidentDraft,
   firstIncidentIssue,
   hhmm,
   type IncidentIssue,
-} from "@/components/safety/incident-report-model";
-import { KnownAthlete } from "@/components/safety/known-athlete";
-import { errorText } from "@/lib/error-text";
-import { PhotoField } from "@/components/shared/photo-field";
-import { IncidentReview } from "@/components/safety/incident-review";
-import { IncidentSent } from "@/components/safety/incident-sent";
-import { StepFooter } from "@/components/safety/incident-step-footer";
-import { StepHeader } from "@/components/safety/incident-step-header";
+} from "@/src/components/safety/incident-report-model";
+import { KnownAthlete } from "@/src/components/safety/known-athlete";
+import { errorText } from "@/src/functions/error-text";
+import { PhotoField } from "@/src/components/shared/photo-field";
+import { IncidentReview } from "@/src/components/safety/incident-review";
+import { IncidentSent } from "@/src/components/safety/incident-sent";
+import { StepFooter } from "@/src/components/safety/incident-step-footer";
+import { StepHeader } from "@/src/components/safety/incident-step-header";
 import {
   createSubmitGate,
   nextStep,
   previousStep,
   stepForSubmitIssue,
-} from "@/components/safety/step-flow-model";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { optionsQueryState } from "@/components/ui/searchable-state";
-import { SwitchRow } from "@/components/ui/switch-row";
-import { useIsOnline } from "@/lib/connectivity";
-import { attemptKey, type AttemptKey } from "@/lib/idempotency";
-import { useStaffTaskDone } from "@/lib/staff-task";
-import { discardLocal, isLocalUri } from "@/lib/media";
-import { uploadSourceFromUri } from "@/lib/upload-source";
-import { optionalUpload } from "@/lib/uploads-unavailable";
-import { useI18n } from "@/lib/i18n";
-import { validationMessage } from "@/lib/validation-messages";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { FormError, FormField } from "@/components/ui/form-field";
+} from "@/src/components/safety/step-flow-model";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { optionsQueryState } from "@/src/components/ui/searchable-state";
+import { SwitchRow } from "@/src/components/ui/switch-row";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { attemptKey, type AttemptKey } from "@/src/functions/idempotency";
+import { useStaffTaskDone } from "@/src/functions/staff-task";
+import { discardLocal, isLocalUri } from "@/src/functions/media";
+import { uploadSourceFromUri } from "@/src/functions/upload-source";
+import { optionalUpload } from "@/src/functions/uploads-unavailable";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { validationMessage } from "@/src/functions/validation-messages";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { FormError, FormField } from "@/src/components/ui/form-field";
 
 const KINDS = Object.keys(INCIDENT_KIND_LABELS) as IncidentKind[];
 const KIND_KEY: Record<IncidentKind, AcademorixMessageKey> = {

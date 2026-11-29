@@ -5,29 +5,29 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ChevronRight, Hourglass, Link2 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Empty } from "@/components/ui/empty";
-import { CountUp } from "@/components/ui/count-up";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { DataNum } from "@/components/ui/typography";
-import { SpeedMeter } from "@/components/viz/speed-meter";
-import { ACTIVITY } from "@/components/wearables/labels";
-import { SplitsChart } from "@/components/wearables/splits-chart";
+import { Empty } from "@/src/components/ui/empty";
+import { CountUp } from "@/src/components/ui/count-up";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { DataNum } from "@/src/components/ui/typography";
+import { SpeedMeter } from "@/src/components/viz/speed-meter";
+import { ACTIVITY } from "@/src/components/wearables/labels";
+import { SplitsChart } from "@/src/components/wearables/splits-chart";
 import {
   formatDistance,
   formatDuration,
   formatPercent,
   formatSpeed,
-} from "@/components/wearables/units";
-import { longDate, time, timeRange } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+} from "@/src/components/wearables/units";
+import { longDate, time, timeRange } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 const PHASE: Record<string, AcademorixMessageKey> = {
   beg: "mobile.footbar.phase.beg",

@@ -4,19 +4,24 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Table } from "heroui-native-pro";
 import { Text, View } from "react-native";
 
-import { programmeTone } from "@/components/brand/programme-tone";
-import { Empty } from "@/components/ui/empty";
-import { HeroPoster } from "@/components/ui/hero-poster";
-import { Rise } from "@/components/ui/rise";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { StatTile } from "@/components/ui/stat-tile";
-import { StripeRow } from "@/components/ui/stripe-row";
-import { DataNum } from "@/components/ui/typography";
-import { deciderLabel, pointsRuleLabel, roundLabel, tieBreakerLabel } from "@/lib/domain-labels";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { programmeOf } from "@/lib/programme";
+import { programmeTone } from "@/src/components/brand/programme-tone";
+import { Empty } from "@/src/components/ui/empty";
+import { HeroPoster } from "@/src/components/ui/hero-poster";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { StatTile } from "@/src/components/ui/stat-tile";
+import { StripeRow } from "@/src/components/ui/stripe-row";
+import { DataNum } from "@/src/components/ui/typography";
+import {
+  deciderLabel,
+  pointsRuleLabel,
+  roundLabel,
+  tieBreakerLabel,
+} from "@/src/functions/domain-labels";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { programmeOf } from "@/src/functions/programme";
 
 /** Numbers sit at the end edge (right in LTR, left in RTL). */
 const END_EDGE = "text-end";

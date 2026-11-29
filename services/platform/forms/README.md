@@ -20,7 +20,7 @@ Versions: a draft is always highest published + 1; publishing freezes it. Submis
 `people.registration`, `enrollment.application` (`domain.ts`).
 
 Registration (`people.registration`): the options carry the assigned form; the family app draws it with
-the native renderer (`apps/mobile/components/shared/stored-form-fields.tsx`) and sends the answers
+the native renderer (`apps/mobile/src/components/shared/stored-form-fields.tsx`) and sends the answers
 with the form key + version; people stores them on the request (`registrations.form_*`) and the
 console review shows them with that version's labels (`describeSubmission`). `enrollment.application`
 has no separate flow yet (the family's enrolment request is the registration), so Settings → Forms

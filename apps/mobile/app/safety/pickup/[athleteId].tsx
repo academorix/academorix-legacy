@@ -7,16 +7,16 @@ import {
   useRevokePickupPerson,
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner } from "heroui-native";
 import { Camera, CircleCheck, KeyRound, Phone, ShieldX, UserPlus } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { toastFailure } from "@/components/commerce/feedback";
-import { useNow } from "@/components/coach/use-now";
-import { Callout } from "@/components/safety/callout";
+import { useToast } from "@/src/functions/toast";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { useNow } from "@/src/components/coach/use-now";
+import { Callout } from "@/src/components/safety/callout";
 import {
   AUTH_STATE,
   CODE_STATE,
@@ -24,18 +24,18 @@ import {
   WEEKDAYS,
   countdown,
   splitName,
-} from "@/components/safety/labels";
-import { CodeDisplay } from "@/components/ui/code-field";
-import { PressableScale } from "@/components/ui/press";
-import { Face } from "@/components/ui/staff-avatar";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { dayLabel, shortDate, time } from "@/lib/format";
-import { Empty } from "@/components/ui/empty";
-import { useI18n } from "@/lib/i18n";
-import type { T } from "@/lib/message";
+} from "@/src/components/safety/labels";
+import { CodeDisplay } from "@/src/components/ui/code-field";
+import { PressableScale } from "@/src/components/ui/press";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { dayLabel, shortDate, time } from "@/src/functions/format";
+import { Empty } from "@/src/components/ui/empty";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { T } from "@/src/types/message";
 
 /** Who may collect a child, their one-time codes, and the pickup history. */
 export default function PickupScreen() {

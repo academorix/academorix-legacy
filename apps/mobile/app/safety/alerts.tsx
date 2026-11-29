@@ -2,11 +2,11 @@ import { useMyEmergencyAlerts } from "@academorix/api/react";
 import { Stack } from "expo-router";
 import { View } from "react-native";
 
-import { EmergencyAlertCard } from "@/components/safety/emergency-alert-card";
-import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
-import { useI18n } from "@/lib/i18n";
+import { EmergencyAlertCard } from "@/src/components/safety/emergency-alert-card";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Section } from "@/src/components/ui/section";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** Emergency alerts for my children's sessions — each open one asks "I'm safe" / "Need help". */
 export default function AlertsScreen() {

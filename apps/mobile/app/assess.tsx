@@ -2,10 +2,10 @@ import { useAthlete } from "@academorix/api/react";
 import { isId, type Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 
-import { AssessEditor } from "@/components/coach/assess-sheet";
-import { QueryState } from "@/components/ui/screen";
-import { useI18n } from "@/lib/i18n";
-import { MessageScreen } from "@/components/ui/message-screen";
+import { AssessEditor } from "@/src/components/coach/assess-sheet";
+import { QueryState } from "@/src/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { MessageScreen } from "@/src/components/ui/message-screen";
 
 /**
  * Native formSheet route for a coach's assessment of one enrolment, opened from the pushed

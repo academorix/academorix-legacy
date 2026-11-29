@@ -7,17 +7,17 @@ import {
 import { useFileUpload, useFinanceSetup, useSubmitExpense } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
 import { useScopeLabel } from "@academorix/tenancy";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, Stack } from "expo-router";
 import { Button } from "heroui-native";
 import { ReceiptText, ShieldAlert } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
-import { GoalDateField } from "@/components/goals/goal-date-field";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { Callout } from "@/components/safety/callout";
-import { PhotoField } from "@/components/shared/photo-field";
+import { GoalDateField } from "@/src/components/goals/goal-date-field";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { Callout } from "@/src/components/safety/callout";
+import { PhotoField } from "@/src/components/shared/photo-field";
 import {
   amountToMinor,
   bpsLabel,
@@ -32,23 +32,23 @@ import {
   rememberExpenseAttempt,
   vatPreview,
   type ExpenseProblem,
-} from "@/components/staff/expense-new-model";
-import { afterOutcome, attemptFor, outcomeOfError } from "@/components/shop/checkout-attempt";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { FormScreen } from "@/components/ui/form-screen";
-import { Rise } from "@/components/ui/rise";
-import { QueryState } from "@/components/ui/screen";
-import { SearchableSelect } from "@/components/ui/searchable-select";
-import { SheetHeader } from "@/components/ui/sheet-header";
-import { SuccessTick } from "@/components/ui/success-tick";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { discardLocal } from "@/lib/media";
-import type { AcademorixMessageKey } from "@/lib/message";
-import { useSignedIn } from "@/lib/session";
-import { uploadSourceFromUri } from "@/lib/upload-source";
-import { FormField } from "@/components/ui/form-field";
+} from "@/src/components/staff/expense-new-model";
+import { afterOutcome, attemptFor, outcomeOfError } from "@/src/components/shop/checkout-attempt";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { FormScreen } from "@/src/components/ui/form-screen";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryState } from "@/src/components/ui/screen";
+import { SearchableSelect } from "@/src/components/ui/searchable-select";
+import { SheetHeader } from "@/src/components/ui/sheet-header";
+import { SuccessTick } from "@/src/components/ui/success-tick";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { discardLocal } from "@/src/functions/media";
+import type { AcademorixMessageKey } from "@/src/types/message";
+import { useSignedIn } from "@/src/components/session/session";
+import { uploadSourceFromUri } from "@/src/functions/upload-source";
+import { FormField } from "@/src/components/ui/form-field";
 
 /*
  * New expense claim (staff, Me tab): a member's own reimbursement for money they paid out of pocket.

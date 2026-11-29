@@ -5,14 +5,14 @@ import { ShoppingBag } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
-import { ORDER_STATUS } from "@/components/commerce/labels";
-import { OrderRow } from "@/components/commerce/order-row";
-import { Empty } from "@/components/ui/empty";
-import { Rise } from "@/components/ui/rise";
-import { ListScreen, QueryState } from "@/components/ui/screen";
-import { ToneGlow } from "@/components/ui/tone-glow";
-import { useI18n } from "@/lib/i18n";
+import { FilterSegment, filterToolbar } from "@/src/components/bottom-toolbar/bottom-toolbar";
+import { ORDER_STATUS } from "@/src/components/commerce/labels";
+import { OrderRow } from "@/src/components/commerce/order-row";
+import { Empty } from "@/src/components/ui/empty";
+import { Rise } from "@/src/components/ui/rise";
+import { ListScreen, QueryState } from "@/src/components/ui/screen";
+import { ToneGlow } from "@/src/components/ui/tone-glow";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 const FILTERS: readonly (OrderStatus | "all")[] = [
   "all",

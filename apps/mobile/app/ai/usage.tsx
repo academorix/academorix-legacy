@@ -9,19 +9,19 @@ import { useThemeColor } from "heroui-native";
 import { ScrollView, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
-import { AiPoster } from "@/components/ai/ai-poster";
-import { ReadFailed } from "@/components/ai/read-failed";
-import { Empty } from "@/components/ui/empty";
-import { CountUp } from "@/components/ui/count-up";
-import { ProgressRing } from "@/components/ui/progress-ring";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending } from "@/components/ui/screen";
-import { SpeedBars } from "@/components/ui/speed-bars";
-import { DataNum, Eyebrow } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { formatNumber, longDate } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { AiPoster } from "@/src/components/ai/ai-poster";
+import { ReadFailed } from "@/src/components/ai/read-failed";
+import { Empty } from "@/src/components/ui/empty";
+import { CountUp } from "@/src/components/ui/count-up";
+import { ProgressRing } from "@/src/components/ui/progress-ring";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending } from "@/src/components/ui/screen";
+import { SpeedBars } from "@/src/components/ui/speed-bars";
+import { DataNum, Eyebrow } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { formatNumber, longDate } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { verticalScrollProps } from "@/src/functions/scroll";
 
 /*
  * AI usage on mobile (plan ai-full-scope §8, Usage artboard): My usage for everyone, and the

@@ -81,7 +81,7 @@ mobile app draws them with react-native-svg and the resolved colours. They stay 
 an academy.
 
 `illustrations.css`, `assets/illustrations/*.svg` and `docs/generated/illustrations.html` are
-**generated** by `apps/mobile/lib/illustration-set.test.ts`, which fails when they drift. To redraw:
+**generated** by `apps/mobile/src/functions/__tests__/illustration-set.test.ts`, which fails when they drift. To redraw:
 
 ```bash
 UPDATE_ILLUSTRATION_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/illustration-set
@@ -143,7 +143,7 @@ are tested to be the same on both sides.
 `avatars.css`, `assets/avatars/*.svg` (every role and every kit in both styles) and
 `docs/generated/avatars.html` (the contact sheet: every role, a spread of faces and hair, every
 kit, theme and badge, both styles, 32 / 64 / 128 px, light and dark page) are **generated** by
-`apps/mobile/lib/default-avatar-set.test.ts`, which fails when they drift. To redraw:
+`apps/mobile/src/functions/__tests__/default-avatar-set.test.ts`, which fails when they drift. To redraw:
 
 ```bash
 UPDATE_AVATAR_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/default-avatar-set
@@ -211,7 +211,7 @@ Motion variables: `--ai-edge-width` (1.5px), `--ai-sweep-angle` (102deg: square 
 bars group in `.ai-thinking` to streak it, and wrap an AI control in `.ai-edge`; the wrapper sets
 `data-sweep` on first appearance and on hover or focus and removes it on `animationend`.
 
-`ai.css` and `assets/ai/*.svg` are **generated** by `apps/mobile/lib/ai-mark-set.test.ts`, which
+`ai.css` and `assets/ai/*.svg` are **generated** by `apps/mobile/src/functions/__tests__/ai-mark-set.test.ts`, which
 fails when they drift. The contrast pairs are gated in
 `packages/figentra/theming/test/status-contrast.test.ts`. To redraw:
 

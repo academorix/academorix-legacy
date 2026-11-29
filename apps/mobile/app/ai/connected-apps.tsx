@@ -5,22 +5,22 @@ import { Button } from "heroui-native";
 import { Plug } from "lucide-react-native";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { AiPoster } from "@/components/ai/ai-poster";
-import { NeedsConnection } from "@/components/ai/read-failed";
-import { toastFailure } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Rise } from "@/components/ui/rise";
-import { QueryPending } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
-import { useIsOnline } from "@/lib/connectivity";
-import { formatDate, relativeFromNow } from "@/lib/format";
-import * as Haptics from "@/lib/haptics";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { verticalScrollProps } from "@/lib/scroll";
-import { useToast } from "@/lib/toast";
+import { AiPoster } from "@/src/components/ai/ai-poster";
+import { NeedsConnection } from "@/src/components/ai/read-failed";
+import { toastFailure } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Rise } from "@/src/components/ui/rise";
+import { QueryPending } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { formatDate, relativeFromNow } from "@/src/functions/format";
+import * as Haptics from "@/src/functions/haptics";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { verticalScrollProps } from "@/src/functions/scroll";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Connected apps (plan ai-full-scope §14; `ai.connectors.consent`): the outside assistants a

@@ -14,31 +14,31 @@ import {
   money,
   utcToLocal,
 } from "@academorix/domain";
-import * as Haptics from "@/lib/haptics";
+import * as Haptics from "@/src/functions/haptics";
 import { router, Stack } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
 import { CalendarClock, MapPin } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Alert, Text, View } from "react-native";
 
-import { useToast } from "@/lib/toast";
-import { useNow } from "@/components/coach/use-now";
-import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
-import { PressableScale } from "@/components/ui/press";
-import { ReadState } from "@/components/studio/read-state";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Title } from "@/components/ui/typography";
-import { formatDate } from "@/lib/format";
-import { describePeakT, formatMinutesT } from "@/lib/domain-labels";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
+import { useToast } from "@/src/functions/toast";
+import { useNow } from "@/src/components/coach/use-now";
+import { ChoiceChip, ChoiceGroup } from "@/src/components/commerce/choice-chip";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { Pill } from "@/src/components/ui/pill";
+import { PressableScale } from "@/src/components/ui/press";
+import { ReadState } from "@/src/components/studio/read-state";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Title } from "@/src/components/ui/typography";
+import { formatDate } from "@/src/functions/format";
+import { describePeakT, formatMinutesT } from "@/src/functions/domain-labels";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import type { AcademorixMessageKey } from "@/src/types/message";
 
 /**
  * Book a court or lane — for families where the academy opened public booking. Pick a space,

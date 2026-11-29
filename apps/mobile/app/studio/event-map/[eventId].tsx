@@ -12,11 +12,11 @@ import { Button } from "heroui-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { EventMapView } from "@/components/studio/event-map-view";
-import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Eyebrow } from "@/components/ui/typography";
+import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
+import { EventMapView } from "@/src/components/studio/event-map-view";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Eyebrow } from "@/src/components/ui/typography";
 import {
   emptyHistory,
   periodOf,
@@ -25,11 +25,11 @@ import {
   stepTag,
   TAG_PERIODS,
   type TagPeriod,
-} from "@/lib/event-tagging";
-import { useIsOnline } from "@/lib/connectivity";
-import { useI18n } from "@/lib/i18n";
-import { memberText } from "@/lib/member-text";
-import { useToast } from "@/lib/toast";
+} from "@/src/functions/event-tagging";
+import { useIsOnline } from "@/src/functions/connectivity";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { memberText } from "@/src/functions/member-text";
+import { useToast } from "@/src/functions/toast";
 
 /*
  * Two-tap tagging on the coach's phone (ACA-315, row 12.24): tap where it happened on the map,

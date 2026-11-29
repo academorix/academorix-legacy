@@ -4,13 +4,13 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { CheckCircle } from "lucide-react-native";
 import { useState } from "react";
 
-import { InboxDecided, NeedsActionDetail } from "@/components/staff/decision-bar";
-import { InboxExpenseFacts } from "@/components/staff/inbox-expense-facts";
-import { InboxReceipt } from "@/components/staff/inbox-receipt";
-import { Empty } from "@/components/ui/empty";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { useI18n } from "@/lib/i18n";
-import { expenseItem } from "@/lib/needs-action";
+import { InboxDecided, NeedsActionDetail } from "@/src/components/staff/decision-bar";
+import { InboxExpenseFacts } from "@/src/components/staff/inbox-expense-facts";
+import { InboxReceipt } from "@/src/components/staff/inbox-receipt";
+import { Empty } from "@/src/components/ui/empty";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { expenseItem } from "@/src/functions/needs-action";
 
 /**
  * Expense detail sheet (spec 054 Requirement 5, board MobileStaffToday frame 6): the expense, its

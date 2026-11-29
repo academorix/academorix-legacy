@@ -5,17 +5,17 @@ import { Button } from "heroui-native";
 import { KeyRound, MapPin } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Callout } from "@/components/safety/callout";
-import { SessionTimeline } from "@/components/safety/timeline";
-import { Empty } from "@/components/ui/empty";
-import { Icon } from "@/components/ui/icon";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
-import { Face } from "@/components/ui/staff-avatar";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { splitName } from "@/components/safety/labels";
-import { timeRange } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { Callout } from "@/src/components/safety/callout";
+import { SessionTimeline } from "@/src/components/safety/timeline";
+import { Empty } from "@/src/components/ui/empty";
+import { Icon } from "@/src/components/ui/icon";
+import { QueryState, Screen } from "@/src/components/ui/screen";
+import { Card, Section } from "@/src/components/ui/section";
+import { Face } from "@/src/components/ui/staff-avatar";
+import { Eyebrow, Title } from "@/src/components/ui/typography";
+import { splitName } from "@/src/components/safety/labels";
+import { timeRange } from "@/src/functions/format";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** Live session tracker for one child — polls every 20s (built into the hook). */
 export default function TrackerScreen() {

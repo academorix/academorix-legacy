@@ -32,6 +32,8 @@ import {
   OPERATOR_LIVE_ROWS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
+  OPS_ALWAYS_REFUSED_PATHS,
+  OPS_REFUSED_PATHS,
   operatorLimitKey,
   redeemOperatorCode,
   redeemOperatorLink,
@@ -39,6 +41,7 @@ import {
   refusedOnOps,
   sessionTokenSignature,
 } from "./operator-sign-in";
+import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
 
 /*
  * Passwordless sign-in to Ops: one email with a link and a code, bound to the browser that
@@ -601,6 +604,7 @@ describe("passwordless Ops sign-in", () => {
       "/request-password-reset",
       "/reset-password",
       "/sign-in/magic-link",
+      CODE_SIGN_IN_PATH,
     ]) {
       expect(refusedOnOps(path, OPS, OPS), path).toBe(true);
       expect(refusedOnOps(path, "https://auth.academorix.com", OPS), path).toBe(false);
@@ -620,6 +624,31 @@ describe("passwordless Ops sign-in", () => {
     );
     expect(fromOps.status).toBe(403);
     expect(await errorCode(fromOps)).toBe("OPS_IS_PASSWORDLESS");
+  });
+
+  it("the console's typed code (/sign-in/email-otp) is closed to the Ops origin with the switch on", async () => {
+    // The hook matches on OPS_REFUSED_PATHS only: a path kept closed whatever the flag says must be in it too, or
+    // the always-refused entry does nothing.
+    expect(OPS_ALWAYS_REFUSED_PATHS).toContain(CODE_SIGN_IN_PATH);
+    for (const path of OPS_ALWAYS_REFUSED_PATHS) {
+      expect(OPS_REFUSED_PATHS, path).toContain(path);
+      expect(refusedOnOps(path, OPS, OPS), path).toBe(true);
+    }
+    const fromOps = await call(
+      "signInEmailOTP",
+      { email: op.email, otp: "123456" },
+      new Headers({ origin: OPS }),
+    );
+    expect(fromOps.status).toBe(403);
+    expect(fromOps.headers.getSetCookie().some((c) => /session_token=/.test(c))).toBe(false);
+    expect(await errorCode(fromOps)).toBe("OPS_IS_PASSWORDLESS");
+    // Without the Ops origin the route is the console's own: whatever it answers, it is not the Ops refusal.
+    const elsewhere = await call(
+      "signInEmailOTP",
+      { email: op.email, otp: "123456" },
+      new Headers(),
+    );
+    expect(await errorCode(elsewhere)).not.toBe("OPS_IS_PASSWORDLESS");
   });
 
   // --- enrolment -------------------------------------------------------------------------------

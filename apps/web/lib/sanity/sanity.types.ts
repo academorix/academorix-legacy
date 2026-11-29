@@ -19639,6 +19639,10 @@ export type SiteSettings = {
     sticky: {
       label: string;
     };
+    fold?: {
+      more: string;
+      less: string;
+    };
     pbar: {
       overview: string;
       help: string;
@@ -37140,6 +37144,10 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     };
     sticky: {
       label: string;
+    };
+    fold?: {
+      more: string;
+      less: string;
     };
     pbar: {
       overview: string;

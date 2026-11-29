@@ -114515,13 +114515,13 @@
     "default": false
    },
    "input": {
-    "type": "{ /** The page path, e.g. /pricing (a leading language prefix such as /en /ar /hi /ru, a query and a hash are ignored). */ path: Query<string>; locale?: Query<string>; /** AED (default), SAR or USD: the currency {price} is written in. */ currency?: Query<string>; }",
+    "type": "{ /** The page path, e.g. /pricing (a leading language prefix such as /en /ar /hi /ru, a query and a hash are ignored). */ path: Query<string>; locale?: Query<string>; /** AED (default), SAR, USD, QAR, KWD, BHD or OMR: the currency `text`'s prices are written in. */ currency?: Query<string>; }",
     "fields": 3,
     "hash": "ff7865056eae"
    },
    "output": {
     "type": "PublicPromotions",
-    "hash": "8ba6fbd9c9ef"
+    "hash": "2f6601e03df8"
    },
    "source": "services/platform/website/public.ts"
   },

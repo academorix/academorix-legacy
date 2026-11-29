@@ -221,6 +221,15 @@ Submit and approve enforce 1-4; schedule enforces all six. Prices change at midn
 `GET /website/public/status`, `GET /website/public/providers`, plus the redirects document and the two
 counting POSTs described under the content bridge. The PII table (including the content tables) is in `AGENTS.md`.
 
+Promotion prices (ACA-2488): `currency` is AED (default), SAR, USD, QAR, KWD, BHD or OMR (any case; anything
+else answers in AED). `text` is the sentence in that currency and `textByCurrency` carries it in all seven, so
+the landing draws the visitor's currency from one read. `{list}` in AED, SAR and USD comes from the catalogue in
+force; in QAR, KWD, BHD and OMR from the Gulf price book on the version a checkout quotes that currency on
+(`billingCatalogueAt`, the stored versions laid over the code's books; QAR follows AED, D11), the rule the
+landing's pricing tables use. Never a conversion; the dinars and the rial are written with three decimals
+(`formatFixed`). A currency the sentence cannot be written in is absent from `textByCurrency`. The editor's
+preview (`GET /website/operator/placeholders?currency=`) takes the same seven.
+
 ## Owner steps (the click-by-click version is `docs/runbooks/website-control.md`)
 
 1. Put an operator on the roster with `website` (Ops > Roster; the roster capability list now has it).

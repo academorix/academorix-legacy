@@ -1,9 +1,15 @@
-import { CODE_CATALOGUE_BOOK, offerPriceFor } from "@academorix/domain";
+import {
+  CODE_CATALOGUE_BOOK,
+  offerPriceFor,
+  quotableVersionAt,
+  quotedMonthlyMinor,
+} from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { support, tenancy, website } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { formatFixed } from "./catalogue-wire";
+import { PROMOTION_CURRENCIES } from "./placeholders";
 import { LOCATION_FROM_SOURCE } from "./provider-locations";
 import {
   REASON,
@@ -371,6 +377,62 @@ describe("website control", () => {
       expect(usd.promotions[0]!.text).toContain("$");
     });
 
+    /** The plan's monthly list price in `currency` as a checkout quotes it today, written like the site. */
+    const listIn = (currency: string): string => {
+      const plan = CODE_CATALOGUE_BOOK.foundingOffers.founding_2026?.plan ?? "pro";
+      const v = quotableVersionAt(new Date(), "high", currency);
+      const minor = v
+        ? quotedMonthlyMinor({ book: "high", version: v.version, currency }, plan)
+        : null;
+      expect(minor, `a ${currency} list price`).not.toBeNull();
+      return formatFixed(minor ?? 0, currency, "en");
+    };
+
+    it("ACA-2488: writes {list} in QAR, KWD, BHD and OMR too, from the price books billing quotes", async () => {
+      const pg = page();
+      await live(pg, { copy: copy("{plan} free for {months} months, then {list} a month.") });
+      // The dinars and the rial have three decimals; QAR is on the AED digits (D11).
+      expect(listIn("KWD")).toMatch(/38\.000/);
+      expect(listIn("BHD")).toMatch(/46\.000/);
+      expect(listIn("OMR")).toMatch(/47\.000/);
+      expect(listIn("QAR")).toMatch(/449\.00/);
+      const aed = await website.publicWebsitePromotions({ path: pg });
+      const [first] = aed.promotions;
+      expect(first).toBeDefined();
+      for (const currency of PROMOTION_CURRENCIES) {
+        const r = await website.publicWebsitePromotions({ path: pg, currency });
+        const [p] = r.promotions;
+        expect(p?.text, currency).toContain(`then ${listIn(currency)} a month.`);
+        expect(p?.text).not.toContain("{");
+        // The asked currency's sentence is the one in the map, and the map is the same for every ask.
+        expect(p?.textByCurrency[currency]).toBe(p?.text);
+        expect(p?.textByCurrency).toEqual(first?.textByCurrency);
+        // The same promotion and revision in every currency: one dismissal covers them all.
+        expect(p?.dismissKey).toBe(first?.dismissKey);
+      }
+      // Any case is read; a currency the site does not price in answers in AED, never an error.
+      const lower = await website.publicWebsitePromotions({ path: pg, currency: "kwd" });
+      expect(lower.promotions[0]?.text).toContain(listIn("KWD"));
+      const other = await website.publicWebsitePromotions({ path: pg, currency: "EUR" });
+      expect(other.promotions[0]?.text).toBe(first?.text);
+      expect(first?.text).toContain(listIn("AED"));
+    });
+
+    it("ACA-2488: a sentence with no value is dropped in every currency alike", async () => {
+      const pg = page();
+      // `{placesLeft}` has a value only while places are left: with none, the sentence cannot be
+      // written in any currency and the promotion is not shown; with some, it is written in all seven.
+      await live(pg, { copy: copy("Only {placesLeft} places left at {list} a month.") });
+      const left = (await tenancy.foundingPlaces({ key: "founding_2026" })).left;
+      const shown = left !== null && left > 0;
+      const r = await website.publicWebsitePromotions({ path: pg, currency: "OMR" });
+      expect(r.promotions).toHaveLength(shown ? 1 : 0);
+      expect(r.promotions.every((p) => p.text.includes(listIn("OMR")))).toBe(true);
+      expect(Object.keys(r.promotions[0]?.textByCurrency ?? {}).sort()).toEqual(
+        shown ? [...PROMOTION_CURRENCIES].sort() : [],
+      );
+    });
+
     it("exposes no operator id, state history or internal field", async () => {
       const pg = page();
       await live(pg);
@@ -394,6 +456,7 @@ describe("website control", () => {
           "priority",
           "tag",
           "text",
+          "textByCurrency",
         ].sort(),
       );
       expect(await outcome(website.publicWebsitePromotions({ path: "pricing" }))).toBe(
@@ -547,6 +610,19 @@ describe("website control", () => {
       expect(
         await outcome(website.websitePlaceholders({ offerKey: "nope" }, { authData: W.reader })),
       ).toBe(INVALID);
+    });
+
+    it("ACA-2488: previews the Gulf currencies too, with their own decimals", async () => {
+      const kwd = await website.websitePlaceholders({ currency: "KWD" }, { authData: W.reader });
+      expect(kwd.currency).toBe("KWD");
+      expect(kwd.values.price).toMatch(/(^|\D)0\.000$/);
+      expect(kwd.values.list).toMatch(/38\.000/);
+      const qar = await website.websitePlaceholders({ currency: "qar" }, { authData: W.reader });
+      expect(qar.currency).toBe("QAR");
+      expect(qar.values.list).toMatch(/449\.00/);
+      // Not a site currency: the preview is in AED, as the public endpoint answers it.
+      const eur = await website.websitePlaceholders({ currency: "EUR" }, { authData: W.reader });
+      expect(eur.currency).toBe("AED");
     });
   });
 

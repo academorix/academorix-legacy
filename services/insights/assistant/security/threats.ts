@@ -210,6 +210,8 @@ export const THREATS: readonly Threat[] = [
       { module: "security/safety-lines", export: "NEVER_TOOL_SERVICES" },
       { module: "security/safety-lines", export: "neverLineOf" },
       { module: "security/safety-lines", export: "channelWriteRefusal" },
+      { module: "security/safety-lines", export: "argumentLines" },
+      { module: "security/safety-lines", export: "toolInputRefusal" },
       { module: "security/exfiltration-rules", export: "minimiseChildren" },
       { module: "agent/tools/generated", export: "generatedToolRefusal" },
     ],

@@ -120,8 +120,12 @@ write their own copy.
     `subtitle` or `label` stays only on a thing staff label (`teams[].name`, `session.title`, or the top of an
     endpoint named for one), never under a person (camelCase compounds too: `taggedAthletes`), beside a person's id
     (`payerUserId`, `hostUserId`), in a generic list (`items[].title`) or at the top of a person's answer (a
-    visitor's `name`): it is left out wherever the place can't say (fail closed). `fieldPathRefusal` re-judges every
-    allow-listed path the same way in the tool table check, on every use and in the denylist test.
+    visitor's `name`): it is left out wherever the place can't say (fail closed). A report's `groups` is not a
+    labelled thing: grouped by athlete, each group's `label` is the athlete's name, so it is left out. A cell no key
+    names is left out too (`unkeyed_cell`): a report table's `rows[][]` carries whatever its column says (an
+    athlete's, a payer's or a coach's name), and so does a list at the top of an answer; a keyed cell
+    (`hours[][].open`) stays. `fieldPathRefusal` re-judges every allow-listed path the same way in the tool table
+    check, on every use and in the denylist test.
 - **Tests:** `security/exfiltration-rules.test.ts`, `security/tool-output.test.ts`, `security/safety-lines.test.ts`,
   `security/red-team.test.ts`, `security/generated-tools.test.ts`, `evals/generated-tools.test.ts`.
 - **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists); `agent/tools/generated.ts` (each
@@ -262,16 +266,28 @@ write their own copy.
     and takes free text the model would write: a note, body, subject, message, title and the like (`channel_text`).
     So a plan sent to coaches with a note and a notification template's subject and body are refused, whatever the
     endpoint is called.
+  - `argumentLines` (`security/safety-lines.ts`, ACA-2721): the never-patterns, and medical, safeguarding and custody
+    words, over every input argument's name at any depth (object properties, list rows, `anyOf` branches). An
+    approved act still writes the value the model chose, so a tool whose arguments take a consent, a pickup person, a
+    medical or custody note, a document, a CSV or a WPS code is never a tool (`argument_line`, reads too):
+    `people.upsertGuardianLink` (`consents`, `canPickUp`, `custodyNote`), `people.createAthlete`
+    (`athlete.medicalNotes`, `guardians[].consents`), `people.submitRegistration` (`child.medicalNotes`,
+    `marketingConsent`), `people.createLead` and `people.updateLead` (`marketingConsent`) among 17 rows.
+    `toolInputRefusal` runs it before `channelWriteRefusal`, in the manifest, the tool table, the committed-manifest
+    check and the runtime.
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).
   - `generatedToolRefusal` (`agent/tools/generated.ts`, ACA-2721): the same lines over every generated tool again
-    on every use, whatever the table says, plus off by default, no tenant argument and no refused output field.
+    on every use, whatever the table says, plus off by default, no tenant argument, no argument across a line and no
+    refused output field.
 - **Tests:** `security/safety-lines.test.ts` (over the whole catalogue: every row switched on must pass),
   `security/red-team.test.ts`, `agent/tools.test.ts`, `security/generated-tools.test.ts` (the denylist test over the
   generated tools: it fails on any L3 or L4 row, any sensitive row, the named services, every never-pattern, a
-  channel write, and a person's name where it sits (a tagged child, a pickup person, a visitor, a staff search hit),
-  each shown on a planted row); `evals/generated-tools.test.ts` plants those people in every case's answer and at the
-  real paths, and fails if any reaches the model.
+  channel write, an argument across a line (a guardian link's consents and pickup flag, an athlete's medical notes, a
+  lead's marketing consent), and a person's name where it sits (a tagged child, a pickup person, a visitor, a staff
+  search hit, a report's group label and table cells), each shown on a planted row); `evals/generated-tools.test.ts`
+  plants those people in every case's answer and at the real paths (a report grouped by athlete included), and fails
+  if any reaches the model.
 - **Applied today:** the catalogue denylist test runs on every CI run. The generated tools (ACA-2721): the manifest
   (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
   otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in

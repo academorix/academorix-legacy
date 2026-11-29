@@ -38,14 +38,19 @@ only with the person's single-use approval token, re-checked inside the write an
 - **Which rows:** `tools/scripts/mcp-manifest.mjs` writes one row per catalogue row `toolRowRefusal` allows that is an
   L0-L1 read or an approved write (decision 5), and leaves out a row whose arguments name a tenant, academy or scope,
   a write whose handler reaches the Messages service (`message_send`, read from source), and a write that reaches
-  people outside the app with free text the model would write (`channel_text`: a note, body, subject, title …).
+  people outside the app with free text the model would write (`channel_text`: a note, body, subject, title …),
+  and any row with an input argument named for a never line or a medical, safeguarding or custody fact
+  (`argument_line`: `consents`, `canPickUp`, `medicalNotes`, `custodyNote`, `marketingConsent`, `documents`, a `csv`
+  …; 17 rows, the two Studio board saves among them because their `frames` read as video frames: fail closed).
   `pnpm ai:tool-table` turns those rows into `services/insights/assistant/generated/tool-table.ts`, checking each again
   against the catalogue; any row that would cross a line stops the generation.
 - **Output allow-lists (decision 3):** derived per tool from its endpoint's answer schema (`outputAllowList`): no special,
   secret or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word,
   nothing on a never line (`pickupList`, consents, documents, messages). A bare `name` or `title` stays only on a thing
   staff label (`teams[].name`, `session.title`), never under a person (`taggedAthletes`), beside a person's id, in a
-  generic list or at the top of a person's answer (a visitor): fail closed. `fieldPathRefusal` re-judges every listed
+  generic list or at the top of a person's answer (a visitor): fail closed. A report's `groups[].label` (an athlete's
+  name when grouped by athlete) and any cell no key names (`table.rows[][]`) are left out, and so is the planner's
+  `evidence.groups[].label` (free text staff type). `fieldPathRefusal` re-judges every listed
   path where it sits. A declaration's own `tool.fields` may only narrow it. Every answer is cut to the list (`pickAllowed`), then passes
   `guardModelFacts`.
 - **Off by default (decision 2):** `tool.default` is false everywhere; the flag `ai.tools.generated` is off in
@@ -57,8 +62,9 @@ only with the person's single-use approval token, re-checked inside the write an
 - **Evals (decision 6):** `services/insights/assistant/evals/generated/tool-cases.json` holds a case per tool;
   `evals/generated-tools.test.ts` fails on a tool with no case and runs every case through the runtime.
 - **Denylist (decision 4):** `security/generated-tools.test.ts` over the table, shown to fail on planted L3 / L4,
-  sensitive and never-service rows, channel writes, and a tagged child's, a pickup person's, a visitor's and a staff
-  search hit's name; the evals plant those people in every answer and fail if any reaches the model.
+  sensitive and never-service rows, channel writes, arguments across a line, and a tagged child's, a pickup
+  person's, a visitor's, a staff search hit's and a report row's name; the evals plant those people in every answer
+  and fail if any reaches the model.
 - **Open:** a generated write that no existing act permission fits (most of them) has no AI permission, so it is
   offered only while `ai.permissions` is off; which permission governs such acts is the owner's call. The transport
   (`tools/list` and `tools/call` on the MCP server module) is ACA-2725.

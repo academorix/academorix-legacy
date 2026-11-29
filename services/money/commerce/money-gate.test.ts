@@ -6,7 +6,8 @@ import { commerce, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { gateKey } from "../../lib/module-gate";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "../../lib/testing";
+import { flagEnvForTest } from "../../platform/config/store";
 import { moneyGate } from "./gate";
 import { makeWorld, type World } from "./test-world";
 
@@ -192,6 +193,13 @@ describe("payments gate: the module is off", () => {
     expect(declaredGatedEndpoints().map((e) => e.name)).toEqual(Object.keys(gated(w)).sort());
   });
 
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // paymentsCaller / deskOrdersCaller (the map's `calls`); financeOps' endpoints are its own
+    expect(endpointsGatedAs(moduleFiles("payments"), "payments")).toEqual(
+      moduleEndpoints("payments"),
+    );
+  });
+
   it("every one of them starts at the gate, before any other work", () => {
     for (const { name, body } of declaredGatedEndpoints()) {
       const handler = body.slice(body.indexOf("=>"));
@@ -311,5 +319,42 @@ describe("payments gate: the module is on", () => {
     expect(await outcome(commerce.adminRefunds({}, as(w.owner)))).toBe("ok");
     expect(await outcome(commerce.adminReturns({}, as(w.owner)))).toBe("ok");
     expect(await outcome(commerce.myOrders({}, as(w.family)))).toBe("ok");
+  });
+});
+
+/*
+ * The owner's "all on now" (28 Nov 2026, FIG-88): `payments` is on in production by default and as
+ * a global override (config migration 3), so the money gate opens for an academy with no override.
+ */
+describe("payments gate: production after the owner's all-on decision", () => {
+  let w: World;
+
+  beforeAll(async () => {
+    w = await makeWorld("payallon");
+    await setFlag(w.tenantId, "payments", null);
+    flagEnvForTest("production");
+    moneyGate.reset();
+  });
+
+  afterAll(() => {
+    flagEnvForTest(null);
+    moneyGate.reset();
+  });
+
+  it("no gated endpoint is refused by the gate, and the lists answer", async () => {
+    for (const who of [w.owner, w.frontDesk, w.family]) {
+      for (const [name, call] of Object.entries(gated(w))) {
+        expect({ name, c: await outcome(call(who)) }).not.toEqual({ name, c: OFF });
+      }
+    }
+    expect(await outcome(commerce.adminOrders({}, as(w.owner)))).toBe("ok");
+  });
+
+  it("an academy override still switches it off", async () => {
+    await setFlag(w.tenantId, "payments", false);
+    // adminRefunds, not adminOrders: the orders list lets a desk holder through while
+    // frontDesk.mobilePayments is on (requirePaymentsOrDesk), and the owner holds the desk
+    expect(await outcome(commerce.adminRefunds({}, as(w.owner)))).toBe(OFF);
+    await setFlag(w.tenantId, "payments", null);
   });
 });

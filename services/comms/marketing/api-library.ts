@@ -28,6 +28,7 @@ import {
   type JobProgress,
 } from "../../lib/queued-jobs";
 import { backgroundJobResume } from "../../platform/notifications/events";
+import { gate } from "./gate";
 import { exportFiles, jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
@@ -97,6 +98,7 @@ export const audiences = api(
   async (): Promise<{ items: AudienceViewWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => ({
         items: await audienceViews(
@@ -118,6 +120,7 @@ export const audienceOptions = api(
   async (): Promise<AudienceOptionsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const { raw } = await audienceNames(a);
       return {
@@ -139,6 +142,7 @@ export const previewMarketingAudience = api(
   async (req: PreviewWire): Promise<AudiencePreviewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const filters = cleanFilters(req.filters);
       const channels = [...new Set(req.channels)].filter(isMarketingChannel);
@@ -170,6 +174,7 @@ export const createAudience = api(
   async (req: AudienceInputWire): Promise<AudienceViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       const name = req.name.trim();
       if (name.length < 2 || name.length > 80)
@@ -237,6 +242,7 @@ export const updateAudience = api(
   async (req: AudiencePatchWire): Promise<AudienceViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -362,6 +368,7 @@ export const marketingTemplates = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => ({
         items: await templateViews(
@@ -400,6 +407,7 @@ export const createMarketingTemplate = api(
   async (req: TemplateInputWire): Promise<TemplateViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       const name = req.name.trim();
       const channels = [...new Set(req.channels)];
@@ -479,6 +487,7 @@ export const updateMarketingTemplate = api(
   async (req: TemplatePatchWire): Promise<TemplateViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -627,6 +636,7 @@ export const marketingReport = api(
   async (q: ReportQueryWire): Promise<ReportWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const r = range(q);
       return inTenant(a, async (em) => ({ ...r, rows: await reportRows(em, r) }));
@@ -650,6 +660,7 @@ export const marketingReportCsv = api(
   async (q: ReportQueryWire): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       // Row 20.7: an export needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
@@ -793,6 +804,7 @@ export const marketingSettings = api(
   async (): Promise<SettingsViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw coded.permissionDenied(
           "marketing_missing_permission_marketing_view",
@@ -818,6 +830,7 @@ export const updateMarketingSettings = api(
   async (req: SettingsPatchWire): Promise<SettingsViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "settings.tenant.edit", null);
       return idempotent(
         idempotencyStore,
@@ -909,6 +922,7 @@ export const templateVersions = api(
   async (req: { templateId: string }): Promise<{ items: TemplateVersionViewWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => {
         // Check template exists and belongs to tenant
@@ -940,6 +954,7 @@ export const restoreTemplateVersion = api(
   async (req: RestoreVersionWire): Promise<TemplateViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -1045,6 +1060,7 @@ export const previewTemplate = api(
   async (req: TemplatePreviewRequestWire): Promise<TemplatePreviewResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => {
         const templateId = fromPublicId("marketingTemplate", req.templateId);

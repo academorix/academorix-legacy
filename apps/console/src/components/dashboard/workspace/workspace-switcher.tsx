@@ -158,8 +158,9 @@ function SwitcherBody() {
                               : t("console.workspace.roleConsole")}
                         </span>
                       </span>
-                      {/* ADR 0046: the academy's home region, a property of the academy. */}
-                      <DataRegionChip id={r.membership.tenant.dataRegion} />
+                      {/* ADR 0046: the academy's home region, a property of the academy (inside
+                          the row's button: label only, no tooltip stop of its own). */}
+                      <DataRegionChip id={r.membership.tenant.dataRegion} tooltip={false} />
                       {current ? <Mark label={t("console.care.safety.incidents.current")} /> : null}
                     </button>
                   </li>
@@ -483,7 +484,7 @@ export function WorkspaceSwitcher({
     return (
       <Popover isOpen={isOpen} onOpenChange={onOpenChange}>
         <Popover.Content
-          className="w-[40rem] max-w-[90vw]"
+          className="glass is-floating w-[40rem] max-w-[90vw] border"
           offset={8}
           placement="bottom start"
           triggerRef={anchor}

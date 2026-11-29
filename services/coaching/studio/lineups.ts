@@ -31,6 +31,8 @@ import type {
   StudioLineupSummaryWire,
   StudioLineupViewWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /** A lineup's academy formation at its pinned version (null for a built-in or none). */
 async function pinned(a: AuthData, l: LineupEntity): Promise<StudioFormationWire | null> {
@@ -43,30 +45,34 @@ async function pinned(a: AuthData, l: LineupEntity): Promise<StudioFormationWire
   return r?.custom ?? null;
 }
 
-/** Lineups of the teams the caller can read. */
-export const studioLineups = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/lineups" },
-  async (q: { teamId?: Query<"teamId"> }): Promise<{ lineups: StudioLineupSummaryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const all = await teams();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          LineupRow,
-          { archivedAt: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
-          { orderBy: { updatedAt: "desc" }, limit: 200 },
-        );
-        return {
-          lineups: rows.flatMap((l) => {
-            const t = all.get(l.teamId);
-            return t && canReadTeam(a, t) ? [lineupSummary(l, t)] : [];
-          }),
-        };
-      });
+/** Input checks of `studioLineups`: the generated wrapper runs them after the permission check. */
+export async function prepareStudioLineups(
+  a: ActionContext["a"],
+  _q: { teamId?: Query<"teamId"> },
+) {
+  requireStaff(a);
+  const all = await teams();
+  return { all };
+}
+
+/** The body of `studioLineups`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioLineupsHandler(
+  { a, em }: ActionContext,
+  q: { teamId?: Query<"teamId"> },
+  { all }: Awaited<ReturnType<typeof prepareStudioLineups>>,
+): Promise<{ lineups: StudioLineupSummaryWire[] }> {
+  const rows = await em.find(
+    LineupRow,
+    { archivedAt: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
+    { orderBy: { updatedAt: "desc" }, limit: 200 },
+  );
+  return {
+    lineups: rows.flatMap((l) => {
+      const t = all.get(l.teamId);
+      return t && canReadTeam(a, t) ? [lineupSummary(l, t)] : [];
     }),
-);
+  };
+}
 
 /** One lineup, with its match. */
 export const studioLineup = api(
@@ -74,6 +80,7 @@ export const studioLineup = api(
   async (q: { id: string }): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       const l = await withTenant(orm, a, (em) =>
@@ -103,6 +110,7 @@ export const saveStudioLineup = api(
   async (req: SaveLineupRequest): Promise<StudioLineupViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)

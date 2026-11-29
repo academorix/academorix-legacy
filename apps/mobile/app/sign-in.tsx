@@ -29,7 +29,12 @@ import { Rise } from "@/components/ui/rise";
 import { Eyebrow } from "@/components/ui/typography";
 import { academyLogoFor, academyLogoTile as logoTileFor } from "@/lib/academy-address";
 import { useAcademyHint } from "@/components/auth/academy-hint";
-import { authErrorKey, looksLikeEmail, type AuthMethodTried } from "@/lib/auth-errors";
+import {
+  authErrorKey,
+  looksLikeEmail,
+  signInNotice,
+  type AuthMethodTried,
+} from "@/lib/auth-errors";
 import { identity } from "@/lib/identity";
 import { LTR_INPUT, useT } from "@/lib/i18n";
 import { APP_CALLBACK, MAGIC_LINK_CALLBACK } from "@/lib/magic-link";
@@ -78,6 +83,8 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(
     params.error === "link_expired" ? t("mobile.auth.error.linkExpired") : null,
   );
+  // A cancelled passkey sheet's one neutral line (muted, never red, no error name).
+  const [notice, setNotice] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [twoFactor, setTwoFactor] = useState(false);
   const { split } = useAuthLayout();
@@ -87,8 +94,20 @@ export default function SignIn() {
   useEffect(() => {
     if (error) AccessibilityInfo.announceForAccessibility(error);
   }, [error]);
+  // The neutral line too (iOS has no live region): the person hears why nothing happened.
+  useEffect(() => {
+    if (notice) AccessibilityInfo.announceForAccessibility(notice);
+  }, [notice]);
 
   const fail = (e: unknown, method: AuthMethodTried) => {
+    // A closed passkey sheet is not an error (ui.md 5g.8): back to the email field, the address
+    // kept, with one neutral line under it, from the email step and the methods step alike (the
+    // console's `passkeyCancelled()`).
+    const neutral = signInNotice(e, method);
+    if (neutral) {
+      setStep("email");
+      return setNotice(t(neutral));
+    }
     const key = authErrorKey(e, method);
     if (!key) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -102,6 +121,7 @@ export default function SignIn() {
     run: () => Promise<"signed_in" | "two_factor">,
   ) => {
     setError(null);
+    setNotice(null);
     setPending(id);
     try {
       const r = await run();
@@ -118,6 +138,7 @@ export default function SignIn() {
 
   const toMethods = async (address = email) => {
     const value = address.trim();
+    setNotice(null);
     if (!looksLikeEmail(value)) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return setError(t("mobile.auth.error.email"));
@@ -138,6 +159,7 @@ export default function SignIn() {
 
   const sendLink = async () => {
     setError(null);
+    setNotice(null);
     setPending("magic");
     try {
       await identity.requestMagicLink({ email: email.trim(), callbackURL: MAGIC_LINK_CALLBACK });
@@ -168,6 +190,17 @@ export default function SignIn() {
 
   const methods = lookup?.methods ?? [];
   const workspace = lookup?.workspaces.length === 1 ? lookup.workspaces[0] : null;
+  // The neutral line sits under the email field, the way back in.
+  const noticeLine = notice ? (
+    <Text
+      testID="signIn.notice"
+      className="font-body text-sm text-muted"
+      role="status"
+      accessibilityLiveRegion="polite"
+    >
+      {notice}
+    </Text>
+  ) : null;
 
   return (
     <AuthFrame held={touched}>
@@ -196,6 +229,7 @@ export default function SignIn() {
             value={email}
             onChangeText={(v) => {
               setError(null);
+              setNotice(null);
               setEmail(v);
             }}
             placeholder="you@example.com" // i18n-ignore: example address, not copy
@@ -210,6 +244,7 @@ export default function SignIn() {
               onSubmitEditing: () => void toMethods(),
             }}
           />
+          {noticeLine}
           <Button
             testID="signIn.continue"
             size="lg"
@@ -253,7 +288,13 @@ export default function SignIn() {
         </Rise>
       ) : step === "methods" ? (
         <Rise key="methods" index={0} className="gap-3" testID="signIn.methods">
-          <EmailChip email={email} onChange={() => setStep("email")} />
+          <EmailChip
+            email={email}
+            onChange={() => {
+              setNotice(null);
+              setStep("email");
+            }}
+          />
           {methods.includes("password") ? (
             <>
               <PasswordField

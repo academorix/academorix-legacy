@@ -291,6 +291,35 @@ describe("attempts", () => {
     expect(d.recorders).toEqual([{ athleteId: w.p[2], firstName: "P2", consented: false }]);
   });
 
+  it("the refusal names what is missing: the family consent first, then the toggle", async () => {
+    const message = (p: Promise<unknown>) =>
+      p.then(
+        () => "ok",
+        (e: unknown) => (e instanceof Error ? e.message : String(e)),
+      );
+    const p0 = w.p.at(0);
+    const p2 = w.p.at(2);
+    if (!p0 || !p2) throw new Error("setup: the world has P0 and P2");
+    // P0's family never gave the first-use family consent (27 Nov 2026): the toggle can't help.
+    expect(
+      await message(
+        video_analysis.startSkillAttempt(
+          { idempotencyKey: idem(), id: challengeId, athleteId: p0 },
+          as(w.guardian),
+        ),
+      ),
+    ).toMatch(/family's data consent/);
+    // P2 decides for themself (18+): no family consent to give, the toggle is what is missing.
+    expect(
+      await message(
+        video_analysis.startSkillAttempt(
+          { idempotencyKey: idem(), id: challengeId, athleteId: p2 },
+          as(w.adult),
+        ),
+      ),
+    ).toMatch(/Consent Centre/);
+  });
+
   it("an adult athlete records for themself once they agree to skills challenges", async () => {
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: w.p[2]!, kind: "skills_challenges", granted: true },

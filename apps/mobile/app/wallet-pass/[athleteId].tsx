@@ -31,6 +31,7 @@ export default function WalletPassRoute() {
       ) : (
         <MessageScreen
           shell="note"
+          illustration="error"
           title={t("mobile.walletPass.notFound")}
           action={{
             label: t("mobile.ui.close"),

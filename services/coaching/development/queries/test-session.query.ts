@@ -9,5 +9,5 @@ export const testSession = defineQuery({
   output: "TestSessionDetailWire",
   typeImports: [{ from: "../wire", names: ["TestSessionDetailWire"] }],
   handler: { file: "../api-tests", export: "testSessionHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

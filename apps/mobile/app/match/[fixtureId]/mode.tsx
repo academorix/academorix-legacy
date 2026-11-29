@@ -119,7 +119,7 @@ export default function MatchModeScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.match.mode.title")}
-        pictogram="athlete"
+        illustration="onboarding"
         testID="match.mode.off"
         title={t("mobile.match.unavailable.title")}
         description={t("mobile.match.unavailable")}

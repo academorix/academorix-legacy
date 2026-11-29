@@ -18,4 +18,5 @@ export const eventLoad = defineQuery({
   output: "EventLoadWire",
   typeImports: [{ from: "../../../../sessions", names: ["EventLoadWire"] }],
   handler: { file: "../../../../sessions", export: "eventLoadHandler" },
+  meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

@@ -12,12 +12,23 @@
       "types": "./dist/feedback.d.mts",
       "default": "./dist/feedback.mjs"
     },
+    "./names": {
+      "academorix-source": "./src/names.ts",
+      "types": "./dist/names.d.mts",
+      "default": "./dist/names.mjs"
+    },
+    "./person": {
+      "academorix-source": "./src/person.ts",
+      "types": "./dist/person.d.mts",
+      "default": "./dist/person.mjs"
+    },
     "./web": {
       "academorix-source": "./src/web/index.ts",
       "types": "./dist/web/index.d.mts",
       "default": "./dist/web/index.mjs"
     },
     "./parts.css": "./css/parts.css",
+    "./person-avatar.css": "./css/person-avatar.css",
     "./feedback.css": "./css/feedback.css"
   },
   "scripts": {

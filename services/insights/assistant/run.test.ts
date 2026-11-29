@@ -9,6 +9,7 @@ import { AI_CONSENT_MISSING } from "./ai-consent-rule";
 import { onConsentChanged } from "./consent-withdrawal";
 import { letters } from "../../academy/people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../academy/scheduling/test-world";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { parseAttributeSuggestions } from "./capabilities";
 
 /*
@@ -100,11 +101,13 @@ beforeAll(async () => {
 });
 
 /** Mona's Consent Centre decision on Academorix AI for Tariq (C9). */
-const aiConsent = (granted: boolean) =>
-  safety.setConsent(
+const aiConsent = async (granted: boolean) => {
+  await giveFamilyConsent(mona); // Tariq's family uses the app (first-use consent)
+  return safety.setConsent(
     { idempotencyKey: idem(), athleteId: athlete, kind: "ai", granted },
     { authData: mona },
   );
+};
 
 describe("assistant run", () => {
   it("is refused while the academy's AI is off", async () => {
@@ -115,6 +118,7 @@ describe("assistant run", () => {
 
   it("C9: without the athlete's AI consent nothing about him reaches the engine", async () => {
     await enable(A);
+    await giveFamilyConsent(mona); // Tariq's family uses the app (first-use consent, 27 Nov 2026)
     // No decision yet = no: the capability about him is refused before any read.
     await expect(
       run(A.owner, "coach.player-summary", { subjectId: athlete }),

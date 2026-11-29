@@ -76,7 +76,7 @@ export const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.",
+          `Academorix is a brand of ${LEGAL_ENTITY.legalName}, a software company in the United Arab Emirates.`,
         ],
         details: [{ label: "Company", value: LEGAL_ENTITY.legalName }, ...REGISTERED_IN],
       },

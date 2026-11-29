@@ -3,12 +3,13 @@
  * AthleteCharactersPhone). No data hook lives here and no picture is bundled: the screen passes the
  * keys it was given and a `renderCharacter` that draws one (the brand asset map, once the build lane
  * lands it; see `lib/character.ts` for exactly what is missing). Rules (ATHLETE-CHARACTERS-DAY1):
- * initials on the kit tile before a pick; a guardian with several children sees one grid per child;
+ * before a pick the child's default cast character (`PersonAvatar`, from their public id; never
+ * initials, CTO 27 Nov); a guardian with several children sees one grid per child;
  * nothing is picked for the family; a pick over a stored character asks again.
  *
- * - `CharacterPoster`: the hero poster with the child's character (or initials) on the end side.
+ * - `CharacterPoster`: the hero poster with the child's character (or their default) on the end side.
  * - `ChildSwitcher`: one chip per child, the child being picked for is ringed and ticked.
- * - `CharacterGrid`: the initials option first, then each character on the programme's kit tile;
+ * - `CharacterGrid`: the default option first, then each character on the programme's kit tile;
  *   the chosen one has a ring and a check (colour is never the only signal).
  * - `CharacterNotice`: loading, saving, failed, offline, none and unavailable, in words.
  * - `AskAgainCard`: the confirmation before a pick replaces a stored character.
@@ -23,7 +24,7 @@ import { Face } from "@/components/ui/staff-avatar";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
-import { InitialsTile } from "@/components/ui/role-avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { Empty } from "@/components/ui/empty";
 import { useI18n } from "@/lib/i18n";
 import type { CharacterPickerStatus } from "@/lib/character";
@@ -40,12 +41,15 @@ export interface CharacterPerson {
   lastName: string;
   /** A sport key or programme name for the tone. */
   programme?: string | null;
-  /** The stored character key; null = none yet (initials show, and the chip has no check). */
+  /** The stored character key; null = none yet (the default shows, and the chip has no check). */
   character: string | null;
 }
 
-/** Draws one character at `size` points (decorative: the label is on the tile). */
-export type RenderCharacter = (key: string, size: number) => ReactNode;
+/**
+ * Draws one character at `size` points for the child it is shown for (decorative: the label is on
+ * the tile). The child's public id gives the default cast head where the picture is not in the app.
+ */
+export type RenderCharacter = (key: string, size: number, person: CharacterPerson) => ReactNode;
 
 const fullName = (p: { firstName: string; lastName: string }) =>
   `${p.firstName} ${p.lastName}`.trim();
@@ -57,7 +61,7 @@ export function CharacterPoster({
   index,
 }: {
   person: CharacterPerson;
-  /** The character shown now (stored or being tried); null = initials. */
+  /** The character shown now (stored or being tried); null = the default. */
   value: string | null;
   renderCharacter: RenderCharacter;
   index?: number;
@@ -73,15 +77,9 @@ export function CharacterPoster({
       title={t("mobile.character.posterTitle", { name: person.firstName })}
       cutout={
         value ? (
-          renderCharacter(value, 140)
+          renderCharacter(value, 140, person)
         ) : (
-          <InitialsTile
-            name={name}
-            programme={person.programme}
-            shape="squircle"
-            size={120}
-            decorative
-          />
+          <PersonAvatar kind="athlete" name={name} publicId={person.id} size={120} decorative />
         )
       }
     />
@@ -133,7 +131,8 @@ export function ChildSwitcher({
             <Face
               kind="athlete"
               size="xs"
-              face="initials"
+              seed={p.id}
+              avatar={p.character ? { character: p.character } : null}
               firstName={p.firstName}
               lastName={p.lastName}
               programme={p.programme ?? null}
@@ -220,7 +219,7 @@ export function CharacterGrid({
 }: {
   person: CharacterPerson;
   options: readonly CharacterOption[];
-  /** The key chosen now; null = initials. */
+  /** The key chosen now; null = the default. */
   value: string | null;
   onPick: (key: string | null) => void;
   renderCharacter: RenderCharacter;
@@ -244,13 +243,7 @@ export function CharacterGrid({
         disabled={disabled}
         onPress={() => onPick(null)}
       >
-        <InitialsTile
-          name={name}
-          programme={person.programme}
-          shape="squircle"
-          size={TILE}
-          decorative
-        />
+        <PersonAvatar kind="athlete" name={name} publicId={person.id} size={TILE} decorative />
       </Tile>
       {options.map((o) => (
         <Tile
@@ -266,7 +259,7 @@ export function CharacterGrid({
             className={`items-center justify-center overflow-hidden rounded-2xl ${tone.soft}`}
             style={{ width: TILE, height: TILE }}
           >
-            {renderCharacter(o.key, TILE)}
+            {renderCharacter(o.key, TILE, person)}
           </View>
         </Tile>
       ))}

@@ -22,5 +22,5 @@ place); before that, or for a challenger who gives up, a manager decides.`,
     { from: "../ladders", names: ["LadderForfeitRequest"] },
   ],
   handler: { file: "../ladders", export: "forfeitLadderChallengeHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

@@ -22,6 +22,7 @@ import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { academyName } from "./campaigns";
 import { appendConsent, effectiveFor, ledgerOf } from "./consent";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { readSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf } from "./shared";
@@ -122,6 +123,7 @@ export const contactImports = api(
   async (): Promise<{ items: ContactImportWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.view", null);
       return inTenant(a, async (em) => ({ items: await listImports(em, 50) }));
     }),
@@ -213,6 +215,7 @@ export const importContacts = api(
   async (req: ImportInputWire): Promise<ContactImportWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.manage", null);
       const channels = [...new Set(req.channels)].filter(
         (c): c is MarketingChannel =>

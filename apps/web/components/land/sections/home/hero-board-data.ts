@@ -30,8 +30,6 @@ export interface InvoiceRow {
   kind: "invoice";
   id: string;
   family: string;
-  /** The household's initials (a household is drawn with initials, ui.md "Real people"). */
-  ini: string;
   /** What the invoice is for. */
   item: string;
   /** The line under the name: "12 days overdue · reminder sent". */
@@ -179,7 +177,6 @@ const rahman: InvoiceRow = {
   kind: "invoice",
   id: "i-rahman",
   family: "Rahman family",
-  ini: "R",
   item: "Term 1 fees",
   sub: "Term 1 fees · paid 16:52",
   amountMinor: 123_400,
@@ -189,7 +186,6 @@ const alZaabi: InvoiceRow = {
   kind: "invoice",
   id: "i-zaabi",
   family: "Al Zaabi family",
-  ini: "AZ",
   item: "Term 1 fees",
   sub: "12 days overdue · reminder sent",
   amountMinor: 86_000,
@@ -198,7 +194,6 @@ const saleh: InvoiceRow = {
   kind: "invoice",
   id: "i-saleh",
   family: "Saleh family",
-  ini: "S",
   item: "Swim term, payment 1 of 3",
   sub: "Due today · plan of 3 payments",
   amountMinor: 42_000,
@@ -207,7 +202,6 @@ const darwish: InvoiceRow = {
   kind: "invoice",
   id: "i-darwish",
   family: "Darwish family",
-  ini: "D",
   item: "Karate grading and kit",
   sub: "5 days overdue",
   amountMinor: 31_500,
@@ -216,7 +210,6 @@ const nasser: InvoiceRow = {
   kind: "invoice",
   id: "i-nasser",
   family: "Nasser family",
-  ini: "N",
   item: "Football term fees",
   sub: "20 days overdue · 2 reminders sent",
   amountMinor: 96_500,
@@ -225,7 +218,6 @@ const alHashimi: InvoiceRow = {
   kind: "invoice",
   id: "i-hashimi",
   family: "Al Hashimi family",
-  ini: "AH",
   item: "Swim term fees",
   sub: "Swim term fees · paid 16:40",
   amountMinor: 98_000,
@@ -235,7 +227,6 @@ const mansour: InvoiceRow = {
   kind: "invoice",
   id: "i-mansour",
   family: "Mansour family",
-  ini: "M",
   item: "Squad swim term fees",
   sub: "9 days overdue · reminder sent",
   amountMinor: 51_500,
@@ -244,7 +235,6 @@ const ibrahim: InvoiceRow = {
   kind: "invoice",
   id: "i-ibrahim",
   family: "Ibrahim family",
-  ini: "I",
   item: "Learn to swim, stage 3",
   sub: "3 days overdue",
   amountMinor: 30_000,

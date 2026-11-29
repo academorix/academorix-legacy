@@ -40,8 +40,15 @@ export const STEPS = [
   { id: "api-inventory", pkg: null, gen: "api:inventory", check: ["api:inventory", "--check"] },
   { id: "api-catalogue", pkg: null, gen: "api:catalogue", check: "api:catalogue:check" },
   { id: "addon-facts", pkg: null, gen: "addons:facts", check: "addons:facts:check" },
+  // The Data residency page's list (docs/api/residency.json) from the domain's processor registry.
+  { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
+  // The served legal modules from docs/legal/v1.0.1 (ACA-2547); its check also proves every version
+  // matches its SHA256SUMS and the archived v1.0 still renders to the modules production served.
+  { id: "legal-v1", pkg: null, gen: "legal:gen", check: "legal:check" },
   { id: "events-catalogue", pkg: null, gen: "events:catalogue", check: "events:catalogue:check" },
   { id: "measures", pkg: null, gen: "measures", check: "measures:check" },
+  // The Data residency list (docs/api/residency.json) is the processor registry's projection (ACA-1871).
+  { id: "residency-list", pkg: null, gen: "residency:list", check: "residency:list:check" },
   // The field classification reads the entities and the merged privacy table; the guide anchors read the screens.
   {
     id: "field-classes",
@@ -50,8 +57,6 @@ export const STEPS = [
     check: "privacy:field-classes:check",
   },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
-  // The served legal modules from docs/legal/v<CURRENT>; the check also proves the frozen v1.0 (ACA-2547).
-  { id: "legal", pkg: null, gen: "legal:gen", check: "legal:check" },
   {
     id: "oversight-spec",
     pkg: "@academorix/oversight-api",

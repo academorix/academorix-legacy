@@ -756,7 +756,8 @@ describe("the public counter takes only the sites Worker's calls (ACA-2451)", ()
             WHERE tenant_id = ?::uuid AND key_id = ?`,
           [tid(em), k.id],
         );
-        return r!.n;
+        if (!r) throw new Error("the count query returned no row");
+        return r.n;
       });
     const seen = (workerToken?: string) =>
       marketing.widgetSeen({

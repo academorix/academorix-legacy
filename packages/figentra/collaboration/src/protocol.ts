@@ -199,6 +199,16 @@ export interface AiAwareWire {
   drafting: string[];
 }
 
+/**
+ * Where a member is looking (Follow, CoachStudioLive "People on the board"): the step they are on
+ * and the part of the board in view, in board metres. Ephemeral like the cursor; never persisted.
+ */
+export interface ViewWire {
+  /** 0 = the board's start, n = after keyframe n. */
+  step: number;
+  viewport: { x: number; y: number; w: number; h: number };
+}
+
 export interface PeerWire {
   /** One per connection (a Coach with two tabs is two peers). */
   key: string;
@@ -213,7 +223,13 @@ export type DocClientMessage =
   /** Handshake step 2: what the server lacks, relative to its state vector (base64 update). */
   | { t: "sync2"; update: string }
   | { t: "update"; update: string }
-  | { t: "aware"; cursor: CursorWire | null; selection: string[]; ai?: AiAwareWire | null }
+  | {
+      t: "aware";
+      cursor: CursorWire | null;
+      selection: string[];
+      ai?: AiAwareWire | null;
+      view?: ViewWire | null;
+    }
   | { t: "heartbeat" };
 
 export type DocServerMessage =
@@ -228,6 +244,7 @@ export type DocServerMessage =
       cursor: CursorWire | null;
       selection: string[];
       ai?: AiAwareWire | null;
+      view?: ViewWire | null;
     }
   | { t: "peer_left"; key: string }
   | { t: "degraded"; mode: "partial" }
@@ -276,7 +293,14 @@ export function parseDocClientMessage(m: unknown): DocClientMessage | null {
             .slice(0, 50)
         : [];
       const ai = parseAiAware(f["ai"]);
-      return { t: "aware", cursor, selection: sel, ...(ai ? { ai } : {}) };
+      const view = parseView(f["view"]);
+      return {
+        t: "aware",
+        cursor,
+        selection: sel,
+        ...(ai ? { ai } : {}),
+        ...(view ? { view } : {}),
+      };
     }
     default:
       return null;
@@ -296,4 +320,20 @@ export function parseAiAware(v: unknown): AiAwareWire | null {
       : null;
   const drafting = Array.isArray(o.drafting) ? o.drafting.filter(ID).slice(0, 50) : [];
   return { cursor, drafting };
+}
+
+const METRES = (v: unknown): v is number =>
+  typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 10_000;
+
+/** The `view` part of an aware frame: a whole step 0–50 and a finite, positive viewport; else null. */
+export function parseView(v: unknown): ViewWire | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { step?: unknown; viewport?: unknown };
+  const step = o.step;
+  if (typeof step !== "number" || !Number.isInteger(step) || step < 0 || step > 50) return null;
+  const vp = o.viewport as Record<string, unknown> | null | undefined;
+  if (!vp || typeof vp !== "object") return null;
+  const { x, y, w, h } = vp;
+  if (!METRES(x) || !METRES(y) || !METRES(w) || !METRES(h) || w <= 0 || h <= 0) return null;
+  return { step, viewport: { x, y, w, h } };
 }

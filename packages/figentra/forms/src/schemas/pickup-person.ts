@@ -4,7 +4,7 @@ import {
   type PickupRelationship,
   type Weekday,
 } from "@academorix/domain";
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -42,12 +42,15 @@ export function toPickupDraft(v: PickupPersonValues) {
 }
 export type PickupDraft = ReturnType<typeof toPickupDraft>;
 
-export const pickupPersonSchema = pickupPersonValues
-  .superRefine((v, ctx) => {
-    const problem = validatePickupAuthorisation(toPickupDraft(v));
-    if (problem) ctx.addIssue({ code: "custom", message: problem, path: [] });
-  })
-  .transform(toPickupDraft);
+export const pickupPersonSchema = z.pipe(
+  pickupPersonValues.check(
+    z.superRefine((v, ctx) => {
+      const problem = validatePickupAuthorisation(toPickupDraft(v));
+      if (problem) ctx.addIssue({ code: "custom", message: problem, path: [] });
+    }),
+  ),
+  z.transform(toPickupDraft),
+);
 
 export interface PickupPersonContext {
   relationshipLabel: (r: PickupRelationship) => string;

@@ -30,8 +30,6 @@ export interface RoleAvatarStyle {
   background: string;
   /** Pictogram stroke. */
   stroke: string;
-  /** The leaning slash: volt, except where volt would vanish on the fill. */
-  slash: string;
   pictogram: "ui-home" | "coach" | "guardian" | "athlete";
 }
 
@@ -42,12 +40,12 @@ const NIGHT = "#090B08";
 const CHALK = "#F5F5F4";
 
 export const ROLE_AVATARS: Record<AvatarRole, RoleAvatarStyle> = {
-  owner: { background: VOLT, stroke: NIGHT, slash: NIGHT, pictogram: "ui-home" },
-  admin: { background: VOLT, stroke: NIGHT, slash: NIGHT, pictogram: "ui-home" },
-  medical: { background: CHALK, stroke: VOLT_900, slash: VOLT_700, pictogram: "coach" },
-  coach: { background: CHALK, stroke: VOLT_900, slash: VOLT_700, pictogram: "coach" },
-  guardian: { background: VOLT_900, stroke: VOLT, slash: VOLT, pictogram: "guardian" },
-  athlete: { background: VOLT_700, stroke: CHALK, slash: VOLT, pictogram: "athlete" },
+  owner: { background: VOLT, stroke: NIGHT, pictogram: "ui-home" },
+  admin: { background: VOLT, stroke: NIGHT, pictogram: "ui-home" },
+  medical: { background: CHALK, stroke: VOLT_900, pictogram: "coach" },
+  coach: { background: CHALK, stroke: VOLT_900, pictogram: "coach" },
+  guardian: { background: VOLT_900, stroke: VOLT, pictogram: "guardian" },
+  athlete: { background: VOLT_700, stroke: CHALK, pictogram: "athlete" },
 };
 
 /**
@@ -94,17 +92,3 @@ export function avatarRoleForAny(
 export const ROLE_AVATAR_BOX = 132;
 export const ROLE_AVATAR_RADIUS = 36;
 export const ROLE_AVATAR_GLYPH = { x: 30, y: 30, scale: 3 } as const;
-
-/**
- * The slash polygon (brand 21 × 40 proportions, 8 across 40) at the bottom end corner.
- * `mirror` flips it across the box for RTL, per the brand's mirrored-slash rule.
- */
-export function roleAvatarSlash(mirror: boolean): string {
-  const pts: [number, number][] = [
-    [100, 122],
-    [110, 122],
-    [116, 92],
-    [106, 92],
-  ];
-  return pts.map(([x, y]) => `${mirror ? ROLE_AVATAR_BOX - x : x},${y}`).join(" ");
-}

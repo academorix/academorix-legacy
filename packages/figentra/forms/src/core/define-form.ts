@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type { z } from "zod/mini";
 
 import {
   FORM_ERROR,
@@ -16,9 +16,9 @@ export interface FormStepDef<V extends FormValuesShape> {
   fields: readonly (keyof V & string)[];
 }
 
-type Input<S extends z.ZodType> = z.input<S> & FormValuesShape;
+type Input<S extends z.ZodMiniType> = z.input<S> & FormValuesShape;
 
-export interface DefineFormInput<S extends z.ZodType, C> {
+export interface DefineFormInput<S extends z.ZodMiniType, C> {
   /** Stable id — analytics `form_id` and the draft key. */
   id: string;
   schema: S;
@@ -29,7 +29,7 @@ export interface DefineFormInput<S extends z.ZodType, C> {
 
 export type ParseResult<T> = { ok: true; data: T } | { ok: false; errors: FieldErrors };
 
-export interface FormDefinition<S extends z.ZodType = z.ZodType, C = void> {
+export interface FormDefinition<S extends z.ZodMiniType = z.ZodMiniType, C = void> {
   readonly id: string;
   readonly schema: S;
   readonly steps: readonly FormStepDef<Input<S>>[];
@@ -51,7 +51,7 @@ export interface FormDefinition<S extends z.ZodType = z.ZodType, C = void> {
  * Declare a form: a zod schema (the rules), a coded field list (how values are entered) and
  * optional steps (how a create flow is paced). Types flow from the schema.
  */
-export function defineForm<S extends z.ZodType, C = void>(
+export function defineForm<S extends z.ZodMiniType, C = void>(
   def: DefineFormInput<S, C>,
 ): FormDefinition<S, C> {
   const steps = def.steps ?? [];

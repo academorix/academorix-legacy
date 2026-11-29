@@ -9,5 +9,5 @@ export const shareAward = defineQuery({
   output: "AwardShareWire",
   typeImports: [{ from: "../wire", names: ["AwardShareWire"] }],
   handler: { file: "../api-awards", export: "shareAwardHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "awards", sensitive: false },
 });

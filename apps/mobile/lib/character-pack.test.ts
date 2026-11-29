@@ -1,17 +1,11 @@
 /**
  * The phone's ready-made characters (ACA-1302): the pack-completeness gate the picker is derived
- * from, the crop for a size, the stored pick and the portrait order.
+ * from, the crop for a size and the stored pick. The portrait order is `person-picture.test.ts`.
  */
 import { CHARACTER_IDS, characterFile, characterFiles } from "@academorix/brand/characters";
 import { describe, expect, it } from "vitest";
 
-import {
-  athletePortrait,
-  characterPack,
-  characterSource,
-  characterWrite,
-  pickedCharacter,
-} from "./character-pack";
+import { characterPack, characterSource, characterWrite, pickedCharacter } from "./character-pack";
 
 const manifest = () => ({
   count: 32,
@@ -75,13 +69,5 @@ describe("the character pack on the phone", () => {
     expect(pickedCharacter("zara")).toBeNull();
     expect(characterWrite("omar")).toEqual({ character: "omar" });
     expect(characterWrite(null)).toBeNull();
-  });
-
-  it("shows a photo, else a drawable character, else the initials", () => {
-    expect(athletePortrait({ photo: true, picked: "omar", drawable: true })).toBe("photo");
-    expect(athletePortrait({ photo: false, picked: "omar", drawable: true })).toBe("character");
-    // No pack (or its picture failed): the initials tile, never a drawn character.
-    expect(athletePortrait({ photo: false, picked: "omar", drawable: false })).toBe("initials");
-    expect(athletePortrait({ photo: false, picked: null, drawable: false })).toBe("initials");
   });
 });

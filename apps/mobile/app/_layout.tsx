@@ -12,6 +12,7 @@ import {
   ThemeProvider,
   usePathname,
   useRouter,
+  type ErrorBoundaryProps,
   type Theme,
 } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -21,9 +22,10 @@ import { PortalHost } from "heroui-native/portal";
 import { HeroUINativeProviderRaw, type HeroUINativeConfigRaw } from "heroui-native/provider-raw";
 import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
-import { Text, useColorScheme, View } from "react-native";
+import { Text, useColorScheme } from "react-native";
 
 import { AssistantProvider, AssistantSheetHost } from "@/components/ai/assistant";
+import { AppErrorScreen } from "@/components/app-error-screen";
 import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
 import {
   LimitedModeNotice,
@@ -39,8 +41,10 @@ import { PasskeyNudge } from "@/components/auth/passkey-nudge";
 import { AppIconOfferWatcher } from "@/components/appearance/app-icon-offer";
 import { FeedbackSettingsBridge } from "@/components/feedback-settings";
 import { FirstRunPrompts } from "@/components/onboarding/first-run-prompts";
+import { FamilyConsentGuard } from "@/components/family-consent/family-consent-guard";
 import { useAssistantToolbar } from "@/components/header-toolbar";
 import { FONT } from "@/components/tab-stack";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { AppActivityPing } from "@/lib/activity-ping";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
@@ -154,15 +158,15 @@ function RootStack() {
   // A staging / production build with no backend: say so, never fall back to demo data.
   if (CONFIG_ERROR && ready)
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-background px-8">
-        <Text className="text-center text-xl font-bold text-foreground">
-          {t("mobile.shell.notConfigured.title")}
-        </Text>
-        <Text className="text-center text-base text-muted">
-          {t("mobile.shell.notConfigured.body")}
-        </Text>
-        <Text className="text-center text-xs text-muted">{CONFIG_ERROR}</Text>
-      </View>
+      <MessageScreen
+        shell="plain"
+        illustration="error"
+        testID="state.notConfigured"
+        title={t("mobile.shell.notConfigured.title")}
+        description={t("mobile.shell.notConfigured.body")}
+      >
+        <Text className="px-8 pb-10 text-center text-xs text-muted">{CONFIG_ERROR}</Text>
+      </MessageScreen>
     );
 
   if (!ready) return null;
@@ -181,6 +185,7 @@ function RootStack() {
       <StatusBar />
       {signedIn ? <MemberConfigSync /> : null}
       {signedIn ? <FirstRunPrompts /> : null}
+      {signedIn ? <FamilyConsentGuard /> : null}
       {signedIn ? <AppIconOfferWatcher /> : null}
       {signedIn ? <FeedbackSettingsBridge /> : null}
       {signedIn ? <PasskeyNudge /> : null}
@@ -473,6 +478,12 @@ function RootStack() {
             name="suspended"
             options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
           />
+          {/* First-use family consent (owner decision 27 Nov 2026): a guardian answers before the
+              app opens. The screen shows its header and allows back only when opened from Settings. */}
+          <Stack.Screen
+            name="family-consent"
+            options={{ headerShown: false, gestureEnabled: false, animation: "fade" }}
+          />
           {/* After a password sign-in: offer a passkey once (dismissible for good). */}
           {sheetScreens(t, [["security/add-passkey", null, [0.6, 0.9]]])}
           <Stack.Screen
@@ -728,6 +739,21 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
 }
 
 export default withErrorReporting(RootLayout);
+
+/**
+ * The app's last boundary: a screen that throws with no route boundary below it shows the brand's
+ * error state with "Try again" (components/app-error-screen.tsx), never a blank or developer screen.
+ * The root layout's providers are gone when it renders, so it brings the two the message needs.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <AppI18n>
+      <HeroUINativeProviderRaw config={heroConfig}>
+        <AppErrorScreen error={error} retry={retry} />
+      </HeroUINativeProviderRaw>
+    </AppI18n>
+  );
+}
 
 function RootLayout() {
   // FA-14: React Query's onlineManager follows the phone's real connection, so the app's offline

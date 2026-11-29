@@ -36,11 +36,19 @@ export {
 export { PersonAvatar } from "./person-avatar";
 export {
   avatarSource,
+  CAST_IDS,
   castImageUrl,
-  initialsOf,
+  defaultCastId,
   isCastId,
+  isShippedCast,
   PERSON_SIZES,
+  shippedCastOf,
+  type CastId,
   type PersonKind,
+  type PersonPicture,
+  type PersonPictureInput,
   type PersonSize,
 } from "./person-avatar-model";
+/** Letters for a tile that is NOT one person (a team, a branch, an academy): the one shared rule. */
+export { initialOf, initialsOf } from "../names";
 export { ProofPoints, type ProofPoint } from "./proof-points";

@@ -13,11 +13,11 @@ import {
 } from "@academorix/brand/avatars";
 import { PICTOGRAMS } from "@academorix/brand/pictograms";
 import { defaultAvatar, isSitePictogram } from "@academorix/domain";
+import { initialOf } from "@academorix/ui/names";
 import { createElement, type ReactNode } from "react";
 
 import { qrPath } from "@/lib/qr";
 import { siteAvatarSrc, siteAvatarSrcSet, siteImageSrc, siteImageSrcSet } from "@/lib/site-image";
-import { initial } from "@/lib/v2-view";
 
 /*
  * The site's pictures: the academy's mark (its logo, else the crest shield with its initial), the
@@ -27,7 +27,11 @@ import { initial } from "@/lib/v2-view";
  * own https branding (lib/site-url `httpsUrl`, checked by the caller).
  */
 
-/** The academy's crest: its logo when it has one, else the shield in its colour with its initial. */
+/**
+ * The academy's crest: its logo when it has one, else the shield in its colour with its initial,
+ * from the shared rule (`initialOf`, `@academorix/ui/names`: "الوصل" gives "و", never the article's
+ * "ا"), the same letter the console and the phone draw for the academy.
+ */
 export function Crest({
   name,
   logo,
@@ -46,7 +50,7 @@ export function Crest({
     >
       <path className="st-crest-bg" d="M2 2h32v20c0 9-7 14-16 17C9 36 2 31 2 22z" />
       <text dominantBaseline="central" textAnchor="middle" x="18" y="19">
-        {initial(name)}
+        {initialOf(name)}
       </text>
     </svg>
   );

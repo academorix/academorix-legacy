@@ -1,4 +1,9 @@
 /** The redesign's shell: header menus, footer, status chips, role names. See `../index.ts`. */
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
+
 export const STRINGS: Record<string, string> = {
   // Product menu: Academorix for academies
   "Academorix for academies": "Academorix للأكاديميات",
@@ -121,11 +126,11 @@ export const STRINGS: Record<string, string> = {
   "Your crest, colours, domain": "شعارك وألوانك ونطاقك",
   "Set up and switch": "الإعداد والانتقال",
   "Import, practise, go live": "استورد وتدرّب وانطلق",
-  "Your data kept in one hosting region": "بياناتك محفوظة في منطقة استضافة واحدة",
+  [`Your data, stored ${DL_EN.short}`]: `بياناتك مخزّنة ${DL_AR.short}`,
   "Draw drills on your sport's own surface, plan the session and share it to the touchline.":
     "ارسم التمارين على ملعب رياضتك، وخطّط الحصة وشاركها عند خط الملعب.",
   "See the platform overview": "شاهد نظرة عامة على المنصة",
-  "Your data stays in one hosting region": "بياناتك تبقى في منطقة استضافة واحدة",
+  [`Your data stays ${DL_EN.short}`]: `بياناتك تبقى ${DL_AR.short}`,
   "A call with our public-sector team": "مكالمة مع فريق القطاع العام لدينا",
   "Academy groups and federations": "مجموعات الأكاديميات والاتحادات",
   "Karate and martial arts": "الكاراتيه والفنون القتالية",

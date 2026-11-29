@@ -35,12 +35,12 @@ describe("ROUTE_MODULES", () => {
     expect(misordered).toEqual([]);
   });
 
-  it("only the pilot-off modules are disabled in production (owner decisions 2026-11-14, 2026-11-15 and D2 of 2026-11-21)", () => {
-    // The person registry and Footbar are not set up, the community waits for the owner's
-    // signature, and decision D2 (ACA-2011) cut the Oryx pilot back: messaging, money, booking,
-    // development, competition, enrolment and marketing are off by default. A module an
-    // operator turns off per academy lands on the Coming soon screen too. When one of these goes
-    // live, drop it from `PILOT_OFF_MODULES` and delete its redirect.
+  it("only the pilot-off modules are disabled in production (owner decision of 2026-11-28, all on, FIG-88)", () => {
+    // The person registry is not set up, Footbar is configured but off until an operator turns it
+    // on, and the community waits for the owner's signature; the modules decision D2 (ACA-2011)
+    // cut for the Oryx pilot are on again since the
+    // owner's "all on now". A module an operator turns off per academy lands on the Coming soon
+    // screen too. When one of these goes live, drop it from `PILOT_OFF_MODULES`.
     const disabledModules = new Set<keyof typeof MODULE_FLAGS>();
     for (const [_prefix, key] of ROUTE_MODULES) {
       if (!moduleEnabled(key, "production")) {
@@ -51,8 +51,16 @@ describe("ROUTE_MODULES", () => {
     expect([...disabledModules].sort()).toEqual(
       PILOT_OFF_MODULES.filter((key) => mapped.has(key)).sort(),
     );
-    for (const key of ["community", "globalIds", "messages", "payments", "studio", "wearables"])
-      expect(disabledModules.has(key as never), key).toBe(true);
+    const keptOff: readonly (keyof typeof MODULE_FLAGS)[] = ["community", "globalIds", "wearables"];
+    for (const key of keptOff) expect(disabledModules.has(key), key).toBe(true);
+    // Switched on by the owner's ruling of 2026-11-28 (FIG-88): reachable in production.
+    const switchedOn: readonly (keyof typeof MODULE_FLAGS)[] = [
+      "messages",
+      "payments",
+      "studio",
+      "expenses",
+    ];
+    for (const key of switchedOn) expect(disabledModules.has(key), key).toBe(false);
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {

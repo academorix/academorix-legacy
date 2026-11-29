@@ -143,11 +143,12 @@ scripts/                  generators, guards and node tests (see Tests)
     events, no personal data; errors only through `lib/error-reporting.ts`. No inline third-party script.
 16. **Copy.** Plain, sentence case, no em dashes, no exclamation marks, no emoji; status ("Beta", "Coming") is a
     field and a chip, never typed into a title. No headline figures, no customer logos (owner, 15 Nov). Personal data
-    is hosted on Google Cloud in Doha, Qatar, moving to the UAE; AI processing in the EU or US is the one exception:
-    say it in those words (DPA v1.0 §8, ACA-2108). A region that is not live yet carries its opening date as a token
-    (`{{opens:uae}}` for a chip, `{{opensOn:uae}}` in a sentence; `uae`, `ksa`, `eu`), filled from one
-    `PUBLIC_LAUNCH_DATE` in `lib/marketing/regions/rollout.ts` ("date to be announced" until the owner sets it,
-    ACA-2318): never a typed "Planned", "Coming" or "Target" date. The registry's region and the hosting country's
+    is stored in Qatar (Doha), on Google Cloud; a move to the UAE is planned; AI processing in the EU or US is the one
+    exception: say it in those words (DPA v1.0 §8, ACA-2108). The UAE move is never dated (legal v2.2, ACA-2523): in
+    every locale the copy says only "a move to the UAE is planned", with no `uae` token. A region that is not live yet
+    and has a date carries it as a token (`{{opens:ksa}}` for a chip, `{{opensOn:ksa}}` in a sentence; `ksa`,
+    `eu`), filled from one `PUBLIC_LAUNCH_DATE` in `lib/marketing/regions/rollout.ts` ("date to be announced"
+    until the owner sets it, ACA-2318): never a typed "Planned", "Coming" or "Target" date. The registry's region and the hosting country's
     flag are read through `lib/marketing/residency.ts`, never typed.
 17. **Accessibility.** One h1 (the hero's), headings in order, a name on every interactive element, colour never the
     only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order. Keyboard focus has

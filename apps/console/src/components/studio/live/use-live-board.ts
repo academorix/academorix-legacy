@@ -1,4 +1,4 @@
-import { REMOTE, type AiAwareWire, type DocSessionState } from "@academorix/collaboration";
+import type { AiAwareWire, DocSessionState, ViewWire } from "@academorix/collaboration";
 import { useLiveDoc } from "@academorix/api/react";
 import type { BoardContent } from "@academorix/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { participantColour } from "@/components/dashboard/presence/presence-avatars";
 
 import type { RemotePeer } from "../board-canvas";
-import { LiveBoardSync } from "./live-board-sync";
+import type { LiveBoardSync } from "./live-board-sync";
 import { useLatest } from "@/lib/use-latest";
 
 /** Another member's AI on the board (ADR 0039): whose it is, its cursor, what it drafts on. */
@@ -31,7 +31,19 @@ export interface RemoteAi {
  *                   them (4.6) — no outbox, no Conflict Warning
  *
  * Remote cursors and selections come from the session's awareness, in the peer's colour.
+ *
+ * Yjs loads only with a Live Board: the session itself comes from a lazy chunk (realtime.liveDoc),
+ * and the binding (live-board-sync.ts, the keyed codec) is imported once a session exists, so a
+ * solo editor opens with no Yjs at all (budget audit R6).
  */
+
+/** The document binding and the remote-update origin, from the lazy live chunk. */
+interface Binding {
+  sync: LiveBoardSync;
+  remote: symbol;
+}
+
+const loadBinding = () => import("./live-board-sync");
 
 export interface LiveBoard {
   /** Live mode is on and the session exists (even while reconnecting). */
@@ -46,6 +58,8 @@ export interface LiveBoard {
   peersAi: RemoteAi[];
   /** Share this member's AI cursor + drafting ids; null removes it (Stop). */
   setAiAwareness(ai: AiAwareWire | null): void;
+  /** Share the step and the part of the board in view, so others can follow; null stops it. */
+  setView(view: ViewWire | null): void;
 }
 
 export function useLiveBoard({
@@ -69,7 +83,9 @@ export function useLiveBoard({
   const { session, state } = useLiveDoc(boardId, enabled);
   // The binding (live-board-sync.ts) remembers the board as loaded: edits made before the first
   // sync are written into the document then, instead of being replaced by it.
-  const [sync] = useState(() => new LiveBoardSync(present));
+  const [base] = useState(present);
+  const [binding, setBinding] = useState<Binding | null>(null);
+  const sync = binding?.sync ?? null;
   const presentRef = useLatest(present);
   const [tag] = useState(() => Math.random().toString(36).slice(2, 6));
   const synced = !!state?.synced;
@@ -77,16 +93,32 @@ export function useLiveBoard({
   const selectionRef = useRef<readonly string[]>([]);
   const canEdit = !!state?.canEdit;
 
+  // The binding loads once, when the first session exists.
+  useEffect(() => {
+    if (!session || binding) return;
+    let gone = false;
+    void loadBinding()
+      .then(({ LiveBoardSync, REMOTE }) => {
+        if (!gone) setBinding({ sync: new LiveBoardSync(base), remote: REMOTE });
+      })
+      // A chunk that fails to load leaves the session unsynced; its state says so.
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [session, binding, base]);
+
   // flush (and pull) drop the queued batch themselves (live-board-sync.ts).
   const flush = useCallback(() => {
-    if (session) sync.flush(session.doc, presentRef.current);
+    if (session && sync) sync.flush(session.doc, presentRef.current);
   }, [presentRef, session, sync]);
 
   // doc → editor: first sync, then every remote update.
   useEffect(() => {
-    if (!session || !synced) return;
+    if (!session || !synced || !binding) return;
+    const { sync: bound, remote } = binding;
     const pull = (byName?: string | null) => {
-      const next = sync.pull(session.doc, presentRef.current, canEdit);
+      const next = bound.pull(session.doc, presentRef.current, canEdit);
       if (!next) return;
       replacePresent(next);
       if (byName !== undefined) onRemoteRef.current?.(next, byName);
@@ -94,20 +126,20 @@ export function useLiveBoard({
     pull();
     const onUpdate = (_u: Uint8Array, origin: unknown) => {
       // `remoteFrom` is set while the relayed update is being applied (ADR 0039).
-      if (origin === REMOTE) pull(session.peerName(session.remoteFrom));
+      if (origin === remote) pull(session.peerName(session.remoteFrom));
     };
     session.doc.on("update", onUpdate);
     return () => session.doc.off("update", onUpdate);
     // replacePresent is a stable setter wrapper from the editor
-  }, [onRemoteRef, presentRef, session, synced, canEdit, sync, replacePresent]);
+  }, [onRemoteRef, presentRef, session, synced, canEdit, binding, replacePresent]);
 
   // editor → doc, batched.
   useEffect(() => {
-    if (!session || !synced || !canEdit || sync.inSync(present)) return;
+    if (!session || !synced || !canEdit || !sync || sync.inSync(present)) return;
     sync.schedule(flush);
   }, [present, session, synced, canEdit, sync, flush]);
 
-  useEffect(() => () => sync.cancel(), [sync]);
+  useEffect(() => () => sync?.cancel(), [sync]);
 
   const peers = useMemo<RemotePeer[]>(
     () =>
@@ -117,6 +149,8 @@ export function useLiveBoard({
         colour: participantColour(p.colour),
         cursor: p.cursor,
         selection: p.selection,
+        userId: p.userId,
+        view: p.view,
       })),
     [state?.peers],
   );
@@ -148,5 +182,6 @@ export function useLiveBoard({
     setAiAwareness: (ai) => {
       session?.setAwareness(cursorRef.current, [...selectionRef.current], ai);
     },
+    setView: (view) => session?.setView(view),
   };
 }

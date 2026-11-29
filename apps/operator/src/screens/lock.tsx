@@ -1,4 +1,4 @@
-import { useMySecurity, useSupportSession } from "@academorix/api/react";
+import { useMe, useMySecurity, useSupportSession } from "@academorix/api/react";
 import {
   LockScreen,
   passkeysUsableHere,
@@ -22,6 +22,7 @@ export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
   const t = useT();
   const qc = useQueryClient();
   const support = useSupportSession();
+  const me = useMe();
   const security = useMySecurity();
   const actions = useUnlockActions();
   const factors: UnlockFactors | null = security.data
@@ -50,6 +51,7 @@ export function OpsLockScreen({ onSignOut }: { onSignOut: () => void }) {
       factorsError={security.isError}
       person={{
         name: support.data?.self?.name ?? t("lock.operatorRole"),
+        publicId: me.data?.user.id ?? "",
         role: t("lock.operatorRole"),
         place: t("lock.opsProduct"),
       }}

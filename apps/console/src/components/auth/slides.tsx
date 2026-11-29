@@ -1,4 +1,5 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { PersonAvatar } from "@academorix/ui/web";
 import { Check, Clock, CreditCard, Persons, ShieldCheck, Xmark } from "@gravity-ui/icons";
 import { Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
@@ -111,29 +112,29 @@ function Floating({ children, className }: { children: ReactNode; className?: st
 
 const STAGE_CARD = "rounded-2xl border border-separator/60 shadow-2xl shadow-black/25";
 
-function Initials({ name, tone }: { name: string; tone: string }) {
-  return (
-    <span
-      className={clsx(
-        "grid size-9 shrink-0 place-items-center rounded-full type-caption font-bold",
-        tone,
-      )}
-    >
-      {name
-        .split(" ")
-        .map((p) => p.charAt(0))
-        .join("")}
-    </span>
-  );
+/**
+ * A person on a slide: their cast character (CTO, 27 Nov: a person never gets initials). The cast
+ * here is fictional, so each has a fixed demo id; never a seed from the name.
+ */
+function Face({
+  name,
+  demoId,
+  kind = "athlete",
+}: {
+  name: string;
+  demoId: string;
+  kind?: "athlete" | "guardian";
+}) {
+  return <PersonAvatar decorative kind={kind} name={name} publicId={demoId} size={36} />;
 }
 
 function RegisterSnippet() {
   const { t } = useI18n();
-  const rows: { name: string; state: "present" | "late" | "absent"; tone: string }[] = [
-    { name: "Omar S.", state: "present", tone: "bg-accent-soft text-accent-soft-foreground" },
-    { name: "Lina K.", state: "present", tone: "bg-success-soft text-success-soft-foreground" },
-    { name: "Yousef A.", state: "late", tone: "bg-warning-soft text-warning-soft-foreground" },
-    { name: "Maya R.", state: "absent", tone: "bg-danger-soft text-danger-soft-foreground" },
+  const rows: { name: string; state: "present" | "late" | "absent"; demoId: string }[] = [
+    { name: "Omar S.", state: "present", demoId: "ath_demo_slide_1" },
+    { name: "Lina K.", state: "present", demoId: "ath_demo_slide_2" },
+    { name: "Yousef A.", state: "late", demoId: "ath_demo_slide_3" },
+    { name: "Maya R.", state: "absent", demoId: "ath_demo_slide_4" },
   ];
   const reduced = useReducedMotion() ?? false;
   const marked = useBeat(rows.length, 520);
@@ -160,7 +161,7 @@ function RegisterSnippet() {
             return (
               <li key={r.name} className="flex items-center justify-between gap-3 px-5 py-3.5">
                 <span className="flex min-w-0 items-center gap-3">
-                  <Initials name={r.name} tone={r.tone} />
+                  <Face demoId={r.demoId} name={r.name} />
                   <span className="truncate text-[15px] font-medium" dir="ltr">
                     {r.name}
                   </span>
@@ -306,7 +307,11 @@ function PickupSnippet() {
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-separator pt-4">
           <span className="flex items-center gap-3 type-small text-muted">
-            <Initials name="M" tone="bg-surface-secondary text-foreground" />
+            <Face
+              demoId="usr_demo_slide_pickup"
+              kind="guardian"
+              name={t("auth.snippet.pickup.by")}
+            />
             {t("auth.snippet.pickup.by")}
           </span>
           <Chip color={verified ? "success" : "default"} size="md" variant="soft">

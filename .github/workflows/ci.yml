@@ -175,15 +175,19 @@ jobs:
           # `next build` of apps/web otherwise reads the LIVE production Sanity dataset (the project id defaults to the real
           # one): a slow or changed dataset would fail or change a pull request's build. verify serves the local snapshot.
           SANITY_DISABLED: "1"
+        # The console's build measures its bundle against the budget: build it as the deploy does, with
+        # the deploy's public variables (inert stand-ins, never a real key; ci/scripts/console-deploy-env.json).
+        # A keyless measurement fails in CI (console-bundle-budget.mjs). This step only: tests never see them.
         run: |
+          eval "$(node ci/scripts/console-deploy-env.mjs --sh)"
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (ci/scripts tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; one link rule; unique migration numbers; per-package lint warning budget)
+      - name: Repository checks (ci/scripts tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
-        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
       - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
         # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
         run: pnpm layout:check
@@ -233,7 +237,9 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.touched.outputs.run == 'true'
         name: Build the console and check the mobile app on a hosted runner (no deploy)
+        # Deploy-like, as verify builds it (inert public variables; ci/scripts/console-deploy-env.json).
         run: |
+          eval "$(node ci/scripts/console-deploy-env.mjs --sh)"
           pnpm turbo run build --filter=@academorix/console
           pnpm --filter @academorix/mobile typecheck
 

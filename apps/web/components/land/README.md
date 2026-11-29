@@ -453,7 +453,7 @@ Rules live in `styles/land/kit-rules.css`; the parts are in `components/land/kit
   address pill) only where the address matters; everywhere else it is bare. A status chip never goes in
   frame chrome: `Shot` draws it in its own row above the frame's top corner (`.lk-shot-chip`).
 - **Kanban.** Every board on the site is `kit/kanban.tsx` (`KanbanBoard` content: columns with a status
-  word, a count and a 3 px bar; cards with the name, one meta line, the owner's initials, a date and one
+  word, a count and a 3 px bar; cards with the name, one meta line, the owner's face, a date and one
   chip), copied from the console's board (design boards ViewsRule, EnrolmentViews, TasksViews,
   IssuesViews). Never a captured picture of a board and never a second pattern. A card with `moveFrom`
   glides from its old column once when the board is in view (reduced motion and no script: settled); on a

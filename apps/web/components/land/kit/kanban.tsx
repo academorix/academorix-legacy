@@ -10,21 +10,26 @@
  *   is never replaced by an icon, and the colour is never the only signal.
  * - a card: the column's width less 16, 12 px padding, radius from the theme, a hairline; the title
  *   is 14 px / 600 on at most two lines, then one muted line, then the facts row (24 px): the
- *   owner's initials, the date, and ONE chip (an icon and words, 22 px).
+ *   owner's face, the date, and ONE chip (an icon and words, 22 px).
  * - a card that moved: when the board comes into view it glides from its old column to its new one
  *   (lifted, 1.5 degrees, a dashed gap behind it) and the two counts follow; the cards under the gap
  *   glide up into it with a transform (no layout property is animated). Once per visit; reduced
  *   motion and no script show the settled board. Heights are fixed, so nothing shifts.
  * - on a phone the board is one column at a time: the column tabs on top, a swipe of columns.
  *
- * The board answers a press (ui.md "Frames"; kit/example-picture): a card opens its detail (a drawer
- * at the end of the board: the column, the line, the owner's name, the date, the chip); a column's
- * head and its "more" line show the example note. The drawer closes after 20 s untouched. Local state
- * only.
+ * The board answers a press (ui.md "Frames"; kit/example-picture): a card opens its detail in the
+ * family's in-frame drawer at the end of the board: the column as the stage chip, the title and its
+ * line, the fields (owner, when, status), the next step and the activity when the card has them, and
+ * the actions in the footer (picture controls: a press shows the example note). A column's head and
+ * its "more" line show the example note. The drawer closes after 20 s untouched. Local state only.
+ * The drawer's labels are the frames' words (lib/marketing/live-frame-words.ts).
  *
  * Server component; the small client island (`kanban-client.tsx`) does the glide, the tabs and the
  * card's press.
- * Every word comes from the content (`KanbanBoard`); people are the fictional cast. Icons are the
+ * Every word comes from the content (`KanbanBoard`); people are the fictional cast. A person is
+ * `PersonAvatar` (CTO, 27 Nov: never initials), their cast character: the fictional cast has no
+ * ids, so a board numbers its people in the order they first appear (`boardPeople`, never a seed
+ * from the name) and one person keeps one face on every card and in every language. Icons are the
  * Gravity set, no drawing of its own.
  */
 import { CircleCheck, CircleInfo, CircleXmark, Clock, Plus } from "@gravity-ui/icons";
@@ -39,8 +44,8 @@ import type {
   KanbanTone,
 } from "@/lib/marketing/content";
 
-import { ExamplePicture, PicturePress } from "./example-picture";
-import { KanbanCardPress, KanbanFlow } from "./kanban-client";
+import { ExamplePicture, FrameWord, PicturePress } from "./example-picture";
+import { KanbanCardPress, KanbanFace, KanbanFlow, type KanbanCardDetail } from "./kanban-client";
 
 const CHIP_ICON: Record<KanbanTone, ComponentType<SVGProps<SVGSVGElement>>> = {
   neutral: CircleInfo,
@@ -59,11 +64,20 @@ const CHIP_TONE: Record<KanbanTone, string> = {
   bad: "bad",
 };
 
-/** "Noor Kareem" -> "NK" (the card draws initials; the fictional cast has no photo here). */
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "");
+/** Who is on a board, by name, to a demo id in the order they first appear: the coach, then the cards. */
+type People = ReadonlyMap<string, string>;
+
+function boardPeople(board: KanbanBoard): People {
+  const ids = new Map<string, string>();
+  const add = (name: string | undefined) => {
+    if (name && !ids.has(name)) ids.set(name, `kanban-person-${ids.size + 1}`);
+  };
+  add(board.session?.coach);
+  for (const column of board.columns) for (const card of column.cards) add(card.owner);
+  return ids;
 }
+
+const demoIdOf = (people: People, name: string) => people.get(name) ?? "kanban-person-0";
 
 function Chip({ chip }: { chip: KanbanChip }) {
   const I = CHIP_ICON[chip.tone];
@@ -75,10 +89,14 @@ function Chip({ chip }: { chip: KanbanChip }) {
   );
 }
 
-/** What a card's drawer shows: the column (its bar and word), the line, the owner, the date, the chip. */
-function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
-  return (
-    <>
+/**
+ * What a card's drawer shows: the column as the stage chip (its bar and word), the card's line as the
+ * meta, the fields (owner, when, status), the next step and the activity when the card has them, and
+ * the actions (the quiet "Open the record" and the next step as the main one).
+ */
+function cardDetail(card: KanbanCard, column: KanbanColumn, people: People): KanbanCardDetail {
+  return {
+    stage: (
       <span
         className="kb-d-col"
         style={{ "--kb-c": `var(--kb-tone-${column.tone})` } as CSSProperties}
@@ -86,35 +104,97 @@ function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }
         <i aria-hidden="true" />
         {column.title}
       </span>
-      {card.meta ? <span className="kb-d-meta">{card.meta}</span> : null}
-      {card.owner ? (
-        <span className="kb-d-row">
-          <span aria-hidden="true" className="kb-av">
-            {initials(card.owner)}
-          </span>
-          <b>{card.owner}</b>
-        </span>
-      ) : null}
-      {card.date || card.chip ? (
-        <span className="kb-d-row">
-          {card.date ? <span className="kb-date">{card.date}</span> : null}
-          {card.chip ? <Chip chip={card.chip} /> : null}
-        </span>
-      ) : null}
-    </>
-  );
+    ),
+    meta: card.meta,
+    body: (
+      <>
+        <dl className="kb-d-fields">
+          {card.owner ? (
+            <div>
+              <dt>
+                <FrameWord name="owner" />
+              </dt>
+              <dd className="kb-d-row">
+                <KanbanFace decorative demoId={demoIdOf(people, card.owner)} name={card.owner} />
+                <b>{card.owner}</b>
+              </dd>
+            </div>
+          ) : null}
+          {card.date ? (
+            <div>
+              <dt>
+                <FrameWord name="when" />
+              </dt>
+              <dd>
+                <span className="kb-date">{card.date}</span>
+              </dd>
+            </div>
+          ) : null}
+          {card.chip ? (
+            <div>
+              <dt>
+                <FrameWord name="status" />
+              </dt>
+              <dd>
+                <Chip chip={card.chip} />
+              </dd>
+            </div>
+          ) : null}
+          {card.next ? (
+            <div>
+              <dt>
+                <FrameWord name="nextStep" />
+              </dt>
+              <dd>
+                <b>{card.next}</b>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        {card.activity?.length ? (
+          <div className="kb-d-activity">
+            <b className="kb-d-h">
+              <FrameWord name="activity" />
+            </b>
+            <ol>
+              {card.activity.map((a) => (
+                <li key={a.text + (a.when ?? "")}>
+                  <span>{a.text}</span>
+                  {a.when ? <span className="kb-date">{a.when}</span> : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+      </>
+    ),
+    actions: (
+      <>
+        <PicturePress className="kb-d-act">
+          <FrameWord name="openRecord" />
+        </PicturePress>
+        {card.next ? <PicturePress className="kb-d-act is-main">{card.next}</PicturePress> : null}
+      </>
+    ),
+  };
 }
 
-function Card({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
+function Card({
+  card,
+  column,
+  people,
+}: {
+  card: KanbanCard;
+  column: KanbanColumn;
+  people: People;
+}) {
   return (
-    <KanbanCardPress detail={<CardDetail card={card} column={column} />} title={card.title}>
+    <KanbanCardPress detail={cardDetail(card, column, people)} title={card.title}>
       <b className="kb-title">{card.title}</b>
       {card.meta ? <span className="kb-meta">{card.meta}</span> : null}
       <span className="kb-facts">
         {card.owner ? (
-          <span aria-label={card.owner} className="kb-av" role="img">
-            <span aria-hidden="true">{initials(card.owner)}</span>
-          </span>
+          <KanbanFace demoId={demoIdOf(people, card.owner)} name={card.owner} />
         ) : (
           <span aria-hidden="true" className="kb-av is-none" />
         )}
@@ -143,11 +223,13 @@ function Column({
   index,
   all,
   id,
+  people,
 }: {
   column: KanbanColumn;
   index: number;
   all: readonly KanbanColumn[];
   id: string;
+  people: People;
 }) {
   const before = beforeCount(all, index);
   const hasMore = column.count > column.cards.length || Boolean(column.more);
@@ -193,7 +275,7 @@ function Column({
             data-kb-mv={card.moveFrom !== undefined ? `${index}-${k}` : undefined}
             key={`${card.title}-${k}`}
           >
-            <Card card={card} column={column} />
+            <Card card={card} column={column} people={people} />
           </li>
         ))}
       </ul>
@@ -224,6 +306,7 @@ export function Kanban({
   className?: string;
 }) {
   const s = board.session;
+  const people = boardPeople(board);
   return (
     <ExamplePicture
       className={cn("kb", `is-${variant}`, className)}
@@ -261,9 +344,7 @@ export function Kanban({
           </div>
           <div className="kb-s-cell">
             <span className="kb-s-row">
-              <span aria-hidden="true" className="kb-av">
-                {initials(s.coach)}
-              </span>
+              <KanbanFace decorative demoId={demoIdOf(people, s.coach)} name={s.coach} />
               <span className="kb-s-who">
                 <b className="kb-s-small">{s.coach}</b>
                 {s.coachNote ? <span className="kb-s-cap">{s.coachNote}</span> : null}
@@ -278,7 +359,14 @@ export function Kanban({
         tabs={board.columns.map((c, i) => ({ id: `${uid}-c${i}`, title: c.title, count: c.count }))}
       >
         {board.columns.map((c, i) => (
-          <Column all={board.columns} column={c} id={`${uid}-c${i}`} index={i} key={c.title + i} />
+          <Column
+            all={board.columns}
+            column={c}
+            id={`${uid}-c${i}`}
+            index={i}
+            key={c.title + i}
+            people={people}
+          />
         ))}
       </KanbanFlow>
     </ExamplePicture>

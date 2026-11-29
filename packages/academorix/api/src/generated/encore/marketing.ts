@@ -5246,7 +5246,8 @@ export namespace marketing {
 
         /**
          * `GET /public/marketing/l/:code` — PUBLIC (no sign-in by design): a scanned or clicked short
-         * link. 302 to the target when active; 410 when expired or revoked; 404 otherwise. Never
+         * link. 302 to the target when active; 410 when expired, revoked or the academy has the
+         * `marketing` module off; 404 otherwise. Never
          * cached, so revocation and scan counts take effect at once. Rate-limited per IP.
          */
         public async resolveShortLink(method: "GET", code: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {

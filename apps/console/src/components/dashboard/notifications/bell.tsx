@@ -15,6 +15,10 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import {
+  DictationJobsSection,
+  useDictationJobsRunning,
+} from "@/components/dashboard/assistant/dictation-jobs";
 import { openJobs } from "@/components/platform/events";
 import { useT } from "@/lib/i18n";
 
@@ -41,7 +45,8 @@ export function NotificationBell() {
   const jobs = useBackgroundJobs();
   const [open, setOpen] = useState(false);
   const unread = counts.data?.unread ?? 0;
-  const running = jobs.data?.items.some((j) => j.status === "running") ?? false;
+  const local = useDictationJobsRunning();
+  const running = (jobs.data?.items.some((j) => j.status === "running") ?? false) || local > 0;
   return (
     <>
       {/* One control: the Button opens the sheet itself (no wrapping trigger element, so no
@@ -222,6 +227,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
       }
     >
       <RunningJobs jobs={jobs} />
+      <DictationJobsSection className="border-b border-separator/60 px-5 py-3" />
       <ul
         aria-busy={q.isPending}
         aria-label={t("console.ops.notifications.title")}

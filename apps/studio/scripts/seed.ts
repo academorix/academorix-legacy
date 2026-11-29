@@ -153,7 +153,7 @@ const REPLACE_EN = new Set([
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
-  // 2026-09-29: legal drafts for counsel review (Figentra Technologies FZ-LLC), each with the
+  // 2026-09-29: legal drafts for counsel review (the company's legal name), each with the
   // "Pending legal review — English prevails" notice; About gained "Who we are".
   "legal-terms",
   "legal-privacy",
@@ -191,11 +191,11 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
   // (docs/legal/v1.0.1; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
-  // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
-  // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
-  // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
-  // "Figentra Technologies FZ-LLC". Like every change set it carries each document's twin in
-  // every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
+  // and setting that stated hosting or the company, now as DPA v1.0.1 says (Google Cloud in Doha,
+  // Qatar, me-central1; at least 14 days' written notice before data goes to another region);
+  // the Trust centre's sub-processors as DPA Annex C; the company's name as its
+  // registered name (`COMPANY_FACTS`, "Figentra Technologies FZ-LLC" since ACA-2547). Like
+  // every change set it carries each document's twin in every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
   // and the twelve show the three documents in full English v1.0 (`dictionaryFor`), with the
   // notice and noindex. It supersedes the former `cutover-uae-residency.ndjson`, whose UAE
   // wording is no longer true.
@@ -203,7 +203,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "legal-terms",
     "legal-privacy",
     "legal-dpa",
-    // the company's name only (Figentra Technologies FZ-LLC); both stay drafts
+    // the company's name only (its registered name, `COMPANY_FACTS`); both stay drafts
     "legal-cookies",
     "legal-delete-account",
     "page-legal",
@@ -228,7 +228,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-integration-quickbooks",
     "page-integration-xero",
     "page-integration-odoo",
-    // "outside the hosting region" (was "outside the UAE"), the company's name on pricing
+    // apps processing data outside the data location (was "outside the UAE"), the company's name on pricing
     "page-integrations",
     "page-product-apps",
     "page-product-finance",
@@ -251,6 +251,28 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // `free` / `after` replace `perMonth` / `listPrice`, the `closed.ended` state is gone: deploy the
   // Studio schema first), the /pricing founding section and the /founding brief in the navigation.
   "change-founding-v1.ndjson": ["page-founding", "page-pricing", "navigation-en"],
+  // ACA-2543 (CTO ruling 28 Nov 2026, legal text v2.2): every sentence that said where data lives
+  // reads `DATA_LOCATION` (`@academorix/domain/company-facts`): stored in Qatar (Doha), some AI and
+  // video processing in the EU or the US with consent. The former region wording is gone from
+  // every page, menu and setting below, in English, Arabic and Russian; the twelve languages show
+  // English for the changed sentences. Diff each live document first: `--replace` discards Studio
+  // edits made since the last import.
+  "change-data-location.ndjson": [
+    "page-trust",
+    "page-security",
+    "page-data-residency",
+    "page-enterprise",
+    "page-ai",
+    "page-integrations",
+    "page-integration-quickbooks",
+    "page-integration-xero",
+    "page-integration-odoo",
+    "page-product-apps",
+    "page-product-branches",
+    "page-product-finance",
+    "navigation-en",
+    "siteSettings-en",
+  ],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */
@@ -752,10 +774,10 @@ for (const [file, setIds] of Object.entries(CHANGE_SETS)) {
     }
   }
 }
-// The company is "Figentra Technologies FZ-LLC" (ACA-2113, `COMPANY_FACTS`): no document of any file
-// names it another way or prints the former licence (its authority, numbers or address).
-// The served legal text (v1.0.1) is the one exception, for its governing law only (ACA-2138).
-// Same rule as the web app's `company-name.test.mjs` (`company-name-rule.mjs`).
+// The company is "Figentra Technologies FZ-LLC", its registered name (ACA-2547, `COMPANY_FACTS`):
+// no document of any file names it another way (the unregistered "... LLC" form included) or prints the former licence (its authority, numbers or address).
+// The legal text we serve (v1.0.1) is the one exception until a later version (ACA-2138). Same
+// rule as the web app's `company-name.test.mjs` (`company-name-rule.mjs`).
 const LEGAL_TEXT = legalTextStrings();
 for (const b of [
   ...all.map((x) => x.doc),

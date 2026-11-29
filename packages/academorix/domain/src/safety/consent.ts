@@ -111,11 +111,12 @@ export const CONSENT_CENTER_LABELS: Record<
   // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
   // = no (videoAnalysisGranted). Wording VIDEO_ANALYSIS_CONSENT_TEXT_VERSION: hosted on Google
-  // Cloud in Doha, Qatar, processing may run in Ireland where nothing is kept (ACA-2125).
+  // Cloud in Doha, Qatar (ACA-2125); analysed on secure servers in the EU, or in the US if the EU
+  // is unavailable, where nothing is kept (CTO ruling of 27 Nov 2026, the family consent's words).
   video_analysis: {
     label: "Video analysis",
     description:
-      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted after 30 days.",
+      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Raw video is deleted after 30 days.",
   },
   // Skills challenges (AI scope wave 2; docs/policies/dpia-video-analysis.md section 16): opt-in,
   // a guardian decides it per child, an adult athlete for themselves. Without it other families
@@ -132,7 +133,7 @@ export const CONSENT_CENTER_LABELS: Record<
   skills_challenges: {
     label: "Skills challenges",
     description:
-      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Google Cloud in Doha, Qatar; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.",
+      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Google Cloud in Doha, Qatar. They are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within 30 days.",
   },
 };
 
@@ -171,17 +172,23 @@ export const AI_CONSENT_TEXT_VERSION = "2026-11-23.1";
  * changes. 2026-11-13.1 (docs/policies/ai-consent-texts.md B1, updated 2026-11-12): "stored only in
  * the UAE; if it is processed in Ireland (EU), nothing is kept there" replaced "Video stays in the
  * UAE". 2026-11-23.1 (ACA-2125): "Video is hosted on Google Cloud in Doha, Qatar" replaced "stored
- * only in the UAE". Decisions made before versions were recorded carry none.
+ * only in the UAE". 2026-11-27.1 (CTO ruling of 27 Nov 2026, the first-use family consent's
+ * processing words): "Video analysis runs on secure servers in the EU, or in the US if the EU is
+ * unavailable, and nothing is kept there" replaced "if it is processed in Ireland (EU), nothing is
+ * kept there"; a yes to 2026-11-23.1 is asked again. Decisions made before versions were recorded
+ * carry none.
  */
-export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-23.1";
+export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-11-27.1";
 
 /**
  * The version of the skills challenges consent wording (texts B11). Bump it with the text.
  * 2026-11-13.2: "may pick up sound" became "its sound is removed before it is measured" (the
  * worker decodes frames only, `-an`). 2026-11-23.1 (ACA-2125): "Clips are hosted on Google Cloud in
- * Doha, Qatar" replaced "stored only in the UAE".
+ * Doha, Qatar" replaced "stored only in the UAE". 2026-11-27.1 (CTO ruling of 27 Nov 2026): "They
+ * are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is
+ * kept there" replaced "if they are processed in Ireland (EU), nothing is kept there".
  */
-export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-23.1";
+export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-27.1";
 
 /**
  * The version of the photo consent wording (`CONSENT_CENTER_LABELS.photo` and

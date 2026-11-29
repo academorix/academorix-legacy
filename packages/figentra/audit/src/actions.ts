@@ -134,6 +134,7 @@ export type AuditTargetType =
   | "lineup"
   | "studio_formation"
   | "studio_prop"
+  | "studio_season_plan"
   // row 2.34: curricula, gradings, ladders, recurring hires
   | "curriculum"
   | "grading"
@@ -335,6 +336,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
+  studio_season_plan: "Season plan",
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
   video_match: "Match video analysis",
@@ -1331,6 +1333,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),
   // ops console (feedback #62): a Platform Operator's account actions, each with a reason
   "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
+  // ACA-2583: a Platform Operator added modules to the academy's business type, or removed them
+  // (ids and module keys only); the one-time move of config's overrides of true into that list
+  "academy.type_modules_changed": a(
+    "Modules added to the business type changed",
+    "settings",
+    "settings",
+    "update",
+  ),
+  "academy.type_modules_moved": a(
+    "Modules added to the business type moved from flag overrides",
+    "settings",
+    "settings",
+    "update",
+  ),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
   "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
   "owner.verification_resent": a(
@@ -1774,6 +1790,20 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
   /** One committed operation batch (a gesture, a formation applied, an undo): ids + counts only. */
   "studio_board.batch_committed": a("Studio board edited", "development", "studio_board", "update"),
+  /** Version history (row 5): an earlier version made current again, as a new version. */
+  "studio_board.restored": a(
+    "Studio board version restored",
+    "development",
+    "studio_board",
+    "update",
+  ),
+  /** Session plan sent to the team's other coaches through Messages (row 26): ids and counts. */
+  "session_plan.sent_to_coaches": a(
+    "Session plan sent to coaches",
+    "development",
+    "session_plan",
+    "update",
+  ),
   "drill.saved": a("Drill saved", "development", "drill", "update"),
   "drill.archived": a("Drill archived", "development", "drill", "delete"),
   "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),
@@ -1784,9 +1814,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
   "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),
+  /** Archived: it leaves the list and the pickers; lineups that use it keep their version. */
+  "studio_formation.archived": a("Formation archived", "development", "studio_formation", "delete"),
   /** A prop asset (kit, ball, cones, trophy) made from a reference image (row 12.25). */
   "studio_prop.created": a("Studio prop created", "development", "studio_prop", "create"),
   "studio_prop.archived": a("Studio prop archived", "development", "studio_prop", "delete"),
+  /** A team's season plan (rows 32-34): a phase or a week's theme / note changed. */
+  "studio_season_plan.saved": a("Season plan saved", "development", "studio_season_plan", "update"),
   // care services (agent-be-care): safety, files, messaging retention
   "pickup_code.issued": a(
     "Pickup code issued",
@@ -2241,6 +2275,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "epts_request",
     "transition",
     "financial",
+  ),
+  "epts_request.skipped": a(
+    "EPTS timeline skipped (family data consent withdrawn)",
+    "development",
+    "epts_request",
+    "transition",
   ),
   "calendar_connection.connected": a(
     "Calendar connected",

@@ -1,13 +1,23 @@
+import { BUSINESS_TYPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
   businessTypeModules,
+  FEATURE_MODULES,
+  NEVER_TYPE_HIDDEN,
+  TYPE_GATED_MODULES,
+  TYPE_MODULES,
+  typeAllows,
+  typeHidesNeverHidden,
+  typeModulesAddable,
   defaultFlags,
   FLAG_CATALOGUE,
   flagValueProblem,
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
+  type AppEnv,
+  type FlagKey,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -22,8 +32,10 @@ import {
  * relayed by the CTO): the AI addendum's section 3 rows. On in staging, off in development (a
  * local backend and `encore test` start from the flag off), except `ai.engine`, which development
  * keeps on. The CTO ruling of 27 Nov keeps web search staging-only, `studio.layout.v2` staging-only
- * (and with it the Live Board participant, which renders only in v2: ACA-1439) and public help
- * off everywhere. Token-priced credits are on from launch (owner approval 27 Nov, FIG-88).
+ * (and with it the Live Board participant, which renders only in v2: ACA-1439). Token-priced
+ * credits are on from launch (owner approval 27 Nov, FIG-88). Public help joins the day-1 set with
+ * the owner's "all on now" (28 Nov 2026, FIG-88: the CTO lifts his 27 Nov hold), under its 200
+ * credits a day cap.
  */
 const AI_DAY1_ON = [
   "ai.engine",
@@ -38,6 +50,7 @@ const AI_DAY1_ON = [
   "ai.stories.captions",
   "billing.packs.sidekick",
   "ai.credits.tokenPriced",
+  "ai.publicHelp",
 ] as const;
 /**
  * Held off in production by the CTO on 2026-11-25 pending the owner: the scheduled workflows act
@@ -53,14 +66,13 @@ const AI_DAY1_HELD = [
 ] as const;
 /**
  * Off in production: the held flags, the video family, the video packs, and (CTO ruling 27 Nov)
- * web search, the Studio v2 shell with its Live Board participant and public help.
+ * web search and the Studio v2 shell with its Live Board participant.
  */
 const AI_DAY1_OFF = [
   ...AI_DAY1_HELD,
   "ai.webSearch",
   "studio.layout.v2",
   "ai.studio.liveParticipant",
-  "ai.publicHelp",
   "video.analysis",
   "ai.video.summaries",
   "ai.video.ask",
@@ -97,22 +109,24 @@ const STAGING_ONLY = new Set([
   "studio.layout.v2",
   "ai.studio.liveParticipant",
 ]);
-/** What the owner kept off in every environment (CTO ruling 27 Nov). */
-const KEPT_OFF_EVERYWHERE = new Set(["ai.publicHelp"]);
-/** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
-const PILOT_OFF_SET = [
+/**
+ * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
+ * FIG-88) changes this expected set: the seventeen modules D2 (ACA-2011, 21 Nov 2026) cut for the
+ * Oryx pilot are on again, and only community, globalIds, wearables and workforce stay off, with
+ * mediaday (AI portraits of children: waits for its privacy assessment).
+ */
+const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "wearables", "workforce"];
+/** The seventeen modules the owner switched on on 28 Nov 2026 ("all on now", FIG-88). */
+const ALL_ON_2026_11_28: readonly ModuleKey[] = [
   "awards",
   "bookings",
-  "community",
   "competition",
   "enrollment",
   "expenses",
   "financeOps",
-  "globalIds",
   "goals",
   "identityDocuments",
   "marketing",
-  "mediaday",
   "messages",
   "pathways",
   "payments",
@@ -121,17 +135,23 @@ const PILOT_OFF_SET = [
   "privateSessions",
   "studio",
   "trials",
-  "wearables",
-  "workforce",
 ];
+/** The pilot-off list as plain keys (read by a module key below). */
+const PILOT_OFF: readonly string[] = PILOT_OFF_MODULES;
+/** What stays off in production after the owner's "all on now" (28 Nov 2026, FIG-88). */
+const STAY_OFF_2026_11_28: { modules: readonly ModuleKey[]; capabilities: readonly FlagKey[] } = {
+  modules: ["community", "globalIds", "mediaday", "wearables", "workforce"],
+  capabilities: ["video.analysis", "billing.packs.video"],
+};
+/** Every app environment, for the public help chat's defaults. */
+const APP_ENVS: readonly AppEnv[] = ["development", "staging", "production"];
 
-/** Staging and production: development keeps what it had. */
+/**
+ * Staging and production: development keeps what it had. Nothing is kept off everywhere any more:
+ * token-priced credits came on 27 Nov and public help on 28 Nov (FIG-88).
+ */
 const expectedAt = (key: string, env: "development" | "staging" | "production") =>
-  KEPT_OFF_EVERYWHERE.has(key) || env === "development"
-    ? false
-    : STAGING_ONLY.has(key)
-      ? env === "staging"
-      : true;
+  env === "development" ? false : STAGING_ONLY.has(key) ? env === "staging" : true;
 
 describe("module flags", () => {
   it("resolves the environment; anything unknown is development", () => {
@@ -154,10 +174,11 @@ describe("module flags", () => {
     }
   });
 
-  it("every module is on in production but the pilot-off set (owner decision D2, ACA-2011, 21 Nov 2026)", () => {
-    // Switched on 2026-11-14 (identityDocuments, marketing among them) and cut back for the Oryx
-    // pilot by D2: an operator turns each on per academy. What protects each is code, not this default.
-    // mediaday (AI portraits of children) stays off until its privacy assessment is signed.
+  it("every module is on in production but the pilot-off set (owner decision 28 Nov 2026, all on, FIG-88)", () => {
+    // Switched on 2026-11-14, cut back for the Oryx pilot by D2 (ACA-2011) and switched on again by
+    // the owner's "all on now": only community, globalIds, wearables and workforce stay off, with
+    // mediaday (AI portraits of children) until its privacy assessment is signed. What protects
+    // each module is code, not this default.
     expect([...PILOT_OFF_MODULES].sort()).toEqual(PILOT_OFF_SET);
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
     // Each carries a note saying why (the next reader of flags.ts).
@@ -184,7 +205,7 @@ describe("module flags", () => {
     expect(MODULE_FLAGS.raiseConcern.pilot).toBe(MODULE_FLAGS.safeguarding.pilot);
   });
 
-  it("a new academy starts with the pilot scope; the D2 cut-back and community wait for an operator", () => {
+  it("a new academy starts with every module but the kept-off ones; those wait for an operator", () => {
     const prod = defaultFlags("production");
     for (const k of [
       "athletes",
@@ -199,10 +220,11 @@ describe("module flags", () => {
       "medicalRecords",
       "safeguarding",
       "raiseConcern",
+      ...ALL_ON_2026_11_28,
     ] as const)
       expect(prod[k], k).toBe(true);
     for (const k of PILOT_OFF_SET) expect(prod[k as ModuleKey], k).toBe(false);
-    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables,
+    // Staging stays on for the kept-off modules, so testers still see them (not globalIds, wearables,
     // and not mediaday until its privacy assessment is signed).
     const staging = defaultFlags("staging");
     for (const k of PILOT_OFF_SET)
@@ -210,8 +232,12 @@ describe("module flags", () => {
         k !== "globalIds" && k !== "wearables" && k !== "mediaday",
       );
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
-    for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
+    for (const k of PILOT_OFF_MODULES)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
+    // A module the server does not gate refuses the override instead (CTO ruling D2 (b), ACA-2583):
+    // switched off for one academy, its screens would hide while the server still answered.
+    for (const v of [true, false])
+      expect(overrideRefusal(FLAG_CATALOGUE, "safeguarding", "tenant", v)).toBe("not_overridable");
   });
 
   it("lets ops flip one module by env; off wins; unknown names are ignored", () => {
@@ -223,6 +249,42 @@ describe("module flags", () => {
     expect(flag("marketing")).toBe(false);
     expect(flag("payroll")).toBe(false);
     expect(flag("globalIds")).toBe(false);
+  });
+});
+
+describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
+  it("switches the seventeen D2 modules on in production, and they stay tenant-overridable", () => {
+    const prod = defaultFlags("production");
+    expect(ALL_ON_2026_11_28).toHaveLength(17);
+    for (const k of ALL_ON_2026_11_28) {
+      expect([k, MODULE_FLAGS[k].pilot]).toEqual([k, true]);
+      expect([k, prod[k]]).toEqual([k, true]);
+      expect([k, PILOT_OFF.includes(k)]).toEqual([k, false]);
+      // An operator can still switch one off for one academy.
+      expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", false)).toBeNull();
+    }
+  });
+
+  it("keeps community, globalIds, mediaday, wearables, workforce, the video analysis family and the video packs off", () => {
+    const prod = defaultFlags("production");
+    for (const k of STAY_OFF_2026_11_28.modules) {
+      expect([k, prod[k]]).toEqual([k, false]);
+      expect([k, PILOT_OFF.includes(k)]).toEqual([k, true]);
+    }
+    for (const k of STAY_OFF_2026_11_28.capabilities) expect([k, prod[k]]).toEqual([k, false]);
+    // The runner stays the local fake: no real video worker runs in production.
+    expect(prod["video.analysis.runner"]).toBe("fake");
+  });
+
+  it("turns the public help chat on in staging and production under the 200 credits a day cap, global only", () => {
+    for (const env of APP_ENVS) {
+      expect([env, defaultFlags(env)["ai.publicHelp"]]).toEqual([env, env !== "development"]);
+      expect([env, defaultFlags(env)["ai.publicHelp.dailyCapCredits"]]).toEqual([env, 200]);
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.publicHelp", "tenant", true)).toBe(
+      "not_overridable",
+    );
   });
 });
 
@@ -654,7 +716,7 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     for (const key of AI_DAY1_ON) expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);
   });
 
-  it("keeps the held flags, the video AI family, web search, Studio v2, public help and the video packs off in production", () => {
+  it("keeps the held flags, the video AI family, web search, Studio v2 and the video packs off in production", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     for (const key of AI_DAY1_OFF) {
       expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);
@@ -697,11 +759,19 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
 });
 
 describe("business-type modules (decision D-1, row 2.49)", () => {
-  it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
+  it("a gym loses competition, progress and medical; keeps core, safeguarding and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);
-    for (const k of ["competition", "goals", "medical", "safeguarding", "raiseConcern"])
+    for (const k of ["competition", "goals", "medical", "medicalRecords"])
       expect(m).not.toContain(k);
-    for (const k of ["schedule", "athletes", "frontDesk", "facilities"]) expect(m).toContain(k);
+    for (const k of [
+      "schedule",
+      "athletes",
+      "frontDesk",
+      "facilities",
+      "safeguarding",
+      "raiseConcern",
+    ])
+      expect(m).toContain(k);
   });
 
   it("an academy keeps competition but not front desk; a multi-sport academy keeps all", () => {
@@ -710,10 +780,76 @@ describe("business-type modules (decision D-1, row 2.49)", () => {
     expect(businessTypeModules("multi_sport", MODULE_KEYS)).toEqual([...MODULE_KEYS]);
   });
 
-  it("an academy override of true wins over the type; an unknown type reads as an academy", () => {
-    expect(businessTypeModules("gym", MODULE_KEYS, { competition: true })).toContain("competition");
+  it("a module an operator added to the type wins over it; an unknown type reads as an academy", () => {
+    expect(businessTypeModules("gym", MODULE_KEYS, ["competition"])).toContain("competition");
+    expect(businessTypeModules("academy", MODULE_KEYS, ["frontDesk"])).toContain("frontDesk");
     expect(businessTypeModules("nope", MODULE_KEYS)).toEqual(
       businessTypeModules("academy", MODULE_KEYS),
     );
+  });
+});
+
+describe("business type as a server rule (CTO ruling 2, ACA-2583)", () => {
+  const types = Object.values(BUSINESS_TYPES);
+
+  it("no business type hides safeguarding or raising a concern", () => {
+    expect(typeHidesNeverHidden(FEATURE_MODULES, types)).toEqual([]);
+    for (const t of types) {
+      const m = businessTypeModules(t.key, MODULE_KEYS);
+      for (const k of NEVER_TYPE_HIDDEN) expect([t.key, m.includes(k)]).toEqual([t.key, true]);
+      for (const k of NEVER_TYPE_HIDDEN) expect(typeModulesAddable(t.key)).not.toContain(k);
+    }
+    for (const k of NEVER_TYPE_HIDDEN) expect(TYPE_MODULES).not.toContain(k);
+  });
+
+  it("must fail: a feature map under which a type hides safeguarding is caught", () => {
+    const listsSafeguarding = {
+      ...FEATURE_MODULES,
+      safeguarding: ["safeguarding", "raiseConcern"],
+    };
+    expect(typeHidesNeverHidden(listsSafeguarding, types)).toEqual(
+      expect.arrayContaining([
+        { type: "sports_center", module: "safeguarding" },
+        { type: "sports_center", module: "raiseConcern" },
+        { type: "gym", module: "safeguarding" },
+        { type: "gym", module: "raiseConcern" },
+      ]),
+    );
+    // a type that lists the feature keeps them
+    expect(
+      typeHidesNeverHidden(listsSafeguarding, [{ key: "x", features: ["safeguarding"] }]),
+    ).toEqual([]);
+  });
+
+  it("per business type, the three type-gated modules: the server's rule and the client's list agree", () => {
+    for (const t of types)
+      for (const k of TYPE_GATED_MODULES) {
+        const client = businessTypeModules(t.key, MODULE_KEYS).includes(k);
+        expect([t.key, k, typeAllows(t.key, k, [])]).toEqual([t.key, k, client]);
+        // the type's features decide: medical for the medical modules, reception for the desk
+        const feature = k === "frontDesk" ? "reception" : "medical";
+        expect([t.key, k, client]).toEqual([t.key, k, t.features.includes(feature)]);
+      }
+  });
+
+  it("an operator's addition turns one module on, and only a module the type leaves out", () => {
+    expect(typeAllows("gym", "medical", [])).toBe(false);
+    expect(typeAllows("gym", "medical", ["medical"])).toBe(true);
+    expect(typeAllows("gym", "medicalRecords", ["medical"])).toBe(false);
+    expect(typeAllows("academy", "frontDesk", ["frontDesk"])).toBe(true);
+    expect(typeModulesAddable("academy")).toEqual(["frontDesk"]);
+    expect(typeModulesAddable("multi_sport")).toEqual([]);
+    expect(typeModulesAddable("gym")).toEqual(
+      expect.arrayContaining(["competition", "goals", "medical", "medicalRecords"]),
+    );
+    // a module no feature governs is never narrowed
+    expect(typeAllows("gym", "athletes", [])).toBe(true);
+  });
+
+  it("the type-gated modules take no tenant override: the business type is their only per-academy switch", () => {
+    for (const k of TYPE_GATED_MODULES) {
+      expect(FLAG_CATALOGUE[k].tenantOverridable).toBe(false);
+      expect(TYPE_MODULES).toContain(k);
+    }
   });
 });

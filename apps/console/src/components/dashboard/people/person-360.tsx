@@ -2,6 +2,7 @@ import type { AvatarRole } from "@academorix/domain";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Ellipsis, type Pencil } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, Label, Tabs } from "@heroui/react";
+import { PersonAvatar } from "@academorix/ui/web";
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
@@ -10,7 +11,7 @@ import { CopyId } from "@/components/platform/copy-id";
 import { useT } from "@/lib/i18n";
 
 import { type DrawerAction, ResourceDrawer, useOptionalOverlayLayer } from "../drawer";
-import { RoleAvatar } from "../role-avatar";
+import { pickedFace, personKindOf } from "../person-face";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { person360ContextActions } from "./person-360-menu";
 
@@ -67,13 +68,7 @@ export function Person360Actions({
   const label = t("console.people360.actions", { name });
   return (
     <Dropdown>
-      <Button
-        isIconOnly
-        aria-label={label}
-        className="bg-background/70 backdrop-blur"
-        size="sm"
-        variant="ghost"
-      >
+      <Button isIconOnly aria-label={label} className="bg-surface" size="sm" variant="ghost">
         <Ellipsis aria-hidden className="size-4" />
       </Button>
       <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
@@ -117,8 +112,10 @@ export interface Person360Props {
   avatarRole: AvatarRole;
   /** The person's stable public id: picks the default avatar's tint. Never a name. */
   avatarSeed?: string | null;
-  /** The person's sport, for the default avatar's art. */
+  /** The person's sport (kept for callers; the cast character wears the plain kit). */
   avatarSportKey?: string | null;
+  /** The person's stored avatar: a library character they picked shows instead of the default. */
+  storedAvatar?: unknown;
   /** Wide banner; a brand-tinted gradient when absent. */
   coverUrl?: string | null;
   /** Lifecycle / eligibility / attention chips beside the name. */
@@ -164,7 +161,7 @@ export function Person360({
   photoVerified = false,
   avatarRole,
   avatarSeed,
-  avatarSportKey,
+  storedAvatar,
   coverUrl,
   chips,
   menu,
@@ -260,12 +257,14 @@ export function Person360({
         onError={() => setFailedUrl(shownPhoto)}
       />
     ) : (
-      <RoleAvatar
-        className={clsx("shrink-0", size)}
+      // A person never gets an initials tile (CTO, 27 Nov): their picked or default cast character.
+      <PersonAvatar
+        {...pickedFace(storedAvatar, 128)}
+        className={clsx("shrink-0 border-4 border-background", size)}
+        kind={personKindOf(avatarRole)}
         name={name}
-        role={avatarRole}
-        seed={avatarSeed}
-        sportKey={avatarSportKey}
+        publicId={avatarSeed ?? ""}
+        size="auto"
       />
     );
   return (

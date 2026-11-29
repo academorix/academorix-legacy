@@ -17,6 +17,10 @@ import {
 import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { pickSkillClip, type SkillClip } from "@/components/skills/pick-clip";
 import { toastFailure } from "@/components/commerce/feedback";
+import {
+  FamilyConsentChildNotice,
+  useFamilyConsentLocked,
+} from "@/components/family-consent/child-consent-notice";
 import { AiThinking } from "@/components/ui/ai-thinking";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CountUp } from "@/components/ui/count-up";
@@ -46,7 +50,9 @@ import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
  * 60 seconds with the phone's camera (or pick a clip), upload it privately, and the video worker
  * counts or times it from body points and the ball — never a face. The raw clip is deleted after
  * the academy's retention (30 days at most); the result stays on the child's progress. The server
- * checks the child is the person's own and has a skills challenges consent. The film step shows a
+ * checks the child is the person's own and has a skills challenges consent (and, for a child, the
+ * family's first-use consent); while one is missing the buttons are off and the screen says which
+ * one, with the way to give it. The film step shows a
  * camera guide on a stage in the challenge's programme (sound is removed, up to 60 seconds); a
  * counted result draws a tick and counts up once.
  */
@@ -64,12 +70,14 @@ export default function RecordSkillAttempt() {
   const [progress, setProgress] = useState<number | null>(null);
   const [result, setResult] = useState<SkillAttemptView | null>(null);
   const [primer, setPrimer] = useState(false);
+  // The server's answer: is the family consent what keeps this child off? (AGENTS rule 5)
+  const familyLocked = useFamilyConsentLocked(athleteId);
 
   if (!on)
     return (
       <MessageScreen
         headerTitle={t("mobile.skills.title")}
-        pictogram="report"
+        illustration="onboarding"
         title={t("mobile.skills.off.title")}
         description={t("mobile.skills.off.body")}
       />
@@ -211,6 +219,37 @@ export default function RecordSkillAttempt() {
                 >
                   <Button.Label>{t("mobile.skills.pickClip")}</Button.Label>
                 </Button>
+                {who && !who.consented ? (
+                  familyLocked ? (
+                    <FamilyConsentChildNotice
+                      athleteId={who.athleteId}
+                      testID="skills.record.familyConsent"
+                    />
+                  ) : (
+                    <View className="gap-2" testID="skills.record.needsConsent">
+                      <Text
+                        accessibilityLiveRegion="polite"
+                        className="text-center font-body text-xs text-muted"
+                      >
+                        {t("mobile.skills.needsConsent", { name: memberText(who.firstName) })}
+                      </Text>
+                      <Button
+                        variant="secondary"
+                        testID="skills.record.openConsent"
+                        className="min-h-11"
+                        accessibilityLabel={t("mobile.skills.openConsent")}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/safety/consents/[athleteId]",
+                            params: { athleteId: who.athleteId },
+                          })
+                        }
+                      >
+                        <Button.Label>{t("mobile.skills.openConsent")}</Button.Label>
+                      </Button>
+                    </View>
+                  )
+                ) : null}
                 {!online ? (
                   <Text
                     testID="skills.record.offline"

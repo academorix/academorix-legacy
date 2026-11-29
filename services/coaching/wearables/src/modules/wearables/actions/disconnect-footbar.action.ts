@@ -23,4 +23,5 @@ export const disconnectFootbar = defineAction({
     { from: "../../../../connect", names: ["DisconnectRequest", "WearableConnectionViewWire"] },
   ],
   handler: { file: "../../../../connect", export: "disconnectFootbarHandler" },
+  meta: { risk: "L3", module: "wearables" }, // gate first (ACA-2583)
 });

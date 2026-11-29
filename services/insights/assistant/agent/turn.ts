@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
+import { cleanDraftBlocks } from "../draft-placeholders";
 import { approvalEditRoute } from "./approval-edit";
 import { Handles, type HandleRecord } from "./handles";
 import { isSampleToolResult } from "./sample-facts";
@@ -65,6 +66,12 @@ import type {
  *
  * The final text is held until the output checks pass (checks.ts, via `deps.check`); a failing
  * answer is regenerated once (one more step, no tools), then held.
+ *
+ * A `message_draft` never carries a gap to fill (draft-placeholders.ts): the academy's name goes
+ * into its sign-off, lines that are only bracketed gaps go, and a draft with any "[…]" left is
+ * sent back to the model to rewrite (MAX_DRAFT_REWRITES times), then the question fails with
+ * DRAFT_GAPS rather than show a draft that can't be sent. DRAFT_GAPS and DRAFT_GAPS_REWRITE are
+ * English, as every other turn message here (the model reads one; the other is the turn's error).
  */
 
 export const MAX_STEPS = 6;
@@ -93,6 +100,12 @@ export const ANSWER_HEALTH = "Leave out health or safeguarding details";
 export const ANSWER_STALE = "That choice is no longer available";
 export const ANSWER_INVALID = "Pick from the options shown";
 export const NOT_OPEN = "This question is no longer open";
+/** Times the model is asked to rewrite a message draft that still has a gap to fill. */
+export const MAX_DRAFT_REWRITES = 2;
+export const DRAFT_GAPS_REWRITE =
+  "The message draft still has gaps in square brackets. Call show_blocks again with the draft rewritten without any square brackets: leave out a detail you don't have or say it generally, and drop optional lines.";
+export const DRAFT_GAPS =
+  "The draft still had details to fill in. Ask again with the date, time and place, or write it in the announcement composer.";
 
 /** A refusal shown to the person as-is (`invalid_argument`); the turn stays where it was. */
 export class TurnInputError extends Error {
@@ -180,6 +193,10 @@ export interface TurnState {
   screen?: string[];
   /** The app asking ("console" | "mobile"), for guide anchors and spotlight. */
   app?: UiApp | null;
+  /** The academy's name from the tenant (server-side), for a message draft's sign-off. */
+  academyName?: string | null;
+  /** Message-draft rewrites asked for this question (absent = none). */
+  draftRewrites?: number;
 }
 
 export interface TurnDeps {
@@ -227,6 +244,8 @@ export interface NewTurn {
   /** The UI actions the screen registered (`ask.context.uiActions`). */
   screen?: readonly string[];
   app?: UiApp | null;
+  /** The academy's name from the tenant, read on the server (never from the request). */
+  academyName?: string | null;
 }
 
 export function newTurn(t: NewTurn): TurnState {
@@ -256,12 +275,13 @@ export function newTurn(t: NewTurn): TurnState {
     ui: 0,
     screen: screenActions(t.screen),
     app: t.app ?? null,
+    ...(t.academyName ? { academyName: t.academyName } : {}),
   };
 }
 
 // --- tool definitions sent to the model ---------------------------------------------------------
 
-const schemaOf = (s: z.ZodType): Record<string, unknown> => {
+const schemaOf = (s: z.core.$ZodType): Record<string, unknown> => {
   const { $schema: _drop, ...rest } = z.toJSONSchema(s, { io: "input" }) as Record<string, unknown>;
   return rest;
 };
@@ -498,7 +518,7 @@ async function callTool(
     // Not offered to this caller (a write with writes off, a staff tool for a guardian …).
     return done(errorText(WRITES_OFF_OR_UNKNOWN));
   }
-  const parsed = tool.input.safeParse(input);
+  const parsed = z.safeParse(tool.input, input);
   if (!parsed.success) return done(errorText(`Invalid input for ${tool.name}.`));
 
   if (tool.kind === "ui") {
@@ -632,6 +652,7 @@ export async function advance(deps: TurnDeps, s: TurnState): Promise<TurnOutcome
     if (content.length) s.messages.push({ role: "assistant", content });
 
     let final = r.calls.length === 0;
+    let draftGaps = false;
     const names: string[] = [];
     let frame: AgentOutFrame | null = null;
     s.results = [];
@@ -643,9 +664,18 @@ export async function advance(deps: TurnDeps, s: TurnState): Promise<TurnOutcome
         else if (!blocks.success)
           s.results.push(result(c, errorText("Invalid blocks: use the catalogue.")));
         else {
-          s.blocks = blocks.data.blocks;
-          s.results.push(result(c, json({ shown: true })));
-          final = true;
+          const drafted = cleanDraftBlocks(blocks.data.blocks, {
+            academyName: s.academyName ?? null,
+          });
+          const rewrites = s.draftRewrites ?? 0;
+          if (!drafted.remaining.length) {
+            s.blocks = drafted.blocks;
+            s.results.push(result(c, json({ shown: true })));
+            final = true;
+          } else if (rewrites < MAX_DRAFT_REWRITES) {
+            s.draftRewrites = rewrites + 1;
+            s.results.push(result(c, errorText(DRAFT_GAPS_REWRITE)));
+          } else draftGaps = true;
         }
         continue;
       }
@@ -667,6 +697,8 @@ export async function advance(deps: TurnDeps, s: TurnState): Promise<TurnOutcome
       ms: Math.max(0, now() - started),
     });
     keep();
+    if (draftGaps)
+      return { kind: "failed", state: s, code: "failed_precondition", message: DRAFT_GAPS };
     if (s.pending && frame) {
       await deps.send(frame);
       return { kind: "paused", state: s };

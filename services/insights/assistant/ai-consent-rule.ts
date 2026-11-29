@@ -7,6 +7,10 @@
 export const AI_CONSENT_MISSING =
   "Academorix AI isn't allowed for this athlete: a guardian (or the athlete, from 18) can allow it in the Consent Centre";
 
+/** The child's family has not given the first-use consent yet (owner decision of 27 Nov 2026). */
+export const FAMILY_CONSENT_MISSING =
+  "Academorix AI is off for this athlete until their family gives the first-use consent in the app";
+
 /** Keep the items whose athlete has a yes; count the ones held back (a count is not child data). */
 export function splitByConsent<T>(
   items: readonly T[],

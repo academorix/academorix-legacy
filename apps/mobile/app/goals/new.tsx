@@ -19,6 +19,7 @@ export default function NewGoalRoute() {
   return (
     <MessageScreen
       shell="note"
+      illustration="error"
       title={t("console.state.loadFailedBody")}
       action={{
         label: t("mobile.ui.close"),

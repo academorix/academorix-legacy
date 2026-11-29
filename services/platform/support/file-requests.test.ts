@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { careFiles } from "../files/bucket";
 import { onFileUploaded } from "../files/scan";
 import { askRefusal, OPEN_FILE_REQUESTS_MAX, sendRefusal } from "./file-request-store";
@@ -163,6 +163,35 @@ describe("support file requests", () => {
         ),
       ),
     ).toBe("failed_precondition");
+  });
+
+  it("another member's request: a branch-only owner / admin cannot send; the root admin can (ACA-2451)", async () => {
+    const t = await file(A);
+    const asked = await ask(t.id);
+    const branch = (role: string) =>
+      authAs({ tenantID: A.tenantId, grants: [grant(role, `${A.rootPath}.branch_one`)] });
+    // Refused before files is asked anything: any clean upload id is enough to reach the check.
+    const theirs = await cleanUpload(A, A.coach, "support_file");
+    for (const who of [branch("admin"), branch("owner")]) {
+      expect(
+        await code(
+          support.sendRequestedFile(
+            { id: t.id, requestId: asked.request.id, idempotencyKey: idem(), fileId: theirs },
+            { authData: who },
+          ),
+        ),
+      ).toBe("permission_denied");
+    }
+    // Nothing was sent: the request is still open.
+    const seen = await support.getTicket({ id: t.id }, { authData: A.coach });
+    expect(seen.fileRequests[0]).toMatchObject({ status: "open", fileId: null });
+    // The academy's admin at the root sends their own upload for it.
+    const adminFile = await cleanUpload(A, A.admin, "support_file");
+    const sent = await support.sendRequestedFile(
+      { id: t.id, requestId: asked.request.id, idempotencyKey: idem(), fileId: adminFile },
+      { authData: A.admin },
+    );
+    expect(sent).toMatchObject({ status: "sent", fileId: adminFile });
   });
 
   it("another academy never sees or answers the request; off the roster nobody asks", async () => {

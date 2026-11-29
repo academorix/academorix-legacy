@@ -125,8 +125,16 @@ describe("the first-run checklist", () => {
     assert.deepEqual(checklistRead({ ...base, planStatus: undefined, planSettled: false }), OUT);
     assert.deepEqual(checklistRead({ ...base, planStatus: null }), NO);
     assert.deepEqual(checklistRead({ ...base, planStatus: "active" }), NO);
+    assert.deepEqual(checklistRead({ ...base, welcome: true, planStatus: "active" }), YES);
+  });
+  it("on ?welcome=1 still waits for the plan: the card draws its limits and usage", () => {
     assert.deepEqual(
       checklistRead({ ...base, welcome: true, planStatus: undefined, planSettled: false }),
+      OUT,
+    );
+    // A failed plan read is an answer: the card paints without the plan lines, once.
+    assert.deepEqual(
+      checklistRead({ ...base, welcome: true, planStatus: undefined, planSettled: true }),
       YES,
     );
   });
@@ -151,8 +159,17 @@ describe("the resume card", () => {
   it("waits for the summary", () => {
     assert.deepEqual(resumeRead({ ...base, summarySettled: false, rows: 1 }), OUT);
   });
-  it("a journey left open: there, whatever security says", () => {
+  it("a journey left open, no security step put off: there, whatever security says", () => {
     assert.deepEqual(resumeRead({ ...base, rows: 1, securitySettled: false }), YES);
+  });
+  it("a journey left open and a security step put off: waits for the security read", () => {
+    // The read decides the reminder row and the step's count: never painted on a guess.
+    assert.deepEqual(
+      resumeRead({ ...base, rows: 1, reminderAsked: true, securitySettled: false }),
+      OUT,
+    );
+    assert.deepEqual(resumeRead({ ...base, rows: 1, reminderAsked: true }), YES);
+    assert.deepEqual(resumeRead({ ...base, rows: 1, reminderAsked: true, enrolled: true }), YES);
   });
   it("a security step put off: waits for the security read, absent once enrolled", () => {
     assert.deepEqual(resumeRead({ ...base, reminderAsked: true, securitySettled: false }), OUT);

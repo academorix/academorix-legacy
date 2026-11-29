@@ -62,7 +62,7 @@ import { useToast } from "@/lib/toast";
  *    character (AC-8), they pick a ready-made one (AC-6, ACA-1302). A guardian picks their child's
  *    and an athlete with their own login picks their own, only where the server says so
  *    (`can.editAvatar`); the server re-checks the write. Until the image pack is in the app the
- *    picker says so and the initials stay.
+ *    picker says so and the child's default cast character stays (never initials).
  */
 export default function AvatarSheet() {
   const { athleteId } = useLocalSearchParams<{ athleteId?: string }>();
@@ -122,8 +122,7 @@ function AthleteCharacterSheet({
   const online = useIsOnline();
   const save = useSaveAthleteAvatar();
   const options = useCharacterOptions();
-  const name = `${person.firstName} ${person.lastName}`.trim();
-  const render = characterRenderer(name, person.programme);
+  const render = characterRenderer();
   const picking = useCharacterPick(async (_id, key) => {
     await save.mutateAsync({
       athleteId,

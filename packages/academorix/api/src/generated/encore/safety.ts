@@ -385,6 +385,91 @@ export namespace safety {
         delivery?: "not_delivered" | null
     }
 
+    /**
+     * A legal document the family consent step links to (a public page).
+     */
+    export interface FamilyConsentDocumentWire {
+        kind: "privacy_notice" | "dpa" | "sub_processors"
+        version: string
+        path: string
+    }
+
+    /**
+     * Where the data is stored and processed, as values (the apps turn them into words).
+     */
+    export interface FamilyConsentLocationsWire {
+        storage: {
+            provider: string
+            region: string
+            place: string
+        }
+        ai: string[]
+        video: string[]
+    }
+
+    /**
+     * One family (a guardian) in the console's read-only family consent report.
+     */
+    export interface FamilyConsentReportRowWire {
+        guardianUserId: string
+        guardianName: string
+        state: "given" | "ask_again" | "required"
+        given: {
+            at: string
+            version: string
+            channel: "mobile" | "console" | null
+        } | null
+        children: {
+            athleteId: string
+            athleteName: string
+            unlocked: boolean
+        }[]
+    }
+
+    export interface FamilyConsentReportWire {
+        version: string
+        rows: FamilyConsentReportRowWire[]
+        totals: {
+            given: number
+            askAgain: number
+            required: number
+            total: number
+        }
+    }
+
+    /**
+     * The caller's first-use family consent (`GET /safety/family-consent`). `blocking` is the server's
+     * answer the apps rely on (AGENTS rule 5): while it is true the guardian's app shows the consent
+     * step before anything else. Ids and versions only: never the consent text, never a child's name.
+     * state  not_needed (no child under 18 here) · given · ask_again (a yes to an older version) ·
+     * required (no decision, or withdrawn)
+     * children  each child under 18 the caller is a guardian of: `unlocked` is whether video
+     * analysis, Academorix AI and wearables may process the child's data (the standing
+     * decision, whoever made it, is a current yes); `pending` is whether the caller still
+     * has to answer for that child
+     * canRecord  false while the academy is read-only: an answer cannot be recorded, and the
+     * gated features stay off
+     */
+    export interface FamilyConsentStatusWire {
+        version: string
+        state: "not_needed" | "given" | "ask_again" | "required"
+        blocking: boolean
+        canRecord: boolean
+        given: {
+            at: string
+            version: string
+            channel: "mobile" | "console" | null
+        } | null
+        documents: FamilyConsentDocumentWire[]
+        locations: FamilyConsentLocationsWire
+        features: ("video_analysis" | "ai" | "wearables")[]
+        children: {
+            athleteId: string
+            unlocked: boolean
+            pending: boolean
+        }[]
+    }
+
     export interface FamilySafetyChildWire {
         athleteId: string
         name: string
@@ -850,7 +935,10 @@ export namespace safety {
             this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
             this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
             this.emergencyCandidates = this.emergencyCandidates.bind(this)
+            this.familyConsentReport = this.familyConsentReport.bind(this)
+            this.familyConsentStatus = this.familyConsentStatus.bind(this)
             this.familySafety = this.familySafety.bind(this)
+            this.giveFamilyConsent = this.giveFamilyConsent.bind(this)
             this.incident = this.incident.bind(this)
             this.incidentAttachmentUrl = this.incidentAttachmentUrl.bind(this)
             this.incidents = this.incidents.bind(this)
@@ -879,6 +967,7 @@ export namespace safety {
             this.signOffIncident = this.signOffIncident.bind(this)
             this.updateSafeguardingCase = this.updateSafeguardingCase.bind(this)
             this.verifyPickup = this.verifyPickup.bind(this)
+            this.withdrawFamilyConsent = this.withdrawFamilyConsent.bind(this)
         }
 
         /**
@@ -1162,10 +1251,63 @@ export namespace safety {
 }
         }
 
+        /**
+         * Every family's first-use consent state, read-only, for console staff whose grants cover the
+         * child (the Consent Centre report's permission, `console.access`; no new permission). One row per
+         * guardian of a child under 18 in reach who is not archived (pending children included, the same
+         * children the guardian's own gate counts in `childrenOf`): their state, their latest current yes
+         * (time, version, channel) and, per child, whether the gated features may run.
+         */
+        public async familyConsentReport(): Promise<FamilyConsentReportWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/family-consents`)
+            return await resp.json() as FamilyConsentReportWire
+        }
+
+        /**
+         * The caller's first-use family consent: whether the app must show the consent step first
+         * (`blocking`), the version to show, the documents to link, the processing locations, and per
+         * child whether the gated features may run. A caller with no child under 18 here is `not_needed`.
+         */
+        public async familyConsentStatus(): Promise<FamilyConsentStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/family-consent`)
+            return await resp.json() as FamilyConsentStatusWire
+        }
+
         public async familySafety(): Promise<FamilySafetyWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/family`)
             return await resp.json() as FamilySafetyWire
+        }
+
+        /**
+         * Give the first-use family consent, for every child under 18 the caller is a guardian of in this
+         * academy. `version` is the version the app showed: when the consent has moved on, the answer is
+         * refused (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads and
+         * shows the new words. The same yes to the same version is not recorded again (a retry, a second
+         * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
+         * guardian's own act. Idempotent per Idempotency-Key.
+         */
+        public async giveFamilyConsent(params: {
+    idempotencyKey: string
+    version: string
+    channel: string
+}): Promise<FamilyConsentStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/family-consent`, JSON.stringify(body), {headers})
+            return await resp.json() as FamilyConsentStatusWire
         }
 
         public async incident(id: string): Promise<IncidentWire> {
@@ -1671,6 +1813,33 @@ export namespace safety {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/safety/pickup-verify`, JSON.stringify(body), {headers})
             return await resp.json() as VerifyPickupResultWire
+        }
+
+        /**
+         * Withdraw the caller's first-use family consent for all their children here. The latest decision
+         * stands for a child (as for every consent kind), so the gated features stop for those children,
+         * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
+         * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
+         * about the child, video analysis unlinks the child's tracks and drops skills attempts. Refused in
+         * a support session (`safety_consent_not_in_support_session`), like giving it.
+         */
+        public async withdrawFamilyConsent(params: {
+    idempotencyKey: string
+    channel: string
+}): Promise<FamilyConsentStatusWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel: params.channel,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/family-consent/withdraw`, JSON.stringify(body), {headers})
+            return await resp.json() as FamilyConsentStatusWire
         }
     }
 }

@@ -52,6 +52,7 @@ import type {
   PromotionCandidateWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 const canManage = (a: Caller) => mayHave(a, "development.pathways.manage");
 
@@ -200,6 +201,7 @@ export const pathways = api(
   async (): Promise<{ pathways: PathwayViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       requireReader(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -239,6 +241,7 @@ export const savePathway = api(
   async (req: SavePathwayRequest): Promise<PathwayViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       if (!canManage(a))
         throw coded.permissionDenied(
           "development_only_owners_admins_and_branch_managers_can_3",
@@ -329,6 +332,7 @@ export const recommendForPromotion = api(
   async (req: RecommendRequest): Promise<PathwayBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       requireReader(a);
       return idempotent(
         idempotencyStore,
@@ -400,6 +404,7 @@ export const promoteAthlete = api(
   async (req: PromoteRequest): Promise<PathwayBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       if (!canManage(a))
         throw coded.permissionDenied(
           "development_only_owners_admins_and_branch_managers_can_4",

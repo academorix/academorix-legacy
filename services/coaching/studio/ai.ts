@@ -1,4 +1,10 @@
-import { applyAiOps, STUDIO_AI_TOOL_NAME, studioAiToolInputSchema } from "@academorix/domain";
+import {
+  applyAiOps,
+  STUDIO_AI_REASON_MAX,
+  STUDIO_AI_TOOL_NAME,
+  studioAiToolInputSchema,
+  trimAiReasons,
+} from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { ai, safety } from "~encore/clients";
 
@@ -9,6 +15,7 @@ import { boardFacts, linkedAthleteIds } from "./ai-facts";
 import { idempotencyStore } from "./cache";
 import { requireStaff, validContent } from "./shared";
 import type { BoardContentWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * POST /studio/ai/proposals — Studio AI (plan §77). The coach types what they want ("move the
@@ -55,6 +62,8 @@ export interface StudioAiOpWire {
   /** add_token: the name later ops in this proposal use for the new token. */
   ref?: string;
   moves?: { id: string; x: number; y: number }[];
+  /** Why this change helps, in a few words (≤ 120 characters), shown beside it. */
+  reason?: string;
 }
 
 export interface StudioAiProposalWire {
@@ -70,6 +79,15 @@ export interface StudioAiProposalWire {
   preview: BoardContentWire;
   aiGenerated: boolean;
   model: string;
+  /**
+   * The credits line (ADR 0038 §11), only while `ai.credits.tokenPriced` is on (null / false
+   * otherwise): this proposal's credits, what the coach has left this month, what that is "of",
+   * and whether they are at 80% of their own cap. From the ledger, never the model.
+   */
+  credits: number | null;
+  remaining: number | null;
+  allowance: number | null;
+  nearCap: boolean;
 }
 
 /** Stable rules (cacheable by the provider). Exported for the test. */
@@ -79,6 +97,7 @@ export function studioSystemPrompt(locale: string): string {
     `Answer ONLY by calling ${STUDIO_AI_TOOL_NAME} with small operations on the board described in the user message.`,
     "Coordinates are metres on the surface; x runs along the length from the home goal, y across the width. Stay inside the surface.",
     "Refer to existing elements by their id. Use formation ids only from the list given. Keep proposals minimal: change only what was asked.",
+    `Give every operation a reason: why it helps, in a few plain words (at most ${STUDIO_AI_REASON_MAX} characters), in the summary's language.`,
     "To build a drill in one go, give each new token a short ref (e.g. new_striker) and use that ref as its id in later arrows, moves and steps; add one add_step per step, in order.",
     "Never write about health, injuries or safeguarding, and never rate or compare children.",
     `Write the summary in ${LANGUAGE[locale] ?? "English"}, one sentence.`,
@@ -99,8 +118,22 @@ export function readProposal(input: string | undefined): { summary: string; ops:
   const o = (v && typeof v === "object" ? v : {}) as { summary?: unknown; ops?: unknown };
   return {
     summary: typeof o.summary === "string" ? o.summary.trim().slice(0, 280) : "",
-    ops: Array.isArray(o.ops) ? o.ops : [],
+    ops: Array.isArray(o.ops) ? trimAiReasons(o.ops) : [],
   };
+}
+
+/** The proposal's credits from the ledger (as the caller); nulls while token pricing is off. */
+async function proposalCredits(callId: string) {
+  const none = { credits: null, remaining: null, allowance: null, nearCap: false };
+  try {
+    const c = await ai.turnCredits({ callIds: [callId] });
+    return c.tokenPriced && c.credits !== null
+      ? { credits: c.credits, remaining: c.remaining, allowance: c.allowance, nearCap: c.nearCap }
+      : none;
+  } catch {
+    // The proposal stands without its credits line; the next read of /ai/credits/me has them.
+    return none;
+  }
 }
 
 export const proposeStudioBoardChanges = api(
@@ -108,6 +141,7 @@ export const proposeStudioBoardChanges = api(
   async (req: ProposeRequest): Promise<StudioAiProposalWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const content = validContent(req.content);
       if (content.mode !== "field" || !content.surfaceId)
@@ -172,6 +206,7 @@ export const proposeStudioBoardChanges = api(
             preview: r.content as unknown as BoardContentWire,
             aiGenerated: true,
             model: res.model,
+            ...(await proposalCredits(res.id)),
           };
         },
       );

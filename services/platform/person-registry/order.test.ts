@@ -25,7 +25,7 @@ import { setRegistryRelationsForTests } from "./registry";
  *                    else not_found: C-37, ACA-830)  ->  Idempotency-Key checks and replay lookup
  *                    ->  one transaction (the row again)  ->  audit (always, after the commit)
  *
- * The first statement of every endpoint is `gate()` (the `personRegistryEnabled` switch); the test
+ * Every endpoint starts with `registryGate()` (the `personRegistryEnabled` switch); the test
  * environment always enables the registry, so it cannot be pinned here: its place is pinned by the
  * generator's emit test and by `gen-service --check`. The registry sets no tenant and its tables
  * carry no RLS, so a fake academy id is enough; the rule is in the code. A date of birth is only

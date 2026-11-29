@@ -386,6 +386,14 @@ test("pending only grows by failing: a key the base ledger did not have in pendi
   assert.match(f[0].message, /a\.fresh joined pending/);
   assert.deepEqual(pendingGrowth(ledger, { ...ledger, pending: ["a.old"] }), []);
   assert.deepEqual(pendingGrowth(ledger, ledger), []);
+  // Restoring an entry the base still holds is not growth: the base is the ledger the pull
+  // request merges into (CI: HEAD^1), not the branch's previous commit, so an entry a branch
+  // pruned and then put back passes (competition.archiveLadder on batch 22). Against the
+  // pruned commit itself the same restore reads as growth.
+  const pruned = { ...ledger, pending: ["a.old", "a.declared"] };
+  const restored = { ...pruned, pending: [...pruned.pending, "a.gone"] };
+  assert.deepEqual(pendingGrowth(ledger, restored), []);
+  assert.deepEqual(errors(pendingGrowth(pruned, restored)), ["pending-grew"]);
 });
 
 test("the repository ledger: byDesign entries carry a reason and a ruling; pending matches HEAD's or shrinks", () => {
@@ -404,6 +412,111 @@ test("the repository ledger: byDesign entries carry a reason and a ruling; pendi
     "every byDesign entry is whole and names an exposed write",
   );
   assert.deepEqual(errors(pendingGrowth(readLedgerAt("HEAD", repoRoot), real)), []);
+});
+
+test("the repository ledger: the 22 line's last seven writes are declared where their gate is (ACA-2654)", () => {
+  const real = readLedger(repoRoot);
+  const catalogue = readCatalogue(repoRoot);
+  const by = new Map(catalogue.actions.map((a) => [a.key, a]));
+  const declared = {
+    // Self-service: the caller's own session, read from AuthData; no request field names anyone.
+    own: [
+      "identity.lockMySession",
+      "identity.passkeyStepUpOptions",
+      "identity.passkeyStepUpVerify",
+    ],
+    // Ops roster only (operatorToWrite: platform_config + a fresh second factor), never academy staff.
+    operator: [
+      "assistant.resetPlatformGuide",
+      "assistant.savePlatformGuide",
+      "assistant.seedPlatformGuides",
+    ],
+    // The local-only dev seed: no sign-in, not_found outside Encore's local cloud.
+    public: ["tenancy.startSeedWorld"],
+  };
+  const keys = Object.values(declared).flat();
+  for (const [list, names] of Object.entries(declared))
+    for (const key of names) {
+      const a = by.get(key);
+      assert.ok(a, `${key} is in the catalogue`);
+      assert.equal(a.write, true, `${key} is a write`);
+      assert.equal(a.endpoint.expose, true, `${key} is exposed`);
+      assert.ok(Object.hasOwn(real[list], key), `${key} is declared ${list}`);
+      assert.ok(!real.pending.includes(key), `${key} is not pending`);
+    }
+  for (const key of declared.own) {
+    assert.equal(by.get(key).endpoint.auth, true, `${key} needs a session`);
+    assert.ok(!by.get(key).actors.includes("operator"), `${key} is no operator write`);
+  }
+  for (const key of declared.operator) {
+    assert.ok(by.get(key).actors.includes("operator"), `${key} shows the operator guard`);
+    assert.ok(by.get(key).guards.includes("requireOperatorStepUp"), `${key} asks a fresh factor`);
+  }
+  const seed = by.get("tenancy.startSeedWorld");
+  assert.equal(seed.endpoint.auth, false);
+  assert.match(seed.endpoint.path, /^\/dev\/seed-world\//);
+  const bad = writePermissionFindings(catalogue, real).filter(
+    (f) => f.severity === "error" && keys.some((k) => f.message.startsWith(`${k} `)),
+  );
+  assert.deepEqual(bad, []);
+});
+
+test("the repository ledger: the 22c line's seven writes are declared where their gate is (ACA-2654)", () => {
+  const real = readLedger(repoRoot);
+  const declared = {
+    // The sites Worker's password form: no account; the site's password is the credential.
+    public: ["marketing.siteAccess"],
+    // A guardian's own first-use family consent: the session's own children, byUser = the caller.
+    own: ["safety.giveFamilyConsent", "safety.withdrawFamilyConsent"],
+    // Ops roster only: operatorWith("platform_config", { stepUp: true }) and a typed reason.
+    operator: [
+      "support.discardOperatorNotificationCopyDraft",
+      "support.publishOperatorNotificationCopy",
+      "support.saveOperatorNotificationCopyDraft",
+      "support.withdrawOperatorNotificationCopy",
+    ],
+  };
+  const keys = Object.values(declared).flat();
+  for (const [list, names] of Object.entries(declared))
+    for (const key of names) {
+      assert.ok(Object.hasOwn(real[list], key), `${key} is declared ${list}`);
+      assert.ok(!real.pending.includes(key), `${key} is not pending`);
+    }
+  for (const key of declared.operator)
+    assert.match(real.operator[key], /operatorWith\("platform_config", \{ stepUp: true \}\)/);
+  // The catalogue rows these writes have on the 22c line (train tip eeb92f079d): each declaration
+  // fits its row, so none of the seven is new, misfit or listed twice.
+  const site = { method: "POST", path: "/sites/access", auth: false };
+  const rows = [
+    row("marketing.siteAccess", "none", { endpoint: site, actors: ["anonymous"] }),
+    row("safety.giveFamilyConsent", "none", { actors: ["user"] }),
+    row("safety.withdrawFamilyConsent", "none", { actors: ["user"] }),
+    ...declared.operator.map((key) => row(key, "none", { actors: ["operator"] })),
+  ];
+  const mine = (f) => keys.some((k) => f.message.startsWith(`${k} `));
+  const shaped = writePermissionFindings({ actions: rows }, real).filter(
+    (f) => mine(f) && f.severity !== "info",
+  );
+  assert.deepEqual(shaped, []);
+  // Against the repository catalogue: wherever a row is there (the 22c merge and after), it fits.
+  const catalogue = readCatalogue(repoRoot);
+  const by = new Map(catalogue.actions.map((a) => [a.key, a]));
+  for (const key of declared.own.filter((k) => by.has(k))) {
+    assert.equal(by.get(key).endpoint.auth, true, `${key} needs a session`);
+    assert.ok(!by.get(key).actors.includes("operator"), `${key} is no operator write`);
+  }
+  for (const key of declared.operator.filter((k) => by.has(k))) {
+    assert.ok(by.get(key).actors.includes("operator"), `${key} shows the operator guard`);
+    assert.ok(by.get(key).guards.includes("requireOperatorStepUp"), `${key} asks a fresh factor`);
+  }
+  if (by.has("marketing.siteAccess")) {
+    assert.equal(by.get("marketing.siteAccess").endpoint.auth, false);
+    assert.equal(by.get("marketing.siteAccess").endpoint.path, "/sites/access");
+  }
+  const bad = writePermissionFindings(catalogue, real).filter(
+    (f) => f.severity === "error" && mine(f),
+  );
+  assert.deepEqual(bad, []);
 });
 
 test("from source: a helper whose catch returns lets the refusal go unless the caller guards on it", () => {

@@ -1,13 +1,6 @@
 import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
 import { useEffect } from "react";
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 
 import type {
   AcademorixClient,
@@ -16,9 +9,9 @@ import type {
   EventQuery,
 } from "../client";
 import type { AdminHouseholdQuery } from "../households";
-import { newIdempotencyKey } from "../idempotency";
 import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 export { ApiProvider, useApi } from "./api-context";
 export {
@@ -198,14 +191,9 @@ export const useInvoice = (id: Id<"invoice">, enabled = true) => {
 };
 
 // --- writes ------------------------------------------------------------------
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
   ? A
   : never;
-
-const invalidate = (qc: QueryClient, ...roots: string[]) =>
-  // Every write also records an audit event, so open History tabs refresh too.
-  Promise.all([...roots, "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })));
 
 function useWrite<K extends keyof AcademorixClient>(
   method: K,
@@ -213,22 +201,10 @@ function useWrite<K extends keyof AcademorixClient>(
   /** `gcTime: 0` for a write whose answer is a bearer secret (a card sheet's client secret). */
   opts: { gcTime?: number } = {},
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
+  return useIdempotentWrite(method, {
+    // Every write also records an audit event, so open History tabs refresh too.
+    roots: (input) => [...roots(input as unknown as Arg<K>), "audit"],
     ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: (_d, _e, input) => invalidate(qc, ...roots(input as Arg<K>)),
   });
 }
 

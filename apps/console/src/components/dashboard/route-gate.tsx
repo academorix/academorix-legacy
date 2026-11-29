@@ -1,6 +1,6 @@
 import { useLabel, useT } from "@/lib/i18n";
 import { MODULE_FLAGS } from "@academorix/api";
-import { CircleInfo, ShieldExclamation } from "@gravity-ui/icons";
+import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
@@ -9,6 +9,8 @@ import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
 import { isKioskPath } from "@/lib/desktop-env";
 import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
+
+import { StatePage } from "@/components/platform/state-page";
 
 import { StationRefusal } from "./front-desk/kiosk/station-refusal";
 import { currentNavItem } from "./nav";
@@ -58,18 +60,19 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="module-off">
       <title>{t("console.routeTitle.withApp", { page: name })}</title>
       <PageHeader title={name} />
-      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
-        <p className="flex items-start gap-2 type-small">
-          <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-          <span>{t("console.routeGate.moduleOff", { name })}</span>
-        </p>
-        <Link
-          className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
-          to="/"
-        >
-          {t("console.routeGate.back")}
-        </Link>
-      </div>
+      <StatePage
+        actions={
+          <Link
+            className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            to="/"
+          >
+            {t("console.routeGate.back")}
+          </Link>
+        }
+        body={t("console.routeGate.moduleOff", { name })}
+        illustration="onboarding"
+        title={t("console.error.unavailable.title")}
+      />
     </div>
   );
 }
@@ -99,33 +102,29 @@ function NoAccessPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{t("console.routeTitle.withApp", { page: title })}</title>
       <PageHeader title={title} />
-      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
-        <p className="flex items-start gap-2 type-small">
-          <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-          <span>
-            {t("console.routeGate.cantSee", { what })}{" "}
-            <span className="text-muted">
-              {safeguarding
-                ? t("console.routeGate.safeguardingLead")
-                : t("console.routeGate.askAdmin")}
-            </span>
-          </span>
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {canRaise ? (
-            <Button className="min-h-11 sm:min-h-9" size="sm" onPress={() => setRaising(true)}>
-              <ShieldExclamation aria-hidden className="size-4" />
-              {t("console.care.safety.raiseConcern.title")}
-            </Button>
-          ) : null}
-          <Link
-            className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
-            to="/"
-          >
-            {t("console.routeGate.back")}
-          </Link>
-        </div>
-      </div>
+      <StatePage
+        actions={
+          <>
+            {canRaise ? (
+              <Button className="min-h-11 sm:min-h-9" size="sm" onPress={() => setRaising(true)}>
+                <ShieldExclamation aria-hidden className="size-4" />
+                {t("console.care.safety.raiseConcern.title")}
+              </Button>
+            ) : null}
+            <Link
+              className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
+              to="/"
+            >
+              {t("console.routeGate.back")}
+            </Link>
+          </>
+        }
+        body={
+          safeguarding ? t("console.routeGate.safeguardingLead") : t("console.routeGate.askAdmin")
+        }
+        illustration="primer-biometric"
+        title={t("console.routeGate.cantSee", { what })}
+      />
       {canRaise ? <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} /> : null}
     </div>
   );

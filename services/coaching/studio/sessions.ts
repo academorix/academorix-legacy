@@ -1,4 +1,5 @@
 import {
+  athleteBoardView,
   lineupBoard,
   myRole as myRoleOf,
   type BoardContent,
@@ -18,6 +19,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow, LineupRow, MedicalRow, PlanRow } from "./entities";
 import { getOrm } from "./orm";
+import { archiveFormation } from "./formations";
 import { linkEvent } from "./plans";
 import {
   canEditDrill,
@@ -32,6 +34,7 @@ import {
   type TeamInfo,
 } from "./shared";
 import type { BoardContentWire, MyRoleCardWire, MyRoleViewWire, SessionStudioWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Archive (never delete), attach a plan / lineup to a session (scheduling holds the link),
@@ -59,10 +62,11 @@ export const archiveStudioItem = api(
   }): Promise<{ archived: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!["board", "drill", "plan", "lineup"].includes(req.kind))
+      await gate.requireModule("studio", a.tenantID);
+      if (!["board", "drill", "plan", "lineup", "formation"].includes(req.kind))
         throw coded.invalidArgument(
           "studio_kind_is_board_drill_plan_lineup",
-          "kind is board | drill | plan | lineup",
+          "kind is board | drill | plan | lineup | formation",
         );
       return idempotent(
         idempotencyStore,
@@ -103,6 +107,10 @@ export const archiveStudioItem = api(
               await em.flush();
               return { label: d.title, path: null, event: null };
             }
+            if (req.kind === "formation") {
+              const f = await archiveFormation(em, a, req.id, now);
+              return { label: f.label, path: null, event: null };
+            }
             if (req.kind === "plan") {
               const p = await em.findOne(PlanRow, { id, archivedAt: null });
               if (!p || !canReadItem(a, itemRef(p)))
@@ -140,6 +148,7 @@ export const archiveStudioItem = api(
               drill: "drill",
               plan: "session_plan",
               lineup: "lineup",
+              formation: "studio_formation",
             } as const
           )[req.kind as "board"];
           await recordAudit(a, a.tenantID, {
@@ -189,7 +198,11 @@ async function sessionStudioView(
 export const sessionStudio = api(
   { expose: true, auth: true, method: "GET", path: "/studio/sessions/:eventId" },
   async (q: { eventId: string }): Promise<SessionStudioWire> =>
-    guard(async () => sessionStudioView(tenantCaller(), q.eventId)),
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
+      return sessionStudioView(a, q.eventId);
+    }),
 );
 
 /** Attach (or with `eventId: null` detach) a plan / lineup; sets the session's link in scheduling. */
@@ -203,6 +216,7 @@ export const attachToSession = api(
   }): Promise<{ session: SessionStudioWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       if (req.kind !== "plan" && req.kind !== "lineup")
         throw coded.invalidArgument("studio_kind_is_plan_lineup", "kind is plan | lineup");
       const kind = req.kind;
@@ -293,6 +307,7 @@ export const myRoles = api(
   async (): Promise<{ roles: MyRoleCardWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       const who = await subjects();
       if (!who.size) return { roles: [] };
       const all = await teams();
@@ -353,6 +368,7 @@ export const myRole = api(
   async (q: { id: string; athleteId?: string }): Promise<MyRoleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       const who = await subjects();
       const athleteId = q.athleteId ?? [...who][0];
       if (!athleteId || !who.has(athleteId)) throw coded.notFound("studio_not_found", "not found");
@@ -365,7 +381,8 @@ export const myRole = api(
         if (b) {
           if (!b.sharedWithAthletes || !b.teamId || !b.athleteIds.includes(athleteId))
             throw coded.notFound("studio_board_not_found", "board not found");
-          const c = b.content as unknown as BoardContent;
+          // Staff-only notes never reach an athlete or a guardian, in any form.
+          const c = athleteBoardView(b.content as unknown as BoardContent);
           const t = all.get(b.teamId);
           return {
             athleteId,

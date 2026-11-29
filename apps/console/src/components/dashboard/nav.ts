@@ -466,6 +466,24 @@ export const NAV: readonly NavEntry[] = [
         status: "live",
         keywords: ["season", "periodisation", "phase", "load", "weeks", "pre-season"],
       },
+      {
+        id: "drills",
+        label: "Drills & curriculum", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/studio/drills`,
+        pictogram: "class",
+        module: "M11",
+        status: "live",
+        keywords: ["session plan", "library", "drill library", "coach studio"],
+      },
+      {
+        id: "curricula",
+        label: "Curricula", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/studio/curricula`,
+        pictogram: "class",
+        module: "M11",
+        status: "live",
+        keywords: ["curriculum", "syllabus", "programme", "units", "session plan"],
+      },
     ],
   },
   {
@@ -554,24 +572,6 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["targets", "idp", "proposals", "check-ins"],
-      },
-      {
-        id: "drills",
-        label: "Drills & curriculum", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/development/drills`,
-        pictogram: "class",
-        module: "M11",
-        status: "live",
-        keywords: ["session plan", "library", "drill library", "coach studio"],
-      },
-      {
-        id: "curricula",
-        label: "Curricula", // i18n-ignore: English fallback, catalog key by id
-        href: `${D}/development/curricula`,
-        pictogram: "class",
-        module: "M11",
-        status: "live",
-        keywords: ["curriculum", "syllabus", "programme", "units", "session plan"],
       },
       {
         id: "gradings",
@@ -1443,7 +1443,8 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { id: "teams", tabs: ["rosters"] },
       { id: "trials" },
-      { id: "studio" },
+      // Coach Studio (StudioMap2): the drill library and curricula are its pages.
+      { id: "studio", tabs: ["drills", "curricula"] },
       // R1-89: the season plan beside Coach Studio.
       { id: "studio-season" },
       {
@@ -1455,8 +1456,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
           "footbar-suggestions",
           "pathways",
           "goals",
-          "drills",
-          "curricula",
           "gradings",
           "awards",
         ],

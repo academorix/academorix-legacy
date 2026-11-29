@@ -1,14 +1,15 @@
 /**
- * Legal documents (ACA-2108, ACA-2547): the terms, privacy policy and DPA the landing renders are
- * the Markdown of the current version, v1.0.1 (`docs/legal/v1.0.1/`: the owner-approved v1.0 with
- * the company's registered name corrected), word for word, in English and Arabic; no page serves
- * the frozen v1.0 text.
+ * Legal documents (ACA-2108, ACA-2547): the terms, privacy policy and DPA the landing renders are the
+ * owner-approved Markdown of the current version, `docs/legal/v1.0.1/` (v1.0 with only the
+ * company's registered name corrected), word for word, in English and Arabic.
  *
- *   1. the sources match their SHA256SUMS, the generated modules are current, and the frozen v1.0
- *      still renders, byte for byte, the two modules production served (`FROZEN`, pinned here too;
- *      a one-byte change to a v1.0 source fails, proved on a temporary copy). The same proof is
- *      `node tools/scripts/legal-v1.mjs --check`, which every train runs (`pnpm legal:check` in
- *      tools/scripts/full-checks.sh);
+ *   0. every version (v1.0 frozen as production published it, v1.0.1 current) matches its own
+ *      SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the company's name
+ *      only and says so in its CHANGES; v1.0 still renders to the modules production served
+ *      (sha256 of render("1.0") equals the production hashes, pinned here and in `ARCHIVED`, and a
+ *      one-byte change to a v1.0 source, on a temporary copy, fails the check);
+ *   1. the sources match their SHA256SUMS and the generated modules are current
+ *      (`node tools/scripts/legal-v1.mjs --check`);
  *   2. each document, as the landing serves it from the local snapshot (`SANITY_DISABLED=1`: the
  *      English snapshot document, and its Arabic draft by the dictionary, exactly what the loader's
  *      `untranslated` returns), reads as the `.md` once Markdown syntax is stripped: same lines,
@@ -24,20 +25,32 @@
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
+import { COMPANY_NAME, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
-const { CURRENT, FROZEN, render, problems, srcOf, OUT_EN, OUT_AR, SLUGS } =
+const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
   await import("../../../tools/scripts/legal-v1.mjs");
+const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
+  await import("../../../packages/academorix/domain/src/requirements.ts");
 const { LOCAL_DOCS } = await import(`${C}/local.ts`);
 const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
@@ -48,83 +61,157 @@ const { docIndexing } = await import("../lib/marketing/indexing.ts");
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
 
+test("every version matches its SHA256SUMS; v1.0 still renders to the modules production served", () => {
+  assert.deepEqual(VERSIONS, ["1.0", "1.0.1"]);
+  assert.deepEqual(check(), []);
+  assert.deepEqual(Object.keys(ARCHIVED), ["1.0"]);
+});
+
+/**
+ * The SHA-256 of the two modules production served from v1.0 (generated at commit 1867a1d118), written
+ * out here as well as in `ARCHIVED`, so neither the pin nor the text can move alone (CTO, FIG-88: the
+ * hash proof of v1.0 holds only while it runs on every train).
+ */
+const PRODUCTION_V1_0 = {
+  en: "7a5f15886275449a16bc95e394e9befcbe7097aba36db4f75a6a78a94bda068c",
+  ar: "bfa1bcd2a3a08c66611e3feb8007ecae8959f2d19f8bd112e492043b84be4c79",
+};
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+
+test("v1.0 renders, in English and Arabic, to the exact modules production served", () => {
+  assert.deepEqual(ARCHIVED["1.0"], PRODUCTION_V1_0);
+  const out = render("1.0");
+  assert.equal(sha256(out[OUT_EN]), ARCHIVED["1.0"].en, "en");
+  assert.equal(sha256(out[OUT_AR]), ARCHIVED["1.0"].ar, "ar");
+});
+
+test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary copy)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "legal-v1-"));
+  try {
+    mkdirSync(join(dir, "tools/scripts"), { recursive: true });
+    copyFileSync(
+      resolve(ROOT, "tools/scripts/legal-v1.mjs"),
+      join(dir, "tools/scripts/legal-v1.mjs"),
+    );
+    cpSync(srcOf("1.0"), join(dir, "docs/legal/v1.0"), { recursive: true });
+    const copy = await import(pathToFileURL(join(dir, "tools/scripts/legal-v1.mjs")).href);
+    assert.deepEqual(copy.ARCHIVED["1.0"], PRODUCTION_V1_0);
+    const untouched = copy.render("1.0");
+    assert.equal(sha256(untouched[copy.OUT_EN]), PRODUCTION_V1_0.en, "the copy renders as v1.0");
+    assert.equal(sha256(untouched[copy.OUT_AR]), PRODUCTION_V1_0.ar, "the copy renders as v1.0");
+
+    // One byte: the title's "service" becomes "Service".
+    const file = join(dir, "docs/legal/v1.0/terms.en.md");
+    const before = readFileSync(file);
+    const after = Buffer.from(
+      before.toString("utf8").replace("# Terms of service", "# Terms of Service"),
+    );
+    assert.equal(after.length, before.length);
+    assert.equal(
+      [...after].filter((b, k) => b !== before[k]).length,
+      1,
+      "exactly one byte differs",
+    );
+    writeFileSync(file, after);
+
+    // The SHA256SUMS check refuses it ...
+    assert.throws(() => copy.render("1.0"), /v1\.0\/terms\.en\.md: does not match SHA256SUMS/);
+    assert.ok(
+      copy.check().some((p) => /v1\.0\/terms\.en\.md: does not match SHA256SUMS/.test(p)),
+      "check() reports the edited source",
+    );
+
+    // ... and with SHA256SUMS rewritten to match, the pinned production hashes still refuse it.
+    const sums = join(dir, "docs/legal/v1.0/SHA256SUMS");
+    writeFileSync(
+      sums,
+      readFileSync(sums, "utf8").replace(
+        /^[0-9a-f]{64}( {2}terms\.en\.md)$/m,
+        `${sha256(after)}$1`,
+      ),
+    );
+    const changed = copy.render("1.0");
+    assert.notEqual(sha256(changed[copy.OUT_EN]), PRODUCTION_V1_0.en);
+    assert.notEqual(sha256(changed[copy.OUT_AR]), PRODUCTION_V1_0.ar);
+    const problems = copy.check();
+    assert.ok(
+      problems.includes("legal-v1: v1.0 no longer renders to the English module production served"),
+      problems.join("\n"),
+    );
+    assert.ok(
+      problems.includes("legal-v1: v1.0 no longer renders to the Arabic module production served"),
+      problems.join("\n"),
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-checks.yml on train/**)", () => {
+  const sh = readFileSync(resolve(ROOT, "tools/scripts/full-checks.sh"), "utf8");
+  const start = sh.indexOf("static_checks() {");
+  const body = sh.slice(start, sh.indexOf("\n}", start));
+  // Through `pnpm legal:check`, which is exactly `node tools/scripts/legal-v1.mjs --check`.
+  assert.match(body, /^\s*run "legal:check" pnpm legal:check$/m);
+  const { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
+  assert.equal(scripts["legal:check"], "node tools/scripts/legal-v1.mjs --check");
+  assert.equal(scripts["legal:gen"], "node tools/scripts/legal-v1.mjs");
+  const yml = readFileSync(resolve(ROOT, ".github/workflows/full-checks.yml"), "utf8");
+  assert.match(yml, /branches: \[[^\]]*"train\/\*\*"[^\]]*\]/);
+  assert.match(yml, /run: bash tools\/scripts\/full-checks\.sh static$/m);
+});
+
+test("v1.0.1 is current: the version the domain records and the site serves", () => {
+  assert.equal(CURRENT, "1.0.1");
+  assert.equal(LEGAL_VERSION, CURRENT);
+  for (const kind of ["terms", "dpa", "privacy_notice"])
+    assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
+  assert.match(readFileSync(OUT_EN, "utf8"), /from docs\/legal\/v1\.0\.1 \(ACA-2547\)/);
+  assert.match(readFileSync(OUT_AR, "utf8"), /from docs\/legal\/v1\.0\.1 \(ACA-2547\)/);
+});
+
+test("LEGAL_DOCUMENTS carries both versions, each hash its folder's SHA256SUMS", () => {
+  const FILE = { terms: "terms", dpa: "dpa", privacy_notice: "privacy" };
+  const sums = (version) =>
+    new Map(
+      readFileSync(resolve(srcOf(version), "SHA256SUMS"), "utf8")
+        .trim()
+        .split("\n")
+        .map((l) => [l.slice(66), l.slice(0, 64)]),
+    );
+  assert.equal(LEGAL_DOCUMENTS.length, VERSIONS.length * 6);
+  for (const d of LEGAL_DOCUMENTS)
+    assert.equal(
+      d.sha256,
+      sums(d.version).get(`${FILE[d.kind]}.${d.locale}.md`),
+      `v${d.version} ${d.kind}.${d.locale}`,
+    );
+});
+
+test("v1.0.1 changes only the company's registered name, and its CHANGES says so", () => {
+  for (const slug of SLUGS)
+    for (const lang of ["en", "ar"]) {
+      const now = md(slug, lang, "1.0.1");
+      const before = md(slug, lang, "1.0");
+      assert.notEqual(now, before, `${slug}.${lang}`);
+      assert.equal(now.includes(UNREGISTERED_NAME), false, `${slug}.${lang}`);
+      assert.equal(now.replaceAll(COMPANY_NAME, UNREGISTERED_NAME), before, `${slug}.${lang}`);
+    }
+  const changes = readFileSync(resolve(srcOf("1.0.1"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "corrects the company's registered name to Figentra Technologies FZ-LLC",
+    "Nothing else changed.",
+    "Non-material correction.",
+    "becomes current when the release that carries it reaches production, with no forced re-acceptance",
+    "keeps the version (1.0) and the hash it accepted",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+});
+
 test("the sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
     assert.equal(readFileSync(f, "utf8"), out[f], `stale: run node tools/scripts/legal-v1.mjs`);
-});
-
-/*
- * v1.0 is frozen: it is what academies accepted, so its sources must keep rendering, byte for byte,
- * the two modules production shipped at 1867a1d118 (CTO, FIG-88). These are those modules' SHA-256;
- * `FROZEN` (what `--check` compares against) must hold exactly them, and the render must match.
- */
-const PRODUCTION_V1_0 = {
-  commit: "1867a1d118",
-  en: "7a5f15886275449a16bc95e394e9befcbe7097aba36db4f75a6a78a94bda068c",
-  ar: "bfa1bcd2a3a08c66611e3feb8007ecae8959f2d19f8bd112e492043b84be4c79",
-};
-const sha256 = (data) => createHash("sha256").update(data).digest("hex");
-/** The SHA-256 of a render's two modules. */
-const hashes = (out) => ({ en: sha256(out[OUT_EN]), ar: sha256(out[OUT_AR]) });
-
-test("v1.0 still renders, byte for byte, the two modules production served (FROZEN)", () => {
-  assert.deepEqual(FROZEN["1.0"], PRODUCTION_V1_0);
-  const got = hashes(render("1.0"));
-  assert.equal(got.en, FROZEN["1.0"].en, "the English module");
-  assert.equal(got.ar, FROZEN["1.0"].ar, "the Arabic module");
-  assert.deepEqual(problems(), [], "node tools/scripts/legal-v1.mjs --check");
-});
-
-/**
- * Runs `fn` on a temporary copy of the v1.0 sources with one byte of `name` changed: the last byte
- * of the first `needle`, set to `to`. With `resum`, the copy's SHA256SUMS records the changed file.
- */
-function withOneByteChanged(name, needle, to, resum, fn) {
-  const dir = mkdtempSync(join(tmpdir(), "legal-v1.0-"));
-  try {
-    cpSync(srcOf("1.0"), dir, { recursive: true });
-    assert.deepEqual(hashes(render("1.0", dir)), {
-      en: FROZEN["1.0"].en,
-      ar: FROZEN["1.0"].ar,
-    });
-    const file = join(dir, name);
-    const bytes = readFileSync(file);
-    const found = bytes.indexOf(needle);
-    assert.ok(found >= 0, `${name}: no "${needle}"`);
-    const at = found + Buffer.byteLength(needle) - 1;
-    assert.notEqual(bytes[at], to);
-    bytes[at] = to;
-    writeFileSync(file, bytes);
-    if (resum) {
-      const sums = join(dir, "SHA256SUMS");
-      const lines = readFileSync(sums, "utf8").split("\n");
-      const k = lines.findIndex((l) => l.endsWith(`  ${name}`));
-      assert.ok(k >= 0, `SHA256SUMS lists ${name}`);
-      lines[k] = `${sha256(bytes)}  ${name}`;
-      writeFileSync(sums, lines.join("\n"));
-    }
-    fn(dir);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-test("a one-byte change to a v1.0 source fails the frozen check (on a temporary copy)", () => {
-  // The title "# Terms" becomes "# Uerms". The edit alone: SHA256SUMS refuses the file.
-  withOneByteChanged("terms.en.md", "# T", 0x55, false, (dir) =>
-    assert.throws(() => render("1.0", dir), /v1\.0\/terms\.en\.md: does not match SHA256SUMS/),
-  );
-  // The edit with SHA256SUMS rewritten to match: the render no longer matches production.
-  withOneByteChanged("terms.en.md", "# T", 0x55, true, (dir) =>
-    assert.notEqual(hashes(render("1.0", dir)).en, FROZEN["1.0"].en),
-  );
-  // The Arabic title's first letter, sheen (U+0634, D8 B4 in UTF-8), becomes seen (U+0633, D8 B3).
-  withOneByteChanged("terms.ar.md", "# \u0634", 0xb3, true, (dir) => {
-    const got = hashes(render("1.0", dir));
-    assert.equal(got.en, FROZEN["1.0"].en, "the English text is untouched");
-    assert.notEqual(got.ar, FROZEN["1.0"].ar);
-  });
 });
 
 for (const slug of SLUGS) {
@@ -235,8 +322,8 @@ const stringsIn = (value) =>
         ? Object.values(value).flatMap(stringsIn)
         : [];
 
-/** The unregistered form v1.0 printed (built from its words: the company-name guard reads this file). */
-const UNREGISTERED = new RegExp(["Figentra", "Technologies", "LLC"].join(" "));
+/** The unregistered form v1.0 printed (from the guard's own constant: the guard reads this file). */
+const UNREGISTERED = new RegExp(UNREGISTERED_NAME);
 
 test("v1.0.1 is current, and no page serves v1.0 text once it is (ACA-2547)", () => {
   assert.equal(CURRENT, "1.0.1");

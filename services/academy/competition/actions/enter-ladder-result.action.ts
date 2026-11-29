@@ -17,5 +17,5 @@ moves the order; a defender's win keeps it.`,
     { from: "../ladders", names: ["LadderResultRequest"] },
   ],
   handler: { file: "../ladders", export: "enterLadderResultHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

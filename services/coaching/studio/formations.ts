@@ -1,5 +1,7 @@
 import {
   checkFormationDraft,
+  formationLineupUsage,
+  lineupFormationIn,
   formation as builtIn,
   type Formation,
   type FormationDraft,
@@ -14,10 +16,12 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { FormationRow, type FormationEntity, type FormationShape } from "./entities";
+import { FormationRow, LineupRow, type FormationEntity, type FormationShape } from "./entities";
 import { getOrm } from "./orm";
 import { checkVersion, isAcademyEditor, requireStaff } from "./shared";
 import type { FormationSlotWire, StudioFormationWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Academy formations (row 2.67): a tenant's own shapes beside the built-in library.
@@ -38,6 +42,7 @@ export function formationWire(
   a: AuthData,
   f: FormationEntity,
   version: number = f.version,
+  usedInLineups = 0,
 ): StudioFormationWire | null {
   const shape: FormationShape | undefined =
     version === f.version
@@ -56,7 +61,14 @@ export function formationWire(
     ownerUserId: f.ownerUserId,
     updatedAt: f.updatedAt.toISOString(),
     canEdit: canEditFormation(a, f),
+    usedInLineups,
   };
+}
+
+/** Live lineups per academy formation ("Used in 6 lineups"). */
+async function lineupUsage(em: EntityManager): Promise<Map<string, number>> {
+  const lineups = await em.find(LineupRow, { archivedAt: null }, { limit: 2000 });
+  return formationLineupUsage(lineups.map((l) => ({ formationId: lineupFormationIn(l.content) })));
 }
 
 /** The wire shape as the domain's `Formation` (for `formation(id, custom)` and placement). */
@@ -101,23 +113,30 @@ function validDraft(sportKey: string, format: string, req: FormationFields): For
   return d;
 }
 
-/** The academy's formations for a sport (all sports when omitted). */
-export const studioFormations = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/formations" },
-  async (q: { sportKey?: Query<"sportKey"> }): Promise<{ formations: StudioFormationWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(FormationRow, q.sportKey ? { sportKey: q.sportKey } : {}, {
-          orderBy: { name: "asc" },
-          limit: 200,
-        });
-        return { formations: rows.map((f) => formationWire(a, f)!) };
-      });
-    }),
-);
+/** Input checks of `studioFormations`: the generated wrapper runs them after the permission check. */
+export function prepareStudioFormations(
+  a: ActionContext["a"],
+  _q: { sportKey?: Query<"sportKey"> },
+) {
+  requireStaff(a);
+}
+
+/** The body of `studioFormations`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioFormationsHandler(
+  { a, em }: ActionContext,
+  q: { sportKey?: Query<"sportKey"> },
+  _prepared: ReturnType<typeof prepareStudioFormations>,
+): Promise<{ formations: StudioFormationWire[] }> {
+  const rows = await em.find(
+    FormationRow,
+    { archivedAt: null, ...(q.sportKey ? { sportKey: q.sportKey } : {}) },
+    { orderBy: { name: "asc" }, limit: 200 },
+  );
+  const usage = await lineupUsage(em);
+  return {
+    formations: rows.map((f) => formationWire(a, f, f.version, usage.get(f.id) ?? 0)!),
+  };
+}
 
 interface CreateFormationRequest extends FormationFields {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -131,6 +150,7 @@ export const createStudioFormation = api(
   async (req: CreateFormationRequest): Promise<StudioFormationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const d = validDraft(req.sportKey, req.format, req);
       return idempotent(
@@ -157,6 +177,7 @@ export const createStudioFormation = api(
               ownerUserId: a.userID as never,
               version: 1,
               updatedAt: new Date(),
+              archivedAt: null,
             });
             await em.flush();
             return row;
@@ -180,6 +201,7 @@ export const updateStudioFormation = api(
   async (req: UpdateFormationRequest): Promise<StudioFormationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return idempotent(
         idempotencyStore,
@@ -192,7 +214,7 @@ export const updateStudioFormation = api(
         async () => {
           const orm = await getOrm();
           const f = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(FormationRow, { id: req.id as never });
+            const row = await em.findOne(FormationRow, { id: req.id as never, archivedAt: null });
             if (!row) throw coded.notFound("studio_formation_not_found", "formation not found");
             if (!canEditFormation(a, row))
               throw coded.permissionDenied(
@@ -223,6 +245,29 @@ export const updateStudioFormation = api(
       );
     }),
 );
+
+/**
+ * Archive an academy formation (its creator or an academy editor). It leaves the list and the
+ * pickers; lineups that use it keep their pinned version. A second call is not_found.
+ */
+export async function archiveFormation(
+  em: EntityManager,
+  a: AuthData,
+  id: string,
+  now: Date,
+): Promise<{ label: string; inLineups: number }> {
+  const row = await em.findOne(FormationRow, { id, archivedAt: null });
+  if (!row) throw coded.notFound("studio_formation_not_found", "formation not found");
+  if (!canEditFormation(a, row))
+    throw coded.permissionDenied(
+      "studio_you_cannot_archive_this_formation",
+      "only its creator or an academy admin archives it",
+    );
+  const inLineups = (await lineupUsage(em)).get(row.id) ?? 0;
+  row.archivedAt = now;
+  await em.flush();
+  return { label: row.name, inLineups };
+}
 
 async function audit(
   a: ReturnType<typeof tenantCaller>,

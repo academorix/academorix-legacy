@@ -26,7 +26,7 @@ import {
   type HomeKind,
 } from "./studio/role-home-model";
 import { HomeSetupCard } from "./setup/home-setup-card";
-import { PageHeader, RowsSkeleton, SkeletonBlock } from "./ui";
+import { PageHeader, PageHeaderHold, RowsSkeleton } from "./ui";
 
 /*
  * The dashboard home, one starting layout per role (R1-20, R1-31, R1-44) — each a Dashboard Studio
@@ -131,14 +131,15 @@ export function OverviewView() {
 }
 
 /**
- * Until set-up mode is decided for this page visit (at once when the read has answered, as it has
- * on the console's first page; at most the boot wait): one skeleton where the header and the body
- * go, so the set-up card never appears above a header that is already painted.
+ * Until set-up mode is decided for this page visit (at once on a repeat visit, from the answer kept
+ * on this device; at most the boot wait on a first one): the header's hold at the real header's
+ * height and a skeleton for the body, so the set-up card never appears above a header that is
+ * already painted and the header that replaces the hold moves nothing below it.
  */
 function HomeHold() {
   return (
     <div className="space-y-6" data-testid="role-home-hold">
-      <SkeletonBlock className="h-8 w-56 max-w-full rounded-control" />
+      <PageHeaderHold />
       <RowsSkeleton rows={4} />
     </div>
   );

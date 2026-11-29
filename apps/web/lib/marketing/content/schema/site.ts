@@ -8,6 +8,7 @@
  * Templates: a `{token}` in a string is filled in by the component (`fill()` in
  * `lib/marketing/copy.ts`), e.g. `"From {price} / month"`. Keep every token when translating.
  */
+import type { FactsLabels } from "../../llms";
 import type { LinkRef, SanityImageRef } from "./core";
 import type { RoleKey } from "./land";
 
@@ -66,8 +67,11 @@ export interface FooterCopy {
   motto: string;
   /** `{year}` is filled in. */
   copyright: string;
-  /** Small print under the copyright: the operating company (its licence and address only once known). */
-  legalNotice: string;
+  /**
+   * The company line of `/llms.txt` and `/about/facts`. Optional: the footer's company line comes
+   * from `COMPANY_FACTS` in code (ACA-2547), so a dataset document may leave it out.
+   */
+  legalNotice?: string;
 }
 
 export interface ChromeCopy {
@@ -143,9 +147,9 @@ export interface ConsentCopy {
   analyticsDescription: string;
   replay: string;
   replayDescription: string;
-  /** Shown only when an ad pixel (Meta, Google Ads) is configured. */
-  advertising: string;
-  advertisingDescription: string;
+  /** Shown only when an ad pixel (Meta, Google Ads) is configured; optional in the dataset. */
+  advertising?: string;
+  advertisingDescription?: string;
   save: string;
   acceptAll: string;
   rejectAll: string;
@@ -262,6 +266,72 @@ export interface FormsCopy {
   demo: DemoFormCopy;
   beta: BetaFormCopy;
   dpa: DpaFormCopy;
+}
+
+/**
+ * The words the interactive product frames speak (labels for assistive technology and one note),
+ * `siteSettings.land.frames`; `frameWords` (lib/marketing/live-frame-words.ts) fills a missing key.
+ */
+export interface FrameWords {
+  /** The label of a console frame's region. */
+  console: string;
+  /** The label of a phone frame's region. */
+  app: string;
+  /** What a press on a control that does nothing here answers. */
+  hint: string;
+  close: string;
+  /** "Details: <row>", the name of a row's button. */
+  details: string;
+  /** The group of options of a segmented control or a row of tabs. */
+  options: string;
+  /** The row of screen buttons under a phone that has several screens. */
+  screens: string;
+  /** One screen button: "Screen {n} of {m}". */
+  screenN: string;
+  /** A screen that scrolls. */
+  scroll: string;
+  /** The inline form an "Add" button opens: its name, the field, the buttons, the name of an item added empty. */
+  addForm: string;
+  addName: string;
+  addSubmit: string;
+  addCancel: string;
+  addEmpty: string;
+  /** A board card that can be moved: its role description, and what is said as it is lifted, moved, dropped, put back. */
+  cardRole: string;
+  /** "{name}" is the card's own title. */
+  cardLift: string;
+  /** "{n}" is the column's place, "{m}" how many columns there are. */
+  cardMoved: string;
+  cardDrop: string;
+  cardBack: string;
+  /** The labels of a board card's drawer: its fields, the next step, the activity, and its quiet action. */
+  owner: string;
+  when: string;
+  status: string;
+  nextStep: string;
+  activity: string;
+  openRecord: string;
+  /** The keycap of a close that answers Escape (a toast in a picture, on a fine pointer). */
+  escKey: string;
+}
+
+/** The frame of the public share page `/s/<token>` (`lib/share/labels.ts` `ShareLabels`). */
+export interface ShareCopy {
+  /** One word per share kind (`ShareKind` of `@academorix/api`). */
+  kind: { card: string; award: string; goal: string; match: string };
+  /** Eyebrow of an expired / revoked / unknown link. */
+  unavailableEyebrow: string;
+  unavailableTitle: string;
+  unavailableBody: string;
+  /** Under the card: why the name is short and there's no photo. */
+  privacyNote: string;
+  sharedWith: string;
+  learnMore: string;
+  getTheApp: string;
+  /** `{date}`. */
+  achievedOn: string;
+  /** Meta description of a share page: `{headline}`. */
+  description: string;
 }
 
 /** Small labels shared components draw. Grouped by the area that uses them. */
@@ -570,6 +640,13 @@ export interface UiLabels {
     /** Screen-reader suffix on links that open another site. */
     opensInNewTab: string;
   };
+  /**
+   * The connecting words of `/about/facts` and `/llms.txt` (`lib/marketing/facts-labels.ts` answers
+   * until the dataset has them).
+   */
+  facts?: FactsLabels;
+  /** The frame of the public share page `/s/<token>` (`lib/share/labels.ts` answers until then). */
+  share?: ShareCopy;
 }
 
 /** Singleton `siteSettings`: site-wide copy and metadata defaults, one per language. */
@@ -667,6 +744,12 @@ export interface LandCopy {
   };
   /** Accessible note on a link that leaves for another site: `{host}` is filled in. */
   opens: string;
+  /**
+   * The words the interactive product frames speak (labels for assistive technology and the example
+   * note). Optional, key by key: `frameWords` (lib/marketing/live-frame-words.ts) answers for a
+   * missing key in English, Arabic and Russian.
+   */
+  frames?: Partial<FrameWords>;
 }
 
 /**
@@ -839,6 +922,74 @@ export interface StatesCopy {
   };
 }
 
+/**
+ * The words of a page that hands a link over to the app (`/join/[token]`, `/pay/[token]` in the
+ * app, `/documents/sign/[id]`, `/auth/magic`).
+ */
+export interface OpenInAppCopy {
+  eyebrow: string;
+  title: string;
+  body: string;
+  open: string;
+  /** In the button while the app opens. */
+  opening: string;
+  /** One sentence if the app did not take over. */
+  stillHere: string;
+  /** The link has no usable token (cut off in a mail client). */
+  missing: string;
+}
+
+/** The card form of the web payment page (`components/pay/pay-form.tsx` `PayFormLabels`). */
+export interface PayFormCopy {
+  /** `{amount}`. */
+  pay: string;
+  loading: string;
+  cardLabel: string;
+  notSetUpTitle: string;
+  notSetUpBody: string;
+  failed: string;
+  confirmUnknown: string;
+  loadFailedTitle: string;
+  loadFailedBody: string;
+  retry: string;
+  secure: string;
+}
+
+/** The web payment page `/pay/[token]` (`components/pay/pay-route.tsx`). */
+export interface PayPageCopy {
+  eyebrow: string;
+  title: string;
+  metaBody: string;
+  invoice: string;
+  amountDue: string;
+  dueOn: string;
+  afterPaying: string;
+  goneTitle: string;
+  goneBody: string;
+  paidTitle: string;
+  paidBody: string;
+  processingTitle: string;
+  processingBody: string;
+  errorTitle: string;
+  errorBody: string;
+  back: string;
+  form: PayFormCopy;
+}
+
+/**
+ * The link pages outside the marketing pages: join, pay, sign and the sign-in link. Each group is
+ * optional: the page's own table answers in English, Arabic and Russian until the dataset has it.
+ */
+export interface FlowsCopy {
+  /** The open-in-app pages by kind (`components/join/join-route.tsx`). */
+  openInApp?: { join: OpenInAppCopy; pay: OpenInAppCopy; sign: OpenInAppCopy };
+  /** The join page's note when the link carries a friend's referral code. */
+  referral?: { title: string; body: string; code: string };
+  /** The sign-in link page `/auth/magic` (`components/auth/magic-link-route.tsx`). */
+  magic?: OpenInAppCopy;
+  pay?: PayPageCopy;
+}
+
 export interface SiteSettingsDoc {
   _type: "siteSettings";
   _id: string;
@@ -869,6 +1020,8 @@ export interface SiteSettingsDoc {
    * re-seeded: without it the assistant does not show.
    */
   helpChat?: HelpChatCopy;
+  /** The link pages (join, pay, sign, sign-in link). Optional: each page's own table answers until then. */
+  flows?: FlowsCopy;
   /**
    * Show the Careers page. While false (the default), Careers is left out of the menus, the
    * footer and the sitemap, and `/careers` redirects (307) to `/about`.

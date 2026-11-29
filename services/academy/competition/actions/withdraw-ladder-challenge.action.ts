@@ -15,5 +15,5 @@ export const withdrawLadderChallenge = defineAction({
     { from: "../ladders", names: ["LadderWithdrawRequest"] },
   ],
   handler: { file: "../ladders", export: "withdrawLadderChallengeHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

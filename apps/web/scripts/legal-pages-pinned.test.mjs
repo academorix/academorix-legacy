@@ -16,11 +16,14 @@
  *      company-name rule), no "European Union" / "Ireland" and no Arabic or Russian equivalent; the
  *      EU appears only where the approved text places a sub-processor there (PostHog, Sentry, Amazon
  *      Bedrock), never next to Encore or the academy's own data;
- *   3. terms, privacy and DPA read line for line as `docs/legal/v1.0/<slug>.<en|ar>.md` (Russian and
- *      the twelve other languages: the English `.md`), whose SHA256SUMS and generated modules are
- *      current (`tools/scripts/legal-v1.mjs --check`); the drafts (cookies, delete-account, child
- *      safety) and the /legal index are exactly the repo snapshot drafted by the language's dictionary;
- *   4. English names the company by its legal name, "Figentra Technologies FZ-LLC" (ACA-2547).
+ *   3. terms, privacy and DPA read line for line as `docs/legal/v1.0.1/<slug>.<en|ar>.md`, the
+ *      current version (Russian and the twelve other languages: the English `.md`), whose
+ *      SHA256SUMS and generated modules are current (`tools/scripts/legal-v1.mjs --check`); the
+ *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo
+ *      snapshot drafted by the language's dictionary; no page serves a sentence of v1.0 that
+ *      v1.0.1 replaced (ACA-2547);
+ *   4. English names the company by its registered name, "Figentra Technologies FZ-LLC"
+ *      (`COMPANY_NAME`; owner, 28 Nov 2026, ACA-2547).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -33,7 +36,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
-import { COMPANY_FORMS, COMPANY_NAME } from "./company-name-rule.mjs";
+import { COMPANY_FORMS, COMPANY_NAME, UNREGISTERED_NAME } from "./company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -71,15 +74,16 @@ const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.ts`);
 const { dictionaryFor, translate } = await import(`${C}/translate.ts`);
 const { toDictionary } = await import(`${C}/dictionaries.ts`);
 const { LOCALES } = await import("../lib/i18n/locale.ts");
-const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/legal-v1.mjs");
+const { render, OUT_EN, OUT_AR, SLUGS, CURRENT } =
+  await import("../../../tools/scripts/legal-v1.mjs");
 
 /* ------------------------------------------------------------------- the stale Sanity stub */
 
 /**
- * Another company form, built here so this file itself never spells one: the unregistered "LLC"
- * form the dataset may still hold (ACA-2547).
+ * A company form the site must not serve: the unregistered name (ACA-2547), built by the rule so
+ * this file itself never spells it.
  */
-const FORMER = [...COMPANY_NAME.split(" ").slice(0, 2), "LLC"].join(" ");
+const FORMER = UNREGISTERED_NAME;
 /** The hosting sentence the dataset's DPA, privacy policy and terms still carry, per language. */
 const STALE_HOSTING = {
   en: "Customer Personal Data is hosted in the European Union (Encore Cloud, Ireland region).",
@@ -200,7 +204,48 @@ test("the stub answers stale legal text, so a leak would show", () => {
   assert.match(JSON.stringify(stale), FORMER_HOST);
 });
 
-test("the v1.0 sources match SHA256SUMS and the generated modules are current", () => {
+/**
+ * Every sentence of v1.0 (English and Arabic) that v1.0.1 no longer holds: the ones that named the
+ * company by its unregistered name. Once v1.0.1 is current, no page in any language serves one.
+ */
+function strings(out) {
+  const all = new Set();
+  const walk = (v) => {
+    if (typeof v === "string") all.add(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(out.docs);
+  for (const [e, a] of out.strings) {
+    all.add(e);
+    all.add(a);
+  }
+  return all;
+}
+const NOW = strings(render(CURRENT));
+const V10_ONLY = [...strings(render("1.0"))].filter((s) => !NOW.has(s));
+
+test("no page serves the v1.0 text once v1.0.1 is current (ACA-2547)", () => {
+  assert.equal(CURRENT, "1.0.1");
+  // v1.0 named the company in the summaries, short versions, about, VAT and contact clauses.
+  assert.ok(V10_ONLY.length >= 10, `${V10_ONLY.length} v1.0 sentences`);
+  for (const s of V10_ONLY) assert.ok(s.includes(FORMER), `v1.0 differs only by the name: ${s}`);
+  for (const locale of LOCALES) {
+    const { pages, list, index, indexInList } = SERVED[locale];
+    const served = [...Object.values(pages), ...list, index, indexInList];
+    for (const doc of served) {
+      const text = Object.values(texts(doc));
+      for (const s of V10_ONLY)
+        assert.equal(
+          text.some((t) => t.includes(s)),
+          false,
+          `/${locale}: ${doc?.slug} serves v1.0: ${s.slice(0, 80)}`,
+        );
+    }
+  }
+});
+
+test("the v1.0.1 sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
     assert.equal(readFileSync(f, "utf8"), out[f], "stale: run node tools/scripts/legal-v1.mjs");
@@ -249,7 +294,7 @@ for (const locale of LOCALES)
     }
   });
 
-test("the drafts outside v1.0 are covered too", () => {
+test("the drafts outside the versioned legal text are covered too", () => {
   assert.deepEqual(DRAFT_SLUGS, ["cookies", "delete-account", "child-safety"]);
   assert.deepEqual(SLUGS, ["terms", "privacy", "dpa"]);
   assert.equal(LOCALES.length, 15);

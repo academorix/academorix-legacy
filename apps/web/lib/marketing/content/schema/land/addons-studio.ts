@@ -156,7 +156,8 @@ export interface AoOpsHeroSection extends AoHeroBase {
     open: { from: string; to: string; label: string };
     staffLabel: string;
     days: { short: string; date: string }[];
-    staff: { initials: string; name: string; role: string; cells: AoRotaCell[] }[];
+    /** `initials` is not drawn (a person shows their cast character); kept for stored content. */
+    staff: { initials?: string; name: string; role: string; cells: AoRotaCell[] }[];
     lane: { title: string; none: string; leaveWord: string; offWord: string; openWord: string };
     /** The open shift that the run fills on the last day. */
     openShift: { title: string; time: string; place: string; free: string; day: number };

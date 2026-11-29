@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { applyAiOps, StudioAiProposalSchema } from "./ai-proposal";
+import {
+  applyAiOps,
+  STUDIO_AI_REASON_MAX,
+  StudioAiOpSchema,
+  StudioAiProposalSchema,
+  trimAiReasons,
+} from "./ai-proposal";
 import { applyFormation } from "./board-ops";
 import { BoardContentSchema, emptyBoardContent, type BoardContent } from "./schema";
 import { surface } from "./surfaces";
@@ -30,6 +36,29 @@ describe("applyAiOps", () => {
     ]);
     expect(r.applied).toHaveLength(3);
     expect(r.skipped).toBe(0);
+  });
+
+  it("keeps a reason on each applied change, for the coach to read beside it", () => {
+    const b = board();
+    const lw = b.tokens.find((t) => t.slotId === "lw")?.id ?? "";
+    const r = applyAiOps(b, [
+      { op: "move", id: lw, x: 60, y: 5, reason: "Closer to the second pressing player" },
+      { op: "relabel", id: lw, label: "Winger" },
+    ]);
+    expect(r.applied.map((o) => o.reason)).toEqual([
+      "Closer to the second pressing player",
+      undefined,
+    ]);
+    for (const o of StudioAiOpSchema.def.options) expect(Object.keys(o.shape)).toContain("reason");
+    // A reason past 120 characters doesn't fit the tool's schema (the service trims it first).
+    expect(applyAiOps(b, [{ op: "remove", id: lw, reason: "x".repeat(121) }]).skipped).toBe(1);
+    expect(trimAiReasons([{ op: "remove", id: lw, reason: ` ${"x".repeat(130)} ` }])).toEqual([
+      { op: "remove", id: lw, reason: "x".repeat(STUDIO_AI_REASON_MAX) },
+    ]);
+    expect(trimAiReasons([{ op: "remove", id: lw, reason: 7 }, "junk"])).toEqual([
+      { op: "remove", id: lw },
+      "junk",
+    ]);
   });
 
   it("skips malformed ops and unknown ids, and clamps to the surface", () => {

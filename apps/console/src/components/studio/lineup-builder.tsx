@@ -1,7 +1,9 @@
 import { notify } from "@/components/platform/notify";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import type { StudioLineupView, StudioPlayer } from "@academorix/api";
 import {
   useArchiveStudioItem,
+  useFlag,
   useSaveStudioLineup,
   useStudioFormations,
   useStudioLineup,
@@ -42,10 +44,10 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, CircleExclamation, FloppyDisk, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Link } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
@@ -53,6 +55,8 @@ import { useT } from "@/lib/i18n";
 
 import { FormationPicker } from "./formation-picker";
 import { CoachStudioShell, useStudioMode } from "./studio-shell";
+import { StudioEditorClose, useStudioEditorSheet } from "./studio-page";
+import { StudioShellV2 } from "./v2/studio-shell-v2";
 import { DraggablePlayer, type PlayerDragData } from "./roster-panel";
 import {
   PlayerStatus,
@@ -208,6 +212,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
   const navigate = useNavigate();
   const cfg = sport(lineup.sportKey).studio;
   const [mode, setMode] = useStudioMode();
+  const v2 = useFlag("studio.layout.v2");
+  const inSheet = useStudioEditorSheet() !== null;
+  const [archiving, setArchiving] = useState(false);
   const [title, setTitle] = useState(lineup.title);
   const [surfaceId, setSurfaceId] = useState<SurfaceId>(
     lineup.surfaceId ?? cfg.surfaces[0] ?? "generic-field",
@@ -341,7 +348,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
       <Link
         aria-label={t("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to="/studio"
+        href="/studio"
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
@@ -407,6 +414,328 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
     if (m !== "presentation") setMode(m);
   };
 
+  const body = (
+    <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+      <Card className="order-2 max-h-[70vh] gap-2 overflow-hidden p-3 xl:order-1">
+        <h2 className="type-h3">{t("console.studio.lineup.squad")}</h2>
+        <p className="type-small text-muted">{t("console.studio.lineup.squadHint")}</p>
+        <DropList
+          className="overflow-y-auto"
+          id="squad"
+          label={t("console.studio.lineup.notSelected")}
+        >
+          {players
+            .filter((p) => !inLineup.has(p.athleteId))
+            .map((p) => (
+              <DraggablePlayer key={p.athleteId} disabled={readOnly} idPrefix="squad" player={p} />
+            ))}
+          {squadQ.isLoading ? (
+            <li>
+              <RowsSkeleton label={t("console.studio.lineup.loadingSquad")} rows={3} />
+            </li>
+          ) : null}
+        </DropList>
+      </Card>
+
+      <div className="order-1 space-y-3 xl:order-2">
+        <div className="relative overflow-hidden rounded-xl">
+          <SurfaceSvg
+            content={emptyBoardContent("field", surfaceId)}
+            label={t("console.studio.lineup.surfaceLabel", { surface: s.label })}
+          />
+          <div className="absolute inset-0">
+            {placed.map((p) => {
+              const slot = l.slots.find((x) => x.slotId === p.id);
+              const player = slot?.athleteId ? byId.get(slot.athleteId) : undefined;
+              return (
+                <SlotTarget
+                  key={p.id}
+                  captain={!!player && l.captainId === player.athleteId}
+                  left={((p.x - vb.x) / vb.w) * 100}
+                  player={player}
+                  readOnly={readOnly}
+                  role={p.role}
+                  slotId={p.id}
+                  top={((p.y - vb.y) / vb.h) * 100}
+                />
+              );
+            })}
+          </div>
+          {!fm ? (
+            <p className="absolute inset-x-0 top-1/2 text-center type-small font-semibold text-white">
+              {t("console.studio.lineup.pickFormation")}
+            </p>
+          ) : null}
+        </div>
+        {issues.length ? (
+          <ul aria-label={t("console.studio.lineup.checks")} className="space-y-1">
+            {issues.map((i, k) => (
+              <li
+                key={k}
+                className={clsx(
+                  "type-small flex items-center gap-1.5",
+                  i.level === "error" ? "text-danger" : "text-warning",
+                )}
+              >
+                {i.level === "error" ? (
+                  <CircleExclamation aria-hidden className="size-3.5" />
+                ) : (
+                  <TriangleExclamation aria-hidden className="size-3.5" />
+                )}
+                {i.message}
+                {i.athleteId && byId.get(i.athleteId) ? `: ${byId.get(i.athleteId)!.name}` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Panel
+          description={
+            cfg.maxBench
+              ? t("console.studio.lineup.benchUpTo", { max: cfg.maxBench })
+              : t("console.studio.lineup.benchReorder")
+          }
+          title={t("console.studio.lineup.benchTitle", { count: l.bench.length })}
+        >
+          <SortableContext
+            items={l.bench.map((a) => `bench:${a}`)}
+            strategy={verticalListSortingStrategy}
+          >
+            <DropList id="bench" label={t("console.studio.lineup.bench")}>
+              {l.bench.map((a) => {
+                const p = byId.get(a);
+                return p ? <BenchItem key={a} player={p} readOnly={readOnly} /> : null;
+              })}
+              {!l.bench.length ? (
+                <li className="type-small p-3 text-center text-muted">
+                  {t("console.studio.lineup.dropSubs")}
+                </li>
+              ) : null}
+            </DropList>
+          </SortableContext>
+        </Panel>
+      </div>
+
+      <aside className="order-3 space-y-4">
+        <Panel title={t("console.studio.lineup.formation")}>
+          <div className="space-y-3">
+            <SelectInput<SurfaceId>
+              disabled={readOnly}
+              label={t("console.studio.lineup.pitch")}
+              options={surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
+              value={surfaceId}
+              onChange={(id) => {
+                setSurfaceId(id);
+                if (fm && surfaceOf(id).format !== fm.format)
+                  setL({ ...l, formationId: null, slots: [], bench: everyone });
+              }}
+            />
+            <FormationPicker
+              disabled={readOnly}
+              custom={pickable}
+              surfaceId={surfaceId}
+              value={l.formationId}
+              onPick={(f) => setL(changeFormation(l, f.id, [f]))}
+            />
+          </div>
+        </Panel>
+        <Panel title={t("console.studio.lineup.matchDay")}>
+          <div className="space-y-3">
+            <SessionAttach
+              canEdit={!readOnly && !dirty}
+              itemId={lineup.id}
+              kind="lineup"
+              session={lineup.session}
+              teamId={lineup.teamId}
+            />
+            <SelectInput
+              disabled={readOnly}
+              label={t("console.studio.lineup.captain")}
+              options={[
+                { id: "", label: t("console.studio.lineup.noCaptain") },
+                ...everyone.map((a) => ({ id: a as string, label: byId.get(a)?.name ?? a })),
+              ]}
+              value={l.captainId ?? ""}
+              onChange={(v) => setL({ ...l, captainId: v ? (v as Id<"athlete">) : null })}
+            />
+            {cfg.setPieces.length ? (
+              <div className="space-y-2">
+                <p className="type-label text-muted">{t("console.studio.lineup.setPieces")}</p>
+                {cfg.setPieces.map((sp) => {
+                  const cur = l.setPieces.find((x) => x.kind === sp.key);
+                  return (
+                    <SelectInput
+                      key={sp.key}
+                      disabled={readOnly}
+                      label={sp.label}
+                      options={[
+                        { id: "", label: "—" },
+                        ...everyone.map((a) => ({
+                          id: a as string,
+                          label: byId.get(a)?.name ?? a,
+                        })),
+                      ]}
+                      value={cur?.takerId ?? ""}
+                      onChange={(v) => {
+                        const takerId = v ? (v as Id<"athlete">) : null;
+                        setL({
+                          ...l,
+                          setPieces: cur
+                            ? l.setPieces.map((x) => (x.kind === sp.key ? { ...x, takerId } : x))
+                            : [
+                                ...l.setPieces,
+                                { kind: sp.key, takerId, boardId: null, note: null },
+                              ],
+                        });
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
+            <TextArea
+              disabled={readOnly}
+              label={t("console.studio.lineup.notes")}
+              maxLength={500}
+              value={l.notes ?? ""}
+              onChange={(v) => setL({ ...l, notes: v || null })}
+            />
+            <label className="flex items-start gap-2 type-small">
+              <input
+                checked={shared}
+                className="mt-1 accent-(--accent)"
+                disabled={readOnly}
+                type="checkbox"
+                onChange={(e) => setShared(e.target.checked)}
+              />
+              <span>
+                <span className="font-semibold">{t("console.studio.lineup.share")}</span>
+                <span className="type-small block text-muted">
+                  {t("console.studio.lineup.shareHint")}
+                </span>
+              </span>
+            </label>
+            {dirty && !readOnly ? (
+              <p className="type-small text-muted">{t("console.studio.lineup.saveBeforeAttach")}</p>
+            ) : null}
+          </div>
+        </Panel>
+      </aside>
+    </div>
+  );
+  const dragOverlay = (
+    <DragOverlay dropAnimation={null}>
+      {dragging ? (
+        <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
+          {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
+        </span>
+      ) : null}
+    </DragOverlay>
+  );
+
+  // Coach Studio v2: the lineup in the editor frame, the Lineup tab current (CoachStudioBoard).
+  if (v2)
+    return (
+      <DndContext
+        collisionDetection={closestCenter}
+        sensors={sensors}
+        onDragCancel={() => setDragging(null)}
+        onDragEnd={onDragEnd}
+        onDragStart={onDragStart}
+      >
+        <title>{t("console.studio.lineup.documentTitle", { title })}</title>
+        <StudioShellV2
+          actions={
+            !readOnly ? (
+              <>
+                <Dropdown>
+                  <Button size="sm" variant="ghost">
+                    {t("console.studio.v2.more")}
+                  </Button>
+                  <Dropdown.Popover placement="bottom end">
+                    <Dropdown.Menu
+                      aria-label={t("console.studio.v2.more")}
+                      onAction={(key) => {
+                        if (key === "archive") setArchiving(true);
+                      }}
+                    >
+                      <Dropdown.Item
+                        id="archive"
+                        textValue={t("console.studio.lineupV2.archiveLineup")}
+                        variant="danger"
+                      >
+                        {t("console.studio.lineupV2.archiveLineup")}
+                      </Dropdown.Item>
+                    </Dropdown.Menu>
+                  </Dropdown.Popover>
+                </Dropdown>
+                <Button isDisabled={!dirty || save.isPending} size="sm" onPress={doSave}>
+                  <FloppyDisk aria-hidden className="size-4" />{" "}
+                  {t("console.studio.lineupV2.saveLineup")}
+                </Button>
+              </>
+            ) : null
+          }
+          activeMode="lineup"
+          modeLinks={{ plan: "/studio#plans", replay: "/studio/event-map" }}
+          panel={{}}
+          panelTab="inspector"
+          status={statusChip}
+          title={
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {inSheet ? (
+                <StudioEditorClose />
+              ) : (
+                <Link
+                  aria-label={t("console.studio.common.back")}
+                  className="rounded-control p-1 text-muted hover:bg-surface-secondary"
+                  href="/studio"
+                >
+                  <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+                </Link>
+              )}
+              <TextInput
+                hideLabel
+                className="w-72 max-w-full"
+                disabled={readOnly}
+                label={t("console.studio.lineup.titleLabel")}
+                maxLength={80}
+                value={title}
+                onChange={setTitle}
+              />
+              <span className="type-small text-muted">{lineup.team.name}</span>
+              <h1 className="sr-only">{title}</h1>
+            </div>
+          }
+          onPanelTab={() => undefined}
+        >
+          <div className="p-4" data-slot="studio-v2-lineup">
+            {body}
+          </div>
+        </StudioShellV2>
+        {dragOverlay}
+        <ConfirmDialog
+          isOpen={archiving}
+          spec={{
+            title: t("console.studio.lineupV2.archiveTitle", { title }),
+            body: t("console.studio.lineupV2.archiveBody"),
+            confirmLabel: t("console.studio.lineupV2.archiveLineup"),
+          }}
+          onConfirm={async () => {
+            try {
+              await archive.mutateAsync({ kind: "lineup", id: lineup.id });
+              leave.release();
+              notify.success(t("console.studio.lineupV2.archived"));
+              void navigate("/studio");
+            } catch (e) {
+              notify.apiError(e);
+            }
+          }}
+          onOpenChange={setArchiving}
+        />
+        {leave.prompt}
+      </DndContext>
+    );
+
   return (
     <DndContext
       collisionDetection={closestCenter}
@@ -425,228 +754,8 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
         title={headerTitle}
       >
         <title>{t("console.studio.lineup.documentTitle", { title })}</title>
-        <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
-          <Card className="order-2 max-h-[70vh] gap-2 overflow-hidden p-3 xl:order-1">
-            <h2 className="type-h3">{t("console.studio.lineup.squad")}</h2>
-            <p className="type-small text-muted">{t("console.studio.lineup.squadHint")}</p>
-            <DropList
-              className="overflow-y-auto"
-              id="squad"
-              label={t("console.studio.lineup.notSelected")}
-            >
-              {players
-                .filter((p) => !inLineup.has(p.athleteId))
-                .map((p) => (
-                  <DraggablePlayer
-                    key={p.athleteId}
-                    disabled={readOnly}
-                    idPrefix="squad"
-                    player={p}
-                  />
-                ))}
-              {squadQ.isLoading ? (
-                <li>
-                  <RowsSkeleton label={t("console.studio.lineup.loadingSquad")} rows={3} />
-                </li>
-              ) : null}
-            </DropList>
-          </Card>
-
-          <div className="order-1 space-y-3 xl:order-2">
-            <div className="relative overflow-hidden rounded-xl">
-              <SurfaceSvg
-                content={emptyBoardContent("field", surfaceId)}
-                label={t("console.studio.lineup.surfaceLabel", { surface: s.label })}
-              />
-              <div className="absolute inset-0">
-                {placed.map((p) => {
-                  const slot = l.slots.find((x) => x.slotId === p.id);
-                  const player = slot?.athleteId ? byId.get(slot.athleteId) : undefined;
-                  return (
-                    <SlotTarget
-                      key={p.id}
-                      captain={!!player && l.captainId === player.athleteId}
-                      left={((p.x - vb.x) / vb.w) * 100}
-                      player={player}
-                      readOnly={readOnly}
-                      role={p.role}
-                      slotId={p.id}
-                      top={((p.y - vb.y) / vb.h) * 100}
-                    />
-                  );
-                })}
-              </div>
-              {!fm ? (
-                <p className="absolute inset-x-0 top-1/2 text-center type-small font-semibold text-white">
-                  {t("console.studio.lineup.pickFormation")}
-                </p>
-              ) : null}
-            </div>
-            {issues.length ? (
-              <ul aria-label={t("console.studio.lineup.checks")} className="space-y-1">
-                {issues.map((i, k) => (
-                  <li
-                    key={k}
-                    className={clsx(
-                      "type-small flex items-center gap-1.5",
-                      i.level === "error" ? "text-danger" : "text-warning",
-                    )}
-                  >
-                    {i.level === "error" ? (
-                      <CircleExclamation aria-hidden className="size-3.5" />
-                    ) : (
-                      <TriangleExclamation aria-hidden className="size-3.5" />
-                    )}
-                    {i.message}
-                    {i.athleteId && byId.get(i.athleteId) ? `: ${byId.get(i.athleteId)!.name}` : ""}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <Panel
-              description={
-                cfg.maxBench
-                  ? t("console.studio.lineup.benchUpTo", { max: cfg.maxBench })
-                  : t("console.studio.lineup.benchReorder")
-              }
-              title={t("console.studio.lineup.benchTitle", { count: l.bench.length })}
-            >
-              <SortableContext
-                items={l.bench.map((a) => `bench:${a}`)}
-                strategy={verticalListSortingStrategy}
-              >
-                <DropList id="bench" label={t("console.studio.lineup.bench")}>
-                  {l.bench.map((a) => {
-                    const p = byId.get(a);
-                    return p ? <BenchItem key={a} player={p} readOnly={readOnly} /> : null;
-                  })}
-                  {!l.bench.length ? (
-                    <li className="type-small p-3 text-center text-muted">
-                      {t("console.studio.lineup.dropSubs")}
-                    </li>
-                  ) : null}
-                </DropList>
-              </SortableContext>
-            </Panel>
-          </div>
-
-          <aside className="order-3 space-y-4">
-            <Panel title={t("console.studio.lineup.formation")}>
-              <div className="space-y-3">
-                <SelectInput<SurfaceId>
-                  disabled={readOnly}
-                  label={t("console.studio.lineup.pitch")}
-                  options={surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
-                  value={surfaceId}
-                  onChange={(id) => {
-                    setSurfaceId(id);
-                    if (fm && surfaceOf(id).format !== fm.format)
-                      setL({ ...l, formationId: null, slots: [], bench: everyone });
-                  }}
-                />
-                <FormationPicker
-                  disabled={readOnly}
-                  custom={pickable}
-                  surfaceId={surfaceId}
-                  value={l.formationId}
-                  onPick={(f) => setL(changeFormation(l, f.id, [f]))}
-                />
-              </div>
-            </Panel>
-            <Panel title={t("console.studio.lineup.matchDay")}>
-              <div className="space-y-3">
-                <SessionAttach
-                  canEdit={!readOnly && !dirty}
-                  itemId={lineup.id}
-                  kind="lineup"
-                  session={lineup.session}
-                  teamId={lineup.teamId}
-                />
-                <SelectInput
-                  disabled={readOnly}
-                  label={t("console.studio.lineup.captain")}
-                  options={[
-                    { id: "", label: t("console.studio.lineup.noCaptain") },
-                    ...everyone.map((a) => ({ id: a as string, label: byId.get(a)?.name ?? a })),
-                  ]}
-                  value={l.captainId ?? ""}
-                  onChange={(v) => setL({ ...l, captainId: v ? (v as Id<"athlete">) : null })}
-                />
-                {cfg.setPieces.length ? (
-                  <div className="space-y-2">
-                    <p className="type-label text-muted">{t("console.studio.lineup.setPieces")}</p>
-                    {cfg.setPieces.map((sp) => {
-                      const cur = l.setPieces.find((x) => x.kind === sp.key);
-                      return (
-                        <SelectInput
-                          key={sp.key}
-                          disabled={readOnly}
-                          label={sp.label}
-                          options={[
-                            { id: "", label: "—" },
-                            ...everyone.map((a) => ({
-                              id: a as string,
-                              label: byId.get(a)?.name ?? a,
-                            })),
-                          ]}
-                          value={cur?.takerId ?? ""}
-                          onChange={(v) => {
-                            const takerId = v ? (v as Id<"athlete">) : null;
-                            setL({
-                              ...l,
-                              setPieces: cur
-                                ? l.setPieces.map((x) =>
-                                    x.kind === sp.key ? { ...x, takerId } : x,
-                                  )
-                                : [
-                                    ...l.setPieces,
-                                    { kind: sp.key, takerId, boardId: null, note: null },
-                                  ],
-                            });
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                ) : null}
-                <TextArea
-                  disabled={readOnly}
-                  label={t("console.studio.lineup.notes")}
-                  maxLength={500}
-                  value={l.notes ?? ""}
-                  onChange={(v) => setL({ ...l, notes: v || null })}
-                />
-                <label className="flex items-start gap-2 type-small">
-                  <input
-                    checked={shared}
-                    className="mt-1 accent-(--accent)"
-                    disabled={readOnly}
-                    type="checkbox"
-                    onChange={(e) => setShared(e.target.checked)}
-                  />
-                  <span>
-                    <span className="font-semibold">{t("console.studio.lineup.share")}</span>
-                    <span className="type-small block text-muted">
-                      {t("console.studio.lineup.shareHint")}
-                    </span>
-                  </span>
-                </label>
-                {dirty && !readOnly ? (
-                  <p className="type-small text-muted">
-                    {t("console.studio.lineup.saveBeforeAttach")}
-                  </p>
-                ) : null}
-              </div>
-            </Panel>
-          </aside>
-        </div>
-        <DragOverlay dropAnimation={null}>
-          {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
-              {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
-            </span>
-          ) : null}
-        </DragOverlay>
+        {body}
+        {dragOverlay}
         {leave.prompt}
       </CoachStudioShell>
     </DndContext>

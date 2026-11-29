@@ -9,6 +9,7 @@ import {
 import { Cup } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
 
+import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
@@ -48,7 +49,7 @@ function useCoachData(row: AdminStaffRow) {
   const results = useFixtures({ when: "results", oursOnly: true }, teamIds.size > 0);
   const upcoming = useFixtures({ when: "upcoming", oursOnly: true }, teamIds.size > 0);
   const stats = useAttendanceStats(undefined, teamIds.size > 0);
-  const awards = useAwards(undefined, teamIds.size > 0);
+  const awards = useAwards(undefined, teamIds.size > 0 && moduleOn("awards"));
   const sessions = board.data?.sessions ?? [];
   const past = sessions.filter((s) => s.end < w.now && s.status !== "cancelled");
   const next = sessions

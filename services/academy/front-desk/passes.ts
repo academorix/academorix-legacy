@@ -21,6 +21,7 @@ import { PassRow, SettingsRow, VenueRow, type Pass, type Venue } from "./entitie
 import { getOrm } from "./orm";
 import { deskDay, requireDeskOrVisitors, type DeskDay } from "./shared";
 import type { DayPassSaleWire, DayPassVenueViewWire, DayPassViewWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Day passes (M9): a single-day entry to a venue, sold at the desk as ONE commerce order
@@ -83,6 +84,7 @@ export const saveDayPassVenue = api(
   }): Promise<DayPassVenueViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       if (!req.name.trim())
         throw coded.invalidArgument("front_desk_give_venue_name", "give the venue a name");
       if (!Number.isInteger(req.dailyCapacity) || req.dailyCapacity < 1)
@@ -240,6 +242,7 @@ export const sellDayPass = api(
   }): Promise<DayPassSaleWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, "visitors.manage", null);
       const names = req.holderNames.map((n) => n.trim());
       if (names.some((n) => !n))
@@ -356,6 +359,7 @@ export const redeemDayPass = api(
   }): Promise<DayPassViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requireDeskOrVisitors(a, "scan day passes");
       return idempotent(
         idempotencyStore,

@@ -8,7 +8,7 @@ import { config, messaging } from "~encore/clients";
 import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
-import { flagStoreUnreachableForTest } from "../../platform/config/store";
+import { flagEnvForTest, flagStoreUnreachableForTest } from "../../platform/config/store";
 import { MessageRow, ThreadRow } from "./entities";
 import { gateKey, messagingOnForAcademy, requireMessaging, resetGateCache } from "./gate";
 import { getOrm } from "./orm";
@@ -334,5 +334,36 @@ describe("messaging gate: inbound WhatsApp", () => {
     await onWhatsappInbound(reply("Sent while off"));
     expect(await bodies()).toEqual(before);
     expect(await bodies()).not.toContain("Sent while off");
+  });
+});
+
+/*
+ * The owner's "all on now" (28 Nov 2026, FIG-88): `messages` is on in production by default and as
+ * a global override (config migration 3), so an academy with no override of its own gets messaging.
+ */
+describe("messaging gate: production after the owner's all-on decision", () => {
+  let w: CareWorld;
+
+  beforeAll(async () => {
+    w = await careWorld("msgallon");
+    await setMessages(w.tenantId, null);
+    flagEnvForTest("production");
+    resetGateCache();
+  });
+
+  afterAll(() => {
+    flagEnvForTest(null);
+    resetGateCache();
+  });
+
+  it("opens for a member and for the academy's own work, with no academy override", async () => {
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).not.toBe("failed_precondition");
+    expect(await messagingOnForAcademy(w.tenantId)).toBe(true);
+  });
+
+  it("an academy override still switches it off", async () => {
+    await setMessages(w.tenantId, false);
+    expect(await code(messaging.messageInbox({}, as(w.guardian)))).toBe("failed_precondition");
+    await setMessages(w.tenantId, null);
   });
 });

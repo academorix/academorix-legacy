@@ -15,9 +15,9 @@
  *
  * Every figure is built here from the price book in `@academorix/domain` (credits, video hours,
  * trial days), never typed; every price is a price token the content loader fills from the public
- * catalogue (`lib/marketing/prices/tokens.ts`). AI processing in the United States or the European
- * Union is the one exception to keeping data in our hosting region; nothing sent is used to train
- * models.
+ * catalogue (`lib/marketing/prices/tokens.ts`). Where data lives is `DATA_LOCATION`
+ * (`@academorix/domain/company-facts`): stored in one country, some AI and video processing in the
+ * EU or the US with consent; nothing sent is used to train models.
  */
 import {
   ACADEMY_PLANS,
@@ -34,6 +34,9 @@ import {
 import { price as priceToken } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, ProductShot } from "../../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 /* ------------------------------------------------------------------------- price book */
 
@@ -532,7 +535,7 @@ export const DOCS: AnyDoc[] = [
               {
                 label: "Where data lives",
                 title: "Hosted in Doha, Qatar, with one exception for AI processing",
-                body: "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
+                body: `${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`,
                 scene: "safety-where",
                 specs: [
                   "Personal data hosted in Doha, Qatar",
@@ -885,8 +888,7 @@ export const DOCS: AnyDoc[] = [
             chip: "Processed",
           },
         ],
-        whereNote:
-          "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+        whereNote: `${DL_EN.long} ${DL_EN.processing} Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.`,
         neverLabel: "What it never reads",
         never: [
           "Message text",

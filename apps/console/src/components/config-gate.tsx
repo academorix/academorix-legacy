@@ -16,6 +16,7 @@ import { Button } from "@heroui/react";
 import { setAcademyZone } from "@/components/dashboard/datetime";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
+import { StatePage } from "@/components/platform/state-page";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
@@ -34,7 +35,7 @@ import {
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
 import {
-  CONSOLE_APEX,
+  consoleSignInUrl,
   currentCustomDomainHint,
   currentWorkspaceHint,
   movedWorkspaceUrl,
@@ -237,54 +238,58 @@ export function MemberConfigSync({ tenantId }: { tenantId: string | null }) {
   return null;
 }
 
-/* Full-screen states render before i18n and the session are mounted: static English + Arabic,
-   like the configuration-error screen in app/root.tsx. */
-
-function FullScreen({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
-      <div className="max-w-md space-y-3 text-center">{children}</div>
-    </div>
-  );
-}
+/* Full-screen states render before the session is mounted, each as the shared full-page state with
+   its brand illustration (docs/standards/ui.md, "Full-page states always carry a brand
+   illustration"). Update required has no drawing of its own: `onboarding` is the nearest. */
 
 export function UpdateScreen({ url }: { url: string | null }) {
   const { t } = useI18n();
   return (
-    <FullScreen>
-      <h1 className="type-h2">{t("console.configGate.updateTitle")}</h1>
-      <p className="type-small text-muted">{t("console.configGate.updateBody")}</p>
-      <Button
-        onPress={() => (url ? window.location.assign(url) : window.location.reload())}
-        variant="primary"
-      >
-        {t("console.configGate.reload")}
-      </Button>
-    </FullScreen>
+    <StatePage
+      actions={
+        <Button
+          onPress={() => (url ? window.location.assign(url) : window.location.reload())}
+          variant="primary"
+        >
+          {t("console.configGate.reload")}
+        </Button>
+      }
+      body={t("console.configGate.updateBody")}
+      fullScreen
+      illustration="onboarding"
+      role="alert"
+      title={t("console.configGate.updateTitle")}
+    />
   );
 }
 
 /** An academy host no academy answers to (unknown, closed, or a custom domain not live yet). */
 export function AcademyNotFound() {
   const { t } = useI18n();
-  const app = CONSOLE_APEX ? `https://console.${CONSOLE_APEX}/sign-in` : "/sign-in";
+  // Through the host helper: an inline "console." + apex template string reads as a catalogue key
+  // prefix, and kept every console.* key alive for the dead-key check (console bundle diet).
+  const app = consoleSignInUrl();
   return (
-    <FullScreen>
-      <h1 className="type-h2">{t("console.configGate.notFoundTitle")}</h1>
-      <p className="type-small text-muted">
-        {t("console.configGate.notFoundBody", {
-          host: typeof window === "undefined" ? "" : window.location.hostname,
-        })}
-      </p>
-      <div className="flex flex-wrap justify-center gap-2">
-        <a className="button button--primary" href={app}>
-          {t("console.configGate.notFoundSignIn")}
-        </a>
-        <a className="button button--secondary" href={landingUrl("/")}>
-          {t("console.configGate.notFoundHome")}
-        </a>
-      </div>
-    </FullScreen>
+    <StatePage
+      actions={
+        <>
+          <a className="button button--primary" href={app}>
+            {t("console.configGate.notFoundSignIn")}
+          </a>
+          <a className="button button--secondary" href={landingUrl("/")}>
+            {t("console.configGate.notFoundHome")}
+          </a>
+        </>
+      }
+      body={t("console.configGate.notFoundBody", {
+        host: typeof window === "undefined" ? "" : window.location.hostname,
+      })}
+      fullScreen
+      illustration="academy"
+      role="alert"
+      testId="academy-not-found"
+      title={t("console.configGate.notFoundTitle")}
+    />
   );
 }
 
@@ -297,16 +302,21 @@ export function MaintenanceScreen({
 }) {
   const { t } = useI18n();
   const back = until ? new Date(until) : null;
+  // No drawing of maintenance in the set: `error` is the nearest (ui.md, the nearest-drawing table).
   return (
-    <FullScreen>
-      <h1 className="type-h2">{t("console.configGate.maintenanceTitle")}</h1>
-      <p className="type-small text-muted">{message ?? t("console.configGate.maintenanceBody")}</p>
+    <StatePage
+      body={message ?? t("console.configGate.maintenanceBody")}
+      fullScreen
+      illustration="error"
+      role="alert"
+      title={t("console.configGate.maintenanceTitle")}
+    >
       {back && !Number.isNaN(back.getTime()) ? (
-        <p className="type-small text-muted">
+        <p className="type-small text-center text-muted">
           {t("console.configGate.expectedBack", { time: formatDateTime(back.toISOString()) })}
         </p>
       ) : null}
-    </FullScreen>
+    </StatePage>
   );
 }
 

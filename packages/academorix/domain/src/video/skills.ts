@@ -10,7 +10,7 @@
  * The service (`services/coaching/video-analysis/skills-*.ts`) applies the rules; the apps only
  * show what the server answers.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 import { sport, type SportKey } from "../sports";
 
@@ -154,26 +154,23 @@ export type SkillResultFlag = (typeof SKILL_RESULT_FLAGS)[number];
  * the reasons for doubt. Never a frame, a keypoint stream, a face or an athlete id: the object is
  * `.strict()`, so a field outside this list makes the result invalid.
  */
-export const SkillResultV1 = z
-  .object({
-    version: z.literal(SKILL_RESULT_SCHEMA_VERSION),
-    counter: z.enum(SKILL_COUNTERS),
-    value: z.number().min(0).max(10_000),
-    unit: z.enum(["count", "s"]),
-    confidence: z.number().min(0).max(1),
-    durationS: z
-      .number()
-      .min(0)
-      .max(SKILL_CLIP_MAX_SECONDS + 1),
-    framesAnalysed: z.number().int().min(0),
-    events: z
-      .array(z.object({ kind: z.enum(SKILL_EVENT_KINDS), tMs: z.number().int().min(0) }).strict())
-      .max(2000),
-    flags: z.array(z.enum(SKILL_RESULT_FLAGS)).max(SKILL_RESULT_FLAGS.length),
-    gpuSeconds: z.number().int().min(0).max(3600),
-  })
-  .strict();
-export type SkillResultV1 = z.infer<typeof SkillResultV1>;
+export const SkillResultV1 = z.strictObject({
+  version: z.literal(SKILL_RESULT_SCHEMA_VERSION),
+  counter: z.enum(SKILL_COUNTERS),
+  value: z.number().check(z.gte(0), z.lte(10_000)),
+  unit: z.enum(["count", "s"]),
+  confidence: z.number().check(z.gte(0), z.lte(1)),
+  durationS: z.number().check(z.gte(0), z.lte(SKILL_CLIP_MAX_SECONDS + 1)),
+  framesAnalysed: z.number().check(z.int(), z.gte(0)),
+  events: z
+    .array(
+      z.strictObject({ kind: z.enum(SKILL_EVENT_KINDS), tMs: z.number().check(z.int(), z.gte(0)) }),
+    )
+    .check(z.maxLength(2000)),
+  flags: z.array(z.enum(SKILL_RESULT_FLAGS)).check(z.maxLength(SKILL_RESULT_FLAGS.length)),
+  gpuSeconds: z.number().check(z.int(), z.gte(0), z.lte(3600)),
+});
+export type SkillResultV1 = z.output<typeof SkillResultV1>;
 
 export function parseSkillResult(
   raw: unknown,

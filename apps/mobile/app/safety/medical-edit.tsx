@@ -133,13 +133,7 @@ export default function MedicalEditSheet() {
   return (
     <FormScreen contentClassName="gap-6 px-5 pb-10 pt-6">
       <View className="flex-row items-center gap-3">
-        <Face
-          kind="athlete"
-          size="lg"
-          face="initials"
-          {...splitName(q.data.athleteName)}
-          seed={athleteId}
-        />
+        <Face kind="athlete" size="lg" {...splitName(q.data.athleteName)} seed={athleteId} />
         <View className="min-w-0 flex-1 gap-1">
           <Title>{t("mobile.safety.common.medicalCard")}</Title>
           <Text className="font-body text-sm text-muted">

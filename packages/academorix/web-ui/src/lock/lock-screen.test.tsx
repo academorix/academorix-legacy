@@ -13,7 +13,12 @@ import type { UnlockFactors } from "./unlock-flow";
  * Arabic, the code path offered only where there is a code, and a loading state.
  */
 
-const person = { name: "Lena Lock", role: "Operator", place: "Academorix Ops" };
+const person = {
+  name: "Lena Lock",
+  publicId: "usr_lena",
+  role: "Operator",
+  place: "Academorix Ops",
+};
 
 function render(
   factors: UnlockFactors | null,

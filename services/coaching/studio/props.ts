@@ -19,6 +19,8 @@ import { StudioPropRow, type StudioPropEntity } from "./entities";
 import { getOrm } from "./orm";
 import { isAcademyEditor, requireStaff } from "./shared";
 import type { StudioPropWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Studio props (row 12.25): a kit, ball, cones or trophy for the board, made by an image→3D
@@ -68,24 +70,23 @@ const PROBLEM: Record<string, string> = {
   not_an_image: "The reference image must be a JPEG, PNG or WebP picture",
 };
 
-/** The academy's props, by name. Archived props are left out. */
-export const studioProps = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/props" },
-  async (): Promise<{ props: StudioPropWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          StudioPropRow,
-          { archivedAt: null },
-          { orderBy: { name: "asc", createdAt: "asc" }, limit: MAX_PROPS },
-        );
-        return { props: rows.map((p) => propWire(a, p)) };
-      });
-    }),
-);
+/** Input checks of `studioProps`: the generated wrapper runs them after the permission check. */
+export function prepareStudioProps(a: ActionContext["a"]) {
+  requireStaff(a);
+}
+
+/** The body of `studioProps`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioPropsHandler(
+  { a, em }: ActionContext,
+  _prepared: ReturnType<typeof prepareStudioProps>,
+): Promise<{ props: StudioPropWire[] }> {
+  const rows = await em.find(
+    StudioPropRow,
+    { archivedAt: null },
+    { orderBy: { name: "asc", createdAt: "asc" }, limit: MAX_PROPS },
+  );
+  return { props: rows.map((p) => propWire(a, p)) };
+}
 
 interface CreateStudioPropRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -101,6 +102,7 @@ export const createStudioProp = api(
   async (req: CreateStudioPropRequest): Promise<StudioPropWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       try {
         fromPublicId("file", req.imageFileId);
@@ -220,52 +222,55 @@ export const createStudioProp = api(
     }),
 );
 
-/** Archive a prop: it leaves the list. A second call is not_found. */
-export const archiveStudioProp = api(
-  { expose: true, auth: true, method: "PUT", path: "/studio/props/:id/archive" },
-  async (req: {
+/** Input checks of `archiveStudioProp`: the generated wrapper runs them after the permission check. */
+export function prepareArchiveStudioProp(
+  a: ActionContext["a"],
+  req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
-  }): Promise<{ archived: boolean }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      try {
-        fromPublicId("studioProp", req.id);
-      } catch {
-        throw coded.notFound("studio_prop_not_found", "prop not found");
-      }
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "archiveStudioProp",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const row = await withTenant(orm, a, async (em) => {
-            const p = await em.findOne(StudioPropRow, { id: req.id as never, archivedAt: null });
-            if (!p) throw coded.notFound("studio_prop_not_found", "prop not found");
-            if (!canEditProp(a, p))
-              throw coded.permissionDenied(
-                "studio_prop_archive_not_allowed",
-                "only its creator or an academy admin archives it",
-              );
-            p.archivedAt = new Date();
-            await em.flush();
-            return p;
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "studio_prop.archived",
-            scopePath: a.grantedPaths[0] ?? "root",
-            target: { type: "studio_prop", id: row.id, label: row.name },
-            changes: [{ field: "archived", before: false, after: true, class: "public" }],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return { archived: true };
-        },
-      );
-    }),
-);
+  },
+) {
+  requireStaff(a);
+  try {
+    fromPublicId("studioProp", req.id);
+  } catch {
+    throw coded.notFound("studio_prop_not_found", "prop not found");
+  }
+}
+
+/** The body of `archiveStudioProp`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function archiveStudioPropHandler(
+  { a, em }: ActionContext,
+  req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  },
+  _prepared: ReturnType<typeof prepareArchiveStudioProp>,
+) {
+  const p = await em.findOne(StudioPropRow, { id: req.id as never, archivedAt: null });
+  if (!p) throw coded.notFound("studio_prop_not_found", "prop not found");
+  if (!canEditProp(a, p))
+    throw coded.permissionDenied(
+      "studio_prop_archive_not_allowed",
+      "only its creator or an academy admin archives it",
+    );
+  p.archivedAt = new Date();
+  await em.flush();
+  const row = p;
+
+  return {
+    out: row,
+    audit: {
+      scopePath: a.grantedPaths[0] ?? "root",
+      target: { type: "studio_prop", id: row.id, label: row.name },
+      changes: [{ field: "archived", before: false, after: true, class: "public" }],
+    },
+  };
+}
+
+/** What `archiveStudioProp` does after the transaction and the audit line: its answer is the response. */
+export async function finishArchiveStudioProp(
+  row: Awaited<ReturnType<typeof archiveStudioPropHandler>>["out"],
+): Promise<{ archived: boolean }> {
+  return { archived: true };
+}

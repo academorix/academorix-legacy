@@ -4,6 +4,7 @@ import {
   parseDocClientMessage,
   type AiAwareWire,
   type CursorWire,
+  type ViewWire,
 } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
 
@@ -11,6 +12,7 @@ import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { DocOutFrame } from "./hub";
+import { gate } from "./gate";
 
 interface SyncHandshake {
   boardId: string;
@@ -25,6 +27,8 @@ interface DocInFrame {
   selection?: string[];
   /** aware: the Member's AI part (ADR 0039). */
   ai?: AiAwareWire | null;
+  /** aware: the step and viewport the Member has in view (Follow). */
+  view?: ViewWire | null;
 }
 
 /**
@@ -35,6 +39,7 @@ export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame
   { expose: true, auth: true, path: "/studio/sync/:boardId" },
   async (handshake, stream) => {
     const a = tenantCaller();
+    await gate.requireModule("studio", a.tenantID);
     const conn = {
       key: randomUUID(),
       tenantId: a.tenantID,

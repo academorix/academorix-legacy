@@ -1,0 +1,14 @@
+import { defineQuery } from "../../../lib/kit/declaration";
+
+export const studioLineups = defineQuery({
+  key: "studio_lineups.get",
+  doc: "Lineups of the teams the caller can read.",
+  endpoint: { method: "GET", path: "/studio/lineups" },
+  permission: "member",
+  prepare: { file: "../lineups", export: "prepareStudioLineups", caller: true, async: true },
+  input: '{ teamId?: Query<"teamId"> }',
+  output: "{ lineups: StudioLineupSummaryWire[] }",
+  typeImports: [{ from: "../wire", names: ["StudioLineupSummaryWire"] }],
+  handler: { file: "../lineups", export: "studioLineupsHandler" },
+  meta: { risk: "L0", app: null, sensitive: false },
+});

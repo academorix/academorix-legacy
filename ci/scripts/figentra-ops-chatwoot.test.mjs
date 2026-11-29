@@ -309,7 +309,7 @@ test("files: the private bucket mounted with the runtime identity; no storage ke
   assert.doesNotMatch(env, /DATABASE_URL|POSTGRES_PASSWORD/);
 });
 
-test("retention per privacy policy v1.0: at most 24 months after the last contact, run daily", () => {
+test("retention per privacy policy v1.0.1: at most 24 months after the last contact, run daily", () => {
   const policy = read("docs/legal/v1.0.1/privacy.en.md");
   assert.match(policy, /support data: your messages, call notes and anything you attach/);
   assert.match(policy, /demo and contact requests: up to 24 months after our last contact/);

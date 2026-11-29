@@ -81,10 +81,12 @@ const FrameworkCards = lazy(() =>
   })),
 );
 
-// Desktop app only, and only when Preferences is open.
-const DesktopShellPreferences = lazy(() =>
-  import("./desktop-shell-preferences").then((m) => ({ default: m.DesktopShellPreferences })),
-);
+// Desktop app only, and only when Preferences is open (the web build does not carry it).
+const DesktopShellPreferences = __DESKTOP__
+  ? lazy(() =>
+      import("./desktop-shell-preferences").then((m) => ({ default: m.DesktopShellPreferences })),
+    )
+  : null;
 
 /*
  * The Preferences view of the account drawer (spec 051 D4, plan §5; UX backlog B1-B3): appearance,
@@ -584,7 +586,7 @@ export function PreferencesView({
           }
         />
         <PrinterPreferences />
-        {isDesktop() ? (
+        {DesktopShellPreferences && isDesktop() ? (
           <Suspense fallback={null}>
             <DesktopShellPreferences />
           </Suspense>

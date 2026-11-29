@@ -11,7 +11,7 @@ import { contrast, forcedDark, textOn } from "./components/contrast";
 import { CHIP, DARK_HOOK } from "./components/dark-mode";
 import { FRAME, FRAME_BREAKPOINT, FRAME_PAD, TITLE_SIZE } from "./components/frame";
 import { ACADEMORIX_ICON } from "./components/layout";
-import { initialsOf } from "./components/parts";
+import { emailCastUrl } from "./components/parts";
 import {
   EMAIL_TEMPLATES,
   renderEmail,
@@ -528,7 +528,10 @@ describe("the design", () => {
     expect(steps((await render("payment-due", purple)).html)).toEqual([]);
 
     const staff = await render("staff-invite", purple);
-    expect(staff.html).toContain(">RA</div>");
+    // The inviter is a person: their cast head (PNG, by public id), never initials.
+    expect(staff.html).toContain(`src="${emailCastUrl("usr_preview_reem")}"`);
+    expect(staff.html).toContain('alt="Reem Aziz"');
+    expect(staff.html).not.toContain(">RA</div>");
     expect(staff.html).toContain("Invited you");
     // No real name, no who row: the sentence says "Someone at <academy>" instead.
     const unnamed = await renderEmail("staff-invite", {
@@ -536,9 +539,17 @@ describe("the design", () => {
       inviterName: "akouta66+oryxtest",
     });
     expect(unnamed.html).not.toContain("Invited you<");
-    expect(initialsOf("Reem Aziz")).toBe("RA");
-    expect(initialsOf("ريم عزيز")).toBe("رع");
-    expect(initialsOf("Omar")).toBe("O");
+    // No public id: the name and the line, no head and no letters in its place.
+    const noId = await renderEmail("staff-invite", {
+      ...preview("staff-invite"),
+      inviterId: null,
+    });
+    expect(noId.html).toContain("Invited you");
+    expect(noId.html).not.toContain("/cast/email/");
+    expect(noId.html).not.toContain(">RA</div>");
+    expect(emailCastUrl("usr_preview_reem")).toMatch(
+      /^https:\/\/academorix\.com\/cast\/email\/char-[a-z]+\.png$/,
+    );
   });
 
   it("payment and session mail keep their facts in one summary block", async () => {

@@ -10,5 +10,5 @@ export const matchLive = defineQuery({
   output: "MatchLiveWire",
   typeImports: [{ from: "../wire", names: ["MatchLiveWire"] }],
   handler: { file: "../match-events", export: "matchLiveHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "competition", sensitive: false },
 });

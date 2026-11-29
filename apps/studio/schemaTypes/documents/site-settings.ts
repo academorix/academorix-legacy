@@ -62,6 +62,17 @@ const GROUPS = [
   { name: "land", title: "2026-11 design" },
 ];
 
+const openInApp = (name: string, title: string) =>
+  obj(
+    name,
+    [
+      ...strings(["eyebrow", "title"]),
+      text("body", { required: true, rows: 2 }),
+      ...strings(["open", "opening", "stillHere", "missing"], {}, ["stillHere"]),
+    ],
+    { title, required: true },
+  );
+
 const role = (name: string) => group(name, name, strings(["label", "plural", "where"]), false);
 
 export const siteSettings = defineType({
@@ -151,10 +162,14 @@ export const siteSettings = defineType({
 
     obj(
       "footer",
-      strings(["tagline", "motto", "copyright", "legalNotice"], { copyright: "{year}" }, [
-        "tagline",
-        "legalNotice",
-      ]),
+      [
+        ...strings(["tagline", "motto", "copyright"], { copyright: "{year}" }, ["tagline"]),
+        text("legalNotice", {
+          rows: 2,
+          description:
+            "Optional. The company line comes from the company facts in code (ACA-2547); a value here is only the /llms.txt and /about/facts company line.",
+        }),
+      ],
       {
         title: "Footer",
         required: true,
@@ -226,40 +241,36 @@ export const siteSettings = defineType({
     }),
     obj(
       "consent",
-      strings(
-        [
-          "regionLabel",
-          "title",
-          "body",
-          "policyLabel",
-          "manageLabel",
-          "preferencesTitle",
-          "preferencesBody",
-          "necessary",
-          "necessaryDescription",
-          "alwaysOn",
-          "analytics",
-          "analyticsDescription",
-          "replay",
-          "replayDescription",
-          "advertising",
-          "advertisingDescription",
-          "save",
-          "acceptAll",
-          "rejectAll",
-          "choose",
-          "back",
-          "close",
-        ],
-        {},
-        [
-          "body",
-          "necessaryDescription",
-          "analyticsDescription",
-          "replayDescription",
-          "advertisingDescription",
-        ],
-      ),
+      [
+        ...strings(
+          [
+            "regionLabel",
+            "title",
+            "body",
+            "policyLabel",
+            "manageLabel",
+            "preferencesTitle",
+            "preferencesBody",
+            "necessary",
+            "necessaryDescription",
+            "alwaysOn",
+            "analytics",
+            "analyticsDescription",
+            "replay",
+            "replayDescription",
+          ],
+          {},
+          ["body", "necessaryDescription", "analyticsDescription", "replayDescription"],
+        ),
+        str("advertising", {
+          description: "Optional. Shown only where an ad pixel (Meta, Google Ads) is configured.",
+        }),
+        text("advertisingDescription", {
+          rows: 2,
+          description: "Optional. Shown only where an ad pixel (Meta, Google Ads) is configured.",
+        }),
+        ...strings(["save", "acceptAll", "rejectAll", "choose", "back", "close"]),
+      ],
       {
         title: "Consent banner",
         description:
@@ -854,6 +865,69 @@ export const siteSettings = defineType({
           ),
           ...strings(["illustrative", "results", "moreIn", "opensInNewTab"], { moreIn: "{hub}" }),
         ]),
+        obj(
+          "facts",
+          strings(
+            [
+              "title",
+              "lede",
+              "seoDescription",
+              "what",
+              "glance",
+              "who",
+              "features",
+              "sports",
+              "pricing",
+              "pricesNote",
+              "from",
+              "countries",
+              "countriesLede",
+              "languages",
+              "languagesLede",
+              "company",
+              "contact",
+              "pages",
+              "resources",
+              "legal",
+              "seePricing",
+            ],
+            { from: "{prices}" },
+            ["lede", "seoDescription"],
+          ),
+          {
+            title: "Facts page and llms.txt",
+            description:
+              "The connecting words of /about/facts and /llms.txt; every fact beside them comes from the pages. Optional: the site's own words answer until this is set.",
+            collapsed: true,
+          },
+        ),
+        obj(
+          "share",
+          [
+            group("kind", "Kinds", strings(["card", "award", "goal", "match"]), false),
+            ...strings(
+              [
+                "unavailableEyebrow",
+                "unavailableTitle",
+                "unavailableBody",
+                "privacyNote",
+                "sharedWith",
+                "learnMore",
+                "getTheApp",
+                "achievedOn",
+                "description",
+              ],
+              { achievedOn: "{date}", description: "{headline}" },
+              ["unavailableBody", "privacyNote"],
+            ),
+          ],
+          {
+            title: "Share page (/s/…)",
+            description:
+              "The frame of a shared card or award; the achievement's own words come from the app. Optional: the site's own words answer until this is set.",
+            collapsed: true,
+          },
+        ),
       ],
       { title: "Component labels", required: true, group: "labels" },
     ),
@@ -863,7 +937,13 @@ export const siteSettings = defineType({
         group(
           "status",
           "Status chips",
-          strings(["coming", "beta", "invitation", "module", "sample", "new"]),
+          [
+            ...strings(["coming", "beta", "invitation", "module", "sample", "new"]),
+            str("review", {
+              description:
+                '"In review": handed to a store and waiting for its review (the Android app). Optional: the site answers with its own word until the field is set.',
+            }),
+          ],
           false,
         ),
         group(
@@ -934,6 +1014,45 @@ export const siteSettings = defineType({
           required: true,
           description: "Note on a link that leaves for another site. Tokens: {host}",
         }),
+        obj(
+          "frames",
+          [
+            str("console", { description: "The region name of a console frame." }),
+            str("app", { description: "The region name of a phone frame." }),
+            str("hint", {
+              description: "What a press on a control that does nothing here answers.",
+            }),
+            str("close"),
+            str("details", { description: '"Details: <row>", the name of a row\'s button.' }),
+            str("options", { description: "A group of options or a row of tabs." }),
+            str("screens", { description: "The row of screen buttons under a phone." }),
+            str("screenN", { description: "One screen button. Tokens: {n} {m}" }),
+            str("scroll", { description: "A screen that scrolls." }),
+            str("addForm", { description: "The inline form an Add button opens." }),
+            str("addName"),
+            str("addSubmit"),
+            str("addCancel"),
+            str("addEmpty", { description: "The name of an item added empty." }),
+            str("cardRole", { description: "A movable board card's role description." }),
+            text("cardLift", { rows: 2, description: "Said as a card is lifted. Tokens: {name}" }),
+            str("cardMoved", { description: "Tokens: {n} {m}" }),
+            str("cardDrop", { description: "Tokens: {n} {m}" }),
+            str("cardBack"),
+            str("owner", { description: "A board card's drawer: the owner field's label." }),
+            str("when", { description: "A board card's drawer: the date field's label." }),
+            str("status", { description: "A board card's drawer: the status field's label." }),
+            str("nextStep", { description: "A board card's drawer: the next step's label." }),
+            str("activity", { description: "A board card's drawer: the activity heading." }),
+            str("openRecord", { description: "A board card's drawer: its quiet action." }),
+            str("escKey", { description: "The keycap of a close that answers Escape." }),
+          ],
+          {
+            title: "Product frames",
+            description:
+              "The words the interactive product frames speak (screen-reader labels and the example note). Each is optional: the site's own word answers for one left empty.",
+            collapsed: true,
+          },
+        ),
       ],
       {
         title: "2026-11 design",
@@ -979,6 +1098,92 @@ export const siteSettings = defineType({
         description:
           "The site assistant's launcher and panel (board LandHelpChat). The answers come from the public help endpoint; these are the words around them.",
         group: "land",
+      },
+    ),
+    obj(
+      "flows",
+      [
+        obj(
+          "openInApp",
+          [
+            openInApp("join", "Invitation (/join)"),
+            openInApp("pay", "Invoice in the app (/pay)"),
+            openInApp("sign", "Document to sign (/documents/sign)"),
+          ],
+          { title: "Open in the app", collapsed: true },
+        ),
+        obj(
+          "referral",
+          [...strings(["title"]), text("body", { required: true, rows: 3 }), ...strings(["code"])],
+          {
+            title: "Referral note on /join",
+            collapsed: true,
+          },
+        ),
+        obj(
+          "magic",
+          [
+            ...strings(["eyebrow", "title"]),
+            text("body", { required: true, rows: 3 }),
+            ...strings(["open", "opening", "stillHere", "missing"], {}, ["stillHere"]),
+          ],
+          { title: "Sign-in link (/auth/magic)", collapsed: true },
+        ),
+        obj(
+          "pay",
+          [
+            ...strings(
+              [
+                "eyebrow",
+                "title",
+                "metaBody",
+                "invoice",
+                "amountDue",
+                "dueOn",
+                "afterPaying",
+                "goneTitle",
+                "goneBody",
+                "paidTitle",
+                "paidBody",
+                "processingTitle",
+                "processingBody",
+                "errorTitle",
+                "errorBody",
+                "back",
+              ],
+              {},
+              ["afterPaying", "goneBody", "paidBody", "processingBody", "errorBody"],
+            ),
+            group(
+              "form",
+              "Card form",
+              strings(
+                [
+                  "pay",
+                  "loading",
+                  "cardLabel",
+                  "notSetUpTitle",
+                  "notSetUpBody",
+                  "failed",
+                  "confirmUnknown",
+                  "loadFailedTitle",
+                  "loadFailedBody",
+                  "retry",
+                  "secure",
+                ],
+                { pay: "{amount}" },
+                ["failed", "confirmUnknown", "loadFailedBody", "secure"],
+              ),
+            ),
+          ],
+          { title: "Web payment (/pay/…)", collapsed: true },
+        ),
+      ],
+      {
+        title: "Link pages",
+        description:
+          "The pages a link from an email or message opens: an invitation, an invoice, a document to sign, a sign-in link. Each part is optional: the page's own words answer until it is set.",
+        group: "labels",
       },
     ),
     bool("careersVisible", {

@@ -11,7 +11,8 @@
 /**
  * `scroll`  a `Screen` (large-title header friendly, pull to refresh) holding the message;
  * `plain`   a flex-1 background view (a gate that replaces the whole route);
- * `note`    a centred muted sentence with one quiet button (a link that cannot be opened).
+ * `note`    a small drawing over a centred muted sentence with one quiet button (a link that cannot
+ *           be opened).
  */
 export type MessageShell = "scroll" | "plain" | "note";
 

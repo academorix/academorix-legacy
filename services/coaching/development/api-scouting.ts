@@ -46,6 +46,7 @@ import type {
   WatchListViewWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Scouting — restricted. Every endpoint needs scouting access (`scouting.read`, or the panel);
@@ -300,6 +301,7 @@ export const addScoutingNote = api(
   async (req: AddNoteRequest): Promise<ScoutingNoteViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -384,6 +386,7 @@ export const saveProspect = api(
   async (req: SaveProspectRequest): Promise<ProspectViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -472,6 +475,7 @@ export const saveWatchList = api(
   async (req: SaveWatchListRequest): Promise<WatchListViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -554,6 +558,7 @@ export const setWatchListEntry = api(
   async (req: WatchEntryRequest): Promise<WatchListViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -628,6 +633,7 @@ export const inviteProspectToTrial = api(
   async (req: InviteRequest): Promise<ProspectViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("pathways", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

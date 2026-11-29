@@ -12,7 +12,7 @@ import {
   toBase64,
   writeJson,
 } from "@academorix/collaboration";
-import type { BoardContent } from "@academorix/domain";
+import { repairZoneAssignments, type BoardContent } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
@@ -25,6 +25,7 @@ import { BoardDocumentRow, BoardRow, LineupRow, PlanRow, type Board } from "./en
 import { getOrm } from "./orm";
 import { publishRecordChanged } from "./record-changed";
 import { boardAthletes, canEditItem, canReadItem, isStaff, validContent } from "./shared";
+import { keepBoardVersion } from "./versions";
 
 /*
  * Collaboration hooks for spec 047 — internal only (`expose: false`); the caller's AuthData
@@ -128,7 +129,9 @@ async function readableBoard(em: EntityManager, a: ReturnType<typeof tenantCalle
  * break (dangling arrow ends, keyframe positions of removed elements, an athlete placed twice,
  * an element on a removed layer) before validating; the elements themselves are kept.
  */
-function repairMerged(c: BoardContent): BoardContent {
+function repairMerged(merged: BoardContent): BoardContent {
+  // Zone audiences and step starters first (domain: `repairZoneAssignments`).
+  const c = repairZoneAssignments(merged);
   const tokens = new Set(c.tokens.map((t) => t.id));
   const movable = new Set([...c.tokens, ...c.equipment].map((e) => e.id));
   const layers = c.layers.map((l) => l.id);
@@ -252,6 +255,7 @@ export const saveStudioBoardDocument = api(
         }
         const changed = content !== null && !jsonEqual(content, b.content);
         const now = new Date();
+        const kept = { version: b.version, title: b.title, content: b.content, at: b.updatedAt };
         if (changed && content)
           Object.assign(b, {
             content: content as unknown as Record<string, unknown>,
@@ -278,6 +282,7 @@ export const saveStudioBoardDocument = api(
           updatedAt: now,
         });
         await em.flush();
+        if (changed) await keepBoardVersion(em, a, b, "live", kept);
         return { version: b.version, sizeBytes: merged.length, changed, id: b.id };
       });
       if (out.changed) await publishRecordChanged(a, "board", out.id, out.version);

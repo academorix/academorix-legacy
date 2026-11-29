@@ -10,5 +10,5 @@ export const goalSettings = defineQuery({
   output: "GoalSettingsViewWire",
   typeImports: [{ from: "../wire", names: ["GoalSettingsViewWire"] }],
   handler: { file: "../api-goals", export: "goalSettingsHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "goals", sensitive: false },
 });

@@ -4,6 +4,10 @@
  * translations.
  */
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
 
 /** The title of the About facts' sport count: "10 رياضات" (the registry's count, Arabic number agreement). */
 function arSports(n: number): string {
@@ -117,10 +121,7 @@ export const STRINGS: Record<string, string> = {
   "Where we work": "أين نعمل",
   "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
     "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  [`${DL_EN.long} ${DL_EN.processing}`]: `${DL_AR.long} ${DL_AR.processing}`,
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   "About us": "من نحن",

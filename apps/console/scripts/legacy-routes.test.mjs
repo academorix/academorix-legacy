@@ -64,8 +64,9 @@ const EXPECTED = [
   ["/schedule?view=list&team=tea_1", "/schedule/training?team=tea_1"],
   ["/schedule/new", "/schedule/calendar/new"],
   ["/schedule/bookings", "/schedule/facility-bookings"],
-  // Development + Competition (tasks 3.2, 3.5)
-  ["/studio/drills", "/development/drills"],
+  // Coach Studio (StudioMap2: drills and curricula are Studio pages again) + Competition (task 3.5)
+  ["/development/drills", "/studio/drills"],
+  ["/development/curricula", "/studio/curricula"],
   ["/competition", "/competition/competitions"],
   ["/competition/", "/competition/competitions"],
   ["/competition/new", "/competition/competitions/new"],
@@ -118,6 +119,10 @@ test("canonical neighbours are not redirected", () => {
     "/settings/structure",
     "/studio",
     "/studio/boards/brd_1",
+    "/studio/drills",
+    "/studio/curricula",
+    "/studio/season/tea_1",
+    "/studio/formations",
     "/competition/fixtures",
     "/competition/fixtures/fix_1",
     "/competition/standings",

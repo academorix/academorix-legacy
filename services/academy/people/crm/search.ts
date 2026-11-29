@@ -7,6 +7,7 @@ import { can, tenantCaller } from "../../../lib/authz";
 import { coded, guard } from "../../../lib/errors";
 import { LeadRow } from "../entities";
 import { getOrm } from "../orm";
+import { gate } from "../gate";
 
 /*
  * Command-center search, leads (row 2.69, §10.13): leads by the contact's full name, under the
@@ -35,6 +36,7 @@ export const searchLeads = api(
   }): Promise<{ items: LeadSearchHitWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       const parsed = parseSearchRequest(req.q, req.limit);
       if ("error" in parsed) throw coded.invalidArgument("people_invalid_argument", parsed.error);
       if (!can(a, "leads.manage", null)) return { items: [] };

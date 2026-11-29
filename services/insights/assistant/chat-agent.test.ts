@@ -1,17 +1,24 @@
 import { withTenant } from "@academorix/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION, UI_ACTION_NAMES } from "@academorix/domain";
-import { ai, assistant, config, people, safety, scheduling } from "~encore/clients";
+import { ai, assistant, config, people, safety, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { bufferedStepSocket } from "../../lib/ai/remote-model";
 import { claimFamilyInvites, draft } from "../../academy/people/testing";
 import { joinU10, oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { CACHED_CONTEXT_HEADER } from "../../platform/ai/step-call";
 import { REQUEST_TOOL_CAP } from "./agent/tool-cap";
-import { agentFlag, agentSession, CANT_HELP, setStepOpenerForTests } from "./chat-agent";
+import {
+  agentFlag,
+  agentSession,
+  CANT_HELP,
+  draftAcademyNameFor,
+  setStepOpenerForTests,
+} from "./chat-agent";
 import type { ChatInFrame, ChatOutFrame } from "./chat-dispatch";
 import { AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
@@ -85,6 +92,7 @@ async function familyWithChild(
     },
     { authData: world.owner },
   );
+  await giveFamilyConsent(guardian); // the family uses the app (first-use consent)
   await safety.setConsent(
     { idempotencyKey: idem(), athleteId, kind: "ai", granted: true },
     { authData: guardian },
@@ -963,5 +971,13 @@ describe("credits on the done frame (ADR 0038, ai.credits.tokenPriced)", () => {
     // The coach's own cap (150 by default) binds before the academy's 1,000.
     expect(me.cap).toBe(150);
     expect(done.allowance).toBe(150);
+  });
+});
+
+describe('a message draft\'s sign-off (owner screenshot, 27 Nov: "[Your Academy Team]")', () => {
+  it("is the caller's academy as tenancy has it on the server, never a request value", async () => {
+    const { tenant } = await tenancy.context({ authData: w.owner });
+    expect(await draftAcademyNameFor(as(w.owner))).toBe(tenant.name);
+    expect(tenant.name).toBe("aiagent academy");
   });
 });

@@ -4,7 +4,7 @@ import { ai, safety, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { oneOff, type OpsWorld } from "../../academy/scheduling/test-world";
-import { careWorld } from "../../care/safety/test-world";
+import { careWorld, giveFamilyConsent } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "./agent/tools/billing";
 import { canonicalArgs } from "./confirm-rule";
@@ -57,11 +57,13 @@ const aiSwitch = (enabled: boolean) =>
   );
 
 /** The guardian's Consent Centre decision on Academorix AI for their child (Adam). */
-const aiConsent = (granted: boolean) =>
-  safety.setConsent(
+const aiConsent = async (granted: boolean) => {
+  await giveFamilyConsent(w.guardian); // Adam's family uses the app (first-use consent)
+  return safety.setConsent(
     { idempotencyKey: idem(), athleteId: w.u10.athletes[0]!, kind: "ai", granted },
     { authData: w.guardian },
   );
+};
 
 beforeAll(async () => {
   w = await careWorld("mcp");

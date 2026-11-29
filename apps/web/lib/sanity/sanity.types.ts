@@ -19,6 +19,8 @@ export type Booking = {
   picker: BookingPicker;
   nextTitle: string;
   next: Array<string>;
+  time?: Time;
+  marketing?: Marketing;
   trialPrompt: string;
   trial: LinkRef;
   formTitle: string;
@@ -387,7 +389,7 @@ export type PricingAddOnsLand = {
     price?: string;
     summary?: string;
     slug?: string;
-    moment?: Moment;
+    moment?: PricingAddOnLandMoment;
     _type: "pricingAddOnLand";
     _key: string;
   }>;
@@ -545,6 +547,75 @@ export type HomePricingLabels = {
   from: string;
   mostPopular: string;
   unlimited: string;
+};
+
+export type Action = {
+  title: string;
+  meta: string;
+  draft: string;
+  yes: string;
+  done: string;
+  toast: string;
+};
+
+export type Shell = {
+  eyebrow: string;
+  title: string;
+  titleMark: string;
+  lede: string;
+  stageLabel: string;
+  tip: Tip;
+  rolesLabel: string;
+  tabsLabel: string;
+  roles: Roles;
+  invite: string;
+  replay: string;
+  skip: string;
+  controlsLabel: string;
+  trustLabel: string;
+  trust: Array<string>;
+  more: ShellMore;
+  demo: ShellDemo;
+};
+
+export type Owner = {
+  running: string;
+  frame: Frame;
+  panel: Panel;
+  unpaid: Unpaid;
+  branch: Branch;
+  card: OwnerCard;
+};
+
+export type Coach = {
+  frameLabel: string;
+  console: CoachConsole;
+  panel: CoachPanel;
+  steps: CoachSteps;
+  counts?: Counts;
+  say: string;
+  attendance: CoachAttendance;
+  drill: Drill;
+  action: CoachAction;
+};
+
+export type Family = {
+  page?: FamilyPage;
+  phone: FamilyPhone;
+};
+
+export type Vision = {
+  invite: string;
+  panel: VisionPanel;
+  question: string;
+  stepsLabel: string;
+  steps: VisionSteps;
+  counts?: VisionCounts;
+  answer: string;
+  action: VisionAction;
+  video: Video;
+  clips: VisionClips;
+  stats: VisionStats;
 };
 
 export type Lead = {
@@ -845,6 +916,148 @@ export type Wide = {
     _type: "platformShopItem";
     _key: string;
   }>;
+};
+
+export type Record = {
+  label: string;
+  badge: string;
+  title: string;
+  note: string;
+  rows?: Array<{
+    label: string;
+    end?: PlatformLineEnd;
+    amount?: PlatformLineAmount;
+    lock?: boolean;
+    _type: "platformLine";
+    _key: string;
+  }>;
+};
+
+export type Moment = {
+  kind:
+    | "rows"
+    | "figure"
+    | "flow"
+    | "spark"
+    | "shop"
+    | "code"
+    | "person"
+    | "level"
+    | "board"
+    | "bubble"
+    | "chips"
+    | "site"
+    | "kpis"
+    | "ai"
+    | "tree"
+    | "toggles";
+  rows?: Array<{
+    time?: string;
+    label: string;
+    end: End;
+    _type: "platformMomentRow";
+    _key: string;
+  }>;
+  value?: string;
+  amount?: Amount;
+  unit?: string;
+  percent?: number;
+  chip?: Chip;
+  note?: string;
+  steps?: Array<{
+    value: string;
+    label: string;
+    on?: boolean;
+    _type: "platformMomentStep";
+    _key: string;
+  }>;
+  heights?: Array<number>;
+  items?: Array<{
+    name: string;
+    price: PlatformShopItemPrice;
+    note?: string;
+    _type: "platformShopItem";
+    _key: string;
+  }>;
+  digits?: string;
+  name?: string;
+  photo?: string;
+  photoLabel?: string;
+  title?: string;
+  text?: string;
+  chips?: Array<string>;
+  button?: string;
+  kpis?: Array<{
+    label: string;
+    value?: string;
+    amount?: PlatformMomentKpiAmount;
+    _type: "platformMomentKpi";
+    _key: string;
+  }>;
+  root?: string;
+  leaves?: Array<string>;
+  toggles?: Array<{
+    label: string;
+    on?: boolean;
+    _type: "platformMomentToggle";
+    _key: string;
+  }>;
+};
+
+export type Amount = {
+  minor: number;
+  currency: string;
+};
+
+export type Chip = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformCoachingCard = {
+  label: string;
+  level: string;
+  percent: number;
+  skill: string;
+  backTitle: string;
+  backBody: string;
+  backStats?: Array<{
+    value: string;
+    label: string;
+    _type: "platformBackStat";
+    _key: string;
+  }>;
+};
+
+export type BoardLink = {
+  label: string;
+  href: string;
+};
+
+export type Phone = {
+  kicker: string;
+  title: string;
+  code?: string;
+  codeLabel?: string;
+  steps?: Array<string>;
+  rows?: Array<{
+    label: string;
+    end?: PhoneRowsPlatformLineEnd;
+    amount?: PhoneRowsPlatformLineAmount;
+    lock?: boolean;
+    _type: "platformLine";
+    _key: string;
+  }>;
+  note?: string;
+  button?: string;
+  tabs?: Array<string>;
+};
+
+export type PlatformDuoLead = {
+  chip: string;
+  text: string;
+  count: string;
 };
 
 export type RunSplitCard = {
@@ -1981,7 +2194,7 @@ export type Place = {
   zone?: string;
 };
 
-export type ContactNotice = {
+export type Notice = {
   text: string;
   link?: LinkRef;
 };
@@ -2245,7 +2458,7 @@ export type Devices = {
   lede?: string;
 };
 
-export type Phone = {
+export type DownloadHubPhone = {
   title: string;
   audience: string;
   requirements: string;
@@ -2573,8 +2786,15 @@ export type Board = {
       meta?: string;
       owner?: string;
       date?: string;
-      chip?: KanbanCardChip;
+      chip?: CardsKanbanCardChip;
       moveFrom?: number;
+      next?: string;
+      activity?: Array<{
+        text: string;
+        when?: string;
+        _type: "kanbanActivity";
+        _key: string;
+      }>;
       _type: "kanbanCard";
       _key: string;
     }>;
@@ -2832,8 +3052,44 @@ export type IntegrationsNextNext = {
 export type IntegrationHeroScene = {
   badge: string;
   shot: ProductShot;
-  record?: Record;
+  record?: SceneRecord;
   log?: SceneLog;
+};
+
+export type Preview = {
+  label: string;
+  crumb: string;
+  state: string;
+  cards?: Array<{
+    title: string;
+    items: Array<string>;
+    _type: "integrationPreviewCard";
+    _key: string;
+  }>;
+  foot?: Foot;
+  note?: string;
+};
+
+export type Gallery = {
+  label: string;
+  items?: Array<{
+    label: string;
+    caption: string;
+    head: string;
+    sub?: string;
+    chip?: IntegrationGalleryCardChip;
+    amount?: string;
+    rows?: Array<{
+      label: string;
+      value: string;
+      _type: "integrationGalleryRow";
+      _key: string;
+    }>;
+    note?: string;
+    buttons?: Array<string>;
+    _type: "integrationGalleryCard";
+    _key: string;
+  }>;
 };
 
 export type Does = {
@@ -2869,6 +3125,19 @@ export type Steps = {
   }>;
 };
 
+export type Pricing = {
+  title: string;
+  lede: string;
+  plans?: Array<{
+    label: string;
+    value: string;
+    body: string;
+    _type: "integrationPricingPlan";
+    _key: string;
+  }>;
+  note?: string;
+};
+
 export type IntegrationBodyFaq = {
   title: string;
   items?: Array<{
@@ -2881,6 +3150,8 @@ export type IntegrationBodyFaq = {
 
 export type Side = {
   label: string;
+  price?: string;
+  link?: LinkRef;
   facts?: Array<{
     label: string;
     value: string;
@@ -3292,7 +3563,7 @@ export type AoLiveHeroRail = {
   title: string;
   sub: string;
   messages: Array<{
-    initials: string;
+    initials?: string;
     name: string;
     role?: string;
     text: string;
@@ -3473,7 +3744,7 @@ export type AoBgHeroSubnav = {
 export type AoBgHeroCard = {
   title: string;
   sub: string;
-  initials: string;
+  initials?: string;
   person: string;
   role: string;
   statusLabel: string;
@@ -3797,7 +4068,7 @@ export type AoVideoCheckCard = {
       _key: string;
     }>;
     shirtsNote?: string;
-    coach?: Coach;
+    coach?: AoVideoStepCoach;
     action?: string;
     card?: AoVideoStepCard;
     foot?: string;
@@ -4158,7 +4429,8 @@ export type Inbox = {
   }>;
   top: Top;
   rows: Array<{
-    initials: string;
+    initials?: string;
+    org?: boolean;
     who: string;
     subject: string;
     preview: string;
@@ -4507,7 +4779,7 @@ export type Rota = {
     _key: string;
   }>;
   staff: Array<{
-    initials: string;
+    initials?: string;
     name: string;
     role: string;
     cells: Array<{
@@ -4567,6 +4839,21 @@ export type BookingPicker = {
   search: string;
   noMatches: string;
   clearSearch: string;
+};
+
+export type Time = {
+  label: string;
+  options?: Array<{
+    id: string;
+    label: string;
+    _type: "demoTimeOption";
+    _key: string;
+  }>;
+};
+
+export type Marketing = {
+  label: string;
+  hint: string;
 };
 
 export type Done = {
@@ -4754,7 +5041,7 @@ export type AddOns = {
   unavailable: string;
 };
 
-export type Moment = {
+export type PricingAddOnLandMoment = {
   alt: string;
   words?: Array<{
     key: string;
@@ -4771,10 +5058,10 @@ export type How = {
 
 export type SceneConsole = {
   shot: ProductShot;
-  chip: Chip;
+  chip: ConsoleChip;
 };
 
-export type Chip = {
+export type ConsoleChip = {
   time: string;
   label: string;
 };
@@ -4843,6 +5130,651 @@ export type Back = {
   of: number;
 };
 
+export type Tip = {
+  title: string;
+  sub: string;
+};
+
+export type Roles = {
+  owner: RolesOwner;
+  coach: RolesCoach;
+  family: RolesFamily;
+  vision: RolesVision;
+};
+
+export type RolesOwner = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type RolesCoach = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type RolesFamily = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type RolesVision = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type ShellMore = {
+  label: string;
+  href: string;
+};
+
+export type ShellDemo = {
+  label: string;
+  href: string;
+};
+
+export type Frame = {
+  label: string;
+  scope: string;
+  search: string;
+  searchKey: string;
+  signedIn: string;
+  nav: Array<string>;
+  page: string;
+  period: string;
+  collected: string;
+  overdue: string;
+  overdueNote: OverdueNote;
+  due: string;
+  table: FrameTable;
+  age: string;
+  athleteLine: string;
+};
+
+export type OverdueNote = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type FrameTable = {
+  context?: string;
+  label: string;
+  family: string;
+  athlete: string;
+  amount: string;
+  status: string;
+  paid: string;
+  overdue: string;
+};
+
+export type Panel = {
+  label: string;
+  name: string;
+  sub: string;
+  greet: string;
+  log: string;
+  chips: string;
+  placeholder: string;
+  steps: string;
+};
+
+export type Unpaid = {
+  chip: string;
+  steps: Array<{
+    doing: string;
+    found: string;
+    _type: "sidekickOwnerStep";
+    _key: string;
+  }>;
+  invoices: Invoices;
+  paid: UnpaidPaid;
+  overdue: Overdue;
+  reminders?: Reminders;
+  say: string;
+  block: UnpaidBlock;
+  action: Action;
+};
+
+export type Invoices = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type UnpaidPaid = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Overdue = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Reminders = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type UnpaidBlock = {
+  label: string;
+  title: string;
+  families: Families;
+  daysLate: DaysLate;
+  total: string;
+};
+
+export type Families = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type DaysLate = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Branch = {
+  chip: string;
+  steps: Array<{
+    doing: string;
+    found: string;
+    _type: "sidekickOwnerStep";
+    _key: string;
+  }>;
+  branches: BranchBranches;
+  sessions: Sessions;
+  places?: Places;
+  say: string;
+  block: BranchBlock;
+  families: BranchFamilies;
+  action: Action;
+};
+
+export type BranchBranches = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Sessions = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Places = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type BranchBlock = {
+  label: string;
+  title: string;
+  unit: string;
+  waiting: string;
+  healthy: string;
+  under: string;
+};
+
+export type BranchFamilies = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type OwnerCard = {
+  needsYes: string;
+  edit: string;
+  doneEditing: string;
+  notNow: string;
+  kept: string;
+  foot: string;
+  draftLabel: string;
+};
+
+export type CoachConsole = {
+  context?: string;
+  scope: string;
+  search: string;
+  searchKey?: string;
+  signedIn: string;
+  navLabel: string;
+  nav: Nav;
+  title: string;
+  meta: string;
+  squad: string;
+  sessionName: string;
+  focus: Focus;
+  venue?: string;
+  sessionMeta: string;
+  status: Status;
+  planTitle: string;
+  planLength: string;
+  planItems: PlanItems;
+  addDrill: string;
+  minutes: string;
+};
+
+export type Nav = {
+  today: string;
+  squads: string;
+  sessions: string;
+  players: string;
+  messages: string;
+};
+
+export type Focus = {
+  technical: string;
+  pressing: string;
+  matchPrep: string;
+};
+
+export type Status = {
+  context?: string;
+  done: string;
+  next: string;
+  later: string;
+};
+
+export type PlanItems = {
+  warmup: string;
+  rondo: string;
+  game: string;
+};
+
+export type CoachPanel = {
+  label: string;
+  name: string;
+  sub: string;
+  listJoin: string;
+  greet: string;
+  logLabel: string;
+  chipsLabel: string;
+  chip: string;
+  placeholder: string;
+  stepsLabel: string;
+};
+
+export type CoachSteps = {
+  roster: Roster;
+  attendance: Attendance;
+  fitness: Fitness;
+  focus: StepsFocus;
+};
+
+export type Roster = {
+  t: string;
+  r?: string;
+};
+
+export type Attendance = {
+  t: string;
+  r?: string;
+};
+
+export type Fitness = {
+  t: string;
+  r?: string;
+};
+
+export type StepsFocus = {
+  t: string;
+  r?: string;
+};
+
+export type Counts = {
+  sessions: CountsSessions;
+  athletes: CountsAthletes;
+  weeks: Weeks;
+  points: Points;
+  others: Others;
+  notCleared: NotCleared;
+};
+
+export type CountsSessions = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type CountsAthletes = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Weeks = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Points = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Others = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type NotCleared = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type CoachAttendance = {
+  title: string;
+  chartLabel: string;
+  delta?: string;
+  whoCanPlay: string;
+  athletes?: string;
+  injured: string;
+  others?: string;
+  cleared: string;
+  medicalNote: string;
+};
+
+export type Drill = {
+  kicker: string;
+  name: string;
+  meta: string;
+  pictureLabel: string;
+};
+
+export type CoachAction = {
+  needsYes: string;
+  title: string;
+  meta: string;
+  add: string;
+  notNow: string;
+  foot: string;
+  done: string;
+  dismissed: string;
+  toast: string;
+};
+
+export type FamilyPage = {
+  phoneLabel: string;
+  notes: Notes;
+  names: Names;
+};
+
+export type Notes = {
+  only: Only;
+  language: Language;
+};
+
+export type Only = {
+  title: string;
+  body: string;
+};
+
+export type Language = {
+  title: string;
+  toRtl: string;
+  toLtr: string;
+};
+
+export type Names = {
+  ar: string;
+  en: string;
+};
+
+export type FamilyPhone = {
+  name: string;
+  sub: string;
+  greet: string;
+  chip: string;
+  placeholder: string;
+  panelLabel?: string;
+  answerLanguage?: string;
+  conversation: string;
+  suggested: string;
+  stepsLabel: string;
+  steps: PhoneSteps;
+  sessions?: PhoneSessions;
+  goals?: Goals;
+  amountDue?: string;
+  say: string;
+  weekTitle: string;
+  status: PhoneStatus;
+  goalReached: string;
+  due: string;
+  and?: string;
+  slot?: string;
+  action: PhoneAction;
+};
+
+export type PhoneSteps = {
+  schedule: string;
+  goals: string;
+  invoices: string;
+};
+
+export type PhoneSessions = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Goals = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type PhoneStatus = {
+  attended: string;
+  today: string;
+  booked: string;
+};
+
+export type PhoneAction = {
+  badge: string;
+  title: string;
+  yes: string;
+  notNow: string;
+  foot: string;
+  done: string;
+  dismissed: string;
+  toast: string;
+};
+
+export type VisionPanel = {
+  name: string;
+  label: string;
+  greet: string;
+  log: string;
+  chips: string;
+  placeholder: string;
+};
+
+export type VisionSteps = {
+  read: Read;
+  track: StepsTrack;
+  moments: Moments;
+  measure: Measure;
+};
+
+export type Read = {
+  t: string;
+  r: string;
+};
+
+export type StepsTrack = {
+  t: string;
+  r: string;
+};
+
+export type Moments = {
+  t: string;
+};
+
+export type Measure = {
+  t: string;
+  r: string;
+};
+
+export type VisionCounts = {
+  halves: Halves;
+  players: Players;
+  clips: Clips;
+  sprints: Sprints;
+};
+
+export type Halves = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Players = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Clips = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Sprints = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type VisionAction = {
+  yesChip: string;
+  title: string;
+  meta: string;
+  yes: string;
+  notNow: string;
+  foot: string;
+  done: string;
+  kept: string;
+  toast: string;
+};
+
+export type Video = {
+  label: string;
+  alt: string;
+  tracking: string;
+  heat: string;
+  play: string;
+  pause: string;
+  away: string;
+  speedUnit: string;
+};
+
+export type VisionClips = {
+  context?: string;
+  title: string;
+  match: string;
+  empty: string;
+  label: string;
+  goal: string;
+  sprint: string;
+  save: string;
+};
+
+export type VisionStats = {
+  title: string;
+  span: string;
+  distance: string;
+  sprints: string;
+  topSpeed: string;
+  km: string;
+  kmh: string;
+};
+
 export type PickerAthletes = {
   min: number;
   max: number;
@@ -4889,7 +5821,118 @@ export type PlatformTileChip = {
   label: string;
 };
 
-export type PlatformTileMoment = {
+export type End = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformShopItemPrice = {
+  minor: number;
+  currency: string;
+};
+
+export type PlatformMomentKpiAmount = {
+  minor: number;
+  currency: string;
+};
+
+export type Summary = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformCardChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type WideChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type ItemsPlatformShopItemPrice = {
+  minor: number;
+  currency: string;
+};
+
+export type PlatformLineEnd = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformLineAmount = {
+  minor: number;
+  currency: string;
+};
+
+export type PlatformBentoTileChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type Tag = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type Visual = {
+  kind: "board" | "moment" | "figure" | "shop";
+  board?: VisualBoard;
+  moment?: VisualMoment;
+  value?: string;
+  shot?: ProductShot;
+  items?: Array<{
+    name: string;
+    price: VisualItemsPlatformShopItemPrice;
+    note?: string;
+    _type: "platformShopItem";
+    _key: string;
+  }>;
+};
+
+export type VisualBoard = {
+  label: string;
+  heading?: string;
+  subheading?: string;
+  columns?: Array<{
+    title: string;
+    note?: string;
+    tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+    count: number;
+    cards?: Array<{
+      title: string;
+      meta?: string;
+      owner?: string;
+      date?: string;
+      chip?: KanbanCardChip;
+      moveFrom?: number;
+      next?: string;
+      activity?: Array<{
+        text: string;
+        when?: string;
+        _type: "kanbanActivity";
+        _key: string;
+      }>;
+      _type: "kanbanCard";
+      _key: string;
+    }>;
+    more?: string;
+    _type: "kanbanColumn";
+    _key: string;
+  }>;
+};
+
+export type KanbanCardChip = {
+  label: string;
+  tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
+};
+
+export type VisualMoment = {
   kind:
     | "rows"
     | "figure"
@@ -4918,7 +5961,7 @@ export type PlatformTileMoment = {
   amount?: Amount;
   unit?: string;
   percent?: number;
-  chip?: MomentChip;
+  chip?: Chip;
   note?: string;
   steps?: Array<{
     value: string;
@@ -4960,55 +6003,99 @@ export type PlatformTileMoment = {
   }>;
 };
 
-export type End = {
+export type VisualItemsPlatformShopItemPrice = {
+  minor: number;
+  currency: string;
+};
+
+export type Screen = {
+  kicker: string;
+  title: string;
+  code?: string;
+  codeLabel?: string;
+  steps?: Array<string>;
+  rows?: Array<{
+    label: string;
+    end?: RowsPlatformLineEnd;
+    amount?: RowsPlatformLineAmount;
+    lock?: boolean;
+    _type: "platformLine";
+    _key: string;
+  }>;
+  note?: string;
+  button?: string;
+  tabs?: Array<string>;
+};
+
+export type RowsPlatformLineEnd = {
   text: string;
   tone?: "ok" | "new" | "plain" | "muted";
   check?: boolean;
 };
 
-export type Amount = {
+export type RowsPlatformLineAmount = {
   minor: number;
   currency: string;
 };
 
-export type MomentChip = {
-  text: string;
-  tone?: "ok" | "new" | "plain" | "muted";
-  check?: boolean;
-};
-
-export type PlatformShopItemPrice = {
-  minor: number;
-  currency: string;
-};
-
-export type PlatformMomentKpiAmount = {
-  minor: number;
-  currency: string;
-};
-
-export type Summary = {
-  text: string;
-  tone?: "ok" | "new" | "plain" | "muted";
-  check?: boolean;
-};
-
-export type PlatformCardChip = {
+export type ChecksPlatformCardChip = {
   kind: "coming" | "beta" | "plan" | "addon";
   label: string;
 };
 
-export type WideChip = {
+export type CardsPlatformCardChip = {
   kind: "coming" | "beta" | "plan" | "addon";
   label: string;
 };
 
-export type ItemsPlatformShopItemPrice = {
+export type PhoneRowsPlatformLineEnd = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PhoneRowsPlatformLineAmount = {
   minor: number;
   currency: string;
 };
 
-export type Status = {
+export type PlatformDuoCardsPlatformCardChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type PlatformLayerChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type Pill = {
+  text: string;
+  tone?: "ok" | "new" | "plain" | "muted";
+  check?: boolean;
+};
+
+export type PlatformLayerLink = {
+  label: string;
+  href: string;
+};
+
+export type PlatformProviderChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type PlatformLayerCardsPlatformCardChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type PlatformIndexItemChip = {
+  kind: "coming" | "beta" | "plan" | "addon";
+  label: string;
+};
+
+export type GrowPriceRowStatus = {
   kind: "live" | "coming" | "beta";
   label: string;
 };
@@ -5259,7 +6346,7 @@ export type Proof = {
     _key: string;
   }>;
   note?: string;
-  notice?: Notice;
+  notice?: ProofNotice;
   code?: Code;
   money?: Money;
   line?: string;
@@ -5396,7 +6483,7 @@ export type AboutProofRowStatus = {
     | "heart";
 };
 
-export type Notice = {
+export type ProofNotice = {
   title: string;
   detail: string;
 };
@@ -5548,6 +6635,7 @@ export type Week = {
 export type FormErrors = {
   topic: string;
   message: string;
+  email?: string;
 };
 
 export type FormStates = {
@@ -5751,7 +6839,7 @@ export type SessionChip = {
   tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
 };
 
-export type KanbanCardChip = {
+export type CardsKanbanCardChip = {
   label: string;
   tone: "neutral" | "warn" | "info" | "accent" | "ok" | "bad";
 };
@@ -5771,8 +6859,15 @@ export type ModuleFigureBoard = {
       meta?: string;
       owner?: string;
       date?: string;
-      chip?: KanbanCardChip;
+      chip?: CardsKanbanCardChip;
       moveFrom?: number;
+      next?: string;
+      activity?: Array<{
+        text: string;
+        when?: string;
+        _type: "kanbanActivity";
+        _key: string;
+      }>;
       _type: "kanbanCard";
       _key: string;
     }>;
@@ -5809,7 +6904,7 @@ export type OvsBriefingFormErrors = {
   consent: string;
 };
 
-export type Record = {
+export type SceneRecord = {
   title: string;
   number: string;
   lines?: Array<{
@@ -5836,6 +6931,21 @@ export type SceneLog = {
     _type: "integrationLogRow";
     _key: string;
   }>;
+};
+
+export type Foot = {
+  title: string;
+  rows?: Array<{
+    label: string;
+    value: string;
+    _type: "integrationPreviewRow";
+    _key: string;
+  }>;
+};
+
+export type IntegrationGalleryCardChip = {
+  label: string;
+  tone: "ok" | "wait" | "warn";
 };
 
 export type State = {
@@ -5937,8 +7047,8 @@ export type Title = {
   basketball: string;
 };
 
-export type Coach = {
-  initials: string;
+export type AoVideoStepCoach = {
+  initials?: string;
   name: string;
   role: string;
 };
@@ -7224,7 +8334,7 @@ export type AoBgCredentials = {
   }>;
   columns: AoBgCredentialsColumns;
   rows: Array<{
-    initials: string;
+    initials?: string;
     name: string;
     role: string;
     flag?: string;
@@ -7675,7 +8785,7 @@ export type AoPayrollLedger = {
   checks?: Array<string>;
   columns: AoPayrollLedgerColumns;
   rows: Array<{
-    initials: string;
+    initials?: string;
     name: string;
     role: string;
     base: string;
@@ -7841,6 +8951,7 @@ export type IntegrationBody = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
+  provider?: string;
   paragraphs: Array<{
     text: string;
     muted?: boolean;
@@ -7852,6 +8963,7 @@ export type IntegrationBody = {
   never?: IntegrationBodyNever;
   shot?: ProductShot;
   steps?: Steps;
+  pricing?: Pricing;
   faq?: IntegrationBodyFaq;
   side: Side;
 };
@@ -7872,6 +8984,8 @@ export type IntegrationHero = {
   primary: LinkRef;
   secondary?: LinkRef;
   scene?: IntegrationHeroScene;
+  preview?: Preview;
+  gallery?: Gallery;
 };
 
 export type IntegrationsClose = {
@@ -8439,6 +9553,64 @@ export type ModuleChecklist = {
   groups: Array<{
     title: string;
     note?: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     items: Array<{
       text: string;
       status?: "coming";
@@ -9020,9 +10192,28 @@ export type DownloadHub = {
   requirementsLabel: string;
   appImage: string;
   deb: string;
-  phone: Phone;
+  phone: DownloadHubPhone;
   web: Web;
   art?: DownloadHubArt;
+};
+
+export type DemoCall = {
+  _type: "demoCall";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  unit: string;
+  barPart: string;
+  parts: Array<{
+    minutes: number;
+    title: string;
+    body: string;
+    _type: "demoCallPart";
+    _key: string;
+  }>;
 };
 
 export type PressDrawings = {
@@ -9488,7 +10679,7 @@ export type ContactHero = {
   tone?: "default" | "muted" | "night";
   body: string;
   reply: string;
-  notice?: ContactNotice;
+  notice?: Notice;
   picker?: ContactHeroPicker;
 };
 
@@ -10360,6 +11551,25 @@ export type AiOutputs = {
   }>;
 };
 
+export type AiHeart = {
+  _type: "aiHeart";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  shot: ProductShot;
+  status?: "shipped" | "beta" | "coming";
+  points: Array<{
+    title: string;
+    body: string;
+    _type: "aiHeartPoint";
+    _key: string;
+  }>;
+  never: string;
+};
+
 export type AiJourney = {
   _type: "aiJourney";
   eyebrow?: string;
@@ -10659,7 +11869,7 @@ export type RegionCells = {
     key: string;
     name: string;
     chip: string;
-    status?: "live" | "coming";
+    status?: "live" | "dated";
     flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;
@@ -12443,7 +13653,7 @@ export type GrowPrices = {
         _type: "growPriceCell";
         _key: string;
       }>;
-      status?: Status;
+      status?: GrowPriceRowStatus;
       statusNote?: string;
       _type: "growPriceRow";
       _key: string;
@@ -12488,6 +13698,13 @@ export type GrowCase = {
     term: string;
     text: string;
     _type: "growCaseRow";
+    _key: string;
+  }>;
+  stats?: Array<{
+    label: string;
+    value: string;
+    note?: string;
+    _type: "growCaseStat";
     _key: string;
   }>;
   shot: ProductShot;
@@ -13045,6 +14262,516 @@ export type RunHero = {
   phoneShot?: ProductShot;
 };
 
+export type PlatformIndex = {
+  _type: "platformIndex";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  filterLabel: string;
+  allLabel: string;
+  groups: Array<{
+    key: string;
+    title: string;
+    items: Array<{
+      title: string;
+      href: string;
+      chip?: PlatformIndexItemChip;
+      _type: "platformIndexItem";
+      _key: string;
+    }>;
+    _type: "platformIndexGroup";
+    _key: string;
+  }>;
+};
+
+export type PlatformStack = {
+  _type: "platformStack";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  layers: Array<{
+    label: string;
+    kind: "tree" | "ai" | "providers" | "links";
+    treeLabel?: string;
+    root?: string;
+    leaves?: Array<string>;
+    chip?: PlatformLayerChip;
+    text?: string;
+    pill?: Pill;
+    body?: string;
+    links?: Array<{
+      label: string;
+      href: string;
+      _type: "platformLink";
+      _key: string;
+    }>;
+    link?: PlatformLayerLink;
+    providers?: Array<{
+      name: string;
+      chip?: PlatformProviderChip;
+      _type: "platformProvider";
+      _key: string;
+    }>;
+    cards?: Array<{
+      title: string;
+      body: string;
+      href: string;
+      icon:
+        | "calendar"
+        | "display"
+        | "personPlus"
+        | "dashboard"
+        | "upload"
+        | "power"
+        | "card"
+        | "book"
+        | "payroll"
+        | "plug"
+        | "tag"
+        | "receipt"
+        | "shieldCheck"
+        | "heart"
+        | "lock"
+        | "eye"
+        | "warning"
+        | "personCheck"
+        | "sealCheck"
+        | "comment"
+        | "shield"
+        | "target"
+        | "board"
+        | "cup"
+        | "video"
+        | "watch"
+        | "phone"
+        | "globe"
+        | "megaphone"
+        | "palette"
+        | "persons"
+        | "pin"
+        | "tree"
+        | "ai"
+        | "apps"
+        | "code"
+        | "database"
+        | "landmark"
+        | "bag";
+      chip?: PlatformLayerCardsPlatformCardChip;
+      _type: "platformCard";
+      _key: string;
+    }>;
+    _type: "platformLayer";
+    _key: string;
+  }>;
+};
+
+export type PlatformDuo = {
+  _type: "platformDuo";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  phoneLabel: string;
+  phone: Phone;
+  site: ProductShot;
+  lead: PlatformDuoLead;
+  cards: Array<{
+    title: string;
+    body: string;
+    href: string;
+    icon:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    chip?: PlatformDuoCardsPlatformCardChip;
+    _type: "platformCard";
+    _key: string;
+  }>;
+};
+
+export type PlatformCoaching = {
+  _type: "platformCoaching";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  sportsLabel: string;
+  sports: Array<{
+    sport: string;
+    label: string;
+    position: string;
+    values?: Array<number>;
+    _type: "platformCoachingSport";
+    _key: string;
+  }>;
+  card: PlatformCoachingCard;
+  turnLabel: string;
+  terms?: Array<{
+    key: "training" | "event" | "venue" | "squad";
+    label: string;
+    _type: "platformTerm";
+    _key: string;
+  }>;
+  boardLabel: string;
+  boardLink: BoardLink;
+  cards: Array<{
+    title: string;
+    body: string;
+    href: string;
+    icon:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    chip?: CardsPlatformCardChip;
+    _type: "platformCard";
+    _key: string;
+  }>;
+};
+
+export type PlatformStory = {
+  _type: "platformStory";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  chaptersLabel: string;
+  chapters: Array<{
+    title: string;
+    body: string;
+    screen: Screen;
+    _type: "platformChapter";
+    _key: string;
+  }>;
+  phoneLabel?: string;
+  checksLabel: string;
+  checks: Array<{
+    title: string;
+    body: string;
+    href: string;
+    icon:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    chip?: ChecksPlatformCardChip;
+    _type: "platformCard";
+    _key: string;
+  }>;
+};
+
+export type PlatformBento = {
+  _type: "platformBento";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  moreLabel: string;
+  tiles: Array<{
+    layout: "hero" | "wide" | "long" | "small";
+    title: string;
+    body?: string;
+    href: string;
+    icon?:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    chip?: PlatformBentoTileChip;
+    tag?: Tag;
+    visual?: Visual;
+    _type: "platformBentoTile";
+    _key: string;
+  }>;
+};
+
+export type PlatformDay = {
+  _type: "platformDay";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  tabsLabel: string;
+  steps: Array<{
+    time: string;
+    label: string;
+    title: string;
+    body: string;
+    href: string;
+    link: string;
+    moment: Moment;
+    _type: "platformDayStep";
+    _key: string;
+  }>;
+  alsoLabel?: string;
+  also?: Array<{
+    label: string;
+    href: string;
+    _type: "platformLink";
+    _key: string;
+  }>;
+};
+
+export type PlatformNumbers = {
+  _type: "platformNumbers";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  items: Array<{
+    value: string;
+    label: string;
+    _type: "platformNumber";
+    _key: string;
+  }>;
+};
+
+export type PlatformPicture = {
+  _type: "platformPicture";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  note?: string;
+  shot: ProductShot;
+  lifts?: Array<{
+    place: "top" | "start";
+    shot: ProductShot;
+    _type: "platformLift";
+    _key: string;
+  }>;
+};
+
+export type PlatformIntroHero = {
+  _type: "platformIntroHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  eyebrowNote?: string;
+  body: string;
+  ctas: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  replacedLabel: string;
+  replaced: Array<string>;
+  record: Record;
+  areasLabel: string;
+  areas: Array<{
+    number: string;
+    label: string;
+    href: string;
+    icon:
+      | "calendar"
+      | "display"
+      | "personPlus"
+      | "dashboard"
+      | "upload"
+      | "power"
+      | "card"
+      | "book"
+      | "payroll"
+      | "plug"
+      | "tag"
+      | "receipt"
+      | "shieldCheck"
+      | "heart"
+      | "lock"
+      | "eye"
+      | "warning"
+      | "personCheck"
+      | "sealCheck"
+      | "comment"
+      | "shield"
+      | "target"
+      | "board"
+      | "cup"
+      | "video"
+      | "watch"
+      | "phone"
+      | "globe"
+      | "megaphone"
+      | "palette"
+      | "persons"
+      | "pin"
+      | "tree"
+      | "ai"
+      | "apps"
+      | "code"
+      | "database"
+      | "landmark"
+      | "bag";
+    _type: "platformAreaLink";
+    _key: string;
+  }>;
+};
+
 export type PlatformChecklist = {
   _type: "platformChecklist";
   eyebrow?: string;
@@ -13054,6 +14781,7 @@ export type PlatformChecklist = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   mark: "coming" | "check";
+  layout?: "proof";
   groups: Array<{
     title: string;
     items: Array<string>;
@@ -13199,7 +14927,7 @@ export type PlatformHero = {
       | "landmark"
       | "bag";
     chip?: PlatformTileChip;
-    moment: PlatformTileMoment;
+    moment: Moment;
     summary: Summary;
     _type: "platformTile";
     _key: string;
@@ -13879,6 +15607,21 @@ export type HomeApps = {
   }>;
   link?: LinkRef;
   linkNote?: string;
+};
+
+export type HomeAiSidekick = {
+  _type: "homeAiSidekick";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  shell?: Shell;
+  owner?: Owner;
+  coach?: Coach;
+  family?: Family;
+  vision?: Vision;
 };
 
 export type HomePricing = {
@@ -17260,7 +19003,7 @@ export type SiteSettings = {
     tagline: string;
     motto: string;
     copyright: string;
-    legalNotice: string;
+    legalNotice?: string;
   };
   chrome: {
     skipToContent: string;
@@ -17280,6 +19023,12 @@ export type SiteSettings = {
   };
   preferences: {
     languageLabel: string;
+    languageCurrent: string;
+    languageSearch: string;
+    languageNoMatches: string;
+    languageSuggested: string;
+    languageAll: string;
+    languageSelected: string;
     currencyLabel: string;
     pricesIn: string;
     changeCurrency: string;
@@ -17311,8 +19060,8 @@ export type SiteSettings = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
-    advertising: string;
-    advertisingDescription: string;
+    advertising?: string;
+    advertisingDescription?: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -17812,6 +19561,46 @@ export type SiteSettings = {
       moreIn: string;
       opensInNewTab: string;
     };
+    facts?: {
+      title: string;
+      lede: string;
+      seoDescription: string;
+      what: string;
+      glance: string;
+      who: string;
+      features: string;
+      sports: string;
+      pricing: string;
+      pricesNote: string;
+      from: string;
+      countries: string;
+      countriesLede: string;
+      languages: string;
+      languagesLede: string;
+      company: string;
+      contact: string;
+      pages: string;
+      resources: string;
+      legal: string;
+      seePricing: string;
+    };
+    share?: {
+      kind: {
+        card: string;
+        award: string;
+        goal: string;
+        match: string;
+      };
+      unavailableEyebrow: string;
+      unavailableTitle: string;
+      unavailableBody: string;
+      privacyNote: string;
+      sharedWith: string;
+      learnMore: string;
+      getTheApp: string;
+      achievedOn: string;
+      description: string;
+    };
   };
   land: {
     status: {
@@ -17821,6 +19610,7 @@ export type SiteSettings = {
       module: string;
       sample: string;
       new: string;
+      review?: string;
     };
     roles: {
       owner: string;
@@ -17885,6 +19675,34 @@ export type SiteSettings = {
       short: string;
     };
     opens: string;
+    frames?: {
+      console?: string;
+      app?: string;
+      hint?: string;
+      close?: string;
+      details?: string;
+      options?: string;
+      screens?: string;
+      screenN?: string;
+      scroll?: string;
+      addForm?: string;
+      addName?: string;
+      addSubmit?: string;
+      addCancel?: string;
+      addEmpty?: string;
+      cardRole?: string;
+      cardLift?: string;
+      cardMoved?: string;
+      cardDrop?: string;
+      cardBack?: string;
+      owner?: string;
+      when?: string;
+      status?: string;
+      nextStep?: string;
+      activity?: string;
+      openRecord?: string;
+      escKey?: string;
+    };
   };
   helpChat?: {
     open: string;
@@ -17910,6 +19728,82 @@ export type SiteSettings = {
     offPlaceholder: string;
     contact: LinkRef;
     note: string;
+  };
+  flows?: {
+    openInApp?: {
+      join: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      pay: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      sign: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+    };
+    referral?: {
+      title: string;
+      body: string;
+      code: string;
+    };
+    magic?: {
+      eyebrow: string;
+      title: string;
+      body: string;
+      open: string;
+      opening: string;
+      stillHere: string;
+      missing: string;
+    };
+    pay?: {
+      eyebrow: string;
+      title: string;
+      metaBody: string;
+      invoice: string;
+      amountDue: string;
+      dueOn: string;
+      afterPaying: string;
+      goneTitle: string;
+      goneBody: string;
+      paidTitle: string;
+      paidBody: string;
+      processingTitle: string;
+      processingBody: string;
+      errorTitle: string;
+      errorBody: string;
+      back: string;
+      form: {
+        pay: string;
+        loading: string;
+        cardLabel: string;
+        notSetUpTitle: string;
+        notSetUpBody: string;
+        failed: string;
+        confirmUnknown: string;
+        loadFailedTitle: string;
+        loadFailedBody: string;
+        retry: string;
+        secure: string;
+      };
+    };
   };
   careersVisible?: boolean;
 };
@@ -17951,6 +19845,29 @@ export type Navigation = {
       _key: string;
     } & NavItem
   >;
+  phoneFooter?: {
+    page: {
+      title: string;
+      description: string;
+    };
+    groups: Array<{
+      key: "product" | "solutions" | "resources" | "company";
+      heading: string;
+      items: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      all: NavItem;
+      more: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      _type: "navPhoneGroup";
+      _key: string;
+    }>;
+  };
   productBar?: Array<{
     href: string;
     name: string;
@@ -18429,6 +20346,9 @@ export type Legal = {
       } & HomePricing)
     | ({
         _key: string;
+      } & HomeAiSidekick)
+    | ({
+        _key: string;
       } & HomeApps)
     | ({
         _key: string;
@@ -18487,6 +20407,36 @@ export type Legal = {
     | ({
         _key: string;
       } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & PlatformIntroHero)
+    | ({
+        _key: string;
+      } & PlatformPicture)
+    | ({
+        _key: string;
+      } & PlatformNumbers)
+    | ({
+        _key: string;
+      } & PlatformDay)
+    | ({
+        _key: string;
+      } & PlatformBento)
+    | ({
+        _key: string;
+      } & PlatformStory)
+    | ({
+        _key: string;
+      } & PlatformCoaching)
+    | ({
+        _key: string;
+      } & PlatformDuo)
+    | ({
+        _key: string;
+      } & PlatformStack)
+    | ({
+        _key: string;
+      } & PlatformIndex)
     | ({
         _key: string;
       } & RunHero)
@@ -18738,6 +20688,9 @@ export type Legal = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -18838,6 +20791,9 @@ export type Legal = {
     | ({
         _key: string;
       } & PressDrawings)
+    | ({
+        _key: string;
+      } & DemoCall)
     | ({
         _key: string;
       } & DownloadHub)
@@ -19376,6 +21332,9 @@ export type Resource = {
       } & HomePricing)
     | ({
         _key: string;
+      } & HomeAiSidekick)
+    | ({
+        _key: string;
       } & HomeApps)
     | ({
         _key: string;
@@ -19434,6 +21393,36 @@ export type Resource = {
     | ({
         _key: string;
       } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & PlatformIntroHero)
+    | ({
+        _key: string;
+      } & PlatformPicture)
+    | ({
+        _key: string;
+      } & PlatformNumbers)
+    | ({
+        _key: string;
+      } & PlatformDay)
+    | ({
+        _key: string;
+      } & PlatformBento)
+    | ({
+        _key: string;
+      } & PlatformStory)
+    | ({
+        _key: string;
+      } & PlatformCoaching)
+    | ({
+        _key: string;
+      } & PlatformDuo)
+    | ({
+        _key: string;
+      } & PlatformStack)
+    | ({
+        _key: string;
+      } & PlatformIndex)
     | ({
         _key: string;
       } & RunHero)
@@ -19685,6 +21674,9 @@ export type Resource = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -19785,6 +21777,9 @@ export type Resource = {
     | ({
         _key: string;
       } & PressDrawings)
+    | ({
+        _key: string;
+      } & DemoCall)
     | ({
         _key: string;
       } & DownloadHub)
@@ -20358,6 +22353,9 @@ export type Solution = {
       } & HomePricing)
     | ({
         _key: string;
+      } & HomeAiSidekick)
+    | ({
+        _key: string;
       } & HomeApps)
     | ({
         _key: string;
@@ -20416,6 +22414,36 @@ export type Solution = {
     | ({
         _key: string;
       } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & PlatformIntroHero)
+    | ({
+        _key: string;
+      } & PlatformPicture)
+    | ({
+        _key: string;
+      } & PlatformNumbers)
+    | ({
+        _key: string;
+      } & PlatformDay)
+    | ({
+        _key: string;
+      } & PlatformBento)
+    | ({
+        _key: string;
+      } & PlatformStory)
+    | ({
+        _key: string;
+      } & PlatformCoaching)
+    | ({
+        _key: string;
+      } & PlatformDuo)
+    | ({
+        _key: string;
+      } & PlatformStack)
+    | ({
+        _key: string;
+      } & PlatformIndex)
     | ({
         _key: string;
       } & RunHero)
@@ -20667,6 +22695,9 @@ export type Solution = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -20767,6 +22798,9 @@ export type Solution = {
     | ({
         _key: string;
       } & PressDrawings)
+    | ({
+        _key: string;
+      } & DemoCall)
     | ({
         _key: string;
       } & DownloadHub)
@@ -21343,6 +23377,9 @@ export type Sport = {
       } & HomePricing)
     | ({
         _key: string;
+      } & HomeAiSidekick)
+    | ({
+        _key: string;
       } & HomeApps)
     | ({
         _key: string;
@@ -21401,6 +23438,36 @@ export type Sport = {
     | ({
         _key: string;
       } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & PlatformIntroHero)
+    | ({
+        _key: string;
+      } & PlatformPicture)
+    | ({
+        _key: string;
+      } & PlatformNumbers)
+    | ({
+        _key: string;
+      } & PlatformDay)
+    | ({
+        _key: string;
+      } & PlatformBento)
+    | ({
+        _key: string;
+      } & PlatformStory)
+    | ({
+        _key: string;
+      } & PlatformCoaching)
+    | ({
+        _key: string;
+      } & PlatformDuo)
+    | ({
+        _key: string;
+      } & PlatformStack)
+    | ({
+        _key: string;
+      } & PlatformIndex)
     | ({
         _key: string;
       } & RunHero)
@@ -21652,6 +23719,9 @@ export type Sport = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -21752,6 +23822,9 @@ export type Sport = {
     | ({
         _key: string;
       } & PressDrawings)
+    | ({
+        _key: string;
+      } & DemoCall)
     | ({
         _key: string;
       } & DownloadHub)
@@ -22289,6 +24362,9 @@ export type Page = {
       } & HomePricing)
     | ({
         _key: string;
+      } & HomeAiSidekick)
+    | ({
+        _key: string;
       } & HomeApps)
     | ({
         _key: string;
@@ -22347,6 +24423,36 @@ export type Page = {
     | ({
         _key: string;
       } & PlatformChecklist)
+    | ({
+        _key: string;
+      } & PlatformIntroHero)
+    | ({
+        _key: string;
+      } & PlatformPicture)
+    | ({
+        _key: string;
+      } & PlatformNumbers)
+    | ({
+        _key: string;
+      } & PlatformDay)
+    | ({
+        _key: string;
+      } & PlatformBento)
+    | ({
+        _key: string;
+      } & PlatformStory)
+    | ({
+        _key: string;
+      } & PlatformCoaching)
+    | ({
+        _key: string;
+      } & PlatformDuo)
+    | ({
+        _key: string;
+      } & PlatformStack)
+    | ({
+        _key: string;
+      } & PlatformIndex)
     | ({
         _key: string;
       } & RunHero)
@@ -22598,6 +24704,9 @@ export type Page = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -22698,6 +24807,9 @@ export type Page = {
     | ({
         _key: string;
       } & PressDrawings)
+    | ({
+        _key: string;
+      } & DemoCall)
     | ({
         _key: string;
       } & DownloadHub)
@@ -23141,6 +25253,12 @@ export type AllSanitySchemaTypes =
   | HomeSafetyPickup
   | Keys
   | HomePricingLabels
+  | Action
+  | Shell
+  | Owner
+  | Coach
+  | Family
+  | Vision
   | Lead
   | Second
   | HomeCapabilitiesLabels
@@ -23155,6 +25273,14 @@ export type AllSanitySchemaTypes =
   | Form
   | Success
   | Wide
+  | Record
+  | Moment
+  | Amount
+  | Chip
+  | PlatformCoachingCard
+  | BoardLink
+  | Phone
+  | PlatformDuoLead
   | RunSplitCard
   | Pain
   | Provides
@@ -23212,7 +25338,6 @@ export type AllSanitySchemaTypes =
   | Kit
   | Place
   | Notice
-  | ContactNotice
   | ContactHeroPicker
   | ContactDeskForm
   | Always
@@ -23228,7 +25353,7 @@ export type AllSanitySchemaTypes =
   | AiMark
   | DownloadHubLead
   | Devices
-  | Phone
+  | DownloadHubPhone
   | Web
   | DownloadHubArt
   | DownloadFilesColumns
@@ -23279,10 +25404,13 @@ export type AllSanitySchemaTypes =
   | IntegrationsNextPrev
   | IntegrationsNextNext
   | IntegrationHeroScene
+  | Preview
+  | Gallery
   | Does
   | Sync
   | IntegrationBodyNever
   | Steps
+  | Pricing
   | IntegrationBodyFaq
   | Side
   | Capsule
@@ -23409,6 +25537,8 @@ export type AllSanitySchemaTypes =
   | Tasks
   | Signoff
   | BookingPicker
+  | Time
+  | Marketing
   | Done
   | Ack
   | Failed
@@ -23426,16 +25556,90 @@ export type AllSanitySchemaTypes =
   | Currency
   | Staff
   | AddOns
-  | Moment
+  | PricingAddOnLandMoment
   | How
   | SceneConsole
-  | Chip
+  | ConsoleChip
   | Kiosk
   | KioskChip
   | ScenePhone
   | PhoneChip
   | HomeSportCardsCardCard
   | Back
+  | Tip
+  | Roles
+  | RolesOwner
+  | RolesCoach
+  | RolesFamily
+  | RolesVision
+  | ShellMore
+  | ShellDemo
+  | Frame
+  | OverdueNote
+  | FrameTable
+  | Panel
+  | Unpaid
+  | Invoices
+  | UnpaidPaid
+  | Overdue
+  | Reminders
+  | UnpaidBlock
+  | Families
+  | DaysLate
+  | Branch
+  | BranchBranches
+  | Sessions
+  | Places
+  | BranchBlock
+  | BranchFamilies
+  | OwnerCard
+  | CoachConsole
+  | Nav
+  | Focus
+  | Status
+  | PlanItems
+  | CoachPanel
+  | CoachSteps
+  | Roster
+  | Attendance
+  | Fitness
+  | StepsFocus
+  | Counts
+  | CountsSessions
+  | CountsAthletes
+  | Weeks
+  | Points
+  | Others
+  | NotCleared
+  | CoachAttendance
+  | Drill
+  | CoachAction
+  | FamilyPage
+  | Notes
+  | Only
+  | Language
+  | Names
+  | FamilyPhone
+  | PhoneSteps
+  | PhoneSessions
+  | Goals
+  | PhoneStatus
+  | PhoneAction
+  | VisionPanel
+  | VisionSteps
+  | Read
+  | StepsTrack
+  | Moments
+  | Measure
+  | VisionCounts
+  | Halves
+  | Players
+  | Clips
+  | Sprints
+  | VisionAction
+  | Video
+  | VisionClips
+  | VisionStats
   | PickerAthletes
   | PickerBranches
   | PickerStaff
@@ -23443,17 +25647,37 @@ export type AllSanitySchemaTypes =
   | AddOn
   | Full
   | PlatformTileChip
-  | PlatformTileMoment
   | End
-  | Amount
-  | MomentChip
   | PlatformShopItemPrice
   | PlatformMomentKpiAmount
   | Summary
   | PlatformCardChip
   | WideChip
   | ItemsPlatformShopItemPrice
-  | Status
+  | PlatformLineEnd
+  | PlatformLineAmount
+  | PlatformBentoTileChip
+  | Tag
+  | Visual
+  | VisualBoard
+  | KanbanCardChip
+  | VisualMoment
+  | VisualItemsPlatformShopItemPrice
+  | Screen
+  | RowsPlatformLineEnd
+  | RowsPlatformLineAmount
+  | ChecksPlatformCardChip
+  | CardsPlatformCardChip
+  | PhoneRowsPlatformLineEnd
+  | PhoneRowsPlatformLineAmount
+  | PlatformDuoCardsPlatformCardChip
+  | PlatformLayerChip
+  | Pill
+  | PlatformLayerLink
+  | PlatformProviderChip
+  | PlatformLayerCardsPlatformCardChip
+  | PlatformIndexItemChip
+  | GrowPriceRowStatus
   | Progress
   | StudioBlockProgress
   | JobTourItemArt
@@ -23475,7 +25699,7 @@ export type AllSanitySchemaTypes =
   | AboutRowStatus
   | Proof
   | AboutProofRowStatus
-  | Notice
+  | ProofNotice
   | Code
   | CodeStatus
   | Money
@@ -23501,13 +25725,15 @@ export type AllSanitySchemaTypes =
   | PastEarlier
   | BoardSession
   | SessionChip
-  | KanbanCardChip
+  | CardsKanbanCardChip
   | ModuleFigureBoard
   | ModuleFigureBoardSession
   | BoardSessionChip
   | OvsBriefingFormErrors
-  | Record
+  | SceneRecord
   | SceneLog
+  | Foot
+  | IntegrationGalleryCardChip
   | State
   | Made
   | CallsColumns
@@ -23524,7 +25750,7 @@ export type AllSanitySchemaTypes =
   | CardLegend
   | Selected
   | Title
-  | Coach
+  | AoVideoStepCoach
   | AoVideoStepCard
   | AoVideoColumnShot
   | ShotPhone
@@ -23642,6 +25868,7 @@ export type AllSanitySchemaTypes =
   | DownloadStart
   | DownloadFiles
   | DownloadHub
+  | DemoCall
   | PressDrawings
   | PressSlash
   | PressType
@@ -23676,6 +25903,7 @@ export type AllSanitySchemaTypes =
   | AiAllowance
   | AiChecks
   | AiOutputs
+  | AiHeart
   | AiJourney
   | AiJourneyHero
   | VerifyMeaning
@@ -23759,6 +25987,16 @@ export type AllSanitySchemaTypes =
   | RunFees
   | RunSplit
   | RunHero
+  | PlatformIndex
+  | PlatformStack
+  | PlatformDuo
+  | PlatformCoaching
+  | PlatformStory
+  | PlatformBento
+  | PlatformDay
+  | PlatformNumbers
+  | PlatformPicture
+  | PlatformIntroHero
   | PlatformChecklist
   | PlatformGroup
   | PlatformSays
@@ -23779,6 +26017,7 @@ export type AllSanitySchemaTypes =
   | HomeCapabilities
   | PersonaCards
   | HomeApps
+  | HomeAiSidekick
   | HomePricing
   | HomeDataBand
   | HomeFeature
@@ -23974,6 +26213,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -24198,6 +26440,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -24307,6 +26552,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -24498,7 +26746,19 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -24507,7 +26767,25 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -24921,6 +27199,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -25143,6 +27424,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -25252,6 +27536,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -25443,7 +27730,19 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -25452,7 +27751,25 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -25867,6 +28184,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -26089,6 +28409,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -26198,6 +28521,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -26389,7 +28715,19 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -26398,7 +28736,25 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -26848,6 +29204,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -27070,6 +29429,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -27179,6 +29541,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -27370,7 +29735,19 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -27379,7 +29756,25 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -27832,6 +30227,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -28054,6 +30452,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -28163,6 +30564,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -28354,7 +30758,19 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -28363,7 +30779,25 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -28789,6 +31223,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -29011,6 +31448,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -29120,6 +31560,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -29311,7 +31754,19 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -29320,7 +31775,25 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -29734,6 +32207,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -29956,6 +32432,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -30065,6 +32544,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -30256,7 +32738,19 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -30265,7 +32759,25 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -30680,6 +33192,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -30902,6 +33417,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -31011,6 +33529,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -31202,7 +33723,19 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -31211,7 +33744,25 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -31661,6 +34212,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -31883,6 +34437,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -31992,6 +34549,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -32183,7 +34743,19 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -32192,7 +34764,25 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -32645,6 +35235,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -32867,6 +35460,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & DemoBooking)
           | ({
               _key: string;
+            } & DemoCall)
+          | ({
+              _key: string;
             } & DesktopDownloads)
           | ({
               _key: string;
@@ -32976,6 +35572,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Hero)
+          | ({
+              _key: string;
+            } & HomeAiSidekick)
           | ({
               _key: string;
             } & HomeApps)
@@ -33167,7 +35766,19 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PersonaHero)
           | ({
               _key: string;
+            } & PlatformBento)
+          | ({
+              _key: string;
             } & PlatformChecklist)
+          | ({
+              _key: string;
+            } & PlatformCoaching)
+          | ({
+              _key: string;
+            } & PlatformDay)
+          | ({
+              _key: string;
+            } & PlatformDuo)
           | ({
               _key: string;
             } & PlatformGroup)
@@ -33176,7 +35787,25 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlatformHero)
           | ({
               _key: string;
+            } & PlatformIndex)
+          | ({
+              _key: string;
+            } & PlatformIntroHero)
+          | ({
+              _key: string;
+            } & PlatformNumbers)
+          | ({
+              _key: string;
+            } & PlatformPicture)
+          | ({
+              _key: string;
             } & PlatformSays)
+          | ({
+              _key: string;
+            } & PlatformStack)
+          | ({
+              _key: string;
+            } & PlatformStory)
           | ({
               _key: string;
             } & PlayerCard)
@@ -33764,6 +36393,29 @@ export type NAVIGATION_QUERY_RESULT = {
       _key: string;
     } & NavItem
   >;
+  phoneFooter?: {
+    page: {
+      title: string;
+      description: string;
+    };
+    groups: Array<{
+      key: "company" | "product" | "resources" | "solutions";
+      heading: string;
+      items: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      all: NavItem;
+      more: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      _type: "navPhoneGroup";
+      _key: string;
+    }>;
+  };
   productBar?: Array<{
     href: string;
     name: string;
@@ -33853,7 +36505,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     tagline: string;
     motto: string;
     copyright: string;
-    legalNotice: string;
+    legalNotice?: string;
   };
   chrome: {
     skipToContent: string;
@@ -33873,6 +36525,12 @@ export type SITE_SETTINGS_QUERY_RESULT = {
   };
   preferences: {
     languageLabel: string;
+    languageCurrent: string;
+    languageSearch: string;
+    languageNoMatches: string;
+    languageSuggested: string;
+    languageAll: string;
+    languageSelected: string;
     currencyLabel: string;
     pricesIn: string;
     changeCurrency: string;
@@ -33904,8 +36562,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
-    advertising: string;
-    advertisingDescription: string;
+    advertising?: string;
+    advertisingDescription?: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -34405,6 +37063,46 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       moreIn: string;
       opensInNewTab: string;
     };
+    facts?: {
+      title: string;
+      lede: string;
+      seoDescription: string;
+      what: string;
+      glance: string;
+      who: string;
+      features: string;
+      sports: string;
+      pricing: string;
+      pricesNote: string;
+      from: string;
+      countries: string;
+      countriesLede: string;
+      languages: string;
+      languagesLede: string;
+      company: string;
+      contact: string;
+      pages: string;
+      resources: string;
+      legal: string;
+      seePricing: string;
+    };
+    share?: {
+      kind: {
+        card: string;
+        award: string;
+        goal: string;
+        match: string;
+      };
+      unavailableEyebrow: string;
+      unavailableTitle: string;
+      unavailableBody: string;
+      privacyNote: string;
+      sharedWith: string;
+      learnMore: string;
+      getTheApp: string;
+      achievedOn: string;
+      description: string;
+    };
   };
   land: {
     status: {
@@ -34414,6 +37112,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       module: string;
       sample: string;
       new: string;
+      review?: string;
     };
     roles: {
       owner: string;
@@ -34478,6 +37177,34 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       short: string;
     };
     opens: string;
+    frames?: {
+      console?: string;
+      app?: string;
+      hint?: string;
+      close?: string;
+      details?: string;
+      options?: string;
+      screens?: string;
+      screenN?: string;
+      scroll?: string;
+      addForm?: string;
+      addName?: string;
+      addSubmit?: string;
+      addCancel?: string;
+      addEmpty?: string;
+      cardRole?: string;
+      cardLift?: string;
+      cardMoved?: string;
+      cardDrop?: string;
+      cardBack?: string;
+      owner?: string;
+      when?: string;
+      status?: string;
+      nextStep?: string;
+      activity?: string;
+      openRecord?: string;
+      escKey?: string;
+    };
   };
   helpChat?: {
     open: string;
@@ -34503,6 +37230,82 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     offPlaceholder: string;
     contact: LinkRef;
     note: string;
+  };
+  flows?: {
+    openInApp?: {
+      join: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      pay: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      sign: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+    };
+    referral?: {
+      title: string;
+      body: string;
+      code: string;
+    };
+    magic?: {
+      eyebrow: string;
+      title: string;
+      body: string;
+      open: string;
+      opening: string;
+      stillHere: string;
+      missing: string;
+    };
+    pay?: {
+      eyebrow: string;
+      title: string;
+      metaBody: string;
+      invoice: string;
+      amountDue: string;
+      dueOn: string;
+      afterPaying: string;
+      goneTitle: string;
+      goneBody: string;
+      paidTitle: string;
+      paidBody: string;
+      processingTitle: string;
+      processingBody: string;
+      errorTitle: string;
+      errorBody: string;
+      back: string;
+      form: {
+        pay: string;
+        loading: string;
+        cardLabel: string;
+        notSetUpTitle: string;
+        notSetUpBody: string;
+        failed: string;
+        confirmUnknown: string;
+        loadFailedTitle: string;
+        loadFailedBody: string;
+        retry: string;
+        secure: string;
+      };
+    };
   };
   careersVisible?: boolean;
 } | null;

@@ -7,6 +7,7 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { gate } from "./gate";
 import { codeFor, readProgramme, REFERRAL_COLUMNS, type ReferralRowSql } from "./referrals";
 import { inTenant, me, namesOf, rootOf } from "./shared";
 import { tid } from "./tenant-sql";
@@ -54,6 +55,7 @@ export const myReferral = api(
   async (): Promise<MyReferralWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       return inTenant(a, async (em) => {
         const programme = await readProgramme(em);
         const userUuid = fromPublicId("user", a.userID);
@@ -99,6 +101,7 @@ export const referrals = api(
   async (req: ListReferralsRequest): Promise<ReferralListWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.view", null);
       const limit = Math.min(Math.max(Number(req.limit) || 50, 1), PAGE_MAX);
       if (req.status && !["pending", "qualified", "owed"].includes(req.status))
@@ -182,6 +185,7 @@ export const applyReferralReward = api(
   async (req: ApplyRewardRequest): Promise<ReferralWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.manage", null);
       if (req.side !== "referrer" && req.side !== "referee")
         throw coded.invalidArgument(

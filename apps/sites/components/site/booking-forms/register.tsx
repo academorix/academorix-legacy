@@ -13,6 +13,7 @@ import type { GeneratedInput } from "../generated/types";
 import { Ic } from "../icons";
 import { SiteNavLink, sportName, Unavailable } from "../kit";
 import { isKnownSport } from "../live/sport";
+import { Illustration } from "../media";
 import { generatedCtx } from "../page";
 import { formsConfig, handleOf, viewForm } from "./api";
 import { CodeForm } from "./code-form";
@@ -94,6 +95,7 @@ export async function RegisterForms({ input }: { input: GeneratedInput }) {
             "{name}",
             isolateLatin(ctx.academy.name, ctx.locale),
           )}
+          expiredArt={<Illustration className="st-state-art" name="error" />}
           handle={handle ?? "x".repeat(32)}
           hidden={postFields(ctx, REGISTER_BASE)}
           locale={ctx.locale}

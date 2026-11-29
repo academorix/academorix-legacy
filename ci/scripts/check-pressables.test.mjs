@@ -160,3 +160,67 @@ test("sites: a primitive file is exempt only for its own element", () => {
   const r = run(setup({ "nav-link.tsx": RAW_LINK }));
   assert.equal(r.code, 1, r.out);
 });
+
+/** A temp repository root holding the console's platform folder, for the render targets. */
+function consoleRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), "pressables-console-"));
+  const platform = join(root, "apps/console/src/components/platform");
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(platform, name)), { recursive: true });
+    writeFileSync(join(platform, name), body);
+  }
+  const r = spawnSync(process.execPath, [script, join(root, "apps/console/src")], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PRESSABLES_ROOT: root,
+      PRESSABLES_BASELINE: join(root, "baseline.json"),
+    },
+  });
+  return { code: r.status, out: r.stderr + r.stdout };
+}
+
+const TAB_ANCHOR = '<a {...props} aria-current={isCurrent ? "page" : undefined} />\n';
+
+test("render targets: the link tab's anchor file passes; the same anchor elsewhere fails", () => {
+  const target = consoleRoot({ "link-tab-anchor.tsx": TAB_ANCHOR });
+  assert.equal(target.code, 0, target.out);
+  const elsewhere = consoleRoot({ "tab-link.tsx": TAB_ANCHOR });
+  assert.equal(elsewhere.code, 1, elsewhere.out);
+  assert.match(elsewhere.out, /tab-link\.tsx: 1 anchor site/);
+  // A file of the same name outside the console's platform folder is not a render target.
+  const r = run(setup({ "link-tab-anchor.tsx": TAB_ANCHOR }));
+  assert.equal(r.code, 1, r.out);
+});
+
+test("render targets: a target file is exempt only for its own element", () => {
+  const withButton = consoleRoot({
+    "link-tab-anchor.tsx": TAB_ANCHOR + '<button type="button">x</button>\n<div onClick={f} />\n',
+  });
+  assert.equal(withButton.code, 1, withButton.out);
+  assert.match(withButton.out, /1 button site/);
+  assert.match(withButton.out, /1 on-click site/);
+});
+
+test("an anchor drawn with React's createElement counts; the DOM's document.createElement does not", () => {
+  const bare = run(
+    setup({
+      "a.tsx": 'import { createElement } from "react";\ncreateElement("a", { ...props, href });\n',
+    }),
+  );
+  assert.equal(bare.code, 1, bare.out);
+  assert.match(bare.out, /1 anchor site/);
+  const named = run(setup({ "a.tsx": "React.createElement('a', props);\n" }));
+  assert.equal(named.code, 1, named.out);
+  assert.match(named.out, /1 anchor site/);
+  // The render target's exemption covers the JSX anchor only in its own file, not createElement elsewhere.
+  const elsewhere = consoleRoot({ "tab-link.tsx": 'createElement("a", { ...props });\n' });
+  assert.equal(elsewhere.code, 1, elsewhere.out);
+  const download = run(
+    setup({
+      "a.tsx":
+        'const a = document.createElement("a");\nconst b = doc.createElement("a");\na.click();\n',
+    }),
+  );
+  assert.equal(download.code, 0, download.out);
+});

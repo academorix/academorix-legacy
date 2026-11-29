@@ -51,6 +51,7 @@ import { liveView, stateWire, staffEventWire, toLogEvent, type MatchViewer } fro
 import { getOrm } from "./orm";
 import type { MatchEventInputWire, MatchLiveWire, MatchLogWire, MatchSyncWire } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Match Day (plan ai-full-scope §16, M1): the match event log.
@@ -264,6 +265,7 @@ export const syncMatchEvents = api(
   async (req: SyncRequest): Promise<MatchSyncWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
       if (!Array.isArray(req.events) || req.events.length > MAX_BATCH)
         throw coded.invalidArgument(
@@ -425,6 +427,7 @@ export const voidMatchEvent = api(
   }): Promise<MatchLogWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {

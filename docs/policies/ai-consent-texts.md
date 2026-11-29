@@ -713,6 +713,92 @@ The live text is `CONSENT_CENTER_LABELS.skills_challenges` and `mobile.safety.co
 - Название: Челленджи по навыкам
 - Описание: Вы можете снимать на свой телефон, как ребёнок выполняет челлендж, заданный тренером (например, чеканку), — до 60 секунд за раз. В клипе может быть видна обстановка вашего дома. Звук удаляется до измерения, и его никто не слушает. Измеряется только количество или время — по движениям ребёнка и мячу, никогда по лицу или голосу. Тренеры ребёнка видят каждый результат. Семьи товарищей по команде видят результат вашего ребёнка только как анонимное место в таблице лидеров команды, а имя — только если вы также разрешите «Имя в таблицах лидеров по навыкам». Клипы хранятся только в ОАЭ; если их обрабатывают в Ирландии (ЕС), там ничего не сохраняется. Клипы удаляются в течение 30 дней.
 
+### B1 and B11, text version `2026-11-27.1` (CTO ruling of 27 Nov 2026)
+
+The live location sentence of both texts no longer names a country in the EU: it is the processing
+sentence of the first-use family consent (`familyConsent.point.processing.body`, "Video analysis
+runs on secure servers in the EU, or in the US if the EU is unavailable"). Both versions were bumped
+(`VIDEO_ANALYSIS_CONSENT_TEXT_VERSION`, `SKILLS_CHALLENGES_CONSENT_TEXT_VERSION` = `2026-11-27.1`), so
+a yes to `2026-11-23.1` is asked again. The live texts are `CONSENT_CENTER_LABELS` and the en / ar /
+ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
+
+- B1 (en): … Video is hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in
+  the EU, or in the US if the EU is unavailable, and nothing is kept there. Raw video is deleted
+  after 30 days.
+- B1 (ar): … يُستضاف الفيديو على Google Cloud في الدوحة، قطر. ويجري تحليل الفيديو على خوادم آمنة في
+  الاتحاد الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في الاتحاد الأوروبي، ولا يُحتفَظ بشيء منه
+  هناك. …
+- B1 (ru): … Видео размещено в Google Cloud в Дохе, Катар. Видеоанализ выполняется на защищённых
+  серверах в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется. …
+- B11 (en): … Clips are hosted on Google Cloud in Doha, Qatar. They are analysed on secure servers in
+  the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within
+  30 days.
+- B11 (ar): … تُستضاف المقاطع على Google Cloud في الدوحة، قطر. وتُحلَّل على خوادم آمنة في الاتحاد
+  الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في الاتحاد الأوروبي، ولا يُحتفَظ بشيء منها هناك. …
+- B11 (ru): … Клипы размещены в Google Cloud в Дохе, Катар. Они анализируются на защищённых серверах
+  в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется. …
+
+The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
+
+### First-use family consent, version `1.0+2026-11-28.1` (CTO rulings of 27 and 28 Nov 2026)
+
+The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026
+(Idris) and corrected on 28 Nov 2026 (ACA-2543: Amazon Bedrock runs in Sweden, as DPA v1.0 Annex C
+says). **The one source is the shared catalogue**: `packages/figentra/i18n/locales/<lang>.json`,
+keys `familyConsent.point.storage.body` and `familyConsent.point.processing.body`
+(`FAMILY_CONSENT_WORDING_KEYS` in `packages/academorix/domain/src/safety/family-consent.ts`). The
+console and the mobile app draw the step from those keys; the lines below are a copy for readers
+and counsel. `packages/figentra/i18n/src/check/family-consent-wording.test.ts` fails when a line
+here differs from the catalogue, when this heading's version is not `FAMILY_CONSENT_VERSION`, or
+when a language names other places than `FAMILY_CONSENT_LOCATIONS` (stored `qa`; AI `se` + `us`;
+video `nl`).
+
+The version moved from `.3`, so every guardian is asked again. `.3` said where the data is stored
+only in en, ar and ru and ended its processing point with a vague sentence that named no country;
+`.4` names Qatar (Doha) for storage and every place outside Qatar with its provider, in all fifteen
+app languages. The translations other than en, ar and ru were written for this ruling and wait for
+a native reader; the drift test pins each one to the places above.
+
+The version moved again from `.4` to `2026-11-28.1`, so every guardian is asked again: `.4` named
+Ireland for the AI features on Amazon Bedrock, and Bedrock runs in Sweden (eu-north-1), as the legal
+text in force says. Only that place changed, in all fifteen languages.
+
+Storage point (`familyConsent.point.storage.body`):
+
+- en: Your data is stored in Qatar (Doha).
+- ar: تُخزَّن بياناتك في قطر (الدوحة).
+- ru: Ваши данные хранятся в Катаре (Доха).
+- fr: Vos données sont stockées au Qatar (Doha).
+- es: Tus datos se guardan en Catar (Doha).
+- pt-BR: Seus dados ficam armazenados no Catar (Doha).
+- de: Ihre Daten werden in Katar (Doha) gespeichert.
+- tr: Verileriniz Katar’da (Doha) saklanır.
+- hi: आपका डेटा क़तर (दोहा) में संग्रहीत होता है।
+- ur: آپ کا ڈیٹا قطر (دوحہ) میں محفوظ کیا جاتا ہے۔
+- bn: আপনার ডেটা কাতারে (দোহা) সংরক্ষিত থাকে।
+- ml: നിങ്ങളുടെ ഡാറ്റ ഖത്തറിൽ (ദോഹ) സംഭരിക്കുന്നു.
+- fil: Naka-store ang iyong data sa Qatar (Doha).
+- fa: داده‌های شما در قطر (دوحه) ذخیره می‌شود.
+- zh-Hans: 您的数据存储在卡塔尔（多哈）。
+
+Processing point (`familyConsent.point.processing.body`):
+
+- en: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- ar: تعالج بعض الميزات البيانات خارج قطر: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic)، وتحليل الفيديو في هولندا (Google Cloud). ولا يُحتفظ إلا بالنتائج، وتُخزَّن في قطر.
+- ru: Некоторые функции обрабатывают данные за пределами Катара: функции ИИ — в Швеции (Amazon Bedrock) и США (Anthropic), а видеоанализ — в Нидерландах (Google Cloud). Сохраняются только результаты, и хранятся они в Катаре.
+- fr: Certaines fonctionnalités traitent des données hors du Qatar : les fonctionnalités d’IA en Suède (Amazon Bedrock) et aux États-Unis (Anthropic), et l’analyse vidéo aux Pays-Bas (Google Cloud). Seuls les résultats sont conservés, et ils sont stockés au Qatar.
+- es: Algunas funciones procesan datos fuera de Catar: las funciones de IA en Suecia (Amazon Bedrock) y en Estados Unidos (Anthropic), y el análisis de vídeo en los Países Bajos (Google Cloud). Solo se conservan los resultados, y se guardan en Catar.
+- pt-BR: Alguns recursos processam dados fora do Catar: os recursos de IA na Suécia (Amazon Bedrock) e nos Estados Unidos (Anthropic), e a análise de vídeo nos Países Baixos (Google Cloud). Apenas os resultados são mantidos, e eles ficam armazenados no Catar.
+- de: Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Schweden (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.
+- tr: Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İsveç’te (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.
+- hi: कुछ सुविधाएँ क़तर के बाहर डेटा प्रोसेस करती हैं: AI सुविधाएँ स्वीडन (Amazon Bedrock) और अमेरिका (Anthropic) में, और वीडियो विश्लेषण नीदरलैंड्स (Google Cloud) में। केवल परिणाम रखे जाते हैं, और वे क़तर में संग्रहीत होते हैं।
+- ur: کچھ فیچرز قطر سے باہر ڈیٹا پروسیس کرتے ہیں: AI فیچرز سویڈن (Amazon Bedrock) اور امریکہ (Anthropic) میں، اور ویڈیو تجزیہ نیدرلینڈز (Google Cloud) میں۔ صرف نتائج رکھے جاتے ہیں، اور وہ قطر میں محفوظ کیے جاتے ہیں۔
+- bn: কিছু ফিচার কাতারের বাইরে ডেটা প্রসেস করে: AI ফিচার সুইডেনে (Amazon Bedrock) ও মার্কিন যুক্তরাষ্ট্রে (Anthropic), আর ভিডিও বিশ্লেষণ নেদারল্যান্ডসে (Google Cloud)। শুধু ফলাফল রাখা হয়, এবং সেগুলো কাতারে সংরক্ষিত থাকে।
+- ml: ചില ഫീച്ചറുകൾ ഖത്തറിന് പുറത്ത് ഡാറ്റ പ്രോസസ് ചെയ്യുന്നു: AI ഫീച്ചറുകൾ സ്വീഡനിലും (Amazon Bedrock) അമേരിക്കയിലും (Anthropic), വീഡിയോ വിശകലനം നെതർലൻഡ്സിലും (Google Cloud). ഫലങ്ങൾ മാത്രമേ സൂക്ഷിക്കൂ, അവ ഖത്തറിൽ സംഭരിക്കുന്നു.
+- fil: May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Sweden (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.
+- fa: برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در سوئد (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.
+- zh-Hans: 部分功能会在卡塔尔境外处理数据：AI 功能在瑞典（Amazon Bedrock）和美国（Anthropic），视频分析在荷兰（Google Cloud）。仅保留处理结果，并存储在卡塔尔。
+
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
 Status: **DRAFT for counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's
@@ -721,8 +807,9 @@ child, what B1, B3, B11 and the `leaderboard_name` text say in pieces: sound rem
 recognition, anonymous ranks, who sees what, how long things are kept, and how to withdraw. Every
 claim is mapped to the code that enforces it in
 `docs/reviews/video-consent-counsel-2026-11-26/README.md`. The facts match the live texts of
-version `2026-11-23.1` (Google Cloud in Doha, Qatar; processing may run in Ireland, where nothing is
-kept), not the UAE wording still shown in B1 to B3 above.
+version `2026-11-27.1` (Google Cloud in Doha, Qatar; analysed on secure servers in the EU, or in
+the US if the EU is unavailable, where nothing is kept), not the UAE wording still shown in B1 to B3
+above.
 
 Where it would go once approved: the guardian's "Learn more" for `video_analysis` and
 `skills_challenges` (it replaces B3 for a child; B2 and an adult's own text stay as they are). The
@@ -751,7 +838,8 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **How long.** Raw video is deleted 30 days after it is uploaded. Skills challenge clips are deleted
   within 30 days of being measured (the academy may choose sooner). Highlight clips are kept until
   the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records. Video is
-  hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there.
+  hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in the EU, or in the
+  US if the EU is unavailable, and nothing is kept there.
 - **Your choice, and how to withdraw.** No answer means no. At any time, open the Consent Centre in
   the app, choose your child and turn off Video analysis or Skills challenges. Your child's clips,
   highlight clips and numbers are deleted at once and can't be brought back, and your child is not
@@ -777,7 +865,8 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **مدة الحفظ.** يُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. وتُحذف مقاطع تحديات المهارات خلال ٣٠ يوماً
   من قياسها (ويمكن للأكاديمية أن تختار مدة أقصر). وتُحفظ مقاطع أبرز اللقطات حتى نهاية الموسم، أو لمدة سنة بعد المباراة إذا لم يكن للموسم تاريخ انتهاء. وتُحفظ
   الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء. يُستضاف الفيديو على Google Cloud في الدوحة، قطر،
-  وإذا عُولِج في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك.
+  ويجري تحليل الفيديو على خوادم آمنة في الاتحاد الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في
+  الاتحاد الأوروبي، ولا يُحتفَظ بشيء منه هناك.
 - **القرار لك، وكيف تسحب موافقتك.** عدم اتخاذ قرار يعني الرفض. افتح مركز الموافقات في التطبيق في أي
   وقت، واختر طفلك، وأوقف «تحليل الفيديو» أو «تحديات المهارات». تُحذف مقاطع طفلك ومقاطع أبرز لقطاته
   وأرقامه فوراً ولا يمكن استعادتها، ولا يُقاس طفلك في أي فيديو لاحق. قد يظل طفلك ظاهراً في الفيديو
@@ -805,8 +894,8 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **Сколько хранится.** Исходное видео удаляется через 30 дней после загрузки. Клипы челленджей
   удаляются в течение 30 дней после измерения (академия может выбрать срок короче). Клипы с лучшими
   моментами хранятся до конца сезона, а если дата окончания сезона не задана — год после матча. Числа хранятся столько же, сколько академия хранит данные о
-  результатах. Видео размещено в Google Cloud в Дохе, Катар; если его обрабатывают в Ирландии (ЕС),
-  там ничего не сохраняется.
+  результатах. Видео размещено в Google Cloud в Дохе, Катар. Видеоанализ выполняется на защищённых
+  серверах в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется.
 - **Ваш выбор и как отозвать согласие.** Нет решения — значит нет. В любой момент откройте Центр
   согласий в приложении, выберите ребёнка и выключите «Видеоанализ» или «Челленджи по навыкам».
   Клипы, клипы с лучшими моментами и числа ребёнка сразу удаляются, восстановить их нельзя, и в

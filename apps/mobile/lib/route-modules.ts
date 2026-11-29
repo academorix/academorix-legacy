@@ -5,10 +5,12 @@ import type { ModuleKey } from "@academorix/api";
  * wins, so list the more specific paths first. A path with no entry is always available.
  *
  * Every module is on in production except the ones in `PILOT_OFF_MODULES`: `community` (waits for
- * the owner's signature), `globalIds` and `wearables` (not usable at launch) and, for the Oryx
- * pilot, the modules decision D2 (ACA-2011, 21 Nov 2026) cut back. A module
- * with `pilot: false` in `MODULE_FLAGS`, or one an operator turned off for an academy, starts
- * hidden; a route reached anyway is replaced by the Coming soon screen.
+ * the owner's signature), `globalIds` (the person registry is not set up) and `wearables`
+ * (Footbar is configured, off until an operator turns it on), `workforce` (server only) and
+ * `mediaday` (waits for its privacy assessment); the modules D2 (ACA-2011) cut for the Oryx
+ * pilot are on again since the owner's "all on now" (28 Nov 2026, FIG-88). A module with
+ * `pilot: false` in `MODULE_FLAGS`, or one an operator turned off for an academy, starts hidden;
+ * a route reached anyway is replaced by the Coming soon screen.
  */
 export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] = [
   ["/coach/plans", "studio"],
@@ -30,6 +32,8 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   // Video analysis (phase 5a): a match's numbers sit with the fixtures.
   ["/match", "competition"],
   ["/development", "performance"],
+  // Pitch-side test entry (offline-queued) records performance tests.
+  ["/tests", "performance"],
   ["/documents", "documents"],
   ["/enrollment", "enrollment"],
   ["/events", "schedule"],

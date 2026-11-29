@@ -1,4 +1,4 @@
-import { EmptyState } from "@/components/platform/empty-state";
+import { StatePage } from "@/components/platform/state-page";
 import { PageHeader } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
@@ -9,10 +9,11 @@ export function NotFoundRoute() {
     <div className="space-y-6">
       <title>{`${t("console.notFound.title")} · Academorix Console`}</title>
       <PageHeader title={t("console.notFound.title")} />
-      <EmptyState
+      <StatePage
+        body={t("console.notFound.body")}
         illustration="error"
+        testId="empty-state"
         title={t("console.notFound.heading")}
-        why={t("console.notFound.body")}
       />
     </div>
   );

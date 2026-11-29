@@ -95,22 +95,34 @@ type Entry =
 export interface ActivityPins {
   /** The pin a new top-level comment gets, with a short caption of what it's on. */
   anchor: { value: ActivityAnchor; caption: string } | null;
-  /** The number a comment's pin shows on the board, when it has one. */
-  pinNumber(commentId: string): number | null;
+  /** The number or letter a comment's pin shows on the board, when it has one. */
+  pinNumber(commentId: string): number | string | null;
+  /**
+   * The thread was on an element that has since been removed: its pin is gone and the thread
+   * says so instead of offering to show it.
+   */
+  isOrphan?(commentId: string): boolean;
   onShowPin(comment: ActivityComment): void;
   focusId: string | null;
 }
 
 const PinsContext = createContext<ActivityPins | null>(null);
 
+/** Whether a thread is listed under the Open · Resolved · All filter. */
+const shows = (show: "open" | "resolved" | "all", c: Pick<ActivityComment, "resolvedAt">) =>
+  show === "all" || (show === "resolved") === Boolean(c.resolvedAt);
+
 export function ActivityPanel({
   type,
   id,
   history,
   pins,
+  show = "all",
 }: {
   type: RecordType;
   id: string;
+  /** Which threads to list (board comments filter Open · Resolved · All); default all. */
+  show?: "open" | "resolved" | "all";
   /** The audit target type whose history joins the timeline; omit for comments only. */
   history?: AuditTargetType;
   /** Board threads only: pins on the board (X.76). */
@@ -134,14 +146,16 @@ export function ActivityPanel({
   const entries = useMemo<Entry[]>(() => {
     // Pinned threads show once, in the Pinned block above the timeline.
     const pinned = new Set(pages[0]?.pinned.map((c) => c.id));
-    const comments = pages.flatMap((p) => p.comments).filter((c) => !pinned.has(c.id));
+    const comments = pages
+      .flatMap((p) => p.comments)
+      .filter((c) => !pinned.has(c.id) && shows(show, c));
     const out: Entry[] = comments.map((c) => ({ kind: "comment", at: c.createdAt, comment: c }));
     if (history && withHistory && h.data)
       for (const e of h.data.items)
         if (!e.action.startsWith("comment."))
           out.push({ kind: "event", at: e.occurredAt, event: e });
     return out.sort((a, b) => b.at.localeCompare(a.at));
-  }, [pages, h.data, history, withHistory]);
+  }, [pages, h.data, history, withHistory, show]);
 
   const items = useMemo<RecordTimelineItem[]>(
     () =>
@@ -206,24 +220,27 @@ export function ActivityPanel({
     <PinsContext.Provider value={pins ?? null}>
       <section aria-label={t("console.activity.title")} className="space-y-4">
         <Composer entityId={id} entityType={type} />
-        {first?.pinned.length ? (
+        {first?.pinned.some((c) => shows(show, c)) ? (
           <div className="space-y-2">
             <h4 className="type-label flex items-center gap-1 text-muted">
               <Pin aria-hidden className="size-3.5" />
               {t("console.activity.pinned")}
             </h4>
-            {first.pinned.map((c) => (
-              <div key={c.id} className="rounded-surface border border-separator bg-surface p-3">
-                <CommentView comment={c} replies={replies.get(c.id) ?? []} />
-              </div>
-            ))}
+            {first.pinned
+              .filter((c) => shows(show, c))
+              .map((c) => (
+                <div key={c.id} className="rounded-surface border border-separator bg-surface p-3">
+                  <CommentView comment={c} replies={replies.get(c.id) ?? []} />
+                </div>
+              ))}
           </div>
         ) : null}
         <div className="flex items-center justify-between gap-2">
           <span className="type-small text-muted">
             {t("console.activity.count", {
               count:
-                entries.filter((e) => e.kind === "comment").length + (first?.pinned.length ?? 0),
+                entries.filter((e) => e.kind === "comment").length +
+                (first?.pinned.filter((c) => shows(show, c)).length ?? 0),
             })}
           </span>
           {history ? (
@@ -298,6 +315,7 @@ function CommentView({
   const pins = useContext(PinsContext);
   const focused = pins?.focusId === c.id;
   const pinNo = top && c.anchor ? (pins?.pinNumber(c.id) ?? null) : null;
+  const orphan = top && !!c.anchor && (pins?.isOrphan?.(c.id) ?? false);
   useEffect(() => {
     if (focused)
       document
@@ -337,7 +355,7 @@ function CommentView({
             {t("console.activity.pinnedBy", { name: c.pinnedBy ?? "" })}
           </Chip>
         ) : null}
-        {top && c.anchor && !c.deleted && pins ? (
+        {top && c.anchor && !c.deleted && pins && !orphan ? (
           <Button
             aria-label={
               pinNo !== null
@@ -405,6 +423,11 @@ function CommentView({
           </Dropdown>
         ) : null}
       </header>
+      {orphan ? (
+        <p className="type-small text-muted" data-slot="activity-orphan">
+          {t("console.activity.orphan")}
+        </p>
+      ) : null}
       <AlertDialog.Backdrop isOpen={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[420px]">

@@ -12,8 +12,6 @@ type Named = { en: string; ar: string };
 
 export const COACH_ACADEMY: Named = { en: "Desert Falcons Academy", ar: "أكاديمية صقور الصحراء" };
 export const COACH_BRANCH: Named = { en: "Mirdif", ar: "مردف" };
-/** The coach's initials on the avatar. */
-export const COACH_INITIALS = "AR";
 /** The age groups the coach takes. */
 export const COACH_SQUADS = [10, 12, 14] as const;
 /** "Today" in the demo (UTC noon, so every time zone reads the same day). */

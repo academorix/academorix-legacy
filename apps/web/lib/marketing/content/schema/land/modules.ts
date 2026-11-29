@@ -20,8 +20,8 @@
  * - `moduleCards`     three cards, each a title and a list of points (`ModuleCheck`: words, a
  *                     Coming chip, a plan chip, provider tiles); `headLayout: "duo"` puts the head
  *                     at the start and the cards stacked beside it (5 to 7).
- * - `moduleSplit`     words beside a scene that bleeds off the band's far edge (`scene: "bleed"`)
- *                     or sits in a tray (`scene: "tray"`): a problem line (`quote`, `quoteStyle`
+ * - `moduleSplit`     words beside a scene bare in its column (`scene: "plain"`, and the retired
+ *                     `"bleed"`) or in a tray (`scene: "tray"`): a problem line (`quote`, `quoteStyle`
  *                     pain or quote), body, points with an icon, checks, a link, or a `card`
  *                     (pictogram, title, status, body, link) instead of a scene. `flip` puts the scene first.
  * - `moduleSays`      three statements under hairlines (a big display title and a line each), with
@@ -104,6 +104,17 @@ export interface KanbanCard {
   chip?: KanbanChip;
   /** This card arrived from the column at this index (zero based): it glides from there once. */
   moveFrom?: number;
+  /** The drawer's next step ("Send an offer"); also the drawer's main action. */
+  next?: string;
+  /** The drawer's activity, newest first. */
+  activity?: KanbanActivity[];
+}
+
+/** One line of a board card's activity in its drawer. */
+export interface KanbanActivity {
+  text: string;
+  /** A short date or time. */
+  when?: string;
 }
 
 export interface KanbanColumn {
@@ -221,7 +232,11 @@ export interface ModuleOverviewSection extends SectionBase, ModulePhoneWords {
   _type: "moduleOverview";
   headLayout?: ModuleHeadLayout;
   layout?: "three" | "two" | "wideTwo";
-  /** The screens sit on one white (surface) panel with its shadow on the page ground (owner, 16 Nov, E3). */
+  /**
+   * Retired (the mockup system, 28 Nov: no frame inside a frame): no longer drawn; the screens stand on
+   * the page ground. Kept so the documents that set it still read; the Studio field goes with the
+   * landing import (ACA-2546).
+   */
   panel?: boolean;
   link?: LinkRef;
   /** A chip after the lede, with `statusNote` beside it. */
@@ -256,9 +271,9 @@ export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
   groups?: { title: string; items: ModuleCheck[] }[];
   link?: LinkRef;
   /**
-   * `bleed`: the scene runs off the band's far edge. `tray`: in a tray. `plain`: bare in its
-   * column, no tray and no bleed (lifted cards whose own shadows are the frame). `tablet`: the
-   * `shot` (frame `tablet`) in the kit's tablet frame, centred in its column.
+   * `tray`: in a tray. `plain`: bare in its column, no tray (lifted cards whose own shadows are the
+   * frame). `bleed`: retired with its grey band (the mockup system, 28 Nov): drawn as `plain`.
+   * `tablet`: the `shot` (frame `tablet`) in the kit's tablet frame, centred in its column.
    */
   scene?: "bleed" | "tray" | "plain" | "tablet";
   /** A tray scene narrower than its column: its width on the board (px), set at the far edge. */

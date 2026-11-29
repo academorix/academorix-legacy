@@ -8,7 +8,8 @@ import { defineService } from "../../lib/kit/declaration";
  * doc and names each request type, and the catalogue records each request text.
  *
  * What differs from the services generated before it, each an order or meaning point kept:
- * `gate` is called before the session is read; `database.access: "global"` opens withGlobal (the
+ * `gate` (`registryGate`) is called before the session is read, then the Global IDs module gate
+ * (`meta.module`, ACA-2583); `database.access: "global"` opens withGlobal (the
  * registry sets no tenant and its tables carry no RLS); `permission.scope: "anyGranted"` is
  * `a.grantedPaths.some((p) => can(a, key, p))` with the service's own stable code
  * `person_registry_missing_permission_<key>`; `registerPerson` judges its input BEFORE the
@@ -44,7 +45,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   erasure: { mode: "hand" },
-  gate: { file: "./registry", export: "gate" },
+  gate: { file: "./registry", export: "registryGate" },
   generated: {
     crons: [
       {
@@ -70,6 +71,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       response: "{ academorixId: string; created: boolean }",
       typeImports: [{ from: "./wire", names: ["RegisterRequest"] }],
       handler: { file: "./links", export: "registerPersonHandler" },
+      meta: { risk: "L2", module: "globalIds" },
     },
     {
       kind: "query",
@@ -86,6 +88,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       response: "{ links: LinkRequestWire[] }",
       typeImports: [{ from: "./wire", names: ["LinkRequestWire"] }],
       handler: { file: "./links", export: "sentLinksHandler" },
+      meta: { risk: "L1", module: "globalIds" },
     },
     {
       kind: "action",
@@ -105,6 +108,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       response: "LinkRequestWire",
       typeImports: [{ from: "./wire", names: ["DecideRequest", "LinkRequestWire"] }],
       handler: { file: "./links", export: "decideLinkRequestHandler" },
+      meta: { risk: "L3", module: "globalIds" },
     },
     {
       kind: "action",
@@ -124,6 +128,7 @@ BLOCKED on the data-residency decision: every endpoint answers failed_preconditi
       response: "LinkRequestWire",
       typeImports: [{ from: "./wire", names: ["LinkRequestWire"] }],
       handler: { file: "./links", export: "endLinkRequestHandler" },
+      meta: { risk: "L2", module: "globalIds" },
     },
   ],
   handWritten: {

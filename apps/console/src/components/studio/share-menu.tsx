@@ -1,16 +1,17 @@
 import { useSendBroadcast } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { CircleCheckFill } from "@gravity-ui/icons";
-import { Button, Description, Dropdown, Label, Modal } from "@heroui/react";
+import { Button, Modal, Popover } from "@heroui/react";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
+import { SettingSwitch } from "@/components/platform/setting-switch";
 
 import { toastError } from "./studio-kit";
 
 /**
- * Share menu for a board: toggle athlete sharing, copy the link, send to team thread.
+ * Share for a board (CoachStudioBoard "Share"): a popover with the "Share with athletes" switch and
+ * what it means, what athletes never see, Copy link and Send to team (confirmed in a dialog).
  * The broadcast body is the link plus one sentence only — never player names or notes
  * (a broadcast reaches guardians, safeguarding rule).
  */
@@ -23,6 +24,9 @@ export function ShareMenu({
   onSharedChange,
   readOnly,
   metaDirty,
+  staffOnlyNotes = 0,
+  openThreads = 0,
+  fromVideo = false,
 }: {
   boardId: Id<"board">;
   title: string;
@@ -32,9 +36,22 @@ export function ShareMenu({
   onSharedChange: (v: boolean) => void;
   readOnly: boolean;
   metaDirty: boolean;
+  /** Staff-only notes on the board: sharing leaves them out (`athleteBoardView`). */
+  staffOnlyNotes?: number;
+  /** Open comment threads: staff only, never shared. */
+  openThreads?: number;
+  /** Opened from a match video moment: it stays with the team's staff, never shared. */
+  fromVideo?: boolean;
 }) {
   const t = useT();
+  const { formatLocale } = useI18n();
   const broadcast = useSendBroadcast();
+  const leftOut = [
+    ...(staffOnlyNotes
+      ? [t("console.studio.shareV2.leftOutNotes", { count: staffOnlyNotes })]
+      : []),
+    ...(openThreads ? [t("console.studio.shareV2.leftOutThreads", { count: openThreads })] : []),
+  ];
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -77,56 +94,61 @@ export function ShareMenu({
     );
   };
 
+  const sendReason = !teamId
+    ? t("console.studio.share.sendDisabled.noTeam")
+    : !shared
+      ? t("console.studio.share.sendDisabled.notShared")
+      : metaDirty
+        ? t("console.studio.share.sendDisabled.unsaved")
+        : null;
+
   return (
     <>
-      <Dropdown>
+      <Popover>
         <Button size="sm" variant="secondary">
           {t("console.studio.share.title")}
         </Button>
-        <Dropdown.Popover placement="bottom end">
-          <Dropdown.Menu aria-label={t("console.studio.share.title")}>
-            <Dropdown.Item
-              id="share"
-              isDisabled={readOnly}
-              textValue={t("console.studio.share.withAthletes")}
-              onAction={() => onSharedChange(!shared)}
-            >
-              <span className="flex items-center gap-2">
-                {shared ? (
-                  <CircleCheckFill aria-hidden className="size-4 text-accent" />
-                ) : (
-                  <span className="size-4" />
-                )}
-                {t("console.studio.share.withAthletes")}
-              </span>
-            </Dropdown.Item>
-            <Dropdown.Item
-              id="copy"
-              textValue={t("console.studio.share.copyLink")}
-              onAction={copyLink}
-            >
-              {t("console.studio.share.copyLink")}
-            </Dropdown.Item>
-            <Dropdown.Item
-              id="send"
-              isDisabled={!teamId || !shared || metaDirty}
-              textValue={t("console.studio.share.sendToTeam")}
-              onAction={() => teamId && shared && !metaDirty && setConfirmOpen(true)}
-            >
-              <div className="flex flex-col">
-                <Label>{t("console.studio.share.sendToTeam")}</Label>
-                {!teamId ? (
-                  <Description>{t("console.studio.share.sendDisabled.noTeam")}</Description>
-                ) : !shared ? (
-                  <Description>{t("console.studio.share.sendDisabled.notShared")}</Description>
-                ) : metaDirty ? (
-                  <Description>{t("console.studio.share.sendDisabled.unsaved")}</Description>
-                ) : null}
-              </div>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+        <Popover.Content className="w-80 max-w-[calc(100vw-2rem)] p-0" placement="bottom end">
+          <Popover.Dialog aria-label={t("console.studio.share.title")} className="space-y-3 p-3">
+            <Popover.Heading className="type-h3">{t("console.studio.share.title")}</Popover.Heading>
+            <SettingSwitch
+              description={
+                fromVideo
+                  ? t("console.studio.shareV2.fromVideo")
+                  : teamId
+                    ? t("console.studio.shareV2.withAthletesHint")
+                    : t("console.studio.share.sendDisabled.noTeam")
+              }
+              isDisabled={readOnly || !teamId || fromVideo}
+              isSelected={shared}
+              label={t("console.studio.share.withAthletes")}
+              onChange={onSharedChange}
+            />
+            <p className="type-small text-muted">{t("console.studio.shareV2.neverShown")}</p>
+            {leftOut.length ? (
+              <p className="type-small text-muted" data-slot="share-left-out">
+                {t("console.studio.shareV2.leftOut", {
+                  list: new Intl.ListFormat(formatLocale, { type: "conjunction" }).format(leftOut),
+                })}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onPress={() => void copyLink()}>
+                {t("console.studio.share.copyLink")}
+              </Button>
+              <Button
+                isDisabled={sendReason !== null}
+                size="sm"
+                variant="secondary"
+                onPress={() => setConfirmOpen(true)}
+              >
+                {t("console.studio.share.sendToTeam")}
+              </Button>
+            </div>
+            {sendReason ? <p className="type-small text-muted">{sendReason}</p> : null}
+          </Popover.Dialog>
+        </Popover.Content>
+      </Popover>
 
       <Modal.Backdrop isOpen={confirmOpen} onOpenChange={setConfirmOpen}>
         <Modal.Container size="sm">

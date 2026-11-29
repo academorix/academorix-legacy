@@ -1110,11 +1110,6 @@
   transform-origin: 0 0;
   scale: 0.84;
 }
-/* the window and the phone stand whole inside the band, so the bleed's soft end (kit-rules, for a
-   screen the band cuts) would only grey the phone's edge and the card: no fade here */
-.mod-split-s.is-bleed [data-ld-frame][data-shot="tours-grow/websites-domain"] > .axl::after {
-  background-image: none;
-}
 /* the hero: the site's whole window, its four corners, the whole address bar and the site's own header
    to its right end (the board shows the left half of the site, zoomed); the scene keeps to the column
    so the window's right edge and shadow stand inside the page */

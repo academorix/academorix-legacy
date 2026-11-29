@@ -26,6 +26,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
+import { gate } from "./gate";
 import {
   allowedForAthlete,
   athleteAccess,
@@ -43,6 +44,10 @@ import {
 } from "./src/modules/wearables/services/footbar-config.service";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
 import { wearableConnectionChanged } from "./src/modules/wearables/events/wearable-events.event";
+import {
+  familyConsented,
+  requireFamilyConsent,
+} from "./src/modules/wearables/services/family-consent.service";
 import { clientFor, sealTokens } from "./src/modules/wearables/services/footbar-client.service";
 import { publicLimits } from "./limits";
 import { getOrm } from "./orm";
@@ -55,7 +60,8 @@ import { importSession, names, type EventSource, schedulingEvents } from "./sess
  *   connect   consent recorded · PKCE + state created · {state hash, sealed verifier, tenant,
  *             athlete, user} stored for 10 min · the authorize URL returned
  *   callback  PUBLIC https GET (Footbar redirects the browser; no session): state checked and
- *             consumed once · the code exchanged server-side with FootbarClientSecret (the code
+ *             consumed once · the family consent re-checked (withdrawn: failed, no exchange,
+ *             nothing sealed) · the code exchanged server-side with FootbarClientSecret (the code
  *             lives 60 s) · tokens sealed · recent sessions imported · 302 to
  *             academorix://integrations/footbar/connected?state=…
  *   confirm   the app, back from the browser, reads the outcome for its state
@@ -239,6 +245,7 @@ export const connectFootbar = api(
   async (req: ConnectRequest): Promise<ConnectStartWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("wearables", a.tenantID);
       fromPublicId("athlete", req.athleteId);
       if (req.consent !== true)
         throw coded.invalidArgument(
@@ -270,6 +277,12 @@ export const connectFootbar = api(
             );
           const orm = await getOrm();
           const now = new Date();
+          // First-use family consent (owner decision of 27 Nov 2026): asked once the caller is
+          // known to reach the athlete, so another family's child stays not_found.
+          await withTenant(orm, a, async (em) =>
+            requireForAthlete(a, "wearables.connect", await athleteAccess(em, req.athleteId)),
+          );
+          await requireFamilyConsent(a, req.athleteId);
           const { connectionId, scopePath } = await withTenant(orm, a, async (em) => {
             const acc = await athleteAccess(em, req.athleteId);
             await requireForAthlete(a, "wearables.connect", acc);
@@ -378,6 +391,21 @@ export interface CallbackOutcome {
 const back = (state: string, error?: string) =>
   `${APP_RETURN}?state=${encodeURIComponent(state)}${error ? `&error=${encodeURIComponent(error)}` : ""}`;
 
+/** The callback's typed error when the child's family consent no longer stands. */
+export const FAMILY_CONSENT_CALLBACK_ERROR = "family_consent_required";
+
+/** Whether the family consent stands; an unanswered question counts as no (fail closed). */
+async function stillConsented(tenantId: string, athleteId: string): Promise<boolean> {
+  try {
+    return (await familyConsented(tenantId, [athleteId])).has(athleteId);
+  } catch (e) {
+    warn("footbar callback: family consent unanswered", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    return false;
+  }
+}
+
 /**
  * The callback's logic (exported for tests with recorded token responses). The state is
  * consumed atomically, so a replayed callback can't exchange a second code.
@@ -412,6 +440,13 @@ export async function handleFootbarCallback(
     await finish("failed");
     return { status: 302, location: back(state, q.error ?? "cancelled"), outcome: "failed" };
   }
+  // First-use family consent (owner decision of 27 Nov 2026; round-2 review): a connect started
+  // before a withdrawal never finishes. The code is not exchanged and nothing is sealed.
+  const withdrawn = async (): Promise<CallbackOutcome> => {
+    await finish("failed");
+    return { status: 302, location: back(state, FAMILY_CONSENT_CALLBACK_ERROR), outcome: "failed" };
+  };
+  if (!(await stillConsented(tenantId, athleteId))) return withdrawn();
   const cfg = footbarConfig();
   try {
     const verifier = tokenKeyring().open(
@@ -427,6 +462,8 @@ export async function handleFootbarCallback(
       redirectUri: cfg.redirectUri,
       baseUrl: cfg.baseUrl,
     });
+    // Withdrawn while the code was exchanged: the tokens are dropped unsealed, never stored.
+    if (!(await stillConsented(tenantId, athleteId))) return withdrawn();
     const tokens = toStoredTokens(t, Date.now());
     const now = new Date();
     const conn = await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -483,6 +520,8 @@ export async function handleFootbarCallback(
 /** First sync after connecting: the newest sessions (budget-aware; webhooks take over after). */
 async function importRecent(tenantId: string, conn: Connection, events: EventSource, max = 5) {
   try {
+    // No family consent (owner decision of 27 Nov 2026): nothing about the child is imported.
+    if (!(await familyConsented(tenantId, [conn.athleteId])).has(conn.athleteId)) return;
     const client = clientFor(tenantId, conn.id, { maxAttempts: 2 });
     const page = await client.sessions(1);
     for (const item of page.results.slice(0, max)) {
@@ -554,6 +593,7 @@ export const confirmFootbarConnect = api(
   async (req: ConfirmRequest): Promise<WearableConnectionViewWire & { outcome: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("wearables", a.tenantID);
       fromPublicId("athlete", req.athleteId);
       const orm = await getOrm();
       const rows = await withGlobal(orm, (em) =>

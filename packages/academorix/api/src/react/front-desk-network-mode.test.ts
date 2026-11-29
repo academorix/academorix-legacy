@@ -28,7 +28,7 @@ describe("desk writes and networkMode (MB-7, ACA-722)", () => {
       idempotencyKey: string;
     };
     expect(sent.idempotencyKey.length).toBeGreaterThan(0);
-    await o.onSettled();
+    await o.onSettled(undefined, null, { athleteId: "ath_1" } as never);
     const roots = qc.invalidateQueries.mock.calls.map(
       (c) => (c[0] as { queryKey: string[] }).queryKey[0],
     );

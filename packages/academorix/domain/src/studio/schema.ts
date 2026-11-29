@@ -5,9 +5,10 @@
  * a field (tactics / drill diagram), a swim set builder, or a technique sequence.
  *
  * Versioning: `schemaVersion` is bumped on any breaking change and `parseBoardContent`
- * migrates older documents forward before validating, so stored boards never break.
+ * migrates older documents forward before validating, so stored boards never break. Additive
+ * fields are optional instead (zone instruction / audience, step starter / cue, `showCues`).
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 import { isId, type Id, type IdKind } from "../ids";
 import { isSurfaceId, type SurfaceId } from "./surfaces";
@@ -21,8 +22,8 @@ export const zId = <K extends IdKind>(kind: K) =>
     message: `Expected a ${kind} id`,
   });
 
-const coord = z.number().min(-500).max(500);
-const elementId = z.string().min(1).max(40);
+const coord = z.number().check(z.gte(-500), z.lte(500));
+const elementId = z.string().check(z.minLength(1), z.maxLength(40));
 
 export const TOKEN_KINDS = ["player", "opponent", "coach", "ball"] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
@@ -68,12 +69,17 @@ export const ARROW_LABEL: Readonly<Record<ArrowType, string>> = {
 export const NOTE_STYLES = ["text", "marker"] as const;
 export type NoteStyle = (typeof NOTE_STYLES)[number];
 
+/** A zone's instruction and a step's cue, in characters (StudioZoneAssign, StudioStepStart). */
+export const ZONE_INSTRUCTION_MAX = 120;
+export const STEP_CUE_MAX = 80;
+export const ZONE_AUDIENCES = ["team", "players"] as const;
+
 export const BOARD_MODES = ["field", "sets", "sequence"] as const;
 export type BoardMode = (typeof BOARD_MODES)[number];
 
 export const LayerSchema = z.object({
   id: elementId,
-  name: z.string().min(1).max(40),
+  name: z.string().check(z.minLength(1), z.maxLength(40)),
   visible: z.boolean(),
   locked: z.boolean(),
 });
@@ -83,17 +89,17 @@ export const TokenSchema = z.object({
   layerId: elementId,
   kind: z.enum(TOKEN_KINDS),
   /** A real squad member, or null for a generic token. */
-  athleteId: zId("athlete").nullable(),
-  label: z.string().max(24),
-  number: z.number().int().min(0).max(99).nullable(),
+  athleteId: z.nullable(zId("athlete")),
+  label: z.string().check(z.maxLength(24)),
+  number: z.nullable(z.number().check(z.int(), z.gte(0), z.lte(99))),
   /** Position code ("CB", "PG"). */
-  role: z.string().max(12).nullable(),
+  role: z.nullable(z.string().check(z.maxLength(12))),
   /** The formation slot this token fills, if any. */
-  slotId: z.string().max(20).nullable(),
+  slotId: z.nullable(z.string().check(z.maxLength(20))),
   x: coord,
   y: coord,
   /** Instructions for this player — what the athlete sees in "My role". */
-  note: z.string().max(500).nullable(),
+  note: z.nullable(z.string().check(z.maxLength(500))),
 });
 
 export const ArrowSchema = z.object({
@@ -101,17 +107,17 @@ export const ArrowSchema = z.object({
   layerId: elementId,
   type: z.enum(ARROW_TYPES),
   /** Flat [x0, y0, x1, y1, …] — two points or more (a curved run has a control point). */
-  points: z
-    .array(coord)
-    .min(4)
-    .max(40)
-    .refine((p) => p.length % 2 === 0, "Arrow points come in x,y pairs"),
-  fromTokenId: elementId.nullable(),
-  toTokenId: elementId.nullable(),
+  points: z.array(coord).check(
+    z.minLength(4),
+    z.maxLength(40),
+    z.refine((p) => p.length % 2 === 0, "Arrow points come in x,y pairs"),
+  ),
+  fromTokenId: z.nullable(elementId),
+  toTokenId: z.nullable(elementId),
   /** Keyframe index this arrow appears at during playback (0 = always). */
-  appearsAt: z.number().int().min(0).max(50),
-  label: z.string().max(40).nullable(),
-  style: z.enum(ARROW_STYLES).optional(),
+  appearsAt: z.number().check(z.int(), z.gte(0), z.lte(50)),
+  label: z.nullable(z.string().check(z.maxLength(40))),
+  style: z.optional(z.enum(ARROW_STYLES)),
 });
 
 export const ZoneSchema = z.object({
@@ -120,11 +126,17 @@ export const ZoneSchema = z.object({
   shape: z.enum(["rect", "ellipse"]),
   x: coord,
   y: coord,
-  w: z.number().positive().max(500),
-  h: z.number().positive().max(500),
+  w: z.number().check(z.positive(), z.lte(500)),
+  h: z.number().check(z.positive(), z.lte(500)),
   /** A palette key, not a raw colour — themes decide the paint. */
   tone: z.enum(["accent", "danger", "warning", "info", "neutral"]),
-  label: z.string().max(40).nullable(),
+  label: z.nullable(z.string().check(z.maxLength(40))),
+  /** What to do in the zone (StudioZoneAssign): shown in My role and on playback. */
+  instruction: z.optional(z.nullable(z.string().check(z.maxLength(ZONE_INSTRUCTION_MAX)))),
+  /** Who the instruction is for: the whole team (absent) or the chosen `players`. */
+  audience: z.optional(z.enum(ZONE_AUDIENCES)),
+  /** Player token ids on this board when `audience` is "players" (a removed one is ignored). */
+  players: z.optional(z.array(elementId).check(z.maxLength(30))),
 });
 
 /**
@@ -134,9 +146,9 @@ export const ZoneSchema = z.object({
  * (the mobile board, an export, a shared athlete view) draws the equipment `kind` instead.
  */
 export const BoardPropRefSchema = z.object({
-  id: z.string().regex(/^prp_[A-Za-z0-9]{1,40}$/),
-  name: z.string().min(1).max(60),
-  imageFileId: z.string().regex(/^fil_[A-Za-z0-9]{1,40}$/),
+  id: z.string().check(z.regex(/^prp_[A-Za-z0-9]{1,40}$/)),
+  name: z.string().check(z.minLength(1), z.maxLength(60)),
+  imageFileId: z.string().check(z.regex(/^fil_[A-Za-z0-9]{1,40}$/)),
 });
 
 export const EquipmentSchema = z.object({
@@ -145,8 +157,8 @@ export const EquipmentSchema = z.object({
   kind: z.enum(EQUIPMENT_KINDS),
   x: coord,
   y: coord,
-  rotation: z.number().min(-360).max(360),
-  prop: BoardPropRefSchema.optional(),
+  rotation: z.number().check(z.gte(-360), z.lte(360)),
+  prop: z.optional(BoardPropRefSchema),
 });
 
 export const NoteSchema = z.object({
@@ -154,8 +166,13 @@ export const NoteSchema = z.object({
   layerId: elementId,
   x: coord,
   y: coord,
-  text: z.string().min(1).max(280),
-  style: z.enum(NOTE_STYLES).optional(),
+  text: z.string().check(z.minLength(1), z.maxLength(280)),
+  style: z.optional(z.enum(NOTE_STYLES)),
+  /**
+   * Staff only (StudioComments "staff-only note"): kept out of every athlete and guardian view
+   * of a shared board (`athleteBoardView`). Absent = shown with the board.
+   */
+  staffOnly: z.optional(z.boolean()),
 });
 
 export const PointSchema = z.object({ x: coord, y: coord });
@@ -165,25 +182,29 @@ export const PointSchema = z.object({ x: coord, y: coord });
  * from a keyframe onward. Inapplicable fields are ignored by resolvers, not rejected.
  */
 export const FramePatchSchema = z.object({
-  visible: z.boolean().optional(),
-  x: coord.optional(),
-  y: coord.optional(),
-  w: z.number().positive().max(500).optional(),
-  h: z.number().positive().max(500).optional(),
-  text: z.string().min(1).max(280).optional(),
-  label: z.string().max(40).nullable().optional(),
+  visible: z.optional(z.boolean()),
+  x: z.optional(coord),
+  y: z.optional(coord),
+  w: z.optional(z.number().check(z.positive(), z.lte(500))),
+  h: z.optional(z.number().check(z.positive(), z.lte(500))),
+  text: z.optional(z.string().check(z.minLength(1), z.maxLength(280))),
+  label: z.optional(z.nullable(z.string().check(z.maxLength(40)))),
 });
-export type ElementPatch = z.infer<typeof FramePatchSchema>;
+export type ElementPatch = z.output<typeof FramePatchSchema>;
 
 /** A keyframe: where movable elements are at the end of this step. Missing = unchanged. */
 export const FrameSchema = z.object({
   id: elementId,
   /** Transition time from the previous keyframe, ms. */
-  durationMs: z.number().int().min(100).max(20_000),
+  durationMs: z.number().check(z.int(), z.gte(100), z.lte(20_000)),
   positions: z.record(z.string(), PointSchema),
   /** Per-element patches (visibility, zone size/label, note text/position). */
-  patches: z.record(z.string(), FramePatchSchema).optional(),
-  label: z.string().max(40).nullable(),
+  patches: z.optional(z.record(z.string(), FramePatchSchema)),
+  label: z.nullable(z.string().check(z.maxLength(40))),
+  /** Who has the ball as the step starts (a token id); absent = where the last step left it. */
+  starterTokenId: z.optional(z.nullable(elementId)),
+  /** The coach's cue: a caption on playback and in Present. */
+  cue: z.optional(z.nullable(z.string().check(z.maxLength(STEP_CUE_MAX)))),
 });
 
 /**
@@ -192,127 +213,164 @@ export const FrameSchema = z.object({
  */
 export const BoardFormationSchema = z.object({
   side: z.enum(["home", "away"]),
-  formationId: z.string().max(20),
+  formationId: z.string().check(z.maxLength(20)),
 });
 
 const BoardContentBase = z.object({
   schemaVersion: z.literal(BOARD_SCHEMA_VERSION),
   mode: z.enum(BOARD_MODES),
-  surfaceId: z.custom<SurfaceId>(isSurfaceId, { message: "Unknown surface" }).nullable(),
-  formationId: z.string().max(20).nullable(),
+  surfaceId: z.nullable(z.custom<SurfaceId>(isSurfaceId, { message: "Unknown surface" })),
+  formationId: z.nullable(z.string().check(z.maxLength(20))),
   /** Absent on boards saved before formations were objects — read with `boardFormations`. */
-  formations: z.array(BoardFormationSchema).max(2).optional(),
-  layers: z.array(LayerSchema).min(1).max(12),
-  tokens: z.array(TokenSchema).max(60),
-  arrows: z.array(ArrowSchema).max(120),
-  zones: z.array(ZoneSchema).max(40),
-  equipment: z.array(EquipmentSchema).max(120),
-  notes: z.array(NoteSchema).max(40),
-  frames: z.array(FrameSchema).max(50),
-  swim: SwimPlanSchema.nullable(),
-  sequence: TechniqueSequenceSchema.nullable(),
+  formations: z.optional(z.array(BoardFormationSchema).check(z.maxLength(2))),
+  layers: z.array(LayerSchema).check(z.minLength(1), z.maxLength(12)),
+  tokens: z.array(TokenSchema).check(z.maxLength(60)),
+  arrows: z.array(ArrowSchema).check(z.maxLength(120)),
+  zones: z.array(ZoneSchema).check(z.maxLength(40)),
+  equipment: z.array(EquipmentSchema).check(z.maxLength(120)),
+  notes: z.array(NoteSchema).check(z.maxLength(40)),
+  frames: z.array(FrameSchema).check(z.maxLength(50)),
+  swim: z.nullable(SwimPlanSchema),
+  sequence: z.nullable(TechniqueSequenceSchema),
+  /** Steps' cues as captions on playback and in Present (absent = on). */
+  showCues: z.optional(z.boolean()),
 });
 
-export const BoardContentSchema = BoardContentBase.superRefine((b, ctx) => {
-  const layers = new Set(b.layers.map((l) => l.id));
-  const seen = new Set<string>();
-  const elements = [...b.tokens, ...b.arrows, ...b.zones, ...b.equipment, ...b.notes];
-  elements.forEach((e) => {
-    if (seen.has(e.id))
-      ctx.addIssue({ code: "custom", message: `Duplicate element id "${e.id}"`, path: ["id"] });
-    seen.add(e.id);
-    if (!layers.has(e.layerId))
-      ctx.addIssue({
-        code: "custom",
-        message: `Element "${e.id}" is on a missing layer`,
-        path: ["layerId"],
-      });
-  });
-  const sides = (b.formations ?? []).map((f) => f.side);
-  if (new Set(sides).size !== sides.length)
-    ctx.addIssue({ code: "custom", message: "One formation per side", path: ["formations"] });
-  const tokens = new Set(b.tokens.map((t) => t.id));
-  b.arrows.forEach((a, i) => {
-    for (const end of [a.fromTokenId, a.toTokenId])
-      if (end && !tokens.has(end))
+export const BoardContentSchema = BoardContentBase.check(
+  z.superRefine((b, ctx) => {
+    const layers = new Set(b.layers.map((l) => l.id));
+    const seen = new Set<string>();
+    const elements = [...b.tokens, ...b.arrows, ...b.zones, ...b.equipment, ...b.notes];
+    elements.forEach((e) => {
+      if (seen.has(e.id))
+        ctx.addIssue({ code: "custom", message: `Duplicate element id "${e.id}"`, path: ["id"] });
+      seen.add(e.id);
+      if (!layers.has(e.layerId))
         ctx.addIssue({
           code: "custom",
-          message: `Arrow "${a.id}" points at a missing token`,
-          path: ["arrows", i],
+          message: `Element "${e.id}" is on a missing layer`,
+          path: ["layerId"],
         });
-    // Validate style-specific constraints
-    if (a.style === "line" && a.points.length !== 4)
-      ctx.addIssue({
-        code: "custom",
-        message: `Arrow "${a.id}" with style "line" must have exactly 4 coordinates (2 points)`,
-        path: ["arrows", i, "points"],
-      });
-    if (a.style === "freehand" && a.points.length > 40)
-      ctx.addIssue({
-        code: "custom",
-        message: `Arrow "${a.id}" with style "freehand" cannot have more than 40 coordinates`,
-        path: ["arrows", i, "points"],
-      });
-  });
-  b.notes.forEach((n, i) => {
-    if (n.style === "marker" && (n.text.length < 1 || n.text.length > 3))
-      ctx.addIssue({
-        code: "custom",
-        message: `Note "${n.id}" with style "marker" must have 1-3 character text`,
-        path: ["notes", i, "text"],
-      });
-  });
-  const movable = new Set([...b.tokens, ...b.equipment].map((e) => e.id));
-  b.frames.forEach((f, i) => {
-    for (const id of Object.keys(f.positions))
-      if (!movable.has(id))
-        ctx.addIssue({
-          code: "custom",
-          message: `Keyframe ${i + 1} moves a missing element`,
-          path: ["frames", i],
-        });
-  });
-  const patchable = new Set([...b.tokens, ...b.zones, ...b.equipment, ...b.notes].map((e) => e.id));
-  b.frames.forEach((f, i) => {
-    if (f.patches) {
-      for (const id of Object.keys(f.patches))
-        if (!patchable.has(id))
+    });
+    const sides = (b.formations ?? []).map((f) => f.side);
+    if (new Set(sides).size !== sides.length)
+      ctx.addIssue({ code: "custom", message: "One formation per side", path: ["formations"] });
+    const tokens = new Set(b.tokens.map((t) => t.id));
+    b.arrows.forEach((a, i) => {
+      for (const end of [a.fromTokenId, a.toTokenId])
+        if (end && !tokens.has(end))
           ctx.addIssue({
             code: "custom",
-            message: `Keyframe ${i + 1} patches a missing element`,
+            message: `Arrow "${a.id}" points at a missing token`,
+            path: ["arrows", i],
+          });
+      // Validate style-specific constraints
+      if (a.style === "line" && a.points.length !== 4)
+        ctx.addIssue({
+          code: "custom",
+          message: `Arrow "${a.id}" with style "line" must have exactly 4 coordinates (2 points)`,
+          path: ["arrows", i, "points"],
+        });
+      if (a.style === "freehand" && a.points.length > 40)
+        ctx.addIssue({
+          code: "custom",
+          message: `Arrow "${a.id}" with style "freehand" cannot have more than 40 coordinates`,
+          path: ["arrows", i, "points"],
+        });
+    });
+    b.notes.forEach((n, i) => {
+      if (n.style === "marker" && (n.text.length < 1 || n.text.length > 3))
+        ctx.addIssue({
+          code: "custom",
+          message: `Note "${n.id}" with style "marker" must have 1-3 character text`,
+          path: ["notes", i, "text"],
+        });
+    });
+    const movable = new Set([...b.tokens, ...b.equipment].map((e) => e.id));
+    b.frames.forEach((f, i) => {
+      for (const id of Object.keys(f.positions))
+        if (!movable.has(id))
+          ctx.addIssue({
+            code: "custom",
+            message: `Keyframe ${i + 1} moves a missing element`,
             path: ["frames", i],
           });
-    }
-  });
-  const athletes = b.tokens.filter((t) => t.athleteId).map((t) => t.athleteId);
-  if (new Set(athletes).size !== athletes.length)
-    ctx.addIssue({
-      code: "custom",
-      message: "An athlete appears on the board twice",
-      path: ["tokens"],
     });
-  if (b.mode === "field" && !b.surfaceId)
-    ctx.addIssue({ code: "custom", message: "A field board needs a surface", path: ["surfaceId"] });
-  if (b.mode === "sets" && !b.swim)
-    ctx.addIssue({ code: "custom", message: "A set board needs a swim plan", path: ["swim"] });
-  if (b.mode === "sequence" && !b.sequence)
-    ctx.addIssue({
-      code: "custom",
-      message: "A sequence board needs a technique sequence",
-      path: ["sequence"],
+    const patchable = new Set(
+      [...b.tokens, ...b.zones, ...b.equipment, ...b.notes].map((e) => e.id),
+    );
+    b.frames.forEach((f, i) => {
+      if (f.patches) {
+        for (const id of Object.keys(f.patches))
+          if (!patchable.has(id))
+            ctx.addIssue({
+              code: "custom",
+              message: `Keyframe ${i + 1} patches a missing element`,
+              path: ["frames", i],
+            });
+      }
     });
-});
+    // A zone's players and a step's starter: a token still on the board must be the right kind
+    // (one taken off since is ignored by readers, so removing a player never blocks a save).
+    const kindOf = new Map(b.tokens.map((t) => [t.id, t.kind]));
+    b.zones.forEach((zone, i) => {
+      const players = zone.players ?? [];
+      if (zone.audience === "players" ? !players.length : players.length)
+        ctx.addIssue({
+          code: "custom",
+          message: `Zone "${zone.id}" names players only when it is for chosen players`,
+          path: ["zones", i, "players"],
+        });
+      if (players.some((id) => (kindOf.get(id) ?? "player") !== "player"))
+        ctx.addIssue({
+          code: "custom",
+          message: `Zone "${zone.id}" is for a token that isn't one of our players`,
+          path: ["zones", i, "players"],
+        });
+    });
+    b.frames.forEach((f, i) => {
+      const kind = f.starterTokenId ? kindOf.get(f.starterTokenId) : undefined;
+      if (kind === "ball" || kind === "coach")
+        ctx.addIssue({
+          code: "custom",
+          message: `Keyframe ${i + 1} starts with the ball at a ${kind}`,
+          path: ["frames", i, "starterTokenId"],
+        });
+    });
+    const athletes = b.tokens.filter((t) => t.athleteId).map((t) => t.athleteId);
+    if (new Set(athletes).size !== athletes.length)
+      ctx.addIssue({
+        code: "custom",
+        message: "An athlete appears on the board twice",
+        path: ["tokens"],
+      });
+    if (b.mode === "field" && !b.surfaceId)
+      ctx.addIssue({
+        code: "custom",
+        message: "A field board needs a surface",
+        path: ["surfaceId"],
+      });
+    if (b.mode === "sets" && !b.swim)
+      ctx.addIssue({ code: "custom", message: "A set board needs a swim plan", path: ["swim"] });
+    if (b.mode === "sequence" && !b.sequence)
+      ctx.addIssue({
+        code: "custom",
+        message: "A sequence board needs a technique sequence",
+        path: ["sequence"],
+      });
+  }),
+);
 
-export type BoardContent = z.infer<typeof BoardContentBase>;
-export type BoardLayer = z.infer<typeof LayerSchema>;
-export type BoardToken = z.infer<typeof TokenSchema>;
-export type BoardArrow = z.infer<typeof ArrowSchema>;
-export type BoardZone = z.infer<typeof ZoneSchema>;
-export type BoardEquipment = z.infer<typeof EquipmentSchema>;
-export type BoardPropRef = z.infer<typeof BoardPropRefSchema>;
-export type BoardNote = z.infer<typeof NoteSchema>;
-export type BoardFrame = z.infer<typeof FrameSchema>;
-export type BoardFormation = z.infer<typeof BoardFormationSchema>;
+export type BoardContent = z.output<typeof BoardContentBase>;
+export type BoardLayer = z.output<typeof LayerSchema>;
+export type BoardToken = z.output<typeof TokenSchema>;
+export type BoardArrow = z.output<typeof ArrowSchema>;
+export type BoardZone = z.output<typeof ZoneSchema>;
+export type BoardEquipment = z.output<typeof EquipmentSchema>;
+export type BoardPropRef = z.output<typeof BoardPropRefSchema>;
+export type BoardNote = z.output<typeof NoteSchema>;
+export type BoardFrame = z.output<typeof FrameSchema>;
+export type BoardFormation = z.output<typeof BoardFormationSchema>;
 
 /** Any element on a field board, tagged by collection. */
 export type BoardElement =
@@ -483,4 +541,30 @@ export function nextElementId(b: BoardContent, prefix: string): string {
   let n = 1;
   while (used.has(`${prefix}${n}`)) n++;
   return `${prefix}${n}`;
+}
+
+/**
+ * Concurrent edits on a Live Board can merge into zone and step references the schema refuses
+ * (one coach switches a zone to the whole team while another picks its players; a starter token
+ * becomes the ball). Bring them back to a shape that saves, keeping every instruction and cue:
+ * a chosen-players zone with nobody chosen goes to the whole team, players on a whole-team zone
+ * are dropped, opponents / the ball / coaches leave a zone's players, and a step that would start
+ * with the ball at the ball or a coach starts where the last step left it.
+ */
+export function repairZoneAssignments(c: BoardContent): BoardContent {
+  const kindOf = new Map(c.tokens.map((t) => [t.id, t.kind]));
+  const ours = (id: string) => (kindOf.get(id) ?? "player") === "player";
+  return {
+    ...c,
+    zones: c.zones.map((zone) => {
+      const { audience, players, ...rest } = zone;
+      const kept = (players ?? []).filter(ours);
+      if (audience === "players" && kept.length) return { ...rest, audience, players: kept };
+      return audience === "team" ? { ...rest, audience } : rest;
+    }),
+    frames: c.frames.map((f) => {
+      const kind = f.starterTokenId ? kindOf.get(f.starterTokenId) : undefined;
+      return kind === "ball" || kind === "coach" ? { ...f, starterTokenId: null } : f;
+    }),
+  };
 }

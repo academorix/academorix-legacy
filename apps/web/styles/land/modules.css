@@ -239,22 +239,6 @@
   .mod-figs.is-wideTwo {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* The registration screens sit on one white panel (owner, 16 Nov, E3: "everything sits on the same
-     ground with no panel"): a surface with a hairline and its shadow on the page ground, so the form
-     reads as the thing being reviewed. The shadow has room around it: no ancestor clips it. */
-  .mod-figs.is-panel {
-    padding: 28px;
-    border-radius: var(--radius-xl, 24px);
-    background: var(--surface);
-    box-shadow:
-      0 0 0 1px var(--separator),
-      0 28px 56px -28px color-mix(in oklch, var(--foreground) 28%, transparent),
-      0 6px 16px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
-  }
-  /* the panel is the edge: the screens inside lose their own hairline (no double border) */
-  .mod-figs.is-panel .mod-tray::after {
-    box-shadow: none;
-  }
   .mod-figs.is-wideTwo > :first-child {
     grid-column: 1 / -1;
   }
@@ -265,14 +249,18 @@
     margin: 0;
     min-width: 0;
   }
-  /* A tray does not clip: it would cut the shadow of a window or card that stands whole in it (owner W2,
-     "shadows never cut"). What fills the tray to its corner rounds its own corners to the tray's radius
-     (`--tray-r`) instead: the screen's root, a picture or video, and any other direct child that sets no
-     radius of its own (`:where`, so a child's own radius wins). The hairline is an overlay on top of the
-     content (an inset shadow would paint under a picture) and never takes a click. */
+  /* A tray does not clip: it would cut the shadow of a card that floats in it (owner W2, "shadows never
+     cut"). What fills the tray to its corner rounds its own corners to the tray's radius (`--tray-r`)
+     instead: the screen's root, a picture or video, and any other direct child that sets no radius of its
+     own (`:where`, so a child's own radius wins). The hairline is an overlay on top of the content (an
+     inset shadow would paint under a picture) and never takes a click; around a frame it draws nothing,
+     the frame's own ring is the one edge (styles/land/frame-edge.css, the only path). The tray is the
+     figure's whole width with no inset, so the caption, the eyebrow and the frame share one start edge
+     (the mockup system, A3). */
   .mod-tray {
     --tray-r: var(--radius-lg);
     position: relative;
+    inline-size: 100%;
     border-radius: var(--tray-r);
   }
   .mod-tray::after,
@@ -368,12 +356,9 @@
     order: 2;
     padding-inline: 64px 0;
   }
-  /* runs to the viewport's edge: the page clips the sideways overflow (`.mod-sec`), so this box does not
-     clip, and a card near its foot keeps its shadow */
-  .mod-split-s.is-bleed {
-    margin-inline-end: calc(var(--ld-gutter) * -1);
-  }
-  /* bare in its column: lifted cards whose own shadows are the frame (no tray, no bleed) */
+  /* bare in its column: lifted cards whose own shadows are the frame (no tray). A scene that used to
+     bleed off the page on a grey band is drawn this way too: the band is retired (the mockup system,
+     A2: no grey slab behind a mockup), components/land/sections/modules/body.tsx maps it here. */
   .mod-split-s.is-plain {
     overflow: hidden;
   }
@@ -409,7 +394,6 @@
   }
   .mod-split-s.is-tray {
     --tray-r: calc(var(--radius-lg) * 1.5);
-    justify-self: end;
     width: 100%;
     position: relative;
     border-radius: var(--tray-r);
@@ -712,10 +696,14 @@
     font: 600 34px/1.15 var(--font-sans);
     text-wrap: balance;
   }
+  /* the story panel is ONE surface (the mockup system, A4): the picture column is the case's own white
+     surface, set off from the words by one hairline at its start (at its top when stacked); what sits in
+     it draws no edge or corner of its own (styles/land/frame-edge.css, 3) */
   .mod-case-s {
     position: relative;
     min-width: 0;
-    background: color-mix(in oklab, var(--mark) 12%, var(--surface));
+    background: var(--surface);
+    border-inline-start: 1px solid var(--separator);
   }
   .mod-steps {
     display: flex;
@@ -998,21 +986,18 @@
     .mod-figs {
       gap: 32px;
     }
-    .mod-figs.is-panel {
-      padding: 16px;
-      border-radius: 20px;
-    }
     .mod-split-t,
     .mod-split-g.is-flip > .mod-split-t {
       order: 0;
       padding-inline: 0;
       margin-bottom: 32px;
     }
-    .mod-split-s.is-bleed {
-      margin-inline: calc(var(--ld-gutter) * -1);
-    }
     .mod-case-t {
       padding: 24px 20px;
+    }
+    .mod-case-s {
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--separator);
     }
     .mod-case-h {
       font-size: 26px;

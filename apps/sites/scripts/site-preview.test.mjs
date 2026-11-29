@@ -418,11 +418,16 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
     /addEventListener\("keydown", function \(event\) \{\s*if \(event\.key !== "Escape" \|\| event\.defaultPrevented \|\| event\.isComposing\) return;\s*send\("academorix:escape"\);\s*\}\);/,
   );
   // Co-editing marks (lead decision A3, additive): the console's "editing" message (section id,
-  // letter-only initials, the editor's sentence), drawn as text nodes; an empty list clears them.
+  // the first member's cast id, the editor's sentence): the sentence as a text node, the face as
+  // the console's own /cast/<id>.webp head, never letters (a person never gets initials, ui.md J);
+  // an empty list clears them.
   assert.match(src, /else if \(data\.type === "editing"\) coedit\(data\.marks\);/);
   assert.match(model, /type: "editing"; marks: PreviewEditingMark\[\]/);
   assert.match(src, /tag\.appendChild\(document\.createTextNode\(label\)\);/);
-  assert.match(src, /const INITIALS = \/\^\[\\p\{L\}\]\{1,3\}\$\/u;/);
+  assert.match(src, /const CAST = \/\^\[a-z0-9\]\+\(\?:-\[a-z0-9\]\+\)\*\$\/;/);
+  assert.match(src, /new URL\("\/cast\/" \+ cast \+ "\.webp", consoleOrigin\)/);
+  assert.match(src, /img\.alt = "";/);
+  assert.doesNotMatch(src, /m\.initials|INITIALS|pv-ini/);
   assert.match(src, /const id = m && asId\(m\.sectionId\);/);
   assert.match(src, /message\.sectionId = sectionId/);
   // The editor sends a selection only when it changes, so the outline survives a reload in the

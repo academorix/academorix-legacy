@@ -48,6 +48,7 @@ import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
 import { ModuleFlags } from "@/components/module-flags";
+import { TypeModules } from "@/components/type-modules";
 import { canDo } from "@/lib/capabilities";
 import { creditAmountMinor } from "@/lib/credit-amount";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
@@ -406,6 +407,13 @@ export function TenantDetailScreen() {
         <Section title={t("ops.detail.modules")}>
           <ModuleFlags canEdit={canDo(caps, "flags")} flags={d.flags} tenantId={d.tenant.id} />
           <p className="text-xs text-muted">{t("ops.detail.modulesHint")}</p>
+        </Section>
+        <Section title={t("ops.typeModules.title")}>
+          <TypeModules
+            canEdit={canDo(caps, "flags")}
+            tenantId={d.tenant.id}
+            typeModules={d.typeModules}
+          />
         </Section>
         <Section title={t("ops.detail.flags")}>
           {d.flags.length === 0 ? (

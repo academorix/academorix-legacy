@@ -2,6 +2,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import type { GeoPoint } from "@academorix/domain";
 import { Compass, Globe, LocationArrow, Minus, Plus, Target } from "@gravity-ui/icons";
 import { useVenueImagery } from "@academorix/api/react";
+import { initialOf } from "@academorix/ui/web";
 import { Map, useMap } from "@heroui-pro/react/map";
 import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
@@ -315,7 +316,7 @@ export function VenueMap({
                     data-selected={selected || undefined}
                     type="button"
                   >
-                    {p.count ?? p.name.charAt(0).toUpperCase()}
+                    {p.count ?? initialOf(p.name)}
                   </button>
                 </motion.span>
               </Map.MarkerContent>

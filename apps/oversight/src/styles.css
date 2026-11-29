@@ -513,16 +513,6 @@ body {
   background-color: var(--default-hover);
 }
 
-/* The sticky top bar is glass (one of the three places); solid where the person asked for less
-   transparency. */
-@media (prefers-reduced-transparency: reduce) {
-  .shell-bar {
-    background-color: var(--background);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 /* Wall mode (the command centre on a large screen): read from four metres, nothing under 18px. */
 .wall {
   font-size: 1.25rem;

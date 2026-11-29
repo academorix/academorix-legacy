@@ -406,7 +406,7 @@ function AlertSample({
 }) {
   if (platform === "mac")
     return (
-      <div className="flex w-full items-start gap-3 rounded-2xl border border-separator bg-surface-secondary/70 p-3 shadow-lg shadow-black/10 backdrop-blur">
+      <div className="flex w-full items-start gap-3 rounded-2xl border border-separator bg-surface-secondary p-3 shadow-lg shadow-black/10">
         <AppIcon className="size-9 rounded-lg" />
         <span className="min-w-0 flex-1 text-start">
           <span className="flex items-baseline justify-between gap-3">

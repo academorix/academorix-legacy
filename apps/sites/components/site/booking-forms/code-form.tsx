@@ -1,6 +1,7 @@
 "use client";
 
 import type { SiteFormView } from "@academorix/domain";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
 
@@ -41,6 +42,11 @@ export interface CodeFormProps {
   timeZone: string;
   /** In a widget: no page heading, no step bars. */
   compact?: boolean;
+  /**
+   * The brand drawing of the expired state (ui.md, "Full-page states always carry a brand
+   * illustration": `error`, the nearest for a code that is gone), drawn on the server and handed in.
+   */
+  expiredArt: ReactNode;
 }
 
 const left = (iso: string | null, now: number) =>
@@ -112,9 +118,7 @@ export function CodeForm(p: CodeFormProps) {
     return (
       <div className="bf-main">
         <div className="col g12">
-          <span className="ap-eic">
-            <Ic name="clock" size={24} />
-          </span>
+          {p.expiredArt}
           <h1 className="st-h1">{s.expiredTitle}</h1>
           <p className="st-body st-muted">{s.expiredBody}</p>
           <div className="st-actions">

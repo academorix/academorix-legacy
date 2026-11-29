@@ -6,6 +6,7 @@ import {
   usePresenceRoom,
   useRecordActivity,
   useRecordStudioBoardBatches,
+  useArchiveStudioItem,
   useSaveStudioBoard,
   useSaveStudioFormation,
   useStudioBoard,
@@ -57,6 +58,7 @@ import {
   sidePlayers,
   sendToBack,
   sport,
+  staffOnlyNoteCount,
   summarizeBatches,
   surface as surfaceOf,
   toggleLayerLock,
@@ -95,21 +97,24 @@ import {
   ArrowUturnCwRight,
   ChevronLeft,
   ChevronRight,
+  CloudSlash,
   FloppyDisk,
   PauseFill,
   PlayFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Dropdown } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Separator } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Link, useBlocker, useParams, useSearchParams } from "react-router";
+import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Mark } from "@/components/platform/mark";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
+import { Notice } from "@/components/platform/notice";
+import { useLatest } from "@/lib/use-latest";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -119,6 +124,7 @@ import {
   SoftLockBanner,
   editingOthers,
 } from "@/components/dashboard/presence/softlock-banner";
+import { formatTime } from "@/components/dashboard/format";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -129,6 +135,7 @@ import {
   anchorFor,
   batchNameFor,
   boardPins,
+  openThreadCount,
   elementCaption,
   gestureName,
   newBatchId,
@@ -152,18 +159,23 @@ import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { BoardToolbar, buildToolGroups } from "./board-toolbar";
 import { useStudioCommands } from "./use-studio-commands";
 import { ShareMenu } from "./share-menu";
-import { exportGif, exportVideo, type AnimationSource } from "./video-export";
+import type { AnimationSource } from "./video-export";
 import { StudioAiBar } from "./studio-ai";
 import { clearStudioHandOff, peekStudioHandOff, studioPrefill } from "./studio-handoff";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiStatus } from "@/components/platform/ai-status";
 
 import { AiAvatars } from "./v2/ai-presence";
+import { followState, sameView } from "./v2/follow-model";
+import { PeopleOnBoard } from "./v2/people-on-board";
+import { AiDraftBar } from "./v2/ai-draft-bar";
 import { BoardOverlay } from "./v2/board-overlay";
 import { ContextBar } from "./v2/context-bar";
 import { SessionStrip } from "./v2/session-strip";
 import { StudioAiPanel } from "./v2/studio-ai-panel";
 import { StudioShellV2 } from "./v2/studio-shell-v2";
+import { StudioEditorClose, useStudioEditorSheet, useStudioPortal } from "./studio-page";
+import { StepStrip } from "./v2/step-strip";
 import { aiCursorAt, V2_MODE_LINKS, type V2PanelTab } from "./v2/studio-v2-model";
 import { ToolRail } from "./v2/tool-rail";
 import {
@@ -174,6 +186,9 @@ import {
   type RailTool,
 } from "./v2/tool-rail-model";
 import { useAiDrafts, type DraftBlock } from "./v2/use-ai-drafts";
+
+/** The animated export (MP4 / WebM / GIF) loads when the Export menu opens. */
+const loadVideoExport = () => import("./video-export");
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -343,6 +358,9 @@ function BoardEditor({
   // Coach Studio v2 (plan §13) and Academorix AI on Live Boards (ADR 0039), each behind its own
   // flag; with `studio.layout.v2` off the old shell renders exactly as before.
   const v2 = useFlag("studio.layout.v2");
+  // Opened as the focus modal over Coach Studio (StudioMap: the editor's Close replaces Back).
+  const inSheet = useStudioEditorSheet() !== null;
+  const portalTo = useStudioPortal();
   const liveAiOn = useFlag("ai.studio.liveParticipant");
   const sessionDraftOn = useFlag("ai.studio.sessionDraft");
   const ai = useAiDrafts();
@@ -418,8 +436,73 @@ function BoardEditor({
   });
   const liveOn = live.active && live.state?.status !== "unavailable";
   const dirty = (!liveOn && history.revision !== savedRev) || metaDirty;
+  // Offline on a live board (CoachStudioLive): when the connection dropped and how many changes
+  // were made since; they stay in this window and go out when it is back.
+  // Only a dropped connection counts: "connecting" (the first join) is not offline.
+  const offlineNow = liveOn && live.state?.status === "reconnecting";
+  const [offline, setOffline] = useState<{ at: Date; revision: number } | null>(null);
+  const revisionNow = history.revision;
+  useEffect(() => {
+    // The drop is the socket's event: recorded once (the first change after it keeps the start).
+    const id = setTimeout(
+      () =>
+        setOffline((o) => (offlineNow ? (o ?? { at: new Date(), revision: revisionNow }) : null)),
+      0,
+    );
+    return () => clearTimeout(id);
+  }, [offlineNow, revisionNow]);
+  const offlineChanges = offline ? Math.max(0, history.revision - offline.revision) : 0;
   const room = roomId("board", board.id);
   const presence = usePresenceRoom(room, { editing: !readOnly && dirty });
+
+  // Follow (CoachStudioLive): share our step and view; following someone keeps theirs here.
+  const [following, setFollowing] = useState<string | null>(null);
+  const [followedName, setFollowedName] = useState<string | null>(null);
+  const [viewport, setViewport] = useState<{ x: number; y: number; w: number; h: number } | null>(
+    null,
+  );
+  const sharedView = useRef<{
+    step: number;
+    viewport: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const setLiveView = live.setView;
+  useEffect(() => {
+    if (!liveOn || !viewport) return;
+    const next = { step: active, viewport };
+    if (sameView(sharedView.current, next)) return;
+    sharedView.current = next;
+    setLiveView(next);
+  }, [liveOn, active, viewport, setLiveView]);
+  const follow = followState(
+    following,
+    liveOn ? live.peers : [],
+    content.frames.length,
+    followedName,
+  );
+  const followStep = follow.kind === "following" ? follow.step : null;
+  const followRect = follow.kind === "following" ? follow.viewport : null;
+  const followRectRef = useLatest(followRect);
+  const followKey = followRect
+    ? `${followRect.x}:${followRect.y}:${followRect.w}:${followRect.h}`
+    : "";
+  useEffect(() => {
+    if (followStep === null) return;
+    // The leader's step and view, applied after their awareness frame landed (not in render).
+    const id = setTimeout(() => {
+      setActive(followStep);
+      const rect = followRectRef.current;
+      if (rect) canvas.current?.showRect(rect);
+    }, 0);
+    return () => clearTimeout(id);
+  }, [followStep, followKey, followRectRef]);
+  const startFollowing = (key: string | null) => {
+    setFollowing(key);
+    const name = key ? (live.peers.find((p) => p.key === key)?.name ?? null) : null;
+    setFollowedName(name);
+    setAnnouncement(
+      name ? tr("console.studio.follow.started", { name }) : tr("console.studio.follow.stopped"),
+    );
+  };
   // "Academorix AI for <name>" in the Room while it works or has drafts open (ADR 0039).
   useAgentPresence(v2 && liveAiOn && !readOnly ? room : null, ai.agentState);
   const [conflict, setConflict] = useState(false);
@@ -493,6 +576,9 @@ function BoardEditor({
   );
   const teams = useStudioTeams();
   const save = useSaveStudioBoard();
+  const archiveItem = useArchiveStudioItem();
+  const navigate = useNavigate();
+  const [archiving, setArchiving] = useState(false);
   const recordBatches = useRecordStudioBoardBatches();
 
   // --- positions for the current view ------------------------------------------------------
@@ -1259,6 +1345,7 @@ function BoardEditor({
     };
     setExporting(true);
     try {
+      const { exportGif, exportVideo } = await loadVideoExport();
       if (kind === "gif") await exportGif(src);
       else if (!(await exportVideo(src)))
         notify.warning(tr("console.studio.board.exportVideoUnsupported"));
@@ -1425,7 +1512,15 @@ function BoardEditor({
         setPanHeld(true);
         return;
       }
+      if (e.key === "Escape" && following) {
+        // Esc stops following first (the banner says so); it never closes the editor.
+        e.preventDefault();
+        startFollowing(null);
+        return;
+      }
       if (e.key === "Escape") {
+        // Something to clear keeps the key here; otherwise the focus modal closes on it.
+        if (selection.length || tool !== "select") e.preventDefault();
         setSelection([]);
         setTool("select");
         return;
@@ -1470,6 +1565,17 @@ function BoardEditor({
       // Letter, digit and symbol tool keys are single-key shortcuts: off with the console's others
       // (WCAG 2.1.4). Space, Enter, Escape, Delete, arrows and Home / End above keep working.
       if (!singleKeyShortcutsOn()) return;
+      // Coach Studio v2: F folds into Focus, ⇧P presents (plain P stays the player tool).
+      if (v2 && e.shiftKey && k === "p") {
+        e.preventDefault();
+        setMode("presentation");
+        return;
+      }
+      if (v2 && !e.shiftKey && k === "f") {
+        e.preventDefault();
+        setMode(mode === "focus" ? "normal" : "focus");
+        return;
+      }
       if (k === "g") {
         setGrid((g) => (g ? 0 : 0.5));
         return;
@@ -1581,32 +1687,40 @@ function BoardEditor({
       : tr("console.studio.common.readOnly")
     : save.isPending
       ? tr("console.studio.common.saving")
-      : liveOn && liveStatus !== "live"
-        ? tr("console.studio.board.reconnecting")
-        : dirty
-          ? tr("console.studio.common.unsaved")
-          : liveOn
-            ? tr("console.studio.board.liveSaved")
-            : tr("console.studio.common.allSaved");
+      : liveOn && liveStatus === "connecting"
+        ? tr("console.studio.board.connecting")
+        : liveOn && liveStatus !== "live"
+          ? tr("console.studio.board.reconnecting")
+          : dirty
+            ? tr("console.studio.common.unsaved")
+            : liveOn
+              ? tr("console.studio.board.liveSaved")
+              : tr("console.studio.common.allSaved");
   const saveState: SaveState = readOnly
     ? "readOnly"
     : save.isPending
       ? "saving"
-      : liveOn && liveStatus !== "live"
-        ? "reconnecting"
-        : dirty
-          ? "unsaved"
-          : "saved";
+      : liveOn && liveStatus === "connecting"
+        ? "saving"
+        : liveOn && liveStatus !== "live"
+          ? "reconnecting"
+          : dirty
+            ? "unsaved"
+            : "saved";
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <Link
-        aria-label={tr("console.studio.common.back")}
-        className="rounded-control p-1 text-muted hover:bg-surface-secondary"
-        to={board.drillId ? "/development/drills" : "/studio"}
-      >
-        <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
-      </Link>
+      {inSheet ? (
+        <StudioEditorClose />
+      ) : (
+        <Link
+          aria-label={tr("console.studio.common.back")}
+          className="rounded-control p-1 text-muted hover:bg-surface-secondary"
+          to={board.drillId ? "/studio/drills" : "/studio"}
+        >
+          <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+        </Link>
+      )}
       <TextInput
         hideLabel
         className="w-72 max-w-full"
@@ -1673,7 +1787,13 @@ function BoardEditor({
   );
   const exportMenu =
     content.mode === "field" ? (
-      <Dropdown>
+      <Dropdown
+        onOpenChange={(open) => {
+          // Fetch the animation encoder while the coach picks a format; a failure here is
+          // reported by the export itself.
+          if (open) void loadVideoExport().catch(() => undefined);
+        }}
+      >
         <Button isPending={exporting} size="sm" variant="secondary">
           {tr(exporting ? "console.studio.board.exporting" : "console.studio.board.export")}
         </Button>
@@ -1710,7 +1830,10 @@ function BoardEditor({
       teamId={teamId}
       teamName={teamId ? ((teams.data ?? []).find((t) => t.id === teamId)?.name ?? null) : null}
       title={title}
+      fromVideo={board.origin === "video"}
       metaDirty={metaDirty}
+      openThreads={openThreadCount(activity.data?.pages ?? [])}
+      staffOnlyNotes={staffOnlyNoteCount(content)}
       onSharedChange={(v) => {
         setShared(v);
         setMetaDirty(true);
@@ -2207,6 +2330,7 @@ function BoardEditor({
         pins={preview || aiPreview || mode === "presentation" ? undefined : pins}
         onPin={showPin}
         onZoom={setZoomPercent}
+        onViewport={setViewport}
         onZone={onZone}
         remote={liveOn ? live.peers : undefined}
         onPointer={
@@ -2303,6 +2427,24 @@ function BoardEditor({
     setAnnouncement(tr("console.studio.v2.rail.placed", { tool: railLabel(t) }));
   };
   const openDrafts = ai.drafts.some((d) => d.status === "ready" || d.status === "changed");
+  const duplicateBoard = () =>
+    save.mutate(
+      {
+        title: tr("console.studio.v2.copyTitle", { title }),
+        sportKey: board.sportKey,
+        teamId,
+        content,
+        sharedWithAthletes: false,
+        ...(board.drillId ? { drillId: board.drillId } : {}),
+      },
+      {
+        onSuccess: (b) => {
+          notify.success(tr("console.studio.v2.duplicated"));
+          void navigate(`/studio/boards/${b.id}`);
+        },
+        onError: (e) => toastError(tr("console.studio.v2.duplicateFailed"), e),
+      },
+    );
   const moreMenu = (
     <Dropdown>
       <Button size="sm" variant="ghost">
@@ -2311,21 +2453,133 @@ function BoardEditor({
       <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
           aria-label={tr("console.studio.v2.more")}
+          disabledKeys={save.isPending ? ["duplicate"] : []}
           onAction={(key) => {
-            if (key === "shortcuts") setShowKeys((v) => !v);
-            else if (key === "presentation") setMode("presentation");
+            if (key === "duplicate") duplicateBoard();
+            else if (key === "focus") setMode(mode === "focus" ? "normal" : "focus");
+            else if (key === "shortcuts") setShowKeys((v) => !v);
+            else if (key === "archive") setArchiving(true);
           }}
         >
-          <Dropdown.Item id="shortcuts" textValue={tr("console.studio.board.shortcuts")}>
-            {tr("console.studio.board.shortcuts")}
-          </Dropdown.Item>
-          <Dropdown.Item id="presentation" textValue={tr("console.studio.shell.mode.presentation")}>
-            {tr("console.studio.shell.mode.presentation")}
-          </Dropdown.Item>
+          <Dropdown.Section>
+            {!readOnly ? (
+              <Dropdown.Item id="duplicate" textValue={tr("console.studio.v2.duplicate")}>
+                {tr("console.studio.v2.duplicate")}
+              </Dropdown.Item>
+            ) : null}
+            <Dropdown.Item
+              id="focus"
+              textValue={tr(
+                mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus",
+              )}
+            >
+              <span className="flex w-full items-center justify-between gap-4">
+                {tr(mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus")}
+                <kbd className="type-caption text-muted">F</kbd>
+              </span>
+            </Dropdown.Item>
+            <Dropdown.Item id="shortcuts" textValue={tr("console.studio.board.shortcuts")}>
+              {tr("console.studio.board.shortcuts")}
+            </Dropdown.Item>
+          </Dropdown.Section>
+          {!readOnly ? <Separator /> : null}
+          {!readOnly ? (
+            <Dropdown.Section>
+              <Dropdown.Item
+                id="archive"
+                textValue={tr("console.studio.v2.archiveBoard")}
+                variant="danger"
+              >
+                {tr("console.studio.v2.archiveBoard")}
+              </Dropdown.Item>
+            </Dropdown.Section>
+          ) : null}
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
   );
+  const presentButton = (
+    <Button
+      aria-keyshortcuts="Shift+P"
+      size="sm"
+      variant="secondary"
+      onPress={() => setMode("presentation")}
+    >
+      {tr("console.studio.v2.present")}
+    </Button>
+  );
+  const archiveDialog = (
+    <ConfirmDialog
+      isOpen={archiving}
+      spec={{
+        title: tr("console.studio.v2.archiveTitle", { title }),
+        body: tr("console.studio.v2.archiveBody"),
+        confirmLabel: tr("console.studio.v2.archiveBoard"),
+      }}
+      onConfirm={async () => {
+        try {
+          await archiveItem.mutateAsync({ kind: "board", id: board.id });
+          notify.success(tr("console.studio.v2.archived"));
+          void navigate("/studio");
+        } catch (e) {
+          notify.apiError(e);
+        }
+      }}
+      onOpenChange={setArchiving}
+    />
+  );
+  const saveStatusV2 =
+    offline && !readOnly ? (
+      <Chip color="warning" size="sm" variant="soft">
+        <CloudSlash aria-hidden className="size-3.5" />
+        <Chip.Label aria-live="polite">
+          {tr("console.studio.v2.offlineChanges", { count: offlineChanges })}
+        </Chip.Label>
+      </Chip>
+    ) : (
+      <SaveStateChip label={savedLabel} state={saveState} />
+    );
+  // The Plan tab goes to the plan this drill's board belongs to; otherwise to Studio home's plans.
+  const modeLinksV2 = board.plan
+    ? { ...V2_MODE_LINKS, plan: `/studio/plans/${board.plan.planId}` }
+    : V2_MODE_LINKS;
+  const followNotice =
+    follow.kind === "following" ? (
+      <Notice
+        actions={
+          <Button
+            aria-keyshortcuts="Escape"
+            size="sm"
+            variant="secondary"
+            onPress={() => startFollowing(null)}
+          >
+            {tr("console.studio.follow.stopEsc")}
+          </Button>
+        }
+        kind="info"
+        title={tr("console.studio.follow.following", { name: follow.name })}
+      >
+        {tr("console.studio.follow.followingBody")}
+      </Notice>
+    ) : follow.kind === "left" ? (
+      <Notice
+        actions={
+          <Button size="sm" variant="secondary" onPress={() => startFollowing(null)}>
+            {tr("console.studio.follow.dismiss")}
+          </Button>
+        }
+        kind="info"
+        title={tr("console.studio.follow.left", { name: follow.name })}
+      />
+    ) : null;
+  const offlineNotice =
+    offline && !readOnly ? (
+      <Notice kind="warning" title={tr("console.studio.v2.offlineTitle")}>
+        {tr("console.studio.v2.offlineBody", {
+          time: formatTime(offline.at.toISOString()),
+        })}
+      </Notice>
+    ) : null;
   // Presentation keeps the old full-screen frame (it has no chrome to redesign).
   if (v2 && mode !== "presentation")
     return (
@@ -2339,13 +2593,23 @@ function BoardEditor({
         <title>{tr("console.studio.board.documentTitle", { title })}</title>
         <StudioShellV2
           activeMode="board"
-          avatars={liveAiOn ? <AiAvatars agents={presence.agents} /> : null}
+          avatars={
+            <PeopleOnBoard
+              ai={liveAiOn ? <AiAvatars agents={presence.agents} /> : null}
+              following={follow.kind === "following" ? following : null}
+              peers={liveOn ? live.peers : []}
+              onFollow={startFollowing}
+            />
+          }
           actions={
             <>
               {moreMenu}
               {saveButton}
             </>
           }
+          focus={mode === "focus"}
+          panelCounts={{ comments: openThreadCount(activity.data?.pages ?? []) }}
+          present={presentButton}
           contextBar={
             s ? (
               <ContextBar
@@ -2365,17 +2629,21 @@ function BoardEditor({
                   setPanelTabV2("inspector");
                   setTab("formation");
                 }}
+                step={{ n: active + 1, total: content.frames.length + 1 }}
                 onShape={(f) => applyShape(f, "home")}
                 onSurface={changeSurface}
               />
             ) : null
           }
           exportMenu={exportMenu}
-          modeLinks={V2_MODE_LINKS}
+          modeLinks={modeLinksV2}
           notices={
             <>
+              {followNotice}
+              {offlineNotice}
               {collabNotices}
               {conflictDialog}
+              {archiveDialog}
               {showKeys ? (
                 <Card className="m-2 p-3">
                   <dl className="grid gap-x-6 gap-y-1 type-small sm:grid-cols-2 lg:grid-cols-3">
@@ -2423,7 +2691,7 @@ function BoardEditor({
                   />
                 ) : null
               }
-              groups={railGroupsV2}
+              groups={readOnly ? railGroupsV2.filter((g) => g.id === "select") : railGroupsV2}
               icons={railIcon}
               readOnly={readOnly}
               tool={tool}
@@ -2432,14 +2700,32 @@ function BoardEditor({
             />
           }
           sessionStrip={
-            <SessionStrip blocks={ai.blocks} timeline={timelineNode} onPreview={setAiPreview} />
+            <SessionStrip
+              blocks={ai.blocks}
+              timeline={
+                <StepStrip
+                  active={active}
+                  content={content}
+                  exec={execAs("keyframe")}
+                  newFrameId={() => nextElementId(content, live.idPrefix("f"))}
+                  plan={board.plan}
+                  playing={playing}
+                  readOnly={readOnly}
+                  time={time}
+                  onActive={selectStep}
+                  onPlay={togglePlay}
+                  onScrub={(t) => {
+                    setPlaying(false);
+                    setPreview(true);
+                    setTime(t);
+                  }}
+                />
+              }
+              onPreview={setAiPreview}
+            />
           }
           share={shareMenu}
-          status={
-            <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-              <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
-            </Chip>
-          }
+          status={saveStatusV2}
           title={headerTitle}
           undo={
             readOnly
@@ -2476,10 +2762,27 @@ function BoardEditor({
           >
             {boardNode}
             <BoardOverlay
+              replaying={playing}
               zoomPercent={zoomPercent}
               onFit={() => canvas.current?.fit()}
               onZoom={(f) => canvas.current?.zoom(f)}
             />
+            {!readOnly ? (
+              <AiDraftBar
+                changed={ai.drafts.filter((d) => d.status === "changed").length}
+                ready={ai.keepableIds.length}
+                onDiscard={() => {
+                  for (const id of ai.keepableIds) ai.discard(id);
+                  setAiPreview(null);
+                }}
+                onKeep={() => {
+                  const kept = keepDrafts(ai.drafts.filter((d) => ai.keepableIds.includes(d.id)));
+                  if (kept.length) ai.markKept(kept);
+                  setAiPreview(null);
+                }}
+                onReview={() => setPanelTabV2("ai")}
+              />
+            ) : null}
           </div>
           {announcement ? (
             <p className="sr-only" role="status">
@@ -2495,7 +2798,7 @@ function BoardEditor({
               </span>
             ) : null}
           </DragOverlay>,
-          document.body,
+          portalTo ?? document.body,
         )}
         {menu ? (
           <StudioContextMenu
@@ -2636,7 +2939,7 @@ function BoardEditor({
             </span>
           ) : null}
         </DragOverlay>,
-        document.body,
+        portalTo ?? document.body,
       )}
       {menu ? (
         <StudioContextMenu

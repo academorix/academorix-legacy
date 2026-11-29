@@ -226,6 +226,9 @@ jobs:
         id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
+          # A release, like deploy-frontends.sh: the desktop app ships without the web's public keys, a smaller
+          # bundle, never an under-measured one; the budget's keyless check (CI) applies to the gates only.
+          CONSOLE_BUDGET_DEPLOY: "1"
           VITE_APP_ENV: ${{ env.CHANNEL }}
           VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}

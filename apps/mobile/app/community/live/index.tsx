@@ -14,7 +14,7 @@ import { MediaStage } from "@/components/ui/media-stage";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { StoryRing } from "@/components/ui/story-ring";
-import { RoleAvatar } from "@/components/ui/role-avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { longDate } from "@/lib/format";
 import { memberText } from "@/lib/member-text";
@@ -124,11 +124,10 @@ export default function LiveList() {
                         liveTag={t("mobile.community.live.state.live")}
                         onPress={() => open(s)}
                       >
-                        <RoleAvatar
+                        <PersonAvatar
+                          kind="staff"
                           name={s.startedByName}
-                          role="coach"
-                          seed={s.id}
-                          shape="circle"
+                          publicId={s.id}
                           className="size-16"
                         />
                       </StoryRing>

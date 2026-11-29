@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, finance } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "../../lib/testing";
+import { flagEnvForTest } from "../../platform/config/store";
 import { makeWorld, type World } from "../commerce/test-world";
 import { moneyGate } from "./gate";
 
@@ -144,6 +145,14 @@ describe("expenses gate: the module is off", () => {
     expect(declaredGatedEndpoints().map((e) => e.name)).toEqual(Object.keys(gated()).sort());
   });
 
+  it("every exposed endpoint of the module's paths is gated, minus the open-on-purpose list", () => {
+    // expensesCaller (the map's `calls`); the endpoints of api.ts payroll or financeOps gates are theirs
+    expect(endpointsGatedAs(moduleFiles("expenses"), "expenses")).toEqual(
+      moduleEndpoints("expenses"),
+    );
+    expect(moduleEndpoints("expenses")).toEqual(Object.keys(gated()).sort());
+  });
+
   it("every one of them starts at the gate, before any other work", () => {
     for (const { name, body } of declaredGatedEndpoints()) {
       const handler = body.slice(body.indexOf("=>"));
@@ -202,5 +211,40 @@ describe("expenses gate: the module is on", () => {
     expect(await outcome(finance.expenses({}, as(w.owner)))).toBe("ok");
     expect(await outcome(finance.categories(as(w.owner)))).toBe("ok");
     expect(await outcome(finance.recurringExpenses(as(w.owner)))).toBe("ok");
+  });
+});
+
+/*
+ * The owner's "all on now" (28 Nov 2026, FIG-88): `expenses` is on in production by default and as
+ * a global override (config migration 3), so the money gate opens for an academy with no override.
+ */
+describe("expenses gate: production after the owner's all-on decision", () => {
+  let w: World;
+
+  beforeAll(async () => {
+    w = await makeWorld("expallon");
+    await setExpenses(w.tenantId, null);
+    flagEnvForTest("production");
+    moneyGate.reset();
+  });
+
+  afterAll(() => {
+    flagEnvForTest(null);
+    moneyGate.reset();
+  });
+
+  it("no expenses endpoint is refused by the gate, and the lists answer", async () => {
+    for (const who of [w.owner, w.finance]) {
+      for (const [name, call] of Object.entries(gated())) {
+        expect({ name, c: await outcome(call(who)) }).not.toEqual({ name, c: OFF });
+      }
+    }
+    expect(await outcome(finance.expenses({}, as(w.owner)))).toBe("ok");
+  });
+
+  it("an academy override still switches it off", async () => {
+    await setExpenses(w.tenantId, false);
+    expect(await outcome(finance.expenses({}, as(w.owner)))).toBe(OFF);
+    await setExpenses(w.tenantId, null);
   });
 });

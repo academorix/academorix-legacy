@@ -9,6 +9,7 @@ import { CodeForm } from "../booking-forms/code-form";
 import { academyLinks, postFields, Summary } from "../booking-forms/frame";
 import { RegisterForm } from "../booking-forms/register-form";
 import { Ic } from "../icons";
+import { Illustration } from "../media";
 import { sportName } from "../kit";
 import { isKnownSport } from "../live/sport";
 import type { WidgetCtx } from "./common";
@@ -87,6 +88,7 @@ export async function RegisterWidgetBody({
             "{name}",
             isolateLatin(ctx.academy.name, ctx.locale),
           )}
+          expiredArt={<Illustration className="st-state-art" name="error" />}
           handle={handle}
           hidden={postFields(ctx, base)}
           locale={ctx.locale}

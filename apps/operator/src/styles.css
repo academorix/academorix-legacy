@@ -14,6 +14,9 @@
 /* The surface ladder by default: Card and Table on the surface, one edge, no shadow
    (docs/standards/ui.md "Surfaces"). After the C look, so the ladder wins by order. */
 @import "@academorix/theming/surfaces.css";
+/* PersonAvatar (docs/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
+   initials. Its own file, without the rest of the shared parts (the landing takes those). */
+@import "@academorix/ui/person-avatar.css";
 /* The feedback family (docs/standards/ui.md "Feedback"): toasts and notices take ONE look shared with the
    console, Oversight and the website. Last, after HeroUI and the theming layer, so it wins by order; Ops
    defines no toast style of its own. */

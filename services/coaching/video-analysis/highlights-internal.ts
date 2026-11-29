@@ -1,4 +1,5 @@
 import { fromPublicId } from "@academorix/db";
+import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
@@ -31,7 +32,9 @@ export async function onHighlightConsentChanged(
   msg: ConsentChangedV1,
 ): Promise<{ deleted: number }> {
   if (msg.version !== 1 || msg.granted) return { deleted: 0 };
-  if (msg.kind !== "video_analysis" && msg.kind !== "video") return { deleted: 0 };
+  // The first-use family consent (`data_processing`, 27 Nov 2026) withdrawn counts too.
+  if (msg.kind !== "video_analysis" && msg.kind !== "video" && msg.kind !== FAMILY_CONSENT_KIND)
+    return { deleted: 0 };
   return { deleted: await withdrawForAthlete(msg.tenantId, msg.athleteId) };
 }
 

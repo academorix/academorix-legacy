@@ -21,7 +21,8 @@ import { BAND, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts
 export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
   const settings = site.settings;
   const stack = section.layout === "stack";
-  const bleed = (section.scene ?? "bleed") === "bleed";
+  // a "bleed" scene draws bare in its column: the grey band is retired (the mockup system A2)
+  const plain = (section.scene ?? "bleed") === "bleed";
 
   const head = (
     <>
@@ -106,7 +107,7 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
 
   const scene = (
     <div
-      className={cn("tg-split-s", stack ? "is-wide" : bleed ? "mod-split-s is-bleed" : "is-tray")}
+      className={cn("tg-split-s", stack ? "is-wide" : plain ? "mod-split-s is-plain" : "is-tray")}
     >
       <div className={cn(section.phoneShot && "max-md:hidden")}>
         <LivePic
@@ -153,7 +154,7 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
     );
 
   return (
-    <Section {...BAND} section={section} className={cn("tg-split", bleed && "is-bleed")}>
+    <Section {...BAND} section={section} className="tg-split">
       <div className={cn("mod-split-g tg-split-g", section.flip && "is-flip")}>
         <div className={cn("mod-split-t tg-split-t", pain && provides && "has-rule")}>
           {head}

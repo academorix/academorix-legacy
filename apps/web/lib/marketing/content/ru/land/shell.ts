@@ -1,4 +1,9 @@
 /** The redesign's shell: header menus, footer, status chips, role names. See `../index.ts`. */
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_RU = DATA_LOCATION.ru;
+
 export const STRINGS: Record<string, string> = {
   // Product menu: Academorix for academies
   "Academorix for academies": "Academorix для академий",
@@ -121,11 +126,11 @@ export const STRINGS: Record<string, string> = {
   "Your crest, colours, domain": "Ваш герб, цвета, домен",
   "Set up and switch": "Настройка и переход",
   "Import, practise, go live": "Импорт, практика, запуск",
-  "Your data kept in one hosting region": "Ваши данные хранятся в одном регионе размещения",
+  [`Your data, stored ${DL_EN.short}`]: `Ваши данные хранятся ${DL_RU.short}`,
   "Draw drills on your sport's own surface, plan the session and share it to the touchline.":
     "Рисуйте упражнения на поле своего вида спорта, планируйте занятие и отправляйте его к бровке.",
   "See the platform overview": "Обзор платформы",
-  "Your data stays in one hosting region": "Ваши данные остаются в одном регионе размещения",
+  [`Your data stays ${DL_EN.short}`]: `Ваши данные остаются ${DL_RU.short}`,
   "A call with our public-sector team": "Звонок с нашей командой для госсектора",
   "Academy groups and federations": "Группы академий и федерации",
   "Karate and martial arts": "Карате и единоборства",

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DATA_LOCATION } from "./company-facts";
+
 import {
   DATA_REGION_HELP_URL,
   DATA_REGION_IDS,
@@ -134,11 +136,12 @@ describe("where the data is hosted today (ACA-2125)", () => {
   it("the UAE region shows the DPA wording: Google Cloud in Doha, Qatar, in every catalogue language", () => {
     const uae = dataRegion("uae")!;
     expect(uae.hosting?.country).toBe("QA");
-    for (const locale of ["en", "ar", "ru"]) {
+    for (const locale of ["en", "ar", "ru"] as const) {
       const h = dataRegionHosting(uae, locale)!;
       expect(h.name).toContain("me-central1");
-      expect(h.note).toContain("me-central-1");
-      expect(h.note).toContain("14");
+      // legal v2.2 (ACA-2543): the note is the source's processing clause, never a planned move
+      expect(h.note).toBe(DATA_LOCATION[locale].processing);
+      expect(h.note).not.toMatch(/move|Amazon Web Services|نقل|перен/i);
     }
     expect(dataRegionHosting(uae, "en")!.name).toBe("Google Cloud in Doha, Qatar (me-central1)");
   });
@@ -148,6 +151,30 @@ describe("where the data is hosted today (ACA-2125)", () => {
     expect(uae.country).toBe("AE");
     expect(uae.cloudRegion).toBe("me-central-1");
     expect(dataRegionRegistryProblems(DATA_REGION_REGISTRY)).toEqual([]);
+  });
+
+  it("the UAE is the operating region; the stored lines name Doha, Qatar (ACA-2543 r4)", () => {
+    const uae = dataRegion("uae")!;
+    expect(dataRegionName(uae, "en")).toBe("United Arab Emirates");
+    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar (Google Cloud)");
+    expect(dataRegionHosting(uae, "en")!.storedIn).toBe("data stored in Qatar");
+    const COUNTRY = { en: "Qatar", ar: "قطر", ru: "Катар" } as const;
+    for (const locale of ["en", "ar", "ru"] as const) {
+      const h = dataRegionHosting(uae, locale)!;
+      for (const line of [h.stored, h.storedIn]) {
+        expect(line).toContain(COUNTRY[locale]);
+        expect(line).not.toMatch(/UAE|Emirates|الإمارات|ОАЭ|Эмират/);
+      }
+    }
+    // the twelve newer languages read the English (ACA-2125)
+    expect(dataRegionHosting(uae, "de")!.stored).toBe(dataRegionHosting(uae, "en")!.stored);
+  });
+
+  it("a live region without hosting text is a registry problem", () => {
+    const uae = dataRegion("uae")!;
+    expect(dataRegionRegistryProblems([{ ...uae, hosting: null }])).toEqual([
+      "live region uae has no hosting text",
+    ]);
   });
 
   it("regions not open have no hosting text", () => {

@@ -110,7 +110,7 @@ export function ResourcePageHeader({
         className={clsx(
           "flex flex-wrap items-end justify-between gap-x-4 gap-y-3",
           sticky &&
-            "sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 -mt-2 bg-background/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
+            "sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 -mt-2 bg-background px-4 py-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
         )}
         data-slot="page-toolbar"
       >
@@ -178,7 +178,7 @@ export function ResourcePageHeader({
       {phone && primary
         ? createPortal(
             <div
-              className="fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur"
+              className="glass fixed inset-x-0 bottom-0 z-20 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
               data-slot="page-primary-bar"
             >
               <Button

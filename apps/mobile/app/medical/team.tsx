@@ -54,13 +54,7 @@ export default function TeamMedical() {
                     testID={`medical.team.${r.athleteId}`}
                     first={i === 0}
                     leading={
-                      <Face
-                        kind="athlete"
-                        size="base"
-                        face="initials"
-                        {...splitName(r.name)}
-                        seed={r.athleteId}
-                      />
+                      <Face kind="athlete" size="base" {...splitName(r.name)} seed={r.athleteId} />
                     }
                     title={r.name}
                     detail={r.status.note ?? t(CLEARANCE_WORD[r.clearance].labelKey)}

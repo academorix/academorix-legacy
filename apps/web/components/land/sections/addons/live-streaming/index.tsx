@@ -45,8 +45,10 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { demoPeople } from "../../../kit/demo-people";
 import { ExampleRow } from "../../../kit/example-controls";
 import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
+import { LandPerson } from "../../../kit/land-person";
 import { LiveMoment, Roll } from "../../../kit/motion";
 import { Rail } from "../../../kit/rail";
 import type { SectionProps } from "../../types";
@@ -94,13 +96,11 @@ const DOTS = [
 
 type RailMessage = AoLiveHeroSection["rail"]["messages"][number];
 
-/** A rail message as it reads, in the message's row and in its drawer. */
-function MessageBody({ m }: { m: RailMessage }) {
+/** A rail message as it reads, in the message's row and in its drawer; the writer is their face. */
+function MessageBody({ m, face }: { m: RailMessage; face: string }) {
   return (
     <>
-      <span aria-hidden="true" className="ao-ls-av">
-        {m.initials}
-      </span>
+      <LandPerson className="ao-ls-av" decorative demoId={face} name={m.name} />
       <span>
         <span className="who">
           <b>{m.name}</b>
@@ -118,6 +118,10 @@ export function LiveHero({ section: s, site }: SectionProps<AoLiveHeroSection>) 
   const r = s.rail;
   const pct = percentOf(p.time, p.total);
   const reactions: Icon[] = [Heart, ThumbsUp, Star];
+  const faceOf = demoPeople(
+    "live-streaming",
+    r.messages.map((m) => m.name),
+  );
   return (
     <AddOnHeroShell
       bg={<span className="ao-ls-halo" />}
@@ -185,14 +189,14 @@ export function LiveHero({ section: s, site }: SectionProps<AoLiveHeroSection>) 
                 className={cn("ao-ls-msg ao-ls-x", m.held && "held")}
                 detail={
                   <span className="ao-ls-msg ao-ls-dmsg">
-                    <MessageBody m={m} />
+                    <MessageBody face={faceOf(m.name)} m={m} />
                   </span>
                 }
                 key={m.text}
                 style={{ "--i": i } as Vars}
                 title={m.name}
               >
-                <MessageBody m={m} />
+                <MessageBody face={faceOf(m.name)} m={m} />
               </ExampleRow>
             ))}
           </div>

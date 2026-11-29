@@ -1,22 +1,22 @@
-import type { CharacterId } from "@academorix/brand/characters";
+import { isCharacterId, type CharacterId } from "@academorix/brand/characters";
 import {
   ROLE_AVATAR_BOX,
   ROLE_AVATAR_RADIUS,
   type AvatarRole,
   type AvatarShape,
 } from "@academorix/domain";
-import { Avatar as HeroAvatar } from "heroui-native";
+import type { PersonKind } from "@academorix/ui/person";
 import { BadgeCheck } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
 import { programmeTone } from "@/components/brand/programme-tone";
-import { cachedImageSource, imageCacheKey } from "@/lib/image-cache";
+import { characterImage } from "@/lib/character-art";
+import { imageCacheKey } from "@/lib/image-cache";
 import { useT } from "@/lib/i18n";
 
 import { Icon } from "./icon";
-import { InitialsTile, RoleAvatar } from "./role-avatar";
-import { Image } from "./styled";
+import { PersonAvatar } from "./person-avatar";
 
 /**
  * Our size tokens. HeroUI's Avatar has three (40/48/64), so the box is pinned here and the
@@ -56,7 +56,7 @@ export interface AvatarProps {
   avatar?: unknown;
   /**
    * Athletes: show this library character instead of the stored one (a picker's preview); null
-   * previews the initials. Leave out to show what is stored.
+   * previews the default cast character. Leave out to show what is stored.
    */
   character?: CharacterId | null;
   /** Only where the screen may already show it: the birthday badge. */
@@ -73,32 +73,44 @@ export interface AvatarProps {
    * the disk cache); other photos keep the default disk cache keyed by object.
    */
   photoCachePolicy?: "memory";
-  /**
-   * The character's mask while there is no photo (a photo is always round). Default: the
-   * rounded square; `StaffAvatar` passes `circle` so a staff member keeps one shape either way.
-   */
+  /** Kept for callers; every face is round now (`PersonAvatar`). */
   shape?: AvatarShape;
   /**
-   * What shows without a photo. `character` (default) is the person's character: a member's drawn
-   * one, an athlete's library pick (initials on the kit tile until they pick, or while the pack is
-   * not in the app). `initials` is the person's initials on a programme-toned tile (a household
-   * member, or an athlete whose character is not shown). A photo always wins over both.
-   */
-  face?: "character" | "initials";
-  /** Up to two letters for the initials tile; default from the name. */
-  initials?: string | null;
-  /**
-   * A sport key or a programme name: gives the face a thin ring in that programme's tone and
-   * tints the initials tile. Leave out for no ring (the default, and what every caller has today).
+   * A sport key or a programme name: gives the face a thin ring in that programme's tone. Leave
+   * out for no ring (the default, and what every caller has today).
    */
   programme?: string | null;
 }
 
+/** Which person-picture rules a role follows: a guardian never has a photo, staff may. */
+export function personKindOf(role: AvatarRole): PersonKind {
+  return role === "athlete" ? "athlete" : role === "guardian" ? "guardian" : "staff";
+}
+
+/** The library character a stored avatar names ("zayd"), or null. Reads nothing else from it. */
+export function pickedCharacterOf(avatar: unknown): string | null {
+  if (typeof avatar !== "object" || avatar === null || !("character" in avatar)) return null;
+  const { character } = avatar;
+  return typeof character === "string" ? character : null;
+}
+
 /**
- * Photo when we have one (and photo consent allows, or a staff member's approved official
- * photo), else the default avatar (ACA-503, `docs/standards/ui.md` "Avatars"). Rendered by HeroUI
- * Native's `Avatar`, so a photo that fails to load falls back to the default avatar too (and
- * loses the verified mark). The accessible name is always the person's name.
+ * The brand pack's picture of an athlete's library pick (ACA-1302) for a face of `px` points, or
+ * null: no pick, not an athlete, or the pack is not in the app (then the pick's cast head or the
+ * default one shows).
+ */
+export function libraryPicture(role: AvatarRole, picked: string | null, px: number): number | null {
+  return role === "athlete" && isCharacterId(picked) ? characterImage(picked, px) : null;
+}
+
+/**
+ * A person's face (CTO, 27 Nov; CTO ruling (a), 28 Nov; docs/standards/ui.md "J PersonAvatar"):
+ * `PersonAvatar`, never initials. Their photo when we may show one (an athlete's with photo
+ * consent, a staff member's approved official photo), else the library character they picked
+ * (`avatar.character`, or the `character` preview) drawn from the brand pack's picture, else that
+ * pick's cast head, else their default cast character from their public id (`seed`). A photo that
+ * fails to load falls to the next picture and loses the verified mark. The accessible name is
+ * always the person's name.
  */
 export function Avatar({
   firstName,
@@ -107,90 +119,35 @@ export function Avatar({
   photoUrl,
   size = "md",
   seed,
-  sportKey,
   avatar,
   character,
-  dateOfBirth,
-  joinedOn,
   verified = false,
   photoCachePolicy,
-  shape,
-  face = "character",
-  initials,
   programme,
 }: AvatarProps) {
   const t = useT();
   const s = SIZES[size];
   const label = `${firstName} ${lastName}`.trim();
-  const art = {
-    role,
-    seed,
-    sportKey,
-    avatar,
-    dateOfBirth,
-    joinedOn,
-    size: s.px,
-    ...(character !== undefined ? { character } : {}),
-  };
   // The object the photo shows (stable while its signed link is renewed): the mark stays up
   // across a renewal and goes the moment a load fails.
   const photoKey = photoUrl ? (imageCacheKey(photoUrl) ?? photoUrl) : null;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  // A ring only where a programme is given. The initials tile takes the programme, else the sport.
+  const marked = verified && photoKey !== null && loadedKey === photoKey;
   const ringTone = programme ? programmeTone(programme).ring : null;
-  if (!photoUrl) {
-    // The portrait order (ACA-1302): a photo, else the athlete's library character on the kit
-    // tile, else their initials on it (RoleAvatar decides from `avatar.character` and the pack).
-    const initialsShape = shape ?? (role === "athlete" ? "squircle" : "circle");
-    const bare =
-      face === "initials" ? (
-        <InitialsTile
-          name={label}
-          initials={initials}
-          programme={programme ?? sportKey}
-          shape={initialsShape}
-          size={s.px}
-        />
-      ) : (
-        <RoleAvatar name={label} {...art} shape={shape} className={s.box} />
-      );
-    if (!ringTone) return face === "initials" ? <View className={s.box}>{bare}</View> : bare;
-    return (
-      <View className={s.box}>
-        {bare}
-        <FaceRing
-          ring={ringTone}
-          shape={face === "initials" ? initialsShape : (shape ?? "squircle")}
-          px={s.px}
-        />
-      </View>
-    );
-  }
-  const marked = verified && loadedKey === photoKey;
+  const picked = character === undefined ? pickedCharacterOf(avatar) : character;
   return (
     <View className={s.box}>
-      <HeroAvatar
-        size={s.hero}
-        variant="soft"
-        color="default"
-        alt={label}
-        background={null}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={marked ? t("staffPhoto.verifiedA11y", { name: label }) : label}
-        className="size-full rounded-full bg-surface-secondary"
-      >
-        <HeroAvatar.Image
-          source={cachedImageSource(photoUrl)}
-          asChild
-          onLoadingStatusChange={(status) => setLoadedKey(status === "loaded" ? photoKey : null)}
-        >
-          <Image className="size-full" contentFit="cover" cachePolicy={photoCachePolicy} />
-        </HeroAvatar.Image>
-        <HeroAvatar.Fallback animation="disabled">
-          <RoleAvatar name={label} {...art} shape="circle" className="size-full" decorative />
-        </HeroAvatar.Fallback>
-      </HeroAvatar>
+      <PersonAvatar
+        kind={personKindOf(role)}
+        name={marked ? t("staffPhoto.verifiedA11y", { name: label }) : label}
+        publicId={seed ?? ""}
+        size={s.px}
+        character={picked}
+        pictureUrl={libraryPicture(role, picked, s.px)}
+        photoUrl={photoUrl}
+        photoCachePolicy={photoCachePolicy}
+        onPhotoLoaded={(loaded) => setLoadedKey(loaded ? photoKey : null)}
+      />
       {ringTone ? <FaceRing ring={ringTone} shape="circle" px={s.px} /> : null}
       {marked ? <VerifiedMark size={s.mark} /> : null}
     </View>

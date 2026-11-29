@@ -3,41 +3,12 @@ import { describe, expect, it } from "vitest";
 import { capitalise, firstNameOnly, humanId, initialsOf } from "./text";
 
 describe("initialsOf", () => {
-  it("takes the first letters of the first two words by default", () => {
-    expect(initialsOf("Layla Al Mansoori")).toBe("LA");
-    expect(initialsOf("  adam   haddad ")).toBe("AH");
-    expect(initialsOf("Layla")).toBe("L");
-  });
-
-  it("can take up to three letters", () => {
-    expect(initialsOf("North Star Academy FC", { max: 3 })).toBe("NSA");
-    expect(initialsOf("Layla", { max: 3 })).toBe("L");
-  });
-
-  it("can take the first and the last word", () => {
-    expect(initialsOf("Layla Al Mansoori", { mode: "edges" })).toBe("LM");
-    expect(initialsOf("Layla", { mode: "edges" })).toBe("L");
-    expect(initialsOf("Layla Haddad", { mode: "edges", max: 1 })).toBe("L");
-  });
-
-  it("skips a title only when asked to", () => {
-    expect(initialsOf("Dr. Layla Haddad", { mode: "edges", skipTitles: true })).toBe("LH");
-    expect(initialsOf("Dr Layla Haddad", { mode: "edges" })).toBe("DH");
-    expect(initialsOf("Prof Adam", { skipTitles: true })).toBe("A");
-  });
-
-  it("is empty for an empty name", () => {
-    expect(initialsOf("")).toBe("");
-    expect(initialsOf("   ")).toBe("");
-  });
-
-  it("never cuts a character in two", () => {
-    expect(initialsOf("𠮷田 太郎")).toBe("𠮷太");
-    expect(initialsOf("😀 Smile")).toBe("😀S");
-  });
-
-  it("works for Arabic names", () => {
-    expect(initialsOf("ليلى المنصوري")).toBe("لا");
+  it("is the one shared rule (@academorix/ui/names), not a copy", async () => {
+    expect(initialsOf).toBe((await import("@academorix/ui/names")).initialsOf);
+    expect(initialsOf("Layla Al Mansoori")).toBe("LM");
+    expect(initialsOf("Hassan, Rami")).toBe("HR");
+    expect(initialsOf("ليلى المنصوري")).toBe("لم");
+    expect(initialsOf("")).toBe("?");
   });
 });
 

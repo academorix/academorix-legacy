@@ -6,6 +6,7 @@ import { tenancy } from "~encore/clients";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { BudgetRow, CategoryRow, type Budget } from "./entities";
+import { gate } from "./gate";
 import { writeOp } from "./op";
 import { getOrm } from "./orm";
 import { loadDirectory } from "./present";
@@ -73,6 +74,7 @@ export const saveBudget = api(
   async (req: SaveBudgetRequest): Promise<BudgetWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("financeOps", a.tenantID);
       requirePermission(a, "expenses.manage", null);
       fromPublicId("expenseCategory", req.categoryId);
       if (!BUDGET_PERIOD.test(req.period))

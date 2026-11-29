@@ -25,38 +25,36 @@ import {
   type Viewport,
 } from "@academorix/domain";
 import type Konva from "konva";
+import { Group } from "konva/lib/Group";
+import { Layer } from "konva/lib/Layer";
+import { Stage } from "konva/lib/Stage";
+import { Transformer } from "konva/lib/shapes/Transformer";
 import {
   forwardRef,
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  Arrow,
-  Circle,
-  Ellipse,
-  Group,
-  Label,
-  Layer,
-  Line,
-  Path,
-  Rect,
-  RegularPolygon,
-  Stage,
-  Tag,
-  Text,
-  Transformer,
-  Arc,
-} from "react-konva";
+import { flushSync } from "react-dom";
 
 import { useT } from "@/lib/i18n";
 import type { BoardPin } from "./board-operations";
 import type { MenuTarget } from "./context-menu-model";
 import { BoardPictures, type BoardPicture } from "./studio-avatars";
-import { RealisticSurface } from "./pitch/realistic-surface";
+import {
+  applyProps,
+  clearScene,
+  scene,
+  SCENE_EVENTS,
+  syncChildren,
+  type SceneChild,
+  type SceneHandlers,
+} from "./konva-scene";
+import { realisticSurface } from "./pitch/realistic-surface";
 import { AI_CURSOR_PAINT, CONE_PAINT, DEPTH, SELECTION_PAINT } from "./pitch/realistic-paint";
 
 import {
@@ -97,6 +95,8 @@ export interface CanvasHandle {
   surfaceToClient(p: Point): { x: number; y: number } | null;
   zoom(factor: number): void;
   fit(): void;
+  /** Show this part of the board (metres) as large as it fits: Follow keeps the leader's view. */
+  showRect(rect: { x: number; y: number; w: number; h: number }): void;
 }
 
 export interface BoardCanvasProps {
@@ -136,6 +136,8 @@ export interface BoardCanvasProps {
   remote?: readonly RemotePeer[];
   /** Called whenever the zoom scale changes (percent relative to fit). */
   onZoom?(percent: number): void;
+  /** The part of the board in view (metres), whenever it changes: shared so others can follow. */
+  onViewport?(rect: { x: number; y: number; w: number; h: number }): void;
   /** Context menu: right-click, long-press, or keyboard shortcut. */
   onContextMenu?(target: MenuTarget, client: { x: number; y: number }): void;
   /** Board comments (X.76): numbered pins over the board; pressing one opens its comment. */
@@ -166,6 +168,9 @@ export interface RemotePeer {
   colour: string;
   cursor: Point | null;
   selection: readonly string[];
+  userId?: string;
+  /** The step and the part of the board they have in view (Follow), once they shared it. */
+  view?: { step: number; viewport: { x: number; y: number; w: number; h: number } } | null;
 }
 
 type Draft =
@@ -176,6 +181,32 @@ type Draft =
   | { kind: "stroke"; points: Point[] }
   | { kind: "line"; from: Point; to: Point }
   | { kind: "measure"; from: Point; to: Point };
+
+/** The AI cursor's three speed bars: x, y and length, in screen px beside the pointer. */
+const AI_SPEED_BARS: readonly (readonly [number, number, number])[] = [
+  [3, 6.4, 9],
+  [0.5, 10.8, 12],
+  [5, 15.2, 7],
+];
+
+let batching = 0;
+
+/**
+ * Konva input events run inside one React flush, as they did under react-konva: state a handler
+ * sets (a draft, a selection, a drag step) is drawn before the event returns.
+ */
+function batchInput(run: () => void): void {
+  if (batching) {
+    run();
+    return;
+  }
+  batching += 1;
+  try {
+    flushSync(run);
+  } finally {
+    batching -= 1;
+  }
+}
 
 const initials = (label: string) =>
   label
@@ -197,6 +228,9 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     const wrapRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<Konva.Stage>(null);
     const trRef = useRef<Konva.Transformer>(null);
+    const hostRef = useRef<HTMLDivElement>(null);
+    const viewsRef = useRef<{ back: Konva.Group; front: Konva.Group } | null>(null);
+    const stageHandlersRef = useRef<SceneHandlers>({});
     const [size, setSize] = useState({ w: 800, h: 520 });
     const [view, setView] = useState<Viewport>(() => fitViewport(vb, 800, 520));
     // Until the coach zooms or pans, the surface refits whenever the canvas resizes.
@@ -243,6 +277,20 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       onZoom(percent);
     }, [view.scale, vb, size.w, size.h, onZoom]);
 
+    // Report the part of the board in view (metres, 0.1 m), for Follow.
+    const onViewport = props.onViewport;
+    useEffect(() => {
+      if (!onViewport || !size.w || !size.h || view.scale <= 0) return;
+      const tl = screenToSurface(view, { x: 0, y: 0 });
+      const round = (n: number) => Math.round(n * 10) / 10;
+      onViewport({
+        x: round(tl.x),
+        y: round(tl.y),
+        w: round(size.w / view.scale),
+        h: round(size.h / view.scale),
+      });
+    }, [view, size.w, size.h, onViewport]);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -284,6 +332,11 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           setView((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, factor));
         },
         fit,
+        showRect(rect) {
+          if (rect.w <= 0 || rect.h <= 0) return;
+          manual.current = true;
+          setView(fitViewport(rect, size.w, size.h, 0));
+        },
       }),
       [view, vb, size, fit],
     );
@@ -669,536 +722,535 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
     const selColor = "#5ab0ff";
 
     // --- layer contents in layer order ------------------------------------------------------
-    const renderLayer = (layerId: string) => {
+    const renderLayer = (layerId: string): SceneChild => {
       if (hidden.has(layerId)) return null;
       const lk = locked.has(layerId);
-      return (
-        <Group key={layerId} listening={!lk}>
-          {content.zones
-            .filter((z) => z.layerId === layerId)
-            .map((z) => {
-              const patch = patches?.get(z.id);
-              // Hide if visible === false
-              if (patch?.visible === false) return null;
-              // Apply patches to zone dimensions
-              const zx = patch?.x ?? z.x;
-              const zy = patch?.y ?? z.y;
-              const zw = patch?.w ?? z.w;
-              const zh = patch?.h ?? z.h;
-              const common = {
-                id: z.id,
-                fill: ZONE_PAINT[z.tone],
-                opacity: 0.28,
-                stroke: selected.has(z.id) ? selColor : ZONE_PAINT[z.tone],
-                strokeWidth: selected.has(z.id) ? lineWidth * 2 : lineWidth,
-                strokeScaleEnabled: false,
-                draggable: canDrag(z.layerId),
-                onMouseDown: click(z.id),
-                onTap: click(z.id),
-                onDragStart: (e: Konva.KonvaEventObject<DragEvent>) =>
-                  startDrag(z.id, { x: zx, y: zy }, e.evt),
-                onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => moveDrag(e.target, false),
+      return scene.Group({ key: layerId, listening: !lk }, [
+        content.zones
+          .filter((z) => z.layerId === layerId)
+          .map((z) => {
+            const patch = patches?.get(z.id);
+            // Hide if visible === false
+            if (patch?.visible === false) return null;
+            // Apply patches to zone dimensions
+            const zx = patch?.x ?? z.x;
+            const zy = patch?.y ?? z.y;
+            const zw = patch?.w ?? z.w;
+            const zh = patch?.h ?? z.h;
+            const common = {
+              id: z.id,
+              fill: ZONE_PAINT[z.tone],
+              opacity: 0.28,
+              stroke: selected.has(z.id) ? selColor : ZONE_PAINT[z.tone],
+              strokeWidth: selected.has(z.id) ? lineWidth * 2 : lineWidth,
+              strokeScaleEnabled: false,
+              draggable: canDrag(z.layerId),
+              onMouseDown: click(z.id),
+              onTap: click(z.id),
+              onDragStart: (e: Konva.KonvaEventObject<DragEvent>) =>
+                startDrag(z.id, { x: zx, y: zy }, e.evt),
+              onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => moveDrag(e.target, false),
+              onDragEnd: endDrag,
+              onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
+                const n = e.target;
+                const w = Math.max(0.5, z.w * n.scaleX());
+                const h = Math.max(0.5, z.h * n.scaleY());
+                n.scale({ x: 1, y: 1 });
+                const tx = z.shape === "rect" ? n.x() : n.x() - w / 2;
+                const ty = z.shape === "rect" ? n.y() : n.y() - h / 2;
+                props.onResizeZone(z.id, { x: tx, y: ty, w, h });
+              },
+            };
+            return z.shape === "rect"
+              ? scene.Rect({ key: z.id, ...common, height: zh, width: zw, x: zx, y: zy })
+              : scene.Ellipse({
+                  key: z.id,
+                  ...common,
+                  radiusX: zw / 2,
+                  radiusY: zh / 2,
+                  x: zx + zw / 2,
+                  y: zy + zh / 2,
+                  onDragStart: (e) => startDrag(z.id, { x: zx + zw / 2, y: zy + zh / 2 }, e.evt),
+                });
+          }),
+        content.zones
+          .filter((z) => {
+            if (z.layerId !== layerId) return false;
+            const patch = patches?.get(z.id);
+            if (patch?.visible === false) return false;
+            const zlabel = patch?.label !== undefined ? patch.label : z.label;
+            return !!zlabel;
+          })
+          .map((z) => {
+            const patch = patches?.get(z.id);
+            const zx = patch?.x ?? z.x;
+            const zy = patch?.y ?? z.y;
+            const zlabel = patch?.label !== undefined ? patch.label : z.label;
+            return scene.Text({
+              key: `${z.id}-label`,
+              fill: "#ffffff",
+              fontFamily: "Barlow, sans-serif",
+              fontSize: r * 0.75,
+              fontStyle: "600",
+              listening: false,
+              text: zlabel ?? "",
+              x: zx + 0.3,
+              y: zy + 0.3,
+            });
+          }),
+        content.equipment
+          .filter((x) => {
+            if (x.layerId !== layerId) return false;
+            const patch = patches?.get(x.id);
+            return patch?.visible !== false;
+          })
+          .map((x) => {
+            const p = pos(x.id, x);
+            const c = EQUIPMENT_PAINT[x.kind];
+            const sel = selected.has(x.id);
+            return scene.Group(
+              {
+                key: x.id,
+                draggable: canDrag(x.layerId),
+                rotation: x.rotation,
+                x: p.x,
+                y: p.y,
                 onDragEnd: endDrag,
-                onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
-                  const n = e.target;
-                  const w = Math.max(0.5, z.w * n.scaleX());
-                  const h = Math.max(0.5, z.h * n.scaleY());
-                  n.scale({ x: 1, y: 1 });
-                  const tx = z.shape === "rect" ? n.x() : n.x() - w / 2;
-                  const ty = z.shape === "rect" ? n.y() : n.y() - h / 2;
-                  props.onResizeZone(z.id, { x: tx, y: ty, w, h });
-                },
-              };
-              return z.shape === "rect" ? (
-                <Rect key={z.id} {...common} height={zh} width={zw} x={zx} y={zy} />
-              ) : (
-                <Ellipse
-                  key={z.id}
-                  {...common}
-                  radiusX={zw / 2}
-                  radiusY={zh / 2}
-                  x={zx + zw / 2}
-                  y={zy + zh / 2}
-                  onDragStart={(e) => startDrag(z.id, { x: zx + zw / 2, y: zy + zh / 2 }, e.evt)}
-                />
-              );
-            })}
-          {content.zones
-            .filter((z) => {
-              if (z.layerId !== layerId) return false;
-              const patch = patches?.get(z.id);
-              if (patch?.visible === false) return false;
-              const zlabel = patch?.label !== undefined ? patch.label : z.label;
-              return !!zlabel;
-            })
-            .map((z) => {
-              const patch = patches?.get(z.id);
-              const zx = patch?.x ?? z.x;
-              const zy = patch?.y ?? z.y;
-              const zlabel = patch?.label !== undefined ? patch.label : z.label;
-              return (
-                <Text
-                  key={`${z.id}-label`}
-                  fill="#ffffff"
-                  fontFamily="Barlow, sans-serif"
-                  fontSize={r * 0.75}
-                  fontStyle="600"
-                  listening={false}
-                  text={zlabel ?? ""}
-                  x={zx + 0.3}
-                  y={zy + 0.3}
-                />
-              );
-            })}
-          {content.equipment
-            .filter((x) => {
-              if (x.layerId !== layerId) return false;
-              const patch = patches?.get(x.id);
-              return patch?.visible !== false;
-            })
-            .map((x) => {
-              const p = pos(x.id, x);
-              const c = EQUIPMENT_PAINT[x.kind];
-              const sel = selected.has(x.id);
-              return (
-                <Group
-                  key={x.id}
-                  draggable={canDrag(x.layerId)}
-                  rotation={x.rotation}
-                  x={p.x}
-                  y={p.y}
-                  onDragEnd={endDrag}
-                  onDragMove={(e) => moveDrag(e.target, false)}
-                  onDragStart={(e) => startDrag(x.id, p, e.evt)}
-                  onMouseDown={click(x.id)}
-                  onTap={click(x.id)}
-                >
-                  {x.kind === "goal" || x.kind === "mini_goal" ? (
-                    <Rect
-                      height={x.kind === "goal" ? 3 : 1.6}
-                      offsetX={0.4}
-                      offsetY={x.kind === "goal" ? 1.5 : 0.8}
-                      stroke={sel ? selColor : c}
-                      strokeWidth={0.2}
-                      width={0.8}
-                    />
-                  ) : x.kind === "ladder" ? (
-                    <Rect
-                      height={0.7}
-                      offsetX={1.5}
-                      offsetY={0.35}
-                      stroke={sel ? selColor : c}
-                      strokeWidth={0.12}
-                      width={3}
-                    />
-                  ) : x.kind === "pole" || x.kind === "mannequin" ? (
-                    <Rect
-                      cornerRadius={0.2}
-                      fill={c}
-                      height={r * 1.4}
-                      offsetX={r * 0.25}
-                      offsetY={r * 0.7}
-                      stroke={sel ? selColor : "#1a1a1a"}
-                      strokeWidth={0.06}
-                      width={r * 0.5}
-                    />
-                  ) : x.kind === "ball" ? (
-                    <Circle
-                      fill={c}
-                      radius={r * 0.4}
-                      stroke={sel ? selColor : "#1a1a1a"}
-                      strokeWidth={0.06}
-                    />
-                  ) : x.kind === "disc" ? (
-                    <Circle
-                      fill={c}
-                      radius={r * 0.35}
-                      stroke={sel ? selColor : "#1a1a1a"}
-                      strokeWidth={0.05}
-                    />
-                  ) : x.kind === "cone" && props.surfaceStyle === "realistic" ? (
-                    // A real cone: shadow, wide base rim, tapered body, a light band near the top.
-                    <Group>
-                      <Circle
-                        fill={CONE_PAINT.shadow}
-                        radius={r * 0.55}
-                        x={r * 0.12}
-                        y={r * 0.42}
-                      />
-                      <Line
-                        closed
-                        fill={CONE_PAINT.rim}
-                        points={[
-                          -r * 0.55,
-                          r * 0.35,
-                          r * 0.55,
-                          r * 0.35,
-                          r * 0.48,
-                          r * 0.48,
-                          -r * 0.48,
-                          r * 0.48,
-                        ]}
-                        stroke={sel ? selColor : "#1a1a1a"}
-                        strokeWidth={0.04}
-                      />
-                      <Line
-                        closed
-                        fill={c}
-                        points={[
-                          -r * 0.12,
-                          -r * 0.6,
-                          r * 0.12,
-                          -r * 0.6,
-                          r * 0.42,
-                          r * 0.36,
-                          -r * 0.42,
-                          r * 0.36,
-                        ]}
-                        stroke={sel ? selColor : "#1a1a1a"}
-                        strokeWidth={0.05}
-                      />
-                      <Line
-                        closed
-                        fill={CONE_PAINT.rim}
-                        points={[
-                          -r * 0.2,
-                          -r * 0.3,
-                          r * 0.2,
-                          -r * 0.3,
-                          r * 0.25,
-                          -r * 0.15,
-                          -r * 0.25,
-                          -r * 0.15,
-                        ]}
-                      />
-                    </Group>
-                  ) : (
-                    <RegularPolygon
-                      fill={c}
-                      radius={r * 0.6}
-                      sides={3}
-                      stroke={sel ? selColor : "#1a1a1a"}
-                      strokeWidth={0.06}
-                    />
-                  )}
-                </Group>
-              );
-            })}
-          {content.arrows
-            .filter((a) => a.layerId === layerId)
-            .map((a) => {
-              const future = a.appearsAt > props.keyframe;
-              if (future && props.playing) return null;
-              const paint = ARROW_PAINT[a.type];
-              const curved =
-                props.surfaceStyle === "realistic" &&
-                (a.type === "pass" || a.type === "run") &&
-                a.points.length === 4 &&
-                (a.style ?? "arrow") === "arrow";
-              const pts =
-                a.type === "dribble"
-                  ? wavyPoints(a.points, 0.35, 1.2)
-                  : curved
-                    ? bendPoints(a.points)
-                    : [...a.points];
-              const sel = selected.has(a.id);
-              const style = a.style ?? "arrow";
-              const isFreehand = style === "freehand";
-              const isLine = style === "line";
+                onDragMove: (e) => moveDrag(e.target, false),
+                onDragStart: (e) => startDrag(x.id, p, e.evt),
+                onMouseDown: click(x.id),
+                onTap: click(x.id),
+              },
+              [
+                x.kind === "goal" || x.kind === "mini_goal"
+                  ? scene.Rect({
+                      height: x.kind === "goal" ? 3 : 1.6,
+                      offsetX: 0.4,
+                      offsetY: x.kind === "goal" ? 1.5 : 0.8,
+                      stroke: sel ? selColor : c,
+                      strokeWidth: 0.2,
+                      width: 0.8,
+                    })
+                  : x.kind === "ladder"
+                    ? scene.Rect({
+                        height: 0.7,
+                        offsetX: 1.5,
+                        offsetY: 0.35,
+                        stroke: sel ? selColor : c,
+                        strokeWidth: 0.12,
+                        width: 3,
+                      })
+                    : x.kind === "pole" || x.kind === "mannequin"
+                      ? scene.Rect({
+                          cornerRadius: 0.2,
+                          fill: c,
+                          height: r * 1.4,
+                          offsetX: r * 0.25,
+                          offsetY: r * 0.7,
+                          stroke: sel ? selColor : "#1a1a1a",
+                          strokeWidth: 0.06,
+                          width: r * 0.5,
+                        })
+                      : x.kind === "ball"
+                        ? scene.Circle({
+                            fill: c,
+                            radius: r * 0.4,
+                            stroke: sel ? selColor : "#1a1a1a",
+                            strokeWidth: 0.06,
+                          })
+                        : x.kind === "disc"
+                          ? scene.Circle({
+                              fill: c,
+                              radius: r * 0.35,
+                              stroke: sel ? selColor : "#1a1a1a",
+                              strokeWidth: 0.05,
+                            })
+                          : x.kind === "cone" && props.surfaceStyle === "realistic"
+                            ? // A real cone: shadow, wide base rim, tapered body, a light band near the top.
+                              scene.Group({}, [
+                                scene.Circle({
+                                  fill: CONE_PAINT.shadow,
+                                  radius: r * 0.55,
+                                  x: r * 0.12,
+                                  y: r * 0.42,
+                                }),
+                                scene.Line({
+                                  closed: true,
+                                  fill: CONE_PAINT.rim,
+                                  points: [
+                                    -r * 0.55,
+                                    r * 0.35,
+                                    r * 0.55,
+                                    r * 0.35,
+                                    r * 0.48,
+                                    r * 0.48,
+                                    -r * 0.48,
+                                    r * 0.48,
+                                  ],
+                                  stroke: sel ? selColor : "#1a1a1a",
+                                  strokeWidth: 0.04,
+                                }),
+                                scene.Line({
+                                  closed: true,
+                                  fill: c,
+                                  points: [
+                                    -r * 0.12,
+                                    -r * 0.6,
+                                    r * 0.12,
+                                    -r * 0.6,
+                                    r * 0.42,
+                                    r * 0.36,
+                                    -r * 0.42,
+                                    r * 0.36,
+                                  ],
+                                  stroke: sel ? selColor : "#1a1a1a",
+                                  strokeWidth: 0.05,
+                                }),
+                                scene.Line({
+                                  closed: true,
+                                  fill: CONE_PAINT.rim,
+                                  points: [
+                                    -r * 0.2,
+                                    -r * 0.3,
+                                    r * 0.2,
+                                    -r * 0.3,
+                                    r * 0.25,
+                                    -r * 0.15,
+                                    -r * 0.25,
+                                    -r * 0.15,
+                                  ],
+                                }),
+                              ])
+                            : scene.RegularPolygon({
+                                fill: c,
+                                radius: r * 0.6,
+                                sides: 3,
+                                stroke: sel ? selColor : "#1a1a1a",
+                                strokeWidth: 0.06,
+                              }),
+              ],
+            );
+          }),
+        content.arrows
+          .filter((a) => a.layerId === layerId)
+          .map((a) => {
+            const future = a.appearsAt > props.keyframe;
+            if (future && props.playing) return null;
+            const paint = ARROW_PAINT[a.type];
+            const curved =
+              props.surfaceStyle === "realistic" &&
+              (a.type === "pass" || a.type === "run") &&
+              a.points.length === 4 &&
+              (a.style ?? "arrow") === "arrow";
+            const pts =
+              a.type === "dribble"
+                ? wavyPoints(a.points, 0.35, 1.2)
+                : curved
+                  ? bendPoints(a.points)
+                  : [...a.points];
+            const sel = selected.has(a.id);
+            const style = a.style ?? "arrow";
+            const isFreehand = style === "freehand";
+            const isLine = style === "line";
+            // The label sits at the middle of the arrow's first and last points.
+            const first = { x: a.points[0] ?? 0, y: a.points[1] ?? 0 };
+            const last = {
+              x: a.points[a.points.length - 2] ?? 0,
+              y: a.points[a.points.length - 1] ?? 0,
+            };
 
-              return (
-                <Group
-                  key={a.id}
-                  id={a.id}
-                  draggable={canDrag(a.layerId)}
-                  opacity={future ? 0.35 : 1}
-                  onDragEnd={(e) => {
-                    const dx = e.target.x();
-                    const dy = e.target.y();
-                    e.target.position({ x: 0, y: 0 });
-                    if (dx || dy) {
-                      props.onTranslate([a.id], dx, dy, "move");
-                      props.onTranslate([a.id], 0, 0, "end");
-                    }
-                  }}
-                  onMouseDown={click(a.id)}
-                  onTap={click(a.id)}
-                >
-                  {isFreehand ? (
-                    <Line
-                      dash={paint.dash ?? undefined}
-                      lineCap="round"
-                      lineJoin="round"
-                      listening={false}
-                      points={pts}
-                      stroke={sel ? selColor : paint.color}
-                      strokeWidth={paint.width}
-                      tension={0.4}
-                    />
-                  ) : isLine ? (
-                    <Line
-                      lineCap="round"
-                      listening={false}
-                      points={pts}
-                      stroke={sel ? selColor : paint.color}
-                      strokeWidth={paint.width}
-                    />
-                  ) : (
-                    <Arrow
-                      dash={paint.dash ?? undefined}
-                      fill={sel ? selColor : paint.color}
-                      hitStrokeWidth={1.2}
-                      lineCap="round"
-                      lineJoin="round"
-                      pointerLength={0.9}
-                      pointerWidth={0.8}
-                      points={pts}
-                      stroke={sel ? selColor : paint.color}
-                      strokeWidth={paint.width}
-                      tension={curved ? 0.5 : 0}
-                    />
-                  )}
-                  {a.label ? (
-                    <Text
-                      fill="#ffffff"
-                      fontFamily="Barlow, sans-serif"
-                      fontSize={r * 0.7}
-                      fontStyle="600"
-                      listening={false}
-                      text={a.label}
-                      x={(a.points[0]! + a.points[a.points.length - 2]!) / 2 + 0.3}
-                      y={(a.points[1]! + a.points[a.points.length - 1]!) / 2 - r}
-                    />
-                  ) : null}
-                </Group>
-              );
-            })}
-          {content.tokens
-            .filter((t) => {
-              if (t.layerId !== layerId) return false;
-              const patch = patches?.get(t.id);
-              return patch?.visible !== false;
-            })
-            .map((t) => {
-              const p = pos(t.id, t);
-              const paint = TOKEN_PAINT[t.kind];
-              const sel = selected.has(t.id);
-              const who = t.athleteId ? squad.get(t.athleteId) : undefined;
-              const rr = t.kind === "ball" ? r * 0.45 : r;
-              const text = t.number !== null ? String(t.number) : initials(t.label || t.role || "");
-              const status =
-                who?.availability === "unavailable" || who?.eligibility === "ineligible"
-                  ? STATUS_PAINT.unavailable
-                  : who?.availability === "doubtful" || who?.eligibility === "action_needed"
-                    ? STATUS_PAINT.doubtful
-                    : null;
-              return (
-                <Group
-                  key={t.id}
-                  draggable={canDrag(t.layerId)}
-                  x={p.x}
-                  y={p.y}
-                  onDragEnd={endDrag}
-                  onDragMove={(e) => moveDrag(e.target, t.kind !== "ball")}
-                  onDragStart={(e) => startDrag(t.id, p, e.evt)}
-                  onMouseDown={click(t.id)}
-                  onTap={click(t.id)}
-                >
-                  {sel ? (
-                    <Circle
-                      dash={[0.3, 0.2]}
-                      radius={rr * 1.45}
-                      stroke={selColor}
-                      strokeWidth={0.14}
-                    />
-                  ) : null}
-                  {status ? (
-                    <Circle
-                      dash={[0.35, 0.18]}
-                      radius={rr * 1.22}
-                      stroke={status}
-                      strokeWidth={0.16}
-                    />
-                  ) : null}
-                  <Circle
-                    fill={paint.fill}
-                    radius={rr}
-                    shadowBlur={0.4}
-                    shadowColor="#000"
-                    shadowOffset={
-                      props.surfaceStyle === "realistic"
-                        ? { x: DEPTH.shadowOffset, y: DEPTH.shadowOffset }
-                        : undefined
-                    }
-                    shadowOpacity={0.35}
-                    stroke={paint.stroke}
-                    strokeWidth={0.07}
-                  />
-                  {props.surfaceStyle === "realistic" ? (
-                    // Depth: a soft highlight on the top of the token.
-                    <Arc
-                      angle={140}
-                      fill={DEPTH.highlight}
-                      innerRadius={rr * 0.55}
-                      listening={false}
-                      outerRadius={rr * 0.92}
-                      rotation={200}
-                    />
-                  ) : null}
-                  {t.kind !== "ball" && text ? (
-                    <Text
-                      align="center"
-                      fill={paint.text}
-                      fontFamily="Barlow Condensed, Barlow, sans-serif"
-                      fontSize={rr * 0.95}
-                      fontStyle="800"
-                      height={rr * 2}
-                      listening={false}
-                      offsetX={rr}
-                      offsetY={rr}
-                      text={text}
-                      verticalAlign="middle"
-                      width={rr * 2}
-                    />
-                  ) : null}
-                  {t.kind !== "ball" && t.label ? (
-                    <Text
-                      align="center"
-                      fill="#ffffff"
-                      fontFamily="Barlow, sans-serif"
-                      fontSize={rr * 0.62}
-                      fontStyle="600"
-                      listening={false}
-                      offsetX={rr * 3}
-                      shadowBlur={0.3}
-                      shadowColor="#000"
-                      shadowOpacity={0.9}
-                      text={t.label}
-                      width={rr * 6}
-                      y={rr * 1.25}
-                    />
-                  ) : null}
-                  {status ? (
-                    <Group listening={false} x={rr * 0.8} y={-rr * 0.8}>
-                      <Circle
-                        fill={status}
-                        radius={rr * 0.42}
-                        stroke="#141612"
-                        strokeWidth={0.05}
-                      />
-                      <Text
-                        align="center"
-                        fill="#141612"
-                        fontSize={rr * 0.6}
-                        fontStyle="800"
-                        height={rr * 0.84}
-                        offsetX={rr * 0.42}
-                        offsetY={rr * 0.42}
-                        text="!"
-                        verticalAlign="middle"
-                        width={rr * 0.84}
-                      />
-                    </Group>
-                  ) : null}
-                  {who?.rsvp === "confirmed" || who?.rsvp === "pending" ? (
-                    <Circle
-                      fill={
+            return scene.Group(
+              {
+                key: a.id,
+                id: a.id,
+                draggable: canDrag(a.layerId),
+                opacity: future ? 0.35 : 1,
+                onDragEnd: (e) => {
+                  const dx = e.target.x();
+                  const dy = e.target.y();
+                  e.target.position({ x: 0, y: 0 });
+                  if (dx || dy) {
+                    props.onTranslate([a.id], dx, dy, "move");
+                    props.onTranslate([a.id], 0, 0, "end");
+                  }
+                },
+                onMouseDown: click(a.id),
+                onTap: click(a.id),
+              },
+              [
+                isFreehand
+                  ? scene.Line({
+                      dash: paint.dash ?? undefined,
+                      lineCap: "round",
+                      lineJoin: "round",
+                      listening: false,
+                      points: pts,
+                      stroke: sel ? selColor : paint.color,
+                      strokeWidth: paint.width,
+                      tension: 0.4,
+                    })
+                  : isLine
+                    ? scene.Line({
+                        lineCap: "round",
+                        listening: false,
+                        points: pts,
+                        stroke: sel ? selColor : paint.color,
+                        strokeWidth: paint.width,
+                      })
+                    : scene.Arrow({
+                        dash: paint.dash ?? undefined,
+                        fill: sel ? selColor : paint.color,
+                        hitStrokeWidth: 1.2,
+                        lineCap: "round",
+                        lineJoin: "round",
+                        pointerLength: 0.9,
+                        pointerWidth: 0.8,
+                        points: pts,
+                        stroke: sel ? selColor : paint.color,
+                        strokeWidth: paint.width,
+                        tension: curved ? 0.5 : 0,
+                      }),
+                a.label
+                  ? scene.Text({
+                      fill: "#ffffff",
+                      fontFamily: "Barlow, sans-serif",
+                      fontSize: r * 0.7,
+                      fontStyle: "600",
+                      listening: false,
+                      text: a.label,
+                      x: (first.x + last.x) / 2 + 0.3,
+                      y: (first.y + last.y) / 2 - r,
+                    })
+                  : null,
+              ],
+            );
+          }),
+        content.tokens
+          .filter((t) => {
+            if (t.layerId !== layerId) return false;
+            const patch = patches?.get(t.id);
+            return patch?.visible !== false;
+          })
+          .map((t) => {
+            const p = pos(t.id, t);
+            const paint = TOKEN_PAINT[t.kind];
+            const sel = selected.has(t.id);
+            const who = t.athleteId ? squad.get(t.athleteId) : undefined;
+            const rr = t.kind === "ball" ? r * 0.45 : r;
+            const text = t.number !== null ? String(t.number) : initials(t.label || t.role || "");
+            const status =
+              who?.availability === "unavailable" || who?.eligibility === "ineligible"
+                ? STATUS_PAINT.unavailable
+                : who?.availability === "doubtful" || who?.eligibility === "action_needed"
+                  ? STATUS_PAINT.doubtful
+                  : null;
+            return scene.Group(
+              {
+                key: t.id,
+                draggable: canDrag(t.layerId),
+                x: p.x,
+                y: p.y,
+                onDragEnd: endDrag,
+                onDragMove: (e) => moveDrag(e.target, t.kind !== "ball"),
+                onDragStart: (e) => startDrag(t.id, p, e.evt),
+                onMouseDown: click(t.id),
+                onTap: click(t.id),
+              },
+              [
+                sel
+                  ? scene.Circle({
+                      dash: [0.3, 0.2],
+                      radius: rr * 1.45,
+                      stroke: selColor,
+                      strokeWidth: 0.14,
+                    })
+                  : null,
+                status
+                  ? scene.Circle({
+                      dash: [0.35, 0.18],
+                      radius: rr * 1.22,
+                      stroke: status,
+                      strokeWidth: 0.16,
+                    })
+                  : null,
+                scene.Circle({
+                  fill: paint.fill,
+                  radius: rr,
+                  shadowBlur: 0.4,
+                  shadowColor: "#000",
+                  shadowOffset:
+                    props.surfaceStyle === "realistic"
+                      ? { x: DEPTH.shadowOffset, y: DEPTH.shadowOffset }
+                      : undefined,
+                  shadowOpacity: 0.35,
+                  stroke: paint.stroke,
+                  strokeWidth: 0.07,
+                }),
+                props.surfaceStyle === "realistic"
+                  ? // Depth: a soft highlight on the top of the token.
+                    scene.Arc({
+                      angle: 140,
+                      fill: DEPTH.highlight,
+                      innerRadius: rr * 0.55,
+                      listening: false,
+                      outerRadius: rr * 0.92,
+                      rotation: 200,
+                    })
+                  : null,
+                t.kind !== "ball" && text
+                  ? scene.Text({
+                      align: "center",
+                      fill: paint.text,
+                      fontFamily: "Barlow Condensed, Barlow, sans-serif",
+                      fontSize: rr * 0.95,
+                      fontStyle: "800",
+                      height: rr * 2,
+                      listening: false,
+                      offsetX: rr,
+                      offsetY: rr,
+                      text,
+                      verticalAlign: "middle",
+                      width: rr * 2,
+                    })
+                  : null,
+                t.kind !== "ball" && t.label
+                  ? scene.Text({
+                      align: "center",
+                      fill: "#ffffff",
+                      fontFamily: "Barlow, sans-serif",
+                      fontSize: rr * 0.62,
+                      fontStyle: "600",
+                      listening: false,
+                      offsetX: rr * 3,
+                      shadowBlur: 0.3,
+                      shadowColor: "#000",
+                      shadowOpacity: 0.9,
+                      text: t.label,
+                      width: rr * 6,
+                      y: rr * 1.25,
+                    })
+                  : null,
+                status
+                  ? scene.Group({ listening: false, x: rr * 0.8, y: -rr * 0.8 }, [
+                      scene.Circle({
+                        fill: status,
+                        radius: rr * 0.42,
+                        stroke: "#141612",
+                        strokeWidth: 0.05,
+                      }),
+                      scene.Text({
+                        align: "center",
+                        fill: "#141612",
+                        fontSize: rr * 0.6,
+                        fontStyle: "800",
+                        height: rr * 0.84,
+                        offsetX: rr * 0.42,
+                        offsetY: rr * 0.42,
+                        text: "!",
+                        verticalAlign: "middle",
+                        width: rr * 0.84,
+                      }),
+                    ])
+                  : null,
+                who?.rsvp === "confirmed" || who?.rsvp === "pending"
+                  ? scene.Circle({
+                      fill:
                         who.rsvp === "confirmed"
                           ? STATUS_PAINT.rsvpConfirmed
-                          : STATUS_PAINT.rsvpPending
-                      }
-                      listening={false}
-                      radius={rr * 0.26}
-                      stroke="#141612"
-                      strokeWidth={0.04}
-                      x={-rr * 0.85}
-                      y={-rr * 0.8}
-                    />
-                  ) : null}
-                </Group>
-              );
-            })}
-          {content.notes
-            .filter((n) => {
-              if (n.layerId !== layerId) return false;
-              const patch = patches?.get(n.id);
-              return patch?.visible !== false;
-            })
-            .map((n) => {
-              const sel = selected.has(n.id);
-              const patch = patches?.get(n.id);
-              const nx = patch?.x ?? n.x;
-              const ny = patch?.y ?? n.y;
-              const ntext = patch?.text ?? n.text;
+                          : STATUS_PAINT.rsvpPending,
+                      listening: false,
+                      radius: rr * 0.26,
+                      stroke: "#141612",
+                      strokeWidth: 0.04,
+                      x: -rr * 0.85,
+                      y: -rr * 0.8,
+                    })
+                  : null,
+              ],
+            );
+          }),
+        content.notes
+          .filter((n) => {
+            if (n.layerId !== layerId) return false;
+            const patch = patches?.get(n.id);
+            return patch?.visible !== false;
+          })
+          .map((n) => {
+            const sel = selected.has(n.id);
+            const patch = patches?.get(n.id);
+            const nx = patch?.x ?? n.x;
+            const ny = patch?.y ?? n.y;
+            const ntext = patch?.text ?? n.text;
 
-              if (n.style === "marker") {
-                // Marker: filled circle with label
-                const markerRadius = r * 0.7;
-                return (
-                  <Group
-                    key={n.id}
-                    draggable={canDrag(n.layerId)}
-                    onDragEnd={endDrag}
-                    onDragMove={(e) => moveDrag(e.target, false)}
-                    onDragStart={(e) => startDrag(n.id, { x: nx, y: ny }, e.evt)}
-                    onMouseDown={click(n.id)}
-                    onTap={click(n.id)}
-                    x={nx}
-                    y={ny}
-                  >
-                    <Circle
-                      fill={sel ? "#5ab0ff" : "#c6f432"}
-                      radius={markerRadius}
-                      stroke={sel ? "#5ab0ff" : "#141612"}
-                      strokeWidth={sel ? 0.12 : 0.08}
-                    />
-                    <Text
-                      align="center"
-                      fill="#141612"
-                      fontFamily="Barlow Condensed, Barlow, sans-serif"
-                      fontSize={markerRadius * 0.9}
-                      fontStyle="800"
-                      height={markerRadius * 2}
-                      listening={false}
-                      offsetX={markerRadius}
-                      offsetY={markerRadius}
-                      text={ntext}
-                      verticalAlign="middle"
-                      width={markerRadius * 2}
-                    />
-                  </Group>
-                );
-              }
-
-              return (
-                <Group
-                  key={n.id}
-                  draggable={canDrag(n.layerId)}
-                  x={nx}
-                  y={ny}
-                  onDragEnd={endDrag}
-                  onDragMove={(e) => moveDrag(e.target, false)}
-                  onDragStart={(e) => startDrag(n.id, { x: nx, y: ny }, e.evt)}
-                  onMouseDown={click(n.id)}
-                  onTap={click(n.id)}
-                >
-                  <Text
-                    fill="#ffffff"
-                    fontFamily="Barlow, sans-serif"
-                    fontSize={r * 0.8}
-                    fontStyle="600"
-                    padding={0.2}
-                    shadowBlur={0.3}
-                    shadowColor="#000"
-                    shadowOpacity={0.9}
-                    text={ntext}
-                    textDecoration={sel ? "underline" : ""}
-                  />
-                </Group>
+            if (n.style === "marker") {
+              // Marker: filled circle with label
+              const markerRadius = r * 0.7;
+              return scene.Group(
+                {
+                  key: n.id,
+                  draggable: canDrag(n.layerId),
+                  onDragEnd: endDrag,
+                  onDragMove: (e) => moveDrag(e.target, false),
+                  onDragStart: (e) => startDrag(n.id, { x: nx, y: ny }, e.evt),
+                  onMouseDown: click(n.id),
+                  onTap: click(n.id),
+                  x: nx,
+                  y: ny,
+                },
+                [
+                  scene.Circle({
+                    fill: sel ? "#5ab0ff" : "#c6f432",
+                    radius: markerRadius,
+                    stroke: sel ? "#5ab0ff" : "#141612",
+                    strokeWidth: sel ? 0.12 : 0.08,
+                  }),
+                  scene.Text({
+                    align: "center",
+                    fill: "#141612",
+                    fontFamily: "Barlow Condensed, Barlow, sans-serif",
+                    fontSize: markerRadius * 0.9,
+                    fontStyle: "800",
+                    height: markerRadius * 2,
+                    listening: false,
+                    offsetX: markerRadius,
+                    offsetY: markerRadius,
+                    text: ntext,
+                    verticalAlign: "middle",
+                    width: markerRadius * 2,
+                  }),
+                ],
               );
-            })}
-        </Group>
-      );
+            }
+
+            return scene.Group(
+              {
+                key: n.id,
+                draggable: canDrag(n.layerId),
+                x: nx,
+                y: ny,
+                onDragEnd: endDrag,
+                onDragMove: (e) => moveDrag(e.target, false),
+                onDragStart: (e) => startDrag(n.id, { x: nx, y: ny }, e.evt),
+                onMouseDown: click(n.id),
+                onTap: click(n.id),
+              },
+              [
+                scene.Text({
+                  fill: "#ffffff",
+                  fontFamily: "Barlow, sans-serif",
+                  fontSize: r * 0.8,
+                  fontStyle: "600",
+                  padding: 0.2,
+                  shadowBlur: 0.3,
+                  shadowColor: "#000",
+                  shadowOpacity: 0.9,
+                  text: ntext,
+                  textDecoration: sel ? "underline" : "",
+                }),
+              ],
+            );
+          }),
+      ]);
     };
 
     // Stylised avatars on rostered tokens and placed props' images (row 12.25), layer by layer
@@ -1250,6 +1302,427 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           ? "crosshair"
           : "crosshair";
 
+    const surfaceScene = useMemo(
+      () => (props.surfaceStyle === "realistic" ? realisticSurface(content.surfaceId) : null),
+      [props.surfaceStyle, content.surfaceId],
+    );
+    // --- the stage, driven imperatively (konva-scene.ts) --------------------------------------
+    // Behind the elements: the realistic pitch (kept per surface, so it is never re-applied), or
+    // the flat ground with its stripes and markings, and the formation slots while dragging.
+    const backScene: SceneChild[] = [
+      surfaceScene,
+      props.surfaceStyle === "realistic"
+        ? null
+        : scene.Rect({
+            fill: RUNOFF[s.ground],
+            height: vb.h,
+            name: "ground",
+            width: vb.w,
+            x: vb.x,
+            y: vb.y,
+          }),
+      props.surfaceStyle === "realistic"
+        ? null
+        : scene.Rect({
+            fill: ground.fill,
+            height: s.field.h,
+            name: "ground",
+            width: s.field.w,
+            x: s.field.x,
+            y: s.field.y,
+          }),
+      s.ground === "grass" && props.surfaceStyle !== "realistic"
+        ? Array.from({ length: 10 }, (_, i) =>
+            i % 2
+              ? scene.Rect({
+                  key: i,
+                  fill: ground.stripe,
+                  height: s.field.h,
+                  listening: false,
+                  width: s.field.w / 10,
+                  x: s.field.x + (i * s.field.w) / 10,
+                  y: s.field.y,
+                })
+              : null,
+          )
+        : null,
+      (props.surfaceStyle === "realistic" ? [] : s.markings).map((m, i) =>
+        scene.Path({
+          key: i,
+          dash: m.dashed ? [0.6, 0.5] : undefined,
+          data: markingPath(m),
+          fill: "fill" in m && m.fill ? ground.line : undefined,
+          listening: false,
+          stroke: ground.line,
+          strokeWidth: 0.12,
+        }),
+      ),
+      drag.current && anchors.length
+        ? anchors.map((a, i) =>
+            scene.Circle({
+              key: i,
+              dash: [0.25, 0.25],
+              listening: false,
+              radius: r * 1.1,
+              stroke: "rgba(255,255,255,0.45)",
+              strokeWidth: 0.08,
+              x: a.x,
+              y: a.y,
+            }),
+          )
+        : null,
+    ];
+
+    // The single selection's live metres readout (realistic pitch).
+    const only = selection.length === 1 ? selection[0] : undefined;
+    const readoutAt =
+      props.surfaceStyle === "realistic" && only !== undefined ? positions.get(only) : undefined;
+
+    // The elements, layer by layer, then the snapping guides, the draft being drawn, other
+    // Coaches' cursors and selections, the AI cursors and the readout.
+    const frontScene: SceneChild[] = [
+      content.layers.map((l) => renderLayer(l.id)),
+      guides.map((g, i) =>
+        g.axis === "x"
+          ? scene.Line({
+              key: i,
+              dash: [0.4, 0.3],
+              listening: false,
+              points: [g.value, vb.y, g.value, vb.y + vb.h],
+              stroke: "#5ab0ff",
+              strokeWidth: 0.08,
+            })
+          : scene.Line({
+              key: i,
+              dash: [0.4, 0.3],
+              listening: false,
+              points: [vb.x, g.value, vb.x + vb.w, g.value],
+              stroke: "#5ab0ff",
+              strokeWidth: 0.08,
+            }),
+      ),
+      draft?.kind === "marquee"
+        ? scene.Rect({
+            dash: [0.3, 0.2],
+            fill: "rgba(90,176,255,0.12)",
+            height: draft.to.y - draft.from.y,
+            listening: false,
+            stroke: "#5ab0ff",
+            strokeWidth: 0.08,
+            width: draft.to.x - draft.from.x,
+            x: draft.from.x,
+            y: draft.from.y,
+          })
+        : null,
+      draft?.kind === "arrow"
+        ? scene.Arrow({
+            dash: ARROW_PAINT[draft.type].dash ?? undefined,
+            fill: ARROW_PAINT[draft.type].color,
+            listening: false,
+            opacity: 0.8,
+            pointerLength: 0.9,
+            pointerWidth: 0.8,
+            points:
+              draft.type === "dribble"
+                ? wavyPoints([draft.from.x, draft.from.y, draft.to.x, draft.to.y], 0.35, 1.2)
+                : [draft.from.x, draft.from.y, draft.to.x, draft.to.y],
+            stroke: ARROW_PAINT[draft.type].color,
+            strokeWidth: ARROW_PAINT[draft.type].width,
+          })
+        : null,
+      draft?.kind === "zone"
+        ? draft.shape === "rect"
+          ? scene.Rect({
+              dash: [0.3, 0.2],
+              fill: "rgba(198,244,50,0.2)",
+              height: draft.to.y - draft.from.y,
+              listening: false,
+              stroke: "#c6f432",
+              strokeWidth: 0.1,
+              width: draft.to.x - draft.from.x,
+              x: draft.from.x,
+              y: draft.from.y,
+            })
+          : scene.Ellipse({
+              dash: [0.3, 0.2],
+              fill: "rgba(198,244,50,0.2)",
+              listening: false,
+              radiusX: Math.abs(draft.to.x - draft.from.x) / 2,
+              radiusY: Math.abs(draft.to.y - draft.from.y) / 2,
+              stroke: "#c6f432",
+              strokeWidth: 0.1,
+              x: (draft.from.x + draft.to.x) / 2,
+              y: (draft.from.y + draft.to.y) / 2,
+            })
+        : null,
+      draft?.kind === "stroke" && draft.points.length >= 2
+        ? scene.Line({
+            lineCap: "round",
+            lineJoin: "round",
+            listening: false,
+            opacity: 0.8,
+            points: draft.points.flatMap((p) => [p.x, p.y]),
+            stroke: ARROW_PAINT.run.color,
+            strokeWidth: ARROW_PAINT.run.width,
+            tension: 0.4,
+          })
+        : null,
+      draft?.kind === "line"
+        ? scene.Line({
+            lineCap: "round",
+            listening: false,
+            opacity: 0.8,
+            points: [draft.from.x, draft.from.y, draft.to.x, draft.to.y],
+            stroke: ARROW_PAINT.pass.color,
+            strokeWidth: ARROW_PAINT.pass.width,
+          })
+        : null,
+      draft?.kind === "measure"
+        ? [
+            scene.Line({
+              dash: [0.3, 0.2],
+              lineCap: "round",
+              listening: false,
+              points: [draft.from.x, draft.from.y, draft.to.x, draft.to.y],
+              stroke: "#ffffff",
+              strokeWidth: 0.15,
+            }),
+            scene.Label(
+              {
+                x: (draft.from.x + draft.to.x) / 2,
+                y: (draft.from.y + draft.to.y) / 2,
+                offsetY: 12 / view.scale,
+              },
+              [
+                scene.Tag({
+                  cornerRadius: 4 / view.scale,
+                  fill: "rgba(0,0,0,0.75)",
+                  scaleX: 1 / view.scale,
+                  scaleY: 1 / view.scale,
+                }),
+                scene.Text({
+                  fill: "#ffffff",
+                  fontSize: 12,
+                  fontStyle: "bold",
+                  padding: 4,
+                  scaleX: 1 / view.scale,
+                  scaleY: 1 / view.scale,
+                  text: formatMetres(measureMetres(draft.from, draft.to)),
+                }),
+              ],
+            ),
+          ]
+        : null,
+      (props.remote ?? []).map((peer) =>
+        scene.Group({ key: peer.key, listening: false }, [
+          peer.selection.map((id) => {
+            const at = positions.get(id);
+            return at
+              ? scene.Circle({
+                  key: id,
+                  dash: [0.3, 0.2],
+                  radius: r * 1.45,
+                  stroke: peer.colour,
+                  strokeWidth: 2 / view.scale,
+                  x: at.x,
+                  y: at.y,
+                })
+              : null;
+          }),
+          peer.cursor
+            ? scene.Group({ x: peer.cursor.x, y: peer.cursor.y }, [
+                scene.Line({
+                  closed: true,
+                  fill: peer.colour,
+                  points: [0, 0, 0, 16, 4.5, 12, 11, 12].map((v) => v / view.scale),
+                  stroke: "#ffffff",
+                  strokeWidth: 1 / view.scale,
+                }),
+                scene.Label({ x: 12 / view.scale, y: 12 / view.scale }, [
+                  scene.Tag({ cornerRadius: 3 / view.scale, fill: peer.colour }),
+                  scene.Text({
+                    fill: "#ffffff",
+                    fontSize: 11 / view.scale,
+                    fontStyle: "bold",
+                    padding: 3 / view.scale,
+                    text: peer.name,
+                  }),
+                ]),
+              ])
+            : null,
+        ]),
+      ),
+      (props.aiCursors ?? []).map((ai) =>
+        scene.Group({ key: `ai-${ai.key}`, listening: false }, [
+          ai.drafting.map((id) => {
+            const at = positions.get(id);
+            return at
+              ? scene.Circle({
+                  key: id,
+                  dash: [0.25, 0.2],
+                  fill: AI_CURSOR_PAINT.drafting,
+                  radius: r * 1.5,
+                  stroke: AI_CURSOR_PAINT.fill,
+                  strokeWidth: 2 / view.scale,
+                  x: at.x,
+                  y: at.y,
+                })
+              : null;
+          }),
+          ai.cursor
+            ? scene.Group({ x: ai.cursor.x, y: ai.cursor.y }, [
+                // The AI mark's slanted speed bars beside a lime pointer.
+                scene.Line({
+                  closed: true,
+                  fill: AI_CURSOR_PAINT.fill,
+                  points: [0, 0, 0, 16, 4.5, 12, 11, 12].map((v) => v / view.scale),
+                  stroke: AI_CURSOR_PAINT.outline,
+                  strokeWidth: 1 / view.scale,
+                }),
+                AI_SPEED_BARS.map(([x, y, w], i) =>
+                  scene.Line({
+                    key: i,
+                    lineCap: "round",
+                    points: [x + 14, y + 2, x + 14 + w * 0.6, y + 2 - 1.2].map(
+                      (v) => v / view.scale,
+                    ),
+                    stroke: AI_CURSOR_PAINT.fill,
+                    strokeWidth: 2 / view.scale,
+                  }),
+                ),
+                scene.Label({ x: 14 / view.scale, y: 18 / view.scale }, [
+                  scene.Tag({
+                    cornerRadius: 3 / view.scale,
+                    fill: AI_CURSOR_PAINT.fill,
+                    stroke: AI_CURSOR_PAINT.outline,
+                    strokeWidth: 0.5 / view.scale,
+                  }),
+                  scene.Text({
+                    fill: AI_CURSOR_PAINT.labelText,
+                    fontSize: 11 / view.scale,
+                    fontStyle: "bold",
+                    padding: 3 / view.scale,
+                    text: ai.label,
+                  }),
+                ]),
+              ])
+            : null,
+        ]),
+      ),
+      readoutAt
+        ? scene.Label({ listening: false, x: readoutAt.x, y: readoutAt.y - r * 1.9 }, [
+            scene.Tag({
+              cornerRadius: 4 / view.scale,
+              fill: SELECTION_PAINT.readoutBg,
+              pointerDirection: "down",
+              pointerHeight: 4 / view.scale,
+              pointerWidth: 8 / view.scale,
+            }),
+            scene.Text({
+              fill: SELECTION_PAINT.readoutText,
+              fontSize: 11 / view.scale,
+              padding: 3 / view.scale,
+              text: `x ${readoutAt.x.toFixed(1)} m · y ${readoutAt.y.toFixed(1)} m`,
+            }),
+          ])
+        : null,
+    ];
+
+    // Stage pointer handling (right-click and long-press menus, drafts, pan, wheel zoom).
+    const stageHandlers: SceneHandlers = {
+      onContextMenu: (e) => {
+        e.evt.preventDefault();
+        if (panning || readOnly || !props.onContextMenu) return;
+        const pointerPos = stageRef.current?.getPointerPosition() ?? null;
+        const target = resolveMenuTarget(pointerPos);
+        if (!target) return;
+        props.onContextMenu(target, { x: e.evt.clientX, y: e.evt.clientY });
+      },
+      onMouseDown: onDown,
+      onMouseLeave: () => {
+        props.onPointer?.(null);
+        cancelLongPress();
+        if (draft?.kind === "pan") setDraft(null);
+      },
+      onMouseMove: onMove,
+      onMouseUp: onUp,
+      onTouchEnd: (e) => {
+        onUp(e);
+        cancelLongPress();
+      },
+      onTouchMove: (e) => {
+        onMove(e);
+        // Cancel long-press if moved > 8px
+        const touch = e.evt.touches[0];
+        if (longPressStart.current && touch) {
+          const dx = touch.clientX - longPressStart.current.x;
+          const dy = touch.clientY - longPressStart.current.y;
+          if (Math.sqrt(dx * dx + dy * dy) > 8) {
+            cancelLongPress();
+          }
+        }
+      },
+      onTouchStart: (e) => {
+        onDown(e);
+        // Start long-press timer on first touch only
+        const touch = e.evt.touches[0];
+        if (e.evt.touches.length === 1 && touch) {
+          startLongPress(touch.clientX, touch.clientY);
+        } else {
+          cancelLongPress();
+        }
+      },
+      onWheel,
+    };
+
+    // The stage, its two layers (ground behind, elements in front) and the zone transformer are
+    // made once; every render then brings the scene in line with the board (konva-scene.ts).
+    useLayoutEffect(() => {
+      const host = hostRef.current;
+      if (!host) return;
+      const stage = new Stage({ container: host, eventBatchFunc: batchInput });
+      const back = new Layer();
+      const front = new Layer();
+      const backView = new Group();
+      const frontView = new Group();
+      const transformer = new Transformer({
+        ignoreStroke: true,
+        rotateEnabled: false,
+        anchorSize: 8,
+        borderStroke: "#5ab0ff",
+        anchorStroke: "#5ab0ff",
+      });
+      back.add(backView);
+      front.add(frontView, transformer);
+      stage.add(back, front);
+      stageRef.current = stage;
+      trRef.current = transformer;
+      viewsRef.current = { back: backView, front: frontView };
+      return () => {
+        clearScene(backView);
+        clearScene(frontView);
+        stage.off(SCENE_EVENTS);
+        stage.destroy();
+        stageRef.current = null;
+        trRef.current = null;
+        viewsRef.current = null;
+        stageHandlersRef.current = {};
+      };
+    }, []);
+    useLayoutEffect(() => {
+      const stage = stageRef.current;
+      const views = viewsRef.current;
+      if (!stage || !views) return;
+      stage.size({ width: size.w, height: size.h });
+      applyProps(stage, stageHandlers, stageHandlersRef.current);
+      stageHandlersRef.current = stageHandlers;
+      const placed = { scaleX: view.scale, scaleY: view.scale, x: view.x, y: view.y };
+      views.back.setAttrs(placed);
+      views.front.setAttrs(placed);
+      syncChildren(views.back, backScene);
+      syncChildren(views.front, frontScene);
+    });
+
     return (
       <div
         ref={wrapRef}
@@ -1261,403 +1734,21 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
         // hands focus back here when it closes.
         tabIndex={0}
       >
-        <Stage
-          ref={stageRef}
-          height={size.h}
-          width={size.w}
-          onContextMenu={(e) => {
-            e.evt.preventDefault();
-            if (panning || readOnly || !props.onContextMenu) return;
-            const pointerPos = stageRef.current?.getPointerPosition() ?? null;
-            const target = resolveMenuTarget(pointerPos);
-            if (!target) return;
-            props.onContextMenu(target, { x: e.evt.clientX, y: e.evt.clientY });
-          }}
-          onMouseDown={onDown}
-          onMouseLeave={() => {
-            props.onPointer?.(null);
-            cancelLongPress();
-            if (draft?.kind === "pan") setDraft(null);
-          }}
-          onMouseMove={onMove}
-          onMouseUp={onUp}
-          onTouchEnd={(e) => {
-            onUp(e);
-            cancelLongPress();
-          }}
-          onTouchMove={(e) => {
-            onMove(e);
-            // Cancel long-press if moved > 8px
-            if (longPressStart.current && e.evt.touches[0]) {
-              const touch = e.evt.touches[0];
-              const dx = touch.clientX - longPressStart.current.x;
-              const dy = touch.clientY - longPressStart.current.y;
-              if (Math.sqrt(dx * dx + dy * dy) > 8) {
-                cancelLongPress();
-              }
-            }
-          }}
-          onTouchStart={(e) => {
-            onDown(e);
-            // Start long-press timer on first touch only
-            if (e.evt.touches.length === 1 && e.evt.touches[0]) {
-              startLongPress(e.evt.touches[0].clientX, e.evt.touches[0].clientY);
-            } else {
-              cancelLongPress();
-            }
-          }}
-          onWheel={onWheel}
-        >
-          <Layer>
-            <Group scaleX={view.scale} scaleY={view.scale} x={view.x} y={view.y}>
-              {props.surfaceStyle === "realistic" ? (
-                <RealisticSurface surfaceId={content.surfaceId} />
-              ) : null}
-              {props.surfaceStyle === "realistic" ? null : (
-                <Rect
-                  fill={RUNOFF[s.ground]}
-                  height={vb.h}
-                  name="ground"
-                  width={vb.w}
-                  x={vb.x}
-                  y={vb.y}
-                />
-              )}
-              {props.surfaceStyle === "realistic" ? null : (
-                <Rect
-                  fill={ground.fill}
-                  height={s.field.h}
-                  name="ground"
-                  width={s.field.w}
-                  x={s.field.x}
-                  y={s.field.y}
-                />
-              )}
-              {s.ground === "grass" && props.surfaceStyle !== "realistic"
-                ? Array.from({ length: 10 }, (_, i) =>
-                    i % 2 ? (
-                      <Rect
-                        key={i}
-                        fill={ground.stripe}
-                        height={s.field.h}
-                        listening={false}
-                        width={s.field.w / 10}
-                        x={s.field.x + (i * s.field.w) / 10}
-                        y={s.field.y}
-                      />
-                    ) : null,
-                  )
-                : null}
-              {(props.surfaceStyle === "realistic" ? [] : s.markings).map((m, i) => (
-                <Path
-                  key={i}
-                  dash={m.dashed ? [0.6, 0.5] : undefined}
-                  data={markingPath(m)}
-                  fill={"fill" in m && m.fill ? ground.line : undefined}
-                  listening={false}
-                  stroke={ground.line}
-                  strokeWidth={0.12}
-                />
-              ))}
-              {drag.current && anchors.length
-                ? anchors.map((a, i) => (
-                    <Circle
-                      key={i}
-                      dash={[0.25, 0.25]}
-                      listening={false}
-                      radius={r * 1.1}
-                      stroke="rgba(255,255,255,0.45)"
-                      strokeWidth={0.08}
-                      x={a.x}
-                      y={a.y}
-                    />
-                  ))
-                : null}
-            </Group>
-          </Layer>
-          <Layer>
-            <Group scaleX={view.scale} scaleY={view.scale} x={view.x} y={view.y}>
-              {content.layers.map((l) => renderLayer(l.id))}
-              {guides.map((g, i) =>
-                g.axis === "x" ? (
-                  <Line
-                    key={i}
-                    dash={[0.4, 0.3]}
-                    listening={false}
-                    points={[g.value, vb.y, g.value, vb.y + vb.h]}
-                    stroke="#5ab0ff"
-                    strokeWidth={0.08}
-                  />
-                ) : (
-                  <Line
-                    key={i}
-                    dash={[0.4, 0.3]}
-                    listening={false}
-                    points={[vb.x, g.value, vb.x + vb.w, g.value]}
-                    stroke="#5ab0ff"
-                    strokeWidth={0.08}
-                  />
-                ),
-              )}
-              {draft?.kind === "marquee" ? (
-                <Rect
-                  dash={[0.3, 0.2]}
-                  fill="rgba(90,176,255,0.12)"
-                  height={draft.to.y - draft.from.y}
-                  listening={false}
-                  stroke="#5ab0ff"
-                  strokeWidth={0.08}
-                  width={draft.to.x - draft.from.x}
-                  x={draft.from.x}
-                  y={draft.from.y}
-                />
-              ) : null}
-              {draft?.kind === "arrow" ? (
-                <Arrow
-                  dash={ARROW_PAINT[draft.type].dash ?? undefined}
-                  fill={ARROW_PAINT[draft.type].color}
-                  listening={false}
-                  opacity={0.8}
-                  pointerLength={0.9}
-                  pointerWidth={0.8}
-                  points={
-                    draft.type === "dribble"
-                      ? wavyPoints([draft.from.x, draft.from.y, draft.to.x, draft.to.y], 0.35, 1.2)
-                      : [draft.from.x, draft.from.y, draft.to.x, draft.to.y]
-                  }
-                  stroke={ARROW_PAINT[draft.type].color}
-                  strokeWidth={ARROW_PAINT[draft.type].width}
-                />
-              ) : null}
-              {draft?.kind === "zone" ? (
-                draft.shape === "rect" ? (
-                  <Rect
-                    dash={[0.3, 0.2]}
-                    fill="rgba(198,244,50,0.2)"
-                    height={draft.to.y - draft.from.y}
-                    listening={false}
-                    stroke="#c6f432"
-                    strokeWidth={0.1}
-                    width={draft.to.x - draft.from.x}
-                    x={draft.from.x}
-                    y={draft.from.y}
-                  />
-                ) : (
-                  <Ellipse
-                    dash={[0.3, 0.2]}
-                    fill="rgba(198,244,50,0.2)"
-                    listening={false}
-                    radiusX={Math.abs(draft.to.x - draft.from.x) / 2}
-                    radiusY={Math.abs(draft.to.y - draft.from.y) / 2}
-                    stroke="#c6f432"
-                    strokeWidth={0.1}
-                    x={(draft.from.x + draft.to.x) / 2}
-                    y={(draft.from.y + draft.to.y) / 2}
-                  />
-                )
-              ) : null}
-              {draft?.kind === "stroke" && draft.points.length >= 2 ? (
-                <Line
-                  lineCap="round"
-                  lineJoin="round"
-                  listening={false}
-                  opacity={0.8}
-                  points={draft.points.flatMap((p) => [p.x, p.y])}
-                  stroke={ARROW_PAINT.run.color}
-                  strokeWidth={ARROW_PAINT.run.width}
-                  tension={0.4}
-                />
-              ) : null}
-              {draft?.kind === "line" ? (
-                <Line
-                  lineCap="round"
-                  listening={false}
-                  opacity={0.8}
-                  points={[draft.from.x, draft.from.y, draft.to.x, draft.to.y]}
-                  stroke={ARROW_PAINT.pass.color}
-                  strokeWidth={ARROW_PAINT.pass.width}
-                />
-              ) : null}
-              {draft?.kind === "measure" ? (
-                <>
-                  <Line
-                    dash={[0.3, 0.2]}
-                    lineCap="round"
-                    listening={false}
-                    points={[draft.from.x, draft.from.y, draft.to.x, draft.to.y]}
-                    stroke="#ffffff"
-                    strokeWidth={0.15}
-                  />
-                  <Label
-                    x={(draft.from.x + draft.to.x) / 2}
-                    y={(draft.from.y + draft.to.y) / 2}
-                    offsetY={12 / view.scale}
-                  >
-                    <Tag
-                      cornerRadius={4 / view.scale}
-                      fill="rgba(0,0,0,0.75)"
-                      scaleX={1 / view.scale}
-                      scaleY={1 / view.scale}
-                    />
-                    <Text
-                      fill="#ffffff"
-                      fontSize={12}
-                      fontStyle="bold"
-                      padding={4}
-                      scaleX={1 / view.scale}
-                      scaleY={1 / view.scale}
-                      text={formatMetres(measureMetres(draft.from, draft.to))}
-                    />
-                  </Label>
-                </>
-              ) : null}
-              {(props.remote ?? []).map((peer) => (
-                <Group key={peer.key} listening={false}>
-                  {peer.selection.map((id) => {
-                    const at = positions.get(id);
-                    return at ? (
-                      <Circle
-                        key={id}
-                        dash={[0.3, 0.2]}
-                        radius={r * 1.45}
-                        stroke={peer.colour}
-                        strokeWidth={2 / view.scale}
-                        x={at.x}
-                        y={at.y}
-                      />
-                    ) : null;
-                  })}
-                  {peer.cursor ? (
-                    <Group x={peer.cursor.x} y={peer.cursor.y}>
-                      <Line
-                        closed
-                        fill={peer.colour}
-                        points={[0, 0, 0, 16, 4.5, 12, 11, 12].map((v) => v / view.scale)}
-                        stroke="#ffffff"
-                        strokeWidth={1 / view.scale}
-                      />
-                      <Label x={12 / view.scale} y={12 / view.scale}>
-                        <Tag cornerRadius={3 / view.scale} fill={peer.colour} />
-                        <Text
-                          fill="#ffffff"
-                          fontSize={11 / view.scale}
-                          fontStyle="bold"
-                          padding={3 / view.scale}
-                          text={peer.name}
-                        />
-                      </Label>
-                    </Group>
-                  ) : null}
-                </Group>
-              ))}
-              {(props.aiCursors ?? []).map((ai) => (
-                <Group key={`ai-${ai.key}`} listening={false}>
-                  {ai.drafting.map((id) => {
-                    const at = positions.get(id);
-                    return at ? (
-                      <Circle
-                        key={id}
-                        dash={[0.25, 0.2]}
-                        fill={AI_CURSOR_PAINT.drafting}
-                        radius={r * 1.5}
-                        stroke={AI_CURSOR_PAINT.fill}
-                        strokeWidth={2 / view.scale}
-                        x={at.x}
-                        y={at.y}
-                      />
-                    ) : null;
-                  })}
-                  {ai.cursor ? (
-                    <Group x={ai.cursor.x} y={ai.cursor.y}>
-                      {/* The AI mark's slanted speed bars beside a lime pointer. */}
-                      <Line
-                        closed
-                        fill={AI_CURSOR_PAINT.fill}
-                        points={[0, 0, 0, 16, 4.5, 12, 11, 12].map((v) => v / view.scale)}
-                        stroke={AI_CURSOR_PAINT.outline}
-                        strokeWidth={1 / view.scale}
-                      />
-                      {[
-                        [3, 6.4, 9],
-                        [0.5, 10.8, 12],
-                        [5, 15.2, 7],
-                      ].map(([x, y, w], i) => (
-                        <Line
-                          key={i}
-                          lineCap="round"
-                          points={[x! + 14, y! + 2, x! + 14 + w! * 0.6, y! + 2 - 1.2].map(
-                            (v) => v / view.scale,
-                          )}
-                          stroke={AI_CURSOR_PAINT.fill}
-                          strokeWidth={2 / view.scale}
-                        />
-                      ))}
-                      <Label x={14 / view.scale} y={18 / view.scale}>
-                        <Tag
-                          cornerRadius={3 / view.scale}
-                          fill={AI_CURSOR_PAINT.fill}
-                          stroke={AI_CURSOR_PAINT.outline}
-                          strokeWidth={0.5 / view.scale}
-                        />
-                        <Text
-                          fill={AI_CURSOR_PAINT.labelText}
-                          fontSize={11 / view.scale}
-                          fontStyle="bold"
-                          padding={3 / view.scale}
-                          text={ai.label}
-                        />
-                      </Label>
-                    </Group>
-                  ) : null}
-                </Group>
-              ))}
-              {props.surfaceStyle === "realistic" &&
-              selection.length === 1 &&
-              positions.get(selection[0]!)
-                ? (() => {
-                    const at = positions.get(selection[0]!)!;
-                    return (
-                      <Label listening={false} x={at.x} y={at.y - r * 1.9}>
-                        <Tag
-                          cornerRadius={4 / view.scale}
-                          fill={SELECTION_PAINT.readoutBg}
-                          pointerDirection="down"
-                          pointerHeight={4 / view.scale}
-                          pointerWidth={8 / view.scale}
-                        />
-                        <Text
-                          fill={SELECTION_PAINT.readoutText}
-                          fontSize={11 / view.scale}
-                          padding={3 / view.scale}
-                          text={`x ${at.x.toFixed(1)} m · y ${at.y.toFixed(1)} m`}
-                        />
-                      </Label>
-                    );
-                  })()
-                : null}
-            </Group>
-            <Transformer
-              ref={trRef}
-              ignoreStroke
-              rotateEnabled={false}
-              anchorSize={8}
-              borderStroke="#5ab0ff"
-              anchorStroke="#5ab0ff"
-            />
-          </Layer>
-        </Stage>
+        <div ref={hostRef} />
         <BoardPictures pictures={pictures} />
         {props.pins?.length ? (
           // Pins sit on board coordinates, which are physical (the canvas is never mirrored).
           <div className="pointer-events-none absolute inset-0" dir="ltr">
             {props.pins.map((p) => {
+              // An orphan thread's pin is gone (its element was removed): the thread says so.
+              if (p.orphan) return null;
               const at = surfaceToScreen(view, p.at);
               if (at.x < 0 || at.y < 0 || at.x > size.w || at.y > size.h) return null;
               return (
                 <button
                   key={p.id}
                   aria-label={translate("console.studio.comments.pinLabel", {
-                    n: p.n,
+                    n: p.letter,
                     author: p.author,
                   })}
                   className={
@@ -1670,7 +1761,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   type="button"
                   onClick={() => props.onPin?.(p.id)}
                 >
-                  <span className="type-data">{p.n}</span>
+                  <span className="type-data">{p.letter}</span>
                   {p.attached ? null : (
                     <span className="sr-only">{translate("console.studio.comments.detached")}</span>
                   )}

@@ -5,6 +5,7 @@ import { ai, competition, config, development, safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { draftFor, world, type World } from "../../academy/competition/test-world";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { seedGuardian } from "../development/test-world";
 import { VideoJobRow } from "./entities";
 import { getOrm } from "./orm";
@@ -120,6 +121,9 @@ export async function videoWorld(label: string): Promise<VideoWorld> {
     await consent(g3, p[3]!, kind);
     await consent(g4, p[4]!, kind);
   }
+  // P3's and P4's families use the app: they gave the first-use family consent (27 Nov 2026).
+  await giveFamilyConsent(g3);
+  await giveFamilyConsent(g4);
   await consent(adult, p[2]!, "video_analysis");
 
   const d = await competition.createCompetition(draftFor(w), o);

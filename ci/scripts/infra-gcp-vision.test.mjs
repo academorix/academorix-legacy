@@ -20,7 +20,11 @@
    - the GPU job (owner decision 27 Nov, FIG-88; ACA-2269): europe-west4 only, us-central1 the one declared
      fallback (off by default), an L4 Cloud Run JOB; it stores nothing outside Doha (no bucket there, video
      by signed URL into an in-memory volume), its account reads no video and only creates under derived/;
-     production needs the signed EU / US processing addendum (gpu_transfer_assessed) first. */
+     production needs the signed EU / US processing addendum (gpu_transfer_assessed) first;
+   - the image job (ACA-2506): workflow_dispatch with `images` on main only, in Environment staging (the gate),
+     the deploy identity by WIF, both images built from the guarded context and pinned by the digest read back
+     from the registry; its pull request (GITHUB_TOKEN, no cloud) edits the two staging image lines only, and
+     Actions only creates it: never a review, an approval, a label or a merge (the normal gate merges it). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -166,10 +170,11 @@ test("the switch: every apply job needs vars.GCP_VISION_APPLY == 'true' as a top
       id,
     );
   }
-  // the deploy identity appears only in the switched apply jobs
+  // the deploy identity appears only in the switched apply jobs and in the image job, which pushes and never
+  // applies (its own test below)
   for (const [id, job] of Object.entries(wf.jobs))
     if (/DEPLOY_SA/.test(JSON.stringify(job.env ?? {})))
-      assert.ok(["apply-staging", "apply-production"].includes(id), id);
+      assert.ok(["apply-staging", "apply-production", "images-staging"].includes(id), id);
 });
 
 test("switch off: apply-off plans read-only on main and says why in the job summary", () => {
@@ -225,6 +230,236 @@ test("the test job checks fmt, validate, terraform test (mocked), shellcheck and
     /bootstrap\.sh --env production --dry-run/,
   ])
     assert.match(runs, re);
+});
+
+// --- the image job (ACA-2506) ------------------------------------------------------------------------------
+
+const IMAGES_IF = [
+  "github.event_name == 'workflow_dispatch'",
+  "inputs.images",
+  "github.ref == 'refs/heads/main'",
+];
+const runsOf = (job) =>
+  steps(job)
+    .map((s) => s.run ?? "")
+    .join("\n");
+const stepIndex = (job, pred) => steps(job).findIndex(pred);
+
+test("the image jobs run only by workflow_dispatch with `images` on main; apply-staging and apply-off stand aside", () => {
+  const input = wf.on.workflow_dispatch.inputs.images;
+  assert.equal(input.type, "boolean");
+  assert.equal(input.default, false);
+  for (const id of ["images-staging", "images-pr"])
+    assert.deepEqual(conjuncts(ifOf(wf.jobs[id])), IMAGES_IF, id);
+  for (const id of ["apply-staging", "apply-off"])
+    assert.ok(
+      conjuncts(ifOf(wf.jobs[id])).includes("!inputs.images"),
+      `${id}: ${ifOf(wf.jobs[id])}`,
+    );
+  // an image run is never an apply: no terraform and no ci.sh apply/plan/init in either image job
+  for (const id of ["images-staging", "images-pr"])
+    assert.doesNotMatch(runsOf(wf.jobs[id]), /terraform|ci\.sh (apply|plan|init|ready-apply)/, id);
+});
+
+test("images-staging: Environment staging (the gate), the deploy identity by WIF, an access token that reaches docker on stdin", () => {
+  const job = wf.jobs["images-staging"];
+  assert.equal(
+    job.environment,
+    "staging",
+    "the gate answers vision-apply-staging only in an Environment",
+  );
+  assert.deepEqual(job.permissions, { contents: "read", "id-token": "write" });
+  assert.equal(job.env.WIF_PROVIDER, "${{ vars.GCP_VISION_STAGING_WIF_PROVIDER }}");
+  assert.equal(job.env.DEPLOY_SA, "${{ vars.GCP_VISION_STAGING_DEPLOY_SA }}");
+  const auth = authStep(job);
+  assert.equal(auth.id, "auth");
+  assert.equal(auth.with.service_account, "${{ env.DEPLOY_SA }}");
+  assert.equal(auth.with.token_format, "access_token");
+  assert.equal(auth.with.create_credentials_file, false);
+  assert.doesNotMatch(
+    JSON.stringify(job),
+    /secrets\.|credentials_json|key_file|PRODUCTION|academorix-prod/,
+  );
+  // the token: one step's env, piped to docker login, never an argument
+  const uses = steps(job).filter((s) =>
+    JSON.stringify(s).includes("steps.auth.outputs.access_token"),
+  );
+  assert.equal(uses.length, 1);
+  assert.equal(uses[0].env.ACCESS_TOKEN, "${{ steps.auth.outputs.access_token }}");
+  assert.match(
+    uses[0].run,
+    /printf '%s' "\$ACCESS_TOKEN" \| docker login -u oauth2accesstoken --password-stdin "https:\/\/\$\{host\}"/,
+  );
+  assert.equal(uses[0].run.match(/ACCESS_TOKEN/g).length, 1);
+  // built before the credential exists; signed out whatever happens
+  const authAt = stepIndex(job, (s) => s.id === "auth");
+  for (const f of ["Dockerfile.cpu", "Dockerfile.gpu"])
+    assert.ok(stepIndex(job, (s) => (s.run ?? "").includes(`/${f}"`)) < authAt, f);
+  const last = steps(job).at(-1);
+  assert.equal(last.if, "always()");
+  assert.match(last.run, /docker logout/);
+});
+
+test("images-staging: both images from the guarded context into staging's own repositories, handed on by digest", () => {
+  const job = wf.jobs["images-staging"];
+  assert.equal(job.env.CONTEXT, "workers/video-analysis");
+  assert.equal(
+    job.env.CPU_REPO,
+    "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker",
+  );
+  assert.equal(
+    job.env.GPU_REPO,
+    "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu",
+  );
+  // the guard before any build: the Dockerfiles, the .dockerignore and the build-context test, which must pass;
+  // and the registries switched on in staging's tfvars (stage 1)
+  const ready = steps(job)[1].run;
+  for (const f of [
+    "Dockerfile.cpu",
+    "Dockerfile.gpu",
+    ".dockerignore",
+    "tests/test_build_context.py",
+  ])
+    assert.ok(ready.includes(f), f);
+  assert.match(ready, /for s in enable_registry enable_gpu_registry; do/);
+  const guardAt = stepIndex(job, (s) =>
+    /-m pytest -p no:cacheprovider tests\/test_build_context\.py$/m.test(s.run ?? ""),
+  );
+  assert.ok(guardAt > 1);
+  for (const f of ["Dockerfile.cpu", "Dockerfile.gpu"]) {
+    const at = stepIndex(job, (s) => (s.run ?? "").includes(`-f "$CONTEXT/${f}"`));
+    assert.ok(at > guardAt, f);
+    const run = steps(job)[at].run;
+    for (const part of [
+      "docker buildx build --platform linux/amd64 --provenance=false --sbom=false",
+      `-f "$CONTEXT/${f}" --target runtime --load`,
+    ])
+      assert.ok(run.includes(part), `${f}: ${part}`);
+    assert.match(run.trim(), /"\$CONTEXT"$/, `${f}: the context is the worker directory`);
+  }
+  // pushed under a tag never reused; the digest read back from the registry is what leaves the job
+  const runs = runsOf(job);
+  assert.doesNotMatch(runs, /:latest|--push\b/);
+  assert.match(runs, /tag="\$\{GITHUB_SHA::12\}-\$\{GITHUB_RUN_ID\}-\$\{GITHUB_RUN_ATTEMPT\}"/);
+  assert.match(
+    runs,
+    /docker push "\$\{CPU_REPO\}:\$\{tag\}"\n\s*docker push "\$\{GPU_REPO\}:\$\{tag\}"/,
+  );
+  const digests = steps(job).find((s) => s.id === "digests").run;
+  assert.match(
+    digests,
+    /docker buildx imagetools inspect "\$1" --format '\{\{json \.Manifest\}\}'/,
+  );
+  assert.ok(digests.includes('[[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]]'));
+  assert.match(digests, /echo "worker_image=\$\{CPU_REPO\}@\$\{cpu\}" >> "\$GITHUB_OUTPUT"/);
+  assert.match(digests, /echo "gpu_worker_image=\$\{GPU_REPO\}@\$\{gpu\}" >> "\$GITHUB_OUTPUT"/);
+  assert.deepEqual(job.outputs, {
+    worker_image: "${{ steps.digests.outputs.worker_image }}",
+    gpu_worker_image: "${{ steps.digests.outputs.gpu_worker_image }}",
+  });
+});
+
+test("images-pr: GITHUB_TOKEN only (contents + pull-requests write), no Google, the two staging image lines only", () => {
+  const job = wf.jobs["images-pr"];
+  assert.deepEqual([].concat(job.needs), ["images-staging"]);
+  assert.deepEqual(job.permissions, { contents: "write", "pull-requests": "write" });
+  assert.equal(job.environment, undefined);
+  assert.equal(usesAuth(job), false);
+  assert.equal(steps(job)[0].with["persist-credentials"], false);
+  assert.deepEqual(job.env, {
+    WORKER_IMAGE: "${{ needs.images-staging.outputs.worker_image }}",
+    GPU_WORKER_IMAGE: "${{ needs.images-staging.outputs.gpu_worker_image }}",
+    TFVARS: "infra/gcp-vision/envs/staging.tfvars",
+    PIN_BRANCH: "bot/vision-images-staging",
+  });
+  const step = steps(job).find((s) => /gh pr create/.test(s.run ?? ""));
+  assert.deepEqual(step.env, { GH_TOKEN: "${{ github.token }}" });
+  const run = step.run;
+  assert.match(
+    run,
+    /node ci\/scripts\/vision-image-pin\.mjs "\$TFVARS" --worker "\$WORKER_IMAGE" --gpu "\$GPU_WORKER_IMAGE"/,
+  );
+  // the diff is exactly the staging tfvars, ready to plan, and the only path committed
+  assert.ok(run.includes('[ "$changed" = "$TFVARS" ]'));
+  assert.match(run, /infra\/gcp-vision\/scripts\/ci\.sh ready staging/);
+  assert.deepEqual(run.match(/git add .*/g), ['git add -- "$TFVARS"']);
+  assert.ok(run.indexOf("ci.sh ready staging") < run.indexOf("git push"));
+  // an open pull request gets a new commit on its branch; nothing is force-pushed; production never touched
+  assert.match(run, /gh pr list --head "\$branch" --base main --state open/);
+  assert.match(run, /git push origin "HEAD:refs\/heads\/\$\{branch\}"/);
+  assert.doesNotMatch(
+    JSON.stringify(job),
+    /--force|push -f|\+refs|production\.tfvars|vars\.|secrets\./,
+  );
+});
+
+test("images-pr: Actions only creates or updates the pin pull request; it never reviews, approves, labels or merges it", () => {
+  const job = wf.jobs["images-pr"];
+  // the token holds contents + pull-requests write and nothing beyond (no actions, checks, statuses, ...)
+  assert.deepEqual(Object.keys(job.permissions).sort(), ["contents", "pull-requests"]);
+  assert.equal(job.permissions.contents, "write");
+  assert.equal(job.permissions["pull-requests"], "write");
+  assert.deepEqual(wf.permissions, { contents: "read" });
+  // no marketplace action that could review or merge: checkout and setup-node only
+  assert.deepEqual(
+    steps(job)
+      .filter((s) => s.uses)
+      .map((s) => String(s.uses).split("@")[0]),
+    ["actions/checkout", "actions/setup-node"],
+  );
+  const run = steps(job)
+    .map((s) => s.run ?? "")
+    .join("\n");
+  // every gh call is one of these four
+  const calls = [...run.matchAll(/(?<![\w-])gh\s+([a-z-]+)(?:\s+([a-z-]+))?/g)].map((m) =>
+    `${m[1]} ${m[2] ?? ""}`.trim(),
+  );
+  assert.deepEqual([...new Set(calls)].sort(), [
+    "auth setup-git",
+    "pr create",
+    "pr edit",
+    "pr list",
+  ]);
+  // gh pr edit changes the body only; gh pr create adds no label
+  assert.deepEqual(run.match(/gh pr edit .*/g), [
+    'gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"',
+  ]);
+  // the push goes to the pin branch, never to main
+  assert.doesNotMatch(run, /git push[^\n]*\bmain\b/);
+  // no review, approval, label or merge, by gh, by the REST or GraphQL API, or by curl
+  const forbidden = [
+    /gh\s+pr\s+review/,
+    /--approve/,
+    /gh\s+pr\s+merge/,
+    /--auto/,
+    /gh\s+api/,
+    /api\.github\.com/,
+    /\bcurl\b|\bwget\b/,
+    /\/reviews\b|\/merge\b/,
+    /\bAPPROVE\b/,
+    /addPullRequestReview|submitPullRequestReview|mergePullRequest|enablePullRequestAutoMerge/,
+    /--add-label|--label\b|ready-to-merge/,
+  ];
+  const text = JSON.stringify(job);
+  for (const re of forbidden) assert.doesNotMatch(text, re);
+  // the patterns are not vacuous: each way to approve or merge is caught by one of them
+  for (const sample of [
+    "gh pr review 12 --approve",
+    "gh pr merge 12 --squash",
+    "gh pr merge --auto --squash 12",
+    "gh api repos/o/r/pulls/12/reviews -f event=APPROVE",
+    "gh api -X PUT repos/o/r/pulls/12/merge",
+    "curl -X POST https://api.github.com/repos/o/r/pulls/12/reviews",
+    "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+    "gh pr edit 12 --add-label ready-to-merge",
+  ])
+    assert.ok(
+      forbidden.some((re) => re.test(sample)),
+      sample,
+    );
+  // and no other job of the workflow reviews or merges a pull request either
+  for (const [id, other] of Object.entries(wf.jobs))
+    assert.doesNotMatch(JSON.stringify(other), /gh\s+pr\s+(review|merge)|--approve\b/, id);
 });
 
 // --- ci.sh ------------------------------------------------------------------------------------------------
@@ -529,7 +764,10 @@ test("regions: storage in me-central1 only; the GPU job in europe-west4, us-cent
       .filter((l) => !/^\s*#/.test(l)))
       for (const r of regionsIn(line))
         assert.ok(
-          r === "me-central1" || /^gpu_(region|fallback_region)\s+=/.test(line),
+          r === "me-central1" ||
+            /^gpu_(region|fallback_region)\s+=/.test(line) ||
+            (r === "europe-west4" &&
+              /^gpu_worker_image\s+= "europe-west4-docker\.pkg\.dev\//.test(line)),
           `${env}: ${line}`,
         );
 });
@@ -592,12 +830,20 @@ test("every switch defaults off and is off in production; staging's are set as V
     tfvars("staging"),
     /^encore_service_account = "encore-c49a95df@academorix-staging\.iam\.gserviceaccount\.com"$/m,
   );
-  for (const v of ["worker_image", "gpu_worker_image"])
-    assert.doesNotMatch(
-      tfvars("staging"),
-      new RegExp(`^${v}\\s*=`, "m"),
-      `staging: ${v} is the owner's`,
-    );
+  // the image lines: set once each, empty until the image job's pull request pins staging's own repository by
+  // digest (ACA-2506; vision-image-pin.mjs is the only writer)
+  const pinned = {
+    worker_image:
+      /^"(|me-central1-docker\.pkg\.dev\/academorix-staging\/academorix-vision\/worker@sha256:[0-9a-f]{64})"$/,
+    gpu_worker_image:
+      /^"(|europe-west4-docker\.pkg\.dev\/academorix-staging\/academorix-vision-gpu\/worker-gpu@sha256:[0-9a-f]{64})"$/,
+  };
+  for (const [v, re] of Object.entries(pinned)) {
+    const set = [...tfvars("staging").matchAll(new RegExp(`^${v}\\s*=\\s*(.*)$`, "gm"))];
+    assert.equal(set.length, 1, `staging: ${v} set exactly once`);
+    assert.match(set[0][1], re, `staging: ${v}`);
+    assert.doesNotMatch(tfvars("production"), new RegExp(`^${v}\\s*=`, "m"), `production: ${v}`);
+  }
   assert.match(block(tf["variables.tf"], 'variable "assessment_signed"'), /default\s+= false/);
   assert.match(tfvars("production"), /^assessment_signed = false$/m);
   assert.match(block(tf["variables.tf"], 'variable "gpu_transfer_assessed"'), /default\s+= false/);

@@ -166,8 +166,6 @@ export const STRINGS: Record<string, string> = {
     "الرياضي الذي لديه عضوية نشطة خلال الشهر. الرياضيون المؤرشفون وسجلّهم لا يُحتسبون ضمن حدّك.",
   "Which currency will we be billed in, and is VAT included?":
     "بأي عملة ستتم فوترتنا، وهل ضريبة القيمة المضافة مشمولة؟",
-  "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
-    "تُفوتَر الأكاديميات بعملتها المحلية في الإمارات (AED) والسعودية (SAR) وقطر (QAR) والكويت (KWD) والبحرين (BHD) وعُمان (OMR)، وفي غيرها بالدولار (USD). لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
   "Is there a setup fee?": "هل هناك رسوم إعداد؟",
   "No setup fee on any plan. Every plan includes self-serve onboarding and the help center. Guided onboarding (data import and two trainings) is included on Enterprise and is coming soon for the other plans.":
     "لا رسوم إعداد في أي خطة. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. والإعداد بمرافقة (استيراد البيانات وجلستا تدريب) مشمول في خطة المؤسسات، وقريباً للخطط الأخرى.",

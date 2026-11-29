@@ -14,7 +14,7 @@ import { Section } from "../../kit/base";
 import { Stagger } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { VerifyMark } from "./mark";
-import { Initials } from "./places";
+import { SamplePerson } from "./places";
 
 /** "Confirmed by {who} on 10 Nov 2026", with the confirmer in bold. */
 function By({ text, who }: { text: string; who: string }) {
@@ -68,7 +68,7 @@ export function VerifyMeaning({ section }: SectionProps<VerifyMeaningSection>) {
           <div className="vf-gone">
             <p className="vf-label">{l.label}</p>
             <div className="vf-who">
-              <Initials name={l.name} size={44} />
+              <SamplePerson demoId="verify-lapsed-person-1" name={l.name} size={44} />
               <span className="flex min-w-0 flex-col">
                 <b>{l.name}</b>
                 <span className="text-muted">{l.role}</span>
@@ -76,7 +76,7 @@ export function VerifyMeaning({ section }: SectionProps<VerifyMeaningSection>) {
             </div>
             <p className="ld-small">{l.family}</p>
             <div className="vf-who vf-who-staff">
-              <Initials name={l.name} size={44} />
+              <SamplePerson demoId="verify-lapsed-person-1" name={l.name} size={44} />
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <b>{l.name}</b>
                 <span className="vf-warn">

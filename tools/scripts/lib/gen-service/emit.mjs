@@ -248,6 +248,8 @@ export function api(d, id) {
     if (scope) im.add(scope.file, scope.export);
     // `meta`: only what asks writes an import (`app`, `input`, and on a write `live`)
     const meta = emittedMeta(e);
+    // `meta.module`: the service's own module gate (`./gate.ts`, makeModuleGate)
+    if (meta?.module) im.add("./gate", "gate");
     if (meta?.app) {
       im.add(`${lib}app-gate`, "assertApp");
       im.add("~encore/clients", "tenancy");
@@ -322,6 +324,10 @@ function endpoint(e, d) {
     return endpointText(e, options, param, lines);
   }
   lines.push(`const a = tenantCaller();`);
+  // `meta.module` (ACA-2583): a module switched off for the caller's academy refuses with
+  // `module_off` first, before the input check, the permission, `prepare` or any read
+  const gated = emittedMeta(e)?.module;
+  if (gated) lines.push(`await gate.requireModule(${q(gated)}, a.tenantID);`);
   const scope = scopeOf(e);
   const preparedFirst = e.prepare?.phase === "beforePermission";
   // `prepare.caller`: the function takes the AuthData first (`prepare(a, req)`, `prepare(a)` with no

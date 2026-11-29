@@ -41,7 +41,7 @@ The paths were recovered from the session transcript, where the owner pasted the
 
 ### What it is
 
-`@stackra/ui` 0.32.0, MIT, copyright Figentra Technologies FZ-LLC One component contract with two
+`@stackra/ui` 0.32.0, MIT, copyright Figentra Technologies FZ-LLC. One component contract with two
 implementations: `./react` on HeroUI v3 and `./native` on HeroUI Native with Uniwind. Components take data as
 props (`items`, `options`, `tone`) where HeroUI uses compound children.
 

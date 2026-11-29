@@ -11,10 +11,10 @@ import { useEffect, useRef, useState } from "react";
 import type { AcademorixClient } from "../client";
 import type { CommunityEvent } from "../http/community-stream";
 import type { Realtime } from "../http/realtime";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
 import { withoutGone } from "./gone";
+import { useIdempotentWrite } from "./idempotent-write";
 import { optimisticUpdate } from "./optimistic";
 
 /*
@@ -114,30 +114,16 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
 ) => unknown
   ? A
   : never;
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
+/** A community write: the optimistic patch (if any) rides along; the refresh is the authority. */
 function useCommunityWrite<K extends keyof AcademorixClient>(
   method: K,
   optimistic?: ReturnType<typeof optimisticUpdate<WithoutKey<Arg<K>>>>,
 ) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    ...optimistic,
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["community", "notifications", "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      ),
+  return useIdempotentWrite(method, {
+    roots: ["community", "notifications", "audit"],
+    ...(optimistic ? { options: optimistic } : {}),
   });
 }
 

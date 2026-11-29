@@ -262,6 +262,46 @@ nav a[aria-current="true"] {
   padding-block: 64px;
 }
 
+.not-found .not-found-art {
+  width: 200px;
+  max-width: 60%;
+  margin-block-end: 24px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The brand set's illustration colours (packages/academorix/brand/illustrations.ts, the values
+   outage/art.json carries; scripts/site-state-pages.test.mjs keeps them in step): brand colours,
+   never the academy's. A redesigned site sets its own on `.ax`. */
+:root {
+  --illustration-panel: #ebffd5;
+  --illustration-primary: #080906;
+  --illustration-shade-1: #1b3f0b;
+  --illustration-shade-2: #3a7411;
+  --illustration-backdrop: #d5ffa7;
+  --illustration-cutout: #ebffd5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --illustration-panel: #141c0c;
+    --illustration-primary: #b5ff56;
+    --illustration-shade-1: #8fbf3f;
+    --illustration-shade-2: #6e9432;
+    --illustration-backdrop: #24361a;
+    --illustration-cutout: #10180a;
+  }
+}
+
+.st-illo {
+  display: block;
+  height: auto;
+}
+
+[dir="rtl"] .st-illo {
+  transform: scaleX(-1);
+}
+
 .not-found h1 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   line-height: 1.2;

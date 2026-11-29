@@ -58,14 +58,15 @@ export default function StaffRegistrationSheet() {
               <View className="-mx-4 gap-4 px-4">
                 <ToneGlow programme={r.sportKey} height={220} testID="staffRegistration.glow" />
                 <View className="flex-row items-center gap-3">
-                  {/* A child not yet placed has no character: initials on the programme tile. */}
+                  {/* A child not yet placed has no athlete id: the registration's public id picks the
+                      default cast character (never initials, never the name). */}
                   <Face
                     kind="athlete"
-                    face="initials"
                     size="lg"
                     firstName={r.child.firstName}
                     lastName={r.child.lastName}
                     sportKey={r.sportKey}
+                    seed={r.id}
                   />
                   <View className="min-w-0 flex-1 gap-1">
                     <Title>{`${r.child.firstName} ${r.child.lastName}`}</Title>

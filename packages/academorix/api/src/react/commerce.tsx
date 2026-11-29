@@ -12,8 +12,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { OrderDraft } from "../commerce";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 import { refreshReportsAfterMoney } from "./reports-refresh";
 
 /*
@@ -90,17 +90,6 @@ export const commerceKeys = {
     ["commerce", "admin", "invoice-payments", invoiceId] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
-
 /** Billing roots every money write can change. */
 const MONEY_ROOTS = [
   "commerce",
@@ -126,22 +115,16 @@ function useCommerceWrite<K extends keyof AcademorixClient>(
    */
   opts: { gcTime?: number; networkMode?: "always" } = {},
 ) {
-  const api = useApi();
   const qc = useQueryClient();
-  return useMutation({
+  return useIdempotentWrite(method, {
+    roots: MONEY_ROOTS,
     ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
     ...(opts.networkMode ? { networkMode: opts.networkMode } : {}),
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
-    },
-    onSettled: () => {
+    options: {
       // The reports projection catches up a moment after the write: look again (reports-refresh.ts).
-      refreshReportsAfterMoney(qc);
-      return Promise.all(MONEY_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] })));
+      onSettled: () => {
+        refreshReportsAfterMoney(qc);
+      },
     },
   });
 }

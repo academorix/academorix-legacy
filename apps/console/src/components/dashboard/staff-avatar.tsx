@@ -2,19 +2,22 @@ import type { StaffPhotoSize } from "@academorix/api";
 import { useStaffPhoto } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { CircleCheckFill } from "@gravity-ui/icons";
+import { PersonAvatar } from "@academorix/ui/web";
 import clsx from "clsx";
 import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 import { staffAvatarShowsPhoto, staffPhotoQueried, verifiedMarkSize } from "@/lib/staff-photo";
 
-import { RoleAvatar, type RoleAvatarProps } from "./role-avatar";
+import { pickedFace, personKindOf } from "./person-face";
+import type { RoleAvatarProps } from "./role-avatar";
 
 /*
- * A staff member's avatar (docs/standards/ui.md "Avatars" › "Staff official photos"): their
- * approved official photo in this academy, round, with the verified mark at the bottom end corner
- * and "<name>, official photo" as its accessible name; otherwise (none approved, still loading, a
- * family role, or the image failed) their character, exactly as `RoleAvatar` draws it.
+ * A staff member's avatar (docs/standards/ui.md "Avatars" › "Staff official photos", "J
+ * PersonAvatar"): their approved official photo in this academy, round, with the verified mark at
+ * the bottom end corner and "<name>, official photo" as its accessible name; otherwise (none
+ * approved, still loading, a family role, or the image failed) `PersonAvatar`, their cast character
+ * from their public id. Never initials (CTO, 27 Nov).
  *
  * The photo comes from `useStaffPhoto(userId)`: one batched request per screen and a 5-minute
  * signed link to the EXIF-free copy, never stored. A guardian or an athlete never asks for one
@@ -28,33 +31,32 @@ export interface StaffAvatarProps extends RoleAvatarProps {
   size?: StaffPhotoSize;
 }
 
-export function StaffAvatar({ userId, size = "256", shape = "circle", ...rest }: StaffAvatarProps) {
+export function StaffAvatar({ userId, size = "256", ...rest }: StaffAvatarProps) {
   const t = useT();
   const asks = staffPhotoQueried(rest.role, userId);
   const photo = useStaffPhoto(asks ? (userId as Id<"user">) : null, size, asks);
   const url = photo.data?.url ?? null;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const shows = !!url && staffAvatarShowsPhoto({ role: rest.role, userId, url, failedUrl });
+  const publicId = rest.seed ?? (typeof userId === "string" ? userId : "");
 
-  if (!url || !staffAvatarShowsPhoto({ role: rest.role, userId, url, failedUrl }))
-    return <RoleAvatar {...rest} shape={shape} />;
-
-  const label = t("staffPhoto.verifiedA11y", { name: rest.name });
   return (
     <span
-      aria-hidden={rest.decorative || undefined}
-      aria-label={rest.decorative ? undefined : label}
       className={clsx("relative inline-flex size-8 shrink-0", rest.className)}
-      data-testid="staff-photo"
-      role={rest.decorative ? undefined : "img"}
+      data-testid={shows ? "staff-photo" : undefined}
     >
-      <img
-        alt=""
-        className="size-full rounded-full bg-surface object-cover"
-        draggable={false}
-        src={url}
-        onError={() => setFailedUrl(url)}
+      <PersonAvatar
+        {...pickedFace(rest.avatar, 64)}
+        className="size-full"
+        decorative={rest.decorative}
+        kind={personKindOf(rest.role)}
+        name={shows ? t("staffPhoto.verifiedA11y", { name: rest.name }) : rest.name}
+        photoUrl={shows ? url : null}
+        publicId={publicId}
+        size="auto"
+        onPhotoError={() => setFailedUrl(url)}
       />
-      <VerifiedPhotoMark size={verifiedMarkSize(rest.className)} />
+      {shows ? <VerifiedPhotoMark size={verifiedMarkSize(rest.className)} /> : null}
     </span>
   );
 }

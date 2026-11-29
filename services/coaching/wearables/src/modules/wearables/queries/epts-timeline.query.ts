@@ -17,5 +17,6 @@ export const eptsTimeline = defineQuery({
   output: "{ timeline: EptsTimelineWire | null }",
   typeImports: [{ from: "../../../../epts-view", names: ["EptsTimelineWire"] }],
   handler: { file: "../../../../epts", export: "eptsTimelineHandler" },
+  meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
   // fits the generator as it is today
 });

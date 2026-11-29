@@ -10,5 +10,5 @@ export const matchEventLog = defineQuery({
   output: "MatchLogWire",
   typeImports: [{ from: "../wire", names: ["MatchLogWire"] }],
   handler: { file: "../match-events", export: "matchEventLogHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "competition", sensitive: false },
 });

@@ -15,8 +15,8 @@ The Footbar integration: consent and PKCE connect with sealed tokens and single-
 - actions: 4 files
 - queries: 7 files
 - events: 1 file
-- listeners: 1 file
-- services: 2 files
+- listeners: 2 files
+- services: 3 files
 - drivers: 1 file
 - access: 1 file
 

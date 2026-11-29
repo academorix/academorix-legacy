@@ -25,6 +25,13 @@
  * element each one draws is the primitive itself and is not counted; any other rule still is.
  * Everywhere else in the sites a raw `<a>`, `<button>` or `onClick` counts like any other site.
  *
+ * React Aria render targets (`RENDER_TARGETS`) are the other files whose raw element is not a site:
+ * a file that only draws the DOM element a React Aria component hands to its `render` override,
+ * with every prop and behaviour React Aria's, because React Aria drops one attribute the standard
+ * needs. Each entry names the component, the attribute and the rule; a target file is exempt for
+ * that rule only, and any other element or rule in it still counts. A new entry is reviewed like a
+ * change to this check (it is one).
+ *
  *   node ci/scripts/check-pressables.mjs <dir> [<dir> …] [--write]
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -62,7 +69,10 @@ const EXEMPT_FILE = /\.(test|spec)\.tsx$/;
 
 const RULES = {
   button: /<button\b/g,
-  anchor: /<a(?=[\s>])/g,
+  // A JSX <a>, or React's createElement("a") (bare or React.createElement), which draws the same
+  // anchor without the JSX; the DOM's document.createElement("a") for a download is not a site.
+  anchor:
+    /<a(?=[\s>])|(?<![.\w$])createElement\(\s*["'`]a["'`]|\bReact\.createElement\(\s*["'`]a["'`]/g,
   "on-click": /\bonClick\s*=/g,
   role: /\brole=["'{]+(?:button|link)\b/g,
   "router-link": /<(?:Link|NavLink)\b[^>]*\bto=/g,
@@ -80,6 +90,14 @@ export const SITE_PRIMITIVES = {
   "apps/sites/components/site/nav-link.tsx": ["anchor"],
   "apps/sites/components/site/ext.tsx": ["anchor"],
   "apps/sites/components/site/site-button.tsx": ["button", "on-click"],
+};
+
+/** React Aria render targets (repo path → the rules whose raw element the file is): nowhere else. */
+export const RENDER_TARGETS = {
+  // HeroUI `Tabs.Tab` with an `href` (React Aria's tab drawn as an anchor) drops `aria-current`,
+  // which ui.md 5g.3 "Current place" requires on the current link tab; `LinkTabAnchor` draws the
+  // tab's own anchor with React Aria's props and adds only that attribute.
+  "apps/console/src/components/platform/link-tab-anchor.tsx": ["anchor"],
 };
 
 function stripComments(src) {
@@ -110,7 +128,8 @@ for (const dir of dirs) {
   for (const file of walk(dir)) {
     const path = relative(repo, file);
     const sites = countSites(readFileSync(file, "utf8"));
-    const own = SITE_PRIMITIVES[path.split(sep).join("/")] ?? [];
+    const key = path.split(sep).join("/");
+    const own = SITE_PRIMITIVES[key] ?? RENDER_TARGETS[key] ?? [];
     for (const rule of names)
       if (sites[rule] && !own.includes(rule)) counts[rule][path] = sites[rule];
   }

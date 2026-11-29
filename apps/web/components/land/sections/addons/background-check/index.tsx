@@ -32,7 +32,9 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { demoPeople } from "../../../kit/demo-people";
 import { ExamplePicture, PictureOpen, PicturePress } from "../../../kit/example-picture";
+import { LandPerson } from "../../../kit/land-person";
 import { LiveMoment } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -63,7 +65,13 @@ function Face({ s, back }: { s: AoBgHeroSection["card"]; back?: boolean }) {
         </ToneChip>
       </span>
       <span className="ao-bg-who">
-        <i>{s.initials}</i>
+        {/* A person: their cast character (never initials); the card is hidden, the name beside it. */}
+        <LandPerson
+          className="ao-bg-av"
+          decorative
+          demoId={demoPeople("background-check", [s.person])(s.person)}
+          name={s.person}
+        />
         <span>
           <b>{s.person}</b>
           <small>{s.role}</small>
@@ -168,6 +176,11 @@ function RowDetail({
 }
 
 export function BgCredentials({ section: s }: SectionProps<AoBgCredentialsSection>) {
+  // The same people, numbered in the order they appear (the hero's person is the list's first).
+  const faceOf = demoPeople(
+    "background-check",
+    s.rows.map((r) => r.name),
+  );
   const id = `${s._key}-h`;
   const c = s.columns;
   return (
@@ -205,7 +218,12 @@ export function BgCredentials({ section: s }: SectionProps<AoBgCredentialsSectio
                   detail={<RowDetail c={c} r={r} />}
                   title={r.name}
                 >
-                  <i aria-hidden="true">{r.initials}</i>
+                  <LandPerson
+                    className="ao-bg-av"
+                    decorative
+                    demoId={faceOf(r.name)}
+                    name={r.name}
+                  />
                   <span>
                     <b>{r.name}</b>
                     <small>{r.role}</small>

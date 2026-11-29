@@ -59,6 +59,7 @@ import {
   teamsByIds,
   windowRef,
 } from "./shared";
+import { gate } from "../gate";
 
 /*
  * Waitlists and offers. One queue per team (siblings, then returning athletes, then everyone,
@@ -159,6 +160,7 @@ export const waitlistBoard = api(
   async (req: { teamId?: Query<"teamId"> }): Promise<WaitlistBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "waitlist.manage", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -238,6 +240,7 @@ export const joinWaitlist = api(
   async (req: JoinWaitlistRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       fromPublicId("team", req.teamId);
       fromPublicId("user", req.guardianUserId);
       if (req.priority && !["sibling", "returning", "standard"].includes(req.priority))
@@ -362,6 +365,7 @@ export const removeFromWaitlist = api(
   async (req: RemoveEntryRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       if (!req.reason?.trim()) throw coded.invalidArgument("people_give_reason", "give a reason");
       return idempotent(
         idempotencyStore,
@@ -436,6 +440,7 @@ export const sendOffer = api(
   async (req: SendOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       if (req.planId) fromPublicId("plan", req.planId);
       return idempotent(
         idempotencyStore,
@@ -531,6 +536,7 @@ export const runWaitlist = api(
   }): Promise<WaitlistRunResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "waitlist.manage", null);
       if (req.teamId) fromPublicId("team", req.teamId);
       return idempotent(
@@ -571,6 +577,7 @@ export const listOffers = api(
   async (req: OfferQueryRequest): Promise<{ offers: OfferViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "waitlist.manage", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -604,6 +611,7 @@ export const withdrawOffer = api(
   async (req: WithdrawOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       if (!req.reason?.trim()) throw coded.invalidArgument("people_give_reason", "give a reason");
       return idempotent(
         idempotencyStore,
@@ -660,6 +668,7 @@ export const extendOffer = api(
   }): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       const why = validateOfferDeadline(req.expiresAt, new Date());
       if (why)
         throw withCode(
@@ -732,6 +741,7 @@ export const respondOffer = api(
   async (req: RespondOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       if ((req.reason?.length ?? 0) > 500)
         throw coded.invalidArgument(
           "people_keep_reason_under_500_characters",
@@ -881,6 +891,7 @@ export const familyEnrollment = api(
   async (): Promise<FamilyEnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);

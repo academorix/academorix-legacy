@@ -4,6 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import {
+  DATA_MIGRATION_ALLOWLIST,
+  dataWriteViolations,
+  insertTargets,
+} from "./migration-data-guard";
 import { getOrm } from "./orm";
 import { servicesDir } from "./test-world";
 
@@ -35,11 +40,26 @@ describe("config migrations", () => {
     for (const t of GLOBAL) expect(s.get(t)?.has_tenant_id).toBe(false);
   });
 
-  it("no migration inserts data (production never carries seeded configuration)", () => {
+  it("no migration inserts data but the one file the CTO ruled on, which writes only global overrides and their history", () => {
+    // Production carries no seeded configuration: an absent row is the built-in default. The one
+    // exception (CTO ruling 28 Nov 2026, FIG-88) is the owner's "all on now" decision, allow-listed
+    // by its exact file name in migration-data-guard.ts (migration-data-guard.test.ts proves the
+    // guard fails a fixture that inserts off the list, or on the list into another table;
+    // owner-all-on.test.ts checks its keys, values, reason and that it never overwrites).
     const dir = join(servicesDir(), "platform", "config", "migrations");
-    for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql"))) {
-      const sql = readFileSync(join(dir, f), "utf8").replace(/--.*$/gm, "");
-      expect(sql, f).not.toMatch(/^\s*(INSERT\s+INTO|COPY\s|UPDATE\s+\w+\s+SET)/im);
+    const files = readdirSync(dir).filter((n) => n.endsWith(".sql"));
+    const problems = files.flatMap((f) =>
+      dataWriteViolations(f, readFileSync(join(dir, f), "utf8")),
+    );
+    expect(problems).toEqual([]);
+    const allowed = [...DATA_MIGRATION_ALLOWLIST.keys()];
+    expect(allowed).toEqual(["3_owner_all_on_2026_11_28.up.sql"]);
+    for (const f of allowed) {
+      expect(files).toContain(f);
+      expect(insertTargets(readFileSync(join(dir, f), "utf8")).sort()).toEqual([
+        "flag_overrides_global",
+        "override_history",
+      ]);
     }
   });
 

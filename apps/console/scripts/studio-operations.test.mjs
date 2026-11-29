@@ -8,6 +8,7 @@ import {
   batchNameFor,
   boardPins,
   elementCaption,
+  threadLetter,
   gestureName,
   newBatchId,
 } from "../src/components/studio/board-operations.ts";
@@ -141,14 +142,27 @@ test("pins follow their element, stay put when it is gone, and skip resolved one
   ];
   const pins = boardPins(pages, board, positions);
   assert.deepEqual(
-    pins.map((p) => [p.id, p.n, p.at, p.attached]),
+    pins.map((p) => [p.id, p.n, p.letter, p.at, p.attached, p.orphan]),
     [
-      ["c1", 1, { x: 50, y: 30 }, false],
-      ["c2", 2, { x: 12, y: 22 }, true],
-      ["c3", 3, { x: 5, y: 6 }, false],
+      // On a point: never an orphan. On a removed element: an orphan (its pin is gone).
+      ["c1", 1, "A", { x: 50, y: 30 }, false, false],
+      ["c2", 2, "B", { x: 12, y: 22 }, true, false],
+      ["c3", 3, "C", { x: 5, y: 6 }, false, true],
     ],
   );
   assert.equal(boardPins(pages, board, positions, { includeResolved: true }).length, 4);
+});
+
+test("threads are lettered A to Z, then AA, AB, like spreadsheet columns", () => {
+  assert.deepEqual([1, 2, 26, 27, 28, 52, 53].map(threadLetter), [
+    "A",
+    "B",
+    "Z",
+    "AA",
+    "AB",
+    "AZ",
+    "BA",
+  ]);
 });
 
 test("a new comment pins to the single selected element, else to the picked point", () => {

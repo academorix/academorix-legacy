@@ -151,8 +151,9 @@ const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
   },
 ];
 
-// The desktop app's own shortcuts, with their words, load only inside the app.
-const DesktopShortcuts = lazy(() => import("./desktop-shortcuts"));
+// The desktop app's own shortcuts, with their words, load only inside the app (the web build
+// does not carry them).
+const DesktopShortcuts = __DESKTOP__ ? lazy(() => import("./desktop-shortcuts")) : null;
 
 /** In the desktop app: no row for a shortcut that does not work there. */
 function groupsFor(desktop: boolean): typeof GROUPS {
@@ -227,7 +228,7 @@ export function ShortcutsSheet({
                   </dl>
                 </section>
               ))}
-              {isDesktop() ? (
+              {DesktopShortcuts && isDesktop() ? (
                 <Suspense fallback={null}>
                   <DesktopShortcuts />
                 </Suspense>

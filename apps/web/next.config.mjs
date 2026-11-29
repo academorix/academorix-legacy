@@ -232,6 +232,7 @@ const nextConfig = {
     "@academorix/i18n",
     "@academorix/analytics",
     "@academorix/emails",
+    "@academorix/ui",
   ],
   // @academorix/api has its own dev copy of react-query; force one instance so its hooks
   // share this app's QueryClientProvider context.

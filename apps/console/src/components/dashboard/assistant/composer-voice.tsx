@@ -1,59 +1,58 @@
-import { assistantLocale, type AssistantLocale } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Microphone, Stop } from "@gravity-ui/icons";
-import { Button, Spinner } from "@heroui/react";
-import { useEffect, useRef, useState } from "react";
+import { Button, Spinner, Tooltip } from "@heroui/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useOptionalConsoleSession } from "@/lib/console-session";
+import { useI18n, useT } from "@/lib/i18n";
 
 import {
+  dictationChoices,
   dictationProblem,
+  dictationTag,
+  micState,
+  onDeviceRecognition,
   onDeviceSpeech,
-  onDeviceSpeechPacks,
+  prefetchTags,
   speechLang,
-  speechOptions,
-  speechPlan,
+  speechLanguageName,
+  readDictationSide,
+  writeDictationSide,
   type DictationProblem,
+  type DictationSide,
+  type DictationSideStore,
+  type PackStatus,
+  type SpeechPacks,
+  type SpeechRecognitionLike,
 } from "./composer-model";
+import { sharedSpeechPacks } from "./dictation-jobs";
 
 /*
  * Dictation in the composer: the browser's own speech recognition, run ON THE DEVICE
  * (`processLocally`), so no audio goes anywhere; only the typed-out words land in the box, to be
  * read and sent by the person. Offered only when the browser can do that and `ai.dictation` is on
- * for the person (the caller checks both); otherwise nothing is shown.
+ * for the person (the caller checks both); otherwise nothing is shown. There is no cloud path.
  *
- * On-device recognition needs the language's pack (ACA-2435). Where the browser can check for it
- * (`SpeechRecognition.available`), the button hides when the device can't do the language, and a
- * press first fetches a missing pack (`install`, on the device too) with a "Downloading speech for
- * <language>…" state, then says the language is ready; the next press listens. The language is a
- * regional tag (`speechLang`). A browser without that check keeps the plain path.
+ * On-device recognition needs the language's pack (ACA-2435). When the assistant opens,
+ * `useSpeechPacks` checks the member's language and, when different, the academy's, and fetches a
+ * missing pack quietly (never with Save-Data on, never any other language). A fetch the browser
+ * refuses without a user gesture runs on the first click or key press in the assistant. The
+ * microphone is normal when its language is ready or can be fetched from a press, a small ring
+ * ("Getting dictation ready…") while the pack downloads, and hidden when the device can't
+ * recognise the language on the device (Safari and Firefox today: no `processLocally`).
+ *
+ * When the member's UI language and the academy's are different languages and both packs are on
+ * the device, a language chip beside the microphone switches dictation between the two (one pack
+ * installed: no chip). The choice is remembered per member on this device (localStorage, keyed
+ * by user id; unreadable storage means the UI language).
+ *
+ * The download is also a background job entry on the jobs surfaces ("Preparing dictation ·
+ * Arabic", `dictation-jobs.tsx`), read from the same page-wide `SpeechPacks`: the ring and the
+ * entry never disagree, and only a failure toasts (with Retry).
  */
 
-interface Recognition {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  processLocally: boolean;
-  onresult:
-    | ((e: {
-        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
-      }) => void)
-    | null;
-  /** The error event's `error` is a code such as "not-allowed" or "no-speech". */
-  addEventListener(type: "error", listener: (e: { error?: unknown }) => void): void;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
-
 export const dictationSupported = () => typeof window !== "undefined" && onDeviceSpeech(window);
-
-const LANGUAGE_KEY: Record<AssistantLocale, AcademorixMessageKey> = {
-  en: "console.assistant.settings.language.en",
-  ar: "console.assistant.settings.language.ar",
-  ru: "console.assistant.settings.language.ru",
-};
 
 const PROBLEM_KEY: Record<DictationProblem, AcademorixMessageKey> = {
   blocked: "console.assistant.dictation.blocked",
@@ -62,25 +61,107 @@ const PROBLEM_KEY: Record<DictationProblem, AcademorixMessageKey> = {
   failed: "console.assistant.dictation.failed",
 };
 
-type Phase = "idle" | "downloading" | "listening";
+/** Clicks and key presses count as a user gesture; focus alone does not. */
+const GESTURES = ["pointerdown", "keydown"] as const;
+
+const browserLanguages = (): readonly string[] =>
+  typeof navigator === "undefined" ? [] : navigator.languages;
+
+/** The device's storage for the chip's choice; reaching it may throw, so it is read in the model's try. */
+const deviceStorage: DictationSideStore = () => window.localStorage;
+
+/**
+ * The assistant's language packs: the page's one `SpeechPacks`, shared by the panel, the
+ * microphone and the job entry, so a download carries on when the assistant closes. `root` is
+ * the assistant's element, where the first interaction is heard.
+ */
+export function useSpeechPacks({
+  enabled,
+  locale,
+  academyLocale,
+  root,
+}: {
+  enabled: boolean;
+  /** The member's selected UI language. */
+  locale: string;
+  /** The academy's primary language; null outside an academy. */
+  academyLocale: string | null;
+  root: () => Element | null;
+}): SpeechPacks {
+  const packs = sharedSpeechPacks();
+  const languages = browserLanguages();
+  const tags = prefetchTags(
+    speechLang(locale, languages),
+    academyLocale ? speechLang(academyLocale, languages) : null,
+  );
+  const key = tags.join(" ");
+  // On open, and again when the member switches language: only languages not seen yet are fetched.
+  useEffect(() => {
+    if (enabled) void packs.prepare(key.split(" "));
+  }, [enabled, key, packs]);
+  // On the server (the docked panel's render test) nothing waits: there are no packs there.
+  const waiting = useSyncExternalStore(
+    packs.subscribe,
+    () => key.split(" ").some((tag) => packs.status(tag) === "needsGesture"),
+    () => false,
+  );
+  useEffect(() => {
+    const el = enabled && waiting ? root() : null;
+    if (!el) return;
+    const first = () => void packs.interact();
+    for (const type of GESTURES) el.addEventListener(type, first, true);
+    return () => {
+      for (const type of GESTURES) el.removeEventListener(type, first, true);
+    };
+  }, [enabled, waiting, packs, root]);
+  return packs;
+}
 
 export function DictationButton({
-  lang,
+  packs,
+  locale,
+  academyLocale,
   isDisabled,
   onText,
 }: {
-  lang: string;
+  packs: SpeechPacks;
+  /** The member's selected UI language: dictation listens in it unless the chip picks the academy's. */
+  locale: string;
+  /** The academy's primary language (the chip's other choice); null outside an academy. */
+  academyLocale: string | null;
   isDisabled?: boolean;
   onText: (text: string) => void;
 }) {
   const t = useT();
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [hidden, setHidden] = useState(false);
-  const rec = useRef<Recognition | null>(null);
+  const { formatLocale } = useI18n();
+  const userId = useOptionalConsoleSession()?.me?.user.id ?? null;
+  const [listening, setListening] = useState(false);
+  const rec = useRef<SpeechRecognitionLike | null>(null);
   const live = useRef(true);
-  const language = t(LANGUAGE_KEY[assistantLocale(lang)]);
-  // Language packs are regional: "en-GB" from the browser's list, else "en-US" / "ar-AE" / "ru-RU".
-  const tag = speechLang(lang, typeof navigator === "undefined" ? [] : navigator.languages);
+  // Language packs are regional: "en-GB" from the browser's list, else a fixed tag ("ar-AE").
+  const languages = browserLanguages();
+  const uiTag = speechLang(locale, languages);
+  const academyTag = academyLocale ? speechLang(academyLocale, languages) : null;
+  // The chip shows only while both packs are on the device, read from the same SpeechPacks.
+  const chip = useSyncExternalStore(
+    packs.subscribe,
+    () => dictationChoices(uiTag, academyTag, (x) => packs.status(x)) !== null,
+    () => false,
+  );
+  const choices = chip ? dictationChoices(uiTag, academyTag, (x) => packs.status(x)) : null;
+  // The member's choice: picked in this visit, else remembered on the device, else the UI language.
+  const [picked, setPicked] = useState<{ userId: string | null; side: DictationSide } | null>(null);
+  const side =
+    picked && picked.userId === userId ? picked.side : readDictationSide(deviceStorage, userId);
+  const tag = dictationTag(uiTag, choices, side);
+  const language = speechLanguageName(tag, formatLocale);
+  const mic = micState(
+    useSyncExternalStore(
+      packs.subscribe,
+      () => packs.status(tag),
+      (): PackStatus => "checking",
+    ),
+  );
 
   useEffect(() => {
     live.current = true;
@@ -90,31 +171,19 @@ export function DictationButton({
     };
   }, []);
 
-  // Hide the button when this device can't recognise the language on the device at all.
+  // Already asked for when the assistant opened; a language checked once is left alone.
   useEffect(() => {
-    const packs = onDeviceSpeechPacks(window);
-    if (!packs) return;
-    let current = true;
-    packs.available(speechOptions(tag)).then(
-      (answer) => {
-        if (current) setHidden(speechPlan(answer, true) === "hide");
-      },
-      () => undefined,
-    );
-    return () => {
-      current = false;
-    };
-  }, [tag]);
+    void packs.prepare([tag]);
+  }, [packs, tag]);
 
   const tell = (problem: DictationProblem | null) => {
     if (problem) notify.danger(t(PROBLEM_KEY[problem], { language }));
   };
 
   const listen = () => {
-    const w = window as unknown as Record<string, new () => Recognition>;
-    const R = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!R) return;
-    const r = new R();
+    const Recognition = onDeviceRecognition(window);
+    if (!Recognition) return;
+    const r = new Recognition();
     r.lang = tag;
     r.continuous = false;
     r.interimResults = false;
@@ -129,76 +198,92 @@ export function DictationButton({
     };
     r.addEventListener("error", (e) => tell(dictationProblem(e?.error)));
     r.onend = () => {
-      if (live.current) setPhase("idle");
+      if (live.current) setListening(false);
     };
     rec.current = r;
     try {
       r.start();
-      setPhase("listening");
+      setListening(true);
     } catch {
       tell("failed");
     }
   };
 
   const press = async () => {
-    if (phase === "listening") {
+    if (listening) {
       rec.current?.stop();
       return;
     }
-    if (phase === "downloading") return;
-    const packs = onDeviceSpeechPacks(window);
-    if (packs) {
-      const options = speechOptions(tag);
-      // A failed check keeps today's path (start, and the error says why).
-      const answer = await packs.available(options).catch(() => undefined);
-      if (!live.current) return;
-      const plan = speechPlan(answer, !!packs.install);
-      if (plan === "hide") {
-        setHidden(true);
-        tell("language");
-        return;
-      }
-      if (plan === "install" && packs.install) {
-        setPhase("downloading");
-        notify.info(t("console.assistant.dictation.downloading", { language }));
-        const ok = await packs.install(options).then(
-          (r) => r !== false,
-          () => false,
-        );
-        if (!live.current) return;
-        setPhase("idle");
-        // Never listen by itself after a download: the person presses the microphone again.
-        if (ok) notify.success(t("console.assistant.dictation.ready", { language }));
-        else tell("failed");
-        return;
-      }
+    const status = packs.status(tag);
+    if (status === "downloading") return;
+    if (status !== "ready") {
+      // Never listen by itself after a download: the person presses the microphone again. The
+      // job entry says "Dictation ready"; a failure toasts with Retry (DictationJobToasts).
+      await packs.fetchNow(tag);
+      return;
     }
     listen();
   };
 
-  if (hidden) return null;
-  const listening = phase === "listening";
-  const downloading = phase === "downloading";
+  const switchLanguage = () => {
+    const next: DictationSide = side === "academy" ? "ui" : "academy";
+    setPicked({ userId, side: next });
+    writeDictationSide(deviceStorage, userId, next);
+  };
+
+  if (mic !== "ready" && mic !== "downloading") return null;
+  const downloading = mic === "downloading";
   const Icon = listening ? Stop : Microphone;
+  const label = downloading
+    ? t("console.assistant.dictation.preparing")
+    : t(listening ? "console.assistant.dictation.stop" : "console.assistant.dictation.start");
+  const other = choices ? (tag === choices[0] ? choices[1] : choices[0]) : null;
+  const chipLabel = other
+    ? t("console.assistant.dictation.languageSwitch", {
+        language,
+        other: speechLanguageName(other, formatLocale),
+      })
+    : null;
   return (
-    <Button
-      isIconOnly
-      aria-busy={downloading || undefined}
-      aria-label={
-        downloading
-          ? t("console.assistant.dictation.downloading", { language })
-          : t(listening ? "console.assistant.dictation.stop" : "console.assistant.dictation.start")
-      }
-      aria-pressed={listening}
-      className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
-      data-testid="assistant-dictation"
-      isDisabled={isDisabled}
-      isPending={downloading}
-      size="sm"
-      variant={listening ? "secondary" : "ghost"}
-      onPress={() => void press()}
-    >
-      {downloading ? <Spinner aria-hidden size="sm" /> : <Icon aria-hidden className="size-4" />}
-    </Button>
+    <>
+      {chipLabel ? (
+        <Tooltip delay={300}>
+          <Button
+            aria-label={chipLabel}
+            className="min-h-11 sm:min-h-8"
+            data-testid="assistant-dictation-language"
+            isDisabled={isDisabled || listening}
+            size="sm"
+            variant="ghost"
+            onPress={switchLanguage}
+          >
+            {language}
+          </Button>
+          <Tooltip.Content>{chipLabel}</Tooltip.Content>
+        </Tooltip>
+      ) : null}
+      <Tooltip delay={300}>
+        <Button
+          isIconOnly
+          aria-busy={downloading || undefined}
+          aria-label={label}
+          aria-pressed={listening}
+          className="min-h-11 min-w-11 sm:min-h-8 sm:min-w-8"
+          data-testid="assistant-dictation"
+          isDisabled={isDisabled}
+          isPending={downloading}
+          size="sm"
+          variant={listening ? "secondary" : "ghost"}
+          onPress={() => void press()}
+        >
+          {downloading ? (
+            <Spinner aria-hidden size="sm" />
+          ) : (
+            <Icon aria-hidden className="size-4" />
+          )}
+        </Button>
+        <Tooltip.Content>{label}</Tooltip.Content>
+      </Tooltip>
+    </>
   );
 }

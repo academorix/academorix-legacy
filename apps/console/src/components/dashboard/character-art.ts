@@ -8,7 +8,8 @@ import { characterArt as artFrom, characterPack, type CharacterArt } from "./cha
  * The globs match nothing until the design lane's pack is copied in; then every avatar with a
  * library pick shows the picture, with no other change. The pack is used only when its manifest
  * passes `parseCharacterManifest` and every head crop is there, so a half-copied pack never
- * shows some children and not others: until then a pick shows the initials tile.
+ * shows some children and not others: until then a pick shows the child's cast head (or their
+ * default cast character; `person-face.ts`), never initials.
  */
 const PACK = "../../../../../packages/academorix/brand/assets/characters/";
 

@@ -1,10 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import type { AcademorixClient } from "../client";
-import { withIdempotencyKey } from "../endpoint-registry";
 import { endpointKeys } from "../generated/query-keys";
 import type { ScheduleBoardQuery, SessionDraft, SessionMoveInput } from "../scheduling";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Scheduling hooks (agenda board, move/resize with conflict preview, the "New session"
@@ -75,21 +74,8 @@ export const useSessionDraftPreview = (d: SessionDraft | null) => {
   });
 };
 
-type Input<K extends "moveSession" | "cancelSession"> = Omit<
-  Parameters<AcademorixClient[K]>[0],
-  "idempotencyKey"
-> & { idempotencyKey?: string };
-
 function useSessionWrite<K extends "moveSession" | "cancelSession">(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Input<K>) =>
-      (api[method] as (i: Parameters<AcademorixClient[K]>[0]) => ReturnType<AcademorixClient[K]>)(
-        withIdempotencyKey(input) as unknown as Parameters<AcademorixClient[K]>[0],
-      ),
-    onSettled: () => Promise.all(SESSION_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
-  });
+  return useIdempotentWrite(method, { roots: SESSION_ROOTS });
 }
 
 export const useMoveSession = () => useSessionWrite("moveSession");

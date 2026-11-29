@@ -57,15 +57,16 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
-| MUST | Web: glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-in-three-places-only) |
+| MUST | Web: glass on the floating tier only (the sticky top stack, the command bar and shell popovers, the floating bulk and phone foot bars, Coach Studio's floating tools, the scrim), drawn by the one `glass` utility; solid under reduced transparency, opaque with an edge under more contrast. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-on-the-floating-tier-only) |
 | MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
 | MUST | Illustrations only from the brand set, in its grammar; none drawn in a screen | [§4](#4-visual-rules) |
+| MUST | Full-page states always carry a brand illustration: the app's shared state page (heading, one line, actions) with a drawing from the brand set, decorative, light + dark + RTL; no new art (`check-state-illustrations`) | [Full-page states](#full-page-states-always-carry-a-brand-illustration-owner-28-nov-2026) |
 | MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
-| MUST | People show their character avatar (photo where consented and allowed); initials only for a household | [§4](#4-visual-rules) |
+| MUST | People show `PersonAvatar` (photo where consented and chosen, else their cast character from their public id); never initials; letters only for a team, branch, academy or venue | [§4](#4-visual-rules) |
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
 | MUST | No stand-in people anywhere: never a grey bar, grey circle, generic person glyph or "Lorem" line for a person or their words, in product, boards, shots, decks or emails | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Three or more people in one place: `AvatarGroup` with "+N" and every name in the label | [Avatar group](#avatar-group) |
@@ -224,6 +225,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
 | MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
@@ -352,7 +354,7 @@ holds the detail; the section wins if a line here reads differently.
 
 | Tag | Rule | See |
 | --- | --- | --- |
-| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-ai-mark`, `check-links`, the corner ratchet | [§7](#7-how-it-is-enforced) |
+| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-state-illustrations`, `check-ai-mark`, `check-links`, the corner ratchet | [§7](#7-how-it-is-enforced) |
 | MUST | Tests: contrast pairs, field edges, density tokens, axe and RTL projects; budgets on every build | [§7](#7-how-it-is-enforced) |
 | MUST | Every UI PR carries its checklist and passes `platform-reviewer`; a MUST breach is a BLOCK | [§7](#7-how-it-is-enforced) |
 | MUST | Briefs name this file; owner decisions are written here the same day; boards follow it | [top](#ui-standard--one-look-across-every-surface) |
@@ -433,7 +435,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
   Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
   scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm stackra-ui:test` fails
   when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
-  materials are not used (see "Glass, in three places only").
+  materials are not used (see "Glass, on the floating tier only").
 - **Same rules as before.** Every rule in this file holds for a Stackra component exactly as for the HeroUI one it
   replaces: accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
 - **Versions.** `@stackra/ui` and `@stackra/tokens` are pinned exactly in the `stackra` catalog, with `@heroui/react`
@@ -749,15 +751,22 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   - **Badges**: a ring frame and a corner ribbon, one at a time, never more. Birthday (from a date of
     birth the viewer may already see) and new joiner (first 14 days) are awarded; captain, player of
     the week, perfect attendance and champion are drawn and wait for the awards system.
-  - **Initials** only where the row is not one person (a household): pass `initials` (two characters
-    at most) for the lettered tile. A person never gets initials instead of a character.
+  - **Initials** only for a thing that is not one person (CTO, 27 Nov): a team, a branch, an academy or
+    a venue without a crest, the tenant mark, the mobile brand crest. A person never gets initials, a
+    household's row included (it shows the paying guardian): they get `PersonAvatar` (entry J).
+    The lettered tile is the tinted ground, the sport's surface lines and the letters, nothing else: no
+    slash or other mark beside the letters, which reads as punctuation ("RH,"; owner screenshot, 27 Nov
+    2026). Letters from a name come from `initialsOf` (letters only, never a comma or the article "ال").
   - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
     xl`), larger in the builder. Rounded square by default; `shape="circle"` where the row's photos
     are round. Status that is not a badge goes beside the avatar as a chip.
   - **Never:** a flag, a crest or the academy colour on a member's outfit; a part, tone or theme outside
     the set; a face or colours derived from a name. The accessible name is the person's name; the art
     is decorative.
-  - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
+  - Teams (`TeamAvatar`) keep their own tile. Live collaborators (`PresenceAvatars`, the website
+    editor's section markers in the console) are `PersonAvatar` inside a ring of their presence
+    colour. Coach Studio's board tokens keep their shirt number or up to three letters of the token's
+    label: a position on a tactics board, not an avatar (`@academorix/ui/names` header).
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
@@ -878,6 +887,51 @@ hears it once through a polite live region (never a per-second announcement), th
 while the tab is hidden and stops for good as soon as the person presses or types anywhere in the step.
 No animation carries meaning, so reduced motion changes nothing. A step with failures never closes
 itself.
+
+### Full-page states always carry a brand illustration (owner, 28 Nov 2026)
+
+A full-page state is one that takes the place of a whole page or screen: not found (a route, a
+record, an academy host), something went wrong (a route error boundary, a page that failed to load),
+no access, module off or not in the plan, coming soon, update required, maintenance, outage, offline
+(when it replaces the page), suspended, a link, invite or code that is gone, and the end of a public
+flow that replaces its page (paid, booked).
+
+- **MUST** It is drawn by the app's shared state page: the drawing, a heading, one line, then the
+  actions (at most one primary). Console `StatePage` (`components/platform/state-page.tsx`); Ops
+  `StatePage` (`src/components/state-page.tsx`); mobile `MessageScreen` and `QueryState` (both draw
+  through `IllustrationPanel`); landing the state screens (`ErrorScreen`, `LastResort`,
+  `SectionFailure`, `PayNotice`, `FlowHero`); academy sites `NotFoundView`, the `.st-state` block and
+  the Worker's own pages (outage, unknown host). A full-page state is never hand-made markup beside them.
+- **MUST** It carries a brand illustration from `@academorix/brand/illustrations`, through the app's
+  renderer (`SpotIllustration`, `Illustration`, `BrandIllustration`, or `illustrationSvg()` inline
+  where React cannot run: the Worker's pages, the landing's last resort). The illustration is a
+  required prop of the state page; there is no icon-only or text-only variant.
+- **MUST** Decorative: `aria-hidden` (an image has `alt=""`), no pointer events, never focusable. The
+  heading and the line carry the meaning, so neither colour nor the drawing is ever the only signal.
+- **MUST** Light, dark and right-to-left: the drawing takes the `--illustration-*` tokens of the theme
+  it sits in and mirrors in right-to-left layouts (the renderers do both).
+- **MUST** No new art: only drawings already in the set. Where the set has no subject, the state takes
+  the nearest drawing from the table below and the CTO decides before any new subject is drawn
+  (section 4, "Illustrations": a new subject goes into the set first, never into a screen).
+- **MUST** `ci/scripts/check-state-illustrations.mjs`, part of each app's `lint`, fails when a state
+  page is used without an illustration, when a state page component can render without one, and when a
+  route-level state (a `not-found`, `error` or `global-error` file, an Expo `+not-found` route, an
+  exported `ErrorBoundary`, a router `errorElement`) renders neither a state page nor an illustration.
+  It has no allow-list: a state that cannot carry one goes to the owner, never into an exception.
+- Not full-page states: a state inside a card, a list or a drawer (an empty table, a failed widget)
+  keeps `EmptyState` / `ErrorState` / `Empty` with its pictogram; banners and notices (the offline
+  strip, the past-due notice) and toasts. Auth-canvas pages on `auth.academorix.com` (signed out,
+  session expired, a sign-in, reset or invite link that is gone) follow this rule inside the auth frame;
+  the realm-auth build adds their drawings.
+
+| State with no subject of its own | Nearest drawing |
+| --- | --- |
+| Offline (replacing the page), not available in this build | `error` (no cloud-off drawing) |
+| Maintenance, outage | `error` (no wrench or cone) |
+| Update required | `onboarding` (no download or refresh) |
+| A link, invite or code that is gone | `error` (no broken link) |
+| Module off, coming soon | `onboarding` (a stopwatch about to start) |
+| No access, a private or locked page | `primer-biometric` (a padlock) |
 
 ### Record drawers: previous and next
 
@@ -1123,17 +1177,23 @@ by page. The words always come from the app.
   15 px, left-aligned (start in Arabic). Two or four columns on a desktop, two on a tablet, one on a phone. The
   icon is decoration (`aria-hidden`); the sentence is the content; the row is a list. A fact that needs more than
   two lines is a card, not a point. The words come from the page.
-- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling). The one picture of a person
-  on the web (`@academorix/ui/web`, rules in `person-avatar-model.ts`). An **athlete** is the 3D head of the cast
-  (`castId` = the image's file stem, `char-zayd`, `char-lib-07`; `castImageUrl(id, size, base)` builds the address,
-  webp as shipped, and refuses anything that is not a lowercase id); nothing is drawn per athlete. A **guardian** is a
-  neutral initials chip (no colour per person, never the old flat avatar) until adult heads exist. **Staff** show the
-  approved official photo the app hands over as a signed URL (never built from a name or an id), with the verified
-  mark (`verified` + the app's own `verifiedLabel`), and the initials chip until there is one. Round, one edge,
-  five sizes: xs 24, sm 32, md 40, lg 56, xl 80. The name is the accessible name (`alt` on the image, `aria-label` on
-  the chip); initials are the first and last word's first letter, the Arabic article "ال" never one. Where this
-  conflicts with the older "Avatars" rules in 5f (drawn avatars for athletes and families), this entry wins and 5f is
-  updated when the products have switched.
+- **J `PersonAvatar`** (owner, 19 Nov: every avatar changes to the cast; lead ruling; CTO, 27 Nov: a person never
+  gets an initials tile). The one picture of a person: web `@academorix/ui/web`, phone
+  `apps/mobile/components/ui/person-avatar.tsx`, email `PersonAvatar` in `@academorix/emails` (`components/parts.tsx`);
+  the rules once, in `@academorix/ui/person`. Every people list (athletes, families, guardians, staff, the People 360
+  header, pickers, presence) draws it. What it shows, first that applies: a photo the person consented to and chose
+  (an athlete's where the screen may show one; a staff member's approved official photo, a signed URL never built from
+  a name or an id, with the verified mark); the cast character they picked; else their **default cast character**,
+  `defaultCastId(publicId)` (FNV-1a over the PUBLIC id, `ath_…` / `usr_…`, onto `CAST_IDS`), so one person has one
+  face on every screen, in every app and after every reload. Never seeded by a name. A guardian never has a photo. A
+  picture that fails falls back to the default head; if that fails, the plain ground, named by the person, with no
+  letters. The cast heads ship with each app (`apps/web/public/cast`, `apps/console/public/cast`,
+  `apps/mobile/assets/cast`, byte-equal, checked by the apps' tests) and as PNG for email (`apps/web/public/cast/email`,
+  absolute URLs). `castImageUrl(id, size, base)` builds a web address and refuses anything that is not a lowercase id.
+  Round, one edge, five sizes: xs 24, sm 32, md 40, lg 56, xl 80 (or a px size, or `auto` from the class). The name is
+  the accessible name (`alt` on the image). Letters exist only for things that are not one person, from the one
+  `initialsOf` (`@academorix/ui/names`). Where this conflicts with the older "Avatars" rules in 5f (drawn avatars for
+  athletes and families), this entry wins; the drawn character stays for the avatar builder and its previews.
 
 ### Feedback: toasts, alerts and notices (owner OK, 19 Nov 2026)
 
@@ -1434,14 +1494,17 @@ Console `components/studio/v2`, mobile `components/studio`.
   waiting), Undo / Redo (icon buttons with names), Share, Export, More (Shortcuts, Presentation),
   Save. Presentation keeps the old full-screen frame.
 - **Tool rail** — `ToolRail` on the start edge, tools grouped by kind (select, people and ball,
-  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each an
-  icon button with its name and shortcut. Things that sit at a point drag onto the board (HTML drag
+  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each group
+  a vertical HeroUI `ToggleButtonGroup` (single selection, the current tool selected) of icon
+  `ToggleButton`s with their name and shortcut in a Tooltip. Things that sit at a point drag onto the board (HTML drag
   and drop); the keyboard alternative is Enter / Space on the tool, which places it at the board's
   focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
   compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
   inventory test: every tool of the old layout must stay reachable.
-- **Context bar** — the pitch type from the sport's Studio surfaces with its size in metres, up to
-  five formation chips and More shapes (the full picker in the Inspector), the AI status chip.
+- **Context bar** — the pitch type from the sport's Studio surfaces as a Pro `InlineSelect` (each option
+  with its size in metres, the size shown beside it), up to four shapes as a segment (two to four
+  options; one shape alone is not a segment) and More shapes (the full picker in the Inspector), the
+  step being edited, the AI status chip.
 - **Board** — the realistic pitch (`pitch/realistic-surface.tsx`, from the domain's `pitchGeometry`):
   to-scale regulation lines, goals with nets, mowing stripes, grain, floodlight shading. Its colours
   are content (`pitch/realistic-paint.ts`, fixed hexes, the same in light and dark) so PNG / PDF /
@@ -1449,8 +1512,9 @@ Console `components/studio/v2`, mobile `components/studio`.
   legend (each swatch with words) sit on the board.
 - **Session strip** — under the board: the AI session draft's blocks as steps (focus or hover
   previews a drill's board draft), then the board's own Timeline (steps, play through).
-- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments (stacks under the board below
-  `lg`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
+- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments; from `lg` a Pro `Resizable`
+  split beside the board, below `lg` a bar of the tab names (each with its count) under the board that
+  opens the panel in a bottom sheet (`OverlaySheet`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
   without the rail and context bar.
 - **AI tab** — `StudioAiPanel`: the prompt input, Draft a session (`AiAction`, only with
   `ai.studio.sessionDraft`), `AiThinking` while it works then "Worked for Ns" with a step list (counts,
@@ -1463,6 +1527,82 @@ Console `components/studio/v2`, mobile `components/studio`.
   lime ring. Never generic AI purple or sparkles. The phone draws the same pointer and label over
   its own field and keeps its own toolbar; its AI drafts card has Keep / Preview / Discard / Stop and
   the same conflict mark.
+
+#### Coach Studio on the approved canvas (CoachStudioMap, StudioMap2, CoachStudioBoard, 28 Nov 2026)
+
+The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`, `CoachStudioLive`,
+`StudioSessionPlan`, `StudioDrills`, `StudioComments`) add these patterns to the frame above.
+
+- **MUST** Studio lives under Teams. Its pages share one hub frame, `StudioPage`
+  (`components/studio/studio-page.tsx`): the one `PageHeader` (title, one line, the page's actions) and
+  the Studio section tabs under it, HeroUI `Tabs` used as links (each changes the address, the current
+  one `aria-current="page"`): Boards and plans `/studio`, Drill library `/studio/drills`, Curricula
+  `/studio/curricula`, Season plan `/studio/season/:team`, Formations `/studio/formations`, Event maps
+  `/studio/event-map`. A hand-made pill bar of links is not used. The old `/development/drills` and
+  `/development/curricula` addresses redirect to the Studio ones.
+- **MUST** A person the server refuses Studio to (a viewer) sees the Studio no-access state in the hub
+  frame: "Coach Studio is for coaches and academy staff" and "Ask an owner or admin of <academy> for
+  Studio access", never an empty list. It reads the server's refusal, never a role name.
+- **MUST** The editors (board, session plan, lineup) open as a focus modal over Coach Studio
+  (`StudioEditorSheet`: a full-size HeroUI Modal, screen less 12 px), a child route of `/studio` with its
+  own address that behaves as a route focus sheet: Close, Escape and a press on the scrim leave it with
+  `replace`, back to the Studio page it was opened from (Studio home for a shared link), so Back never
+  reopens what was just closed and a shared link rebuilds the hub, then the editor. Escape goes to the
+  editor first while it has something to clear (a selection, a tool, following someone) and closes the
+  modal only when it has nothing left; an open menu, picker or text field keeps its own Escape. The header starts
+  with an icon button named "Close the editor. The board is saved" (or "… The plan is saved"); with
+  unsaved changes outside a live board it asks first, as every editor does.
+- **MUST** The header's mode tabs are HeroUI `Tabs` used as links (`StudioModeTabs`), never a hand-made
+  list. A mode the board has no record for yet links to where that record is made (Studio home's plans
+  or lineups); a board never guesses another record's id.
+- **MUST** Header actions, in this order: Present (secondary button, ⇧P), Share, Export, More, Save. More
+  holds Duplicate board, Preview as a player, Version history, Print (⌘P), Focus (F), Shortcuts and
+  Archive board (danger, last, after a separator). An item whose server action does not exist yet is
+  left out, never shown disabled without a reason. The save chip on a live board reads "Live · changes
+  saved automatically"; offline it reads "Offline · N changes" (warning tone, icon and words) and a
+  page-level notice names the time the connection dropped; a reader sees "Read-only · live" and a rail
+  cut down to Select and Pan.
+- **MUST** Zoom on the board is one HeroUI `ButtonGroup`: Zoom out, the percentage (a button that goes
+  back to 100 %), Zoom in, Fit (key 0). One key belongs to one control. The legend stays beside it.
+- **MUST** The side panel's tab names carry their count where there is one ("Comments 2") as words plus
+  a count chip, never a dot alone.
+- **MUST** The session plan uses the same frame: Plan tab current, Undo / Redo, Export, Save plan (⌘S),
+  More (Archive plan, Shortcuts); the plan timeline bar is proportional segments with each block's
+  phase in words and the total "75 of 75 min · Fits the session" (or "runs 10 min over", warning tone);
+  minutes are a Pro `NumberStepper`; intensity is a HeroUI `Slider` of five steps, its value said in
+  words. Phase and intensity words, drill categories and durations are always said in the reader's
+  language (`studio-words.ts`), never the domain's English constants. A phase is marked with a chart
+  series token (`--chart-*`) as an edge or stripe beside foreground text, never a status tone. Below
+  768 px the drills column is reached through "Add a drill", which opens it in a sheet. Typing in a
+  field is one Undo step per pause, never one per key. The lineup uses the same frame with the Lineup
+  tab current.
+- **MUST** The drill library is a hub page: a Pro `Segment` (All · Mine · Academy · Starter set; "Template"
+  is called Starter set), filters beside it, a count line, drill cards with a drawn preview (field
+  boards draw the board; set and sequence boards say what they hold in words) and a detail pane.
+- **MUST** Board comments say "Only staff can see comments" in the panel head and filter with a Pro
+  `Segment` Open · Resolved · All.
+- **MUST** People on a live board are one HeroUI `AvatarGroup` (names in its name), the Assistants
+  beside it; pressing it lists each person with Follow. Following keeps the leader's step and view
+  (awareness `view`: a step and metres, never content) and shows "Following <name> · Stop following
+  (Esc)"; Esc stops following before anything else. A person who shared no view yet cannot be
+  followed and says so; a leader who leaves ends it with a notice naming them.
+- **MUST** A note can be "Staff only" (a `SettingSwitch` in the Inspector): athletes and guardians
+  never see it in any form. Share lists what athletes won't see ("2 staff-only notes and 3 comment
+  threads"); a board opened from a match video moment cannot be shared and its switch says why.
+- **MUST** The session strip shows the plan a drill's board belongs to (phase · minutes, title, the
+  block drawn here marked "On this board" in words) with a link to the plan, then the board's steps
+  as Pro `ItemCard`s ("2 · Press · starts at 1.5 s", the current one `aria-current="step"`), Play
+  (Enter) and a HeroUI `Slider` scrubber said as "4.0 of 12.0 s"; a step's length is a Pro
+  `NumberStepper`. The Plan tab links to that plan.
+- **MUST** Formations: views as a segment without counts and a count line, a search (`/` focuses it),
+  a format filter, New formation (a board to arrange, then Save as formation), cards with the drawn
+  shape and "Your academy · 7 v 7 · In possession · version 1 · Used in 6 lineups", and Archive
+  (danger) whose confirm says the lineups that use it keep their version. Phase words are Any phase,
+  In possession, Out of possession and Rotations.
+- **MUST** The drill library filters by age group, shows the first 12 cards then "Show N more", and its
+  detail names who edited it last, its age groups and "In N session plans"; Add to a session plan
+  opens the chosen plan with the drill added as an unsaved block; archiving says the plans that use
+  it keep their blocks.
 
 ## 5a. Inline help (the info icon)
 
@@ -1571,9 +1711,11 @@ parts it adds, and the next editor of the kind reuses them rather than drawing i
   - The status words say where **this member's** work stands: "Connecting…", "Saving…" (their edits
     are not in the stored draft yet), "Saved", "Reconnecting…", "Not connected". There is no
     conflict reload: edits merge.
-  - Each section row's marker slot shows a 20 px initials avatar per other member on that section
-    and the word "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a
-    section id travels; no carets or cursors anywhere, nothing drawn in the preview.
+  - Each section row's marker slot shows a 20 px `PersonAvatar` per other member on that section
+    (their cast character from their public id, never initials: CTO, 27 Nov) and the word
+    "Editing", with a screen-reader sentence ("Sara is editing this section"). Only a section id
+    travels; no carets or cursors anywhere. The preview's co-edit mark carries the first member's
+    cast id (never letters, a name or the member's id) and draws that head.
   - Undo / Redo undo only this member's own steps.
   - While the connection is down, editing pauses behind a warning `Notice` ("Reconnecting…, editing
     is paused") and the editor rejoins with the latest copy. When the server ends the session (the
@@ -1637,9 +1779,11 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 4. **Floating.** Dialogs, popovers, toasts and menus are the same white surface plus ONE soft shadow
    (`--overlay-shadow`), never clipped.
 5. **Website frames.** No grey bezel. A product frame (browser, window) is the app's own window: a white surface
-   with one ring and one soft shadow, the screen's real ground inside it, so a table or card inside is white on
+   with one ring and no shadow; the floating tier carries the one shadow (`--overlay-shadow`: a lifted card, a
+   toast, a floating panel). The screen's real ground sits inside it, so a table or card inside is white on
    that ground exactly as in the app. The `tray` option stays for callers and draws nothing extra. A phone or
-   tablet keeps its device hardware edge (titanium or black), which is hardware, not interface.
+   tablet keeps its device hardware edge (titanium or black) and its soft two-layer hardware shadow ("Frames"),
+   which is hardware, not interface. (Owner, 28 Nov 2026: mockup system, option A.)
 6. **No grey bands.** Section, header-row and toolbar backgrounds use the ground or the surface, never a third
    grey. A "secondary" or "tertiary" card or table is the same surface. (`surface-secondary` stays for a chip,
    a toggle or a pad INSIDE a surface, "Colour roles" above.)
@@ -1809,7 +1953,7 @@ One behaviour on every surface
 
 | Overlay | Behind it | Closes with | Notes |
 | --- | --- | --- | --- |
-| Route drawer (create, edit, a record: 560 / 760 / 1040 / full) | the scrim: the page dims (the backdrop glass of the "three places", `color-mix` of the page colour at 55 % plus a 6 px blur; solid under reduced transparency) and goes inert | Escape, the close button, a click on the scrim (a dirty form asks first, inside the drawer) | focus moves into the drawer and returns to what opened it; the address changes |
+| Route drawer (create, edit, a record: 560 / 760 / 1040 / full) | the scrim: the page dims (the scrim of "Glass, on the floating tier only", `color-mix` of the page colour at 55 % plus a 6 px blur; solid under reduced transparency) and goes inert | Escape, the close button, a click on the scrim (a dirty form asks first, inside the drawer) | focus moves into the drawer and returns to what opened it; the address changes |
 | Stacked drawer | one scrim only; the drawer underneath steps back (slightly narrower and dimmed) | as above, one level at a time | never more than two visible levels |
 | Dialog, confirm, focus modal, search | the scrim | Escape, Cancel, the scrim (not for a destructive confirm in progress) | centred; focus trapped |
 | Phone sheet (bottom sheet, form sheet) | the platform's dim | swipe down, the close button | native presentation on mobile |
@@ -1832,7 +1976,7 @@ is shown. A design board of a screen has no frame: the board is the screen.
 
 | What is shown | Frame | Rules |
 | --- | --- | --- |
-| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
+| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); one ring and no shadow ("Surfaces" item 5: the floating tier carries the one shadow); the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
 | The desktop app (Mac, Windows) | **Desktop window frame** | macOS window chrome with the real title; Windows only when the text is about Windows |
 | The Academorix app on a phone | **Phone frame: iPhone** (default) | one frame everywhere: current iPhone proportions, Dynamic Island, neutral titanium edge, status bar 9:41 with full signal, Wi-Fi and battery; the screen inside is a real 390 x 844 screen, scaled |
 | Something only Android has (a Play Store page, an Android widget or notification), or "iPhone and Android" side by side | **Phone frame: Android** | a generic modern Android phone (punch-hole camera, thin even bezel), never a maker's logo or a named model (no Samsung, Pixel or other marks); same status bar values |
@@ -1879,7 +2023,8 @@ is shown. A design board of a screen has no frame: the board is the screen.
   flow shows the scrolled state with the edge blur.
 - **Real people, never stand-ins** (owner, 14 Nov). Everything we show or design (product screens, design boards,
   captured shots, frames, decks, emails, the 360, demos) draws each person as the product would: staff with
-  their approved official photo, families and athletes with their drawn cast avatar, a household with initials,
+  their approved official photo, families and athletes with their drawn cast avatar, a household with its paying
+  guardian's `PersonAvatar` (never initials, CTO 27 Nov),
   every name and line of text real-looking fixture copy. A grey bar, grey circle, generic person glyph or
   "Lorem" line standing in for a person or their words is a defect, wherever it is. The only grey shapes allowed
   are a loading skeleton shown as the loading state. A board that still has stand-ins is fixed in the next sweep.
@@ -1907,6 +2052,46 @@ goes to Activity. All of them are `Notice`.
   under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
+
+#### The app strip: one slot, most severe first
+
+The console has one app-strip slot above the top bar (CTO 27 Nov). Every app-wide banner competes for it and
+only the most severe one that is true is drawn; the rest wait for the next page. The order, most severe first
+(the console's `STRIP_ORDER` in `platform/shell/strip-model.ts` is tested against this list):
+
+<!-- strip-order:start -->
+1. `impersonation`: a support session is acting as the person (cannot be dismissed).
+2. `billing`: the academy is read-only after its trial, or a renewal failed (past due).
+3. `factor`: the academy requires a second factor and the person's grace period is running.
+4. `sandbox`: the academy is a sandbox (a non-production environment).
+5. `supportAccess`: a support grant on the whole academy is active (owners and admins).
+6. `sample`: the academy holds sample data, or is loading it.
+7. `setup`: set-up mode, nothing reaches families yet (people who manage the academy).
+8. `trial`: the trial or founding countdown (people who manage billing).
+9. `openInApp`: "Open in the app", a nudge for people who use the desktop app.
+<!-- strip-order:end -->
+
+- **Decided once per page visit, before it paints.** No strip pops in or swaps after paint. A new page takes
+  the reads' answer in the same render as the page; a read that is still out keeps the strip the last page had.
+- **Painted at once on repeat visits.** The last answer is kept on the device per member and academy (ids and
+  enums only, never text) and the strip paints from it straight away. If the reads disagree within the boot
+  wait, the strip is corrected in place (rare); past the wait nothing changes until the next page.
+- **Every banner keeps its box from the first paint.** The slot paints the kept banner before the banner's own
+  read answers, so each banner the slot can hold has a pending shape at its final size: the same frame,
+  controls and lines, its words under a skeleton, nothing in it reachable (`platform/shell/strip-pending.tsx`).
+  If the read then says the banner should not show, the box stays, empty, for the rest of the visit; the kept
+  answer is corrected for the next one. A count that answers after paint (held invites) shows on the next
+  page. The role home's set-up card holds its rows the same way while readiness is out.
+- **The pending shape is the variant that will show.** Where a banner has more than one look, the kept answer
+  holds which one (an enum, never text) and the pending shape paints it: billing manager or not from the
+  server's `canManageBilling` and past due or read-only from `billingStatus` (never a client role check), the
+  trial or the founding countdown, a sandbox with or without a live academy to go to, sample data loaded
+  (warning) or loading (info) with its progress row when the load is the person's. A first visit decides the
+  variant with the strip, so the sample strip waits for the job read while a load runs.
+- **Only the first visit on a device waits**, at most the boot wait (1.2 s, behind the loading screen). After
+  an academy switch the strip uses that academy's kept answer, or waits the same way when there is none.
+- A strip leaves when what it says stops being true (the person dismissed it, left the support session,
+  removed the sample data); the next one shows on the next page.
 
 ### Sample results
 
@@ -1988,20 +2173,91 @@ day a check stops being true; it returns with its new date once fixed.
   reason; staff see that it is off and why, in words (a status chip with an icon), never colour alone.
 - **MUST** "Off" is never red or an alarm: an empty outline plus words.
 
-### Glass, in three places only
+### Glass, on the floating tier only
 
-The brand kit says no glass. This is the one exception:
+Glass is the material of chrome that floats over moving content. It tells the person "this stays while the page
+moves under it". Nothing else is translucent or blurred. The brand kit says no glass; this is the one exception.
+(Owner liked the header glass, board 334; mockup system approved by the owner 28 Nov 2026, relayed by the CTO,
+FIG-88. Replaces "Glass, in three places only".)
 
-1. the sticky top bar;
-2. the floating bulk action bar;
-3. the backdrop behind search and every overlay (dialogs, drawers, focus modals; see "Overlays").
+This rule is for the web (console, Ops, Oversight, website, academy sites, desktop). On mobile the platform
+material does this (`NativeTabs`, `GlassSurface`, iOS 26 liquid glass, a plain surface elsewhere), unchanged
+(owner decision 14 Nov, on recommendation).
 
-This rule is for the web (console, Ops, website, academy sites, desktop). On mobile, floating chrome may use the
-platform's own material (iOS liquid glass through `GlassSurface`, a plain surface elsewhere) (owner decision 14 Nov, on recommendation).
+**MUST be glass** (one recipe, the `--glass-*` tokens below):
 
-Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
-in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
-three are solid. Text over data must stay readable at AA.
+1. The sticky top stack: the banner, the header and the pinned sub-nav (landing, academy Sites), and the top bar
+   of the console, Ops and Oversight, with any bar pinned directly under it (one band, one blur).
+2. The command bar (the command centre panel) and the shell's own popovers: academy switch
+   (`workspace-switcher.tsx`), account (`rail/rail-foot.tsx`), language (Ops `preferences.tsx`), wherever the
+   shell opens them (top bar or rail). Notifications open the Activity side panel, which works with the page and
+   is NOT glass.
+3. The floating bulk action bar and any fixed action bar at the foot of a phone screen.
+4. Coach Studio's tools, zoom and legend while they float over the canvas (solid during a replay).
+5. The scrim behind every overlay: the backdrop recipe of "Overlays", unchanged, the page colour at 55 % plus a
+   6 px blur (`land.css` `.ld-scrim`, console `overlay-sheet.tsx`), solid under reduced transparency. A drawer
+   inside a product picture uses the same scrim; there is no second recipe.
+
+**MUST NOT be glass:** cards, tables, panels, drawers, dialog and sheet bodies, sticky page headers (a second or
+third blurred band blurs twice), menus and context menus (they are read), side panels (Activity, the
+Assistant), toasts (they keep the "Feedback" recipe: a soft status tint, one 1 px edge, a 16 px icon, the close
+inside, the one floating shadow; this holds inside a product picture too), fields, buttons over a photo (a
+solid chip), and anything over a playing video, a redrawing canvas or a replay: there a scrim dense enough to
+read, never `backdrop-filter` (ACA-2449, below).
+
+**Tokens** (`packages/figentra/theming`, generated into `css/theme.css` and `css/native.css`; light / dark):
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--glass-ground` | `var(--background)` | Night |
+| `--glass-mix` | `72%` | `88%` |
+| `--glass-blur` | `20px` | `24px` |
+| `--glass-saturate` | `1.6` | `1.5` |
+| `--glass-hi` | Chalk at 70 % (`color-mix(in oklab, …, transparent)`) | Chalk at 5 % |
+| `--glass-edge` | `var(--separator)` | Chalk 8 % in Night (`color-mix(in oklab, …)`) |
+| `--glass-muted` | `var(--muted)` at 70 % in `var(--foreground)` (`color-mix(in oklab, …)`) | `var(--muted)` |
+| `--glass-danger` | `var(--danger)` at 60 % in `var(--foreground)` (`color-mix(in oklab, …)`) | `var(--danger)` |
+| `--glass-link` | `var(--link)` at 60 % in `var(--foreground)` (`color-mix(in oklab, …)`) | `var(--link)` |
+
+**One utility draws it:** `glass` (a Tailwind v4 `@utility` in `@academorix/theming/roles.css`, so the class in
+markup and `@apply glass` in a stylesheet; Uniwind gets the same name in `native.css`). No screen and no
+stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
+
+```css
+.glass {
+  --muted: var(--glass-muted); /* text inside reads the glass's own muted, danger and link */
+  --danger: var(--glass-danger);
+  --link: var(--glass-link);
+  background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); /* unprefixed only */
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+  border-color: var(--glass-edge);
+}
+.glass.is-floating { box-shadow: inset 0 1px 0 var(--glass-hi), var(--overlay-shadow); }
+```
+
+- **MUST** A bar has no drop shadow; a floating glass part (a popover, the command bar, canvas tools, a floating
+  bar) adds the one `--overlay-shadow` (`is-floating`; in a stylesheet, the same two shadows written out).
+- **MUST** Fallbacks, in the utility: no `backdrop-filter` support, or `prefers-reduced-transparency: reduce` →
+  `--glass-ground`, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
+- **MUST** Every text colour on glass stays at 4.5:1 over the darkest and lightest content that can pass under
+  it (white, black, Ink, Volt) and over the page's ground and card, in both modes. The foreground does on its
+  own. On light glass over black the page's muted falls to 3.4:1, danger to 2.8:1 (a danger menu row such as
+  Sign out, a failure alert) and link to 2.8:1 (the current breadcrumb), so the utility puts `--glass-muted`,
+  `--glass-danger` and `--glass-link` in place of `--muted`, `--danger` and `--link`: `text-muted`,
+  `text-danger`, `text-link` and any component that reads them inside a glass part get the glass's colour with
+  no class of their own. A glass part draws no other text colour (text on its own solid fill, such as
+  `bg-accent text-accent-foreground`, is not on the glass); a new one gets its `--glass-*` token here first.
+  Danger is never colour alone: the row or alert keeps its words and its icon. Held by
+  `packages/figentra/theming/test/glass.test.ts`.
+- The landing keeps its tone-aware recipe (`--ld-glass-*`, `styles/land/glass.css`, `data-tone` light / dark /
+  media; "The landing's top stack" below): the same rule, tuned per section tone.
+- A phone frame's drawn iOS 26 chrome (the liquid glass tab bar and its buttons, "Frames") is the platform's
+  material inside a picture and keeps its own recipe (14 px blur, saturate 1.8, plain under reduced
+  transparency). A product picture that shows the app's own glass bar draws it with `@apply glass`.
+- **BLOCK** A review blocks glass on any surface outside the MUST list, and any `backdrop-blur` /
+  `backdrop-filter` written outside the shared utility, the landing's `glass.css`, the scrim and a phone
+  frame's drawn iOS chrome. `ci/scripts/check-glass.mjs` (`pnpm glass:check`) fails the build on one.
 
 A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
 either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
@@ -2142,7 +2398,7 @@ What these rules replace, and when:
 | Section 4, "Account drawer": the account menu is a drawer | an account menu at the foot of the rail; preferences move into "Your settings" | PR R1-06 |
 | Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |
 | Section 3: tips and shell banners as `Notice` strips on the page | the notice places above | PR R1-10 |
-| Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass only in the three places | PR R1-05 |
+| Blurred sticky page headers, profile headers and drawer headers (`backdrop-blur` in 9 console files today) | glass on the floating tier only | PR R1-05 |
 
 ## 5f. Owner decisions on every surface (13, 14 and 15 Nov 2026)
 
@@ -2314,8 +2570,8 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** Depth comes from the surface levels and one hairline, not from shadows: `surface-shadow` on a card
   (a 1 px ring, a soft drop in light), `overlay-shadow` on menus, popovers, dialogs and drawers. A dragged item
   lifts one step (5e state table). No other shadow in a screen.
-- **MUST** Translucency and blur only in the three glass places (5e "Glass, in three places only"; mobile, see
-  5g.12).
+- **MUST** Translucency and blur only on the floating tier, through the one `glass` utility (5e "Glass, on the
+  floating tier only"; mobile, see 5g.12).
 
 **Icons and pictograms** (section 4 "Icons").
 
@@ -2440,7 +2696,10 @@ neighbouring bands never share a layout. These four are offered to any landing p
 - **Breadcrumbs.** **MUST** From 1024 px, built from the nav registry (`nav.ts`) by `Breadcrumbs`; a page adds its
   record crumb through `usePageCrumb`. Never a hand-built trail. Phones show the title only.
 - **Current place.** **MUST** The current page, tab or step carries `aria-current` and a visible mark (the lean
-  tick or the accent tint with the strong weight), never colour alone.
+  tick or the accent tint with the strong weight), never colour alone. A link tab (HeroUI `Tabs.Tab` with an
+  `href`, whose anchor React Aria draws without `aria-current`) renders that anchor through `LinkTabAnchor`
+  (console `components/platform/link-tab-anchor.tsx`), which adds only `aria-current`; check-pressables lists
+  it as a React Aria render target, and nowhere else writes the anchor by hand.
 - **Tabs and segments.** 5e "Tabs or segments". **MUST** Page tabs sync the address (`?tab=`) and scroll sideways
   on a phone.
 - **Back.** Sub-pages use `SubPageHeader` (section 5 "Sub-pages"); a drawer shows Back only when stacked; mobile
@@ -2736,6 +2995,7 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 | Loading | a skeleton of the real shape (never a full-page spinner); a spinner only inside a button or a small inline area |
 | Refreshing | the current data stays while new data loads; never a skeleton again |
 | Empty, first use | `EmptyState`: what, why, the action that fills it, the brand illustration |
+| In place of the whole page (not found, error, no access, off, offline) | the app's state page with its brand illustration ([Full-page states](#full-page-states-always-carry-a-brand-illustration-owner-28-nov-2026)) |
 | Empty, filtered | what was searched or filtered and "Clear filters" |
 | Error | `ErrorState`, classed by the error (validation, permission, network, conflict, server, not found, expired, integration) with its next step (D10) |
 | No access | a plain state that says who can see it; never an empty table and never greyed data |
@@ -3132,7 +3392,7 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
   Typed and shown codes there use the calm variants. `apps/mobile/components/ui/calm-screens.test.ts` fails if a listed
   calm route imports a banned piece.
 - **MUST** Always dark. Story, highlights, live video, camera and scanner screens are dark whatever the device theme.
-- **MUST** Children and pictures. A child is shown as the drawn character or initials, never a bundled photo. Staff show
+- **MUST** Children and pictures. A child is shown as the drawn character (`PersonAvatar`; never initials, CTO 27 Nov), never a bundled photo. Staff show
   the approved official photo with the verified mark. A picture of a person that is personal or special category (a
   receipt, a pickup photo, a private message picture, an incident photo, a story) is never written to the disk image
   cache.
@@ -3195,7 +3455,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   console, operator and web).
 - Shared lints, part of each app's `lint`: `ci/scripts/check-rtl.mjs` (physical classes, unmirrored directional
   icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
-  allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
+  allow-list), `ci/scripts/check-state-illustrations.mjs` (every full-page state draws a brand illustration
+  through the app's state page; console, Ops, mobile, landing, academy sites), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
 - Repository check in CI: `ci/scripts/check-links.mjs` (`pnpm links:check`; no outside shortener, no tracking on a
   transactional or auth link, 5g.16).
@@ -3214,8 +3475,11 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
+| 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
+| 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |

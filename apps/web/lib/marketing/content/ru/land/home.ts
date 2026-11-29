@@ -3,6 +3,11 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_RU = DATA_LOCATION.ru;
+
 export const STRINGS: Record<string, string> = {
   "Academorix: the operating system for sports academies":
     "Academorix: операционная система для спортивных академий",
@@ -332,8 +337,7 @@ export const STRINGS: Record<string, string> = {
   "No VAT charged on Academorix prices": "НДС на цены Academorix не начисляется",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "Операционная система для спортивных академий: расписание, посещаемость, развитие игроков, защита детей и платежи на одной платформе. Мобильное приложение для тренеров, семей и спортсменов и веб-панель для владельцев и администраторов.",
-  "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}; AI processing in the EU or US is the one exception. The Trust centre has the detail.":
-    "Доступ ограничен ролью каждого человека, медицинские данные видят только нужные сотрудники, семьи могут узнать, кто просматривал данные их ребёнка, а данные детей не попадают в аналитику продукта. Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ {{opensOn:uae}}; единственное исключение: обработка ИИ в ЕС или США. Подробности в Центре доверия.",
+  [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `Доступ ограничен ролью каждого человека, медицинские данные видят только нужные сотрудники, семьи могут узнать, кто просматривал данные их ребёнка, а данные детей не попадают в аналитику продукта. ${DL_RU.long} ${DL_RU.processing} Подробности в Центре доверия.`,
   "Set up in a day": "Запуск за день",
   "Start a 15-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
     "Начните 15-дневный бесплатный период без карты или посмотрите Academorix со своими видами спорта, филиалами и группами на 30-минутном демо.",

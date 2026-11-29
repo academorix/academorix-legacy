@@ -36,7 +36,7 @@ export default function SkillsHome() {
     return (
       <MessageScreen
         headerTitle={t("mobile.skills.title")}
-        pictogram="report"
+        illustration="onboarding"
         title={t("mobile.skills.off.title")}
         description={t("mobile.skills.off.body")}
       />
@@ -56,7 +56,7 @@ export default function SkillsHome() {
           />
           {teams.length === 0 ? (
             <Empty
-              pictogram="report"
+              illustration="onboarding"
               title={t("mobile.skills.noTeams.title")}
               description={t("mobile.skills.noTeams.body")}
             />

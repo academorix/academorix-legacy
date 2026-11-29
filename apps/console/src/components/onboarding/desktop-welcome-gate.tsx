@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { useWelcomePending } from "@/lib/desktop-welcome";
 
-// Only an install that has not seen the welcome ever loads it (and never a browser).
-const DesktopWelcome = lazy(() => import("./desktop-welcome"));
+// Only an install that has not seen the welcome ever loads it (and never a browser). The web
+// build has no welcome at all: `__DESKTOP__` is false outside the desktop app's build.
+const DesktopWelcome = __DESKTOP__ ? lazy(() => import("./desktop-welcome")) : null;
 
 /** The app starts under the welcome a moment after it opens, so the opening is not slowed. */
 const BOOT_AFTER_MS = 2500;
@@ -41,7 +42,7 @@ export function DesktopWelcomeGate({ children }: { children: ReactNode }) {
           {children}
         </div>
       ) : null}
-      {pending ? (
+      {pending && DesktopWelcome ? (
         <Suspense fallback={<div className="desktop-welcome fixed inset-0 bg-background" />}>
           <DesktopWelcome />
         </Suspense>

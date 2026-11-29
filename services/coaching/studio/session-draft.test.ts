@@ -11,6 +11,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { sessionDraftSystemPrompt } from "./session-draft";
 import type { BoardContentWire } from "./wire";
 
@@ -100,7 +101,8 @@ describe("draftStudioSession", () => {
       // Health words never reach the model.
       expect(await code(draft("Light session after his injury"))).toBe("invalid_argument");
 
-      // Per-child AI consent: only Adam's guardian said yes.
+      // Per-child AI consent: only Adam's guardian said yes (Adam's family uses the app).
+      await giveFamilyConsent(w.guardian);
       await safety.setConsent(
         { idempotencyKey: idem(), athleteId: w.u10.athletes[0]!, kind: "ai", granted: true },
         { authData: w.guardian },
@@ -168,6 +170,7 @@ describe("board consent (C9)", () => {
     try {
       const [adam, sara] = w.u10.athletes as [string, string];
       // Adam's guardian said yes in the test above; Sara's never did.
+      await giveFamilyConsent(w.guardian);
       await safety.setConsent(
         { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
         { authData: w.guardian },

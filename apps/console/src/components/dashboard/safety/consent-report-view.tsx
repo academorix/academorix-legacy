@@ -8,6 +8,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { FamilyConsentReportSection } from "./family-consent-report";
 import { useSafetyLabels } from "./kit";
 import { consentInForce, consentWord } from "./safeguarding-model";
 import { useAllOfLevel } from "@academorix/tenancy";
@@ -231,6 +232,8 @@ export function ConsentReportView() {
         resource={report}
         searchPlaceholder={tr("console.care.safety.consentReport.searchPlaceholder")}
       />
+      {/* First-use family consent (owner decision 27 Nov 2026): per family, read-only. */}
+      <FamilyConsentReportSection />
     </div>
   );
 }

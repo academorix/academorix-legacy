@@ -31,6 +31,7 @@ import {
   type FlagCatalogue,
   type FlagDefinition,
   type FlagType,
+  type ModuleFlag,
 } from "./flags";
 
 /*
@@ -94,7 +95,10 @@ describe("flag catalogue", () => {
       expect(def.kind).toBe("module");
       expect(def.default.development).toBe(true);
       expect(def.default.production).toBe(MODULE_FLAGS[k].pilot);
-      expect(def.tenantOverridable).toBe(true);
+      // A tenant override unless the module says otherwise (ACA-2583 D2 (b)); never a user one.
+      const m: ModuleFlag = MODULE_FLAGS[k];
+      expect(def.tenantOverridable).toBe(m.tenantOverridable ?? true);
+      expect(def.userOverridable).toBe(false);
     }
     // Owner decision 2026-10-04: academy branding on every plan (row 20.40 reads the list from
     // the plan catalogue, so it stays gatable there).

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EXTRA_COLOUR_NAMES, TOKEN_NAMES } from "../src";
+import { EXTRA_COLOUR_NAMES, GLASS_VARIABLE_NAMES, TOKEN_NAMES } from "../src";
 
 /*
  * Gate: the contract with HeroUI (docs/standards/theming.md section 6; R1-38g).
@@ -19,9 +19,10 @@ import { EXTRA_COLOUR_NAMES, TOKEN_NAMES } from "../src";
 
 /**
  * Documented extras beyond TOKEN_NAMES that css/theme.css may set: the row states and role colours
- * of semantic.ts (R1-38b). A new one goes through docs/standards/theming.md section 4 first.
+ * of semantic.ts (R1-38b), and the glass of the floating tier (GLASS, ui.md 5e). A new one goes
+ * through docs/standards/theming.md section 4 first.
  */
-const OURS_EXTRAS: readonly string[] = [...EXTRA_COLOUR_NAMES];
+const OURS_EXTRAS: readonly string[] = [...EXTRA_COLOUR_NAMES, ...GLASS_VARIABLE_NAMES];
 
 /**
  * HeroUI source variables that are not colours of the theme, so theme.css need not set them:

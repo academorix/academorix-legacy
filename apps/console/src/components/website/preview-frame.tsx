@@ -1,14 +1,13 @@
 import { isApiError, type SitePreviewView } from "@academorix/api";
 import { useMintPreviewView, type SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
+import { defaultCastId } from "@academorix/ui/web";
 import { Button, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState, ErrorState } from "@/components/platform";
 import { useT } from "@/lib/i18n";
-
-import { initials } from "@/components/dashboard/presence/presence-avatars";
 
 import { useCoeditPeers } from "./coedit-context";
 import {
@@ -227,7 +226,7 @@ export function PreviewFrame({
           more > 0
             ? t("console.website.coedit.editingSectionMore", { names, count: more })
             : t("console.website.coedit.editingSection", { names, count }),
-        initials,
+        defaultCastId,
       )
     : [];
   const marksKey = JSON.stringify(marks);

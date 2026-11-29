@@ -323,7 +323,8 @@ const linkList = (name: string, description?: string) =>
   });
 
 /** Mirrors `PlatformCard`. */
-const platformCards = (name: string, description?: string) =>
+/** `required: false` where only one kind of an item has the cards (a stack layer of kind links). */
+const platformCards = (name: string, description?: string, required = true) =>
   objList(
     name,
     "platformCard",
@@ -334,7 +335,7 @@ const platformCards = (name: string, description?: string) =>
       str("icon", { required: true, list: PLATFORM_ICONS }),
       chipField("Leave empty for a capability that is live on every plan."),
     ],
-    { required: true, description, preview: { select: { title: "title", subtitle: "href" } } },
+    { required, description, preview: { select: { title: "title", subtitle: "href" } } },
   );
 
 /** Mirrors `PlatformLine`. */
@@ -399,6 +400,8 @@ const kanbanBoard = obj("board", [
         str("date"),
         kanbanChip("chip"),
         num("moveFrom", { description: "The column this card glides from, once." }),
+        str("next", { description: "The next step, shown in the card's drawer." }),
+        objList("activity", "kanbanActivity", [str("text", req), str("when")]),
       ]),
       str("more"),
     ],
@@ -685,7 +688,7 @@ export const platformStack = defineSection(
           description: "providers: live ones only.",
           preview: { select: { title: "name" } },
         }),
-        platformCards("cards", "links"),
+        platformCards("cards", "links: the linked cards.", false),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "kind" } } },
     ),

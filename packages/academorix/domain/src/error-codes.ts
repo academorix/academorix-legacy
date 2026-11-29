@@ -24,6 +24,9 @@ export const ERROR_CODES = [
   // shared (services/lib)
   "sign_in_required",
   "no_active_tenant",
+  // a module switched off for the caller's academy (services/lib/module-gate.ts makeModuleGate,
+  // ACA-2583): the same flag answer the clients hide the module by
+  "module_off",
   "missing_permission",
   "invalid_cursor",
   "invalid_date",

@@ -1,11 +1,14 @@
-import { PLAN_PHASE_LABEL, type BoardContent, type PlanPhase } from "@academorix/domain";
+import { PLAN_PHASES, type BoardContent, type PlanPhase } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { useT } from "@/lib/i18n";
 
+import { phaseWord } from "../studio-words";
 import type { DraftBlock } from "./use-ai-drafts";
+
+const isPlanPhase = (v: string): v is PlanPhase => (PLAN_PHASES as readonly string[]).includes(v);
 
 /*
  * Coach Studio v2 session strip (plan §13), under the board: the warm-up and drills of the
@@ -34,7 +37,7 @@ export function SessionStrip({
           data-slot="session-blocks"
         >
           {shown.map((b, i) => {
-            const phase = PLAN_PHASE_LABEL[b.phase as PlanPhase] ?? b.phase;
+            const phase = isPlanPhase(b.phase) ? phaseWord(t, b.phase) : b.phase;
             const kept = b.status === "kept";
             return (
               <li key={b.id} className="shrink-0">

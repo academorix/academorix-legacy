@@ -4,7 +4,17 @@
  * `./index.ts`. Every word of the drawings is a field; prices are never here (the capsule and the
  * price table are written from the price book).
  */
-import { bool, defineSection, num, obj, objList, str, strList, text } from "../../helpers";
+import {
+  bool,
+  defineSection,
+  num,
+  obj,
+  objList,
+  RETIRED_INITIALS,
+  str,
+  strList,
+  text,
+} from "../../helpers";
 import { heroFields } from "./addons";
 
 const req = { required: true };
@@ -413,7 +423,7 @@ export const aoVideoCheck = defineSection(
               { preview: { select: { title: "n", subtitle: "state" } } },
             ),
             str("shirtsNote"),
-            obj("coach", [str("initials", req), str("name", req), str("role", req)]),
+            obj("coach", [str("initials", RETIRED_INITIALS), str("name", req), str("role", req)]),
             str("action"),
             obj("card", [
               str("title", req),

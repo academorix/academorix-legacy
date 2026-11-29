@@ -167,6 +167,17 @@ build_workspace_deps() {
   pnpm turbo run build --filter="$1^..."
 }
 
+# Tracked files a Next app's build:cf can rewrite in this checkout: next build rewrites the committed
+# next-env.d.ts (a type reference only), and the landing regenerates a stale public/i18n dictionary.
+# The tree was clean (checked above), so this puts back exactly what is committed. Each Next step
+# calls it after its build on success AND on failure, so a later step or the next run of this script
+# (say "staging sites") still finds a clean tree (ACA-2030).
+restore_build_outputs() {
+  local paths=("apps/$1/next-env.d.ts")
+  if [[ $1 == web ]]; then paths+=(apps/web/public/i18n); fi
+  git -C "$root" checkout --quiet -- "${paths[@]}"
+}
+
 # A preview Worker gets versions only; the first upload needs the Worker to exist, so it is
 # deployed once (no routes, workers.dev off: only its version aliases answer).
 ensure_worker() {
@@ -185,10 +196,15 @@ ensure_worker() {
 
 deploy_console() {
   echo "== console: build"
+  # CONSOLE_BUDGET_DEPLOY=1: this is the deploy, built with the real keys from /ci. The bundle budget
+  # fails a CI measurement without every public key (ci/scripts/console-deploy-env.json; the gates
+  # build with inert stand-ins), but a dev or preview deploy whose key is really unset builds a
+  # smaller bundle, never an under-measured one, so it passes here. Every VITE_ name below is listed
+  # in console-deploy-env.json (ci/scripts/console-deploy-env.test.mjs).
   VITE_APP_ENV="$app_env" VITE_APP_VERSION="console-$sha" \
   VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" VITE_LANDING_URL="$site" \
   VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" VITE_SITES_APEX="$sites_apex" \
-  VITE_API_SAME_ORIGIN="$same_origin" \
+  VITE_API_SAME_ORIGIN="$same_origin" CONSOLE_BUDGET_DEPLOY=1 \
     vault pnpm --filter @academorix/console build
   if [[ $mode == upload ]]; then
     ensure_worker apps/console academorix-console-preview \
@@ -229,10 +245,8 @@ deploy_web() {
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/web build:cf
-  # next build rewrites the committed apps/web/next-env.d.ts (a type reference only). Put it back, so a
-  # later step in the same checkout (the academy sites) still finds a clean tree (ACA-2030).
-  git -C "$root" checkout --quiet -- apps/web/next-env.d.ts
+    vault pnpm --filter @academorix/web build:cf || { local rc=$?; restore_build_outputs web; return "$rc"; }
+  restore_build_outputs web
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
@@ -245,7 +259,7 @@ deploy_web() {
   if [[ $env_name == dev || $env_name == preview || $env_name == staging-aws ]]; then
     (
       trap 'git -C "$root" checkout --quiet -- apps/web/wrangler.jsonc' EXIT
-      # `|| exit`: errexit is off inside a function called as `deploy_web || …`.
+      # `|| exit`: ends this subshell (and the landing step) even where errexit is off.
       vault node tools/scripts/cf-cache-bindings.mjs apps/web "$env_name" || exit 1
       web_ship
     )
@@ -278,7 +292,8 @@ deploy_docs() {
   build_workspace_deps @academorix/docs
   NEXT_PUBLIC_SITE_URL="$help_url" \
   NEXT_PUBLIC_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/docs build:cf
+    vault pnpm --filter @academorix/docs build:cf || { local rc=$?; restore_build_outputs docs; return "$rc"; }
+  restore_build_outputs docs
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
@@ -305,9 +320,10 @@ deploy_sites() {
   # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
   # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
   # writes their ids into wrangler.jsonc of this checkout only. The tree was clean (checked
-  # above), so the restore on the way out puts back exactly what is committed.
+  # above), so the restore on the way out puts back exactly what is committed (with next-env.d.ts,
+  # which its build rewrites), whether the step ends or fails.
   (
-    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc' EXIT
+    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc; restore_build_outputs sites' EXIT
     # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
     # KV namespace and D1 database are created only once the owner turns the page cache on.
     if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then
@@ -338,32 +354,82 @@ if [[ $env_name == preview && $target != console && $target != web && $target !=
   echo "$env_name has no $target deploy" >&2; exit 1
 fi
 
+# Each Worker step runs on its own (28 Nov: a landing over its size budget must not hold back the
+# help centre or the academy websites). A step runs in a subshell with errexit on, so it stops at its
+# OWN first failure (build, size budget, smoke, deploy) and nothing else; every step after it still
+# runs, each reports its rc, and the script exits non-zero once all have run if any step failed.
+# tools/scripts/deploy-frontends.test.mjs runs this with stubbed commands (no network).
 status=0
+step_names=()
+step_rcs=()
+# The work of one step, by its name (extra arguments: the host-routes check's zone and flags).
+step_work() {
+  local name="$1"
+  shift
+  case "$name" in
+    console) deploy_console ;;
+    operator) deploy_operator ;;
+    landing) deploy_web ;;
+    "help centre") deploy_docs ;;
+    sites) deploy_sites ;;
+    "host routes" | "sites routes") vault node tools/scripts/cf-host-routes.mjs "$@" ;;
+    *) echo "unknown step: $name" >&2; return 1 ;;
+  esac
+}
+run_step() {
+  local name="$1" rc
+  # A plain statement (not `( … ) || …`), so errexit holds inside the subshell and its functions.
+  set +e
+  (
+    set -e
+    step_work "$@"
+  )
+  rc=$?
+  set -e
+  step_names+=("$name")
+  step_rcs+=("$rc")
+  if ((rc)); then
+    status=1
+    echo "== $name: FAILED (rc=$rc); the other steps still run" >&2
+  else
+    echo "== $name: ok"
+  fi
+}
+
 case "$target" in
-  console) deploy_console ;;
-  web) deploy_web || status=1 ;;
-  docs) deploy_docs || status=1 ;;
-  operator) deploy_operator ;;
-  sites) deploy_sites ;;
-  all)
-    deploy_console
-    [[ $env_name == preview ]] || deploy_operator
-    deploy_web || status=1
-    [[ $env_name == preview ]] || deploy_docs || status=1 ;;
+  console | web | docs | operator | sites | all) ;;
   *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
+esac
+case "$target" in
+  console) run_step console ;;
+  web) run_step landing ;;
+  docs) run_step "help centre" ;;
+  operator) run_step operator ;;
+  sites) run_step sites ;;
+  all)
+    run_step console
+    if [[ $env_name != preview ]]; then run_step operator; fi
+    run_step landing
+    if [[ $env_name != preview ]]; then run_step "help centre"; fi ;;
 esac
 # Every app host answers with its own app, not the console's catch-all zone routes: ensure each
 # non-console Custom Domain has its no-Worker exclusion route, then check the hosts (ACA-2032).
 case "$env_name" in
-  staging | prod) vault node tools/scripts/cf-host-routes.mjs academorix.com || status=1 ;;
+  staging | prod) run_step "host routes" academorix.com ;;
 esac
 # The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
 # Worker and a slug host answers from it, not from a console (tools/scripts/lib/sites-routes.mjs).
 if [[ $target == sites ]]; then
   case "$env_name" in
-    staging) vault node tools/scripts/cf-host-routes.mjs academorix.online --sites staging || status=1 ;;
-    prod) vault node tools/scripts/cf-host-routes.mjs academorix.site --sites prod || status=1 ;;
+    staging) run_step "sites routes" academorix.online --sites staging ;;
+    prod) run_step "sites routes" academorix.site --sites prod ;;
   esac
 fi
+# One line per step, then the overall result (the box tool and frontends.yml read the exit code).
+echo "== summary ($env_name, $sha): rc=$status"
+for i in ${step_names[@]+"${!step_names[@]}"}; do
+  if ((step_rcs[i])); then result=FAILED; else result=ok; fi
+  printf '==   %-14s rc=%s %s\n' "${step_names[$i]}:" "${step_rcs[$i]}" "$result"
+done
 echo "done ($env_name, $sha)"
 exit "$status"

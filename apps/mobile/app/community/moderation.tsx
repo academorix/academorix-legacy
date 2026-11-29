@@ -40,7 +40,7 @@ export default function ModerationQueue() {
   if (!home.data.canModerate)
     return (
       <Empty
-        illustration="team-pennant"
+        illustration="primer-biometric"
         title={t("mobile.community.moderation.notAllowed")}
         description={t("mobile.queryState.error.forbidden")}
       />

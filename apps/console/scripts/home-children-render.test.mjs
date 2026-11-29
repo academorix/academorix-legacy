@@ -15,7 +15,7 @@
  *      or without the overview read.
  *
  * That the decisions are kept after the first render is the model tests' (first-run-model,
- * role-home-model decidePrompt, setup-visit-model for the set-up strip). A browser CLS
+ * role-home-model decidePrompt, strip-model for the app strip and set-up mode). A browser CLS
  * measurement is the owner's / Qossai's staging pass.
  */
 import assert from "node:assert/strict";

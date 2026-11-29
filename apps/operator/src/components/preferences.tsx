@@ -22,7 +22,7 @@ export function LanguageMenu() {
       <Button isIconOnly aria-label={t("ops.language")} size="sm" variant="ghost">
         <Globe aria-hidden className="size-4" />
       </Button>
-      <Dropdown.Popover placement="bottom end">
+      <Dropdown.Popover className="glass is-floating border" placement="bottom end">
         <Dropdown.Menu
           aria-label={t("ops.language")}
           selectedKeys={new Set([locale])}

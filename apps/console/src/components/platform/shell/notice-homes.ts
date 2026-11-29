@@ -3,7 +3,8 @@
  * (R1-10, ui.md 5e "Where a notice may appear"). One home each, and the unit test reads the
  * sources to prove it: the component is mounted in its home's file and nowhere else in the frame.
  *
- *   app-strip   above the top bar, for what is true of the whole app (security and money first)
+ *   app-strip   the one slot above the top bar, for what is true of the whole app; the most severe
+ *               true banner holds it (`strip-model.ts`, ui.md "The app strip: one slot")
  *   setup-chip  the one "Setup" chip by the page title, for unfinished set-up
  *   page-info   the "i" card by the page title (tips and news)
  *   whats-new / activity   homes of release news and of what arrives while you are elsewhere
@@ -20,7 +21,7 @@ export interface NoticeHomeEntry {
 }
 
 export const NOTICE_HOMES = {
-  // Security and money: always visible, never behind another notice.
+  // Security and money: the most severe of the slot's banners (`STRIP_ORDER`).
   FactorBanner: { home: "app-strip", file: "shell/strip-host.tsx", mount: "FactorBanner" },
   PlanBanner: { home: "app-strip", file: "shell/strip-host.tsx", mount: "PlanBanner" },
   // The whole app is in a test mode, holds sample data, is in set-up mode, or a support grant is on.

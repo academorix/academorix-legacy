@@ -127,6 +127,14 @@ export const OPS_ROUTE_SERVES = {
   consentCenter: fits<Serves<Wire<"safety", "consentCenter">, Out<"consentCenter">>>(true),
   setConsent: fits<Serves<Wire<"safety", "setConsent">, Out<"setConsent">>>(true),
   accessLog: fits<Serves<Wire<"safety", "accessLog">, Out<"accessLog">>>(true),
+  familyConsentStatus:
+    fits<Serves<Wire<"safety", "familyConsentStatus">, Out<"familyConsentStatus">>>(true),
+  giveFamilyConsent:
+    fits<Serves<Wire<"safety", "giveFamilyConsent">, Out<"giveFamilyConsent">>>(true),
+  withdrawFamilyConsent:
+    fits<Serves<Wire<"safety", "withdrawFamilyConsent">, Out<"withdrawFamilyConsent">>>(true),
+  familyConsentReport:
+    fits<Serves<Wire<"safety", "familyConsentReport">, Out<"familyConsentReport">>>(true),
   incidents: fits<Serves<Wire<"safety", "incidents">["incidents"], Out<"incidents">>>(true),
   incident: fits<Serves<Wire<"safety", "incident">, Out<"incident">>>(true),
   signOffIncident: fits<Serves<Wire<"safety", "signOffIncident">, Out<"signOffIncident">>>(true),

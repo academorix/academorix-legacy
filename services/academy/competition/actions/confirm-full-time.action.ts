@@ -19,5 +19,5 @@ on the result screen.`,
     { from: "../match-events", names: ["ConfirmRequest"] },
   ],
   handler: { file: "../match-events", export: "confirmFullTimeHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

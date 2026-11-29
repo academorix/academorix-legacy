@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 import type { FieldOption } from "../core/fields";
@@ -36,10 +36,10 @@ export const CONCERN_SUMMARY_MIN = 10;
 
 export function raiseConcernSchema(w: RaiseConcernWords) {
   return z.object({
-    athleteId: z.string().min(1, w.athleteRequired),
-    category: z.string().min(1, w.categoryRequired),
-    severity: z.string().min(1, w.urgencyRequired),
-    summary: z.string().trim().min(CONCERN_SUMMARY_MIN, w.summaryTooShort),
+    athleteId: z.string().check(z.minLength(1, w.athleteRequired)),
+    category: z.string().check(z.minLength(1, w.categoryRequired)),
+    severity: z.string().check(z.minLength(1, w.urgencyRequired)),
+    summary: z.string().check(z.trim(), z.minLength(CONCERN_SUMMARY_MIN, w.summaryTooShort)),
   });
 }
 export type RaiseConcernValues = z.input<ReturnType<typeof raiseConcernSchema>>;

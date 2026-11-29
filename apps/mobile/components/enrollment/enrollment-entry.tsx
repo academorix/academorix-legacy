@@ -9,14 +9,20 @@ import { Icon } from "@/components/ui/icon";
 import { PressableScale } from "@/components/ui/press";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 
 /**
  * Family home entry to "Places & waitlists": loud when an offer waits for an answer (with the
  * time left), quiet with the waitlist position otherwise, and a plain "Request a place" link
  * when nothing is pending. Words from the catalogue; the card gives the same press feedback as
- * every other pressable card.
+ * every other pressable card. Nothing while the `enrollment` module is off: the server refuses
+ * the read then (ACA-2583).
  */
 export function EnrollmentEntry() {
+  return useModuleOn("enrollment") ? <Entry /> : null;
+}
+
+function Entry() {
   const { t } = useI18n();
   const q = useFamilyEnrollment();
   const d = q.data;

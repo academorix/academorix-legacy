@@ -198,6 +198,12 @@ export interface AcademyProfile {
   reportingCurrency: string;
   /** `BusinessType` key; drives the member payload's default modules (row 2.49). */
   businessType: string;
+  /**
+   * The modules an operator added to the business type for this academy (ACA-2583, migration 70):
+   * module keys, sorted. The member payload's modules follow the type plus these, as the server's
+   * type rule does.
+   */
+  typeModulesAdded: string[];
   /** The academy theme (logo refs, colours …); null = the Academorix baseline. */
   theme: TenantThemeInputWire | null;
   /**
@@ -254,6 +260,7 @@ export const academyProfile = api(
           country: t.country ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
+          typeModulesAdded: [...new Set(t.typeModulesAdded)].sort(),
           theme: themeWire(await readStoredTheme(t.id, t.theme)),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },

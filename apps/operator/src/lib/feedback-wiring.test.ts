@@ -60,9 +60,10 @@ test("the generated settings registry and the shared clamps agree", () => {
   };
   for (const kind of ["success", "info", "warning", "withAction"]) {
     const key = `ui.feedback.toastMs.${kind}`;
-    const start = form.indexOf(`"${key}": {`);
+    // Each entry is `"<key>": formMeta("<key>", { … }),` (the generated file writes it compactly).
+    const start = form.indexOf(`formMeta("${key}", {`);
     assert.ok(start >= 0, `${key} is in the generated registry`);
-    const entry = form.slice(start, form.indexOf("\n  },", start));
+    const entry = form.slice(start, form.indexOf("\n  }),", start));
     const bounds = new RegExp(`\\n  ${kind}: \\{ min: (\\d+), max: (\\d+) \\},`).exec(shared);
     assert.ok(bounds, `${kind} bounds in @academorix/ui/feedback`);
     assert.equal(num(entry, /"min": (\d+)/, `${key} min`), Number(bounds[1]), `${key} min`);
@@ -73,6 +74,6 @@ test("the generated settings registry and the shared clamps agree", () => {
       `${key} default`,
     );
   }
-  const keep = form.slice(form.indexOf('"accessibility.keepMessagesLonger": {'));
-  assert.match(keep.slice(0, keep.indexOf("\n  },")), /"default": false/);
+  const keep = form.slice(form.indexOf('formMeta("accessibility.keepMessagesLonger", {'));
+  assert.match(keep.slice(0, keep.indexOf("\n  }),")), /"default": false/);
 });

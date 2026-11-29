@@ -1,5 +1,17 @@
-import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
-import { DPA_VERSION_PRE_RECORD, maskAccount, opsCouponProblem } from "@academorix/domain";
+import {
+  FLAG_CATALOGUE,
+  MODULE_FLAGS,
+  typeModulesAddable,
+  type AppEnv,
+  type FlagCatalogue,
+  type FlagLayer,
+} from "@academorix/api";
+import {
+  businessTypeOf,
+  DPA_VERSION_PRE_RECORD,
+  maskAccount,
+  opsCouponProblem,
+} from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
@@ -33,6 +45,7 @@ import type {
   OperatorStaffWire,
   OperatorTenantDetailWire,
   OperatorTenantPaymentsWire,
+  OperatorTypeModulesWire,
 } from "./wire";
 
 /*
@@ -179,6 +192,22 @@ export async function dpaOf(
   };
 }
 
+/** The academy page's "modules added to this type" (ACA-2583): every module the type leaves out. */
+export function typeModulesWire(
+  businessType: string,
+  added: readonly string[],
+): OperatorTypeModulesWire {
+  return {
+    businessType,
+    businessTypeLabel: businessTypeOf(businessType).label,
+    modules: typeModulesAddable(businessType).map((key) => ({
+      key,
+      label: MODULE_FLAGS[key].label,
+      added: added.includes(key),
+    })),
+  };
+}
+
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
@@ -208,6 +237,7 @@ export const operatorTenant = api(
         leadless,
         offer,
         dpa,
+        typeModules,
       ] = await Promise.all([
         settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
         settled(paymentsOf([t]), [], "payments"),
@@ -246,6 +276,8 @@ export const operatorTenant = api(
         settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
         // The DPA the academy accepted (read-only): version, time and the member's name.
         dpaOf(t.dpa),
+        // The business type and the modules added to it (ACA-2583).
+        settled(tenancy.typeModules({ tenantId: t.id }), { academy: null }, "typeModules"),
       ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
@@ -282,6 +314,9 @@ export const operatorTenant = api(
             : null,
         offer: offer.offer,
         dpa,
+        typeModules: typeModules.academy
+          ? typeModulesWire(typeModules.academy.businessType, typeModules.academy.added)
+          : null,
       };
     }),
 );
@@ -437,6 +472,51 @@ export const markAcademyLive = api(
               after: true,
             });
           return r;
+        },
+      );
+    }),
+);
+
+/**
+ * "Modules added to this type" (ACA-2583, CTO ruling 2): replace the modules added to the academy's
+ * business type, each one a module the type leaves out (a gym's medical modules, an academy's front
+ * desk). The server's type rule (the type gate, config's moduleFlag) and the Member Config follow
+ * the list at once. Roster `platform_config`, a fresh second factor (step-up) and a reason, as every
+ * module write; idempotent; audited in the academy's log and the operator trail with the module
+ * keys before and after (ids and keys only).
+ */
+export const setTenantTypeModules = api(
+  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/type-modules" },
+  async (req: TenantAction & { modules: string[] }): Promise<OperatorTypeModulesWire> =>
+    guard(async () => {
+      const a = await operatorWith("platform_config", { stepUp: true });
+      const reason = await reasonOf(req.reason);
+      if (!Array.isArray(req.modules) || req.modules.length > 50)
+        throw coded.invalidArgument(
+          "support_type_modules_list",
+          "modules is a list of module keys, at most 50",
+        );
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `typeModules:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsSetTypeModules({ id: req.id, modules: req.modules });
+          if (r.before.join(",") !== r.after.join(","))
+            await recordAction(
+              a,
+              req.id,
+              "academy.type_modules_changed",
+              reason,
+              req.idempotencyKey,
+              { field: "type_modules_added", before: r.before, after: r.after },
+            );
+          return typeModulesWire(r.businessType, r.after);
         },
       );
     }),

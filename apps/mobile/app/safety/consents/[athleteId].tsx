@@ -10,6 +10,7 @@ import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
+import { FamilyConsentChildNotice } from "@/components/family-consent/child-consent-notice";
 import { CardPhotoConsent } from "@/components/safety/card-photo-consent";
 import { toastFailure } from "@/components/commerce/feedback";
 import { splitName } from "@/components/safety/labels";
@@ -154,6 +155,10 @@ export default function ConsentCenter() {
                     : t("mobile.safety.consents.intro", { first })}
                 </Text>
               </View>
+
+              {/* First-use family consent (owner decision 27 Nov 2026): AI, video and wearables
+                  also wait for it; the server says whether it stands for this child. */}
+              {!asSelf ? <FamilyConsentChildNotice athleteId={athleteId} /> : null}
 
               {!asSelf ? (
                 <CardPhotoConsent

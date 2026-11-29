@@ -513,7 +513,9 @@ function KitGalleryBody() {
               </Row>
             </View>
           ))}
-          <Caption>Avatar with a programme ring, initials, and the 96 size</Caption>
+          <Caption>
+            Avatar with a programme ring, and the 96 size (a person never gets initials)
+          </Caption>
           <Row>
             <Avatar
               role="athlete"
@@ -527,7 +529,7 @@ function KitGalleryBody() {
               size="base"
               firstName="Omar"
               lastName="Saleh"
-              face="initials"
+              seed="ath_kit_omar"
               programme="combat"
             />
             <Avatar role="athlete" size="xl" firstName="Maya" lastName="Khoury" />
@@ -646,6 +648,7 @@ function KitGalleryBody() {
             <MessageScreen
               shell="note"
               rootTestID="kit.message.note"
+              illustration="error"
               title="This link cannot be opened."
               action={{
                 label: "Close",

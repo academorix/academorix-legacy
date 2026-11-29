@@ -13,6 +13,7 @@ import {
 } from "~encore/clients";
 
 import { draftFor, world, type World } from "../../../academy/competition/test-world";
+import { giveFamilyConsent } from "../../../care/safety/test-world";
 import type { MatchEventsV1 } from "../../../academy/competition/events";
 import type { AuthData } from "../../../lib/auth-data";
 import { communityFake } from "../../../lib/contracts/community-fake";
@@ -405,6 +406,7 @@ describe("AI captions (ai.stories.captions)", () => {
     expect(first).toMatchObject({ captionSource: "ai", aiGenerated: true });
     expect(first.captions.en).toBe("What a day for U10 Boys!");
     expect(prompts.join(" ")).not.toContain("P0"); // photo yes, AI not yet
+    await giveFamilyConsent(w.guardian); // P0's family uses the app (first-use consent)
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: p0!, kind: "ai", granted: true },
       { authData: w.guardian },

@@ -1,5 +1,4 @@
-import { Button, Tooltip } from "@heroui/react";
-import { clsx } from "clsx";
+import { ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -13,6 +12,9 @@ import { RAIL_DRAG_TYPE, encodeRailDrag, type RailGroup, type RailTool } from ".
  * equipment, text, markers) can be dragged onto the board; the keyboard alternative is to
  * activate one with Enter or Space, which places it at the board's focus (the selection, else
  * the last pointer position, else the centre). A pointer press picks the tool as before.
+ *
+ * Each group is a vertical HeroUI ToggleButtonGroup (single selection, the current tool selected;
+ * arrow keys move within it), every tool a ToggleButton with its name and key in a Tooltip.
  */
 export function ToolRail({
   groups,
@@ -50,53 +52,60 @@ export function ToolRail({
         {groups
           .filter((g) => g.items.length)
           .map((g, gi) => (
-            <div
-              key={g.id}
-              aria-label={tr(g.label)}
-              className="flex flex-col items-center gap-1"
-              role="group"
-            >
+            <div key={g.id} className="flex flex-col items-center gap-1">
               {gi > 0 ? <span aria-hidden className="my-1 h-px w-7 bg-separator" /> : null}
-              {g.items.map((i) => {
-                const active = tool === i.tool;
-                const disabled = readOnly && i.tool !== "select" && i.tool !== "pan";
-                const name = tr(i.label);
-                const label = i.key ? `${name} (${i.key})` : name;
-                return (
-                  <span
-                    key={i.tool}
-                    className="inline-flex"
-                    data-rail-tool={i.tool}
-                    draggable={i.draggable && !disabled}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData(RAIL_DRAG_TYPE, encodeRailDrag(i.tool));
-                      e.dataTransfer.effectAllowed = "copy";
-                    }}
-                  >
-                    <Tooltip delay={300}>
-                      <Button
-                        isIconOnly
-                        aria-description={
-                          i.draggable ? tr("console.studio.v2.rail.dragHint") : undefined
-                        }
-                        aria-label={label}
-                        aria-pressed={active}
-                        className={clsx(active && "bg-accent text-accent-foreground")}
-                        isDisabled={disabled}
-                        size="sm"
-                        variant={active ? "primary" : "ghost"}
-                        onPress={(e) => {
-                          onTool(i.tool as Tool);
-                          if (i.draggable && e.pointerType === "keyboard") onPlaceAtFocus(i.tool);
-                        }}
-                      >
-                        {icons(i.tool)}
-                      </Button>
-                      <Tooltip.Content placement="end">{label}</Tooltip.Content>
-                    </Tooltip>
-                  </span>
-                );
-              })}
+              <ToggleButtonGroup
+                aria-label={tr(g.label)}
+                className="flex-col"
+                isDetached
+                orientation="vertical"
+                selectedKeys={g.items.some((i) => i.tool === tool) ? [tool] : []}
+                selectionMode="single"
+                size="sm"
+                onSelectionChange={(keys) => {
+                  const next = [...keys][0];
+                  const item = g.items.find((i) => i.tool === next);
+                  if (item) onTool(item.tool as Tool);
+                }}
+              >
+                {g.items.map((i) => {
+                  const disabled = readOnly && i.tool !== "select" && i.tool !== "pan";
+                  const name = tr(i.label);
+                  const label = i.key ? `${name} (${i.key})` : name;
+                  return (
+                    <span
+                      key={i.tool}
+                      className="inline-flex"
+                      data-rail-tool={i.tool}
+                      draggable={i.draggable && !disabled}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(RAIL_DRAG_TYPE, encodeRailDrag(i.tool));
+                        e.dataTransfer.effectAllowed = "copy";
+                      }}
+                    >
+                      <Tooltip delay={300}>
+                        <ToggleButton
+                          isIconOnly
+                          aria-description={
+                            i.draggable ? tr("console.studio.v2.rail.dragHint") : undefined
+                          }
+                          aria-keyshortcuts={i.key ?? undefined}
+                          aria-label={label}
+                          id={i.tool}
+                          isDisabled={disabled}
+                          onPress={(e) => {
+                            // Enter / Space on a thing that sits at a point places it too.
+                            if (i.draggable && e.pointerType === "keyboard") onPlaceAtFocus(i.tool);
+                          }}
+                        >
+                          {icons(i.tool)}
+                        </ToggleButton>
+                        <Tooltip.Content placement="end">{label}</Tooltip.Content>
+                      </Tooltip>
+                    </span>
+                  );
+                })}
+              </ToggleButtonGroup>
             </div>
           ))}
       </div>

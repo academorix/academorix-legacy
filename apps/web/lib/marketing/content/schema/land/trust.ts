@@ -408,7 +408,8 @@ export interface RegionCellsSection extends SectionBase {
     name: string;
     /**
      * The chip's word: "Live", or for a region not live yet its opening date as a rollout token
-     * (`{{opens:uae}}`, ACA-2318), never a typed "Coming" or "Planned".
+     * (`{{opens:ksa}}`, ACA-2318), never a typed "Coming" or "Planned". The UAE is never dated
+     * (legal v2.2, ACA-2523) and has no cell: no UAE token anywhere.
      */
     chip: string;
     /** For a cell the registry does not list: live, or dated (opens on the rollout's date). */

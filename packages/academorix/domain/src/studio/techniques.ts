@@ -2,7 +2,7 @@
  * Martial arts don't use a field either: a class is built from technique sequences
  * (combinations / kata segments) — ordered steps with stance, side, reps and a cue.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 export const TECHNIQUE_KINDS = [
   "strike",
@@ -45,26 +45,26 @@ export const TECHNIQUES: readonly Technique[] = [
 ];
 
 export const TechniqueStepSchema = z.object({
-  id: z.string().min(1),
-  technique: z.string().min(1).max(60),
-  stance: z.string().max(40).nullable(),
-  side: z.enum(["left", "right", "both"]).nullable(),
-  reps: z.number().int().min(1).max(200),
+  id: z.string().check(z.minLength(1)),
+  technique: z.string().check(z.minLength(1), z.maxLength(60)),
+  stance: z.nullable(z.string().check(z.maxLength(40))),
+  side: z.nullable(z.enum(["left", "right", "both"])),
+  reps: z.number().check(z.int(), z.gte(1), z.lte(200)),
   /** Hold/work time for timed steps, seconds. */
-  durationSec: z.number().int().min(0).max(600).nullable(),
-  cue: z.string().max(140).nullable(),
+  durationSec: z.nullable(z.number().check(z.int(), z.gte(0), z.lte(600))),
+  cue: z.nullable(z.string().check(z.maxLength(140))),
 });
-export type TechniqueStep = z.infer<typeof TechniqueStepSchema>;
+export type TechniqueStep = z.output<typeof TechniqueStepSchema>;
 
 export const TechniqueSequenceSchema = z.object({
-  title: z.string().min(1).max(80),
+  title: z.string().check(z.minLength(1), z.maxLength(80)),
   /** Minimum grade this is taught at, as the sport's belt label. */
-  beltLevel: z.string().max(40).nullable(),
+  beltLevel: z.nullable(z.string().check(z.maxLength(40))),
   /** Seconds per rep when a step isn't timed. */
-  tempoSec: z.number().min(0.5).max(30),
-  steps: z.array(TechniqueStepSchema).max(60),
+  tempoSec: z.number().check(z.gte(0.5), z.lte(30)),
+  steps: z.array(TechniqueStepSchema).check(z.maxLength(60)),
 });
-export type TechniqueSequence = z.infer<typeof TechniqueSequenceSchema>;
+export type TechniqueSequence = z.output<typeof TechniqueSequenceSchema>;
 
 /** Seconds a sequence takes, one pass. */
 export function sequenceSeconds(seq: TechniqueSequence): number {

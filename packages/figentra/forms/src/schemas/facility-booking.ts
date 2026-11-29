@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -10,38 +10,46 @@ import { defineForm } from "../core/define-form";
  */
 
 export const facilityBookingValues = z.object({
-  resourceId: z.string().min(1, "Choose a space"),
+  resourceId: z.string().check(z.minLength(1, "Choose a space")),
   kind: z.enum(["hold", "hire"]),
   title: z
     .string()
-    .trim()
-    .min(1, "Give the booking a title")
-    .max(120, "Keep it under 120 characters"),
-  start: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a start"),
-  end: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose an end"),
-  headcount: z.number().int("Whole people only").min(1, "At least 1"),
+    .check(
+      z.trim(),
+      z.minLength(1, "Give the booking a title"),
+      z.maxLength(120, "Keep it under 120 characters"),
+    ),
+  start: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a start")),
+  end: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose an end")),
+  headcount: z.number().check(z.int("Whole people only"), z.gte(1, "At least 1")),
   customerKind: z.enum(["internal", "member", "external"]),
-  memberUserId: z.string().nullable(),
+  memberUserId: z.nullable(z.string()),
   hirerName: z.string(),
   hirerEmail: z.string(),
   hirerPhone: z.string(),
 });
 export type FacilityBookingValues = z.input<typeof facilityBookingValues>;
 
-export const facilityBookingSchema = facilityBookingValues.superRefine((v, ctx) => {
-  if (v.start && v.end && v.end <= v.start)
-    ctx.addIssue({ code: "custom", path: ["end"], message: "Ends after it starts" });
-  if (v.kind === "hold" && v.customerKind !== "internal")
-    ctx.addIssue({ code: "custom", path: ["customerKind"], message: "A hold is for academy use" });
-  if (v.kind === "hire" && v.customerKind === "internal")
-    ctx.addIssue({ code: "custom", path: ["customerKind"], message: "A hire needs a hirer" });
-  if (v.kind === "hire" && v.customerKind === "member" && !v.memberUserId)
-    ctx.addIssue({ code: "custom", path: ["memberUserId"], message: "Choose the member" });
-  if (v.kind === "hire" && v.customerKind === "external" && !v.hirerName.trim())
-    ctx.addIssue({ code: "custom", path: ["hirerName"], message: "Who is hiring it?" });
-  if (v.hirerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.hirerEmail.trim()))
-    ctx.addIssue({ code: "custom", path: ["hirerEmail"], message: "Enter a valid email" });
-});
+export const facilityBookingSchema = facilityBookingValues.check(
+  z.superRefine((v, ctx) => {
+    if (v.start && v.end && v.end <= v.start)
+      ctx.addIssue({ code: "custom", path: ["end"], message: "Ends after it starts" });
+    if (v.kind === "hold" && v.customerKind !== "internal")
+      ctx.addIssue({
+        code: "custom",
+        path: ["customerKind"],
+        message: "A hold is for academy use",
+      });
+    if (v.kind === "hire" && v.customerKind === "internal")
+      ctx.addIssue({ code: "custom", path: ["customerKind"], message: "A hire needs a hirer" });
+    if (v.kind === "hire" && v.customerKind === "member" && !v.memberUserId)
+      ctx.addIssue({ code: "custom", path: ["memberUserId"], message: "Choose the member" });
+    if (v.kind === "hire" && v.customerKind === "external" && !v.hirerName.trim())
+      ctx.addIssue({ code: "custom", path: ["hirerName"], message: "Who is hiring it?" });
+    if (v.hirerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.hirerEmail.trim()))
+      ctx.addIssue({ code: "custom", path: ["hirerEmail"], message: "Enter a valid email" });
+  }),
+);
 
 export interface FacilityBookingContext {
   spaces: readonly { id: string; label: string }[];

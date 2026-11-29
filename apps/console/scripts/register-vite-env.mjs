@@ -12,6 +12,9 @@ import { registerHooks } from "node:module";
 
 // `__DEV_TOOLS__` is a Vite `define` (vite.config.ts); under node:test it reads as off.
 globalThis.__DEV_TOOLS__ ??= false;
+// `__DESKTOP__` too (build/desktop.ts); under node:test it reads as on, so the desktop app's code
+// is tested (it still checks for the shell, `window.__TAURI__`, as in the app).
+globalThis.__DESKTOP__ ??= true;
 
 const SRC = "/apps/console/src/";
 

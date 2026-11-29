@@ -40,6 +40,9 @@ import type {
   PageDoc,
   ProductShot,
 } from "../../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -1489,7 +1492,7 @@ const APPS: PageDoc = {
         },
         {
           title: "Staff ask, an owner decides",
-          body: "Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data outside the hosting region.",
+          body: `Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data ${DL_EN.outside}.`,
         },
         {
           title: "Each app says what it reads and changes",
@@ -1510,7 +1513,7 @@ const APPS: PageDoc = {
         "apps-governance",
         1600,
         1547,
-        "Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps outside the hosting region",
+        `Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps ${DL_EN.outside}`,
       ),
     },
     {
@@ -1580,7 +1583,7 @@ const APPS: PageDoc = {
           body: "Staff ask, an owner reviews, the audit log records who allowed what.",
         },
         {
-          title: "Apps outside the hosting region need an owner's yes",
+          title: `Apps ${DL_EN.outside} need an owner's yes`,
           body: "Each names its country and what it receives. Off by default.",
         },
         {

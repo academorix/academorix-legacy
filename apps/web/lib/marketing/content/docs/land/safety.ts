@@ -10,15 +10,16 @@
  * links to the anchors pickup, medical, incidents, safeguarding and access-log; the earlier "On this
  * page" strip is gone.
  *
- * Hosting (DPA v1.0 §8, ACA-2108): personal data is hosted on Google Cloud in Doha, Qatar, with a
- * planned move to AWS in the UAE; AI processing in the United States or the European Union is the
- * one exception, and it is not used to train models.
+ * Where data lives (legal v2.2, ACA-2543): `DATA_LOCATION` — academy data is stored in Qatar; AI
+ * processing in the United States or the European Union is the one exception, and it is not used to
+ * train models.
  *
  * Children appear by first name only; staff are the sample cast.
  */
 import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
 /* ---------------------------------------------------------------------------------- shots */
@@ -27,6 +28,8 @@ import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
  * Screens captured from the boards (`scripts/land-shot.mjs`, canvas v43): light on light, a part
  * of a screen cut by its frame. The hero's phone and the roll-call (on the dark band) are dark.
  */
+const DL_EN = DATA_LOCATION.en;
+
 const SHOTS = {
   pickupCode: {
     frame: "phone",
@@ -556,7 +559,7 @@ const SAFETY: PageDoc = {
         {
           icon: "pin",
           title: "Hosted in Doha, Qatar",
-          body: "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE {{opensOn:uae}} and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
+          body: `Records, files and backups are stored ${DL_EN.short}. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.`,
         },
         {
           icon: "eyeOff",
@@ -609,7 +612,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE {{opensOn:uae}} and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
+          a: `${DL_EN.long} If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.`,
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",

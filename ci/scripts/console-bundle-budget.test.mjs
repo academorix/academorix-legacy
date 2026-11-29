@@ -228,3 +228,43 @@ test("the console build writes the metadata where this script reads it", () => {
   assert.ok(config.includes(`bundleMeta(`), "vite.config.ts uses bundleMeta");
   assert.ok(config.includes(`"${rel}"`), `vite.config.ts writes ${rel}`);
 });
+
+/* An asset only one language loads counts with that language (CTO ruling, 28 Nov 2026): the zh-Hans font stylesheet. */
+
+const withFont = () => {
+  const m = structuredClone(meta);
+  m.chunks["assets/zh-Hans-KKKKKKKK.js"] = chunk(["assets/catalog-en-CCCCCCCC.js"], cat("zh-Hans"));
+  // build/bundle-meta.ts lists the Noto Sans SC stylesheet with its language (`LANGUAGE_ASSETS`).
+  m.chunks["assets/wght-LLLLLLLL.css"] = chunk([], cat("zh-Hans", "font"));
+  return m;
+};
+const fontSizes = (name) =>
+  ({ "zh-Hans-KKKKKKKK.js": 100, "wght-LLLLLLLL.css": 31 })[name] ?? gzipOf(name);
+
+test("the zh-Hans font stylesheet is zh-Hans's download: left out with zh-Hans, never in the shared total", () => {
+  const a = catalogAccount(withFont(), fontSizes);
+  const zh = a.groups.find((g) => g.lang === "zh-Hans");
+  assert.equal(zh.gzip, 131);
+  assert.deepEqual(zh.files.sort(), ["wght-LLLLLLLL.css", "zh-Hans-KKKKKKKK.js"]);
+  // zh-Hans is not the largest language, so its stylesheet leaves the counted total with its catalogue.
+  assert.equal(a.largest.lang, "ar");
+  assert.ok(a.leftOutFiles.has("wght-LLLLLLLL.css"));
+  assert.equal(a.leftOutGzip, 430 + 131);
+});
+
+test("when zh-Hans is the largest language, its font stylesheet counts with it", () => {
+  const a = catalogAccount(withFont(), (n) => (n === "wght-LLLLLLLL.css" ? 400 : fontSizes(n)));
+  assert.equal(a.largest.lang, "zh-Hans");
+  assert.equal(a.largest.gzip, 500);
+  assert.ok(!a.leftOutFiles.has("wght-LLLLLLLL.css"));
+});
+
+test("the font stylesheet in the first load fails like a catalogue", () => {
+  const m = withFont();
+  assert.deepEqual(catalogProblems(m, first), []);
+  assert.deepEqual(catalogProblems(m, new Set([...first, "wght-LLLLLLLL.css"])), [
+    "wght-LLLLLLLL.css (zh-Hans font) is in the first load",
+  ]);
+  const files = [...Object.keys(sizes), "zh-Hans-KKKKKKKK.js", "wght-LLLLLLLL.css"];
+  assert.equal(metaProblem(m, files, first), null);
+});

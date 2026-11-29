@@ -1,11 +1,11 @@
 import { useAdminSeasons, useStudioPlans, useStudioTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { Chip } from "@heroui/react";
+import { Chip, Link } from "@heroui/react";
 import { clsx } from "clsx";
-import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { useMemo } from "react";
+import { useNavigate, useParams } from "react-router";
 
-import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
@@ -17,6 +17,8 @@ import {
   type SeasonPhase,
 } from "./season-model";
 import { SelectInput } from "./studio-kit";
+import { StudioPage } from "./studio-page";
+import { studioSectionHref } from "./studio-sections";
 
 // Phase tones: theme tokens; the phase label carries the meaning, not the colour.
 const PHASE_TONE: Record<SeasonPhase, string> = {
@@ -25,12 +27,66 @@ const PHASE_TONE: Record<SeasonPhase, string> = {
   transition: "bg-default",
 };
 
+/**
+ * Route: /studio/season/:team (and /studio/season, the first team) — the season plan in the Studio
+ * hub frame. The team is in the address, so a team record can link to its season plan.
+ */
 export function SeasonPlanRoute() {
+  const { t } = useI18n();
+  const { team } = useParams();
+  const navigate = useNavigate();
+  const teams = useStudioTeams();
+  const known = (teams.data ?? []).find((x) => x.id === team);
+  // A team in the address that is not one of the person's Studio teams (unknown, or out of reach)
+  // shows the not-open state, never another team's plan.
+  const unknownTeam = !!team && !!teams.data && !known;
+  const first = teams.data?.[0];
+  const teamId = unknownTeam ? undefined : (known?.id ?? first?.id);
+  return (
+    <StudioPage
+      actions={
+        teams.data?.length ? (
+          <SelectInput
+            className="w-56"
+            label={t("console.studio.season.team")}
+            options={teams.data.map((x) => ({ id: x.id as string, label: x.name }))}
+            value={teamId ?? ""}
+            onChange={(id) => void navigate(studioSectionHref("season", id))}
+          />
+        ) : undefined
+      }
+      description={t("console.studio.season.lead")}
+      documentTitle={t("console.studio.season.title")}
+      seasonTeamId={teamId ?? null}
+      title={t("console.studio.season.title")}
+    >
+      {unknownTeam ? (
+        <EmptyState
+          action={
+            first ? (
+              <Link
+                className="type-small font-semibold text-link"
+                href={studioSectionHref("season", first.id)}
+              >
+                {t("console.studio.season.openTeam", { team: first.name })}
+              </Link>
+            ) : undefined
+          }
+          pictogram="session"
+          title={t("console.studio.season.unknownTeam")}
+          why={t("console.studio.season.unknownTeamWhy")}
+        />
+      ) : (
+        <SeasonPlanBody teamId={teamId} />
+      )}
+    </StudioPage>
+  );
+}
+
+function SeasonPlanBody({ teamId }: { teamId: Id<"team"> | undefined }) {
   const { t, locale } = useI18n();
   const teams = useStudioTeams();
   const seasons = useAdminSeasons();
-  const [teamPick, setTeamPick] = useState("");
-  const teamId = (teamPick || teams.data?.[0]?.id || undefined) as Id<"team"> | undefined;
   const plans = useStudioPlans(teamId);
 
   const season = useMemo(() => {
@@ -70,20 +126,12 @@ export function SeasonPlanRoute() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel
-        title={t("console.studio.season.title")}
-        description={
-          season ? t("console.studio.season.description", { season: season.name }) : undefined
-        }
-        action={
-          <SelectInput
-            label={t("console.studio.season.team")}
-            value={teamId ?? ""}
-            onChange={setTeamPick}
-            options={(teams.data ?? []).map((x) => ({ id: x.id as string, label: x.name }))}
-          />
-        }
-      >
+      <section aria-label={t("console.studio.season.title")} className="flex flex-col gap-3">
+        {season ? (
+          <p className="type-small text-muted">
+            {t("console.studio.season.description", { season: season.name })}
+          </p>
+        ) : null}
         {!season || !weeks.length ? (
           <EmptyState
             title={t("console.studio.season.noSeason")}
@@ -164,7 +212,7 @@ export function SeasonPlanRoute() {
             {!placed.length ? (
               <p className="type-small text-muted">
                 {t("console.studio.season.noPlans")}{" "}
-                <Link className="underline" to="/studio">
+                <Link className="underline" href="/studio">
                   {t("console.studio.season.openStudio")}
                 </Link>
               </p>
@@ -172,7 +220,7 @@ export function SeasonPlanRoute() {
             <p className="sr-only">{t("console.studio.season.peak", { load: peak })}</p>
           </div>
         )}
-      </Panel>
+      </section>
     </div>
   );
 }

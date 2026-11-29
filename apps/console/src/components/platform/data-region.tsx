@@ -5,7 +5,7 @@ import {
   dataRegionShortName,
   type DataRegion,
 } from "@academorix/domain";
-import { Chip } from "@heroui/react";
+import { Chip, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { AE, BH, QA, SA } from "country-flag-icons/react/3x2";
 
@@ -18,7 +18,9 @@ import { useI18n } from "@/lib/i18n";
  * meaning. A region is a property of an academy: it is shown, never switched.
  *
  *   DataRegionFlag   the 3:2 flag alone (aria-hidden), for a row that names the region itself
- *   DataRegionChip   flag + short name ("UAE") in a small chip; its label reads "Data stored in …"
+ *   DataRegionChip   flag + short name ("UAE") in a small chip; its label and tooltip read
+ *                    "Academy region: United Arab Emirates · data stored in Qatar" (ACA-2543 r4:
+ *                    the UAE is where the academy operates, the hosting text where data is stored)
  *   DataRegionLabel  flag + full name, for a settings value or a choice
  */
 
@@ -51,20 +53,50 @@ export function DataRegionFlag({
   );
 }
 
-/** A region chip for a row: nothing for an id the registry does not hold (or none at all). */
+/**
+ * The region chip's words: the region the academy operates in, then where its data is stored (the
+ * registry's hosting text). A region with no hosting text (none is live) reads its name alone.
+ */
+export function useDataRegionChipLabel(region: DataRegion): string {
+  const { t, locale } = useI18n();
+  const hosting = dataRegionHosting(region, locale);
+  const name = dataRegionName(region, locale);
+  return hosting ? t("dataRegion.chipLabel", { region: name, stored: hosting.storedIn }) : name;
+}
+
+/**
+ * A region chip for a row: nothing for an id the registry does not hold (or none at all). Its
+ * tooltip repeats the label; `tooltip={false}` inside another control (a button), where a second
+ * focus stop would nest one interactive element in another.
+ */
 export function DataRegionChip({
   id,
   className,
+  tooltip = true,
 }: {
   id: string | null | undefined;
   className?: string;
+  tooltip?: boolean;
 }) {
-  const { t, locale } = useI18n();
   const region = id ? dataRegion(id) : undefined;
   if (!region) return null;
-  return (
+  return <RegionChip className={className} region={region} tooltip={tooltip} />;
+}
+
+function RegionChip({
+  region,
+  className,
+  tooltip,
+}: {
+  region: DataRegion;
+  className?: string;
+  tooltip: boolean;
+}) {
+  const { locale } = useI18n();
+  const label = useDataRegionChipLabel(region);
+  const chip = (
     <Chip
-      aria-label={t("dataRegion.chipLabel", { region: dataRegionName(region, locale) })}
+      aria-label={tooltip ? undefined : label}
       className={clsx("shrink-0", className)}
       size="sm"
       variant="soft"
@@ -72,6 +104,18 @@ export function DataRegionChip({
       <DataRegionFlag region={region} />
       <Chip.Label>{dataRegionShortName(region, locale)}</Chip.Label>
     </Chip>
+  );
+  if (!tooltip) return chip;
+  return (
+    <Tooltip delay={200}>
+      <Tooltip.Trigger
+        aria-label={label}
+        className="inline-flex shrink-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        {chip}
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="top">{label}</Tooltip.Content>
+    </Tooltip>
   );
 }
 

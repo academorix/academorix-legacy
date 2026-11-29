@@ -31,7 +31,7 @@
   (`erasure: { mode: "hand" }`: three explicit DELETEs on global tables) and stays.
 - Generated endpoints: `registerPerson`, `sentLinks`, `decideLinkRequest`, `endLinkRequest`; their handlers are plain
   functions in `links.ts` (`(ctx, req, prepared) => { out, audit }` for a write), their wire types in `wire.ts`. The order in
-  the generated wrapper is fixed and differs from the other services in two ways, both kept on purpose: `gate()` (the
+  the generated wrapper is fixed and differs from the other services in two ways, both kept on purpose: `registryGate()` (the
   `personRegistryEnabled` switch) runs BEFORE the session is read, and `registerPerson` checks its input (athlete id,
   date format) BEFORE the permission. The permission is "held on any granted path" with the service's own stable code
   (`person_registry_missing_permission_<key>`); the tables are global, so the transaction is `withGlobal`, never

@@ -28,6 +28,8 @@ import {
   WEARABLE_PROVIDERS,
 } from "@academorix/domain";
 import { useCan, useTenant } from "@academorix/tenancy";
+
+import { moduleOn } from "@/lib/config";
 import {
   Archive,
   ArrowRightArrowLeft,
@@ -325,14 +327,17 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       badge: openTransferCount(d) || undefined,
     },
     { id: "card", label: tr("console.athletes.profile.tab.card") },
-    { id: "goals", label: tr("console.goals.tab") },
+    // Goals and Performance follow their modules: the server refuses them while off (ACA-2583).
+    ...(moduleOn("goals") ? [{ id: "goals" as const, label: tr("console.goals.tab") }] : []),
     { id: "notes", label: tr("console.coachNotes.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
     ...(d.enrollments.some((e) => WEARABLE_PROVIDERS.footbar.sports.includes(e.sportKey))
       ? [{ id: "footbar" as const, label: "Footbar" }]
       : []),
     { id: "attendance", label: tr("console.people360.athlete.tab.attendance") },
-    { id: "performance", label: tr("console.people360.athlete.tab.performance") },
+    ...(moduleOn("performance")
+      ? [{ id: "performance" as const, label: tr("console.people360.athlete.tab.performance") }]
+      : []),
     // Coaches never see billing (their console is their teams, not the academy's money).
     ...(coach
       ? []
@@ -466,6 +471,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         avatarRole="athlete"
         avatarSeed={d.athlete.id}
         avatarSportKey={d.enrollments[0]?.sportKey}
+        storedAvatar={d.athlete.avatar}
         name={name}
         organization={tenant?.name}
         publicId={d.athlete.id}
@@ -496,9 +502,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="card">
           <CardTab detail={d} />
         </Tabs.Panel>
-        <Tabs.Panel id="goals">
-          <GoalsTab detail={d} />
-        </Tabs.Panel>
+        {moduleOn("goals") ? (
+          <Tabs.Panel id="goals">
+            <GoalsTab detail={d} />
+          </Tabs.Panel>
+        ) : null}
         <Tabs.Panel id="notes">
           <NotesTab detail={d} />
         </Tabs.Panel>
@@ -508,16 +516,18 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="attendance">
           <AttendanceTab detail={d} />
         </Tabs.Panel>
-        <Tabs.Panel id="performance">
-          <PerformanceTab athleteId={d.athlete.id} />
-          {/* ACA-315: shot & event maps, shown only when the server answers with tagged events. */}
-          <div className="mt-6">
-            <ProfileEventMap
-              athleteId={d.athlete.id}
-              name={`${d.athlete.firstName} ${d.athlete.lastName}`}
-            />
-          </div>
-        </Tabs.Panel>
+        {moduleOn("performance") ? (
+          <Tabs.Panel id="performance">
+            <PerformanceTab athleteId={d.athlete.id} />
+            {/* ACA-315: shot & event maps, shown only when the server answers with tagged events. */}
+            <div className="mt-6">
+              <ProfileEventMap
+                athleteId={d.athlete.id}
+                name={`${d.athlete.firstName} ${d.athlete.lastName}`}
+              />
+            </div>
+          </Tabs.Panel>
+        ) : null}
         {coach ? null : (
           <Tabs.Panel id="billing">
             <BillingTab detail={d} />

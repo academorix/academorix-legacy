@@ -60,6 +60,41 @@ describe("rooms", () => {
       parseDocClientMessage({ t: "aware", cursor: { x: 1, y: Number.NaN }, selection: [1, "a"] }),
     ).toEqual({ t: "aware", cursor: null, selection: ["a"] });
   });
+
+  it("keeps a whole step and a finite, positive viewport in an aware frame, and nothing else", () => {
+    const viewport = { x: -2, y: 0, w: 52.5, h: 68 };
+    expect(
+      parseDocClientMessage({
+        t: "aware",
+        cursor: null,
+        selection: [],
+        view: { step: 3, viewport },
+      }),
+    ).toEqual({ t: "aware", cursor: null, selection: [], view: { step: 3, viewport } });
+    const none = { t: "aware", cursor: null, selection: [] };
+    const refused: unknown[] = [
+      { step: 1.5, viewport },
+      { step: -1, viewport },
+      { step: 51, viewport },
+      { step: 1, viewport: { ...viewport, w: 0 } },
+      { step: 1, viewport: { ...viewport, x: Number.POSITIVE_INFINITY } },
+      { step: 1 },
+      "step 1",
+    ];
+    for (const view of refused)
+      expect(parseDocClientMessage({ t: "aware", cursor: null, selection: [], view })).toEqual(
+        none,
+      );
+    // Only the step and the four numbers travel: anything else on it is dropped.
+    expect(
+      parseDocClientMessage({
+        t: "aware",
+        cursor: null,
+        selection: [],
+        view: { step: 1, viewport: { ...viewport, label: "Sara" }, note: "x" },
+      }),
+    ).toEqual({ ...none, view: { step: 1, viewport } });
+  });
 });
 
 describe("Property 5: presence events carry no record content", () => {

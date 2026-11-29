@@ -229,9 +229,11 @@ describe("what a submission must carry", () => {
 describe("the legal documents an acceptance names", () => {
   // The hash of each approved source file is checked in services/platform/tenancy/requirements-documents.test.ts.
   it("is looked up by kind, version and locale; an unknown one is null", () => {
+    // v1.0 (the archive) and v1.0.1 (in force), three documents in two languages each.
     expect(LEGAL_DOCUMENTS.length).toBe(12);
     expect(legalDocument("terms", "1.0", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "1.0.1", "en")?.path).toBe("/legal/terms");
+    expect(legalDocument("terms", "1.0.1", "ar")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "9.9", "en")).toBeNull();
     expect(legalDocument("founding_agreement", "1.0", "en")).toBeNull();
   });

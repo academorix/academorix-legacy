@@ -1449,9 +1449,9 @@ export const ELITE_SITE: SeedSiteContent = {
             ru: "Политика конфиденциальности",
           },
           body: {
-            en: "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are stored in the United Arab Emirates.",
-            ar: "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتكم إلى الأكاديمية عبر Academorix وتُحفظ في الإمارات العربية المتحدة.",
-            ru: "Сайт не использует cookie и не запускает рекламу или трекеры.\n\nДанные хранятся в ОАЭ.",
+            en: "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are stored in Qatar (Doha).",
+            ar: "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتكم إلى الأكاديمية عبر Academorix وتُحفظ في قطر (الدوحة).",
+            ru: "Сайт не использует cookie и не запускает рекламу или трекеры.\n\nДанные хранятся в Катаре (Доха).",
           },
         },
       ],

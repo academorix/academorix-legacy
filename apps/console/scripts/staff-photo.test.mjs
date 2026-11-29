@@ -97,11 +97,14 @@ describe("StaffAvatar: photo or character", () => {
     assert.equal(photoUsable(null, null), false);
   });
 
-  test("source guard: staff-avatar.tsx reads useStaffPhoto, keeps RoleAvatar, onError, verifiedA11y and the mark", () => {
+  test("source guard: staff-avatar.tsx reads useStaffPhoto, draws PersonAvatar, falls back, verifiedA11y and the mark", () => {
     const s = src("components/dashboard/staff-avatar.tsx");
     assert.match(s, /useStaffPhoto\(/);
-    assert.match(s, /return <RoleAvatar \{\.\.\.rest\} shape=\{shape\} \/>/);
-    assert.match(s, /onError=\{\(\) => setFailedUrl\(url\)\}/, "a failed image falls back");
+    // CTO, 27 Nov: never initials; without an approved photo, the cast character (PersonAvatar).
+    assert.match(s, /<PersonAvatar\b/);
+    assert.match(s, /photoUrl=\{shows \? url : null\}/);
+    assert.doesNotMatch(s, /<RoleAvatar\b|initialsOf|initials=/);
+    assert.match(s, /onPhotoError=\{\(\) => setFailedUrl\(url\)\}/, "a failed image falls back");
     assert.match(s, /t\("staffPhoto\.verifiedA11y"/, "accessible name says official photo");
     assert.match(s, /CircleCheckFill/);
     assert.match(s, /end-0 bottom-0/, "mark at the bottom end corner (RTL-safe)");

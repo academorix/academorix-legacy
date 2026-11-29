@@ -291,6 +291,40 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /safety/access-log/:athleteId",
     impl: (c) => (id) => wire(c.enc.safety.accessLog(id)),
   },
+  // First-use family consent (owner decision of 27 Nov 2026).
+  familyConsentStatus: {
+    service: "safety",
+    endpoint: "GET /safety/family-consent",
+    impl: (c) => () => wire(c.enc.safety.familyConsentStatus()),
+  },
+  giveFamilyConsent: {
+    service: "safety",
+    endpoint: "POST /safety/family-consent",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.giveFamilyConsent({
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          channel: i.channel,
+        }),
+      ),
+  },
+  withdrawFamilyConsent: {
+    service: "safety",
+    endpoint: "POST /safety/family-consent/withdraw",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.withdrawFamilyConsent({
+          idempotencyKey: i.idempotencyKey,
+          channel: i.channel,
+        }),
+      ),
+  },
+  familyConsentReport: {
+    service: "safety",
+    endpoint: "GET /safety/admin/family-consents",
+    impl: (c) => () => wire(c.enc.safety.familyConsentReport()),
+  },
   incidents: {
     service: "safety",
     endpoint: "GET /safety/incidents",

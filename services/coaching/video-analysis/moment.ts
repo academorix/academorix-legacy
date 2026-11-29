@@ -165,6 +165,8 @@ export const openMomentInStudio = api(
             teamId: fixture.teamId,
             content: board.content as never,
             sharedWithAthletes: false,
+            // Studio keeps it with the team's staff: it can never be shared with athletes.
+            origin: "video",
           },
           { authData: a },
         );

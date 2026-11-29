@@ -11,13 +11,12 @@ import type { CountryCode } from "../../kit/country-flag";
 export type FlagCode = CountryCode;
 
 /**
- * Where academy data is hosted, for places the data-region registry does not list (ACA-2108, DPA
- * v1.0 §8): Google Cloud in Doha, Qatar is live today; the registry's UAE region (AWS
- * me-central-1) is the planned move, drawn as `uae-aws`, a future place.
+ * Where academy data is stored, for places the data-region registry does not list (ACA-2108, DPA
+ * v1.0 §8): Google Cloud in Doha, Qatar. The UAE is where an academy operates, never a future
+ * place for its data (CTO ruling 28 Nov, ACA-2543).
  */
 export const HOSTING_PLACES: Readonly<Record<string, "live" | "coming">> = {
   qa: "live",
-  "uae-aws": "coming",
 };
 
 /** Which side of its point a map label sits on (geography: physical, never mirrored). */
@@ -48,7 +47,6 @@ export const PHONE_VIEW = { x0: 540, y0: 80, w: 470, h: 402 } as const;
 export const GEO: Record<string, Geo> = {
   uae: { x: 873.6, y: 345, side: "b", curve: [905, 420] },
   qa: { x: 862.4, y: 343, side: "l" },
-  "uae-aws": { x: 873.6, y: 345, side: "b" },
   ksa: { x: 828, y: 348, side: "l" },
   "us-ai": { x: 141.6, y: 262.4, side: "r", curve: [600, -160], pill: [563, 99] },
   "se-ai": { x: 691.2, y: 122.4, side: "r", curve: [640, 430], pill: [703, 380] },
@@ -60,7 +58,6 @@ export const GEO: Record<string, Geo> = {
 export const FLAG: Record<string, FlagCode> = {
   uae: "AE",
   qa: "QA",
-  "uae-aws": "AE",
   ksa: "SA",
   "us-ai": "US",
   "se-ai": "SE",

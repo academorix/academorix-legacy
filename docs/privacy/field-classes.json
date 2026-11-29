@@ -11,8 +11,8 @@
  "summary": {
   "services": 43,
   "servicesWithClasses": 7,
-  "entities": 372,
-  "fields": 4329,
+  "entities": 374,
+  "fields": 4359,
   "classed": 581,
   "missing": 0,
   "unknown": 0,
@@ -678,7 +678,7 @@
   "care/safety": {
    "file": null,
    "entities": 19,
-   "fields": 206
+   "fields": 207
   },
   "coaching/development": {
    "file": null,
@@ -735,8 +735,8 @@
   },
   "coaching/studio": {
    "file": null,
-   "entities": 10,
-   "fields": 118
+   "entities": 12,
+   "fields": 145
   },
   "coaching/video-analysis": {
    "file": "services/coaching/video-analysis/field-classes.ts",
@@ -1149,7 +1149,7 @@
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 109
+   "fields": 111
   },
   "platform/verification": {
    "file": null,

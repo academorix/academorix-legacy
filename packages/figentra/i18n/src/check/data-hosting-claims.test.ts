@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { FAMILY_CONSENT_WORDING_KEYS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import ar from "../../locales/ar.json";
@@ -155,6 +156,34 @@ const HOSTING_KEYS = [
   "console.website.widgets.usage.how.hosting",
 ] as const;
 
+/**
+ * The one exemption from the English fallback below, and nothing else: the first-use family
+ * consent's storage and processing points are written in every app language, so a guardian reads
+ * where the data is stored and processed in their own language before agreeing. CTO-approved
+ * 28 Nov (ACA-2523), pinned by the family-consent drift test (`family-consent-wording.test.ts`),
+ * which holds each translation to the places the consent names, stricter than falling back to
+ * English. Exactly these two keys; any third key is refused by the test below.
+ */
+const RULED_IN_EVERY_LANGUAGE: ReadonlySet<string> = new Set([
+  "familyConsent.point.storage.body",
+  "familyConsent.point.processing.body",
+]);
+
+/**
+ * The hosting texts a newer catalogue translates but must leave to English: an ACA-2125 key, or a
+ * future hosting text (its English names Doha, so its translation must be read first) that is not
+ * one of the two exempt keys.
+ */
+const unreadHostingTexts = (beta: Record<string, unknown>): string[] => [
+  ...new Set([
+    ...HOSTING_KEYS.filter((k) => k in beta),
+    ...Object.keys(beta).filter((k) => {
+      const v = (en as Record<string, unknown>)[k];
+      return typeof v === "string" && /\bDoha\b/.test(v) && !RULED_IN_EVERY_LANGUAGE.has(k);
+    }),
+  ]),
+];
+
 describe("the twelve newer catalogues fall back to English for hosting texts (ACA-2125)", () => {
   // The twelve languages moved out of locales/beta/ into locales/<code>.json (ACA-2062).
   const NEWER = ["bn", "de", "es", "fa", "fil", "fr", "hi", "ml", "pt-BR", "tr", "ur", "zh-Hans"];
@@ -165,16 +194,32 @@ describe("the twelve newer catalogues fall back to English for hosting texts (AC
     expect(files.length).toBe(12);
   });
 
+  it("the exemption names exactly the two family consent keys the drift test pins", () => {
+    expect([...RULED_IN_EVERY_LANGUAGE].sort()).toEqual([
+      "familyConsent.point.processing.body",
+      "familyConsent.point.storage.body",
+    ]);
+    expect([...RULED_IN_EVERY_LANGUAGE].sort()).toEqual(
+      Object.values(FAMILY_CONSENT_WORDING_KEYS).sort(),
+    );
+  });
+
+  it("the exemption refuses any third key: a translated Doha text outside it fails", () => {
+    const third =
+      Object.keys(en).find((k) => {
+        const v = (en as Record<string, unknown>)[k];
+        return typeof v === "string" && /\bDoha\b/.test(v) && !RULED_IN_EVERY_LANGUAGE.has(k);
+      }) ?? "";
+    expect(third, "an English text that names Doha outside the exemption").not.toBe("");
+    const exempt = Object.fromEntries([...RULED_IN_EVERY_LANGUAGE].map((k) => [k, "traduit"]));
+    expect(unreadHostingTexts(exempt)).toEqual([]);
+    expect(unreadHostingTexts({ ...exempt, [third]: "traduit" })).toEqual([third]);
+  });
+
   for (const f of files)
     it(`${f}: carries no translation of a hosting text (falls back to English)`, () => {
       const beta = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-      const stale = HOSTING_KEYS.filter((k) => k in beta);
-      // A future hosting text: its English names Doha, so its translation must be read first.
-      const newer = Object.keys(beta).filter((k) => {
-        const v = (en as Record<string, unknown>)[k];
-        return typeof v === "string" && /\bDoha\b/.test(v);
-      });
-      expect([...stale, ...newer]).toEqual([]);
+      expect(unreadHostingTexts(beta)).toEqual([]);
     });
 });
 

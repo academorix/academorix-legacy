@@ -252,7 +252,3 @@ export function ageOn(dateOfBirth: IsoDate, onDate: Date = new Date()): number {
 export function fullName(p: { firstName: string; lastName: string }): string {
   return `${p.firstName} ${p.lastName}`;
 }
-
-export function initials(p: { firstName: string; lastName: string }): string {
-  return `${p.firstName.charAt(0)}${p.lastName.charAt(0)}`.toUpperCase();
-}

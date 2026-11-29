@@ -109,6 +109,36 @@ environment), limited to `raw/` and to creating under `derived/`. This root gran
 - **Push to main, switch off** (unset or anything else): the apply jobs are skipped; `apply-off` runs a
   read-only plan per environment and writes **"apply off: owner's yes pending (GCP_VISION_APPLY)"** in the job
   summary. `ci.sh ready-apply` checks the switch again, so an edited workflow condition alone cannot apply.
+- **Run workflow on main with `images` ticked** (ACA-2506; nothing is planned or applied): `images-staging`
+  (Environment `staging`, `tf-vision-deploy`) runs the build-context guard
+  (`workers/video-analysis/.dockerignore`, `tests/test_build_context.py`), builds the CPU image
+  (`Dockerfile.cpu`) and the GPU image (`Dockerfile.gpu`), pushes each under a tag that is never reused and
+  reads back the registry's digest; then `images-pr` (GITHUB_TOKEN with `contents: write` and
+  `pull-requests: write`, no Google access) opens or updates the pull request from `bot/vision-images-staging`
+  that sets `worker_image` and `gpu_worker_image` in `envs/staging.tfvars` to `<repository>@sha256:<digest>`,
+  those two lines only (`ci/scripts/vision-image-pin.mjs`). It runs from `refs/heads/main` only: the gate
+  gives the deploy identity, the only one with `artifactregistry.admin` on the two vision repositories, to a
+  job of this workflow on `main` in an Environment, and refuses the token exchange from any other ref. A pull
+  request opened by GITHUB_TOKEN starts no workflow; the commit that switches the jobs on (section 5) runs
+  its checks and plan. The repository setting "Allow GitHub Actions to create and approve pull requests"
+  must be on for `images-pr`.
+- **The pin pull request is only created by Actions, never approved or merged by it.** `images-pr` runs
+  `gh pr list`, `gh pr create` and `gh pr edit --body-file` and nothing else: no `gh pr review`, no
+  `--approve`, no `gh pr merge`, no `--auto`, no `gh api` or other call to a review or merge endpoint, no
+  label; its permissions are `contents: write` and `pull-requests: write` only
+  (`ci/scripts/infra-gcp-vision.test.mjs` pins all of this). GitHub's setting above cannot split create from
+  approve: once it is on, a token with `pull-requests: write` could approve. So the workflow is what keeps
+  approve and merge out, and the pin pull request goes through the normal gate like any infra pull request:
+  an independent review by a person or the attest review, green **verify** and **encore tests** on its
+  latest commit, and the `ready-to-merge` label when its risk class is high (`AGENTS.md` rule 9,
+  `CONTRIBUTING.md`).
+  An approval by `github-actions[bot]` never counts, and nobody merges the pin pull request on it.
+- **Who owns `infra/gcp-vision/**`:** nothing on GitHub enforces it today. The repository has no
+  `CODEOWNERS` (the root file was removed in `4b596e2` on the owner's word; spec 034 moves approver authority
+  to an Approval Policy file, not CODEOWNERS), and the `main` ruleset is not enforced on the GitHub Free plan
+  (`docs/runbooks/ci.md`). No CODEOWNERS line is added here, since there is no file or pattern to match and
+  bringing it back is the owner's call. Until GitHub enforces a ruleset or an Approval Policy covers the path,
+  the review above is discipline, as for every infra pull request.
 - **Auth:** Workload Identity Federation only (no JSON key). The provider `academorix-vision` maps
   `attribute.gate` to `vision-apply-<environment>` only for a job of this workflow on `main` in that
   Environment, otherwise `vision-plan`. These values never overlap the gcp-app / gcp-ops gates, so no root
@@ -194,20 +224,31 @@ Security → Service account). Production's is in `envs/production.tfvars`
    - **Stage 1 (on):** `enable_video_store`, `enable_registry`, `enable_models_bucket`, `enable_gpu_registry`,
      with `callback_url`, `detector_weights`, `weights_key` and `weights_sha256` already set, and the one owner
      input, `encore_service_account` (section 4), in since 28 Nov: `ci.sh ready staging` passes.
-   - **Stage 2:** push the CPU and GPU images, upload the weights (section 6), then one pull request sets
-     `worker_image` and `gpu_worker_image` (by digest; a tag is refused by validation and by `ci.sh ready`),
-     `enable_worker_job = true` and `enable_gpu_job = true`.
+   - **Stage 2**, once stage 1 is applied (the registries exist):
+     1. Run the image job: Actions → `infra-gcp-vision` → Run workflow on `main` with `images` ticked
+        (section 2). It builds and pushes both images and opens the pull request that pins
+        `worker_image` and `gpu_worker_image` by digest (a tag is refused by validation and by `ci.sh ready`).
+     2. Owner: upload the detector weights (section 6).
+     3. Owner: the signing permission for Encore's runtime account (`iam.serviceAccounts.signBlob`, section
+        10, owner steps, item 3), if the G-1 adapter needs it.
+     4. A commit on the image pull request's branch sets `enable_worker_job = true` and
+        `enable_gpu_job = true`; that commit runs the checks and the plan, and the merge applies under the
+        switch.
    - The callback secret is the Encore secret `VideoWorkerCallbackSecret` (output `callback_secret_name`). The
      owner sets or confirms its value for the `staging-gcp` environment in Encore Cloud (Encore listed values
      for three environments on 28 Nov; which ones was not read). It is never in a file, a tfvars, the state or
      a job.
+   - The app's side is already named: env-config `VIDEO_GPU_JOBS_BY_ENV_NAME` holds the GPU job's public ids
+     for `staging-gcp` (academorix-staging, its project number, `academorix-vision-gpu`), read from this
+     root's config; production stays empty. The project number (`689451457252`) is confirmed in GCP 28 Nov
+     (CTO, `gcloud projects describe academorix-staging`), not only derived from the OAuth client ids.
 
-   Test with synthetic or licensed adult footage only.
+   Test with synthetic or licensed adult footage only (owner: the footage).
 4. Production, only after the owner has signed the video DPIA (Doha only): `assessment_signed = true`, then
    the same switches in the same order. Every production apply waits for the owner's `/approve`.
 5. `enable_eval_bucket` goes on with the evaluation job (G-12), under its own consent purpose and DPIA row.
 6. The GPU job, after the CPU job works in that environment (section 10): `enable_gpu_registry`; the GPU image
-   pushed; `gpu_worker_image` and `enable_gpu_job`. `enable_gpu_us_fallback` only if the EU lacks capacity.
+   pushed (staging: the image job, section 2); `gpu_worker_image` and `enable_gpu_job`. `enable_gpu_us_fallback` only if the EU lacks capacity.
    In production, first `gpu_transfer_assessed = true` (the owner's signed EU / US processing addendum, and the
    disclosure live in the product).
 

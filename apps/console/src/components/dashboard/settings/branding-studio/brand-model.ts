@@ -178,13 +178,3 @@ export function passSummary(passes: readonly WalletPass[], subjectId?: string): 
     current: active[0] ?? null,
   };
 }
-
-/** Initials for the pass holder line (two letters), never an invented name. */
-export function holderInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toLocaleUpperCase() ?? "")
-    .join("");
-}

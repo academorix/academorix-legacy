@@ -2171,9 +2171,7 @@
   clip-path: none;
 }
 .axl .topbar {
-  background: color-mix(in oklab, var(--background) 78%, transparent);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  @apply glass;
 }
 .axl .scrim {
   background: color-mix(in oklab, var(--background) 55%, transparent);

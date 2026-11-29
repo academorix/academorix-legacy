@@ -117,8 +117,6 @@ export const STRINGS: Record<string, string> = {
     "Эти принципы действуют на каждом этапе и в каждом тарифе. Академия также может полностью отключить движок — всё остальное продолжит работать.",
   "Child data minimised: only what a request needs":
     "Минимум данных о детях: только то, что нужно для запроса",
-  "Hosted in the EU; AI providers listed as sub-processors first":
-    "Размещение в ЕС; поставщики ИИ заранее указываются как субобработчики",
   "Never used to train third-party models":
     "Никогда не используются для обучения сторонних моделей",
   "Every use recorded in the audit log": "Каждое использование записывается в журнал аудита",
@@ -262,8 +260,6 @@ export const STRINGS: Record<string, string> = {
   "Up to 20 requests a minute per person": "До 20 запросов в минуту на человека",
   "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
     "Это действует на каждом этапе и на всех тарифах. Академия может выключить ИИ в любой момент, и всё остальное продолжит работать.",
-  "AI inference runs in the EU; AI providers listed as sub-processors":
-    "ИИ-обработка выполняется в ЕС; поставщики ИИ указаны как субобработчики",
   "Not used to train AI models": "Не используется для обучения моделей ИИ",
   "Every use recorded in the audit log, with counts and never the text":
     "Каждое использование записывается в журнал аудита, с количеством, но без текста",
@@ -278,8 +274,6 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает в Academorix, и только фиксированный список фактов для каждого типа запросов: занятия, посещаемость, оценки и сообщения. Он никогда не читает данные о защите детей и медицинские записи.",
   "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только спрашивающий. Движок использует те же права, что и весь Academorix, поэтому сводка тренера охватывает только его команды.",
-  "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.":
-    "Нет. Запросы обрабатываются в ЕС, личные данные удаляются перед отправкой, и ничего не используется для обучения моделей ИИ.",
   "Which languages does it write in?": "На каких языках он пишет?",
   "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.":
     "На английском, арабском и русском. Каждый получает черновики на языке, на котором использует Academorix.",
@@ -310,8 +304,6 @@ export const STRINGS: Record<string, string> = {
   "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
     "Вопрос о записи на экране, на который отвечает сама запись, или указание, где в приложении посмотреть.",
   Everyone: "Все",
-  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.":
-    "Academorix AI в бета-версии. Каждый вывод — черновик, помеченный как созданный ИИ, а ИИ-обработка выполняется в ЕС.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

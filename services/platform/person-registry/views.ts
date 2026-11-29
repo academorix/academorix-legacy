@@ -14,12 +14,13 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import {
-  gate,
   LINK_SELECT,
   loadLink,
   mayDecide,
+  registryGate,
   relationsOf,
   rootOf,
   tenantName,
@@ -228,8 +229,9 @@ export const linksOverview = api(
   { expose: true, auth: true, method: "GET", path: "/person-registry/overview" },
   async (): Promise<PersonLinksOverviewWire> =>
     guard(async () => {
-      gate();
+      registryGate();
       const a = tenantCaller();
+      await gate.requireModule("globalIds", a.tenantID);
       if (!may(a, "person_links.view"))
         throw coded.permissionDenied(
           "person_registry_missing_permission_person_links_view",
@@ -345,8 +347,9 @@ export const sharedRecord = api(
   { expose: true, auth: true, method: "GET", path: "/person-registry/link-requests/:id/shared" },
   async ({ id }: { id: string }): Promise<SharedRecordWire> =>
     guard(async () => {
-      gate();
+      registryGate();
       const a = tenantCaller();
+      await gate.requireModule("globalIds", a.tenantID);
       fromPublicId("personLink", id);
       if (!may(a, "person_links.view"))
         throw coded.permissionDenied(
@@ -405,8 +408,9 @@ export const myAcademorixIds = api(
   { expose: true, auth: true, method: "GET", path: "/person-registry/my-ids" },
   async (): Promise<FamilyAcademorixIdsWire> =>
     guard(async () => {
-      gate();
+      registryGate();
       const a = tenantCaller();
+      await gate.requireModule("globalIds", a.tenantID);
       const rel = await relationsOf(a);
       const mine = [
         ...new Set([...(rel.childIds ?? []), ...(rel.athleteId ? [rel.athleteId] : [])]),

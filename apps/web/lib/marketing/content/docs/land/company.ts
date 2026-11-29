@@ -39,6 +39,9 @@ import { PRESS_FILES } from "../../../press-files";
 import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 const HELLO = "hello@academorix.com";
 /** The Help Centre (the separate docs app). */
@@ -542,7 +545,7 @@ const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company in the United Arab Emirates.",
+          `Academorix is a brand of ${LEGAL_ENTITY.legalName}, a software company in the United Arab Emirates.`,
         ],
         details: [{ label: "Company", value: LEGAL_ENTITY.legalName }, ...REGISTERED_IN],
       },
@@ -788,7 +791,7 @@ const CONTACT: PageDoc = {
       titleMark: "Emirates",
       place: {
         title: "United Arab Emirates",
-        body: "Figentra Technologies FZ-LLC. Visits by appointment.",
+        body: `${LEGAL_ENTITY.legalName}. Visits by appointment.`,
         zone: "GMT+4",
       },
       items: [
@@ -817,14 +820,14 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Where your data lives",
-          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
+          body: `${DL_EN.long} ${DL_EN.processing}`,
           flags: ["QA"],
           icon: "database",
           link: { label: "Data residency", href: "/trust#data-residency" },
         },
         {
           title: "Who we are",
-          body: "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
+          body: `Academorix is a brand of ${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
           icon: "pin",
           link: { label: "About us", href: "/about" },
         },
@@ -1348,7 +1351,7 @@ const PRESS: PageDoc = {
       title: "Academorix in short",
       facts: [
         { label: "Product", value: "Academorix, software that runs sports academies" },
-        { label: "Company", value: "Figentra Technologies FZ-LLC, United Arab Emirates" },
+        { label: "Company", value: `${LEGAL_ENTITY.legalName}, United Arab Emirates` },
         {
           label: "Sports built in",
           value: `${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`,

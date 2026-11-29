@@ -1,9 +1,10 @@
 import { newPublicId } from "@academorix/db";
+import { FAMILY_CONSENT_VERSION } from "@academorix/domain";
 import { expect, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { clearStaff } from "./testing";
 
@@ -122,6 +123,18 @@ export async function careWorld(label = "care"): Promise<CareWorld> {
     staffUserIds: { head: w.headCoach.userID, assistant: w.coach.userID },
   };
 }
+
+/**
+ * The first-use family consent (owner decision of 27 Nov 2026), given by a guardian for all their
+ * children under 18 here, as a family that uses the app does. Without it video analysis,
+ * Academorix AI and wearables never process the child's data. Call it after the children are
+ * synced (it covers the children the guardian has at that moment); a repeat records nothing.
+ */
+export const giveFamilyConsent = (guardian: AuthData) =>
+  safety.giveFamilyConsent(
+    { idempotencyKey: idem(), version: FAMILY_CONSENT_VERSION, channel: "mobile" },
+    { authData: guardian },
+  );
 
 /** A far-off expiry for credentials that must be valid in a test. */
 export const inYears = (n: number) => `${new Date().getUTCFullYear() + n}-06-30`;

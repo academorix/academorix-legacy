@@ -11,7 +11,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AuthorAvatar } from "@/components/community/post-card";
-import { RoleAvatar } from "@/components/ui/role-avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { ClipPlayer } from "@/components/community/clip-player";
 import { CommentComposer, usePendingComments } from "@/components/community/comments";
 import { myReaction } from "@/components/community/hooks";
@@ -209,11 +209,10 @@ function LiveRoom({ liveId }: { liveId: Id<"communityLive"> }) {
                 style={{ paddingTop: insets.top + 8 }}
               >
                 <View pointerEvents="none" className="flex-1 flex-row items-center gap-3">
-                  <RoleAvatar
+                  <PersonAvatar
+                    kind="staff"
                     name={s.startedByName}
-                    role="coach"
-                    seed={s.id}
-                    shape="circle"
+                    publicId={s.id}
                     className="size-11"
                   />
                   <View className="flex-1 gap-0.5">
@@ -316,10 +315,10 @@ function LiveRoom({ liveId }: { liveId: Id<"communityLive"> }) {
                       {c.author ? (
                         <AuthorAvatar author={c.author} className="size-8" />
                       ) : (
-                        <RoleAvatar
+                        <PersonAvatar
+                          kind="athlete"
                           name={c.name}
-                          role="athlete"
-                          shape="circle"
+                          publicId={c.id}
                           className="size-8"
                         />
                       )}
@@ -469,7 +468,7 @@ export default function LiveSession() {
         shell="plain"
         calm
         testID="community.live.off"
-        icon={Video}
+        illustration="error"
         title={t("mobile.queryState.notAvailable.title")}
         description={t("mobile.queryState.notAvailable.description")}
         action={{
@@ -485,7 +484,7 @@ export default function LiveSession() {
         shell="plain"
         calm
         testID="community.live.invalid"
-        icon={Video}
+        illustration="error"
         title={t("mobile.queryState.notFound.title")}
         description={t("mobile.queryState.notFound.description")}
         action={{
@@ -510,7 +509,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
       shell="plain"
       calm
       testID="community.live.failed"
-      icon={Video}
+      illustration="error"
       title={t("mobile.queryState.error.title")}
       description={t("mobile.queryState.error.server")}
       action={{

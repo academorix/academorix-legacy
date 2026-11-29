@@ -1,4 +1,5 @@
 import { PRESET_GROUPS, TOKEN_GROUPS, TOKEN_NAMES, type ThemeOutput } from "@academorix/theming";
+import { initialsOf } from "@academorix/ui/web";
 import { clsx } from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -126,11 +127,7 @@ export function Crest({
   academyName: string;
   size: number;
 }) {
-  const initials = academyName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
+  const initials = initialsOf(academyName);
   return (
     <BrandLogo
       fallback={

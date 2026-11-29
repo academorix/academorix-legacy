@@ -50,7 +50,7 @@ import {
 import { siteDate, siteMoney } from "@/lib/intl";
 
 import { AppBand } from "../app/band";
-import { SiteImg, StaffCharacter } from "../media";
+import { Illustration, SiteImg, StaffCharacter } from "../media";
 import { FormsFrame } from "./forms-frame";
 import { TrialStart } from "./trial-start";
 import { SiteButton } from "../site-button";
@@ -297,6 +297,7 @@ function codeProps(
     back: at(TRIAL_BASE),
     again: at(TRIAL_BASE),
     againWord: s.bookAgain,
+    expiredArt: <Illustration className="st-state-art" name="error" />,
     programmes: links.programmes ? at(links.programmes) : null,
     phone: links.phone,
     callHref: links.callHref,

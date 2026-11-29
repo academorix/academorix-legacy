@@ -303,8 +303,6 @@ export const STRINGS: Record<string, string> = {
   "How Academorix protects academy and family data: security, hosting, sub-processors, DPAs, SOC 2 status and responsible disclosure.":
     "Как Academorix защищает данные академий и семей: безопасность, размещение данных, субобработчики, соглашения об обработке данных, статус SOC 2 и ответственное раскрытие уязвимостей.",
   "How we look after your data": "Как мы заботимся о ваших данных",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.":
-    "Академии доверяют нам данные детей. На этой странице мы рассказываем, как их защищаем, где они хранятся, кто помогает нам поддерживать сервис и к чему мы стремимся. Мы будем обновлять её по мере роста. Academorix — бренд компании Figentra Technologies FZ-LLC.",
   "Request a DPA": "Запросить DPA",
   "Guardian safety features": "Функции безопасности для родителей",
   "Security practices": "Практики безопасности",
@@ -394,8 +392,6 @@ export const STRINGS: Record<string, string> = {
     "Мы заполняем анкеты по безопасности по запросу. Приносите свою на демонстрацию — пройдём её вместе, пункт за пунктом.",
   "Application hosting, databases, file storage and backups":
     "Хостинг приложения, базы данных, хранение файлов и резервные копии",
-  "EU (Ireland)": "ЕС (Ирландия)",
-  "UAE (me-central-1)": "ОАЭ (me-central-1)",
   "Amazon Web Services (AWS)": "Amazon Web Services (AWS)",
   "Deployment and tracing of the application": "Развёртывание и трассировка приложения",
   "Deployment settings and trace metadata; no academy data stored":

@@ -18,4 +18,5 @@ export const footbarStatus = defineQuery({
   output: "WearableConnectionViewWire",
   typeImports: [{ from: "../../../../connect", names: ["WearableConnectionViewWire"] }],
   handler: { file: "../../../../connect", export: "footbarStatusHandler" },
+  meta: { risk: "L1", module: "wearables" }, // gate first (ACA-2583)
 });

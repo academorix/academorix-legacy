@@ -19,13 +19,7 @@ import {
 import { etagOf, notModified } from "./etag";
 import { BOOTSTRAP_RULE, hintAllowed, pickHint, withinLimit, type HintOwners } from "./hints";
 import { SecretLeakError, assertNoSecret } from "./sentinel";
-import {
-  effectiveFlags,
-  isPlatform,
-  platformStatus,
-  releasePolicies,
-  tenantOverrides,
-} from "./store";
+import { effectiveFlags, isPlatform, platformStatus, releasePolicies } from "./store";
 
 /*
  *   GET /config/bootstrap?platform=ios|android|web&version=1.4.0[&invite=…|&workspace=…]
@@ -102,7 +96,6 @@ export function memberSources(auth: AuthData): MemberSources {
   return {
     flags: (who) => effectiveFlags(who),
     academyProfile: async (tenantId) => (await tenancy.academyProfile({ tenantId })).academy,
-    tenantOverrides,
     academyPlan: async () => {
       const p = await tenancy.academyPlan(opts);
       return {

@@ -3,7 +3,8 @@
  * sentence, two ways on (the home page, the search) and the status number set large, its digits
  * arriving one after another once. No state and no server-only import, so a client boundary can
  * draw it; the page works without JavaScript (the search is a plain form). Never shows a stack:
- * the 500 shows only a short reference the visitor can quote, made from the error's digest.
+ * the 500 shows only a short reference the visitor can quote, made from the error's digest. The brand
+ * illustration sits over the number (ui.md, "Full-page states always carry a brand illustration").
  */
 import { Button } from "@heroui/react";
 
@@ -11,6 +12,7 @@ import { Actions, Cta } from "../kit/cta";
 import { Eyebrow, Title } from "../kit/base";
 import { InlineLink } from "../kit/link";
 import { StateSearch } from "./search-field";
+import { BrandIllustration } from "@/components/site/spot-illustration";
 import type { StatesCopy } from "@/lib/marketing/content/schema/site";
 import { localePath, type Locale } from "@/lib/i18n/locale";
 
@@ -86,12 +88,15 @@ export function ErrorScreen({
           </p>
         ) : null}
       </div>
-      <div aria-hidden="true" className="st-num">
-        {digits.map((d, i) => (
-          <i key={i} className={i === marked ? "hl" : undefined}>
-            {d}
-          </i>
-        ))}
+      <div aria-hidden="true" className="st-side">
+        <BrandIllustration className="st-illo" name="error" />
+        <div className="st-num">
+          {digits.map((d, i) => (
+            <i key={i} className={i === marked ? "hl" : undefined}>
+              {d}
+            </i>
+          ))}
+        </div>
       </div>
     </section>
   );

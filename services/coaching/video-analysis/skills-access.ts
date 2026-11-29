@@ -63,6 +63,19 @@ export async function boardAllowed(a: Caller, team: SkillsTeam): Promise<Set<str
 export const NEEDS_SKILLS_CONSENT =
   "Turn on skills challenges in the Consent Centre to record a challenge";
 
+/** The first-use family consent (27 Nov 2026) is what is missing: the Consent Centre can't help. */
+export const NEEDS_FAMILY_CONSENT =
+  "Your family's data consent is needed first: agree to it in the app to record a challenge";
+
+/**
+ * Why this athlete can't record: the family consent when that is what is missing (a child whose
+ * family has not agreed, or whose consent was withdrawn), otherwise the skills challenges toggle.
+ */
+export async function recordRefusal(a: Caller, athleteId: string): Promise<string> {
+  const r = await safety.familyConsents({ athleteIds: [athleteId] }, { authData: a });
+  return r.allowed.includes(athleteId) ? NEEDS_SKILLS_CONSENT : NEEDS_FAMILY_CONSENT;
+}
+
 /** Of these athletes, the ones whose first name may show to other families (opt-in). */
 export async function nameable(a: Caller, ids: readonly string[]): Promise<Set<string>> {
   const unique = [...new Set(ids)];

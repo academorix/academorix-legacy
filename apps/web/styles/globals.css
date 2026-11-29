@@ -29,6 +29,8 @@
 @import "./land/integrations.css";
 @import "./land/oversight.css";
 @import "./land/modules.css";
+/* PersonAvatar (docs/standards/ui.md "J PersonAvatar"): a person is their cast character, never initials. */
+@import "@academorix/ui/person-avatar.css";
 @import "./land/kanban.css";
 @import "./land/pricing.css";
 @import "./land/founding.css";

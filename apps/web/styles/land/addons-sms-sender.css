@@ -2508,9 +2508,7 @@
   margin-block-start: 24px;
   padding: 20px;
   border-radius: 20px;
-  background: color-mix(in oklch, var(--surface) 78%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.2);
-  backdrop-filter: blur(20px) saturate(1.2);
+  background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--border),
     0 30px 60px -30px oklch(0 0 0 / 0.7);
@@ -2711,9 +2709,7 @@
   margin-block-start: calc(min(100vw * 586 / 390, 791.1px) - 130px);
   padding: 16px 18px 14px;
   border-radius: 18px;
-  background: color-mix(in oklch, var(--surface) 74%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.2);
-  backdrop-filter: blur(18px) saturate(1.2);
+  background: var(--surface);
   box-shadow:
     inset 0 0 0 1px var(--border),
     0 30px 60px -30px oklch(0 0 0 / 0.7);

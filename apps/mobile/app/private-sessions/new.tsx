@@ -8,7 +8,6 @@ import {
 } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { Button, TextArea } from "heroui-native";
-import { CalendarClock } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -43,7 +42,10 @@ export default function RequestPrivateSession() {
           board.can.request && board.coaches.length && board.athletes.length ? (
             <RequestForm board={board} />
           ) : (
-            <MessageScreen icon={CalendarClock} title={t("mobile.privateSessions.cantRequest")} />
+            <MessageScreen
+              illustration="primer-calendar"
+              title={t("mobile.privateSessions.cantRequest")}
+            />
           )
         }
       </QueryState>

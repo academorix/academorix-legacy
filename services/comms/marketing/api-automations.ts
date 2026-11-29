@@ -18,6 +18,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { resultsFor } from "./campaigns";
 import { recordChanged } from "../../platform/live/events";
+import { gate } from "./gate";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
 import type { AutomationViewWire } from "./wire";
@@ -178,6 +179,7 @@ export const automations = api(
   async (): Promise<{ items: AutomationViewWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       return inTenant(a, async (em) => ({ items: await views(em, a, await rowsOf(em, null)) }));
     }),
@@ -191,6 +193,7 @@ export const createAutomation = api(
   async (req: AutomationInputWire): Promise<AutomationViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       const f = { ...req, name: req.name.trim(), channels: [...new Set(req.channels)] };
       return idempotent(
@@ -256,6 +259,7 @@ export const updateAutomation = api(
   async (req: AutomationPatchWire): Promise<AutomationViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -366,6 +370,7 @@ export const setAutomationStatus = api(
   async (req: AutomationStatusWire): Promise<AutomationViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       if (!["active", "paused", "archived"].includes(req.status))
         throw coded.invalidArgument("marketing_unknown_status", "unknown status");

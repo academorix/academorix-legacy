@@ -29,12 +29,13 @@ import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { DesktopBridge } from "@/components/dashboard/desktop-menu-lazy";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
-import { SpotIllustration } from "@/components/dashboard/spot-illustration";
+import { StatePage } from "@/components/platform/state-page";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
 import { setMemoryScope } from "@/components/dashboard/crud";
 import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
+import { StripProvider } from "@/components/platform/shell/strip-state";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
+import { FamilyConsentGate } from "@/components/family-consent/family-consent-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
@@ -91,21 +92,25 @@ declare module "react-aria-components" {
  */
 function ConfigErrorScreen({ reason }: { reason: string }) {
   return (
-    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
-      <div className="max-w-md space-y-3 text-center">
-        <h1 className="type-h2">This app isn&apos;t configured</h1>
-        <p className="type-small text-muted">
+    <StatePage
+      body={
+        <>
           This build has no backend to talk to, so it won&apos;t show demo data. Ask whoever
           deployed it to check the build settings.
-        </p>
-        <p className="type-small text-muted" dir="rtl" lang="ar">
-          هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
-        </p>
-        <p className="type-caption font-mono text-muted" dir="ltr">
-          {reason}
-        </p>
-      </div>
-    </div>
+        </>
+      }
+      fullScreen
+      illustration="error"
+      role="alert"
+      title={<>This app isn&apos;t configured</>}
+    >
+      <p className="type-small text-center text-muted" dir="rtl" lang="ar">
+        هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
+      </p>
+      <p className="type-caption text-center font-mono text-muted" dir="ltr">
+        {reason}
+      </p>
+    </StatePage>
   );
 }
 
@@ -292,30 +297,37 @@ export function ConsoleGate() {
             <LocaleSync />
             {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
             <FeedbackSettingsSync />
-            <AssistantProvider>
-              {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
-              <UiToolsProvider>
-                <GuideHost />
-                {/* A new account's journey opens before the home screen (spec 045). */}
-                <JourneyAutoOpen />
-                {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-                <PageHelpProvider>
-                  {/* Set-up mode, one decision per page visit; the first is waited for (at most
-                    the boot wait) here, so the shell paints with its set-up strip in place. */}
-                  <SetupVisitProvider
-                    hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
-                  >
-                    {shellV2 ? (
-                      <Suspense fallback={<FullScreenSpinner />}>
-                        <ConsoleShellV2>{routes}</ConsoleShellV2>
-                      </Suspense>
-                    ) : (
-                      <ConsoleShell>{routes}</ConsoleShell>
-                    )}
-                  </SetupVisitProvider>
-                </PageHelpProvider>
-              </UiToolsProvider>
-            </AssistantProvider>
+            {/*
+              First-use family consent (owner decision 27 Nov 2026): a parent or guardian answers it
+              before the console opens, and again when its version changes (the server's `blocking`).
+            */}
+            <FamilyConsentGate>
+              <AssistantProvider>
+                {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
+                <UiToolsProvider>
+                  <GuideHost />
+                  {/* A new account's journey opens before the home screen (spec 045). */}
+                  <JourneyAutoOpen />
+                  {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+                  <PageHelpProvider>
+                    {/* The app strip (and set-up mode), one decision per page visit: painted at once
+                        from the answer kept on this device; only a first visit here waits (at most the
+                        boot wait) behind the loading screen, so the frame paints with its strip in place. */}
+                    <StripProvider
+                      hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
+                    >
+                      {shellV2 ? (
+                        <Suspense fallback={<FullScreenSpinner />}>
+                          <ConsoleShellV2>{routes}</ConsoleShellV2>
+                        </Suspense>
+                      ) : (
+                        <ConsoleShell>{routes}</ConsoleShell>
+                      )}
+                    </StripProvider>
+                  </PageHelpProvider>
+                </UiToolsProvider>
+              </AssistantProvider>
+            </FamilyConsentGate>
           </AcademyTitle>
         </ConsoleTenancy>
       </ConsoleRefine>
@@ -498,16 +510,9 @@ export function RouteError() {
   }, [error]);
   if (import.meta.env.DEV) console.error(error);
   return (
-    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
-      <div className="max-w-sm space-y-3 text-center">
-        <SpotIllustration className="mx-auto mb-4 max-w-[220px]" name="error" />
-        <h1 className="type-h2">
-          {notFound ? t("console.planned.pageNotFound") : t("console.routeError.somethingWrong")}
-        </h1>
-        <p className="type-small text-muted">
-          {notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
-        </p>
-        {escape.station ? (
+    <StatePage
+      actions={
+        escape.station ? (
           <a className="font-semibold underline underline-offset-4" href={escape.to}>
             {t("console.routeError.backToStation")}
           </a>
@@ -515,8 +520,13 @@ export function RouteError() {
           <Link className="font-semibold underline underline-offset-4" to={escape.to}>
             {t("console.routeError.back")}
           </Link>
-        )}
-      </div>
-    </div>
+        )
+      }
+      body={notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
+      fullScreen
+      illustration="error"
+      role="alert"
+      title={notFound ? t("console.planned.pageNotFound") : t("console.routeError.somethingWrong")}
+    />
   );
 }

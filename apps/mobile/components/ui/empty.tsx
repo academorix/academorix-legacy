@@ -25,6 +25,7 @@ export function Empty({
   calm = false,
   testID = "state.empty",
   actionTestID,
+  actionAccessibilityLabel,
 }: {
   icon?: LucideIcon;
   /** A brand pictogram at 32px (preferred over `icon`). */
@@ -45,6 +46,8 @@ export function Empty({
   /** Maestro selector for the block (spec 050 `state.*`); defaults to `state.empty`. */
   testID?: string;
   actionTestID?: string;
+  /** What a screen reader says for the action when it needs more than its label (defaults to it). */
+  actionAccessibilityLabel?: string;
 }) {
   // A named brand illustration is drawn by the panel (rises in once; `calm` for quiet screens).
   if (isSpotName(illustration))
@@ -56,6 +59,7 @@ export function Empty({
         {...(actionLabel !== undefined ? { actionLabel } : {})}
         {...(onAction !== undefined ? { onAction } : {})}
         {...(actionTestID !== undefined ? { actionTestID } : {})}
+        {...(actionAccessibilityLabel !== undefined ? { actionAccessibilityLabel } : {})}
         compact={compact}
         calm={calm}
         testID={testID}
@@ -105,6 +109,7 @@ export function Empty({
           <EmptyState.Content>
             <Button
               testID={actionTestID}
+              accessibilityLabel={actionAccessibilityLabel ?? actionLabel}
               size={compact ? "sm" : undefined}
               variant={compact ? "secondary" : undefined}
               onPress={onAction}

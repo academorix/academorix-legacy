@@ -1,26 +1,24 @@
 #!/usr/bin/env node
 /**
- * Legal documents v1.x (ACA-2108, ACA-2547): turns the Markdown of a legal version in
+ * Legal documents v1.x (ACA-2108, ACA-2547): turns the owner-approved Markdown in
  * `docs/legal/v<version>/` (terms, privacy, DPA; English and Arabic) into the data the landing
  * renders, so the site never parses Markdown at runtime and the text on the page is the approved
  * text, byte for byte.
  *
- *   node tools/scripts/legal-v1.mjs           # writes the two generated files (the current version)
+ *   node tools/scripts/legal-v1.mjs           # writes the two generated files (current version)
  *   node tools/scripts/legal-v1.mjs --check   # fails when a source of any version changed
- *                                             # (SHA256SUMS), a generated file is stale, or a frozen
- *                                             # version no longer renders what production served
- *                                             # (run by the web tests, and on every train by
- *                                             # tools/scripts/full-checks.sh as `pnpm legal:check`)
+ *                                             # (SHA256SUMS), a generated file is stale, or an
+ *                                             # archived version no longer renders to the modules
+ *                                             # production served from it (run by the web tests)
  *
- * Versions (`VERSIONS`, oldest first; the last is `CURRENT`, the only one the site serves):
- * - 1.0: the owner-approved text production served (approved 23 Nov 2026), frozen in
- *   `docs/legal/v1.0/` as the record of what academies accepted. Its modules are not committed (the
- *   site serves v1.0.1); `--check` proves its render is still byte for byte the two modules
- *   production shipped at 1867a1d118 (`FROZEN`).
- * - 1.0.1: v1.0 with only the company's registered name corrected to Figentra Technologies FZ-LLC
- *   (owner, 28 Nov 2026, ACA-2547; a non-material correction, `docs/legal/v1.0.1/CHANGES.md`).
+ * Versions (`VERSIONS`, oldest first; the last is current and the only one the site serves):
+ * - 1.0: the owner-approved text (23 Nov 2026), frozen in `docs/legal/v1.0/` as production
+ *   published it (commit 1867a1d118). Not written any more: `ARCHIVED` pins the SHA-256 of the two
+ *   modules production served from it, and `--check` proves v1.0 still renders to exactly them.
+ * - 1.0.1: v1.0 with only the company's registered name corrected (28 Nov 2026, ACA-2547), a
+ *   non-material correction (`docs/legal/v1.0.1/CHANGES.md`).
  *
- * Writes (from `CURRENT`):
+ * Writes, from the current version:
  * - `apps/web/lib/marketing/content/docs/legal-v1.generated.ts`: the three English documents
  *   (title, version line, "English prevails" line, summary, the short version, numbered clauses
  *   with their anchors), read by `docs/legal.ts`;
@@ -37,32 +35,42 @@
  * keep working); a heading not listed gets the slug of its English heading.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-/** The legal versions in the repository, oldest first. */
-export const VERSIONS = ["1.0", "1.0.1"];
-/** The version the site serves (and an academy accepts now): the last of `VERSIONS`. */
-export const CURRENT = VERSIONS[VERSIONS.length - 1];
-/** A version's folder of approved Markdown and its SHA256SUMS. */
-export const srcOf = (version) => join(ROOT, `docs/legal/v${version}`);
-/**
- * Frozen versions: never served again, so their modules are not committed. Each still renders, byte
- * for byte, the two modules production shipped (SHA-256 of each file at `commit`).
- */
-export const FROZEN = {
-  "1.0": {
-    commit: "1867a1d118",
-    en: "7a5f15886275449a16bc95e394e9befcbe7097aba36db4f75a6a78a94bda068c",
-    ar: "bfa1bcd2a3a08c66611e3feb8007ecae8959f2d19f8bd112e492043b84be4c79",
-  },
-};
 const CONTENT = join(ROOT, "apps/web/lib/marketing/content");
 export const OUT_EN = join(CONTENT, "docs/legal-v1.generated.ts");
 export const OUT_AR = join(CONTENT, "ar/legal-v1.generated.ts");
 export const SLUGS = ["terms", "privacy", "dpa"];
+
+/** Every legal version in the repository, oldest first; the last is current (the site serves it). */
+export const VERSIONS = ["1.0", "1.0.1"];
+/** The version the site serves: `LEGAL_VERSION` in `@academorix/domain` (the web tests pin the two equal). */
+export const CURRENT = VERSIONS[VERSIONS.length - 1];
+/** A version's folder: `docs/legal/v<version>`. */
+export const srcOf = (version) => join(ROOT, "docs/legal", `v${version}`);
+
+/**
+ * The SHA-256 of the two modules production served from an archived version, by version: v1.0 as
+ * generated at commit 1867a1d118 (`docs/legal-v1.generated.ts`, `ar/legal-v1.generated.ts`). The
+ * files are no longer written; `--check` renders the version again and compares.
+ */
+export const ARCHIVED = {
+  "1.0": {
+    en: "7a5f15886275449a16bc95e394e9befcbe7097aba36db4f75a6a78a94bda068c",
+    ar: "bfa1bcd2a3a08c66611e3feb8007ecae8959f2d19f8bd112e492043b84be4c79",
+  },
+};
+
+/** The generated files' header, per version (v1.0's is the one production served, word for word). */
+const HEADERS = {
+  "1.0": (what) =>
+    `/**\n * GENERATED by tools/scripts/legal-v1.mjs from docs/legal/v1.0 (ACA-2108): ${what}.\n * Do not edit: the text is the owner-approved v1.0 (approved 23 Nov 2026). Edit the Markdown\n * (and SHA256SUMS) through a new legal version, then run \`node tools/scripts/legal-v1.mjs\`.\n */\n`,
+  "1.0.1": (what) =>
+    `/**\n * GENERATED by tools/scripts/legal-v1.mjs from docs/legal/v1.0.1 (ACA-2547): ${what}.\n * Do not edit: the text is v1.0.1, the owner-approved v1.0 with only the company's registered\n * name corrected (28 Nov 2026, a non-material correction). Edit the Markdown (and SHA256SUMS)\n * through a new legal version, then run \`node tools/scripts/legal-v1.mjs\`.\n */\n`,
+};
 
 /** English clause heading → the anchor the pre-v1.0 pages used (docs/legal.ts before ACA-2108). */
 const ANCHORS = {
@@ -321,42 +329,39 @@ function pairs(slug, en, ar) {
   return out;
 }
 
-/** The comment that opens a version's generated files (v1.0's exactly as production shipped it). */
-function header(version, what) {
-  if (version === "1.0")
-    return `/**\n * GENERATED by tools/scripts/legal-v1.mjs from docs/legal/v1.0 (ACA-2108): ${what}.\n * Do not edit: the text is the owner-approved v1.0 (approved 23 Nov 2026). Edit the Markdown\n * (and SHA256SUMS) through a new legal version, then run \`node tools/scripts/legal-v1.mjs\`.\n */\n`;
-  return `/**\n * GENERATED by tools/scripts/legal-v1.mjs from docs/legal/v${version} (ACA-2108, ACA-2547): ${what}.\n * Do not edit: the text is v${version}, the owner-approved v1.0 (approved 23 Nov 2026) with the\n * company's registered name corrected (28 Nov 2026). Edit the Markdown (and SHA256SUMS) through a\n * new legal version, then run \`node tools/scripts/legal-v1.mjs\`.\n */\n`;
-}
+/** The SHA-256 of a text, hex. */
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
 /**
- * A version's SHA256SUMS, each listed file checked against its hash: `[[hash, name], …]`. `src` is
- * the folder to read (default: the version's own; the tests pass a copy).
+ * A version's folder checked against its own SHA256SUMS: every listed file has its hash, and the
+ * six documents are listed (an unlisted document would be text nobody approved).
  */
-export function checkSums(version, src = srcOf(version)) {
+export function verifySums(version) {
+  const src = srcOf(version);
   const sums = readFileSync(join(src, "SHA256SUMS"), "utf8")
     .trim()
     .split("\n")
     .map((l) => l.match(/^([0-9a-f]{64}) {2}(.+)$/))
     .filter(Boolean);
-  if (sums.length === 0) fail(`v${version}/SHA256SUMS`, 0, "lists no file");
-  for (const [, hash, name] of sums) {
-    const got = createHash("sha256")
-      .update(readFileSync(join(src, name)))
-      .digest("hex");
-    if (got !== hash)
+  for (const [, hash, name] of sums)
+    if (sha256(readFileSync(join(src, name))) !== hash)
       fail(`v${version}/${name}`, 0, "does not match SHA256SUMS (the approved text was edited)");
-  }
-  return sums.map(([, hash, name]) => [hash, name]);
+  const listed = new Set(sums.map(([, , name]) => name));
+  for (const slug of SLUGS)
+    for (const lang of ["en", "ar"])
+      if (!listed.has(`${slug}.${lang}.md`))
+        fail(`v${version}/SHA256SUMS`, 0, `${slug}.${lang}.md is not listed`);
 }
 
 /**
- * The two generated files' text for a version (default: the one the site serves), from its sources
- * in `src` (default: the version's own folder; the tests pass a copy) (pure: used by `--check` and
- * by the tests).
+ * The two generated files' text for a version, from its sources (pure: used by `--check` and by the
+ * tests). Defaults to the current version, the one the site serves.
  */
-export function render(version = CURRENT, src = srcOf(version)) {
-  if (!VERSIONS.includes(version)) throw new Error(`legal-v1: unknown version ${version}`);
-  checkSums(version, src);
+export function render(version = CURRENT) {
+  const head = HEADERS[version];
+  if (!head) fail(`v${version}`, 0, `not a legal version (${VERSIONS.join(", ")})`);
+  verifySums(version);
+  const src = srcOf(version);
   const docs = {};
   const strings = new Map();
   for (const slug of SLUGS) {
@@ -370,7 +375,6 @@ export function render(version = CURRENT, src = srcOf(version)) {
       strings.set(e, a);
     }
   }
-  const head = (what) => header(version, what);
   const en =
     head("the English terms, privacy policy and DPA") +
     `export interface LegalV1Block {\n  paragraphs: string[];\n  bullets?: string[];\n}\n\n` +
@@ -383,53 +387,72 @@ export function render(version = CURRENT, src = srcOf(version)) {
   return { [OUT_EN]: en, [OUT_AR]: ar, docs, strings };
 }
 
-/** The SHA-256 of a text, as hex. */
-const sha256 = (text) => createHash("sha256").update(text).digest("hex");
-
-/** Every problem `--check` reports, empty when all is well (pure: the tests call it too). */
-export function problems() {
-  const out = [];
-  const current = render(CURRENT);
-  for (const f of [OUT_EN, OUT_AR]) {
-    const text = existsSync(f) ? readFileSync(f, "utf8") : null;
-    if (text !== current[f])
-      out.push(`stale, run node tools/scripts/legal-v1.mjs: ${f.slice(ROOT.length + 1)}`);
-  }
+/**
+ * Every version checked, as problems (empty = all good): each folder matches its SHA256SUMS, the
+ * current version's generated files are current, and each archived version still renders to the
+ * modules production served from it (`ARCHIVED`).
+ */
+export function check() {
+  const problems = [];
   for (const version of VERSIONS) {
-    if (version === CURRENT) continue;
-    const frozen = FROZEN[version];
-    if (!frozen) {
-      out.push(`v${version} is neither current nor frozen (FROZEN names production's modules)`);
+    let out;
+    try {
+      out = render(version);
+    } catch (e) {
+      problems.push(e instanceof Error ? e.message : String(e));
       continue;
     }
-    const r = render(version);
-    if (sha256(r[OUT_EN]) !== frozen.en)
-      out.push(`v${version}: the English module no longer renders as production served it`);
-    if (sha256(r[OUT_AR]) !== frozen.ar)
-      out.push(`v${version}: the Arabic module no longer renders as production served it`);
+    if (version === CURRENT) {
+      for (const f of [OUT_EN, OUT_AR]) {
+        let now = null;
+        try {
+          now = readFileSync(f, "utf8");
+        } catch {
+          now = null;
+        }
+        if (now !== out[f])
+          problems.push(
+            `legal-v1: stale, run node tools/scripts/legal-v1.mjs: ${f.slice(ROOT.length + 1)}`,
+          );
+      }
+    } else {
+      const pin = ARCHIVED[version];
+      if (!pin) problems.push(`legal-v1: v${version} is archived but ARCHIVED has no pin`);
+      else {
+        if (sha256(out[OUT_EN]) !== pin.en)
+          problems.push(
+            `legal-v1: v${version} no longer renders to the English module production served`,
+          );
+        if (sha256(out[OUT_AR]) !== pin.ar)
+          problems.push(
+            `legal-v1: v${version} no longer renders to the Arabic module production served`,
+          );
+      }
+    }
   }
-  return out;
+  return problems;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const files = [OUT_EN, OUT_AR];
   if (process.argv.includes("--check")) {
-    const found = problems();
-    if (found.length) {
-      for (const p of found) console.error(`legal-v1: ${p}`);
+    const problems = check();
+    if (problems.length) {
+      for (const p of problems) console.error(p);
       process.exit(1);
     }
     console.log(
-      `legal-v1: ${VERSIONS.map((v) => `v${v}`).join(", ")} sources match their SHA256SUMS; ` +
-        `v${CURRENT} generated files current; ` +
-        `${Object.entries(FROZEN)
-          .map(([v, f]) => `v${v} renders as production served it at ${f.commit}`)
-          .join("; ")}.`,
+      `legal-v1: ${VERSIONS.map((v) => `v${v}`).join(", ")} match their SHA256SUMS; v${CURRENT}'s ${files.length} generated files current; archived ${Object.keys(
+        ARCHIVED,
+      )
+        .map((v) => `v${v}`)
+        .join(", ")} renders to the modules production served.`,
     );
   } else {
-    const out = render(CURRENT);
-    for (const f of [OUT_EN, OUT_AR]) writeFileSync(f, out[f]);
+    const out = render();
+    for (const f of files) writeFileSync(f, out[f]);
     console.log(
-      `legal-v1: wrote v${CURRENT} to ${[OUT_EN, OUT_AR].map((f) => f.slice(ROOT.length + 1)).join(", ")}`,
+      `legal-v1: wrote ${files.map((f) => f.slice(ROOT.length + 1)).join(", ")} from v${CURRENT}`,
     );
   }
 }

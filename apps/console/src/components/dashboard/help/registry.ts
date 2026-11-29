@@ -75,7 +75,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   goals: ["/development/goals", ["performance", "pathways", "athletes"]],
   progress: ["/development/progress", ["assessments", "goals", "performance"]],
   assessments: ["/development/assessments", ["progress", "performance", "pathways"]],
-  drills: ["/development/drills", ["studio", "goals", "calendar"]],
+  drills: ["/studio/drills", ["studio", "goals", "calendar"]],
   awards: ["/development/awards", ["pathways", "goals", "documents"]],
   medical: ["/health/medical", ["injuries", "consents", "access-log"]],
   injuries: ["/health/incidents", ["medical", "incidents", "emergency"]],
@@ -168,7 +168,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "onboarding-funnel": ["/reports/onboarding", ["reports", "staff", "settings"]],
   // Row 2.34 pages (help-content.test: every live top-level page has a help page).
   "facility-hires": ["/schedule/facility-hires", ["facilities", "bookings", "calendar"]],
-  curricula: ["/development/curricula", ["drills", "development-overview", "teams"]],
+  curricula: ["/studio/curricula", ["drills", "development-overview", "teams"]],
   gradings: ["/development/gradings", ["progress", "awards", "teams"]],
   ladders: ["/competition/ladders", ["competitions", "fixtures", "standings"]],
   // #828 session-funding pages (help-content.test: every live top-level page has a help page).

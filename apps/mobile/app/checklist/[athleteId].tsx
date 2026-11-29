@@ -108,7 +108,6 @@ export default function FamilyChecklistScreen() {
                     <Face
                       kind="athlete"
                       size="lg"
-                      face="initials"
                       firstName={first}
                       lastName={c.athleteName.slice(first.length).trim()}
                       seed={athleteId}

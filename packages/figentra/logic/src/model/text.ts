@@ -1,39 +1,10 @@
 export { firstNameOnly } from "@academorix/domain";
 
-/** Words a person's name may start with that are not part of it ("Dr Layla Haddad"). */
-const TITLE = /^(?:dr|mr|mrs|ms|prof)\.?$/i;
-
-export interface InitialsOptions {
-  /** How many letters at most (default 2). */
-  max?: 1 | 2 | 3;
-  /**
-   * `first`: the first letters of the first words ("Layla Al Mansoori" → "LA").
-   * `edges`: the first word and the last word ("Layla Al Mansoori" → "LM"); a single word gives
-   * one letter.
-   */
-  mode?: "first" | "edges";
-  /** Leave out a leading title such as "Dr" or "Prof" (default false). */
-  skipTitles?: boolean;
-}
-
 /**
- * The letters of a name for an avatar tile, upper-cased. Splits on any white space, ignores empty
- * words, and takes whole characters rather than UTF-16 halves (so an emoji or a letter outside the
- * basic plane is never cut in two). An empty name gives an empty string.
+ * The letters of a tile that is not one person (a team, a branch, an academy): the ONE shared rule,
+ * `@academorix/ui/names` (CTO, 27 Nov). A person never gets letters; they get `PersonAvatar`.
  */
-export function initialsOf(name: string, options: InitialsOptions = {}): string {
-  const { max = 2, mode = "first", skipTitles = false } = options;
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .filter((word) => word.length > 0 && !(skipTitles && TITLE.test(word)));
-  const letter = (word: string | undefined) => (word ? ([...word][0] ?? "") : "");
-  const picked =
-    mode === "edges"
-      ? [words[0], words.length > 1 ? words[words.length - 1] : undefined]
-      : words.slice(0, max);
-  return picked.slice(0, max).map(letter).join("").toUpperCase();
-}
+export { initialsOf } from "@academorix/ui/names";
 
 /** The first letter upper-cased and the rest left as it is ("own domain" → "Own domain"). */
 export function capitalise(text: string): string {

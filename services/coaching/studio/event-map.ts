@@ -14,11 +14,11 @@ import { people } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { idempotencyStore } from "./cache";
 import { MapEventRow, type MapEventEntity } from "./entities";
 import { getOrm } from "./orm";
 import { canEditTeam, isStaff, requireStaff, teamOr404 } from "./shared";
+import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Shot & event maps (row 12.24): storage and API for two-tap tagging. The model, zones and
@@ -126,7 +126,7 @@ async function family(): Promise<Set<string>> {
   }
 }
 
-interface TagRequest {
+export interface TagRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   teamId: string;
   /** The training session (`evt_…`) or fixture (`fxt_…`). */
@@ -141,84 +141,85 @@ interface TagRequest {
   period: number | null;
 }
 
-/** Tag one event (the second tap of two-tap tagging). */
-export const tagMapEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/map-events" },
-  async (req: TagRequest): Promise<MapEventWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      if (!tryFromPublicId("event", req.sessionId) && !tryFromPublicId("fixture", req.sessionId))
-        throw coded.invalidArgument("studio_unknown_session", "unknown session");
-      if (!tryFromPublicId("athlete", req.athleteId))
-        throw coded.invalidArgument("studio_unknown_athlete", "unknown athlete");
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "tagMapEvent",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const t = await teamOr404(a, req.teamId);
-          if (!canEditTeam(a, t))
-            throw coded.permissionDenied(
-              "studio_you_cannot_tag_for_this_team",
-              "you can't tag for this team",
-            );
-          const config = configOf(t.sportKey);
-          if (!config)
-            throw coded.failedPrecondition(
-              "studio_this_sport_has_no_event_map",
-              "this sport has no event map",
-            );
-          if (!t.roster.some((r) => r.athleteId === req.athleteId))
-            throw coded.invalidArgument(
-              "studio_athlete_is_not_on_this_team",
-              "the athlete isn't on this team",
-            );
-          const id = newPublicId("mapEvent");
-          const problem = checkMapEvent(config, {
-            id,
-            athleteId: req.athleteId as never,
-            sessionId: req.sessionId as never,
-            kind: req.kind,
-            from: req.from,
-            target: req.target,
-            result: req.result,
-            t: req.t,
-            period: req.period,
-          });
-          if (problem) throw coded.invalidArgument("studio_event_map_invalid_input", problem);
-          const orm = await getOrm();
-          const row = await withTenant(orm, a, async (em) => {
-            const created = em.create(MapEventRow, {
-              id,
-              tenantId: a.tenantID as never,
-              teamId: t.id,
-              scopePath: t.scopePath,
-              sportKey: t.sportKey,
-              sessionId: req.sessionId,
-              athleteId: req.athleteId as never,
-              kind: req.kind,
-              fromPoint: { x: req.from.x, y: req.from.y },
-              target: req.target,
-              result: req.result,
-              tMs: req.t,
-              period: req.period,
-              taggedBy: a.userID as never,
-              createdAt: new Date(),
-              voidedAt: null,
-            });
-            await em.flush();
-            return created;
-          });
-          return wire(row);
-        },
-      );
-    }),
-);
+/** Input checks of `tagMapEvent`: the generated wrapper runs them after the permission check. */
+export function prepareTagMapEvent(a: ActionContext["a"], req: TagRequest) {
+  requireStaff(a);
+  if (!tryFromPublicId("event", req.sessionId) && !tryFromPublicId("fixture", req.sessionId))
+    throw coded.invalidArgument("studio_unknown_session", "unknown session");
+  if (!tryFromPublicId("athlete", req.athleteId))
+    throw coded.invalidArgument("studio_unknown_athlete", "unknown athlete");
+}
+
+/** The steps of `tagMapEvent` that run inside the replay and before the transaction. */
+export async function beforeTagMapEvent(a: ActionContext["a"], req: TagRequest) {
+  const t = await teamOr404(a, req.teamId);
+  if (!canEditTeam(a, t))
+    throw coded.permissionDenied(
+      "studio_you_cannot_tag_for_this_team",
+      "you can't tag for this team",
+    );
+  const config = configOf(t.sportKey);
+  if (!config)
+    throw coded.failedPrecondition(
+      "studio_this_sport_has_no_event_map",
+      "this sport has no event map",
+    );
+  if (!t.roster.some((r) => r.athleteId === req.athleteId))
+    throw coded.invalidArgument(
+      "studio_athlete_is_not_on_this_team",
+      "the athlete isn't on this team",
+    );
+  const id = newPublicId("mapEvent");
+  const problem = checkMapEvent(config, {
+    id,
+    athleteId: req.athleteId as never,
+    sessionId: req.sessionId as never,
+    kind: req.kind,
+    from: req.from,
+    target: req.target,
+    result: req.result,
+    t: req.t,
+    period: req.period,
+  });
+  if (problem) throw coded.invalidArgument("studio_event_map_invalid_input", problem);
+  return { t, id };
+}
+
+/** The body of `tagMapEvent`: the generated wrapper does the session, the permission, the replay, the transaction. */
+export async function tagMapEventHandler(
+  { a, em }: ActionContext,
+  req: TagRequest,
+  _prepared: ReturnType<typeof prepareTagMapEvent>,
+  { t, id }: Awaited<ReturnType<typeof beforeTagMapEvent>>,
+) {
+  const created = em.create(MapEventRow, {
+    id,
+    tenantId: a.tenantID as never,
+    teamId: t.id,
+    scopePath: t.scopePath,
+    sportKey: t.sportKey,
+    sessionId: req.sessionId,
+    athleteId: req.athleteId as never,
+    kind: req.kind,
+    fromPoint: { x: req.from.x, y: req.from.y },
+    target: req.target,
+    result: req.result,
+    tMs: req.t,
+    period: req.period,
+    taggedBy: a.userID as never,
+    createdAt: new Date(),
+    voidedAt: null,
+  });
+  await em.flush();
+  return created;
+}
+
+/** What `tagMapEvent` does after the transaction: its answer is the response. */
+export async function finishTagMapEvent(
+  row: Awaited<ReturnType<typeof tagMapEventHandler>>,
+): Promise<MapEventWire> {
+  return wire(row);
+}
 
 /**
  * Void or restore a tagged event — the server side of undo / redo in the Studio operation
@@ -233,6 +234,7 @@ export const voidMapEvent = api(
   }): Promise<MapEventWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (!tryFromPublicId("mapEvent", req.id))
         throw coded.notFound("studio_event_not_found", "event not found");
@@ -264,6 +266,7 @@ export const teamEventMap = api(
   }): Promise<{ maps: EventMapWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const t = await teamOr404(a, q.teamId);
       const orm = await getOrm();

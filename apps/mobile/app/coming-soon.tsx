@@ -1,13 +1,13 @@
 import { MODULE_FLAGS, isModuleKey } from "@academorix/api";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Button } from "heroui-native";
-import { Text, View } from "react-native";
 
+import { MessageScreen } from "@/components/ui/message-screen";
 import { useT } from "@/lib/i18n";
 
 /**
  * The one "Coming soon" screen. A route whose module is off in this environment (module
- * flags, `@academorix/api` MODULE_FLAGS) lands here — never on a screen with demo data.
+ * flags, `@academorix/api` MODULE_FLAGS) lands here — never on a screen with demo data. A full-page
+ * state, so it carries the brand illustration: `onboarding` (a stopwatch about to start).
  */
 export default function ComingSoon() {
   const t = useT();
@@ -18,26 +18,17 @@ export default function ComingSoon() {
       ? t.dynamic(`setting.modules.${module}`, MODULE_FLAGS[module].label)
       : t("common.comingSoon");
   return (
-    <View
-      testID="comingSoon.root"
-      className="flex-1 items-center justify-center gap-3 bg-background px-8"
-    >
-      <Text
-        testID={module && isModuleKey(module) ? `comingSoon.module.${module}` : undefined}
-        className="text-center text-2xl font-bold text-foreground"
-      >
-        {name}
-      </Text>
-      <Text className="text-center text-base text-muted">{t("common.comingSoon")}</Text>
-      <Text className="text-center text-sm text-muted">
-        {t("mobile.comingSoon.body", { name })}
-      </Text>
-      <Button
-        variant="secondary"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-      >
-        <Button.Label>{t("mobile.comingSoon.back")}</Button.Label>
-      </Button>
-    </View>
+    <MessageScreen
+      shell="plain"
+      rootTestID="comingSoon.root"
+      testID={module && isModuleKey(module) ? `comingSoon.module.${module}` : "comingSoon.message"}
+      illustration="onboarding"
+      title={name}
+      description={t("mobile.comingSoon.body", { name })}
+      action={{
+        label: t("mobile.comingSoon.back"),
+        onPress: () => (router.canGoBack() ? router.back() : router.replace("/")),
+      }}
+    />
   );
 }

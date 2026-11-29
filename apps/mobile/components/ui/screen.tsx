@@ -1,7 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
 import { router } from "expo-router";
-import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   AccessibilityInfo,
@@ -216,7 +215,9 @@ function ListGapWide() {
  * A failed load follows docs/standards/ui.md section 5 (what, why, action): `title` names what did not
  * load ("Couldn't load the schedule"; the generic one when a screen passes none), one of the shared
  * descriptions is chosen by the kind of failure (components/ui/error-kind.ts), and the action is
- * "Try again", or, when trying again cannot help (not allowed, not found), a way back.
+ * "Try again", or, when trying again cannot help (not allowed, not found), a way back. Every one
+ * replaces the screen, so it carries the brand illustration (ui.md, "Full-page states always carry a
+ * brand illustration"): `error`, the nearest drawing for offline and not available too.
  */
 export function QueryState<T>({
   query,
@@ -246,7 +247,7 @@ export function QueryState<T>({
     return (
       <Empty
         testID="state.notAvailable"
-        icon={CloudOff}
+        illustration="error"
         title={t("mobile.queryState.notAvailable.title")}
         description={t("mobile.queryState.notAvailable.description")}
       />
@@ -274,7 +275,7 @@ export function QueryState<T>({
               : "state.error"
         }
         actionTestID={retry ? "state.retry" : "state.back"}
-        icon={view === "offline" ? WifiOff : kind === "notFound" ? SearchX : CloudOff}
+        illustration="error"
         title={heading}
         description={description}
         actionLabel={retry ? t("mobile.queryState.retry") : t("mobile.queryState.back")}

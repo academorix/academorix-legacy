@@ -49,6 +49,9 @@ static_checks() {
   run "repo:check" pnpm repo:check
   run "structure:check" pnpm structure:check
   run "settings:gen:check" pnpm settings:gen:check
+  # Every module of MODULE_FLAGS that ships off somewhere is refused by the server too, not only hidden
+  # by the clients (ACA-2583): MODULE_SERVER_GATES against the services' gate calls, both ways.
+  run "modules:gates:check" pnpm modules:gates:check
   # Every service.declaration.ts against its generated files and the service's endpoints: an endpoint that is
   # neither generated nor listed under handWritten fails here (ACA-2464: the attendance outbox relay, ACA-197 x
   # ACA-1729, reached a train because nothing ran this).
@@ -70,11 +73,13 @@ static_checks() {
   run "privacy:field-classes:check" pnpm privacy:field-classes:check
   run "addons:facts:check" pnpm addons:facts:check
   run "guides:check" pnpm guides:check
-  # The legal documents (ACA-2547): every version's sources against their SHA256SUMS, the served
-  # v1.0.1 modules current, and the frozen v1.0 still rendering byte for byte what production served
-  # (CTO, FIG-88: the condition for accepting the hash proof of v1.0 is that this runs on every train).
-  run "legal:check" pnpm legal:check
   run "ai-deps:check" pnpm ai-deps:check
+  # The legal texts (ACA-2547, CTO ruling on FIG-88): every version matches its SHA256SUMS, the served
+  # modules are current, and the frozen v1.0 still renders to the exact modules production served. The
+  # hash proof of v1.0 was accepted on the condition that this runs on every train.
+  # `pnpm legal:check` is `node tools/scripts/legal-v1.mjs --check`; regen-after-merge's `legal-v1` step
+  # (legal:gen) regenerates what it checks, and the drift test sees this line.
+  run "legal:check" pnpm legal:check
 }
 
 tools_tests() {

@@ -40,6 +40,8 @@ import type {
   CurriculumViewWire,
   StudioPlanViewWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Curricula (row 2.34): the academy's ordered teaching programme for a sport, optionally
@@ -148,66 +150,73 @@ const changed = (
 
 // --- reads ---------------------------------------------------------------------------------------
 
-/**
- * Curricula, published first. `teamId` keeps only those meant for that team (same sport, and
- * the level / age group when set); drafts are listed for academy editors only.
- */
-export const studioCurricula = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/curricula" },
-  async (q: {
+/** Input checks of `studioCurricula`: the generated wrapper runs them after the permission check. */
+export async function prepareStudioCurricula(
+  a: ActionContext["a"],
+  q: {
     sportKey?: Query<"sportKey">;
     teamId?: Query<"teamId">;
-  }): Promise<{ curricula: CurriculumSummaryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const team = q.teamId ? await teamOr404(a, q.teamId) : null;
-      const editor = isAcademyEditor(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = (
-          await em.find(
-            CurriculumRow,
-            { archivedAt: null, ...(q.sportKey ? { sportKey: q.sportKey } : {}) },
-            { orderBy: { title: "asc" }, limit: 300 },
-          )
-        )
-          .filter((c) => editor || c.status === "published")
-          .filter(
-            (c) =>
-              !team ||
-              curriculumFits(
-                { sportKey: c.sportKey as never, level: c.level, ageGroup: c.ageGroup },
-                team,
-              ),
-          );
-        const lib = await libraryFor(em, a, rows);
-        const out = rows.map((c) => summary(c, lib).wire);
-        out.sort(
-          (x, y) =>
-            Number(y.status === "published") - Number(x.status === "published") ||
-            x.title.localeCompare(y.title),
-        );
-        return { curricula: out };
-      });
-    }),
-);
+  },
+) {
+  requireStaff(a);
+  const team = q.teamId ? await teamOr404(a, q.teamId) : null;
+  const editor = isAcademyEditor(a);
+  return { team, editor };
+}
 
-export const studioCurriculum = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/curricula/:id" },
-  async ({ id }: { id: string }): Promise<CurriculumViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const c = await em.findOne(CurriculumRow, { id: id as never });
-        if (!c || (c.status !== "published" && !isAcademyEditor(a)))
-          throw coded.notFound("studio_curriculum_not_found", "curriculum not found");
-        return view(a, c, await libraryFor(em, a, [c]));
-      });
-    }),
-);
+/** The body of `studioCurricula`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioCurriculaHandler(
+  { a, em }: ActionContext,
+  q: {
+    sportKey?: Query<"sportKey">;
+    teamId?: Query<"teamId">;
+  },
+  { team, editor }: Awaited<ReturnType<typeof prepareStudioCurricula>>,
+): Promise<{ curricula: CurriculumSummaryWire[] }> {
+  const rows = (
+    await em.find(
+      CurriculumRow,
+      { archivedAt: null, ...(q.sportKey ? { sportKey: q.sportKey } : {}) },
+      { orderBy: { title: "asc" }, limit: 300 },
+    )
+  )
+    .filter((c) => editor || c.status === "published")
+    .filter(
+      (c) =>
+        !team ||
+        curriculumFits(
+          { sportKey: c.sportKey as never, level: c.level, ageGroup: c.ageGroup },
+          team,
+        ),
+    );
+  const lib = await libraryFor(em, a, rows);
+  const out = rows.map((c) => summary(c, lib).wire);
+  out.sort(
+    (x, y) =>
+      Number(y.status === "published") - Number(x.status === "published") ||
+      x.title.localeCompare(y.title),
+  );
+  return { curricula: out };
+}
+
+/** Input checks of `studioCurriculum`: the generated wrapper runs them after the permission check. */
+export function prepareStudioCurriculum(a: ActionContext["a"], _req: { id: string }) {
+  requireStaff(a);
+}
+
+/** The body of `studioCurriculum`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioCurriculumHandler(
+  { a, em }: ActionContext,
+  req: { id: string },
+  _prepared: ReturnType<typeof prepareStudioCurriculum>,
+): Promise<CurriculumViewWire> {
+  const { id } = req;
+
+  const c = await em.findOne(CurriculumRow, { id: id as never });
+  if (!c || (c.status !== "published" && !isAcademyEditor(a)))
+    throw coded.notFound("studio_curriculum_not_found", "curriculum not found");
+  return view(a, c, await libraryFor(em, a, [c]));
+}
 
 // --- writes --------------------------------------------------------------------------------------
 
@@ -234,6 +243,7 @@ export const saveStudioCurriculum = api(
   async (req: SaveCurriculumRequest): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (!isAcademyEditor(a))
         throw coded.permissionDenied(
@@ -356,6 +366,7 @@ export const archiveStudioCurriculum = api(
   }): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (!isAcademyEditor(a))
         throw coded.permissionDenied(
@@ -422,6 +433,7 @@ export const planFromCurriculumUnit = api(
   async (req: PlanFromUnitRequest): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return idempotent(
         idempotencyStore,

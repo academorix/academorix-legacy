@@ -6,6 +6,7 @@ export * from "./intents";
 export * from "./pickup";
 export * from "./timeline";
 export * from "./consent";
+export * from "./family-consent";
 export * from "./access-log";
 export * from "./safeguarding";
 export * from "./messaging";

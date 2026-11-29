@@ -1,4 +1,5 @@
 import { withTenant } from "@academorix/db";
+import { FAMILY_CONSENT_KIND } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
@@ -10,10 +11,12 @@ import { getOrm } from "./orm";
  * AI drafts about that athlete are deleted (their feedback goes with them, ON DELETE CASCADE), so
  * the asker can no longer read them back. A draft about a session that names the child cannot be
  * found by child; it goes with the 90-day purge. Nothing already sent to the provider is
- * recalled (DPIA). Idempotent: a redelivery deletes nothing.
+ * recalled (DPIA). Idempotent: a redelivery deletes nothing. A withdrawal of the first-use family
+ * consent (kind `data_processing`, owner decision of 27 Nov 2026) is a withdrawal of AI too.
  */
 export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ drafts: number }> {
-  if (msg.version !== 1 || msg.kind !== "ai" || msg.granted) return { drafts: 0 };
+  if (msg.version !== 1 || msg.granted) return { drafts: 0 };
+  if (msg.kind !== "ai" && msg.kind !== FAMILY_CONSENT_KIND) return { drafts: 0 };
   const drafts = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
     em.nativeDelete(AiDraftRow, { subjectKind: "athlete", subjectId: msg.athleteId }),
   );

@@ -47,6 +47,7 @@ import type {
   LadderRulesWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Ladders (2.34): a standing order of players, challenges inside the ladder's window rules
@@ -320,8 +321,12 @@ function ladderScoring(sportKey: string) {
   return s;
 }
 
+/**
+ * Running a ladder needs competitions.manage. Asked of the caller here (the same answer as
+ * `ctx.manager`), so the refusal reads the permission itself.
+ */
 const requireManager = (ctx: LadderCtx) => {
-  if (!ctx.manager)
+  if (!canManage(ctx.a))
     throw coded.permissionDenied(
       "competition_only_competition_managers_run_ladders",
       "Only competition managers run ladders",
@@ -341,6 +346,7 @@ export const ladders = api(
   }): Promise<{ ladders: LadderRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const ctx = await ladderContext(em, a);
@@ -363,6 +369,7 @@ export const ladder = api(
   async ({ id }: { id: string }): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const ctx = await ladderContext(em, a);
@@ -536,6 +543,7 @@ export const archiveLadder = api(
   }): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -683,6 +691,7 @@ export const removeLadderPlayer = api(
   async (req: RemoveLadderPlayerRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

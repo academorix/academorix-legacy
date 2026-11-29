@@ -1,5 +1,6 @@
 import type { SportKey } from "@academorix/domain";
 import { sport } from "@academorix/domain";
+import { initialsOf } from "@academorix/ui/web";
 import { clsx } from "clsx";
 import { Mark } from "@/components/platform/mark";
 
@@ -112,13 +113,7 @@ export function TeamAvatar({
   sportKey: SportKey;
   className?: string;
 }) {
-  const letters = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => [...w][0] ?? "")
-    .join("")
-    .toUpperCase();
+  const letters = initialsOf(name);
   return (
     <span
       aria-hidden

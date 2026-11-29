@@ -1,3 +1,8 @@
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_RU = DATA_LOCATION.ru;
+
 /**
  * Russian for the "tours-run" area of the 2026-11 redesign. See `../index.ts` for the voice and the
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
@@ -215,10 +220,8 @@ export const STRINGS: Record<string, string> = {
     "По строке на запись, дебет равен кредиту, ссылка в каждой строке и ни одного имени ребёнка.",
   "Exporting the ledger journal for October as a CSV, one row per entry with references only":
     "Выгрузка журнала проводок за октябрь в CSV, по строке на запись, только со ссылками",
-  "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the hosting region needs an owner's yes first.":
-    "QuickBooks, Xero и Odoo скоро появятся. Приложение, которое обрабатывает данные за пределами региона размещения, сначала требует согласия владельца.",
-  "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the hosting region needs an owner's yes":
-    "Бухгалтерские приложения QuickBooks, Xero и Odoo, у каждого отметка «Скоро», и примечание, что приложение, обрабатывающее данные за пределами региона размещения, требует согласия владельца",
+  [`QuickBooks, Xero and Odoo are on the way. An app that processes data ${DL_EN.outside} needs an owner's yes first.`]: `QuickBooks, Xero и Odoo скоро появятся. Приложение, которое обрабатывает данные ${DL_RU.outside}, сначала требует согласия владельца.`,
+  [`Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data ${DL_EN.outside} needs an owner's yes`]: `Бухгалтерские приложения QuickBooks, Xero и Odoo, у каждого отметка «Скоро», и примечание, что приложение, обрабатывающее данные ${DL_RU.outside}, требует согласия владельца`,
   "Everything between an invoice and the accountant": "Всё между счётом и бухгалтером",
   "See the month": "Посмотрите на месяц",
   "Finance overview with the Assistant brief": "Обзор финансов со сводкой Ассистента",

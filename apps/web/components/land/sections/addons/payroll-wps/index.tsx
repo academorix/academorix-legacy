@@ -33,8 +33,10 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head, Status } from "../../../kit/base";
+import { demoPeople } from "../../../kit/demo-people";
 import { ExampleRow } from "../../../kit/example-controls";
 import { ExamplePicture } from "../../../kit/example-picture";
+import { LandPerson } from "../../../kit/land-person";
 import { LoopStage } from "../../../kit/loop-stage";
 import { Roll } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
@@ -235,6 +237,10 @@ export function PayrollRun({ section: s }: SectionProps<AoPayrollRunSection>) {
 export function PayrollLedger({ section: s }: SectionProps<AoPayrollLedgerSection>) {
   const id = `${s._key}-h`;
   const c = s.columns;
+  const faceOf = demoPeople(
+    "payroll-wps",
+    s.rows.map((r) => r.name),
+  );
   return (
     <section aria-labelledby={id} className="ld-sec ao-sec ao-pw-sec" id={s.anchor ?? "payslips"}>
       <div className="ld-wrap">
@@ -307,9 +313,12 @@ export function PayrollLedger({ section: s }: SectionProps<AoPayrollLedgerSectio
                         style={{ margin: "-6px -8px", padding: "6px 8px" }}
                         title={r.name}
                       >
-                        <span aria-hidden="true" className="ao-pw-av">
-                          {r.initials}
-                        </span>
+                        <LandPerson
+                          className="ao-pw-av"
+                          decorative
+                          demoId={faceOf(r.name)}
+                          name={r.name}
+                        />
                         <span>
                           <b>{r.name}</b>
                           <small>{r.role}</small>

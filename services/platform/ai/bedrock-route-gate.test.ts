@@ -52,12 +52,17 @@ describe("the gate", () => {
     expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: "2.1" })).toBe(
       "bedrock_legal_first",
     );
+    // v1.0.1 (the company's name corrected, ACA-2547) names the same processors as v1.0.
+    for (const legalVersion of ["1.0.1", "2.1.9"])
+      expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion })).toBe(
+        "bedrock_legal_first",
+      );
   });
 
   it("is allowed with eu-west-1 and legal 2.2 or later", () => {
     expect(BEDROCK_ROUTE_REGION).toBe("eu-west-1");
     expect(BEDROCK_LEGAL_FROM).toBe("2.2");
-    for (const legalVersion of ["2.2", "2.10", "3.0"])
+    for (const legalVersion of ["2.2", "2.10", "3.0", "2.2.1"])
       expect(bedrockRouteRefusal({ region: " eu-west-1 ", legalVersion })).toBeNull();
   });
 
@@ -70,7 +75,8 @@ describe("the gate", () => {
   });
 
   it("fails closed on a malformed legal version", () => {
-    for (const v of [null, undefined, "", "v2.2", "2", "2.2.1", "garbled"]) {
+    // "major.minor.patch" is a version (a correction, ACA-2547); a fourth part or a trailing dot is not.
+    for (const v of [null, undefined, "", "v2.2", "2", "2.2.1.1", "2.2.", "garbled"]) {
       expect(liveLegalVersion(v)).toBe("1.0");
       expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: v })).toBe(
         "bedrock_legal_first",
@@ -78,12 +84,15 @@ describe("the gate", () => {
     }
     expect(legalVersionAtLeast("1.10", "2.2")).toBe(false);
     expect(legalVersionAtLeast("2.2", "2.2")).toBe(true);
+    expect(legalVersionAtLeast("2.2.1", "2.2")).toBe(true);
+    expect(legalVersionAtLeast("2.2", "2.2.1")).toBe(false);
+    expect(legalVersionAtLeast("1.0.1", "2.2")).toBe(false);
     expect(legalVersionAtLeast("2.2", "garbled")).toBe(false);
   });
 
-  it("reads the legal version in force from the server's source of truth: today v1.0, refused", () => {
+  it("reads the legal version in force from the server's source of truth: today v1.0.1, refused", () => {
     expect(liveLegalVersion()).toBe(LEGAL_VERSION);
-    expect(LEGAL_VERSION).toBe("1.0");
+    expect(LEGAL_VERSION).toBe("1.0.1");
     expect(bedrockRouteRefusal({ region: "eu-west-1", legalVersion: liveLegalVersion() })).toBe(
       "bedrock_legal_first",
     );

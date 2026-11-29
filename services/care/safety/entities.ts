@@ -218,6 +218,8 @@ export const ConsentRow = defineEntity({
     note: p.text().nullable(),
     /** The wording version the decision was given against (A9); null if unversioned or older. */
     textVersion: p.text().nullable(),
+    /** Where a first-use family consent decision was given (mobile | console); null otherwise. */
+    channel: p.text().nullable(),
   },
 });
 

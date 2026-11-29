@@ -18,6 +18,8 @@ export interface StaffInviteEmailProps {
   academy: Academy;
   /** The inviter as they named themselves; null, empty or an address reads "Someone at <academy>". */
   inviterName: string | null;
+  /** The inviter's public user id (`usr_…`): their cast head in the who row. Never a name. */
+  inviterId?: string | null;
   inviteeFirstName: string;
   role: StaffInviteRole;
   /** A custom role's own name (ADR 0032): shown instead of a built-in role word. */
@@ -534,7 +536,7 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
       <Paragraph>{t.greeting(personName(p.inviteeFirstName) ?? "")}</Paragraph>
       <Paragraph>{t.body(p)}</Paragraph>
       {/* The inviter as a person, only when the account has a real name. */}
-      {inviterName ? <Who name={inviterName} line={t.invitedYou} /> : null}
+      {inviterName ? <Who name={inviterName} line={t.invitedYou} publicId={p.inviterId} /> : null}
       <Cta href={p.acceptUrl}>{t.cta}</Cta>
       <LinkFallback locale={p.locale} href={p.acceptUrl} />
       <Steps items={t.steps(p)} />
@@ -546,6 +548,7 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
 StaffInviteEmail.PreviewProps = {
   academy: { name: "Elite Sports Academy" },
   inviterName: "Reem Aziz",
+  inviterId: "usr_preview_reem",
   inviteeFirstName: "Omar",
   role: "coach",
   acceptUrl: "https://console.academorix.com/invite/accept?token=preview",

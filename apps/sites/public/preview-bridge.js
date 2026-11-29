@@ -12,10 +12,12 @@
 // FromPreview / readPreviewMessage); change both sides together:
 //   editor → preview  { source: "academorix-editor", type: "select", sectionId: string | null }
 //                     { source: "academorix-editor", type: "editing",
-//                       marks: [{ sectionId: string, initials: string, label: string }] }
+//                       marks: [{ sectionId: string, cast: string, label: string }] }
 //   (lead decision A3, additive: the sections other members are editing, each with the first
-//   member's initials and the editor's sentence, nothing else; drawn as the dashed frame and tag
-//   of canvas EditorCoedit, "Dalia is editing this section"; an empty list clears them)
+//   member's cast character (a cast id, "char-zayd": a person never gets initials, ui.md entry J)
+//   and the editor's sentence, nothing else; drawn as the dashed frame and tag of canvas
+//   EditorCoedit, "Dalia is editing this section", the head loaded from the console's own
+//   /cast/<id>.webp; an empty list clears them)
 //   (no "reload": after a save the console loads the frame again from a fresh view handle, since a
 //   handle lives 60 s and reloading this address would ask with an expired one)
 //   preview → editor  { source: "academorix-preview", type: "ready" }
@@ -93,14 +95,25 @@
     "[data-preview-coedit]{position:relative}" +
     "[data-preview-coedit]::after{content:'';position:absolute;inset:0;border:3px dashed var(--foreground,#111);pointer-events:none;z-index:1}" +
     ".pv-mark{position:absolute;top:0;inset-inline-end:0;z-index:2;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 4px;background:var(--foreground,#111);color:var(--background,#fff);font:600 12px/1 var(--font-sans,system-ui)}" +
-    ".pv-ini{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 2px;border-radius:4px;background:var(--background,#fff);color:var(--foreground,#111);font-size:9px;letter-spacing:.02em}";
+    ".pv-face{display:inline-block;flex:none;width:18px;height:18px;border-radius:50%;overflow:hidden;background:var(--background,#fff)}" +
+    ".pv-face img{display:block;width:100%;height:100%;object-fit:cover}";
   document.head.appendChild(style);
 
-  // Co-editing marks (A3). One per section: the first member's initials (letters only, 1 to 3)
-  // and the sentence the editor wrote in its own language ("Dalia is editing this section", at
-  // most 120 characters); at most 20 sections. Text only, through textContent.
+  // Co-editing marks (A3). One per section: the first member's cast character (a cast id, drawn
+  // as the console's own /cast/<id>.webp head; never letters, a person never gets initials) and
+  // the sentence the editor wrote in its own language ("Dalia is editing this section", at most
+  // 120 characters); at most 20 sections. The sentence is text only, through a text node; the
+  // head is decorative (the sentence names the member), and a head that fails leaves the plain
+  // round ground.
   const COEDIT = "data-preview-coedit";
-  const INITIALS = /^[\p{L}]{1,3}$/u;
+  const CAST = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  function castSrc(cast) {
+    try {
+      return new URL("/cast/" + cast + ".webp", consoleOrigin).href;
+    } catch (e) {
+      return null;
+    }
+  }
   function coedit(marks) {
     const old = document.querySelectorAll("[data-preview-coedit]");
     for (let i = 0; i < old.length; i++) {
@@ -112,19 +125,29 @@
     const all = document.querySelectorAll("[data-section]");
     marks.slice(0, 20).forEach(function (m) {
       const id = m && asId(m.sectionId);
-      const initials = m && typeof m.initials === "string" ? m.initials : "";
+      const cast = m && typeof m.cast === "string" && CAST.test(m.cast) ? m.cast : "";
       const label = m && typeof m.label === "string" ? m.label.trim().slice(0, 120) : "";
-      if (!id || !INITIALS.test(initials) || !label) return;
+      if (!id || !cast || !label) return;
+      const src = castSrc(cast);
       for (let i = 0; i < all.length; i++) {
         if (all[i].getAttribute("data-section") !== id) continue;
         const tag = document.createElement("span");
         tag.className = "pv-mark";
         tag.setAttribute("role", "note");
-        const ini = document.createElement("span");
-        ini.className = "pv-ini";
-        ini.setAttribute("aria-hidden", "true");
-        ini.appendChild(document.createTextNode(initials));
-        tag.appendChild(ini);
+        const face = document.createElement("span");
+        face.className = "pv-face";
+        face.setAttribute("aria-hidden", "true");
+        if (src) {
+          const img = document.createElement("img");
+          img.alt = "";
+          img.decoding = "async";
+          img.addEventListener("error", function () {
+            img.remove();
+          });
+          img.src = src;
+          face.appendChild(img);
+        }
+        tag.appendChild(face);
         tag.appendChild(document.createTextNode(label));
         all[i].setAttribute(COEDIT, "");
         all[i].insertBefore(tag, all[i].firstChild);

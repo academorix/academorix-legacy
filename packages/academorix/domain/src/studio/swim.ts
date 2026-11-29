@@ -3,7 +3,7 @@
  * way coaches write it on the whiteboard — "8×50 free on 1:00 EN2" — and totals roll up
  * per zone. Pure: parsing, formatting and totals, no clock.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 export const STROKES = [
   "free",
@@ -35,47 +35,47 @@ export const SWIM_ZONE_LABEL: Readonly<Record<SwimZone, string>> = {
 export const SWIM_EQUIPMENT = ["fins", "paddles", "pull_buoy", "kickboard", "snorkel"] as const;
 
 export const SwimSetSchema = z.object({
-  id: z.string().min(1),
-  reps: z.number().int().min(1).max(100),
-  distance: z.number().int().min(25).max(3000),
+  id: z.string().check(z.minLength(1)),
+  reps: z.number().check(z.int(), z.gte(1), z.lte(100)),
+  distance: z.number().check(z.int(), z.gte(25), z.lte(3000)),
   stroke: z.enum(STROKES),
   /** Send-off ("on 1:00"), seconds. */
-  intervalSec: z.number().int().min(10).max(1800).nullable(),
+  intervalSec: z.nullable(z.number().check(z.int(), z.gte(10), z.lte(1800))),
   /** Fixed rest instead of a send-off, seconds. */
-  restSec: z.number().int().min(0).max(600).nullable(),
+  restSec: z.nullable(z.number().check(z.int(), z.gte(0), z.lte(600))),
   zone: z.enum(SWIM_ZONES),
   /** Target pace, seconds per 100 m. */
-  paceSecPer100: z.number().min(40).max(300).nullable(),
-  equipment: z.array(z.enum(SWIM_EQUIPMENT)).max(5),
-  note: z.string().max(200).nullable(),
+  paceSecPer100: z.nullable(z.number().check(z.gte(40), z.lte(300))),
+  equipment: z.array(z.enum(SWIM_EQUIPMENT)).check(z.maxLength(5)),
+  note: z.nullable(z.string().check(z.maxLength(200))),
 });
-export type SwimSet = z.infer<typeof SwimSetSchema>;
+export type SwimSet = z.output<typeof SwimSetSchema>;
 
 export const SwimBlockSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().min(1).max(60),
-  rounds: z.number().int().min(1).max(20),
-  sets: z.array(SwimSetSchema).max(40),
+  id: z.string().check(z.minLength(1)),
+  title: z.string().check(z.minLength(1), z.maxLength(60)),
+  rounds: z.number().check(z.int(), z.gte(1), z.lte(20)),
+  sets: z.array(SwimSetSchema).check(z.maxLength(40)),
 });
-export type SwimBlock = z.infer<typeof SwimBlockSchema>;
+export type SwimBlock = z.output<typeof SwimBlockSchema>;
 
 export const SwimPlanSchema = z.object({
   poolLength: z.union([z.literal(25), z.literal(50)]),
-  blocks: z.array(SwimBlockSchema).max(20),
+  blocks: z.array(SwimBlockSchema).check(z.maxLength(20)),
   /** Lane groups, fastest first; athletes are placed into a lane. */
   lanes: z
     .array(
       z.object({
-        id: z.string().min(1),
-        name: z.string().min(1).max(30),
+        id: z.string().check(z.minLength(1)),
+        name: z.string().check(z.minLength(1), z.maxLength(30)),
         /** Added to every send-off for this lane, seconds (slower lanes get more). */
-        intervalOffsetSec: z.number().int().min(-60).max(120),
-        athleteIds: z.array(z.string()).max(12),
+        intervalOffsetSec: z.number().check(z.int(), z.gte(-60), z.lte(120)),
+        athleteIds: z.array(z.string()).check(z.maxLength(12)),
       }),
     )
-    .max(10),
+    .check(z.maxLength(10)),
 });
-export type SwimPlan = z.infer<typeof SwimPlanSchema>;
+export type SwimPlan = z.output<typeof SwimPlanSchema>;
 
 const STROKE_ALIASES: Readonly<Record<string, Stroke>> = {
   free: "free",

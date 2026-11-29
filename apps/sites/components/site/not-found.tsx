@@ -6,11 +6,13 @@ import { notFoundLanguages } from "@/lib/v2-view";
 
 import { ctxWords, type SiteCtx } from "./ctx";
 import { SiteFooter, SiteHeader, SkipLink } from "./frame";
+import { Illustration } from "./media";
 import { SiteNavLink } from "./kit";
 
 /*
  * A missing page of a revamped academy site (canvas SiteStates "Page not found"): the academy's
- * own frame around one line and a way home, in the visited language. Still a 404; never indexed.
+ * own frame around the brand drawing (`error`, decorative; ui.md "Full-page states always carry a
+ * brand illustration"), one line and a way home, in the visited language. Still a 404; never indexed.
  */
 export function AcademyNotFound({
   found,
@@ -53,11 +55,7 @@ export function AcademyNotFound({
       <main className="st-main" id="content" tabIndex={-1}>
         <div className="st-wrap">
           <div className="st-state">
-            <span aria-hidden="true" className="st-state-mark">
-              <i />
-              <i />
-              <i />
-            </span>
+            <Illustration className="st-state-art" name="error" />
             <h1 className="st-h1">{labels.notFoundTitle}</h1>
             <p className="st-body st-muted">{labels.notFoundBody}</p>
             <SiteNavLink ctx={ctx} className="st-btn" href={localizeHref("/", locale, fallback)}>

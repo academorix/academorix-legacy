@@ -23,6 +23,7 @@ import { recordAudit, recordSystemAudit, rootPathOf } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { academyName } from "./campaigns";
 import { appendConsent, ledgerOf, type ConsentRecord } from "./consent";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { readSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
@@ -144,6 +145,7 @@ export const marketingConsentLedger = api(
   async (req: ListConsentRequest): Promise<ConsentLedgerPageWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       if (!staffMayRead(a))
         throw coded.permissionDenied(
           "marketing_missing_permission_marketing_view",
@@ -261,6 +263,7 @@ export const personMarketingConsent = api(
   async ({ userId }: { userId: string }): Promise<PersonConsentViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       if (!staffMayRead(a))
         throw coded.permissionDenied(
           "marketing_missing_permission_marketing_view",
@@ -290,6 +293,7 @@ export const recordMarketingConsent = api(
   async (req: ConsentCaptureWire): Promise<PersonConsentViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       if (!staffMayRecord(a))
         throw coded.permissionDenied(
           "marketing_missing_permission_marketing_manage",

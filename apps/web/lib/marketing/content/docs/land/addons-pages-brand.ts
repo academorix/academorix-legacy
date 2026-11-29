@@ -316,6 +316,7 @@ function emailSender(base: AoHeroWords): Section[] {
           },
           {
             initials: "SO",
+            org: true,
             who: "School office",
             subject: "Photo day moves to next week",
             preview: "The photographer is ill. We will send the new time soon.",
@@ -323,6 +324,7 @@ function emailSender(base: AoHeroWords): Section[] {
           },
           {
             initials: "RL",
+            org: true,
             who: "Riverside Library",
             subject: "Two books are due on Sunday",
             preview: "Return them at the desk or renew them online.",

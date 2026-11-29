@@ -18,8 +18,8 @@ import {
 import { useMemo, useState } from "react";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { idempotentWriteOptions } from "./idempotent-write";
 import { refreshReportsAfterMoney } from "./reports-refresh";
 import { useEffectiveSettings, useSaveSetting } from "./settings-fw";
 
@@ -44,14 +44,6 @@ export const frontDeskKeys = {
   receipt: (id: string) => ["frontDesk", "receipt", id] as const,
   gates: ["frontDesk", "gates"] as const,
 };
-
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
 /** Options a screen may pass to a desk write (ACA-722, MB-7). */
 export interface DeskWriteOptions {
@@ -84,26 +76,19 @@ export function deskWriteOptions<K extends keyof AcademorixClient>(
   options: DeskWriteConfig = {},
 ) {
   const { networkMode } = options;
+  // The key, the call and the refresh are the shared idempotent write's (ACA-1813).
   return {
-    ...(gcTime !== undefined ? { gcTime } : {}),
-    ...(networkMode ? { networkMode, retry: false } : {}),
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () => {
-      if (options.money) refreshReportsAfterMoney(qc);
-      return Promise.all(
-        ["frontDesk", "audit", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
-      );
-    },
+    ...idempotentWriteOptions(api, qc, method, {
+      roots: ["frontDesk", "audit", ...extra],
+      ...(gcTime !== undefined ? { gcTime } : {}),
+      ...(networkMode ? { networkMode } : {}),
+      options: {
+        onSettled: () => {
+          if (options.money) refreshReportsAfterMoney(qc);
+        },
+      },
+    }),
+    ...(networkMode ? { retry: false as const } : {}),
   };
 }
 

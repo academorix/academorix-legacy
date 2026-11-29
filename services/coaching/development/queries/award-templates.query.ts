@@ -10,5 +10,5 @@ export const awardTemplates = defineQuery({
   output: "{ templates: AwardTemplateViewWire[] }",
   typeImports: [{ from: "../wire", names: ["AwardTemplateViewWire"] }],
   handler: { file: "../api-awards", export: "awardTemplatesHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "awards", sensitive: false },
 });

@@ -29,6 +29,25 @@
   - `setConsent` while read-only: a withdrawal of any kind goes through; a new grant only for
     `medical_sharing` (photos, video, marketing, AI, video analysis, data sharing, leaderboard
     names and skills challenges get the read-only answer).
+- First-use family consent (owner decision 27 Nov 2026, `family-consent.ts`; domain
+  `safety/family-consent.ts`): every guardian gives it once, before using the apps. It lives in
+  `consents` as kind `data_processing` (one row per child under 18, by the guardian, with
+  `text_version` = `FAMILY_CONSENT_VERSION` and `channel` mobile | console; never the text) and is
+  NOT a Consent Centre kind (`consentEntries` reads only those; `familyConsentEntries` reads it).
+  The latest decision for a child stands (read in a fixed order, time then id; at the same instant a
+  withdrawal stands over a yes, then the greater id); a yes to an older version is "ask again". The
+  apps send the version bundled with their words, never the one the status reports, and offer
+  "update the app" / "reload" instead of Agree when the two differ. Until it is a
+  current yes, `aiConsents`, `videoConsents`, `skillsConsents` and `familyConsents` answer no for
+  the child (an adult athlete is never gated), so video analysis, Academorix AI and wearables never
+  process the child's data. `GET /safety/family-consent` is the caller's own state (`blocking` is
+  the answer the apps rely on); `GET /safety/admin/family-consents` is read-only for console staff
+  (`console.access`, scoped by the child's node) and lists the same children the gate counts (every
+  child under 18 not archived, pending ones included). Give and withdraw are not `safety-always`: while
+  the academy is read-only they get the read-only answer and the status says `canRecord: false`.
+  Consent is the guardian's own act (CTO ruling 28 Nov 2026): inside a support session
+  (`actingFor`) give and withdraw are refused (`safety_consent_not_in_support_session`) before
+  anything is read or written; reading the state in a session stays allowed.
   - `sendEmergencyBroadcast` sends the alert (intents + `safety-alert`) BEFORE any session is
     cancelled, in every state. Cancelling is best effort per session (a refusal is listed in
     `notCancelled` with `cancel_failed`, never thrown), and while read-only no session is cancelled
@@ -137,6 +156,7 @@
 | Pickup code hash + last 2 digits                        | `pickup_codes`                   | internal             | the code itself is never stored                                                                                                                                                           |
 | Collector name / description at the gate                | `pickup_events`                  | pii                  | append-only (trigger)                                                                                                                                                                     |
 | Consent decisions (who, when, wording version for `ai`) | `consents`                       | pii                  | append-only                                                                                                                                                                               |
+| First-use family consent (guardian, when, version, channel) | `consents` (kind `data_processing`) | pii              | append-only; the guardian (own state), console staff (read-only report); audit lines and events carry ids and versions only, never the text or a child's name                       |
 | Who viewed a child's data                               | `access_log`                     | pii                  | append-only                                                                                                                                                                               |
 | Safeguarding cases (summary, notes, readers)            | `safeguarding_cases`             | **special**          | DSL rota only; restrictive RLS                                                                                                                                                            |
 | Incident reports, return-to-play plans                  | `incidents`                      | **special** (health) | guardian, coaches of the athlete, console                                                                                                                                                 |

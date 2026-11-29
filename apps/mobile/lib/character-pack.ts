@@ -11,7 +11,8 @@ import {
 /*
  * The pure half of the ready-made athlete characters on the phone (AC-3 / AC-6 / ACA-1302): the
  * brand pack-completeness check over the generated native table, the crop for a size, and the
- * pick as it is stored. `character-art.ts` feeds it `character-asset-table.ts`.
+ * pick as it is stored. `character-art.ts` feeds it `character-asset-table.ts`. What a face draws
+ * from it is `person-picture.ts` (`PersonAvatar`; CTO ruling (a), 28 Nov).
  */
 
 /** Head crops by file name relative to the pack (`head/omar@256.webp`): Metro asset ids. */
@@ -48,7 +49,7 @@ export function characterSource(
   return pack[characterFile(id, characterCropForSize(px * Math.max(1, scale)))] ?? null;
 }
 
-/** The library character a stored athlete avatar names, or null (initials). */
+/** The library character a stored athlete avatar names, or null (the default cast character). */
 export function pickedCharacter(stored: unknown): CharacterId | null {
   const id =
     typeof stored === "object" && stored !== null
@@ -57,24 +58,7 @@ export function pickedCharacter(stored: unknown): CharacterId | null {
   return isCharacterId(id) ? id : null;
 }
 
-/** The write for a pick: the character alone, or null to go back to initials. */
+/** The write for a pick: the character alone, or null to go back to the default character. */
 export function characterWrite(id: CharacterId | null): { character: CharacterId } | null {
   return id ? { character: id } : null;
-}
-
-/**
- * What an athlete's face shows, in order: their photo where the caller may show one, else their
- * library character when the pack can draw it, else their initials on the kit tile (AC-8). A
- * builder config or a first-set face id is never drawn for an athlete.
- */
-export type AthletePortrait = "photo" | "character" | "initials";
-
-export function athletePortrait(input: {
-  photo: boolean;
-  picked: CharacterId | null;
-  drawable: boolean;
-}): AthletePortrait {
-  if (input.photo) return "photo";
-  if (input.picked && input.drawable) return "character";
-  return "initials";
 }

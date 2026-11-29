@@ -635,6 +635,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-type-modules-move",
+    title: "Business type: move config's overrides of true into each academy's added modules, once",
+    schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-org-owner-backfill",
     title: "Organisations with no member: the user owning every academy becomes owner",
     schedule: "every 6h",

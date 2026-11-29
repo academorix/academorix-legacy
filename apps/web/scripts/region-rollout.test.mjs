@@ -13,6 +13,10 @@
  *      region chip is typed "Planned" or "Coming"; no "Target: <month> <year>" anywhere.
  *   5. The Arabic and Russian dictionaries and the on-demand ones (`public/i18n`) keep the same
  *      rollout tokens as their English key.
+ *   6. The UAE move has no date (legal v2.2; CTO ruling 28 Nov, ACA-2523): no UAE date token
+ *      (`{{opens:uae}}`, `{{opensOn:uae}}` or any other `{{…:uae}}`) in the public copy of any of
+ *      the fifteen locales; the copy says only "a move to the UAE is planned". The machinery stays
+ *      for the regions that do have a date (Saudi Arabia, the EU).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -35,7 +39,8 @@ const {
   resolveRolloutText,
   rolloutTokensIn,
 } = await import("../lib/marketing/regions/rollout.ts");
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { LOCALES } = await import("../lib/i18n/locale.ts");
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 
@@ -128,12 +133,17 @@ function strings(node, path = "", out = []) {
 }
 
 const SITE = strings(LOCAL_DOCS);
-/** Places that are data regions not live yet, by key (the trust centre, residency map, legend). */
-const FUTURE_REGIONS = new Set(["uae-aws", "uae", "ksa", "eu", "eu-region"]);
+/**
+ * Places that are data regions not live yet and have a date, by key (the trust centre, residency
+ * map, legend). The UAE (`uae`) is not one: it is where an academy operates, never a data region to
+ * come (ACA-2543).
+ */
+const FUTURE_REGIONS = new Set(["ksa", "eu", "eu-region"]);
 
 test("every rollout token in the documents is well formed and resolves", () => {
   const seen = SITE.flatMap(([, s]) => rolloutTokensIn(s));
-  assert.ok(seen.length >= 20, `only ${seen.length} rollout tokens found`);
+  // 28 Nov, Idris: dated UAE move removed per legal v2.2 (storage Qatar; UAE move undated)
+  assert.ok(seen.length >= 11, `only ${seen.length} rollout tokens found`);
   const bad = SITE.filter(
     ([, s]) =>
       /\{\{\s*opens/i.test(s) &&
@@ -188,4 +198,57 @@ test("the on-demand dictionaries (public/i18n) keep the English rollout tokens",
     const { strings: dict } = JSON.parse(readFileSync(join(dir, file), "utf8"));
     assert.deepEqual(differing(Object.entries(dict)), [], file);
   }
+});
+
+/* ------------------------------------------------------------- the UAE move has no date */
+
+/** A UAE date token of any kind: `{{opens:uae}}`, `{{opensOn:uae}}`, `{{<anything>:uae}}`. */
+const UAE_DATE_TOKEN = /\{\{[^{}]*\buae\b[^{}]*\}\}/i;
+
+/** Where public copy carries a UAE date token: `where: "words"` for every string that does. */
+export function uaeDateTokens(entries) {
+  return entries
+    .filter(([, text]) => UAE_DATE_TOKEN.test(text))
+    .map(([where, text]) => `${where}: "${text.match(UAE_DATE_TOKEN)[0]}"`);
+}
+
+/** A dictionary's strings as entries, its English keys and its translations both. */
+const dictEntries = (name, dict) =>
+  Object.entries(dict).flatMap(([en, tr]) => [
+    [`${name} key "${en.slice(0, 60)}"`, en],
+    [`${name} "${en.slice(0, 60)}"`, tr],
+  ]);
+
+/** The public copy of a locale: English is the documents, menu and settings; every other locale its dictionaries. */
+function localeCopy(locale) {
+  if (locale === "en")
+    return strings({ docs: LOCAL_DOCS, navigation: LOCAL_NAVIGATION, site: LOCAL_SITE_SETTINGS });
+  const file = join(WEB, "public/i18n", `${locale}.json`);
+  const { strings: asset } = JSON.parse(readFileSync(file, "utf8"));
+  const entries = dictEntries(`public/i18n/${locale}.json`, asset);
+  const source = { ar: AR, ru: RU }[locale];
+  return source ? [...entries, ...dictEntries(`content/${locale}`, source.strings)] : entries;
+}
+
+test("no UAE date token in the public copy of any of the fifteen locales", () => {
+  assert.equal(LOCALES.length, 15);
+  for (const locale of LOCALES) {
+    const copy = localeCopy(locale);
+    assert.ok(copy.length > 1000, `${locale}: only ${copy.length} strings read`);
+    assert.deepEqual(uaeDateTokens(copy), [], locale);
+  }
+});
+
+test("the UAE token guard fails on a planted UAE date, in a document and in a dictionary", () => {
+  const docs = structuredClone(LOCAL_DOCS);
+  const trust = docs.page.find((d) => d.slug === "trust");
+  trust.sections[0].planted = "We move to the UAE {{opensOn:uae}}.";
+  assert.equal(uaeDateTokens(strings(docs)).length, 1);
+  for (const token of ["{{opens:uae}}", "{{opensOn:uae}}", "{{ opensOn:UAE }}", "{{date:uae}}"])
+    assert.equal(uaeDateTokens(dictEntries("planted", { x: `Opens ${token}` })).length, 1, token);
+  assert.equal(uaeDateTokens(dictEntries("planted", { "UAE · {{opens:uae}}": "x" })).length, 1);
+  // a region that has a date keeps its token
+  assert.deepEqual(uaeDateTokens([["ksa", "Saudi Arabia, {{opens:ksa}}"]]), []);
+  assert.deepEqual(uaeDateTokens([["eu", "x {{opensOn:eu}}"]]), []);
+  assert.deepEqual(uaeDateTokens([["move", "A move to the UAE is planned."]]), []);
 });

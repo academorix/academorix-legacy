@@ -20,14 +20,17 @@ export interface ConfigAcademy {
   parent: AuthData;
 }
 
-export async function configAcademy(label: string): Promise<ConfigAcademy> {
+export async function configAcademy(
+  label: string,
+  businessType = "academy",
+): Promise<ConfigAcademy> {
   const slug = testSlug(label);
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${label} group`,
     slug,
     name: `${label} academy`,
-    businessType: "academy",
+    businessType,
     brandColor: "#0E7C66",
     reportingCurrency: "AED",
     sports: [],

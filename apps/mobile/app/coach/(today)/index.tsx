@@ -50,6 +50,7 @@ import { localizedSport } from "@/lib/domain-labels";
 import type { T } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
 import { OfflineBanner } from "@/components/ui/offline-banner";
+import { useRouteOn } from "@/lib/modules";
 import { useQueue } from "@/lib/queue-runtime";
 import { Callout } from "@/components/safety/callout";
 
@@ -288,6 +289,9 @@ function TestsLink() {
   const { t } = useI18n();
   const { pending, conflicts } = useQueue();
   const waiting = [...pending, ...conflicts].filter((e) => e.payload.kind === "test.record").length;
+  // Offered only while performance is on (the server refuses test results while off).
+  const on = useRouteOn("/tests");
+  if (!on) return null;
   return (
     <PressableScale
       testID="today.recordTests"

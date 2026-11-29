@@ -14,7 +14,6 @@ import {
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { NavLink } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
@@ -206,36 +205,6 @@ export function SelectInput<T extends string>({
       value={value}
       onChange={(k) => k !== null && onChange(k as T)}
     />
-  );
-}
-
-/** Section links shared by every Studio page. */
-export function StudioNav() {
-  const t = useT();
-  const links = [
-    { to: "/studio", label: t("console.studio.kit.boardsAndPlans"), end: true },
-    { to: "/development/drills", label: t("console.studio.kit.drillLibrary"), end: false },
-    { to: "/development/curricula", label: t("console.studio.kit.curricula"), end: false },
-    { to: "/studio/event-map", label: t("console.studio.kit.eventMaps"), end: false },
-  ];
-  return (
-    <nav aria-label={t("console.studio.kit.coachStudio")} className="flex flex-wrap gap-1">
-      {links.map((l) => (
-        <NavLink
-          key={l.to}
-          className={({ isActive }) =>
-            clsx(
-              "rounded-full px-3 py-1 type-small font-semibold transition-colors",
-              isActive ? "bg-foreground text-background" : "text-muted hover:bg-surface-secondary",
-            )
-          }
-          end={l.end}
-          to={l.to}
-        >
-          {l.label}
-        </NavLink>
-      ))}
-    </nav>
   );
 }
 
@@ -444,10 +413,4 @@ export function SaveStateChip({ state, label }: { state: SaveState; label: strin
       <ToneChip {...SAVE_STYLE[state]} label={label} />
     </span>
   );
-}
-
-/** Minutes → "1 h 05 min" / "45 min". */
-export function minutesLabel(m: number) {
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }

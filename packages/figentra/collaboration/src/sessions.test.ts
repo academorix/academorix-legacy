@@ -294,4 +294,32 @@ describe("LiveDocSession", () => {
     h.onMessage({ t: "error", code: "not_found" });
     expect(s.snapshot.status).toBe("unavailable");
   });
+
+  it("shares the step and viewport to follow, keeps them with the pointer, and reads peers' views", async () => {
+    const srv = fakeServer();
+    const s = new LiveDocSession(srv.opener, "/studio/sync/brd_x").start();
+    await vi.advanceTimersByTimeAsync(0);
+    const h = srv.last.h;
+    h.onMessage({ t: "hello", self: "me", canEdit: true, colour: 2 });
+    const view = { step: 2, viewport: { x: 0, y: 0, w: 52.5, h: 68 } };
+    h.onMessage({
+      t: "aware",
+      peer: { key: "k1", userId: "usr_k", name: "Sara", colour: 3 },
+      cursor: null,
+      selection: [],
+      view,
+    });
+    expect(s.snapshot.peers[0]?.view).toEqual(view);
+    s.setView(view);
+    await vi.advanceTimersByTimeAsync(60);
+    s.setAwareness({ x: 5, y: 6 }, ["p1"]);
+    await vi.advanceTimersByTimeAsync(60);
+    const sent = srv.last.sent.filter((m) => (m as { t: string }).t === "aware");
+    expect(sent.at(-2)).toEqual({ t: "aware", cursor: null, selection: [], view });
+    // Moving the pointer keeps the view; null stops sharing it.
+    expect(sent.at(-1)).toEqual({ t: "aware", cursor: { x: 5, y: 6 }, selection: ["p1"], view });
+    s.setView(null);
+    await vi.advanceTimersByTimeAsync(60);
+    expect(srv.last.sent.at(-1)).toEqual({ t: "aware", cursor: { x: 5, y: 6 }, selection: ["p1"] });
+  });
 });

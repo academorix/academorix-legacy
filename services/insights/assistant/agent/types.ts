@@ -57,8 +57,11 @@ interface ToolBase {
   description: string;
   /** Who is offered the tool (agent/profile.ts); the owning service still checks permissions. */
   audiences: readonly ToolAudience[];
-  /** The input the model writes (handles, never record ids); validated before anything runs. */
-  input: z.ZodType;
+  /**
+   * The input the model writes (handles, never record ids); validated before anything runs. Any
+   * zod schema, classic or zod/mini (the domain's UI action and guide schemas are mini).
+   */
+  input: z.core.$ZodType;
 }
 
 export interface ReadTool extends ToolBase {

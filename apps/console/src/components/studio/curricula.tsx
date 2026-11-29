@@ -12,7 +12,6 @@ import {
 import {
   CURRICULUM_MAX_UNIT_DRILLS,
   CURRICULUM_MAX_UNITS,
-  DRILL_CATEGORY_LABEL,
   sport,
   type CurriculumStatus,
   type CurriculumUnit,
@@ -28,21 +27,16 @@ import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
-import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useHolds } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
-import {
-  minutesLabel,
-  SelectInput,
-  StudioNav,
-  TextArea,
-  TextInput,
-  toastError,
-} from "./studio-kit";
+import { SelectInput, TextArea, TextInput, toastError } from "./studio-kit";
+import { StudioPage } from "./studio-page";
+import { categoryWord, minutesWord } from "./studio-words";
 
 /*
- * /development/curricula — Curricula (row 2.34): the academy's ordered teaching programme for a
+ * /studio/curricula — Curricula (row 2.34): the academy's ordered teaching programme for a
  * sport (optionally a level and an age group), as units of drills from the drill library. Every
  * coach reads published ones and turns a unit into a session plan for a team they plan for;
  * academy editors (`studio.academy.edit`, server-checked: `canEdit`) write them.
@@ -112,20 +106,18 @@ export function CurriculaRoute() {
     });
 
   return (
-    <div className="space-y-5">
-      <title>{t("console.curricula.documentTitle")}</title>
-      <PageHeader
-        actions={
-          mayCreate ? (
-            <Button size="sm" onPress={() => leave.guard(startNew)}>
-              <Plus aria-hidden className="size-4" /> {t("console.curricula.new")}
-            </Button>
-          ) : undefined
-        }
-        description={t("console.curricula.description")}
-        title={t("console.curricula.title")}
-      />
-      <StudioNav />
+    <StudioPage
+      actions={
+        mayCreate ? (
+          <Button size="sm" onPress={() => leave.guard(startNew)}>
+            <Plus aria-hidden className="size-4" /> {t("console.curricula.new")}
+          </Button>
+        ) : undefined
+      }
+      description={t("console.curricula.description")}
+      documentTitle={t("console.curricula.documentTitle")}
+      title={t("console.curricula.title")}
+    >
       <FilterSelect
         allLabel={t("console.curricula.allSports")}
         label={t("console.curricula.sport")}
@@ -188,7 +180,7 @@ export function CurriculaRoute() {
                     {t("console.curricula.counts", {
                       units: c.units,
                       drills: c.drillCount,
-                      minutes: minutesLabel(c.minutes),
+                      minutes: minutesWord(t, c.minutes),
                     })}
                   </span>
                 </button>
@@ -208,7 +200,7 @@ export function CurriculaRoute() {
           </Card>
         )}
       </div>
-    </div>
+    </StudioPage>
   );
 }
 
@@ -304,7 +296,7 @@ function CurriculumDetail({
                   <p className="type-small text-muted tabular-nums">
                     {t("console.curricula.unitTotals", {
                       drills: totals?.drills ?? u.drills.length,
-                      minutes: minutesLabel(totals?.minutes ?? 0),
+                      minutes: minutesWord(t, totals?.minutes ?? 0),
                     })}
                   </p>
                 </div>
@@ -326,13 +318,11 @@ function CurriculumDetail({
                       <span>
                         {j + 1}. {info ? info.title : t("console.curricula.drillGone")}
                         {info ? (
-                          <span className="ms-2 text-muted">
-                            {DRILL_CATEGORY_LABEL[info.category]}
-                          </span>
+                          <span className="ms-2 text-muted">{categoryWord(t, info.category)}</span>
                         ) : null}
                       </span>
                       <span className="text-muted tabular-nums">
-                        {minutesLabel(d.durationMin ?? info?.durationMin ?? 0)}
+                        {minutesWord(t, d.durationMin ?? info?.durationMin ?? 0)}
                       </span>
                     </li>
                   );
@@ -386,7 +376,7 @@ function CurriculumEditor({
   );
   const drillOptions = (drills.data ?? []).map((x) => ({
     id: x.id as string,
-    label: `${x.title} · ${minutesLabel(x.durationMin)}`,
+    label: `${x.title} · ${minutesWord(t, x.durationMin)}`,
   }));
   const titleOf = (id: string) => drills.data?.find((x) => x.id === id)?.title ?? id;
 

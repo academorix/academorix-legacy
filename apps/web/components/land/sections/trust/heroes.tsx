@@ -25,6 +25,7 @@ import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
+import { HOSTING_PLACES } from "./geo";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
 import { ProviderName } from "./provider-name";
@@ -199,16 +200,22 @@ const PIN_GEO: Record<
   }
 > = {
   uae: { x: 179.4, y: 43.7, left: 72.6, top: 63, w: 290 },
+  // Doha, where academy data is stored (ACA-2543 r4): the home glow and the live label sit here.
+  // 11.2 of the site map's 1200 units west of the UAE point (geo.ts `GEO.qa`), 2.2 of these 235.
+  qa: { x: 177.2, y: 43.4, left: 71.7, top: 63, w: 290 },
   ksa: { x: 170, y: 44, ring: true, left: 44, top: 44, w: 270 },
   "se-ai": { x: 143, y: 8.7, c: [161.2, 16.2], left: 64, top: 4, w: 270 },
   "us-ai": { x: 27, y: 29, c: [103.2, 6.35], left: 14, top: 30, w: 270 },
 };
 
-/** Live or coming for a data region of the registry; `undefined` for any other place. */
+/**
+ * Live or coming for a data region of the registry, or for a hosting place the registry does not
+ * list (`HOSTING_PLACES`: Doha, Qatar is live); `undefined` for any other place.
+ */
 function regionStatus(key?: string): "live" | "coming" | "planned" | undefined {
   if (!key) return undefined;
   const r = dataRegion(key);
-  if (!r) return undefined;
+  if (!r) return Object.hasOwn(HOSTING_PLACES, key) ? HOSTING_PLACES[key] : undefined;
   return r.status === "live" ? "live" : r.status === "planned" ? "planned" : "coming";
 }
 
@@ -217,7 +224,7 @@ const flagOf = (key: string | undefined, flag?: string) => {
   return isFlagCode(code) ? code : undefined;
 };
 
-/** `residencyHero` — the question and its answer, over the map with the UAE lit. */
+/** `residencyHero` — the question and its answer, over the map with Doha, Qatar lit. */
 export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSection>) {
   const id = section.anchor ?? section._key;
   const dir = LOCALE_META[site.locale].dir;
@@ -226,7 +233,7 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
     const status = regionStatus(p.key);
     return geo && status !== "planned" ? [{ ...p, geo, status, flag: flagOf(p.key, p.flag) }] : [];
   });
-  const home = pins.find((p) => p.status === "live")?.geo ?? PIN_GEO.uae;
+  const home = pins.find((p) => p.status === "live")?.geo ?? PIN_GEO.qa;
   const ring = pins.find((p) => p.status === "coming" && p.geo.ring)?.geo;
   // when each label rises: with its point (the live region, the ring) or as its arc arrives
   const rise = pins.map((p, i) =>

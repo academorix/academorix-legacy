@@ -64,7 +64,9 @@ export async function buildTestWorld(
     accountName: `${label} group`,
     slug,
     name: `${label} academy`,
-    businessType: "academy",
+    // A multi-sport academy carries every business-type feature, the front desk included (the
+    // server refuses a module the type leaves out: ACA-2583, CTO ruling 2).
+    businessType: "multi_sport",
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [],

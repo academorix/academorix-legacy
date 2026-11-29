@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   afterSignInUrl,
+  consoleSignInUrl,
   customDomainFromLocation,
   movedWorkspaceUrl,
   workspaceAddressForms,
@@ -32,6 +33,17 @@ describe("workspaceFromLocation", () => {
     );
     assert.equal(workspaceFromLocation("kouta.academorix.com", "", ""), null);
     assert.equal(workspaceFromLocation("x", "?workspace=admin", ""), null);
+  });
+});
+
+describe("consoleSignInUrl", () => {
+  it("is the sign-in page on console.<apex>, or this host's own without workspace hosts", () => {
+    assert.equal(consoleSignInUrl("academorix.com"), "https://console.academorix.com/sign-in");
+    assert.equal(
+      consoleSignInUrl("academorix.online"),
+      "https://console.academorix.online/sign-in",
+    );
+    assert.equal(consoleSignInUrl(""), "/sign-in");
   });
 });
 

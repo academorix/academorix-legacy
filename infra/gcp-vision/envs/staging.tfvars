@@ -29,11 +29,15 @@ enable_gpu_registry    = true
 enable_gpu_job         = false
 enable_gpu_us_fallback = false
 
-# OWNER INPUT 2 and 3 (stage 2): the two worker images, pinned by DIGEST (a tag is refused by validation
-# and by `ci.sh ready`), pushed once stage 1 has made the registries; the digest is the one the push
-# prints. The same pull request sets enable_worker_job = true and enable_gpu_job = true:
-#   worker_image     = "<region>-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:<64 hex>"
-#   gpu_worker_image = "<gpu_region>-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:<64 hex>"
+# Stage 2: the two worker images, pinned by DIGEST (a tag is refused by validation and by `ci.sh ready`).
+# Empty until the image job (infra-gcp-vision.yml, "Run workflow" on main with `images` ticked; runbook
+# section 5) has built and pushed them once stage 1 has made the registries; it opens the pull request
+# that sets these two lines and nothing else (ci/scripts/vision-image-pin.mjs). That same pull request
+# then sets enable_worker_job = true and enable_gpu_job = true:
+#   worker_image     = "me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:<64 hex>"
+#   gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:<64 hex>"
+worker_image     = ""
+gpu_worker_image = ""
 
 # The API's signed callback (not a secret). The callback secret itself is the Encore secret
 # VideoWorkerCallbackSecret: its value is set by the owner with `encore secret set`, never in a file.

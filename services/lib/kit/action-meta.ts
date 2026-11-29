@@ -1,3 +1,4 @@
+import type { ModuleKey } from "@academorix/api";
 import type { ActionRisk, AddOnId } from "@academorix/domain";
 
 import type { ExportRef } from "./declaration";
@@ -9,8 +10,9 @@ import type { ExportRef } from "./declaration";
  * (tools/scripts/gen-service.mjs) and the catalogue (tools/scripts/action-catalogue.mjs) read it
  * as text and never run it.
  *
- * The generated wrapper acts on three fields, in this order after the permission check:
- * `app` (assertApp, lib/app-gate.ts), `input` (validateInput, lib/kit/validate-input.ts), and
+ * The generated wrapper acts on four fields: `module` first, right after the session is read
+ * (the service's module gate, lib/module-gate.ts, ACA-2583), then in this order after the
+ * permission check `app` (assertApp, lib/app-gate.ts), `input` (validateInput, lib/kit/validate-input.ts), and
  * after the commit `live` (one record-changed notice per `ActionResult.live` entry). The other
  * fields feed the catalogue (docs/api/actions.json) and, through it, the AI tool table, which
  * stays switched off (flag `ai.tools.generated`).
@@ -45,6 +47,11 @@ export interface ActionMeta {
   actors?: readonly ActionActor[];
   /** The ADR 0053 app key (an add-on id) the academy must have, or null for the core. */
   app?: AddOnId | null;
+  /**
+   * The module of MODULE_FLAGS the endpoint belongs to: while it is off for the caller's academy the
+   * wrapper refuses with `module_off` (`gate.requireModule`, from the service's `./gate.ts`).
+   */
+  module?: ModuleKey;
   /** The request's zod schema: an export of the service folder (re-exported from @academorix/forms). */
   input?: ExportRef;
   /** Hooks: the resource this action lists or changes, and the resources a write invalidates. */

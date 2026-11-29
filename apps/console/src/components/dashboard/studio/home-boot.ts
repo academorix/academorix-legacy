@@ -18,7 +18,8 @@ import {
  * for the reads that decide the shape of the home's top section, so the set-up card, the page
  * header, the greeting band and the Today card paint in their final shape. The reads run at once,
  * side by side; the wait starts when the home opens. Set-up mode is the console's decision for
- * this page visit (`setup-visit.tsx`), the same one the set-up strip shows.
+ * this page visit (`setup-visit.tsx`), the same one the set-up strip shows, taken at once on a
+ * repeat visit from the answer kept on this device.
  */
 
 export interface HomeBootInput {
@@ -64,13 +65,23 @@ export function useHomeBoot(input: HomeBootInput): HomeBoot {
   return useHomeBootState(input).boot;
 }
 
-/** The boot of the role home of `kind`, with the page visit's set-up decision behind it. */
+/**
+ * The boot of the role home of `kind`, with the page visit's set-up decision behind it. A repeat
+ * visit has that decision at once (the answer kept on this device), so the header does not wait.
+ * If the read corrects a kept answer inside the boot wait (rare), the home follows it, so the
+ * set-up card and the set-up strip always agree.
+ */
 export function useRoleHomeBoot(kind: HomeKind, enabled: boolean): HomeBootState {
   const setup = useSetupVisit();
-  return useHomeBootState({
+  const state = useHomeBootState({
     enabled,
     band: HOME_KIND_DEFS[kind].band,
     setup: { settled: setup.decided !== null, active: setup.decided === true },
     onWaited: setup.close,
   });
+  const active =
+    state.boot.header && setup.decided !== null ? setup.decided : state.boot.setupActive;
+  return active === state.boot.setupActive
+    ? state
+    : { ...state, boot: { ...state.boot, setupActive: active } };
 }

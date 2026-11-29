@@ -52,7 +52,7 @@ export function characterArt(
   return src && src2x ? { src, src2x } : null;
 }
 
-/** The library character a stored athlete avatar names, or null (initials). */
+/** The library character a stored athlete avatar names, or null (the default cast character). */
 export function pickedCharacter(stored: { character?: string } | null): CharacterId | null {
   const id = stored?.character;
   return id !== undefined && (CHARACTER_IDS as readonly string[]).includes(id)
@@ -60,7 +60,7 @@ export function pickedCharacter(stored: { character?: string } | null): Characte
     : null;
 }
 
-/** The write for a pick (AC-6): the character alone, or null to go back to initials. */
+/** The write for a pick (AC-6): the character alone, or null to go back to the default. */
 export function characterWrite(id: CharacterId | null): { character: CharacterId } | null {
   return id ? { character: id } : null;
 }

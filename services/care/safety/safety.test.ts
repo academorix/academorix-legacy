@@ -16,7 +16,15 @@ import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-wo
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
-import { careWorld, code, dutyCoach, inYears, settled, type CareWorld } from "./test-world";
+import {
+  careWorld,
+  code,
+  dutyCoach,
+  giveFamilyConsent,
+  inYears,
+  settled,
+  type CareWorld,
+} from "./test-world";
 
 /* Ported from the retired fixture adapter's safety tests, against the real handlers + Postgres. */
 
@@ -25,6 +33,8 @@ let adam: string;
 beforeAll(async () => {
   w = await careWorld("saf");
   adam = w.u10.athletes[0]!;
+  // Adam's family uses the app: the first-use family consent is given (family-consent.test.ts).
+  await giveFamilyConsent(w.guardian);
 });
 
 /*
@@ -548,6 +558,7 @@ describe("consent center + access log", () => {
         },
         { authData: w.owner },
       );
+      await giveFamilyConsent(w.guardian); // the new child too
       // A child's video analysis and skills challenges also need the `video` yes.
       await safety.setConsent(
         { idempotencyKey: idem(), athleteId: id, kind: "video", granted: true },
@@ -748,6 +759,7 @@ describe("consent center + access log", () => {
 
     // 17, the birthday ten days away: the guardian decides, and their yes counts.
     await sync(dob(10));
+    await giveFamilyConsent(w.guardian); // the family consent covers the child under 18
     await decide(w.guardian, true);
     expect(await allowed()).toEqual([id]);
 

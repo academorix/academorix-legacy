@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
 
 import type { MenuActionId, MenuItem } from "./context-menu-model";
+import { useStudioPortal } from "./studio-page";
 
 /** Props for the StudioContextMenu component. */
 export interface StudioContextMenuProps {
@@ -41,6 +42,8 @@ export function StudioContextMenu({
   onClose,
 }: StudioContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  // Inside the editor's focus modal the menu portals into it (the modal keeps focus in itself).
+  const container = useStudioPortal();
   const [position, setPosition] = useState({ left: x, top: y });
   const [focusIndex, setFocusIndex] = useState(() => {
     const firstEnabled = items.findIndex((item) => !item.disabled);
@@ -184,7 +187,7 @@ export function StudioContextMenu({
     e.preventDefault();
   };
 
-  if (items.length === 0) return null;
+  if (items.length === 0 || !container) return null;
 
   return createPortal(
     <div
@@ -216,7 +219,7 @@ export function StudioContextMenu({
         />
       ))}
     </div>,
-    document.body,
+    container,
   );
 }
 

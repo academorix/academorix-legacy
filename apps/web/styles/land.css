@@ -833,22 +833,18 @@ html[data-head="hide"] {
     min-width: 0;
     margin: 0;
   }
-  /* The calm frame (PAGE-TYPES section 7, owner 15 Nov): radius 14, a 1px hairline ring (foreground
-     at 8%) and four soft stacked shadows (1, 8, 32 and 80px blur, 4% to 13%). Light on light. */
+  /* The app's own window (ui.md "Surfaces" item 5, the mockup system, owner 28 Nov): radius 14, a
+     white surface with ONE 1px ring (foreground at 8%) and NO shadow; the floating tier (a lifted card,
+     a toast, the drawer) carries the one shadow. No inner bezel, no tray band, no grey slab. */
   .ld-browser {
     --fr-ring: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
-    --fr-shadow:
-      0 1px 1px 0 color-mix(in oklch, var(--ink) 4%, transparent),
-      0 4px 8px -2px color-mix(in oklch, var(--ink) 5%, transparent),
-      0 16px 32px -8px color-mix(in oklch, var(--ink) 9%, transparent),
-      0 40px 80px -24px color-mix(in oklch, var(--ink) 13%, transparent);
     position: relative;
     display: flex;
     flex-direction: column;
     border-radius: 14px;
     background: var(--surface);
     color: var(--foreground);
-    box-shadow: var(--fr-ring), var(--fr-shadow);
+    box-shadow: var(--fr-ring);
     overflow: hidden;
   }
   /* the browser bar: only where the address matters (an academy's own site); no dots, no black */
@@ -916,7 +912,9 @@ html[data-head="hide"] {
   }
   /* The one phone frame (docs/standards/ui.md, "Frames"): true iPhone proportions that scale with the
      frame's width (cqw), a thin even titanium bezel with an inner edge, slim side buttons, the Dynamic
-     Island, the 9:41 status line, the home indicator and one soft two-layer shadow. No glare. */
+     Island, the 9:41 status line, the home indicator and one soft two-layer shadow (hardware, not
+     interface: the only shadow a frame keeps). The screen is a real 390 x 844 screen, filled; a sized
+     frame (`width`, kit/frames.tsx) is 260 to 360 px wide. No glare. */
   .ld-phoneframe {
     position: relative;
     container-type: inline-size;
@@ -968,6 +966,10 @@ html[data-head="hide"] {
     border-radius: 13.8cqw;
     background: var(--background);
     color: var(--foreground);
+  }
+  /* the whole screen, never a cut or stretched one: a list runs on under the floating tab bar */
+  .ld-phoneframe:not(.tablet) .ld-phonescreen {
+    aspect-ratio: 390 / 844;
   }
   .ld-status {
     display: flex;
@@ -1088,11 +1090,12 @@ html[data-head="hide"] {
     height: 0.5cqw;
     bottom: 0.9cqw;
   }
-  /* an email: a quiet card with sender, subject and preheader above the message */
+  /* an email: a quiet card with sender, subject and preheader above the message; a frame, so one ring
+     and no shadow */
   .ld-email {
     border-radius: 12px;
     background: var(--surface);
-    box-shadow: var(--overlay-shadow);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
     overflow: hidden;
   }
   .ld-email-head {
@@ -1139,24 +1142,13 @@ html[data-head="hide"] {
       padding: 16px;
     }
   }
-  /* ── 7b · product frames, 15 Nov (PAGE-TYPES section 7) ──────────────────────────────────────────
-     fr-tray: a screen that stands alone sits in a 10px tray of the page's ground with its own hairline.
-     fr-bare: no bar (the default for console screens). lk-flush-b / -r / -l: an edge the section
-     cuts is straight (no radius, no shadow on it; -r is the inline end, -l the inline start).
-     lk-crop + lk-phonecrop: the zoomed phone cut by its card's bottom edge. lk-lift: one element
-     lifted out in front at full size. fr-cap: the caption under a frame (same as ld-cap). */
-  .ld-browser.fr-tray {
-    box-shadow:
-      var(--fr-ring),
-      0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-      0 0 0 10px var(--ld-frame-ground),
-      0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
-      0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
-      0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
-  }
-  .ld-shot:has(.fr-tray) {
-    padding: 11px;
-  }
+  /* ── 7b · product frames (PAGE-TYPES section 7; the mockup system, owner 28 Nov) ───────────────────
+     One ring per frame, no shadow, no inner bezel: fr-tray (a screen that stands alone) draws the same
+     one ring as every frame (the pale tray band and its second hairline are retired, ui.md "Surfaces"
+     item 5). fr-bare: no bar (the default for console screens). lk-flush-b / -r / -l: an edge the
+     section cuts is straight (no radius; the ring stays on the other sides; -r is the inline end, -l
+     the inline start). lk-crop + lk-phonecrop: the zoomed phone cut by its card's bottom edge (retired
+     by the pages for PhoneFrame). lk-lift: the floating card. fr-cap: the caption under a frame. */
   .ld-browser.fr-bare > .ld-bbar {
     display: none;
   }
@@ -1166,17 +1158,7 @@ html[data-head="hide"] {
     box-shadow:
       0 -1px 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
       1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
-      -1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent),
-      0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
-  }
-  /* a frame with both a tray and a bottom cut keeps its tray ring: the ring and its hairline stay
-     on every side, the bottom edge is cut straight with no drop shadow under it */
-  .ld-browser.fr-tray.lk-flush-b {
-    box-shadow:
-      var(--fr-ring),
-      0 0 0 10px var(--ld-frame-ground),
-      0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
-      0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
+      -1px 0 0 0 color-mix(in oklch, var(--foreground) 8%, transparent);
   }
   .ld-browser.lk-flush-r {
     border-start-end-radius: 0;
@@ -1185,11 +1167,6 @@ html[data-head="hide"] {
   .ld-browser.lk-flush-l {
     border-start-start-radius: 0;
     border-end-start-radius: 0;
-  }
-  .ld-browser:is(.lk-flush-r, .lk-flush-l):not(.lk-flush-b) {
-    box-shadow:
-      0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-      0 16px 32px -8px color-mix(in oklch, var(--ink) 9%, transparent);
   }
   .lk-crop {
     position: relative;
@@ -1208,6 +1185,7 @@ html[data-head="hide"] {
   .lk-crop.lk-phonecrop {
     overflow: hidden;
   }
+  /* the floating card: one 1px edge and the one floating shadow */
   .lk-lift {
     position: absolute;
     z-index: 3;
@@ -1216,14 +1194,158 @@ html[data-head="hide"] {
     color: var(--foreground);
     box-shadow:
       0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-      0 8px 16px -4px color-mix(in oklch, var(--ink) 10%, transparent),
-      0 28px 56px -16px color-mix(in oklch, var(--ink) 22%, transparent);
+      var(--overlay-shadow);
   }
   .lk-lift > img {
     display: block;
     width: 100%;
     height: auto;
     border-radius: inherit;
+  }
+  /* ── 7c · the family's floating toast and table panel (kit/frames.tsx; the mockup system, 28 Nov) ──
+     PictureToast: a toast in a product picture follows ui.md "Feedback" (packages/academorix/ui/css/
+     feedback.css, the same --fb-* values per status; never glass): the status's soft tint, one fine
+     edge all the way round, the surface corner, a 16px icon, the title 14/600 in the status's tone, the
+     body 13 in the normal text, one 12px gap, the close inside (an "Esc" keycap on a fine pointer, an X
+     in a 32px square with a 44px target on touch) and the one floating shadow. TablePanel: a surface
+     with one edge, the header muted on the same surface, hairline rows to the edge, no shadow. */
+  .lk-toast {
+    --fb-fill: var(--overlay, var(--surface));
+    --fb-edge: var(--separator);
+    --fb-icon: var(--muted);
+    --fb-title: var(--foreground);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-inline-size: 460px;
+    padding-block: 12px;
+    padding-inline: 14px 12px;
+    border: 1px solid var(--fb-edge);
+    border-radius: var(--radius-surface-size, 6px);
+    background: var(--fb-fill);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+    text-align: start;
+  }
+  .lk-toast[data-feedback="success"] {
+    --fb-fill: var(--success-soft);
+    --fb-edge: color-mix(in oklch, var(--success-soft-foreground) 25%, transparent);
+    --fb-icon: var(--success-soft-foreground);
+    --fb-title: var(--success-soft-foreground);
+  }
+  .lk-toast[data-feedback="warning"] {
+    --fb-fill: var(--warning-soft);
+    --fb-edge: color-mix(in oklch, var(--warning-soft-foreground) 30%, transparent);
+    --fb-icon: var(--warning-soft-foreground);
+    --fb-title: var(--warning-soft-foreground);
+  }
+  .lk-toast[data-feedback="danger"] {
+    --fb-fill: var(--danger-soft);
+    --fb-edge: color-mix(in oklch, var(--danger-soft-foreground) 30%, transparent);
+    --fb-icon: var(--danger-soft-foreground);
+    --fb-title: var(--danger-soft-foreground);
+  }
+  :is(.dark, [data-theme="dark"]) .lk-toast[data-feedback="success"] {
+    --fb-icon: var(--success);
+    --fb-title: var(--foreground);
+  }
+  :is(.dark, [data-theme="dark"]) .lk-toast[data-feedback="warning"] {
+    --fb-icon: var(--warning);
+    --fb-title: var(--foreground);
+  }
+  :is(.dark, [data-theme="dark"]) .lk-toast[data-feedback="danger"] {
+    --fb-icon: var(--danger);
+    --fb-title: var(--foreground);
+  }
+  .lk-toast-i {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    margin-block-start: 2px;
+    color: var(--fb-icon);
+  }
+  .lk-toast-t {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+  .lk-toast-h {
+    font: 600 14px/1.35 var(--font-sans);
+    color: var(--fb-title);
+  }
+  .lk-toast-b {
+    font: 400 13px/1.4 var(--font-sans);
+    color: var(--foreground);
+  }
+  /* the close inside: an "Esc" keycap on a fine pointer, an X in a 32px square on touch (44px target) */
+  .lk-close {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius, 8px);
+    color: var(--muted);
+  }
+  .lk-close-key {
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    font: 500 11px/1.3 var(--font-sans);
+  }
+  .lk-close-x {
+    display: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+  @media (pointer: coarse) {
+    .lk-close {
+      inline-size: 32px;
+      block-size: 32px;
+    }
+    .lk-close::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+    }
+    .lk-close-key {
+      display: none;
+    }
+    .lk-close-x {
+      display: block;
+    }
+  }
+  .lk-table {
+    inline-size: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: 0 0 0 1px var(--separator);
+  }
+  .lk-table > table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font: 400 13px/1.4 var(--font-sans);
+    text-align: start;
+  }
+  .lk-table :is(th, td) {
+    padding: 10px 16px;
+    text-align: start;
+    vertical-align: middle;
+  }
+  .lk-table thead th {
+    font: 500 12px/1.3 var(--font-sans);
+    color: var(--muted);
+    border-block-end: 1px solid var(--separator);
+  }
+  .lk-table tbody th {
+    font-weight: 600;
+  }
+  .lk-table tbody tr + tr > * {
+    border-block-start: 1px solid var(--separator);
   }
   /* the caption under a shot or a photo: one short sentence */
   .fr-cap,
@@ -1806,11 +1928,13 @@ html[data-head="hide"] {
     display: none;
     gap: 8px;
     padding: 8px;
-    border: 1px solid var(--separator);
+    border: 1px solid;
     border-radius: calc(var(--radius) + 8px);
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    backdrop-filter: blur(18px) saturate(1.2);
-    box-shadow: 0 12px 32px -16px color-mix(in oklch, var(--ink) 55%, transparent);
+    /* floating glass (ui.md 5e "Glass, on the floating tier only"): the utility, plus the one overlay shadow */
+    @apply glass;
+    box-shadow:
+      inset 0 1px 0 var(--glass-hi),
+      var(--overlay-shadow);
   }
 
   @media (max-width: 1099px) {
@@ -1918,6 +2042,16 @@ html[data-head="hide"] {
     background: color-mix(in oklch, var(--background) 55%, transparent);
     /* unprefixed only: the minifier drops one of a prefixed pair (see .ld-header) */
     backdrop-filter: blur(6px);
+  }
+  /* reduced transparency: the scrim is solid, the page colour (ui.md "Glass, on the floating tier only") */
+  @media (prefers-reduced-transparency: reduce) {
+    dialog::backdrop,
+    .modal__backdrop,
+    .drawer__backdrop,
+    .ld-scrim {
+      background: var(--background);
+      backdrop-filter: none;
+    }
   }
   .ld-scrim {
     position: fixed;

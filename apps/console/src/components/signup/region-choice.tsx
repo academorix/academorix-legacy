@@ -1,4 +1,9 @@
-import { dataRegionName, shownDataRegions, type DataRegionId } from "@academorix/domain";
+import {
+  dataRegionHosting,
+  dataRegionName,
+  shownDataRegions,
+  type DataRegionId,
+} from "@academorix/domain";
 import { Clock } from "@gravity-ui/icons";
 
 import { ChoiceCards, type ChoiceCardOption } from "@/components/platform/choice-cards";
@@ -13,7 +18,9 @@ import { useI18n } from "@/lib/i18n";
  * rest of the console uses. Only `cellRegion` — the live region this server holds — can be picked;
  * a coming-soon region is disabled, carries a "Coming soon" pill and says so in words (its card
  * description), with a note to tell the Academorix contact. Nothing is captured for it: the note is
- * text, not a form.
+ * text, not a form. The card names where the academy operates (the UAE); its subline says where the
+ * data is stored, from the registry's hosting text ("Data stored in Doha, Qatar (Google Cloud)";
+ * ACA-2543 r4: English in the twelve newer languages, as every hosting text, ACA-2125).
  */
 
 export function RegionChoice({
@@ -33,7 +40,7 @@ export function RegionChoice({
     return {
       id: r.id,
       label: dataRegionName(r, locale),
-      description: comingSoon ? t("dataRegion.comingSoon") : undefined,
+      description: comingSoon ? t("dataRegion.comingSoon") : dataRegionHosting(r, locale)?.stored,
       isDisabled: !(r.status === "live" && r.id === cellRegion),
       preview: (
         <span className="relative grid h-16 w-full place-items-center bg-surface-secondary">

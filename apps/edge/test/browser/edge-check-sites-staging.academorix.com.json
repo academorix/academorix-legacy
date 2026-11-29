@@ -1,0 +1,16 @@
+{
+  "name": "edge-2088-edge-check-sites-staging",
+  "target": {
+    "url": "https://edge-check-sites-staging.academorix.com"
+  },
+  "pages": ["/"],
+  "widths": [1280],
+  "themes": ["light"],
+  "locales": ["en-US"],
+  "expect": [
+    {
+      "text": "no academy website"
+    }
+  ],
+  "fullPage": false
+}

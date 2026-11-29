@@ -7,8 +7,9 @@ import { coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 
 /*
- * The pilot gate (owner decision D2, ACA-2011, 21 Nov 2026): for the Oryx pilot two-way
- * messaging is off and the server refuses it. Every exposed endpoint (and the stream) refuses
+ * The module gate (owner decision D2, ACA-2011, 21 Nov 2026, which switched two-way messaging off
+ * for the Oryx pilot; on again by default since the owner's "all on now", 28 Nov 2026, FIG-88,
+ * and an operator can still switch it off per academy). Every exposed endpoint (and the stream) refuses
  * with `failed_precondition` while the `messages` module is off for the caller, whatever a
  * client shows. The answer is read with the request's own AuthData (catalogue default for the
  * environment, then the operator's global, tenant and user overrides) and kept for 30 seconds per

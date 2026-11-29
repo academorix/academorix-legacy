@@ -81,6 +81,7 @@ const ICONS: Record<NavIcon, Icon> = {
   history: Clock,
   ai: AiMark,
   tours: CirclePlay,
+  copy: Comment,
   website: LayoutHeader,
 };
 
@@ -194,7 +195,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
       ? t("ops.shell.collapseSidebar")
       : t("ops.shell.expandSidebar");
   return (
-    <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <div className="glass pt-[env(safe-area-inset-top)]">
       <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-separator px-2 py-1 sm:px-4">
         <Button
           isIconOnly

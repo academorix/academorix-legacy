@@ -4,7 +4,7 @@
  * The library merges three sources — the coach's own, the academy's shared drills, and
  * built-in templates — and filters them without knowing any sport by name.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 import type { Id, Iso } from "../ids";
 import type { SportKey } from "../sports";
@@ -34,7 +34,7 @@ export const DRILL_SOURCES = ["own", "academy", "template"] as const;
 export type DrillSource = (typeof DRILL_SOURCES)[number];
 
 /** Intensity on a 1–5 scale (1 = recovery, 5 = maximal). */
-export const Intensity = z.number().int().min(1).max(5);
+export const Intensity = z.number().check(z.int(), z.gte(1), z.lte(5));
 export type IntensityLevel = 1 | 2 | 3 | 4 | 5;
 
 export const INTENSITY_LABEL: Readonly<Record<IntensityLevel, string>> = {
@@ -47,23 +47,29 @@ export const INTENSITY_LABEL: Readonly<Record<IntensityLevel, string>> = {
 
 export const DrillDraftSchema = z
   .object({
-    title: z.string().trim().min(2, "Give the drill a title").max(80),
+    title: z.string().check(z.trim(), z.minLength(2, "Give the drill a title"), z.maxLength(80)),
     category: z.enum(DRILL_CATEGORIES),
-    objective: z.string().trim().max(300),
-    durationMin: z.number().int().min(1, "At least a minute").max(120),
+    objective: z.string().check(z.trim(), z.maxLength(300)),
+    durationMin: z.number().check(z.int(), z.gte(1, "At least a minute"), z.lte(120)),
     intensity: Intensity,
-    minPlayers: z.number().int().min(1).max(60),
-    maxPlayers: z.number().int().min(1).max(60).nullable(),
-    equipment: z.array(z.string().min(1).max(40)).max(20),
-    coachingPoints: z.array(z.string().trim().min(1).max(160)).max(12),
-    tags: z.array(z.string().trim().min(1).max(30)).max(12),
-    ageGroups: z.array(z.string().max(12)).max(12),
+    minPlayers: z.number().check(z.int(), z.gte(1), z.lte(60)),
+    maxPlayers: z.nullable(z.number().check(z.int(), z.gte(1), z.lte(60))),
+    equipment: z.array(z.string().check(z.minLength(1), z.maxLength(40))).check(z.maxLength(20)),
+    coachingPoints: z
+      .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(160)))
+      .check(z.maxLength(12)),
+    tags: z
+      .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(30)))
+      .check(z.maxLength(12)),
+    ageGroups: z.array(z.string().check(z.maxLength(12))).check(z.maxLength(12)),
   })
-  .refine((d) => d.maxPlayers === null || d.maxPlayers >= d.minPlayers, {
-    message: "Max players must be at least the minimum",
-    path: ["maxPlayers"],
-  });
-export type DrillDraft = z.infer<typeof DrillDraftSchema>;
+  .check(
+    z.refine((d) => d.maxPlayers === null || d.maxPlayers >= d.minPlayers, {
+      message: "Max players must be at least the minimum",
+      path: ["maxPlayers"],
+    }),
+  );
+export type DrillDraft = z.output<typeof DrillDraftSchema>;
 
 export interface Drill extends DrillDraft {
   id: Id<"drill">;

@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "main": "./dist/index.mjs",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/zod.ts",
+    "./dist/zod.mjs"
+  ],
   "types": "./dist/index.d.mts",
   "exports": {
     ".": {

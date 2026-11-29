@@ -559,13 +559,14 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.publicHelp": {
     owner: "ai",
     expires: "2027-03-31",
-    reason: "off everywhere; the public help chat is not launched (owner 25 Nov, ACA-1439)",
+    reason:
+      "on in staging and production under the 200 credits a day cap (owner decision 28 Nov 2026, all on, FIG-88); review once the chat has a month of use",
   },
   "ai.publicHelp.dailyCapCredits": {
     owner: "ai",
     permanent: true,
     reason:
-      "platform-wide daily cost cap for the unauthenticated help chat, a configuration value; unused while ai.publicHelp is off",
+      "platform-wide daily cost cap for the unauthenticated help chat (200 credits, owner decision 28 Nov 2026, FIG-88), a configuration value",
   },
   "billing.catalogue.fromRecord": {
     owner: "billing",

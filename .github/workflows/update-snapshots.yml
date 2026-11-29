@@ -275,6 +275,10 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
+      # Deploy-like: the deploy's public variables (inert stand-ins; ci/scripts/console-deploy-env.json). The
+      # budget check below fails a keyless measurement in CI.
+      - name: The console deploy's public build variables
+        run: node ci/scripts/console-deploy-env.mjs --github-env
       - name: Build the console (vite build only; the budget check runs last, below)
         run: pnpm --filter @academorix/console exec vite build
       - name: Bundle report (the repo's budget script, sizes only)

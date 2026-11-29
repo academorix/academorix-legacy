@@ -1,10 +1,10 @@
 import { ArrowDown, ArrowRight, ArrowUp, TriangleExclamation } from "@gravity-ui/icons";
-import { KPI } from "@heroui-pro/react/kpi";
+import { KPIContent, KPIFooter, KPIHeader, KPIProgress, KPIRoot } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
 import { TrendChip } from "@heroui-pro/react/trend-chip";
 import { Button, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
-import { Children, useEffect, useState, type ReactNode } from "react";
+import { Children, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -75,6 +75,12 @@ export interface KpiProps {
   size?: "md" | "lg";
   className?: string;
 }
+
+/**
+ * The sparkline loads on its own (kpi-spark.tsx): importing the Pro KPI parts by name, never the
+ * `KPI` compound with its chart, keeps recharts off every route whose tiles have no sparkline.
+ */
+const KpiSpark = lazy(() => import("./kpi-spark"));
 
 const TONE_TEXT = { danger: "text-danger", warning: "text-warning", success: "text-success" };
 const SPARK_COLOR = { up: "var(--success)", down: "var(--danger)", neutral: "var(--chart-1)" };
@@ -177,7 +183,7 @@ export function Kpi({
 
   const bar =
     showsFigure && progress !== undefined && progress !== null ? (
-      <KPI.Progress
+      <KPIProgress
         aria-hidden
         status={tone === "danger" ? "danger" : tone === "warning" ? "warning" : "success"}
         value={Math.max(0, Math.min(100, Math.round(progress * 100)))}
@@ -204,7 +210,7 @@ export function Kpi({
   const figureSize = size === "lg" ? "type-display lg:type-display-xl" : "type-title";
 
   return (
-    <KPI
+    <KPIRoot
       aria-busy={state === "loading" || undefined}
       className={clsx(
         // The board's `.kg-t`: label, figure, change, spark, detail stacked from the top with an
@@ -218,7 +224,7 @@ export function Kpi({
       data-state={phase}
     >
       {target}
-      <KPI.Header aria-hidden={interactive || undefined} className="mb-0">
+      <KPIHeader aria-hidden={interactive || undefined} className="mb-0">
         {icon ? <span className="text-muted [&>svg]:size-4">{icon}</span> : null}
         {/* KPI.Title / KPI.Value render <dt> / <dd> outside any <dl> (axe dlitem): the same
             slots as term / definition roles. */}
@@ -227,8 +233,8 @@ export function Kpi({
         </span>
         {/* The applied filter is never the tint alone (WCAG 1.4.1, 1.4.11): its tick shows too. */}
         <SelectedMark className="ms-auto" shown={!!isActive} />
-      </KPI.Header>
-      <KPI.Content
+      </KPIHeader>
+      <KPIContent
         aria-hidden={interactive || undefined}
         className="flex-none grid-cols-1 items-start"
       >
@@ -271,22 +277,31 @@ export function Kpi({
             </span>
           ) : null}
         </div>
-      </KPI.Content>
+      </KPIContent>
       {showsFigure && spark && points > 1 ? (
+        // Until the chart arrives, a skeleton band of its height holds its place (no shift).
         // rtl-physical: a sparkline's time runs left → right in every language (oldest first).
         // inert: the chart's SVG is focusable, and aria-hidden content must not be (axe).
         <div aria-hidden inert dir="ltr">
-          <KPI.Chart
-            color={SPARK_COLOR[trend?.tone ?? "neutral"]}
-            data={spark.map((v) => ({ value: v }))}
-            height={28}
-            strokeWidth={1.5}
-          />
+          <Suspense
+            fallback={
+              <div className="kpi__chart" data-slot="kpi-chart">
+                <Skeleton className="h-7 w-full rounded-none" />
+              </div>
+            }
+          >
+            <KpiSpark
+              color={SPARK_COLOR[trend?.tone ?? "neutral"]}
+              data={spark.map((v) => ({ value: v }))}
+              height={28}
+              strokeWidth={1.5}
+            />
+          </Suspense>
         </div>
       ) : null}
       {progressBar}
       {phase === "failed" ? (
-        <KPI.Footer className="mb-0 flex flex-wrap items-center gap-2">
+        <KPIFooter className="mb-0 flex flex-wrap items-center gap-2">
           <span className="type-small text-danger">{stateWords}</span>
           {onRetry ? (
             <Button
@@ -298,13 +313,13 @@ export function Kpi({
               {t("console.kpi.retry")}
             </Button>
           ) : null}
-        </KPI.Footer>
+        </KPIFooter>
       ) : stateWords && phase !== "skeleton" && phase !== "blank" ? (
-        <KPI.Footer aria-hidden={interactive || undefined} className="mb-0">
+        <KPIFooter aria-hidden={interactive || undefined} className="mb-0">
           <span className="type-small text-muted">{stateWords}</span>
-        </KPI.Footer>
+        </KPIFooter>
       ) : detail ? (
-        <KPI.Footer aria-hidden={interactive || undefined} className="mb-0">
+        <KPIFooter aria-hidden={interactive || undefined} className="mb-0">
           <span
             className={clsx(
               "type-small flex items-start gap-1.5",
@@ -317,9 +332,9 @@ export function Kpi({
             ) : null}
             <span className="min-w-0">{detail}</span>
           </span>
-        </KPI.Footer>
+        </KPIFooter>
       ) : null}
-    </KPI>
+    </KPIRoot>
   );
 }
 

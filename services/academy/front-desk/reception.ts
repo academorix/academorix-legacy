@@ -34,6 +34,7 @@ import type {
   VerifyPickupResultWire,
   WalkInMatchWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Reception (M9): today's board, desk check-in (Arrived / Checked in only) and walk-in lookup.
@@ -188,7 +189,11 @@ export const receptionBoard = api(
     date?: Query<"date">;
     branchScopeId?: Query<"branchScopeId">;
   }): Promise<ReceptionBoardWire> =>
-    guard(async () => buildBoard(tenantCaller(), q.date, q.branchScopeId)),
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
+      return buildBoard(a, q.date, q.branchScopeId);
+    }),
 );
 
 /**
@@ -334,7 +339,12 @@ export const deskCheckIn = api(
     stage: string;
     /** When the desk saw the arrival (offline replay). Within 12 h past / 5 min future; default now. */
     observedAt?: string;
-  }): Promise<ReceptionSessionWire> => guard(async () => performDeskCheckIn(tenantCaller(), req)),
+  }): Promise<ReceptionSessionWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
+      return performDeskCheckIn(a, req);
+    }),
 );
 
 /** The desk's check-in, shared by `deskCheckIn` and the check-in station's own endpoint. */
@@ -450,6 +460,7 @@ export const deskVerifyPickup = api(
   }): Promise<VerifyPickupResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       const s = await visibleSession(a, req.eventId);
       if (!canCheckInAt(a, s.scopePath))
         throw coded.permissionDenied(
@@ -466,6 +477,7 @@ export const walkInLookupEndpoint = api(
   async (q: { q: Query<"q"> }): Promise<{ matches: WalkInMatchWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("frontDesk", a.tenantID);
       requirePermission(a, "reception.use", null);
       const { candidates } = await people.walkInCandidates();
       const found = walkInLookup(candidates, q.q, 10);

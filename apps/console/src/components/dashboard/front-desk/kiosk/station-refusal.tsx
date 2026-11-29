@@ -1,9 +1,8 @@
-import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { EmptyState } from "@/components/platform";
+import { StatePage } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
 import { exitKiosk, setKioskLocked } from "@/lib/desktop";
 import { identity } from "@/lib/identity";
@@ -55,21 +54,22 @@ export function StationRefusal({ moduleOff }: { moduleOff: boolean }) {
   if (!ready) return <main aria-busy className="min-h-dvh bg-background" />;
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4">
-      <EmptyState
-        action={
+      <StatePage
+        actions={
           <Button isPending={busy} variant="secondary" onPress={() => void end()}>
             {failed ? t("console.kiosk.signOutFailed.retry") : t("console.kiosk.refusal.signOut")}
           </Button>
         }
-        icon={<Lock aria-hidden className="size-6" />}
-        title={t("console.kiosk.title")}
-        why={
+        body={
           failed
             ? t("console.kiosk.signOutFailed.why")
             : moduleOff
               ? t("console.kiosk.refusal.moduleOff")
               : t("console.kiosk.noAccess")
         }
+        illustration="primer-kiosk"
+        level={1}
+        title={t("console.kiosk.title")}
       />
     </main>
   );

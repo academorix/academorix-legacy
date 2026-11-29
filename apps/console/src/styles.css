@@ -27,6 +27,9 @@
 @import "@academorix/brand/ai.css";
 /* The Stackra tokens @stackra/ui's components read, given Academorix values (ACA-2378, ADR 0071). */
 @import "./stackra-bridge.css";
+/* PersonAvatar (docs/standards/ui.md "J PersonAvatar"): a person is their photo or cast character, never
+   initials. Its own file, without the rest of the shared parts (the landing takes those). */
+@import "@academorix/ui/person-avatar.css";
 /* The feedback family (docs/standards/ui.md "Feedback"): toasts, the Notice (HeroUI Alert), dialogs and field
    errors take ONE look shared with Ops, Oversight and the website. Last, after HeroUI and the theming layer, so
    it wins by order; the console defines no toast or notice style of its own. */

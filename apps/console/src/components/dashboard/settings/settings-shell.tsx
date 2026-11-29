@@ -1,4 +1,5 @@
 import { useTrack } from "@academorix/analytics/react";
+import { initialsOf } from "@academorix/ui/web";
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
@@ -20,7 +21,6 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud";
-import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";
 import {

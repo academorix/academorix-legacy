@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 import { GUIDE_MANIFEST } from "./generated/guide-manifest";
 import type { GuideManifestEntry } from "./guide-anchors";
@@ -27,26 +27,25 @@ export const GUIDE_TITLE_MAX = 80;
 export const GUIDE_STEP_KINDS = ["navigate", "spotlight", "wait_for_action"] as const;
 export type GuideStepKind = (typeof GUIDE_STEP_KINDS)[number];
 
-const Anchor = z.string().regex(GUIDE_ANCHOR_ID);
-const Text = z.string().trim().min(1).max(GUIDE_TEXT_MAX);
+const Anchor = z.string().check(z.regex(GUIDE_ANCHOR_ID));
+const Text = z.string().check(z.trim(), z.minLength(1), z.maxLength(GUIDE_TEXT_MAX));
 
 export const GuideStepInput = z.discriminatedUnion("kind", [
-  z
-    .object({ kind: z.literal("navigate"), route: z.enum(UI_ROUTE_IDS as [string, ...string[]]) })
-    .strict(),
-  z.object({ kind: z.literal("spotlight"), anchor: Anchor, text: Text }).strict(),
-  z.object({ kind: z.literal("wait_for_action"), anchor: Anchor, text: Text }).strict(),
+  z.strictObject({
+    kind: z.literal("navigate"),
+    route: z.enum(UI_ROUTE_IDS as [string, ...string[]]),
+  }),
+  z.strictObject({ kind: z.literal("spotlight"), anchor: Anchor, text: Text }),
+  z.strictObject({ kind: z.literal("wait_for_action"), anchor: Anchor, text: Text }),
 ]);
-export type GuideStepInput = z.infer<typeof GuideStepInput>;
+export type GuideStepInput = z.output<typeof GuideStepInput>;
 
 /** What the model writes for `compose_guide`. */
-export const ComposeGuideInput = z
-  .object({
-    title: z.string().trim().min(3).max(GUIDE_TITLE_MAX),
-    steps: z.array(GuideStepInput).min(1).max(GUIDE_MAX_STEPS),
-  })
-  .strict();
-export type ComposeGuideInput = z.infer<typeof ComposeGuideInput>;
+export const ComposeGuideInput = z.strictObject({
+  title: z.string().check(z.trim(), z.minLength(3), z.maxLength(GUIDE_TITLE_MAX)),
+  steps: z.array(GuideStepInput).check(z.minLength(1), z.maxLength(GUIDE_MAX_STEPS)),
+});
+export type ComposeGuideInput = z.output<typeof ComposeGuideInput>;
 
 /** One step the player runs (resolved from the manifest; never the page's markup). */
 export interface GuideStep {
@@ -129,21 +128,17 @@ export const missingAnchors = (
 ): string[] => guideAnchors(plan).filter((a) => !Object.hasOwn(manifest, a));
 
 /** A stored / wire guide step, validated (the player never trusts a shape it didn't check). */
-export const GuideStepWire = z
-  .object({
-    kind: z.enum(GUIDE_STEP_KINDS),
-    route: z.enum(UI_ROUTE_IDS as [string, ...string[]]).nullable(),
-    anchor: Anchor.optional(),
-    labelKey: z.string().max(120).optional(),
-    drawer: z.string().max(40).optional(),
-    tab: z.string().max(40).optional(),
-    text: z.string().max(GUIDE_TEXT_MAX).optional(),
-  })
-  .strict();
+export const GuideStepWire = z.strictObject({
+  kind: z.enum(GUIDE_STEP_KINDS),
+  route: z.nullable(z.enum(UI_ROUTE_IDS as [string, ...string[]])),
+  anchor: z.optional(Anchor),
+  labelKey: z.optional(z.string().check(z.maxLength(120))),
+  drawer: z.optional(z.string().check(z.maxLength(40))),
+  tab: z.optional(z.string().check(z.maxLength(40))),
+  text: z.optional(z.string().check(z.maxLength(GUIDE_TEXT_MAX))),
+});
 
-export const GuidePlanWire = z
-  .object({
-    title: z.string().trim().min(1).max(GUIDE_TITLE_MAX),
-    steps: z.array(GuideStepWire).min(1).max(GUIDE_MAX_STEPS),
-  })
-  .strict();
+export const GuidePlanWire = z.strictObject({
+  title: z.string().check(z.trim(), z.minLength(1), z.maxLength(GUIDE_TITLE_MAX)),
+  steps: z.array(GuideStepWire).check(z.minLength(1), z.maxLength(GUIDE_MAX_STEPS)),
+});

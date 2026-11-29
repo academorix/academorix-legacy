@@ -47,7 +47,7 @@ import { PoweredBy } from "@/components/appearance/powered-by";
 import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
-import { ImpersonationBanner } from "@/components/impersonation-banner";
+import { ImpersonationBanner, SupportSessionWatch } from "@/components/impersonation-banner";
 
 import { SuspendedGate } from "./plan/academy-suspended";
 import { PlanBanner } from "./plan/plan-banner";
@@ -60,7 +60,7 @@ import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { AppBanner } from "./apps/get-apps";
-import { OpenInApp } from "./apps/open-in-app";
+import { OpenInApp, OpenInAppHandoff } from "./apps/open-in-app";
 import { DesktopMenuSync } from "./desktop-menu-lazy";
 import { InstallNudge } from "./install-nudge";
 
@@ -513,9 +513,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               asideMobile="sheet"
               defaultAsideOpen={false}
               navbar={
-                <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+                <div className="glass pt-[env(safe-area-inset-top)]">
                   {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
                     it stays on screen on every page while a support session is active. */}
+                  <SupportSessionWatch />
                   <ImpersonationBanner />
                   <WorkspaceHintSwitch />
                   <div
@@ -670,6 +671,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 <AcademyNotice />
                 <AppBanner />
                 <OpenInApp />
+                <OpenInAppHandoff />
                 {/* Desktop app: the native menus follow this session, and their items (⌘N, ⌘K …)
                     arrive as events; nothing in a browser. */}
                 <DesktopMenuSync

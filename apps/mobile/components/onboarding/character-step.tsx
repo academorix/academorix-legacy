@@ -1,7 +1,8 @@
 /*
  * The first-run character step (map B4: MobileArrivalCharacter 1, 10 to 12; AthleteCharactersPhone
- * 1, 2, 5): one child at a time, the picked child ringed, the others a tap away, initials on the
- * kit tile until a pick, and the app asking again before a pick replaces a stored character.
+ * 1, 2, 5): one child at a time, the picked child ringed, the others a tap away, the child's default
+ * cast character until a pick (never initials), and the app asking again before a pick replaces a
+ * stored character.
  * Nothing is picked for the family.
  *
  * Mounted by the arrival journey's children step (`arrival-steps.tsx`) after the guardian confirms
@@ -40,7 +41,7 @@ export function CharacterStepView({
   people: readonly CharacterPerson[];
   options: readonly CharacterOption[];
   renderCharacter: RenderCharacter;
-  /** Saves one child's character (null = back to initials). Rejects with the server's error. */
+  /** Saves one child's character (null = back to the default). Rejects with the server's error. */
   onSave: (personId: string, key: string | null) => Promise<void>;
   onContinue: () => Promise<void>;
 }) {

@@ -562,6 +562,52 @@ export const navigation = defineType({
     typedList("legal", "navItem", {
       description: "The legal row's links (Privacy, Terms, Cookies, Delete account).",
     }),
+    obj(
+      "phoneFooter",
+      [
+        obj("page", [str("title", { required: true }), text("description", { required: true })], {
+          required: true,
+          title: "More page",
+          description: "The More page's (/more) heading and its SEO fields.",
+        }),
+        objList(
+          "groups",
+          "navPhoneGroup",
+          [
+            str("key", {
+              required: true,
+              list: ["product", "solutions", "resources", "company"].map((v) => ({
+                title: v,
+                value: v,
+              })),
+              description: "Stable id, never shown: the More page's anchor (/more#product).",
+            }),
+            str("heading", { required: true }),
+            typedList("items", "navItem", {
+              required: true,
+              max: 6,
+              description:
+                "At most six. A new link reaches the phone footer only by replacing one of them.",
+            }),
+            typed("all", "navItem", {
+              required: true,
+              description: '"All product pages": the group\'s part of the More page.',
+            }),
+            typedList("more", "navItem", {
+              required: true,
+              description: "Every footer link of the group, as the More page lists them.",
+            }),
+          ],
+          { required: true, max: 4, preview: { select: { title: "heading", subtitle: "key" } } },
+        ),
+      ],
+      {
+        title: "Phone footer",
+        description:
+          "The phone footer's four closed groups and the More page that lists every footer link (ACA-2360).",
+        collapsed: true,
+      },
+    ),
     objList(
       "productBar",
       "navProductBar",

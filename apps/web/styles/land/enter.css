@@ -483,9 +483,10 @@
    in a straight line at the tray's edge. Where the screen ends inside the tray the fade lies on its own
    ground and shows nothing. */
 
-/* a sample case's screen stands on the case pane, which the board draws in the secondary surface */
+/* a sample case's screen stands on the story panel, the case's own surface (one surface, the mockup
+   system A4): a crop fades into that surface, never into a grey strip */
 .mod-case-s [data-ld-frame][data-fade] > .axl::after {
-  --ld-fade-to: var(--surface-secondary);
+  --ld-fade-to: var(--surface);
 }
 
 /* A browser frame the section cuts (`lk-flush-b` / `-r` / `-l`): the screen fades into its own ground

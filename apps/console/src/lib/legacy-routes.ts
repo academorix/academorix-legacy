@@ -23,8 +23,9 @@ export const LEGACY_PREFIXES: readonly (readonly [legacy: string, canonical: str
   // Schedule ("/schedule" itself is special-cased below)
   ["/schedule/bookings", "/schedule/facility-bookings"],
   ["/schedule/new", "/schedule/calendar/new"],
-  // Development (task 3.2): drills & curriculum left Coach Studio for Development.
-  ["/studio/drills", "/development/drills"],
+  // Coach Studio (StudioMap2, 28 Nov 2026): the drill library and curricula came back under Studio.
+  ["/development/drills", "/studio/drills"],
+  ["/development/curricula", "/studio/curricula"],
   // Health (task 3.3): ratios & pickup left Settings for the Health domain.
   ["/settings/safeguarding", "/health/pickup"],
   // Finance + commerce (task 4.2; "/finance" itself is special-cased below)

@@ -18,6 +18,10 @@ import {
 
 import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
 
 const en = (v: number) => v.toLocaleString("en-US");
 const n = (v: number) => v.toLocaleString("en-US");
@@ -129,8 +133,7 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "الطلبات تعالجها واجهة Claude البرمجية من Anthropic، ولا تُستخدم لتدريب النماذج",
   Processed: "معالجة",
-  "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "المعالجة لدى Anthropic في الولايات المتحدة هي الاستثناء الوحيد المعلن على إبقاء البيانات في منطقة الاستضافة لدينا. ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.",
+  [`${DL_EN.long} ${DL_EN.processing} Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.`]: `${DL_AR.long} ${DL_AR.processing} ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.`,
   "What it never reads": "ما لا يقرؤه أبداً",
   "Medical records and the medical card": "السجلات الطبية والبطاقة الطبية",
   "Safeguarding cases and concerns": "قضايا حماية الأطفال والبلاغات",
@@ -482,8 +485,7 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "أين تُحفظ البيانات",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "مستضافة في الدوحة، قطر، مع استثناء واحد لمعالجة الذكاء الاصطناعي",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  [`${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`]: `${DL_AR.long} ${DL_AR.processing} تذهب طلبات الذكاء الاصطناعي إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.`,
   "AI requests processed by Anthropic in the United States, the one exception":
     "طلبات الذكاء الاصطناعي تعالجها Anthropic في الولايات المتحدة، وهي الاستثناء الوحيد",
   "Match video analysed on our own servers": "يُحلَّل فيديو المباريات على خوادمنا",

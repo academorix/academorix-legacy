@@ -106,7 +106,7 @@ function InlineConfirmPanel({
 
   return (
     <div
-      className="absolute inset-0 z-50 flex items-end justify-center bg-background/70 p-4 backdrop-blur-sm sm:items-center"
+      className="absolute inset-0 z-50 flex items-end justify-center bg-background/55 p-4 backdrop-blur-[6px] sm:items-center [@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
       data-testid="inline-confirm"
       onKeyDown={onKeyDown}
     >

@@ -15,6 +15,10 @@ import type {
   CredentialStatus,
   EmergencyBroadcast,
   EmergencyKind,
+  FamilyConsentChannel,
+  FamilyConsentDocumentKind,
+  FamilyConsentFeature,
+  FamilyConsentState,
   Id,
   IncidentDraft,
   IncidentReport,
@@ -365,6 +369,52 @@ export interface ConsentReport {
   totals: Record<ConsentCenterKind, { granted: number; total: number }>;
 }
 
+/** A family consent given: when, against which version, and where (mobile app or console). */
+export interface FamilyConsentGiven {
+  at: Iso;
+  version: string;
+  channel: FamilyConsentChannel | null;
+}
+
+/**
+ * The caller's first-use family consent (owner decision of 27 Nov 2026, FIG-88). `blocking` is the
+ * server's answer the apps follow (AGENTS rule 5): while it is true the guardian's app shows the
+ * consent step before anything else. Ids and versions only: never the consent text, never a name.
+ * `children[].unlocked` says whether video analysis, Academorix AI and wearables may process that
+ * child's data; `pending` whether the caller still has to answer for the child. `canRecord` is
+ * false while the academy is read-only (an answer cannot be recorded; the features stay off).
+ */
+export interface FamilyConsentStatus {
+  version: string;
+  state: FamilyConsentState;
+  blocking: boolean;
+  canRecord: boolean;
+  given: FamilyConsentGiven | null;
+  documents: readonly { kind: FamilyConsentDocumentKind; version: string; path: string }[];
+  locations: {
+    storage: { provider: string; region: string; place: string };
+    ai: readonly string[];
+    video: readonly string[];
+  };
+  features: readonly FamilyConsentFeature[];
+  children: readonly { athleteId: Id<"athlete">; unlocked: boolean; pending: boolean }[];
+}
+
+/** One family (a guardian) in the console's read-only family consent report. */
+export interface FamilyConsentReportRow {
+  guardianUserId: Id<"user">;
+  guardianName: string;
+  state: Exclude<FamilyConsentState, "not_needed">;
+  given: FamilyConsentGiven | null;
+  children: readonly { athleteId: Id<"athlete">; athleteName: string; unlocked: boolean }[];
+}
+
+export interface FamilyConsentReport {
+  version: string;
+  rows: readonly FamilyConsentReportRow[];
+  totals: { given: number; askAgain: number; required: number; total: number };
+}
+
 export interface AccessLogQuery {
   athleteId?: Id<"athlete">;
   actorUserId?: Id<"user">;
@@ -477,6 +527,29 @@ export interface SafetyApi {
     },
   ): Promise<ConsentCenterView>;
   accessLog(athleteId: Id<"athlete">): Promise<AccessLogView>;
+  /**
+   * The caller's first-use family consent (owner decision of 27 Nov 2026): whether the app must
+   * show the consent step first (`blocking`), the version to show, the documents to link and, per
+   * child, whether video analysis, Academorix AI and wearables may run. `not_needed` for a caller
+   * with no child under 18 here.
+   */
+  familyConsentStatus(): Promise<FamilyConsentStatus>;
+  /**
+   * Gives the consent for every child under 18 the caller is a guardian of here. `version` is the
+   * version the app showed: when it has moved on the answer is refused
+   * (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads.
+   * Refused in a support session (`safety_consent_not_in_support_session`): the guardian's own act.
+   */
+  giveFamilyConsent(
+    input: Idempotent & { version: string; channel: FamilyConsentChannel },
+  ): Promise<FamilyConsentStatus>;
+  /**
+   * Withdraws it: the gated features stop for the caller's children and the step shows again.
+   * Refused in a support session (`safety_consent_not_in_support_session`), like giving it.
+   */
+  withdrawFamilyConsent(
+    input: Idempotent & { channel: FamilyConsentChannel },
+  ): Promise<FamilyConsentStatus>;
   /** Coaches pass the session; every read is access-logged. */
   medicalCard(
     athleteId: Id<"athlete">,
@@ -602,6 +675,8 @@ export interface SafetyApi {
     nextCursor: string | null;
   }>;
   consentReport(): Promise<ConsentReport>;
+  /** Every family's first-use consent, read-only, with the consent report's permission. */
+  familyConsentReport(): Promise<FamilyConsentReport>;
   adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
   adminIncidents(): Promise<readonly IncidentView[]>;
   /** The server's answer to "may this caller report an incident" (attendance.take on a team). */

@@ -1,4 +1,3 @@
-import { CloudSlash, Lock } from "@gravity-ui/icons";
 import { Button, Skeleton } from "@heroui/react";
 import { useSyncExternalStore, type ReactNode } from "react";
 
@@ -7,6 +6,7 @@ import { useT } from "@/lib/i18n";
 
 import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";
+import { StatePage } from "../state-page";
 
 import { resolvePageState, type PageStateInput, type PageStateKind } from "./page-states-model";
 import { useAfterDelay } from "./use-after-delay";
@@ -15,7 +15,9 @@ import { useAfterDelay } from "./use-after-delay";
  * The shared page states (R1-10): one component draws loading (a skeleton only after 300 ms),
  * empty, failed, no access and offline, and renders its children when the page has data (the
  * success state is the page itself; a finished step uses `SuccessState`). Built from `EmptyState`
- * and `ErrorState`, so a page never hand-draws its own.
+ * and `ErrorState`, so a page never hand-draws its own. Failed, no access and offline replace the page,
+ * so they carry the brand illustration (docs/standards/ui.md, "Full-page states always carry a brand
+ * illustration"); offline has no drawing of its own and takes `error`, the nearest.
  */
 
 const subscribe = (cb: () => void) => {
@@ -98,34 +100,34 @@ export function PageState({
   if (state === "failed")
     return (
       <div data-page-state="failed">
-        <ErrorState error={input.error} onRetry={onRetry} />
+        <ErrorState error={input.error} illustration="error" onRetry={onRetry} />
       </div>
     );
   if (state === "noAccess")
     return (
       <div data-page-state="noAccess">
-        <EmptyState
+        <StatePage
+          body={t("pageState.noAccess.body")}
           className={className}
-          icon={<Lock aria-hidden className="size-6" />}
+          illustration="primer-biometric"
           title={t("pageState.noAccess.title")}
-          why={t("pageState.noAccess.body")}
         />
       </div>
     );
   return (
     <div data-page-state="offline">
-      <EmptyState
-        action={
+      <StatePage
+        actions={
           onRetry ? (
             <Button size="sm" variant="secondary" onPress={onRetry}>
               {t("console.state.retry")}
             </Button>
           ) : undefined
         }
+        body={t("pageState.offline.body")}
         className={className}
-        icon={<CloudSlash aria-hidden className="size-6" />}
+        illustration="error"
         title={t("pageState.offline.title")}
-        why={t("pageState.offline.body")}
       />
     </div>
   );

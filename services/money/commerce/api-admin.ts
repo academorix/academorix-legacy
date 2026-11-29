@@ -56,6 +56,7 @@ import {
   type Plan,
 } from "./entities";
 import { connectRow } from "./api-connect";
+import { gate } from "./gate";
 import { assertInstalmentPlansAvailable, instalmentPlansAvailable } from "./instalments";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
 import {
@@ -1039,6 +1040,7 @@ export const adminReturns = api(
   async (req: { status?: Query<"status"> }): Promise<{ returns: ReturnOutWire[] }> =>
     guard(async () => {
       const a = await paymentsCaller();
+      await gate.requireModule("financeOps", a.tenantID);
       // Finance reads the queue too: a return ends in the refund they issue (`invoices.refund`).
       if (!holds(a, "returns.manage") && !holds(a, "invoices.refund"))
         throw coded.permissionDenied(
@@ -1069,6 +1071,7 @@ export const advanceReturns = api(
   ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = await paymentsCaller();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "returns.manage");
       if (!RETURN_TARGETS.includes(req.to))
         throw coded.invalidArgument(
@@ -1170,6 +1173,7 @@ export const adminDisputes = api(
   async (): Promise<{ disputes: DisputeOutWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "disputes.manage");
       return {
         disputes: await presentDisputes(a, async (em) =>
@@ -1200,6 +1204,7 @@ export const addDisputeEvidence = api(
   ): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "disputes.manage");
       if (!EVIDENCE_KINDS.has(req.kind))
         throw coded.invalidArgument("commerce_unknown_evidence_kind", "unknown evidence kind");
@@ -1299,6 +1304,7 @@ export const submitDisputeEvidence = api(
   async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "disputes.manage");
       const done = await writeOp(
         userActor(a),
@@ -1378,6 +1384,7 @@ export const acceptDisputes = api(
   async (req: Idem & { disputeIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "disputes.manage");
       return bulk(req.disputeIds, (id) =>
         writeOp(
@@ -1429,6 +1436,7 @@ export const adminCases = api(
   }): Promise<{ cases: CaseOutWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "cases.manage");
       return {
         cases: await presentCases(a, true, async (em) => {
@@ -1460,6 +1468,7 @@ export const createCase = api(
   async (req: CreateCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "cases.manage");
       fromPublicId("user", req.payerUserId);
       if (!Object.hasOwn(CASE_CATEGORY_LABELS, req.category))
@@ -1532,6 +1541,7 @@ export const updateCase = api(
   async (req: UpdateCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "cases.manage");
       if (req.priority != null && !Object.hasOwn(CASE_SLA_HOURS, req.priority))
         throw coded.invalidArgument(
@@ -1632,6 +1642,7 @@ export const adminAssignees = api(
   async (): Promise<{ assignees: AssigneeWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "cases.manage");
       return { assignees: await caseAssignees() };
     }),
@@ -1649,6 +1660,7 @@ export const assignCases = api(
   ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "cases.manage");
       if (!req.caseIds.length)
         throw coded.invalidArgument(
@@ -1757,6 +1769,7 @@ export const adjustWallet = api(
   async (req: AdjustWalletRequest): Promise<WalletActivityRowWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "wallet.adjust");
       fromPublicId("user", req.payerUserId);
       if (req.currency != null && !/^[A-Z]{3}$/.test(req.currency))
@@ -1858,6 +1871,7 @@ export const adminLedgerSummary = api(
   async (): Promise<{ summaries: LedgerSummaryWire[]; currency: string }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       return read(a, async (em) => {
         const tenantSettings = await loadSettings(em);
@@ -1895,6 +1909,7 @@ export const adminDiscounts = api(
   async (): Promise<{ discounts: DiscountWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "discounts.manage");
       return read(a, async (em) => {
         const rows = await em.find(DiscountRow, {}, { orderBy: { createdAt: "desc" } });
@@ -1939,6 +1954,7 @@ export const upsertDiscount = api(
   async (req: UpsertDiscountRequest): Promise<DiscountWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "discounts.manage");
       requireMaxLength(req.name, 120, "name");
       if (req.currency !== null) requireMaxLength(req.currency, 3, "currency");
@@ -2022,6 +2038,7 @@ export const setDiscountsActive = api(
   async (req: Idem & { ids: string[]; active: boolean }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "discounts.manage");
       return bulk(req.ids, (id) =>
         writeOp(
@@ -2055,6 +2072,7 @@ export const adminPaymentPlans = api(
   async (): Promise<{ plans: PlanOutWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "payment_plans.manage");
       return {
         plans: await presentPlans(a, async (em) =>
@@ -2097,6 +2115,7 @@ export const createPaymentPlan = api(
   ): Promise<PlanOutWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "payment_plans.manage");
       assertInstalmentPlansAvailable();
       fromPublicId("invoice", req.invoiceId);
@@ -2243,6 +2262,7 @@ export const cancelPaymentPlans = api(
   async (req: Idem & { planIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "payment_plans.manage");
       return bulk(req.planIds, (id) =>
         writeOp(
@@ -2313,6 +2333,7 @@ export const adminDunning = api(
   async (): Promise<{ rows: DunningRowWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       const open = await readScoped(a, async (em) => {
         const s = await loadSettings(em);

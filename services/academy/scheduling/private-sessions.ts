@@ -48,6 +48,7 @@ import {
 import { privateBookingChanged, type PrivateBookingChangedV1 } from "./events";
 import { callerLinks, loadCalendar } from "./model";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * Private sessions (Schedule › Private sessions, OPS 2026-10-03): 1:1 and small-group (≤ 4)
@@ -600,6 +601,7 @@ export const privateSessions = api(
   async (): Promise<PrivateSessionsBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       const orm = await getOrm();
       const got = await withTenant(orm, a, async (em) => {
         const v = await viewer(em, a);
@@ -691,6 +693,7 @@ export const createPrivateBooking = api(
   async (req: CreateBookingRequest): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       // Staff only: a family (it reads the board since row 4.36) is refused before its input is
       // validated (api-e2e, ACA-482); the coach's branch is checked below.
       if (!a.grantedPaths.some((p) => can(a, "facilities.book", p)))
@@ -825,6 +828,7 @@ export const cancelPrivateBooking = api(
   async (req: Idem & { id: string; reason: string }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("privateBooking", req.id);
       const reason = req.reason.trim();
       if (!reason) throw coded.invalidArgument("scheduling_give_reason", "Give a reason");
@@ -943,6 +947,7 @@ export const requestPrivateSession = api(
   async (req: RequestSessionRequest): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("staff", req.staffId);
       const ids = [...new Set(req.athleteIds)];
       if (ids.length < 1 || ids.length > PRIVATE_SESSION_MAX_ATHLETES)
@@ -1089,6 +1094,7 @@ export const proposePrivateSession = api(
   async (req: Idem & { id: string; startsAt: string }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("privateBooking", req.id);
       const start = Date.parse(req.startsAt);
       if (Number.isNaN(start) || start <= Date.now())
@@ -1172,6 +1178,7 @@ export const acceptPrivateSession = api(
   async (req: Idem & { id: string; priceSeen?: MoneyWire }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("privateBooking", req.id);
       return idempotent(
         idempotencyStore,
@@ -1294,6 +1301,7 @@ export const markPrivateNoShow = api(
   async (req: Idem & { id: string }): Promise<PrivateBookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("privateBooking", req.id);
       return idempotent(
         idempotencyStore,
@@ -1382,6 +1390,7 @@ export const savePrivateCoach = api(
   async (req: SaveCoachRequest): Promise<PrivateCoachViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("staff", req.staffId);
       const problems = availabilityProblems(req.availability);
       if (problems.length) throw coded.invalidArgument("scheduling_invalid_argument", problems[0]!);
@@ -1495,6 +1504,7 @@ export const savePrivateAvailability = api(
   async (req: SaveAvailabilityRequest): Promise<PrivateCoachViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("staff", req.staffId);
       const problems = availabilityProblems(req.availability);
       if (problems.length) throw coded.invalidArgument("scheduling_invalid_argument", problems[0]!);
@@ -1640,6 +1650,7 @@ export const availabilityExceptions = api(
   async (req: { staffId: string }): Promise<AvailabilityExceptionsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("staff", req.staffId);
       return withTenant(await getOrm(), a, async (em) => {
         await ownCoach(em, a, req.staffId);
@@ -1670,6 +1681,7 @@ export const addAvailabilityException = api(
   async (req: AddExceptionRequest): Promise<AvailabilityExceptionsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("staff", req.staffId);
       return idempotent(
         idempotencyStore,
@@ -1736,6 +1748,7 @@ export const removeAvailabilityException = api(
   }): Promise<AvailabilityExceptionsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("privateSessions", a.tenantID);
       fromPublicId("staff", req.staffId);
       if (!UUID.test(req.id))
         throw coded.notFound("scheduling_exception_not_found", "exception not found");

@@ -10,7 +10,8 @@ import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { GlassTag, MediaStage } from "@/components/ui/media-stage";
 import { Pill } from "@/components/ui/pill";
-import { RoleAvatar } from "@/components/ui/role-avatar";
+import { personKindOf } from "@/components/ui/avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -36,11 +37,10 @@ export function AuthorAvatar({
   className?: string;
 }) {
   return (
-    <RoleAvatar
+    <PersonAvatar
+      kind={personKindOf(avatarRoleOf(author.kind))}
       name={author.name}
-      role={avatarRoleOf(author.kind)}
-      seed={author.userId}
-      shape="circle"
+      publicId={author.userId}
       className={className}
     />
   );

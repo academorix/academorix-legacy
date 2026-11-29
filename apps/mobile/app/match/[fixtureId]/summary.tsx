@@ -52,7 +52,7 @@ export default function MatchSummaryScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.match.summary.title")}
-        pictogram="athlete"
+        illustration="onboarding"
         testID="match.summary.off"
         title={t("mobile.match.unavailable.title")}
         description={t("mobile.match.unavailable")}
@@ -144,7 +144,7 @@ export default function MatchSummaryScreen() {
 
             {mine.length === 0 && !r.injuryFollowUp.length ? (
               <Empty
-                pictogram="athlete"
+                illustration="onboarding"
                 testID="match.summary.empty"
                 title={t("mobile.match.summary.emptyTitle")}
                 description={t("mobile.match.summary.emptyBody")}

@@ -1,6 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import type { StudioBoardSummary } from "@academorix/api";
 import {
+  useFlag,
   useSaveStudioBoard,
   useSaveStudioLineup,
   useSaveStudioPlan,
@@ -23,23 +24,18 @@ import {
 import { Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip } from "@heroui/react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useOutlet } from "react-router";
 
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { formatShortDate } from "@/components/dashboard/format";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
-import {
-  minutesLabel,
-  SelectInput,
-  StudioNav,
-  TextInput,
-  toastError,
-  useTeamSessions,
-} from "./studio-kit";
+import { SelectInput, TextInput, toastError, useTeamSessions } from "./studio-kit";
+import { StudioPage } from "./studio-page";
 import { SurfaceSvg } from "./surface-svg";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { minutesWord } from "./studio-words";
 
 function BoardCard({ b }: { b: StudioBoardSummary }) {
   const t = useT();
@@ -252,8 +248,19 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
   );
 }
 
-/** Route: /studio — boards, session plans and lineups for the teams you can see. */
+/**
+ * Route: /studio — boards, session plans and lineups for the teams you can see, in the Studio hub
+ * frame. The editors are its child routes: with `studio.layout.v2` on they open over it as a focus
+ * modal; off, the old full-page editor replaces it.
+ */
 export function StudioHome() {
+  const v2 = useFlag("studio.layout.v2");
+  const editorOpen = useOutlet() !== null;
+  if (editorOpen && !v2) return null;
+  return <StudioHomeHub />;
+}
+
+function StudioHomeHub() {
   const t = useT();
   const allOf = useAllOfLevel();
   const teams = useStudioTeams();
@@ -266,28 +273,26 @@ export function StudioHome() {
   const canCreate = (teams.data ?? []).some((tm) => tm.canEdit);
 
   return (
-    <div className="space-y-5">
-      <title>{t("console.studio.home.documentTitle")}</title>
-      <PageHeader
-        actions={
-          canCreate ? (
-            <>
-              <Button size="sm" variant="secondary" onPress={() => setCreating("lineup")}>
-                <Plus aria-hidden className="size-4" /> {t("console.studio.home.lineup")}
-              </Button>
-              <Button size="sm" variant="secondary" onPress={() => setCreating("plan")}>
-                <Plus aria-hidden className="size-4" /> {t("console.studio.home.sessionPlan")}
-              </Button>
-              <Button size="sm" onPress={() => setCreating("board")}>
-                <Plus aria-hidden className="size-4" /> {t("console.studio.home.board")}
-              </Button>
-            </>
-          ) : null
-        }
-        description={t("console.studio.home.description")}
-        title={t("console.studio.kit.coachStudio")}
-      />
-      <StudioNav />
+    <StudioPage
+      actions={
+        canCreate ? (
+          <>
+            <Button size="sm" variant="secondary" onPress={() => setCreating("lineup")}>
+              <Plus aria-hidden className="size-4" /> {t("console.studio.home.lineup")}
+            </Button>
+            <Button size="sm" variant="secondary" onPress={() => setCreating("plan")}>
+              <Plus aria-hidden className="size-4" /> {t("console.studio.home.sessionPlan")}
+            </Button>
+            <Button size="sm" onPress={() => setCreating("board")}>
+              <Plus aria-hidden className="size-4" /> {t("console.studio.home.board")}
+            </Button>
+          </>
+        ) : null
+      }
+      description={t("console.studio.home.description")}
+      documentTitle={t("console.studio.home.documentTitle")}
+      title={t("console.studio.kit.coachStudio")}
+    >
       {creating ? (
         <Card className="gap-3 p-4">
           <h2 className="type-h3">
@@ -331,84 +336,89 @@ export function StudioHome() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title={t("console.studio.home.sessionPlans")}>
-          {plans.isLoading ? (
-            <RowsSkeleton rows={3} />
-          ) : plans.error ? (
-            <ErrorNote error={plans.error} onRetry={() => void plans.refetch()} />
-          ) : !plans.data?.length ? (
-            <EmptyState
-              title={t("console.studio.home.noPlans")}
-              why={t("console.studio.home.noPlansBody")}
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {plans.data.map((p) => (
-                <li key={p.id}>
-                  <Link
-                    className="flex items-center gap-3 py-2 hover:underline"
-                    to={`/studio/plans/${p.id}`}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{p.title}</span>
-                      <span className="type-small text-muted">
-                        {p.team?.name ?? t("console.studio.plan.noTeam")} ·{" "}
-                        {t("console.studio.home.blocks", { count: p.blocks })} ·{" "}
-                        {minutesLabel(p.minutes)}
+        <div className="min-w-0 scroll-mt-4" id="plans">
+          <Panel title={t("console.studio.home.sessionPlans")}>
+            {plans.isLoading ? (
+              <RowsSkeleton rows={3} />
+            ) : plans.error ? (
+              <ErrorNote error={plans.error} onRetry={() => void plans.refetch()} />
+            ) : !plans.data?.length ? (
+              <EmptyState
+                title={t("console.studio.home.noPlans")}
+                why={t("console.studio.home.noPlansBody")}
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {plans.data.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      className="flex items-center gap-3 py-2 hover:underline"
+                      to={`/studio/plans/${p.id}`}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{p.title}</span>
+                        <span className="type-small text-muted">
+                          {p.team?.name ?? t("console.studio.plan.noTeam")} ·{" "}
+                          {t("console.studio.home.blocks", { count: p.blocks })} ·{" "}
+                          {minutesWord(t, p.minutes)}
+                        </span>
                       </span>
-                    </span>
-                    {p.eventId ? (
-                      <Chip color="success" size="sm" variant="soft">
-                        <Chip.Label>{t("console.studio.home.attached")}</Chip.Label>
-                      </Chip>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-        <Panel title={t("console.studio.home.lineups")}>
-          {lineups.isLoading ? (
-            <RowsSkeleton rows={3} />
-          ) : lineups.error ? (
-            <ErrorNote error={lineups.error} onRetry={() => void lineups.refetch()} />
-          ) : !lineups.data?.length ? (
-            <EmptyState
-              title={t("console.studio.home.noLineups")}
-              why={t("console.studio.home.noLineupsBody")}
-            />
-          ) : (
-            <ul className="divide-y divide-border">
-              {lineups.data.map((l) => (
-                <li key={l.id}>
-                  <Link
-                    className="flex items-center gap-3 py-2 hover:underline"
-                    to={`/studio/lineups/${l.id}`}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{l.title}</span>
-                      <span className="type-small text-muted">
-                        {l.team.name} ·{" "}
-                        {formationOf(l.formationId)?.name ?? t("console.studio.home.noFormation")} ·{" "}
-                        {t("console.studio.home.lineupCounts", {
-                          starters: l.starters,
-                          bench: l.bench,
-                        })}
+                      {p.eventId ? (
+                        <Chip color="success" size="sm" variant="soft">
+                          <Chip.Label>{t("console.studio.home.attached")}</Chip.Label>
+                        </Chip>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+        <div className="min-w-0 scroll-mt-4" id="lineups">
+          <Panel title={t("console.studio.home.lineups")}>
+            {lineups.isLoading ? (
+              <RowsSkeleton rows={3} />
+            ) : lineups.error ? (
+              <ErrorNote error={lineups.error} onRetry={() => void lineups.refetch()} />
+            ) : !lineups.data?.length ? (
+              <EmptyState
+                title={t("console.studio.home.noLineups")}
+                why={t("console.studio.home.noLineupsBody")}
+              />
+            ) : (
+              <ul className="divide-y divide-border">
+                {lineups.data.map((l) => (
+                  <li key={l.id}>
+                    <Link
+                      className="flex items-center gap-3 py-2 hover:underline"
+                      to={`/studio/lineups/${l.id}`}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{l.title}</span>
+                        <span className="type-small text-muted">
+                          {l.team.name} ·{" "}
+                          {formationOf(l.formationId)?.name ?? t("console.studio.home.noFormation")}{" "}
+                          ·{" "}
+                          {t("console.studio.home.lineupCounts", {
+                            starters: l.starters,
+                            bench: l.bench,
+                          })}
+                        </span>
                       </span>
-                    </span>
-                    {l.eventId ? (
-                      <Chip color="success" size="sm" variant="soft">
-                        <Chip.Label>{t("console.studio.home.matchSet")}</Chip.Label>
-                      </Chip>
-                    ) : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+                      {l.eventId ? (
+                        <Chip color="success" size="sm" variant="soft">
+                          <Chip.Label>{t("console.studio.home.matchSet")}</Chip.Label>
+                        </Chip>
+                      ) : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
       </div>
-    </div>
+    </StudioPage>
   );
 }

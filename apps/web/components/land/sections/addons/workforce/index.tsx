@@ -33,8 +33,10 @@ import type { CSSProperties, ReactNode } from "react";
 import type { AoOpsDeskSection, AoOpsHeroSection } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { demoPeople } from "../../../kit/demo-people";
 import { ExampleRow } from "../../../kit/example-controls";
 import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
+import { LandPerson } from "../../../kit/land-person";
 import { Roll } from "../../../kit/motion";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
@@ -102,6 +104,11 @@ function CellDetail({ r, p, cell }: { r: Rota; p: Person; cell: Cell }) {
 export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
   const r = s.rota;
   const at = order(r);
+  // A person on the rota is their cast character, never initials; one face per person, numbered.
+  const faceOf = demoPeople(
+    "workforce",
+    r.staff.map((p) => p.name),
+  );
   return (
     <AddOnHeroShell className="ao-ops-hero" section={s} site={site}>
       <div className="ao-ops-wrap">
@@ -139,7 +146,12 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                 {r.staff.map((p, row) => (
                   <div className="contents" key={p.name}>
                     <div className="ao-ops-who">
-                      <span className="ao-ops-av">{p.initials}</span>
+                      <LandPerson
+                        className="ao-ops-av"
+                        decorative
+                        demoId={faceOf(p.name)}
+                        name={p.name}
+                      />
                       <span>
                         <b>{p.name}</b>
                         <small>{p.role}</small>
@@ -253,7 +265,12 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                                 style={{ "--i": i } as Vars}
                                 title={cellTitle(p, d)}
                               >
-                                <span className="ao-ops-av">{p.initials}</span>
+                                <LandPerson
+                                  className="ao-ops-av"
+                                  decorative
+                                  demoId={faceOf(p.name)}
+                                  name={p.name}
+                                />
                                 {r.lane.leaveWord}
                               </ExampleRow>
                             );
@@ -265,7 +282,12 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                               style={{ "--i": i } as Vars}
                               title={cellTitle(p, d)}
                             >
-                              <span className="ao-ops-av">{p.initials}</span>
+                              <LandPerson
+                                className="ao-ops-av"
+                                decorative
+                                demoId={faceOf(p.name)}
+                                name={p.name}
+                              />
                               <b>{c.title}</b>
                               {c.time}
                               <span className="ao-ops-pp">{c.place}</span>
@@ -286,11 +308,16 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                     </div>
                   ))}
                 </div>
-                {/* who the initials are, and the open-shift lane, as the wide rota shows them */}
+                {/* who the faces are, and the open-shift lane, as the wide rota shows them */}
                 <ul className="ao-ops-pkey">
                   {r.staff.map((p) => (
                     <li key={p.name}>
-                      <span className="ao-ops-av">{p.initials}</span>
+                      <LandPerson
+                        className="ao-ops-av"
+                        decorative
+                        demoId={faceOf(p.name)}
+                        name={p.name}
+                      />
                       <b>{p.name}</b>
                       <small>{p.role}</small>
                     </li>

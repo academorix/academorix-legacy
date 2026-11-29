@@ -35,7 +35,8 @@
   "dependencies": {
     "@academorix/api": "workspace:^",
     "@academorix/domain": "workspace:^",
-    "@academorix/i18n": "workspace:^"
+    "@academorix/i18n": "workspace:^",
+    "@academorix/ui": "workspace:^"
   },
   "peerDependencies": {
     "react": "catalog:",

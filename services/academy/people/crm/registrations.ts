@@ -70,6 +70,7 @@ import {
   registrationViews,
   sweepOffers,
 } from "./shared";
+import { gate } from "../gate";
 
 /*
  * Registration requests: the family app (signed in), the academy's public link (no sign-in),
@@ -198,6 +199,7 @@ export const registrationOptions = api(
   async (): Promise<RegistrationOptionsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       const name = await academyName(a.tenantID);
       const form = await registrationForm(a.tenantID);
       const orm = await getOrm();
@@ -224,6 +226,7 @@ export const publicRegistrationOptions = api(
     guard(async () => {
       fromPublicId("tenant", tenantId);
       await limitPublic(tenantId, "options");
+      await gate.requireModuleForAcademy("enrollment", tenantId);
       const name = await academyName(tenantId);
       const form = await registrationForm(tenantId);
       const orm = await getOrm();
@@ -513,6 +516,7 @@ export const submitRegistration = api(
   async (req: SubmitRequest): Promise<RegistrationViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "registrations.submit", null);
       return idempotent(
         idempotencyStore,
@@ -551,6 +555,7 @@ export const submitPublicRegistration = api(
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       await limitPublic(req.tenantId, "submit", { email: req.guardian?.email });
+      await gate.requireModuleForAcademy("enrollment", req.tenantId);
       await academyName(req.tenantId);
       return idempotent(
         idempotencyStore,
@@ -601,6 +606,7 @@ export const listRegistrations = api(
   async (req: RegistrationQueryRequest): Promise<{ registrations: RegistrationViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "registrations.review", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -624,6 +630,7 @@ export const getRegistration = api(
   async ({ id }: { id: string }): Promise<RegistrationDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "registrations.review", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -701,6 +708,7 @@ export const decideRegistration = api(
   async (req: DecideRegistrationRequest): Promise<RegistrationViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       const decisions = ["start_review", "accept", "waitlist", "decline", "withdraw"];
       if (!decisions.includes(req.decision))
         throw coded.invalidArgument("people_unknown_decision", "unknown decision");

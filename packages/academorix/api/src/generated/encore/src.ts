@@ -4581,6 +4581,24 @@ export namespace src {
     export type VenueLiveStatus = "free" | "next" | "live" | "hired" | "clash" | "closed"
 
     /**
+     * Where a member is looking (Follow, CoachStudioLive "People on the board"): the step they are on
+     * and the part of the board in view, in board metres. Ephemeral like the cursor; never persisted.
+     */
+    export interface ViewWire {
+        /**
+         * 0 = the board's start, n = after keyframe n.
+         */
+        step: number
+
+        viewport: {
+            x: number
+            y: number
+            w: number
+            h: number
+        }
+    }
+
+    /**
      * What the sites Worker reads for a key on a site host (`GET /sites/widget-access`).
      */
     export interface WidgetAccessWire {

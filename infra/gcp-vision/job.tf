@@ -35,6 +35,12 @@ resource "google_artifact_registry_repository" "worker" {
 # one execution per match with run-with-overrides, passing the per-job values (VIDEO_JOB_ID,
 # VIDEO_TENANT_ID, VIDEO_ENROL_TOKEN, as BatchRunner does today); the values below are the same for every
 # execution. One task per match: the tracker needs the frames in order (phase-1 report section 2).
+#
+# This job also runs the face-blur pass, in Doha, before anything leaves for the GPU (owner / CTO ruling,
+# 28 Nov): it reads the raw/ object through the 15-minute V4 signed GET URLs the API answers in its signed
+# start (VIDEO_SOURCE "parts", the default: the worker has no mode that reads with its own identity), blurs
+# into its in-memory volume and writes the blurred copy under derived/ by an API-signed PUT URL. The GPU job only ever gets a signed URL of that
+# blurred derived/ object (gpu.tf).
 
 resource "google_cloud_run_v2_job" "worker" {
   count               = var.enable_worker_job ? 1 : 0
@@ -98,6 +104,10 @@ resource "google_cloud_run_v2_job" "worker" {
           value = local.prefixes.derived
         }
         env {
+          name  = "VIDEO_SCRATCH_DIR"
+          value = local.job_scratch
+        }
+        env {
           name  = "WEIGHTS_BUCKET"
           value = local.names.models
         }
@@ -108,6 +118,21 @@ resource "google_cloud_run_v2_job" "worker" {
         env {
           name  = "WEIGHTS_SHA256"
           value = var.weights_sha256
+        }
+
+        volume_mounts {
+          name       = "scratch"
+          mount_path = local.job_scratch
+        }
+      }
+
+      # The raw copy and the face-blurred copy live here, in RAM only (part of the 32 GiB), never on a disk.
+      # The worker deletes both at the end of every attempt; the instance's end clears them in any case.
+      volumes {
+        name = "scratch"
+        empty_dir {
+          medium     = "MEMORY"
+          size_limit = "${var.cpu_scratch_gib}Gi"
         }
       }
     }

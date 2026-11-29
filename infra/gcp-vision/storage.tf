@@ -41,8 +41,9 @@ resource "google_storage_bucket" "video" {
     }
   }
 
-  # A job's outputs: deleted derived_retention_days after they were written (ADR 0045: outputs never
-  # outlive the job; the app deletes them when the job settles).
+  # A job's outputs (the blurred copy and result.json): deleted derived_retention_days after they were
+  # written (ADR 0045: outputs never outlive the job; the app deletes them when the job settles). 2 days by
+  # default, so the blurred copy outlives the GPU deadline (variables.tf checks it).
   lifecycle_rule {
     condition {
       age            = var.derived_retention_days
@@ -92,12 +93,20 @@ resource "google_storage_bucket" "video" {
 
 # Who may touch match video, and nothing more (authoritative: the whole policy of the bucket):
 #   - the API (Encore's runtime account): open upload sessions, read, delete and list under raw/
-#     (listing is checked on the bucket itself, so the bucket name is in the condition too); read and
-#     delete its jobs' outputs under derived/ (the cleanup when a job settles, ADR 0045 section 2).
-#   - the worker (only while the job exists): read under raw/, create under derived/. Create only: an
-#     attempt writes under its own attempt prefix and can never overwrite or delete anything.
-#   - the GPU job's account (only while a GPU job exists): create under derived/ (result.json back to Doha),
-#     nothing else. It reads NO video: the worker gets one object by a short-lived signed URL (gpu.tf).
+#     (listing is checked on the bucket itself, so the bucket name is in the condition too); create, read
+#     and delete under derived/. Create is there for the V4 signed PUT URLs the API mints per attempt: the
+#     Doha CPU job writes the blurred copy and result.json through them, and a signed URL carries only its
+#     signer's permissions (the adapter signs PUTs with x-goog-if-generation-match: 0, so a URL never
+#     overwrites). Read and delete: the GPU job's signed GET of the blurred object and the cleanup when a
+#     job settles (ADR 0045 section 2).
+#   - the worker (only while the job exists): read under raw/, nothing else. Kept but unused: the worker reads
+#     its input through the API's 15-minute signed GET URLs and has no mode that reads with its own identity
+#     (runbook section 1, "Reading and writing by signed URL"; removal is a follow-up on ACA-2506). It writes
+#     nothing with its own identity: every derived/ object arrives through an API-signed URL.
+#   - the GPU job's account: NOTHING on this bucket. The face-blur pass runs in Doha before anything leaves
+#     (owner / CTO ruling, 28 Nov); the GPU job reads only the blurred derived/ object, by the signed GET URL
+#     the API mints, and writes result.json by the signed PUT URL. Both URLs carry the API's grants, so the
+#     GPU account needs none of its own (gpu.tf).
 locals {
   video_bindings = concat(
     [
@@ -120,20 +129,6 @@ locals {
         member     = local.worker_member
         title      = "worker reads raw uploads only"
         expression = local.under.raw
-      },
-      {
-        role       = "roles/storage.objectCreator"
-        member     = local.worker_member
-        title      = "worker writes job outputs only"
-        expression = local.under.derived
-      },
-    ] : [],
-    var.enable_gpu_job ? [
-      {
-        role       = "roles/storage.objectCreator"
-        member     = local.gpu_member
-        title      = "gpu job writes job outputs only"
-        expression = local.under.derived
       },
     ] : [],
   )

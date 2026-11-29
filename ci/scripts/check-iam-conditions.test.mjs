@@ -50,7 +50,9 @@ test("the repository: no IAM condition under infra/ uses a function IAM Conditio
     "gcp-bootstrap.sh",
   ])
     assert.ok(files.has(f), `${f} has IAM condition sites`);
-  assert.ok(sites.length >= 15, `${sites.length} sites found`);
+  // 14 since ACA-2506 (28 Nov): the worker's and the GPU account's derived/ create bindings went (every
+  // derived/ write is an API-signed URL), two terraform condition sites fewer.
+  assert.ok(sites.length >= 14, `${sites.length} sites found`);
   const run = sites.find(
     (s) => s.file === "gcp-vision/scripts/bootstrap.sh" && /\/jobs\/\{job\}\//.test(s.expression),
   );

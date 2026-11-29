@@ -1,8 +1,7 @@
 import type { AddOnRequestView } from "@academorix/api";
 import { useDeclineAddOnRequest } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { Button } from "@heroui/react";
-import { Link } from "react-router";
+import { Button, Link } from "@heroui/react";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
@@ -18,9 +17,6 @@ import { APP_NAME, PLAN } from "./install-words";
  * read the list (`settings.billing.manage`); Add opens the app's drawer (`/apps/<appId>`), where the
  * server re-checks the price and the plan before anything is added; Decline answers the request.
  */
-
-const buttonLinkClass =
-  "type-small inline-flex min-h-8 items-center rounded-control px-2 text-link underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus";
 
 export function AppRequests({ requests }: { requests: readonly AddOnRequestView[] }) {
   const t = useT();
@@ -83,8 +79,8 @@ export function AppRequests({ requests }: { requests: readonly AddOnRequestView[
                   </Button>
                   <Link
                     aria-label={t("console.apps.install.requests.addNamed", { name })}
-                    className={buttonLinkClass}
-                    to={`/apps/${r.appId}`}
+                    className="type-small min-h-8 px-2"
+                    href={`/apps/${r.appId}`}
                   >
                     {t("console.apps.install.requests.add")}
                   </Link>

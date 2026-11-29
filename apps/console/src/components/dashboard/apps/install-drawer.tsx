@@ -173,8 +173,11 @@ function InstallFlow({ addOn }: { addOn: AddOnId }) {
   const tenantId = tenant?.id ?? null;
   const refetch = quote.refetch;
   // The session's academy changed (Switch academy): ask again for the academy now in the session.
+  const seen = useRef(tenantId);
   useEffect(() => {
-    if (tenantId) void refetch();
+    if (tenantId === null || seen.current === tenantId) return;
+    seen.current = tenantId;
+    void refetch();
   }, [tenantId, refetch]);
 
   const title = t("console.apps.install.title", { name: appName(t, addOn) });

@@ -35,7 +35,7 @@ import { confirmBody } from "../../support/one-time-link";
  * THROWAWAY account `auth-e2e-<random>@example.test`, made for that scenario through the real
  * sign-up (`POST /signup/account` with a random password, then the emailed verification link from
  * the local outbox) and asked for deletion afterwards (`POST /identity/me/deletion`, which ends
- * its sessions; the erase job removes it after 30 days). Each throwaway sign-up names its own
+ * its sessions; the erase job removes it within 30 days). Each throwaway sign-up names its own
  * test-net address in `CF-Connecting-IP`, so the local per-network sign-up allowance (20 an hour,
  * shared with the owner's own sign-ups on a backend with no Cloudflare in front) is never used up.
  * Email-link scenarios each ask for a link to an address of their own (the link makes the account).

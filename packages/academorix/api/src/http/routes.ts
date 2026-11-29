@@ -59,6 +59,7 @@ import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 import { HIRE_ROUTES } from "./routes-hire";
+import { CAMERAS_ROUTES } from "./routes-cameras";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -1918,6 +1919,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...FORMS_ROUTES,
   // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).
   ...HIRE_ROUTES,
+  // Venue cameras and the venue recorder (ACA-2832; services/academy/facilities).
+  ...CAMERAS_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

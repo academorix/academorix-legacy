@@ -518,6 +518,8 @@ export * from "./reports";
 export * from "./facilities";
 // Venue income (V24): hire terms, extras and quotes.
 export * from "./hire";
+// Venue cameras and the venue recorder (ACA-2832).
+export * from "./cameras";
 
 // --- Academorix ID links (cross-academy lookup, requests, family consent) ------------
 export * from "./person-links";

@@ -12,6 +12,7 @@ import {
   previewNumber,
   selectEnvName,
   shortLinkUrl,
+  VIDEO_GPU_JOBS_BY_ENV_NAME,
 } from "./env-config";
 import { isFormerSiteHost, siteSlugHost } from "./site-hosts";
 
@@ -490,5 +491,41 @@ describe("WhatsApp public ids and template sync", () => {
     expect(configFor("production", api, "production").whatsapp.templateSync).toBe(false);
     expect(configFor("local", api, "").whatsapp.templateSync).toBe(false);
     expect(configFor("test", api, "").whatsapp.templateSync).toBe(false);
+  });
+});
+
+describe("vision GPU jobs (ACA-2506): public ids from the Terraform config, staging-gcp only", () => {
+  const vision = (p: string) =>
+    readFileSync(new URL(`../../infra/gcp-vision/${p}`, import.meta.url), "utf8");
+
+  it("staging-gcp names academorix-staging's GPU job; production and every other name stay empty", () => {
+    expect(Object.keys(VIDEO_GPU_JOBS_BY_ENV_NAME)).toEqual(["staging-gcp"]);
+    expect(VIDEO_GPU_JOBS_BY_ENV_NAME["staging-gcp"]).toEqual({
+      project: "academorix-staging",
+      projectNumber: "689451457252",
+      job: "academorix-vision-gpu",
+    });
+    for (const name of [
+      "production",
+      "prod",
+      "prod-aws",
+      "production-gcp",
+      "staging",
+      "staging-aws",
+    ])
+      expect(Object.hasOwn(VIDEO_GPU_JOBS_BY_ENV_NAME, name)).toBe(false);
+  });
+
+  it("the ids are the Terraform config's: the staging tfvars project and gpu.tf's job name", () => {
+    const ids = VIDEO_GPU_JOBS_BY_ENV_NAME["staging-gcp"]!;
+    expect(vision("envs/staging.tfvars")).toMatch(
+      new RegExp(`^project\\s+= "${ids.project}"$`, "m"),
+    );
+    expect(vision("gpu.tf")).toMatch(new RegExp(`^\\s+gpu_job_name\\s+= "${ids.job}"$`, "m"));
+    // the project number is academorix-staging's (confirmed in GCP 28 Nov, CTO); it is also the prefix of
+    // the staging OAuth clients (same project)
+    const c = configFor("staging", "https://staging.api.academorix.com");
+    expect(c.signIn.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
+    expect(c.calendar.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
   });
 });

@@ -16,18 +16,47 @@ export interface OAuthClientView {
   kind: "metadata_document" | "dynamic";
 }
 
+/**
+ * Why the person signs in again before the screen (ACA-2715): the academy's (or its
+ * organization's) identity provider, a way of signing in it doesn't take, or a session too old.
+ */
+export interface OAuthSignInView {
+  reason: "sso" | "method" | "session_ended";
+  /** The provider to go through: `startUrl` begins the sign-in there; null when there is none. */
+  sso: { label: string; protocol: string; startUrl: string } | null;
+}
+
+/** Whether Allow needs "Confirm it's you" first (ACA-2715): the server checks again on Allow. */
+export interface OAuthStepUpView {
+  /** never; writes: when a write scope is kept; always: for any grant here. */
+  needed: "never" | "writes" | "always";
+  /** Only an authenticator app, a backup code or a passkey counts (the academy requires a factor). */
+  strong: boolean;
+  /** How long a confirmation stands for this academy, in minutes. */
+  minutes: number;
+}
+
 export interface OAuthConsentView {
-  /** consent: show the screen; redirect: send the browser to `redirectUrl`; closed: can't be allowed here. */
-  outcome: "consent" | "redirect" | "closed";
+  /**
+   * consent: show the screen; redirect: send the browser to `redirectUrl`; closed: can't be allowed
+   * here; sign_in: sign in again first (`signIn` says why and through which provider).
+   */
+  outcome: "consent" | "redirect" | "closed" | "sign_in";
   redirectUrl: string | null;
   client: OAuthClientView | null;
   academy: { id: string; name: string } | null;
   /** The scopes the person may allow (the client asked for them and the assistant offers them). */
   scopes: string[];
   expiresInDays: number;
+  /** How long it lasts in hours: the academy's session lifetime may cut it below a day. */
+  expiresInHours: number;
   /** A live grant for this app and academy exists: Allow replaces it. */
   replaces: boolean;
   closedReason: "switch_off" | "not_offered" | null;
+  /** The offered scopes that let the app act. */
+  writeScopes: string[];
+  signIn: OAuthSignInView | null;
+  stepUp: OAuthStepUpView | null;
 }
 
 /** One connected app, from the person's own grants. */

@@ -499,7 +499,21 @@ describe("the Assistant's sentence", () => {
     expect(/\d/.test(prompt.replace(/key: s\d+/g, ""))).toBe(false);
     expect(prompt).not.toContain("AED");
     expect(prompt).not.toContain("Pitch 1");
-    expect(suggestionNoteSystemPrompt()).toContain("Never write a number");
+    expect(suggestionNoteSystemPrompt()).toContain("Never write a number in digits or in words");
+  });
+
+  it("the prompt gives the use band without a number word or a fraction: every line passes the note filter", () => {
+    const bands = [32, 3_000, 9_000].map((offPeakUtilisationBps) =>
+      suggestionNotePrompt([{ ...draft, basis: { ...draft.basis, offPeakUtilisationBps } }]),
+    );
+    expect(bands[0]).toContain("recent off-peak use: very low;");
+    expect(bands[1]).toContain("recent off-peak use: low;");
+    expect(bands[2]).toContain("recent off-peak use: very high;");
+    for (const prompt of bands) {
+      expect(prompt).not.toMatch(/fifth|half|quarter|eight|percent/i);
+      const words = prompt.replace(/^key: s\d+; /, "");
+      expect(cleanNote(words)).toBe(words);
+    }
   });
 
   it("drops a note with a digit, a currency, a percentage, a link or markup", () => {
@@ -516,6 +530,74 @@ describe("the Assistant's sentence", () => {
     expect(cleanNote("   ")).toBeNull();
     expect(cleanNote("x".repeat(241))).toBeNull();
     expect(cleanNote(42)).toBeNull();
+  });
+
+  it("drops a note that states a number in words, a fraction, a multiple or an ordinal", () => {
+    for (const note of [
+      "Cut the off-peak price by forty percent to fill quiet mornings.",
+      "Use is under two fifths, so a cut of two fifths may help.",
+      "Halve the off-peak price to fill the quiet hours.",
+      "Half the off-peak time is unused.",
+      "Lower it by a quarter.",
+      "Cut it by a third on weekdays.",
+      "Double the off-peak price on busy evenings.",
+      "Charge twice as much off-peak.",
+      "Triple the off-peak price.",
+      "Forty-five quiet hours could be filled.",
+      "Only one slot in ten is used.",
+      "A cut of a hundred may help.",
+      "Thousands of quiet minutes could be filled.",
+      "The first hours of the day are quiet.",
+      "Cut it by a \uFB01fth.",
+      "Cut it by fi\u200Bfty.",
+      "Cut it by \u00BD.",
+      "Use is in the Ⅻ range.",
+    ])
+      expect(cleanNote(note), note).toBeNull();
+  });
+
+  it("drops a note with percent as a word or a currency name", () => {
+    for (const note of [
+      "A cut of twenty per cent may help.",
+      "Cut it by some percent.",
+      "The percentage in use is low.",
+      "Lower it by a few basis points.",
+      "Halve the off-peak price, about ten dirhams an hour less.",
+      "Make it a few riyals cheaper.",
+      "Make it a few rials cheaper.",
+      "A dinar less an hour may help.",
+      "A pound less may help.",
+      "Take some dollars off.",
+      "Take a euro off.",
+      "Take some cents off.",
+      "Charge it in sar instead.",
+    ])
+      expect(cleanNote(note), note).toBeNull();
+  });
+
+  it("drops an Arabic note with a number word, a fraction, a percentage or a currency name", () => {
+    for (const note of [
+      "خفض السعر بنسبة عشرين بالمئة.",
+      "اجعل السعر نصف ما هو عليه.",
+      "أقل بعشرة دراهم في الساعة.",
+      "خفّض السعر خمسة ريالات.",
+      "السعر أقل بخمسين درهماً.",
+      "ضاعف السعر ضعفين في المساء.",
+      "خفض السعر بمقدار الربع.",
+      "أقل بدينار واحد.",
+      "خفض السعر ١٠٪.",
+      "خفض السعر في المئة من الساعات.",
+    ])
+      expect(cleanNote(note), note).toBeNull();
+  });
+
+  it("keeps a plain sentence: a number word is refused as a word, never as part of a longer one", () => {
+    for (const note of [
+      "Someone often books late on Sundays; a lower off-peak price may fill the gaps.",
+      "Off-peak time is mostly unused, so a lower price may suit the quiet hours.",
+      "استخدام الملعب منخفض في الصباح، وقد يملؤه سعر أقل.",
+    ])
+      expect(cleanNote(note), note).toBe(note);
   });
 
   it("reads notes by key; a bad key, a repeat or bad JSON keeps the fixed sentence", () => {

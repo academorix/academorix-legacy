@@ -723,18 +723,22 @@ export function templateNote(d: Pick<SuggestionDraft, "direction" | "basis">): s
     : "Off-peak time on this space is mostly unused: a lower off-peak price may fill those hours.";
 }
 
-/** Off-peak use in words, never a number (the screen shows the numbers; the model never sees or repeats one). */
+/**
+ * Off-peak use as a band word only: no number, fraction or share (the screen shows the numbers; the model never sees
+ * one, so it has none to echo as if it were the price change).
+ */
 function useWords(bps: number): string {
-  if (bps < VERY_QUIET_BPS) return "very low, under a fifth of the open off-peak time";
-  if (bps < QUIET_BPS) return "low, under two fifths of the open off-peak time";
-  return "very high, nearly all of the open off-peak time";
+  if (bps < VERY_QUIET_BPS) return "very low";
+  if (bps < QUIET_BPS) return "low";
+  return "very high";
 }
 
 export function suggestionNoteSystemPrompt(): string {
   return [
     "You help the manager of a sports venue read off-peak price suggestions.",
-    "For each suggestion write ONE short, plain sentence (at most 200 characters) saying why the change is suggested.",
-    "Use only the facts given. Never write a number, a digit, a price, a currency, a percentage or a date: the screen shows those.",
+    "For each suggestion write ONE short, plain sentence in English (at most 200 characters) saying why the change is suggested.",
+    "Use only the facts given. Never write a number in digits or in words, a fraction, a multiple, an amount, a price, a currency, a percentage or a date: the screen shows those.",
+    "Say only that the off-peak price may go lower or higher, never by how much.",
     "Never name a person, a team or a hirer. Never promise more bookings or income.",
     `Answer only by calling the tool ${SUGGESTION_NOTE_TOOL}, with one note per key.`,
   ].join("\n");
@@ -749,7 +753,7 @@ export function suggestionNotePrompt(drafts: readonly SuggestionDraft[]): string
         `key: s${i + 1}`,
         `space: a ${d.spaceKind}`,
         `suggestion: ${d.direction === "lower" ? "lower" : "raise"} the off-peak price`,
-        `off-peak use over the last eight weeks: ${useWords(d.basis.offPeakUtilisationBps)}`,
+        `recent off-peak use: ${useWords(d.basis.offPeakUtilisationBps)}`,
         `quietest days: ${days.length ? days.join(", ") : "none stands out"}`,
       ].join("; ");
     })
@@ -779,16 +783,112 @@ export function suggestionNoteToolSchema(count: number): Record<string, unknown>
   };
 }
 
-/** A note the model wrote, cleaned, or null when it must not be shown (a digit, a currency, a link, too long, empty). */
+/** Number words, ordinals and the cardinals they are built from (English). */
+const EN_NUMBER_WORD =
+  /\b(?:zero|nought|nil|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fourty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|twentieth|hundredth|thousandth)s?\b/;
+/** Fractions and multiples (English): half, halve, quarter, double, twice … */
+const EN_FRACTION_WORD =
+  /\b(?:half|halves|halv(?:e|es|ed|ing)|quarter(?:s|ed|ing)?|doubl(?:e|es|ed|ing)|twice|tripl(?:e|es|ed|ing)|thrice|quadrupl(?:e|es|ed|ing))\b/;
+/** Percent and basis points in words (English). */
+const EN_PERCENT_WORD = /\b(?:per\s*cent(?:age)?s?|pct|basis\s+points?|bps)\b/;
+/** Currency codes and names (English). */
+const EN_CURRENCY_WORD =
+  /\b(?:aed|sar|qar|bhd|kwd|omr|usd|eur|gbp|egp|jod|dirhams?|riyals?|rials?|dinars?|pounds?|dollars?|bucks|euros?|cents?|pence|penny|pennies|fils|halalas?|piastres?|rupees?|yen|yuan|francs?)\b/;
+/**
+ * Arabic number, fraction, ordinal, percent and currency words, matched as whole words (after the folding below) with
+ * the usual attached prefixes (و ف ب ل ك ال لل) and endings (ة ات ان ين ون ا …).
+ */
+const AR_REFUSED_STEMS = [
+  "صفر",
+  "واحد",
+  "اثن",
+  "اثنت",
+  "ثلاث",
+  "اربع",
+  "خمس",
+  "ست",
+  "سبع",
+  "ثمان",
+  "ثماني",
+  "تسع",
+  "عشر",
+  "مئ",
+  "مائ",
+  "مئات",
+  "الف",
+  "الاف",
+  "مليون",
+  "ملايين",
+  "مليار",
+  "نصف",
+  "ربع",
+  "ثلث",
+  "ارباع",
+  "اخماس",
+  "اثلاث",
+  "ضعف",
+  "اضعاف",
+  "مضاعف",
+  "ثاني",
+  "ثالث",
+  "رابع",
+  "خامس",
+  "سادس",
+  "سابع",
+  "ثامن",
+  "تاسع",
+  "عاشر",
+  "نسب",
+  "درهم",
+  "دراهم",
+  "ريال",
+  "دينار",
+  "دنانير",
+  "جنيه",
+  "دولار",
+  "يورو",
+  "فلس",
+  "هلل",
+  "قرش",
+];
+const AR_REFUSED_WORD = new RegExp(
+  `(?<!\\p{L})(?:[وف]?[بلك]?(?:ال)?|[وف]?لل)(?:${AR_REFUSED_STEMS.join("|")})(?:ة|ه|ات|ان|ين|ون|تان|تين|ا|ى)?(?!\\p{L})`,
+  "u",
+);
+
+/** The note as the word checks read it: compatibility forms folded, marks, joiners and tatweel gone, one alef, lower case. */
+function foldForCheck(note: string): string {
+  return note
+    .normalize("NFKC")
+    .replace(/[\p{Mn}\p{Cf}\u0640]/gu, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .toLowerCase();
+}
+
+/**
+ * A note the model wrote, cleaned, or null when it must not be shown (a number in figures or words, a fraction, a
+ * percentage, a currency, a link, markup, too long, empty).
+ */
 export function cleanNote(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const note = raw.replace(/\s+/g, " ").trim();
   if (!note || note.length > SUGGESTION_NOTE_MAX) return null;
-  // No number of any script, no currency sign, no percentage, no link, no markup: the numbers on the screen are the
-  // server's, and a note can never contradict them.
-  if (/\p{Nd}/u.test(note) || /\p{Sc}/u.test(note) || /[%<>{}[\]\\`]/.test(note)) return null;
-  if (/https?:|www\.|@/i.test(note)) return null;
-  if (/\b(AED|SAR|QAR|BHD|KWD|OMR|USD|EUR|GBP|EGP|JOD)\b/i.test(note)) return null;
+  const folded = foldForCheck(note);
+  // No number in any script or in words (English or Arabic number words, ordinals, fractions, multiples), no currency
+  // sign, code or name, no percentage as a sign or a word, no link, no markup: the numbers on the screen are the
+  // server's, and a note can never state one of its own, right or wrong.
+  // The raw note and the folded one both: folding can turn a number sign into letters (Ⅻ → xii).
+  const both = `${note} ${folded}`;
+  if (/\p{N}/u.test(both) || /\p{Sc}/u.test(both) || /[%٪‰<>{}[\]\\`]/u.test(both)) return null;
+  if (/https?:|www\.|@/i.test(both)) return null;
+  if (
+    EN_NUMBER_WORD.test(folded) ||
+    EN_FRACTION_WORD.test(folded) ||
+    EN_PERCENT_WORD.test(folded) ||
+    EN_CURRENCY_WORD.test(folded) ||
+    AR_REFUSED_WORD.test(folded)
+  )
+    return null;
   return note;
 }
 

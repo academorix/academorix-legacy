@@ -301,6 +301,14 @@ describe("use and money by space, off-peak price suggestions", () => {
     const t = again.made.find((m) => m.spaceId === w.resources.pitch1);
     expect(t?.aiGenerated).toBe(false);
     expect(t?.note).not.toContain("160");
+    // So is a note that states a number in words, a fraction or a currency name.
+    answer = {
+      notes: [{ key: "s1", note: "Halve the off-peak price, about ten dirhams an hour less." }],
+    };
+    const words = await facilities.runPriceSuggestions({ idempotencyKey: idem() }, as(w.owner));
+    const u = words.made.find((m) => m.spaceId === w.resources.pitch1);
+    expect(u?.aiGenerated).toBe(false);
+    expect(u?.note).not.toContain("dirham");
   });
 
   const openOne = async () => {

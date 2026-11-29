@@ -24,6 +24,7 @@ import { ENTRY, workerEntryProblems } from "./check-worker-entry.mjs";
 
 const client = await import("../lib/feedback-client.ts");
 const { FeedbackWidget } = await import("../components/feedback-widget.tsx");
+const { SectionFeedback } = await import("../components/section-feedback.tsx");
 const { PageRail } = await import("../components/page-rail.tsx");
 const { AgentHandoff } = await import("../components/agent-handoff.tsx");
 const { groupByProduct } = await import("../lib/search-groups.ts");
@@ -81,7 +82,7 @@ test("a yes is kept as page, product, language and yes: nothing about the reader
   assert.equal(res.headers.get("set-cookie"), null);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.deepEqual(env.points, [
-    { indexes: ["academorix"], blobs: [PAGE, "en", "yes", ""], doubles: [1] },
+    { indexes: ["academorix"], blobs: [PAGE, "en", "yes", "", ""], doubles: [1] },
   ]);
   const kept = JSON.stringify(env.points);
   for (const secret of [ADDRESS, AGENT, "session_token", "secret"])
@@ -392,4 +393,128 @@ test("View as Markdown is the page's title, description and Markdown, nothing in
     next,
     /source: "\/:lang\(en\|ar\|ru\)\/:path\*\.md", destination: "\/md\/:lang\/:path\*"/,
   );
+});
+
+test("a section answer keeps the author's section id, and only a short slug", async () => {
+  store.resetHits();
+  const env = fakeEnv();
+  const res = await store.handleFeedback(
+    post({
+      page: PAGE,
+      lang: "en",
+      helpful: false,
+      note: "the forbidden row is wrong",
+      section: "responses",
+    }),
+    env,
+  );
+  assert.equal(res.status, 204);
+  assert.deepEqual(env.points, [
+    {
+      indexes: ["academorix"],
+      blobs: [PAGE, "en", "no", "the forbidden row is wrong", "responses"],
+      doubles: [0],
+    },
+  ]);
+  for (const section of [
+    "Responses",
+    "a b",
+    "x".repeat(65),
+    "<script>",
+    "sara.k@example.com",
+    "",
+    "-lead",
+    7,
+    null,
+  ]) {
+    store.resetHits();
+    const refused = fakeEnv();
+    const answer = await store.handleFeedback(
+      post({ page: PAGE, lang: "en", helpful: true, section }),
+      refused,
+    );
+    assert.equal(answer.status, 400, `section ${JSON.stringify(section)}`);
+    assert.equal(refused.points.length, 0);
+  }
+});
+
+test("the rate-limit key is salted in this isolate: it cannot be worked back to an address", async () => {
+  store.resetHits();
+  const now = Date.UTC(2026, 10, 29, 9);
+  const req = () => post({ page: PAGE, lang: "en", helpful: true });
+  const first = await store.networkKey(req(), now);
+  assert.equal(await store.networkKey(req(), now), first, "one network, one key in an isolate");
+  // Without the salt, the hash of the address and the day is not the key.
+  const day = new Date(now).toISOString().slice(0, 10);
+  for (const guess of [`help-feedback|${day}|${ADDRESS}`, `${day}|${ADDRESS}`, ADDRESS]) {
+    const digest = new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(guess)),
+    );
+    const hex = Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+    assert.notEqual(first, hex, guess);
+  }
+  // A new isolate (a new salt) and a new day each give another key.
+  assert.notEqual(await store.networkKey(req(), now + 86_400_000), first);
+  store.resetHits();
+  assert.notEqual(await store.networkKey(req(), now), first);
+  // The salt is made from random bytes and kept in memory: never a binding, a variable or a file.
+  const source = readFileSync(join(app, "lib", "feedback.mjs"), "utf8");
+  assert.match(source, /crypto\.getRandomValues\(bytes\)/);
+  assert.doesNotMatch(source, /env\??\.\w*SALT/);
+});
+
+test("the section widget asks under a reference section and sends the section id", async () => {
+  for (const [lang, question, report] of [
+    ["en", "Was this section helpful?", "Report an issue"],
+    ["ar", "هل كان هذا القسم مفيدًا؟", "الإبلاغ عن مشكلة"],
+    ["ru", "Этот раздел помог?", "Сообщить о проблеме"],
+  ]) {
+    const markup = renderToStaticMarkup(
+      h(SectionFeedback, {
+        lang,
+        page: `/${lang}/academorix/attendance/registers`,
+        section: "responses",
+      }),
+    );
+    assert.ok(markup.includes(question), `${lang} question`);
+    assert.ok(markup.includes(report), `${lang} report`);
+    assert.equal((markup.match(/aria-pressed="false"/g) ?? []).length, 2, "Yes and No, unpressed");
+    assert.match(markup, /aria-expanded="false"/, "Report an issue says it opens the note");
+    assert.match(markup, /aria-labelledby="[^"]+"/);
+    assert.doesNotMatch(markup, /<input[^>]*type="hidden"|data-(?:uid|visitor|session)=/i);
+    for (const svg of markup.match(/<svg[^>]*>/g) ?? []) assert.match(svg, /aria-hidden="true"/);
+  }
+  // Its body passes the store's check, with the section and the note.
+  const calls = [];
+  await client.sendFeedback(
+    { page: PAGE, lang: "en", helpful: false, note: "typo", section: "responses" },
+    async (url, init) => {
+      calls.push(init);
+      return new Response(null, { status: 204 });
+    },
+  );
+  assert.equal(calls[0].credentials, "omit");
+  assert.deepEqual(JSON.parse(calls[0].body), {
+    page: PAGE,
+    lang: "en",
+    helpful: false,
+    note: "typo",
+    section: "responses",
+  });
+  assert.ok(store.parseFeedback(JSON.parse(calls[0].body)));
+  // Like the page widget, it touches no cookie, storage or id.
+  const code = readFileSync(join(app, "components", "section-feedback.tsx"), "utf8").replace(
+    /\/\*[\s\S]*?\*\/|\/\/.*$/gm,
+    "",
+  );
+  assert.doesNotMatch(
+    code,
+    /document\.cookie|localStorage|sessionStorage|indexedDB|crypto\.randomUUID|navigator\.sendBeacon/,
+  );
+  // Articles reach it through the MDX map, with the page's own path.
+  const mdx = readFileSync(join(app, "components", "mdx.tsx"), "utf8");
+  assert.match(mdx, /SectionFeedback: \(props: \{ section: string \}\) =>/);
+  assert.match(mdx, /page\?\.url \?\s*\(?\s*<SectionFeedback lang=\{lang\} page=\{page\.url\}/);
+  const route = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(route, /url: page\.url,/);
 });

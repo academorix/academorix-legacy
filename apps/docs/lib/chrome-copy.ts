@@ -106,6 +106,8 @@ export interface ChromeCopy {
     thanksBody: string;
     failed: string;
   };
+  /** The section widget of reference pages (MDX `<SectionFeedback>`); the rest is `feedback`'s. */
+  sectionFeedback: { question: string; report: string; reportLabel: string };
   /** The Agent hand-off part (MDX `<AgentHandoff>`). */
   handoff: { title: string; copy: string; copied: string };
 }
@@ -208,6 +210,11 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       thanks: "Thanks. Your answer reached our support team.",
       thanksBody: "We read every note. We don't reply here: for help, contact support.",
       failed: "Your answer wasn't sent. Try again in a minute.",
+    },
+    sectionFeedback: {
+      question: "Was this section helpful?",
+      report: "Report an issue",
+      reportLabel: "What's wrong in this section? (optional)",
     },
     handoff: { title: "Hand off to your Assistant", copy: "Copy", copied: "Copied" },
   },
@@ -314,6 +321,11 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       thanksBody: "نقرأ كل ملاحظة، ولا نردّ هنا: للمساعدة، تواصل مع الدعم.",
       failed: "لم يُرسل جوابك. حاول مرة أخرى بعد دقيقة.",
     },
+    sectionFeedback: {
+      question: "هل كان هذا القسم مفيدًا؟",
+      report: "الإبلاغ عن مشكلة",
+      reportLabel: "ما المشكلة في هذا القسم؟ (اختياري)",
+    },
     handoff: { title: "سلّم المهمة إلى المساعد", copy: "نسخ", copied: "نُسخ" },
   },
   ru: {
@@ -414,6 +426,11 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       thanksBody:
         "Мы читаем каждый отзыв, но не отвечаем здесь: за помощью обратитесь в поддержку.",
       failed: "Ответ не отправлен. Попробуйте ещё раз через минуту.",
+    },
+    sectionFeedback: {
+      question: "Этот раздел помог?",
+      report: "Сообщить о проблеме",
+      reportLabel: "Что не так в этом разделе? (необязательно)",
     },
     handoff: { title: "Передайте задачу Ассистенту", copy: "Скопировать", copied: "Скопировано" },
   },

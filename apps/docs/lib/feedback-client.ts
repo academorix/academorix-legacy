@@ -1,9 +1,10 @@
 import type { Lang } from "./i18n";
 
 /**
- * The widget's half of "Was this page helpful?" (ACA-2690); the store is lib/feedback.mjs, answered
- * by the Worker entry. The answer is the page, its language, yes or no and (with a no) the note:
- * nothing about the reader. The request carries no credentials (`credentials: "omit"`, and the
+ * The widgets' half of "Was this page helpful?" and "Was this section helpful? / Report an issue"
+ * (ACA-2690); the store is lib/feedback.mjs, answered by the Worker entry. The answer is the page,
+ * its language, yes or no, (with a no) the note and (for a section) the section's id: nothing about
+ * the reader. The request carries no credentials (`credentials: "omit"`, and the
  * Worker drops any cookie anyway) and the widget keeps nothing in the browser: no cookie, no
  * localStorage or sessionStorage, no id. Kept in step with lib/feedback.mjs by scripts/feedback.test.mjs.
  */
@@ -19,6 +20,8 @@ export interface FeedbackAnswer {
   helpful: boolean;
   /** Only with a no; left out when empty. */
   note?: string;
+  /** A reference section's id (the section widget); left out for the whole page. */
+  section?: string;
 }
 
 /** The request body: exactly the keys the store accepts, and no note with a yes. */
@@ -29,6 +32,7 @@ export function feedbackBody(answer: FeedbackAnswer): string {
     lang: answer.lang,
     helpful: answer.helpful,
     ...(note ? { note } : {}),
+    ...(answer.section ? { section: answer.section } : {}),
   });
 }
 

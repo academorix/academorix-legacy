@@ -106,7 +106,11 @@ export default async function HelpPage({ params }: Props) {
     !INDEXABLE &&
     blocksProduction(page.data, page.path, parseStanding(process.env.HELP_EXCUSES_STANDING));
   const minutes = readingMinutes(page.data.structuredData);
-  const mdx = getMDXComponents(lang, undefined, { surfaces: page.data.appliesTo, facts });
+  const mdx = getMDXComponents(lang, undefined, {
+    surfaces: page.data.appliesTo,
+    facts,
+    url: page.url,
+  });
 
   return (
     <DocsPage

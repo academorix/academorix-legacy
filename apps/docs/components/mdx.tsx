@@ -27,6 +27,7 @@ import {
   type CalloutKind,
 } from "@/components/parts";
 import { RolePath } from "@/components/role-path";
+import { SectionFeedback } from "@/components/section-feedback";
 import { StatusBadge } from "@/components/status-badge";
 import { CHROME, joinSurfaces } from "@/lib/chrome-copy";
 import type { HelpRole } from "@/lib/copy";
@@ -36,8 +37,11 @@ import { source } from "@/lib/source";
 
 import { GuideFrame } from "./guide-frame";
 
-/** What the page itself says, for the parts that read it (the strip, the status). */
-export type MdxPage = AppliesToFacts;
+/**
+ * What the page itself says, for the parts that read it (the strip, the status), and its own path
+ * (`/<lang>/…`, for the section widget's answer).
+ */
+export type MdxPage = AppliesToFacts & { url?: string };
 
 /** A role path's page, as the article writes it: its link and how long it takes. */
 interface RolePathEntry {
@@ -74,8 +78,9 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * from the catalogue: Callout (the feedback family, replacing Fumadocs' default), BeforeYouStart,
  * AppliesTo (and its older name WhoFor), Status, Figure (the help figure; Screenshot is its older
  * name), Video, GuideFrame (cards only), RolePath and AgentHandoff (a question to copy and ask the
- * Assistant in the app), and the developer parts (Endpoint, MethodTag, ApiColumns, ApiSample,
- * ApiResponse). Steps are numbered here, so each step's "STEP n" eyebrow is in the
+ * Assistant in the app), SectionFeedback ("Was this section helpful? / Report an issue" under a
+ * reference section, the page widget's no-cookie store), and the developer parts (Endpoint,
+ * MethodTag, ApiColumns, ApiSample, ApiResponse). Steps are numbered here, so each step's "STEP n" eyebrow is in the
  * reader's language.
  */
 export function getMDXComponents(
@@ -145,6 +150,9 @@ export function getMDXComponents(
     ApiResponse: (props: { status: string; children: ReactNode }) => (
       <ApiResponse lang={lang} {...props} />
     ),
+    // Under a reference section: its id is the author's slug; without the page's path it shows nothing.
+    SectionFeedback: (props: { section: string }) =>
+      page?.url ? <SectionFeedback lang={lang} page={page.url} section={props.section} /> : null,
     Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
     GuideFrame,
     ...components,

@@ -2173,6 +2173,50 @@ h1,
   padding: 0;
   list-style: none;
 }
+/* the section widget (ACA-2690; style v2 API page): one muted row under a reference section */
+.help-sfb {
+  --help-icon-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+  color: var(--muted);
+  font: 400 14px/1.4 var(--font-sans);
+}
+.help-sfb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.help-sfb-q {
+  margin: 0;
+  color: var(--muted);
+  font: 400 14px/1.4 var(--font-sans);
+}
+.help-sfb-answer {
+  height: 30px;
+  flex: none;
+  font-size: 14px;
+}
+.help-sfb-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  border: 0;
+  background: transparent;
+  color: var(--link);
+  font: 500 14px/1.4 var(--font-sans);
+  padding: 0;
+}
+.help-sfb-report:hover {
+  text-decoration: underline;
+}
+.help-sfb-report:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .help-fb-form {
   display: flex;
   flex-direction: column;

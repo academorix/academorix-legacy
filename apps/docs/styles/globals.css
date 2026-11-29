@@ -2583,3 +2583,186 @@ h1,
   font: 500 0.875em/1 var(--font-mono);
   padding: 2px 5px;
 }
+
+/* ── developer pages (Help Centre style v2 "Code on developer pages", "API page") ── */
+/* The Night code panel in both themes (the raised dark surface in dark): the method or command in
+   volt bold, strings a soft lime, comments muted italic, muted line numbers. */
+#nd-page[data-product="developers"],
+.help-api-sample {
+  --help-code-kw: var(--volt);
+  --help-code-text: var(--help-code-fg);
+  --help-code-string: var(--help-code-str);
+  --help-code-comment: var(--help-code-muted);
+}
+#nd-page[data-product="developers"] figure.shiki {
+  border-radius: 14px;
+  background: var(--help-code-bg);
+  box-shadow:
+    0 0 0 1px var(--help-code-edge),
+    0 16px 32px -12px color-mix(in oklch, var(--night) 25%, transparent);
+  color: var(--help-code-fg);
+}
+.dark #nd-page[data-product="developers"] figure.shiki {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+#nd-page[data-product="developers"] figure.shiki pre {
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+#nd-page[data-product="developers"] figure.shiki :is(button, [role="tab"]) {
+  color: var(--help-code-muted);
+}
+#nd-page[data-product="developers"] figure.shiki > div:first-child {
+  border-color: var(--help-code-edge);
+}
+/* One panel: request and response share the Night ground; the blocks inside lose their own box. */
+.help-api-sample {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--help-code-bg);
+  box-shadow:
+    0 0 0 1px var(--help-code-edge),
+    0 16px 32px -12px color-mix(in oklch, var(--night) 25%, transparent);
+  color: var(--help-code-fg);
+  margin-block: 22px;
+}
+.dark .help-api-sample {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.help-api-sample :is(figure.shiki, div:has(> [role="tablist"])) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#nd-page[data-product="developers"] .help-api-sample figure.shiki {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.help-api-sample [role="tablist"] {
+  height: 46px;
+  align-items: center;
+  gap: 4px;
+  border-block-end: 1px solid var(--help-code-edge);
+  padding-inline: 10px 8px;
+}
+.help-api-sample [role="tab"] {
+  height: 28px;
+  border-radius: var(--radius);
+  color: var(--help-code-muted);
+  font: 500 13px/1 var(--font-mono);
+  padding-inline: 10px;
+}
+.help-api-sample [role="tab"] > div {
+  display: none;
+}
+.help-api-sample [role="tab"][data-state="active"] {
+  background: color-mix(in oklch, var(--chalk) 12%, var(--help-code-bg));
+  color: var(--help-code-fg);
+  font-weight: 600;
+}
+.help-api-label {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 10px;
+  border-block: 1px solid var(--help-code-edge);
+  color: var(--help-code-muted);
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  padding-inline: 16px;
+  text-transform: uppercase;
+}
+.help-api-status {
+  --help-icon-size: 12px;
+  --help-icon-stroke: 2.6;
+  display: inline-flex;
+  height: 22px;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, var(--warning) 26%, var(--help-code-bg));
+  color: color-mix(in oklch, var(--warning) 40%, var(--chalk));
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0;
+  padding-inline: 8px;
+  text-transform: none;
+}
+.help-api-status[data-ok] {
+  background: color-mix(in oklch, var(--success) 26%, var(--help-code-bg));
+  color: color-mix(in oklch, var(--success) 40%, var(--chalk));
+}
+/* The method tag: 4 px mono, neutral for every method; DELETE alone in the danger tint; no lime. */
+.help-method {
+  display: inline-grid;
+  min-width: 44px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--foreground);
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  padding-inline: 6px;
+}
+.help-method[data-destroys] {
+  background: var(--danger-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--danger) 30%, transparent);
+  color: var(--danger-soft-foreground);
+}
+/* The endpoint bar: the method, the path in mono, then "Needs" and the key at the inline end. */
+.help-endpoint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  margin-block: 22px 0;
+  padding: 10px 12px;
+}
+.help-endpoint-path {
+  font: 600 15px/1.2 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.help-endpoint-needs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font: 400 13px/1 var(--font-sans);
+}
+/* The API page: three columns, the sidebar, the endpoint and its fields, the code panel in view at
+   the inline end; a page with columns gives the TOC's place to the panel. */
+#nd-notebook-layout:has(.help-api) {
+  --fd-toc-width: 0px;
+}
+#nd-notebook-layout:has(.help-api) #nd-toc {
+  display: none;
+}
+#nd-page:has(.help-api) {
+  --help-article: 100%;
+}
+.help-api {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 80rem) {
+  .help-api {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  }
+  .help-api > .help-api-sample {
+    position: sticky;
+    top: calc(var(--fd-docs-row-3, 0px) + 24px);
+    margin-block: 0;
+  }
+}

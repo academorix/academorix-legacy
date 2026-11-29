@@ -8,6 +8,14 @@ import type { MDXComponents } from "mdx/types";
 import type { AnchorHTMLAttributes, ComponentProps, ReactNode, TableHTMLAttributes } from "react";
 
 import { AgentHandoff } from "@/components/agent-handoff";
+import {
+  ApiColumns,
+  ApiResponse,
+  ApiSample,
+  Endpoint,
+  MethodTag,
+  type Method,
+} from "@/components/api-parts";
 import { AppliesTo, type AppliesToFacts } from "@/components/applies-to";
 import {
   BeforeYouStart,
@@ -66,7 +74,8 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * from the catalogue: Callout (the feedback family, replacing Fumadocs' default), BeforeYouStart,
  * AppliesTo (and its older name WhoFor), Status, Figure (the help figure; Screenshot is its older
  * name), Video, GuideFrame (cards only), RolePath and AgentHandoff (a question to copy and ask the
- * Assistant in the app). Steps are numbered here, so each step's "STEP n" eyebrow is in the
+ * Assistant in the app), and the developer parts (Endpoint, MethodTag, ApiColumns, ApiSample,
+ * ApiResponse). Steps are numbered here, so each step's "STEP n" eyebrow is in the
  * reader's language.
  */
 export function getMDXComponents(
@@ -124,6 +133,17 @@ export function getMDXComponents(
     ),
     AgentHandoff: (props: { prompt: string; note?: string; children?: ReactNode }) => (
       <AgentHandoff lang={lang} {...props} />
+    ),
+    // Developer pages (Help Centre style v2 "API page"): the endpoint bar, method tags, the columns
+    // and the Night code panel with its response label.
+    Endpoint: (props: { method: Method; path: string; needs?: string }) => (
+      <Endpoint lang={lang} {...props} />
+    ),
+    MethodTag,
+    ApiColumns,
+    ApiSample,
+    ApiResponse: (props: { status: string; children: ReactNode }) => (
+      <ApiResponse lang={lang} {...props} />
     ),
     Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
     GuideFrame,

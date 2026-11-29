@@ -41,7 +41,9 @@ const tracked = (repoRoot) =>
     .toString("utf8")
     .split("\0")
     .filter(Boolean)
-    .filter((f) => !NO_REWRITE.some((p) => f.startsWith(p)));
+    .filter((f) => !NO_REWRITE.some((p) => f.startsWith(p)))
+    // an applied migration is immutable, even in a comment
+    .filter((f) => !/(^|\/)migrations\//.test(f));
 
 const readText = (file) => {
   try {
@@ -186,6 +188,34 @@ export function applyFixups(
   return { applied, unmatched };
 }
 
+/** Baselines (`.generated/*-baseline.json`) whose keys are repo paths: a moved file keeps its count under its new path; keys that were sorted stay sorted. */
+const BASELINES = [".generated/query-keys-baseline.json", ".generated/shared-logic-baseline.json"];
+
+function renameKeys(value, oldToNew) {
+  if (Array.isArray(value)) return value.map((v) => renameKeys(v, oldToNew));
+  if (!value || typeof value !== "object") return value;
+  const keys = Object.keys(value);
+  const sorted = keys.every((k, i) => i === 0 || keys[i - 1].localeCompare(k) <= 0);
+  let entries = keys.map((k) => [oldToNew.get(k) ?? k, renameKeys(value[k], oldToNew)]);
+  if (sorted) entries = entries.sort(([a], [b]) => a.localeCompare(b));
+  return Object.fromEntries(entries);
+}
+
+export function rewriteBaselines(repoRoot, oldToNew) {
+  const changed = [];
+  for (const rel of BASELINES) {
+    const abs = join(repoRoot, rel);
+    const text = readText(abs);
+    if (!text) continue;
+    const out = `${JSON.stringify(renameKeys(JSON.parse(text), oldToNew), null, 2)}\n`;
+    if (out !== text) {
+      writeFileSync(abs, out);
+      changed.push(rel);
+    }
+  }
+  return changed;
+}
+
 /**
  * Applies the pending moves of a plan.
  * @returns what changed, for the command to print.
@@ -234,6 +264,7 @@ export function applyPackageMoves(repoRoot, plan) {
   const oldToNew = new Map(pending.map((m) => [m.from, m.to]));
   const roots = [...new Set(pending.map((m) => m.from.split("/").slice(0, 3).join("/")))];
   const strings = rewritePathStrings(repoRoot, oldToNew, roots);
+  const baselines = rewriteBaselines(repoRoot, oldToNew);
   const urls = repairMovedPaths(repoRoot, pending);
   const fixups = applyFixups(repoRoot);
   const finalOf = (f) => moves.get(f) ?? f;
@@ -254,7 +285,7 @@ export function applyPackageMoves(repoRoot, plan) {
     moved: pending.length,
     specifiersRewritten: engine.summary.specifiersRewritten,
     literalsRewritten: [...extra.values()].reduce((n, l) => n + l.length, 0),
-    stringFilesRewritten: strings.length,
+    stringFilesRewritten: strings.length + baselines.length,
     urlsRepaired: urls.length,
     fixupsApplied: fixups.applied.length,
     fixupsUnmatched: fixups.unmatched,

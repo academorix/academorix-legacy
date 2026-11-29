@@ -14,6 +14,7 @@ import {
   applyFixups,
   applyPackageMoves,
   repairMovedPaths,
+  rewriteBaselines,
 } from "../../src/core/structure/packages-apply.function.mjs";
 import {
   appliedState,
@@ -96,6 +97,11 @@ before(() => {
     `${PKG}/src/__tests__/alpha-twin.test.ts`,
     'import { alpha } from "../alpha";\nvoid alpha;\n',
   );
+  put(
+    ".generated/query-keys-baseline.json",
+    `${JSON.stringify({ [`${PKG}/src/a.ts`]: 1, [`${PKG}/src/z.ts`]: 2 }, null, 2)}\n`,
+  );
+  put("services/x/migrations/1_init.up.sql", "-- see packages/figentra/demo/src/beta.ts\n");
   put(`${PKG}/README.md`, "The code is in `src/alpha.ts` and `src/beta.ts`.\n");
   put(
     "packages/figentra/consumer/package.json",
@@ -264,4 +270,14 @@ test("the public specifiers still resolve and the exports maps equal the base", 
   const changed = verifyPublicSpecifiers(repo, { base: "HEAD" });
   assert.deepEqual(changed.exportsChanged, [PKG]);
   assert.deepEqual(changed.unresolved, []);
+});
+
+test("a baseline keyed by path follows the moved files, and an applied migration is never edited", () => {
+  rewriteBaselines(repo, new Map([[`${PKG}/src/a.ts`, `${PKG}/src/b/a.ts`]]));
+  const moved = JSON.parse(read(".generated/query-keys-baseline.json"));
+  assert.deepEqual(Object.keys(moved), [`${PKG}/src/b/a.ts`, `${PKG}/src/z.ts`]);
+  assert.equal(
+    read("services/x/migrations/1_init.up.sql"),
+    "-- see packages/figentra/demo/src/beta.ts\n",
+  );
 });

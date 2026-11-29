@@ -1,7 +1,13 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "types": []
+    "types": [],
+    // Workspace imports resolve to source, so the Encore backend bundles them (see services/README.md).
+    // tools/scripts/check-backend-closure.mjs fails when a reached package imports a workspace package
+    // it does not map here (src/core/money.ts re-exports from the domain).
+    "paths": {
+      "@academorix/domain": ["../../academorix/domain/src/index.ts"]
+    }
   },
   "include": ["src", "native-env.d.ts"]
 }

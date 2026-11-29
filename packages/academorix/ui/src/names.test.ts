@@ -1,9 +1,14 @@
+import { initialsOf as logicInitialsOf } from "@academorix/logic";
 import { describe, expect, it } from "vitest";
 
 import { initialOf, initialsOf } from "./names";
 
 // The one initials rule (ui.md "Avatars"): console tiles, mobile tiles, chips and crests read it.
 describe("initialsOf", () => {
+  it("is the one rule of @academorix/logic, re-exported (UI -> logic, never the reverse)", () => {
+    expect(initialsOf).toBe(logicInitialsOf);
+  });
+
   it("first and last word's first letter, upper-cased", () => {
     expect(initialsOf("Rami Hassan")).toBe("RH");
     expect(initialsOf("Ana Maria da Silva")).toBe("AS");

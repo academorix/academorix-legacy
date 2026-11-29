@@ -2270,12 +2270,12 @@ importers:
 
   packages/academorix/emails:
     dependencies:
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../domain
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../figentra/theming
-      '@academorix/ui':
-        specifier: workspace:^
-        version: link:../ui
       '@react-email/components':
         specifier: 'catalog:'
         version: 1.0.12(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2390,6 +2390,13 @@ importers:
         version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/academorix/ui:
+    dependencies:
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../domain
+      '@academorix/logic':
+        specifier: workspace:^
+        version: link:../../figentra/logic
     devDependencies:
       '@gravity-ui/icons':
         specifier: 'catalog:'
@@ -2787,9 +2794,6 @@ importers:
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../academorix/domain
-      '@academorix/ui':
-        specifier: workspace:^
-        version: link:../../academorix/ui
     devDependencies:
       '@types/react':
         specifier: 'catalog:'

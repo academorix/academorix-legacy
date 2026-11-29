@@ -47,6 +47,12 @@
   staff record and signs only a derived copy through `ownedFileUrl(s)` (`ownedFileUrl` without a
   variant, or before the copy exists, is `failed_precondition`). Derived like the other photos.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
+- Venue recordings (`venue_recording`, the venue recorder ACA-2832; `venue-recording.ts`): only facilities asks for the
+  slot (internal `requestRecordingUpload` / `resignRecordingUpload` / `completeRecordingUpload`, as the person who paired
+  the recorder: a server-built caller), it owns the slot (`ownerId` = the recording, `vcr_`), parts go into the same
+  video storage as a match video (`<tenant uuid>/video/`, the fake until the video DPIA is signed), and the file is sealed
+  like a match video: `downloadUrl` and `ownedFileUrl` refuse it for everyone. `purgeVenueRecording` (no caller) removes
+  it after 30 days; academy erasure removes it with the rest of the video.
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
   only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through

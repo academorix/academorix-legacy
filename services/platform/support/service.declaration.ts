@@ -170,6 +170,12 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "setAnnouncement", file: "./operator-console" },
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
       { export: "operatorHealth", file: "./operator-console" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "operatorRecoveryRequests", file: "./operator-recovery" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "decideOperatorRecovery", file: "./operator-recovery" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "notifyRecoveryApprovers", file: "./operator-recovery" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): requireSupportOperator()
       { export: "operatorTenantRequests", file: "./operator-requests" },
       // the session is read with caller(), which does not need an active academy

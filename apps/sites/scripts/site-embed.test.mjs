@@ -323,7 +323,9 @@ test("framing by key: the embedding page's one origin when listed, 'none' on eve
   }
   // The console of this environment (the set-up preview) frames without a key.
   const consoleOk = (o) => isConsoleOrigin(o, "production");
-  assert.equal(mayFrame("https://app.academorix.com", undefined, { console: consoleOk }), true);
+  assert.equal(mayFrame("https://console.academorix.com", undefined, { console: consoleOk }), true);
+  // The retired `app.` only redirects to `console.` (25 Nov), so it frames nothing.
+  assert.equal(mayFrame("https://app.academorix.com", undefined, { console: consoleOk }), false);
   assert.equal(
     mayFrame("https://elite.sites.academorix.com", undefined, { console: consoleOk }),
     false,

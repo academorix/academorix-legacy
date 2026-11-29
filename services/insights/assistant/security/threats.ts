@@ -91,6 +91,9 @@ export const THREATS: readonly Threat[] = [
       { module: "security/deputy-rules", export: "noTokenPassthrough" },
       { module: "security/deputy-rules", export: "redirectUriAllowed" },
       { module: "security/deputy-rules", export: "grantAcademyMatches" },
+      // ACA-2726: the pasted connector token (a bearer bound to no audience) retired where OAuth is on.
+      { module: "connectors/retirement", export: "legacyMcpPath" },
+      { module: "connectors/retirement", export: "mayMintPastedToken" },
     ],
     tests: [
       "security/deputy-rules.test.ts",
@@ -99,18 +102,24 @@ export const THREATS: readonly Threat[] = [
       "../../platform/identity/oauth/oauth.test.ts",
       "mcp/resource.test.ts",
       "mcp/server.test.ts",
+      "connectors/retirement-rule.test.ts",
+      "connectors/retirement.test.ts",
     ],
     // ACA-2714: the authorization server (redirects and resources in its rules, the audience at
     // introspection, the refresh's resource at the token endpoint). ACA-2725: the MCP server's
     // resource (canonical, from our own list only) and one academy per grant on every request.
+    // ACA-2726: no pasted token minted where OAuth is on (connectors), and the session endpoint
+    // takes an old one only through its live grant, never the session alone (mcp/legacy).
     wiredIn: [
       "../../platform/identity/oauth/rules",
       "../../platform/identity/oauth/grants",
       "../../platform/identity/oauth/token",
       "mcp/resource",
       "mcp/endpoint",
+      "connectors",
+      "mcp/legacy",
     ],
-    nextIn: ["ACA-2715", "ACA-2716", "ACA-2726"],
+    nextIn: ["ACA-2715", "ACA-2716"],
   },
   {
     id: "SA",
@@ -123,6 +132,9 @@ export const THREATS: readonly Threat[] = [
       { module: "security/approval-source", export: "channelNeedsPress" },
       { module: "confirm-rule", export: "confirmationApproved" },
       { module: "confirm-rule", export: "pressAllowed" },
+      // ACA-2726: who may press Allow on the OAuth consent (a browser on the sign-in host's page,
+      // or the phone app's own session; never an OAuth token, API key, workflow or support session).
+      { module: "../../platform/identity/oauth/rules", export: "consentDecider" },
     ],
     tests: [
       "security/approval-source.test.ts",
@@ -132,8 +144,10 @@ export const THREATS: readonly Threat[] = [
       "evals/cases/approval.json",
       "mcp.test.ts",
       "mcp/server.test.ts",
+      "../../platform/identity/oauth/rules.test.ts",
+      "../../platform/identity/oauth/oauth.test.ts",
     ],
-    wiredIn: ["confirm-rule", "confirmations"],
+    wiredIn: ["confirm-rule", "confirmations", "../../platform/identity/oauth/authorize"],
     nextIn: ["ACA-2723", "ACA-2724", "ACA-2735", "ACA-2737", "ACA-2739"],
   },
   {

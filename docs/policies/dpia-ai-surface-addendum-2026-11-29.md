@@ -153,11 +153,16 @@ Today only a guardian can connect, for five billing tools. The build adds staff 
   on every result; record ids stay on our side behind sealed handles kept one hour per grant, `mcp/handles.ts`; a
   write needs a recorded press, ACA-2754 F-AI-01; every call audited with the tool and grant only);
   `security/deputy-rules.ts`; `security/approval-source.ts`; `security/exfiltration-rules.ts`;
-  `security/safety-lines.ts`.
+  `security/safety-lines.ts`; the pasted connector token retired where OAuth is on (ACA-2726,
+  `connectors/retirement.ts`: no new token, one minted before only through its live grant until it expires or is
+  revoked, never the session alone; the phone app's "Connect an outside assistant" sheet is the OAuth consent
+  screen, and only the person's own browser or phone app session may press Allow, identity `consentDecider`;
+  Connected apps lists OAuth grants and pasted-token grants together, each with Revoke). No new personal data:
+  the sheet shows what the consent screen already shows.
 - **Control in code, built by the issue named:** ACA-2716 (area scopes; a grant bound to one academy chosen on the
   consent screen; staff grants need the academy switch, owner-only and off by default; effective access is the
   overlap of the academy ceiling, the person's role and grants, their own AI permissions, and the grant's scopes;
-  existing guardian grants migrate unchanged; a tenant-isolation test). ACA-2726 (retires the pasted token). ACA-2723 (the press controls: elicitation, the in-app approval list,
+  existing guardian grants migrate unchanged; a tenant-isolation test). ACA-2723 (the press controls: elicitation, the in-app approval list,
   out-of-band push). ACA-2746 (counts per grant, kill switches, an operator block list per client). ACA-2727
   (MCP Apps cards: they render the same allow-listed facts, no new data).
 - **Flag:** `ai.connectors.staff` (academy ceiling, owner-only), `ai.mcp.server`, `ai.mcp.apps`: OFF in

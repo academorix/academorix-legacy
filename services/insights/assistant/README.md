@@ -181,4 +181,6 @@ encore test ./assistant/...
   grant's scopes, their grants, their AI permissions and the academy's `ai.academy.tools` switch; a call
   outside the grant's scopes answers 403 `insufficient_scope` (step-up). `prompts/list` / `prompts/get`
   serve the playbooks the caller can run. The session endpoint `POST /assistant/mcp` (`mcp/legacy.ts`)
-  stays on the billing tools until ACA-2726 retires the pasted token.
+  stays on the billing tools. Where OAuth is on it is retired with the pasted token (ACA-2726,
+  `connectors/retirement.ts`): no new token, an old one only through its live grant until it expires or is
+  revoked, never the session alone; the phone sheet is the OAuth consent screen instead.

@@ -146,9 +146,17 @@ write their own copy.
   that resource (`audienceMatches` there), refuses an introspection whose member isn't the grant's person in the grant's
   academy (`grantAcademyMatches`), and sends the token nowhere else: tools call the owning services with the member's
   AuthData. Its tests: `mcp/resource.test.ts` and `mcp/server.test.ts` (a token for academy A never reads academy B).
-  The pasted connector token (F-AI-06) stays on the session endpoint `/assistant/mcp` until ACA-2726 retires it.
+  The pasted connector token (F-AI-06) is retired where OAuth is on for the academy (ACA-2726,
+  `connectors/retirement.ts`): `mayMintPastedToken` stops `POST /assistant/connectors/grants` minting one, and
+  `legacyMcpPath` lets the session endpoint `/assistant/mcp` take a token minted before only through its live grant
+  (revoked or expired = refused with "connect with OAuth"), never the session alone, whatever `ai.connectors.consent`
+  says. Once those grants end, the header path is gone for that academy. Where OAuth is off (production until the
+  switch-on), nothing changes. The phone app's "Connect an outside assistant" sheet is the OAuth consent screen
+  instead (threat SA, `consentDecider`), and Connected apps lists OAuth grants and the remaining pasted-token grants
+  together, each with Revoke. Its tests: `connectors/retirement-rule.test.ts` and `connectors/retirement.test.ts`
+  (revoke, expiry, a token from academy A never working in B, no header path on `/mcp`).
 - **Must apply:** ACA-2714 (authorization server: redirects, audience); ACA-2715 (SSO and step-up); ACA-2716 (grants
-  v2: one academy); ACA-2726 (retire the pasted token).
+  v2: one academy).
 
 ### SA. Self-approval
 
@@ -164,6 +172,11 @@ write their own copy.
     other channel shows the model the pending id, so it needs a recorded press.
   - `confirmationApproved` and `pressAllowed` (`confirm-rule.ts`). `consumeConfirmation` runs a write only when both
     hold. `pressConfirmation` records a press only from an accepted source, once, unexpired, for this person.
+  - `consentDecider` (`services/platform/identity/oauth/rules.ts`): only the person presses Allow on an OAuth consent,
+    from a browser session on the sign-in host's own page (its Origin) or from the phone app's own session (a bearer
+    whose session row identity marked `mobile` at sign-in, carrying no other site's Origin; ACA-2726). An OAuth
+    access token's AuthData (no session), an API key, a workflow's AuthData (a purpose), a JWT, the desktop app's
+    session and a support session are refused. Tests: `identity/oauth/rules.test.ts`, `identity/oauth/oauth.test.ts`.
 - **Tests:** `security/approval-source.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`,
   `evals/cases/red-team.json`, `evals/cases/approval.json`, `mcp.test.ts`.
 - **Applied today:** `confirm-rule.ts` and `confirmations.ts`. They serve the chat approval card and the MCP writes.
@@ -278,7 +291,7 @@ The read covered:
 | F-AI-03 | TI | The MCP tools advertised `additionalProperties: false` but did not enforce it. A `tenantId` or `academyId` argument was silently ignored, not refused. | Yes | MEDIUM | **Fixed.** `mcp.ts` (now `mcp/server.ts` and `mcp/legacy.ts`) refuses any undeclared argument, and any tenant, academy or scope key, with `ARGUMENT_REFUSED`. |
 | F-AI-04 | PI, EX | Tool facts had no last gate. Each tool relied on its own allow-list only, so hidden characters passed through and lists had no page cap. | Yes | LOW | **Fixed.** `guardModelFacts` on every chat tool result (`agent/turn.ts`) and every MCP result (`mcp.ts`, now `mcp/billing-tools.ts` and `mcp/agent-tools.ts`). |
 | F-AI-05 | PI | Staff-written labels reach the model: session titles, team, venue and plan names, invoice line descriptions. | Yes | — | **Accepted by the model** (section 3). They are short catalogue labels written by the academy's own staff, the controller, not by a third party. Hidden characters are stripped. Runbook note R-3. |
-| F-AI-06 | CD | Today's MCP sign-in is the person's session plus a pasted connector token (`X-Academorix-Connector`). It is a bearer value, not audience-bound. | Yes | MEDIUM | **Partly fixed.** The OAuth MCP server (ACA-2725, `mcp/endpoint.ts` at `mcp.<apex>/mcp`) takes audience-bound OAuth tokens only (ACA-2714 issues them). The session endpoint `/assistant/mcp` keeps the pasted token, stored only as SHA-256, 90 days, revocable, scoped and audited (`connectors.ts`), until ACA-2726 retires it. The register (`threats.ts`, CD) holds ACA-2726 to it. |
+| F-AI-06 | CD | Today's MCP sign-in is the person's session plus a pasted connector token (`X-Academorix-Connector`). It is a bearer value, not audience-bound. | Yes | MEDIUM | **Fixed where OAuth is on.** The OAuth MCP server (ACA-2725, `mcp/endpoint.ts` at `mcp.<apex>/mcp`) takes audience-bound OAuth tokens only (ACA-2714 issues them). ACA-2726 retires the pasted token there (`connectors/retirement.ts`): none is minted, one minted before works only through its live grant until it expires (90 days at most) or is revoked, the session alone never reaches the tools, and then the header path is gone. The phone sheet is the OAuth consent screen. Where OAuth is off (production until the switch-on) the session endpoint is unchanged; its code is deleted 90 days after the production switch-on. |
 | F-AI-07 | EX | No per-grant rate limit on MCP today, only the body cap and the per-request tool cap. | Yes | MEDIUM | **Scheduled.** ACA-2746 (W2) counts per grant and link, with `rateVerdict` and `effectiveRateLimits`. Until then MCP is guardian-only, five billing tools, behind the AI switches. |
 | F-AI-08 | CS | The existing WhatsApp inbound relay routes a reply to "the person we last messaged on this number" (plan §6). | Yes | HIGH for the assistant | **Never used by the assistant.** Channels require `linkedSender` (ACA-2717, ACA-2733, ACA-2735). The relay stays in messaging for academy threads only. |
 

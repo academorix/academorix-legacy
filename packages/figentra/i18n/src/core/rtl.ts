@@ -89,6 +89,20 @@ export function isolate(text: string): string {
   return `⁨${text}⁩`;
 }
 
+/**
+ * Directional isolate (LRI or RLI … PDI): the text runs `dir` and cannot reorder what is around
+ * it, the plain-text form of `<bdi dir="…">` / `unicode-bidi: isolate`. For text in another
+ * language than the page, such as an English fallback inside a Persian screen.
+ */
+export function isolateAs(text: string, dir: Direction): string {
+  return `${dir === "rtl" ? "\u2067" : "\u2066"}${text}\u2069`;
+}
+
+/** The text inside one `isolateAs` wrapper, or the text unchanged when it is not wrapped. */
+export function unwrapIsolate(text: string): string {
+  return /^[\u2066\u2067][\s\S]*\u2069$/.test(text) ? text.slice(1, -1) : text;
+}
+
 /** Strips the bidi control characters `isolate` and the bidi pseudo-locale add. */
 export function stripBidiControls(text: string): string {
   return text.replace(/[‎‏‪-‮⁦-⁩]/g, "");

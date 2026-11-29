@@ -4,3 +4,4 @@ export {
   type LanguageSwitcherProps,
   type LanguageSwitcherWords,
 } from "./language-switcher";
+export { markFallbackWeb } from "./fallback";

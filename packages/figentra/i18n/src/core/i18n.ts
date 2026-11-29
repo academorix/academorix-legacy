@@ -60,11 +60,12 @@ export function createI18n<L extends string, K extends string = string>(
   };
   const fallbackCode = opts.locales.get(opts.locales.defaultLocale).catalog;
   const formatLocale = resolveFormatLocale(ctx, { calendar: null });
+  // The bidi pseudo-locale lays the UI out right-to-left.
+  const dir = definition.pseudo === "bidi" ? "rtl" : definition.dir;
   return {
     locale: opts.locale,
     definition,
-    // The bidi pseudo-locale lays the UI out right-to-left.
-    dir: definition.pseudo === "bidi" ? "rtl" : definition.dir,
+    dir,
     formatLocale,
     digits,
     calendar,
@@ -73,6 +74,9 @@ export function createI18n<L extends string, K extends string = string>(
       locale: formatLocale,
       messages: opts.catalogs[definition.catalog] ?? {},
       fallback: opts.catalogs[fallbackCode],
+      // A key the active catalogue lacks shows the default language's text: mark it as such.
+      fallbackLocale: definition.catalog === fallbackCode ? null : fallbackCode,
+      dir,
       overrides: opts.overrides,
       pseudo: definition.pseudo,
       onMissing: opts.onMissing ? (key) => opts.onMissing?.(key, opts.locale) : undefined,

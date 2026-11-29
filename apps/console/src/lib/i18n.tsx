@@ -7,6 +7,7 @@ import {
   type AcademorixMessageKey,
 } from "@academorix/i18n/definitions";
 import { createI18nHooks, I18nOverrides, I18nProvider } from "@academorix/i18n/react";
+import { markFallbackWeb } from "@academorix/i18n/web/fallback";
 import { useScopeLevels } from "@academorix/tenancy";
 import { BootSplash } from "@/components/boot-splash";
 import { setFormatLocale } from "@/components/dashboard/datetime";
@@ -329,6 +330,7 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
             locales={ACADEMORIX_LOCALES}
             onLocaleChange={setLocale}
             onMissing={warnMissing}
+            renderFallback={markFallbackWeb}
           >
             <AriaLocale>{children}</AriaLocale>
           </I18nProvider>

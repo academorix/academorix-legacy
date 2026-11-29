@@ -6,6 +6,7 @@ import {
   createI18nHooks,
   I18nOverrides,
   I18nProvider,
+  markFallbackNative,
 } from "@academorix/i18n/native";
 import { useScopeLevels } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
@@ -252,6 +253,7 @@ export function AppI18n({ children }: { children: ReactNode }) {
         locales={ACADEMORIX_LOCALES}
         onLocaleChange={setLocale}
         onMissing={warnMissing}
+        renderFallback={markFallbackNative}
       >
         {children}
         {applying ? <ApplyingLanguage locale={applying} /> : null}

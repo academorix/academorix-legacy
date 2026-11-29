@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { createI18n } from "@academorix/i18n";
+import { createI18n, isolateAs, unwrapIsolate } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 
 import {
@@ -171,12 +171,17 @@ describe("the disclosure's words", () => {
   const BODY = "console.video.processedIn.body";
   const METERING = "setting.video.metering.cloudRunMicrosPerHour.description";
   /** What a reader of `lang` sees for `key`: the console's translator, English as the fallback. */
-  const shown = (lang: AcademorixLocale, key: string) =>
+  const translate = (lang: AcademorixLocale, key: string) =>
     createI18n({
       locales: ACADEMORIX_LOCALES,
       catalogs: { en: catalogue("en"), [lang]: catalogue(lang) },
       locale: lang,
     }).t(key);
+  /**
+   * The words the reader sees. An English fallback inside a right-to-left page comes back isolated
+   * left-to-right (LRI … PDI); the words are the text inside.
+   */
+  const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
 
   it("name Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
     for (const lang of ["en", ...REVIEWED]) {
@@ -217,6 +222,10 @@ describe("the disclosure's words", () => {
       assert.equal(BODY in c, false, `${lang}: ${BODY} falls back to English`);
       assert.equal(METERING in c, false, `${lang}: ${METERING} falls back to English`);
       assert.equal(shown(lang, BODY), en[BODY], `${lang}: reads the English body`);
+      // Inside a right-to-left page the English is isolated left-to-right.
+      const english = en[BODY] ?? "";
+      const rtl = ACADEMORIX_LOCALES.get(lang).dir === "rtl";
+      assert.equal(translate(lang, BODY), rtl ? isolateAs(english, "ltr") : english, lang);
       assert.equal(shown(lang, METERING), en[METERING], `${lang}: reads the English metering text`);
     }
   });

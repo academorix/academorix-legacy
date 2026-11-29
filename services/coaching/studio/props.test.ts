@@ -5,7 +5,7 @@ import { files, studio } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { StudioPropRow } from "./entities";

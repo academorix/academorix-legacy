@@ -1718,7 +1718,7 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
-  // --- gate check-in credentials (blueprint §13.7) — `services/academy/attendance/credentials.ts`
+  // --- gate check-in credentials (blueprint §13.7) — `services/academy/attendance/src/modules/attendance/actions/credentials.ts`
   accessCredentials: {
     service: "attendance",
     endpoint: "GET /attendance/credentials",

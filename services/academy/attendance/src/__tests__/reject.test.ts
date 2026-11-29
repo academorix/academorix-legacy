@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { attendance } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
+import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * 2.61 (a): a head coach / manager sends a submitted register back for correction.

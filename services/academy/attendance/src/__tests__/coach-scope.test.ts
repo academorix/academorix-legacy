@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { attendance } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../../lib/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
+import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * Coach scoping on registers: a coach reads and takes attendance only for the teams they hold a

@@ -28,13 +28,13 @@ import {
   attendanceRecorded,
   type AttendanceCorrectedV1,
   type AttendanceRecordedV1,
-} from "../../../academy/attendance/src/modules/attendance/events/events.event";
+} from "../../../academy/attendance/src/infra/topics";
 import {
   sessionBookingChanged,
   sessionChanged,
   type SessionBookingChangedV1,
   type SessionChangedV1,
-} from "../../../academy/scheduling/events";
+} from "../../../academy/scheduling/src/infra/topics";
 import { billingAtAct } from "../billing-pause";
 import { systemActor, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";

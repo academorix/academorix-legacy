@@ -5,7 +5,7 @@ import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { clearStaff } from "./testing";
 
 /*

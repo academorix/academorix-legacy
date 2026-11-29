@@ -16,7 +16,7 @@ import {
   enrollmentChanged,
   type AthleteUpdatedV1,
   type EnrollmentChangedV1,
-} from "../../academy/people/events";
+} from "../../academy/people/src/infra/topics";
 import { authAs } from "../../lib/synthetic-auth";
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";

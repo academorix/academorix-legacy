@@ -5,7 +5,7 @@ import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { reports } from "~encore/clients";
 
-import { athleteRegistered, enrollmentChanged } from "../../academy/people/events";
+import { athleteRegistered, enrollmentChanged } from "../../academy/people/src/infra/topics";
 import { safetyAlert, type SafetyAlertV1 } from "../../care/safety/events";
 import { invoiceChanged } from "../../money/commerce/events";
 import { authAs } from "../../lib/synthetic-auth";

@@ -4,12 +4,12 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
-import type { AttendanceRecordedV1 } from "../../../../academy/attendance/src/modules/attendance/events/events.event";
+import type { AttendanceRecordedV1 } from "../../../../academy/attendance/src/infra/topics";
 import { idem } from "../../../../lib/testing";
 import { systemActor, writeOp } from "../../op";
 import { getOrm } from "../../orm";
 import { signStripePayload } from "../../stripe";
-import { linkFamily } from "../../../../academy/people/testing";
+import { linkFamily } from "../../../../academy/people/src/__tests__/testing";
 import { makeWorld, type World } from "../../test-world";
 import { handleStripeWebhook } from "../../webhook";
 import { onAttendanceRecorded } from "../consumption";

@@ -6,8 +6,13 @@ import { ai, assistant, config, people, safety, scheduling, tenancy } from "~enc
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { bufferedStepSocket } from "../../../lib/ai/remote-model";
-import { claimFamilyInvites, draft } from "../../../academy/people/testing";
-import { joinU10, oneOff, opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { claimFamilyInvites, draft } from "../../../academy/people/src/__tests__/testing";
+import {
+  joinU10,
+  oneOff,
+  opsWorld,
+  type OpsWorld,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../care/safety/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
 import { CACHED_CONTEXT_HEADER } from "../../../platform/ai/step-call";

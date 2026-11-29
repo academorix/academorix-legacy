@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { at, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { at, opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { recordChanged } from "../../platform/live/src/infra/topics";
 
 /*

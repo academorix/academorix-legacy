@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, scheduling } from "~encore/clients";
 
-import type { FixtureChangedV1 } from "../../../academy/competition/events";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import type { FixtureChangedV1 } from "../../../academy/competition/src/infra/topics";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { authAs } from "../../../lib/testing";
 import { onFixtures } from "../subscriptions";
 

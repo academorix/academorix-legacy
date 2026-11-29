@@ -4,8 +4,8 @@ import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
-import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/events";
-import { rosterChanged, type RosterChangedV1 } from "../../academy/scheduling/events";
+import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/src/infra/topics";
+import { rosterChanged, type RosterChangedV1 } from "../../academy/scheduling/src/infra/topics";
 import {
   staffChanged,
   teamChanged,

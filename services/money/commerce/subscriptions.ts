@@ -10,7 +10,7 @@ import {
   type BookingCreatedV1,
 } from "../../venue/facilities/events";
 import { authAs } from "../../lib/synthetic-auth";
-import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/events";
+import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/src/infra/topics";
 import { InvoiceRow, OrderRow, PlanRow } from "./entities";
 import { invoiceChanged, invoiceIssuedForRegistration, type InvoiceChangedV1 } from "./events";
 import { BOOKING_DEPOSIT_LINE, voidExternalOrder } from "./external-orders";

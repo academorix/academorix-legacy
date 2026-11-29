@@ -31,7 +31,7 @@ import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { config, files, people, safety, tenancy } from "~encore/clients";
 
-import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/events";
+import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/src/infra/topics";
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
 import { requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -196,7 +196,7 @@ export function answersFrom(
   return out;
 }
 
-/** people.athleteFacts answers at most this many athletes (services/academy/people/internal.ts). */
+/** people.athleteFacts answers at most this many athletes (services/academy/people/src/modules/athletes/actions/internal.ts). */
 export const ATHLETE_LIST_CAP = 5000;
 
 /** Answers read from a list that stopped at its cap: someone missing from it is not known to be gone. */

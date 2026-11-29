@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import type { TransferChangedV1 } from "../../../academy/people/events";
+import type { TransferChangedV1 } from "../../../academy/people/src/infra/topics";
 import { makeWorld, type World } from "../../../money/commerce/test-world";
 import { onGuardianLinks } from "../subscriptions";
 import { onTransferChanged } from "../transfer-subscription";

@@ -12,7 +12,7 @@ import {
   moduleFiles,
   outcomeOf,
 } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { flagStoreUnreachableForTest } from "../../../platform/config/store";
 import { careWorld, type CareWorld } from "../../safety/test-world";
 import { gate } from "../gate";

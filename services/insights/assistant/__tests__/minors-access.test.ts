@@ -5,7 +5,11 @@ import { ai, assistant, people } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { MINOR_AI_OFF } from "../minors";
 import { handleMcp, MCP_AI_OFF } from "../mcp";
 

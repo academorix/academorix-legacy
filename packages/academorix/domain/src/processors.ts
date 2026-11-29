@@ -373,7 +373,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A staff member connects their own calendar.",
-    evidence: "services/academy/calendar-sync/config.ts",
+    evidence: "services/academy/calendar-sync/src/modules/calendar_sync/services/config.ts",
   }),
   E({
     key: "microsoftOutlook",
@@ -387,7 +387,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "member",
     note: "A staff member connects their own calendar.",
-    evidence: "services/academy/calendar-sync/config.ts",
+    evidence: "services/academy/calendar-sync/src/modules/calendar_sync/services/config.ts",
   }),
   E({
     key: "appleWallet",

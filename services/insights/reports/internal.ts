@@ -4,14 +4,20 @@ import { api } from "encore.dev/api";
 import type {
   AttendanceHistoryImportedV1,
   AttendanceSubmittedV1,
-} from "../../academy/attendance/src/modules/attendance/events/events.event";
+} from "../../academy/attendance/src/infra/topics";
 import type {
   InvoiceChangedV1,
   PaymentAttemptRecordedV1,
   RefundChangedV1,
 } from "../../money/commerce/events";
-import type { AthleteRegisteredV1, EnrollmentChangedV1 } from "../../academy/people/events";
-import type { SessionChangedV1, SessionHistoryImportedV1 } from "../../academy/scheduling/events";
+import type {
+  AthleteRegisteredV1,
+  EnrollmentChangedV1,
+} from "../../academy/people/src/infra/topics";
+import type {
+  SessionChangedV1,
+  SessionHistoryImportedV1,
+} from "../../academy/scheduling/src/infra/topics";
 import { guard } from "../../lib/errors";
 import {
   RptAthleteRow,

@@ -5,7 +5,7 @@ import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF } from "../api";
 import { AiExternalUsageRow, AiUsageRow } from "../entities";
 import { gpuCredits } from "../external";

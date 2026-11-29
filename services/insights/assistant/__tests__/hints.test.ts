@@ -5,7 +5,7 @@ import { ai, assistant, config, settings } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 
 /*
  * The hint endpoints (plan ai-full-scope §5): the server applies the frequency rules when the app

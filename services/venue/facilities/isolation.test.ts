@@ -4,7 +4,12 @@ import { config, facilities } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
-import { at, dayFromNow, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import {
+  at,
+  dayFromNow,
+  opsWorld,
+  type OpsWorld,
+} from "../../academy/scheduling/src/__tests__/test-world";
 import { downtown } from "@academorix/venue";
 
 import {

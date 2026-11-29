@@ -4,7 +4,7 @@ import { marketing, tenancy } from "~encore/clients";
 
 import type { Hop, HopAnswer } from "../../../lib/guarded-fetch";
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { publicSite } from "../site";
 import {
   askPost,

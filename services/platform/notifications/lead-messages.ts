@@ -7,7 +7,10 @@ import { Subscription } from "encore.dev/pubsub";
 import { identity } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
-import { leadMessageRequested, type LeadMessageRequestedV1 } from "../../academy/people/events";
+import {
+  leadMessageRequested,
+  type LeadMessageRequestedV1,
+} from "../../academy/people/src/infra/topics";
 import { sendEmail, type SendOutcome } from "./channels";
 import { academyOf, emailAcademy, smsCallbackUrl } from "./core";
 import { getOrm } from "./orm";

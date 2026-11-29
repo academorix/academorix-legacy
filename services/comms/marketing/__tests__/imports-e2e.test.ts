@@ -6,7 +6,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, marketing, notifications, people } from "~encore/clients";
 
 import { idem, testSlug } from "../../../lib/testing";
-import { buildTestWorld, draft, letters, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  letters,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { dispatchTenant } from "../campaigns";
 import { effectiveFor } from "../consent";
 import { confirmByToken, sendConfirmations } from "../imports";

@@ -2,7 +2,7 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
-import { transferChanged, type TransferChangedV1 } from "../../academy/people/events";
+import { transferChanged, type TransferChangedV1 } from "../../academy/people/src/infra/topics";
 import { authAs } from "../../lib/synthetic-auth";
 import { deliverIntent } from "./core";
 import { guardiansOf } from "./subscriptions";

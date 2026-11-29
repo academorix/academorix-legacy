@@ -28,7 +28,7 @@ import type {
   CompetitionRowWire,
   EnterResultOutcomeWire,
   FixtureDetailWire,
-} from "../../academy/competition/wire";
+} from "../../academy/competition/src/modules/competition/functions/wire";
 import type {
   AthletePerformanceWire,
   AwardShareWire,

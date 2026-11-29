@@ -5,7 +5,7 @@ import { identity, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../audit/events";
 import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
-import { guardianLinked, type GuardianLinkedV1 } from "../../academy/people/events";
+import { guardianLinked, type GuardianLinkedV1 } from "../../academy/people/src/infra/topics";
 import { staffTransferCompleted, teamChanged } from "../tenancy/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";

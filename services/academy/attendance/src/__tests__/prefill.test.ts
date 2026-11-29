@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { prefill } from "../../api";
+import { prefill } from "../modules/attendance/actions/api";
 
 // Spec 057 V.27: `attendance.defaultStatus` decides the unsaved register; a declined RSVP stays excused.
 describe("register prefill", () => {

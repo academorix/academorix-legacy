@@ -4,7 +4,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, scheduling, tenancy } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { dayFromNow, opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import {
+  dayFromNow,
+  opsWorld,
+  type OpsWorld,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { choosableDraft } from "../site-preview";
 import { liveData } from "../site-v2";
 import { declareStaff, publishSiteV2 } from "../test-fixtures";

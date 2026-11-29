@@ -5,7 +5,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { deliverIntent, sendDigests } from "../core";
 import { getOrm } from "../orm";
 import { setProviderFetchForTests } from "../providers/sms";

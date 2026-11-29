@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { FAKE_PORTRAIT_COST_MICROS } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { meterUnmetered } from "../credits";
 import { getOrm } from "../orm";
 

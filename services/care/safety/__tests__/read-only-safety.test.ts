@@ -13,7 +13,10 @@ import {
 import type { AuthData } from "../../../lib/auth-data";
 import { coded } from "../../../lib/errors";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { sessionLaterToday, soonSession } from "../../../academy/scheduling/test-world";
+import {
+  sessionLaterToday,
+  soonSession,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { intentsPort } from "../core";
 import { careWorld, code, dutyCoach, settled, type CareWorld } from "../test-world";
 

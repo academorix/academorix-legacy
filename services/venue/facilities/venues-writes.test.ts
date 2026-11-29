@@ -7,7 +7,7 @@ import { auditMessage } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { VenueModelRow } from "./entities";
 import { getOrm } from "./orm";
 import { actorIdOf, cleanVersionNote, DRAFT_AUDIT_WINDOW_MS, supportReason } from "./venues";

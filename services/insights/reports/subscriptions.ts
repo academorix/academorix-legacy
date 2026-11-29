@@ -5,7 +5,7 @@ import {
   attendanceHistoryImported,
   attendanceSubmitted,
   type AttendanceHistoryImportedV1,
-} from "../../academy/attendance/src/modules/attendance/events/events.event";
+} from "../../academy/attendance/src/infra/topics";
 import {
   invoiceChanged,
   paymentAttemptRecorded,
@@ -18,12 +18,12 @@ import {
   enrollmentChanged,
   leadChanged,
   type LeadChangedV1,
-} from "../../academy/people/events";
+} from "../../academy/people/src/infra/topics";
 import {
   sessionChanged,
   sessionHistoryImported,
   type SessionHistoryImportedV1,
-} from "../../academy/scheduling/events";
+} from "../../academy/scheduling/src/infra/topics";
 import {
   scopeChanged,
   staffChanged,

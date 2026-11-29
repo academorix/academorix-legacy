@@ -1,7 +1,7 @@
 /**
  * The academy's written instruction for a desk that can't verify a pickup offline (spec 054 OD-5,
  * setting `frontDesk.pickup.offlineFallback`). Mirrors the server's default
- * (services/academy/front-desk/settings-definitions.ts), so a desk that never loaded settings
+ * (services/academy/front-desk/src/modules/reception/functions/settings-definitions.ts), so a desk that never loaded settings
  * still shows a safe instruction. Pure, so it is unit-testable.
  */
 export const PICKUP_FALLBACK_KEY = "frontDesk.pickup.offlineFallback";

@@ -3,7 +3,7 @@ import { bookingIntents } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { CommerceNoticeV1 } from "../../../money/commerce/events";
-import type { PrivateBookingChangedV1 } from "../../../academy/scheduling/events";
+import type { PrivateBookingChangedV1 } from "../../../academy/scheduling/src/infra/topics";
 import { makeWorld, type World } from "../../../money/commerce/test-world";
 import { recordChanged } from "../../live/src/infra/topics";
 import type { AccountNoticeV1, TenantErasureRequestedV1 } from "../../tenancy/events";

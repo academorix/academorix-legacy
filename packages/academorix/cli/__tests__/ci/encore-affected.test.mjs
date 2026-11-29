@@ -83,15 +83,16 @@ const FIXTURE = {
   "services/lib/errors.test.ts": 'import { AppError } from "./errors";\n',
 
   "services/academy/people/encore.service.ts": service("people"),
-  "services/academy/people/core.ts": "export const normalise = (s: string) => s.trim();\n",
-  "services/academy/people/athletes.ts":
+  "services/academy/people/src/modules/athletes/services/core.ts":
+    "export const normalise = (s: string) => s.trim();\n",
+  "services/academy/people/src/modules/athletes/actions/athletes.ts":
     'import { api } from "encore.dev/api";\nimport { normalise } from "./core";\nimport { AppError } from "../../lib/errors";\n' +
     "export const getAthlete = api({}, async () => ({ name: normalise(' a ') }));\n" +
     "export const listAthletes = api<{}, {}>({}, async () => ({}));\n",
-  "services/academy/people/events.ts":
+  "services/academy/people/src/infra/topics.ts":
     'import { Topic } from "encore.dev/pubsub";\nexport const athleteChanged = new Topic("athlete-changed", {});\n',
   "services/academy/people/migrations/1_init.up.sql": "CREATE TABLE athletes (id text);\n",
-  "services/academy/people/athletes.test.ts":
+  "services/academy/people/src/modules/athletes/__tests__/athletes.test.ts":
     'import { people } from "~encore/clients";\npeople.getAthlete();\n',
   "services/academy/people/README.md": "# people\n",
 
@@ -207,7 +208,7 @@ test("backend packages: the backend's workspace dependencies and theirs, nothing
 });
 
 test("a changed service runs its own tests, its importers and its callers up to two calls deep", () => {
-  const s = select(["services/academy/people/core.ts"]);
+  const s = select(["services/academy/people/src/modules/athletes/services/core.ts"]);
   assert.equal(s.mode, "affected");
   assert.deepEqual(s.services, ["academy/people"]);
   assert.deepEqual(s.files, [
@@ -224,7 +225,9 @@ test("a changed service runs its own tests, its importers and its callers up to 
 });
 
 test("without a depth limit the calls are followed to the end", () => {
-  const s = select(["services/academy/people/core.ts"], { maxHops: Infinity });
+  const s = select(["services/academy/people/src/modules/athletes/services/core.ts"], {
+    maxHops: Infinity,
+  });
   assert.ok(s.files.includes("insights/reports/summary.test.ts"));
   assert.ok(s.files.includes("platform/audit/trail.test.ts"));
   assert.ok(!s.files.includes("money/commerce/other.test.ts"));
@@ -340,7 +343,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
   const summary = join(dir, "step-summary");
   const changed = join(dir, "changed.txt");
   writeFileSync(out, "");
-  writeFileSync(changed, "services/academy/people/core.ts\n");
+  writeFileSync(changed, "services/academy/people/src/modules/athletes/services/core.ts\n");
   const env = { GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary, ENCORE_SELF_RUNNER: "" };
   // Measured minutes (services/scripts/test-weights.json) for the per-service rows below; removed again at the end.
   const weightsFile = join(dir, "services/scripts/test-weights.json");
@@ -546,7 +549,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
     "docs/domain-connect/academorix.com.custom-domain.json",
     "apps/mobile/app/index.tsx",
     "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
-    "services/academy/people/core.ts",
+    "services/academy/people/src/modules/athletes/services/core.ts",
   ]) {
     const plan = gate(path, "docs/notes.md");
     assert.equal(plan.mode, "full", path);
@@ -560,7 +563,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
 test("paths git would quote, or with spaces, run the full suite (M1)", () => {
   for (const path of ["services/academy/people/café.ts", "services/a b.ts", 'services/x"y.ts'])
     assert.equal(select([path]).mode, "full", path);
-  assert.equal(isOddPath("services/academy/people/core.ts"), false);
+  assert.equal(isOddPath("services/academy/people/src/modules/athletes/services/core.ts"), false);
   assert.equal(isOddPath("apps/landing/app/[slug]/page.tsx"), false);
   assert.equal(isOddPath("services/é.ts"), true);
   assert.equal(isOddPath("services/a\nb.ts"), true);
@@ -610,7 +613,10 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
   ])
     assert.equal(scope([path, "apps/landing/page.tsx"]).affected, false, path);
   assert.equal(scope(["apps/landing/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected, true);
-  assert.equal(scope(["services/academy/people/core.ts"]).affected, true);
+  assert.equal(
+    scope(["services/academy/people/src/modules/athletes/services/core.ts"]).affected,
+    true,
+  );
   assert.equal(scope(["apps/landing/page.tsx"], "main").affected, false);
   assert.equal(scope(["apps/landing/café.tsx"]).affected, false);
 });
@@ -630,7 +636,7 @@ const dir2 = (() => {
   const extra = {
     "services/care/safety/consent-text.test.ts":
       'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"));\n',
-    "services/academy/people/db.ts":
+    "services/academy/people/src/infra/database.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const db = new SQLDatabase("people", { migrations: "./migrations" });\n',
     "services/insights/feed/people-read.test.ts":
       'import { SQLDatabase } from "encore.dev/storage/sqldb";\nconst peopleDb = SQLDatabase.named("people");\n',
@@ -662,9 +668,10 @@ test("a migration runs the files reaching its database by name from another serv
   const s = selectEncoreTests(["services/academy/people/migrations/2_more.up.sql"], repo2);
   assert.ok(s.files.includes("insights/feed/people-read.test.ts"));
   assert.ok(
-    !selectEncoreTests(["services/academy/people/core.ts"], repo2).files.includes(
-      "insights/feed/people-read.test.ts",
-    ),
+    !selectEncoreTests(
+      ["services/academy/people/src/modules/athletes/services/core.ts"],
+      repo2,
+    ).files.includes("insights/feed/people-read.test.ts"),
   );
 });
 

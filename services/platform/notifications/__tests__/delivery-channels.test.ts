@@ -3,7 +3,11 @@ import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people } from "~encore/clients";
 
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { missingKeyOutcome } from "../channels";
 import { dispatchDue, rememberTenant } from "../core";
 import { handleResendWebhook, svixSignature, verifySvix } from "../email-webhooks";

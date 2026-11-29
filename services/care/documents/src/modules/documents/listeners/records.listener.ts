@@ -8,7 +8,10 @@ import { UniqueConstraintViolationException } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
 import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { documentChanged, type DocumentChangedV1 } from "../../../../../../academy/people/events";
+import {
+  documentChanged,
+  type DocumentChangedV1,
+} from "../../../../../../academy/people/src/infra/topics";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { DocRow } from "../../../../entities";
 import { getOrm } from "../../../../orm";

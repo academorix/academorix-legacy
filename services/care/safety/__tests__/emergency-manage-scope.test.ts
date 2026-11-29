@@ -4,9 +4,9 @@ import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { EventRow } from "../../../academy/scheduling/entities";
-import { getOrm as schedulingOrm } from "../../../academy/scheduling/orm";
-import { soonSession } from "../../../academy/scheduling/test-world";
+import { EventRow } from "../../../academy/scheduling/src/database/entities/entities";
+import { getOrm as schedulingOrm } from "../../../academy/scheduling/src/database/orm";
+import { soonSession } from "../../../academy/scheduling/src/__tests__/test-world";
 import { sweepTenant } from "../emergency-sweeper";
 import { emergencyHandoff } from "../events";
 import { careWorld, settled, type CareWorld } from "../test-world";

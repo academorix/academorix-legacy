@@ -6,7 +6,7 @@ import { ai, facilities } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { fakeEngine, overrideEngine, type EngineRequest } from "../../platform/ai/engine";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { VenueModelRow, VenueVersionRow } from "./entities";
 import { getOrm } from "./orm";
 import {

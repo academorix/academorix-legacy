@@ -4,7 +4,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { dispatchTenant } from "../campaigns";
 import { getOrm } from "../orm";
 

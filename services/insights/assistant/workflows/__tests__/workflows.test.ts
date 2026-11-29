@@ -5,7 +5,7 @@ import { ai, assistant, config } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { authAs, idem } from "../../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 import { fakeAi } from "../../../../platform/ai/fake-ai";
 import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../../entities";
 import { onAccountErased } from "../../member-erasure";

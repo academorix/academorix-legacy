@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { MarketingContent } from "@academorix/domain";
 import { marketing } from "~encore/clients";
 import { idem } from "../../../lib/testing";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { TemplateVersionRow } from "../entities";
 import { getOrm } from "../orm";
 

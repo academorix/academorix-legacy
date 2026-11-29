@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config } from "~encore/clients";
 
 import { auditRecorded } from "../../../platform/audit/events";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { profileOf } from "../agent/profile";

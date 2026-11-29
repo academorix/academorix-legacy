@@ -13,7 +13,7 @@ import {
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { auditRecorded } from "../../../platform/audit/events";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "../orm";
 import {
   attributionOf,

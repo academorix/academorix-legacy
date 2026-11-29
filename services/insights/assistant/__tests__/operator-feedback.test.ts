@@ -5,7 +5,7 @@ import { ai, assistant, support } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { groupFeedback, sessionFeedback } from "../operator-feedback";
 
 /*

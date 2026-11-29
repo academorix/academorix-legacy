@@ -4,7 +4,11 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { rememberTenant } from "../core";
 import { DeliveryRow, NotificationRow } from "../entities";
 import { getOrm } from "../orm";

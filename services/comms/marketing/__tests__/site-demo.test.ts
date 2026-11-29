@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import { commerce, marketing, scheduling, tenancy } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { dayFromNow, opsWorld, weekdayOf } from "../../../academy/scheduling/test-world";
+import {
+  dayFromNow,
+  opsWorld,
+  weekdayOf,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { publishSiteV2 } from "../test-fixtures";
 
 /*

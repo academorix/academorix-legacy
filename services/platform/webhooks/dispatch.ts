@@ -4,8 +4,8 @@ import { lookup } from "node:dns";
 import { request as httpsRequest } from "node:https";
 import type { LookupFunction } from "node:net";
 
-import { athleteRegistered } from "../../academy/people/events";
-import { attendanceSubmitted } from "../../academy/attendance/src/modules/attendance/events/events.event";
+import { athleteRegistered } from "../../academy/people/src/infra/topics";
+import { attendanceSubmitted } from "../../academy/attendance/src/infra/topics";
 import { invoiceChanged } from "../../money/commerce/events";
 import {
   afterAttempt,

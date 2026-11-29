@@ -7,8 +7,8 @@ import { commerce, settings } from "~encore/clients";
 import type {
   SessionBookingChangedV1,
   SessionChangedV1,
-} from "../../../../academy/scheduling/events";
-import { linkedAthletes } from "../../../../academy/people/testing";
+} from "../../../../academy/scheduling/src/infra/topics";
+import { linkedAthletes } from "../../../../academy/people/src/__tests__/testing";
 import { idem } from "../../../../lib/testing";
 import { systemActor, writeOp } from "../../op";
 import { getOrm } from "../../orm";

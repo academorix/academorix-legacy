@@ -3,7 +3,7 @@ import type { DefinitionsFile } from "@academorix/settings";
 import ai from "../ai/settings-definitions";
 import assistant from "../../insights/assistant/settings";
 import attendance from "../../academy/attendance/src/modules/attendance/attendance.settings";
-import calendar from "../../academy/calendar-sync/settings-definitions";
+import calendar from "../../academy/calendar-sync/src/modules/calendar_sync/functions/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import community from "../../comms/community/settings-definitions";
 import config from "../config/settings";
@@ -13,20 +13,20 @@ import development from "../../coaching/development/settings-definitions";
 import documents from "../../care/documents/src/modules/documents/functions/settings-definitions.function";
 import finance from "../../money/finance/settings-definitions";
 import forms from "../forms/src/modules/forms/functions/settings-definitions.function";
-import frontdesk from "../../academy/front-desk/settings-definitions";
+import frontdesk from "../../academy/front-desk/src/modules/reception/functions/settings-definitions";
 import identity from "../identity/settings";
 import marketing from "../../comms/marketing/settings-definitions";
 import messaging from "../../comms/messaging/settings-definitions";
 import notifications from "../notifications/settings-definitions";
-import people from "../../academy/people/settings-definitions";
+import people from "../../academy/people/src/modules/athletes/functions/settings-definitions";
 import safety from "../../care/safety/settings-definitions";
-import scheduling from "../../academy/scheduling/settings-definitions";
+import scheduling from "../../academy/scheduling/src/modules/scheduling/functions/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/src/modules/support_chat/support_chat.settings";
 import tenancy from "../tenancy/settings";
 import verification from "../verification/src/modules/cases/functions/settings-definitions.function";
 import videoAnalysis from "../../vision/video-analysis/settings-definitions";
-import workforce from "../../academy/workforce/settings-definitions";
+import workforce from "../../academy/workforce/src/modules/workforce/functions/settings-definitions";
 
 /*
  * Every module's Definitions File (spec 049), each under the product that owns it. Data and

@@ -4,7 +4,7 @@ import { studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 
 /*
  * Row 12.11: the operation layer reaches the audit log (one `studio_board.batch_committed` per

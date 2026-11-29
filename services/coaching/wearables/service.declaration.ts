@@ -89,7 +89,7 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       {
         name: "wearables-placements",
         export: "_enrollments",
-        topic: { file: "../../academy/people/events", export: "enrollmentChanged" },
+        topic: { file: "../../academy/people/src/infra/topics", export: "enrollmentChanged" },
         handler: {
           file: "./src/modules/wearables/listeners/placements-read-model.listener",
           export: "applyEnrollment",

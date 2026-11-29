@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { FileRow } from "../entities";
 import { getOrm } from "../orm";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "../video-storage";

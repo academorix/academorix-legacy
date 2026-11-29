@@ -1,6 +1,6 @@
 import { Subscription } from "encore.dev/pubsub";
 
-import { sessionChanged, trialSessionChanged } from "../../academy/scheduling/events";
+import { sessionChanged, trialSessionChanged } from "../../academy/scheduling/src/infra/topics";
 import { planChanged } from "../../money/commerce/events";
 import { teamChanged } from "../../platform/tenancy/events";
 import { dropSiteData, siteChose, siteShowsPlan } from "./site-v2";

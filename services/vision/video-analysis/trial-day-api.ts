@@ -8,7 +8,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
   trialVideoConsentChanged,
   type TrialVideoConsentChangedV1,
-} from "../../academy/people/events";
+} from "../../academy/people/src/infra/topics";
 import { requireVideoOn } from "./access";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";

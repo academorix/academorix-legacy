@@ -5,8 +5,12 @@ import { notifications, scheduling, settings } from "~encore/clients";
 import {
   sessionBookingChanged,
   type SessionBookingChangedV1,
-} from "../../../academy/scheduling/events";
-import { oneOff, opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+} from "../../../academy/scheduling/src/infra/topics";
+import {
+  oneOff,
+  opsWorld,
+  type OpsWorld,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { idem } from "../../../lib/testing";
 import { onSessionBookingChanged } from "../../../money/commerce/entitlements/consumption";
 import { grantUnits } from "../../../money/commerce/entitlements/units";

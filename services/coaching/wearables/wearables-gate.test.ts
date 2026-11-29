@@ -5,7 +5,7 @@ import { FOOTBAR_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, wearables } from "~encore/clients";
 
-import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../academy/people/src/__tests__/testing";
 import type { AuthData } from "../../lib/auth-data";
 import {
   declaredEndpoints,

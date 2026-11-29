@@ -34,7 +34,7 @@ import {
   type AthleteRegisteredV1,
   type EnrollmentChangedV1,
   type GuardianLinkedV1,
-} from "../../academy/people/events";
+} from "../../academy/people/src/infra/topics";
 import { recordSystemAudit } from "./audit-publish";
 import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
 import { VIDEO_ACCESS_MAX, VIDEO_ACCESS_RESOURCE, videoAccessLine } from "./video-access";

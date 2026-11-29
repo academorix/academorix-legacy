@@ -2,7 +2,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, support, tenancy } from "~encore/clients";
 
-import { opsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { asOperator } from "../../../platform/settings/test-fixtures";

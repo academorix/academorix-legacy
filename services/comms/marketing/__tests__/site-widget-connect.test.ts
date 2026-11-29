@@ -5,7 +5,7 @@ import { identity, marketing, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "../orm";
 import { hit } from "../../../lib/rate-limit";
 import { sendLimits } from "../cache";

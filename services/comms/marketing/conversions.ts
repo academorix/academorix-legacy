@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
 import { invoiceChanged } from "../../money/commerce/events";
-import { athleteRegistered } from "../../academy/people/events";
+import { athleteRegistered } from "../../academy/people/src/infra/topics";
 import { getOrm } from "./orm";
 import { tid } from "./tenant-sql";
 

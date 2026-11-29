@@ -5,7 +5,7 @@ import { ai, assistant, config, safety } from "~encore/clients";
 
 import { auditRecorded } from "../../../platform/audit/events";
 import { careWorld, giveFamilyConsent } from "../../../care/safety/test-world";
-import type { OpsWorld } from "../../../academy/scheduling/test-world";
+import type { OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { hashConnectorToken, purgeConnectorGrants } from "../connectors";

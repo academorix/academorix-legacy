@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, files } from "~encore/clients";
 
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { authAs, idem } from "../../../lib/testing";
 import { brandAssets, careFiles, variantKey } from "../bucket";
 import { deriveFile, removeVariants } from "../derive";

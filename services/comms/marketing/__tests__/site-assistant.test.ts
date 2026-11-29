@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ai, marketing } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
 import { getOrm } from "../orm";
 import {

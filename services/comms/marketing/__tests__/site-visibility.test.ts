@@ -7,7 +7,7 @@ import { iam, identity, marketing, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import type { AttemptStore } from "../../../lib/rate-attempt";
 import { takeNetworkAttempt, type RateLimitKey } from "../../../lib/rate-limit";
 import { auditRecorded } from "../../../platform/audit/events";

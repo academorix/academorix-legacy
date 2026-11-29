@@ -8,7 +8,7 @@ import {
   sessionBookingChanged,
   type PrivateBookingChangedV1,
   type SessionBookingChangedV1,
-} from "../../academy/scheduling/events";
+} from "../../academy/scheduling/src/infra/topics";
 import { authAs } from "../../lib/synthetic-auth";
 import { deliverIntent } from "./core";
 import { guardiansOf } from "./subscriptions";

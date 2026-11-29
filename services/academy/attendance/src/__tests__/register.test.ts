@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { attendance } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
+import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * Ported from packages/academorix/api/src/fixtures/client.test.ts ("head coach submit confirms; stale

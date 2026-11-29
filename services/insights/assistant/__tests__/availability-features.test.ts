@@ -5,7 +5,7 @@ import { ai, assistant, config } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { aiRoleExcluded, ROLE_AI_OFF } from "../role-rule";
 
 /*

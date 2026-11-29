@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, safety, scheduling } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { oneOff, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { oneOff, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { careWorld, giveFamilyConsent } from "../../../care/safety/test-world";
 import type { AuthData } from "../../../lib/auth-data";
 import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "../agent/tools/billing";

@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 
 /*
  * Spec 047 Phase 2 — studio's side of Live Boards: admission, the stored Yjs document (seeded

@@ -9,7 +9,7 @@ import {
   sessionLaterToday,
   soonSession,
   type OpsWorld,
-} from "../../../scheduling/test-world";
+} from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * `GET /attendance/today` in a busy academy (review of 23fc2ae83, M-D). Scheduling's read is

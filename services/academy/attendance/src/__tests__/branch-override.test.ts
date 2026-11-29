@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, settings } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
+import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * Spec 057 V.27: `attendance.defaultStatus` may be set per branch. A register under the branch

@@ -8,7 +8,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import type { TenantErasureRequestedV1 } from "../../tenancy/events";
 import { careFiles } from "../bucket";
 import { onTenantErasure } from "../erasure";

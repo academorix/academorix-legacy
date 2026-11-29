@@ -1,6 +1,6 @@
 import { transferIntents, type NotificationIntent } from "@academorix/domain";
 
-import type { TransferChangedV1 } from "../../academy/people/events";
+import type { TransferChangedV1 } from "../../academy/people/src/infra/topics";
 
 /*
  * `people.transfer-changed` → intents (notification gap NL3). Pure, so who hears what is tested

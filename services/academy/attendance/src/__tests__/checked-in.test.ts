@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, settings } from "~encore/clients";
 
 import { idem } from "../../../../lib/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
+import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * The checked-in counts for the live Venue page (L1, V3): counts of athletes OBSERVED present or late per session

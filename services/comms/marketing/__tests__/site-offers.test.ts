@@ -4,7 +4,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, marketing, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../lib/testing";
-import { dayFromNow, opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import {
+  dayFromNow,
+  opsWorld,
+  type OpsWorld,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { chosenFees, dayIn, offerItems, publicOffer, scopeOf } from "../site-offers";
 import { getOrm } from "../orm";
 import { recordSiteVersion } from "../site-version-store";

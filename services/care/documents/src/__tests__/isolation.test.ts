@@ -4,7 +4,11 @@ import { documents, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../../lib/auth-data";
 import { idem } from "../../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../../academy/people/src/__tests__/testing";
 import { onDocumentChanged } from "../modules/documents/listeners/records.listener";
 import { DocRow, RequestRow, SignatureRow, TemplateRow } from "../../entities";
 import { getOrm } from "../../orm";

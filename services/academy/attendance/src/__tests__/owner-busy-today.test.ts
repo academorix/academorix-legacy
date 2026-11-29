@@ -9,7 +9,7 @@ import {
   soonSession,
   opsWorld,
   type OpsWorld,
-} from "../../../scheduling/test-world";
+} from "../../../scheduling/src/__tests__/test-world";
 
 let w: OpsWorld;
 beforeAll(async () => {

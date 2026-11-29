@@ -9,11 +9,11 @@ import { commerce, settings, tenancy } from "~encore/clients";
 import type {
   AttendanceCorrectedV1,
   AttendanceRecordedV1,
-} from "../../../academy/attendance/src/modules/attendance/events/events.event";
-import type { SessionBookingChangedV1 } from "../../../academy/scheduling/events";
+} from "../../../academy/attendance/src/infra/topics";
+import type { SessionBookingChangedV1 } from "../../../academy/scheduling/src/infra/topics";
 import { idem } from "../../../lib/testing";
-import { GuardianLinkRow } from "../../../academy/people/entities";
-import { getOrm as peopleOrm } from "../../../academy/people/orm";
+import { GuardianLinkRow } from "../../../academy/people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../academy/people/src/database/orm";
 import { applyPayment, syncInvoiceUnderLock } from "../billing";
 import { InvoiceRow, ReturnRow } from "../entities";
 import { systemActor, writeOp } from "../op";
@@ -21,7 +21,7 @@ import { getOrm } from "../orm";
 import { createRefund } from "../refunds";
 import { loadSettings } from "../settings";
 import { signStripePayload } from "../stripe";
-import { linkFamily, linkedAthletes } from "../../../academy/people/testing";
+import { linkFamily, linkedAthletes } from "../../../academy/people/src/__tests__/testing";
 import { makeWorld, type World } from "../test-world";
 import { handleStripeWebhook } from "../webhook";
 import { heldInvoiceRefusal, sweepUnresolved } from "./exceptions";

@@ -2,7 +2,7 @@ import { isSiteV2, type SiteDocument, type SiteDocumentV2 } from "@academorix/do
 import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
-import { fixtureChanged, teamSiteChanged } from "../../academy/competition/events";
+import { fixtureChanged, teamSiteChanged } from "../../academy/competition/src/infra/topics";
 import { getOrm } from "./orm";
 import { resultsRefsOf } from "./site-results";
 import { dropSiteData } from "./site-v2";

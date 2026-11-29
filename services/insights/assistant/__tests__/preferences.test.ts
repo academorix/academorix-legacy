@@ -5,7 +5,7 @@ import { ai, assistant, config, settings } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { readPreferences } from "../preferences";
 
 /*

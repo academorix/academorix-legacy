@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { careFiles, variantKey } from "../bucket";
 import { SITE_IMAGE_VARIANTS, deriveFile, isDerivable } from "../derive";
 import { FileRow } from "../entities";

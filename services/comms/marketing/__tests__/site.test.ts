@@ -4,7 +4,7 @@ import { files, marketing, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "../../../lib/testing";
 import { publicFavicon } from "../site";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 
 /*
  * Academy website content (ADR-0021, row 15.22): starter draft, validated optimistic saves,

@@ -73,7 +73,11 @@ describe("sender class at every send path (ACA-2163)", () => {
  * else would move sign-in or security mail to the sending subdomain, whose reputation academy
  * complaints own. This scans every non-test source that calls the door.
  */
-const ACADEMY_CALLERS = new Set(["academy/people/invites.ts"].map((p) => p.split("/").join(sep)));
+const ACADEMY_CALLERS = new Set(
+  ["academy/people/src/modules/family_invites/actions/invites.ts"].map((p) =>
+    p.split("/").join(sep),
+  ),
+);
 const SERVICES = join(__dirname, "..", "..");
 
 function* sources(dir: string): Generator<string> {
@@ -102,7 +106,7 @@ describe("account mail stays on the root (ACA-2163)", () => {
       "platform/support/academy-invites.ts",
       "platform/tenancy/reply-to.ts",
       "platform/tenancy/signup.ts",
-      "academy/people/invites.ts",
+      "academy/people/src/modules/family_invites/actions/invites.ts",
     ])
       expect(rels, known).toContain(known);
   });
@@ -116,9 +120,10 @@ describe("account mail stays on the root (ACA-2163)", () => {
           /\bsender\s*:\s*["']academy["']/.test(src),
       )
       .map((c) => c.rel);
-    expect(offenders, "only academy/people/invites.ts may send academy-class mail here").toEqual(
-      [],
-    );
+    expect(
+      offenders,
+      "only academy/people/src/modules/family_invites/actions/invites.ts may send academy-class mail here",
+    ).toEqual([]);
   });
 
   it("the one allowlisted caller really does (a rename cannot leave a stale exemption)", () => {

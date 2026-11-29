@@ -4,7 +4,7 @@ import { people, person_registry } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import { buildTestWorld, draft, type TestWorld } from "../../academy/people/src/__tests__/testing";
 import { setRegistryRelationsForTests } from "./registry";
 
 /*

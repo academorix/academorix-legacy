@@ -4,7 +4,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people, settings, tenancy } from "~encore/clients";
 
 import { authAs, idem } from "../../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { deliverIntent } from "../core";
 import { getOrm } from "../orm";
 import { setProviderFetchForTests } from "../providers/sms";

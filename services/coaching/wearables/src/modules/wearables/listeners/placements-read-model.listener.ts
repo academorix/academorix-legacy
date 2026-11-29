@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import type { EnrollmentChangedV1 } from "../../../../../../academy/people/events";
+import type { EnrollmentChangedV1 } from "../../../../../../academy/people/src/infra/topics";
 import type { ScopeChangedV1 } from "../../../../../../platform/tenancy/events";
 import { PlacementRow } from "../../../../entities";
 import { getOrm } from "../../../../orm";

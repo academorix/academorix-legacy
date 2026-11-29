@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "./orm";
 
 /*

@@ -42,7 +42,10 @@ test("does not flag our own hosts or look-alike code", () => {
 
 test("flags tracking on transactional and auth surfaces", () => {
   assert.deepEqual(
-    rules("services/academy/people/invites.ts", "`${base}/invite/${t}?utm_source=email`"),
+    rules(
+      "services/academy/people/src/modules/family_invites/actions/invites.ts",
+      "`${base}/invite/${t}?utm_source=email`",
+    ),
     ["tracked-transactional-link"],
   );
   assert.deepEqual(rules("services/money/commerce/pay.ts", "withUtm(payUrl, utm)"), [

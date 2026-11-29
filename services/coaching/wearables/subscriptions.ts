@@ -3,7 +3,7 @@
 
 import { Subscription } from "encore.dev/pubsub";
 
-import { enrollmentChanged } from "../../academy/people/events";
+import { enrollmentChanged } from "../../academy/people/src/infra/topics";
 import { consentChanged } from "../../care/safety/events";
 import { scopeChanged } from "../../platform/tenancy/events";
 

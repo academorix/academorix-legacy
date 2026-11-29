@@ -7,7 +7,11 @@ import { marketing, notifications, people, settings } from "~encore/clients";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { runExportJob } from "../../../platform/files/export-testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 import { unsubscribe, unsubscribeByToken } from "../api-consent";
 import { dispatchTenant } from "../campaigns";
 import { getOrm } from "../orm";

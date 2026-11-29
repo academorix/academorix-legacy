@@ -72,7 +72,7 @@ test("which files are read", () => {
     assert.equal(isCounted(p), false, p);
   assert.ok(isTestFile("services/care/safety/a.test.ts"));
   assert.ok(isTestFile("packages/x/y/l.spec.tsx"));
-  assert.equal(isTestFile("services/academy/people/testing.ts"), false);
+  assert.equal(isTestFile("services/academy/people/src/__tests__/testing.ts"), false);
 });
 
 test("comments are not casts", () => {

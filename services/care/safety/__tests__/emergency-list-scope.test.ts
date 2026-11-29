@@ -4,7 +4,7 @@ import { safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { soonSession } from "../../../academy/scheduling/test-world";
+import { soonSession } from "../../../academy/scheduling/src/__tests__/test-world";
 import { BroadcastRow } from "../entities";
 import { getOrm } from "../orm";
 import { careWorld, type CareWorld } from "../test-world";

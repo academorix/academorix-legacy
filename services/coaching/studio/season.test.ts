@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 
 /*
  * The season plan (rows 32-34): a team's season grid from Schedule's calendar and sessions, the

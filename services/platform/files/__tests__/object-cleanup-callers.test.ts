@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { brandAssets, careFiles, variantKey } from "../bucket";
 import { FileRow } from "../entities";
 import { sweepObjectCleanup } from "../object-cleanup";

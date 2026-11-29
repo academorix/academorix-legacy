@@ -4,7 +4,7 @@ import { files } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { authAs } from "../../../lib/synthetic-auth";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../audit/events";
 import { careFiles, variantKey } from "../bucket";
 import { FileRow } from "../entities";

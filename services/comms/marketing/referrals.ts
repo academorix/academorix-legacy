@@ -12,7 +12,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
-import { athleteRegistered } from "../../academy/people/events";
+import { athleteRegistered } from "../../academy/people/src/infra/topics";
 import { invoiceChanged } from "../../money/commerce/events";
 import { recordSystemAudit, rootPathOf } from "./audit-publish";
 import { getOrm } from "./orm";

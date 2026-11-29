@@ -11,7 +11,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { files, iam, marketing, people, safety, settings, tenancy } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "../orm";
 import { coachPhotoKey, SHOW_ME_KEY } from "../site-coaches";
 import {

@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { soonSession } from "../../../academy/scheduling/test-world";
+import { soonSession } from "../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm as notificationsOrm } from "../../../platform/notifications/orm";
 import { intentsPort } from "../core";
 import { chunksFor, handedOffAfter } from "../emergency-handoff";

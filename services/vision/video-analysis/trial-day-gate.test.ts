@@ -5,7 +5,7 @@ import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, video_analysis } from "~encore/clients";
 
-import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../academy/people/src/__tests__/testing";
 import type { AuthData } from "../../lib/auth-data";
 import {
   declaredEndpoints,

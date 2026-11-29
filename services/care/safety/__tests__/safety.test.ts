@@ -12,7 +12,10 @@ import { auditRecorded } from "../../../platform/audit/events";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { forgetConsentFeatures } from "../consent-features";
 import { ADULT_DECIDES_AI } from "../core";
-import { sessionLaterToday, soonSession } from "../../../academy/scheduling/test-world";
+import {
+  sessionLaterToday,
+  soonSession,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "../entities";
 import { onMedicalAccessed, runCredentialsFor } from "../internal";
 import { getOrm } from "../orm";

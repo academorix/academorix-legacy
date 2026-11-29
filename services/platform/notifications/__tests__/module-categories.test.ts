@@ -2,7 +2,7 @@ import { NOTIFICATION_CATEGORIES } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, notifications } from "~encore/clients";
 
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { authAs, idem } from "../../../lib/testing";
 
 /*

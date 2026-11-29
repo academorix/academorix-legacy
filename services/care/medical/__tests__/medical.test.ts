@@ -7,7 +7,7 @@ import { authAs, grant, idem } from "../../../lib/testing";
 import { auditRecorded } from "../../../platform/audit/events";
 import { careFiles } from "../../../platform/files/bucket";
 import { onFileUploaded } from "../../../platform/files/scan";
-import { setSessionTimes, soonSession } from "../../../academy/scheduling/test-world";
+import { setSessionTimes, soonSession } from "../../../academy/scheduling/src/__tests__/test-world";
 import { onMedicalAccessed } from "../../safety/internal";
 import { clearStaff } from "../../safety/testing";
 import { careWorld, dutyCoach, code, type CareWorld } from "../../safety/test-world";

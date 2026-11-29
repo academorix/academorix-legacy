@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people, scheduling, studio, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { buildTestWorld, draft, type TestWorld } from "../../academy/people/src/__tests__/testing";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 
 /*
  * Shot & event maps (row 12.24): tagging, undo (void / restore), aggregations, and who may read

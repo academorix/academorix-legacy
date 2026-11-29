@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { db } from "../db";
 import { isSignedShortCode, newShortCode } from "../short-link-codes";
 import { resolveShortCode } from "../short-links";

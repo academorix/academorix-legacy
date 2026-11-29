@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import {
   BoardDocumentRow,
   BoardRow,

@@ -5,8 +5,8 @@ import { attendance, notifications, people } from "~encore/clients";
 import type { AuthData } from "../../../../lib/auth-data";
 import { onGuardianLinks } from "../../../../platform/notifications/subscriptions";
 import { idem } from "../../../../lib/testing";
-import { draft } from "../../../people/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/test-world";
+import { draft } from "../../../people/src/__tests__/testing";
+import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*
  * Owner rule (November 2026): registers are child safety and never locked by a plan or by

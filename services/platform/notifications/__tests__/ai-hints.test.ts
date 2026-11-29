@@ -19,7 +19,7 @@ import {
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { giveFamilyConsent } from "../../../care/safety/test-world";
-import { buildTestWorld, type TestWorld } from "../../../academy/people/testing";
+import { buildTestWorld, type TestWorld } from "../../../academy/people/src/__tests__/testing";
 import { academyInfoOf, deliverIntent, emailFor, pushData } from "../core";
 import { NotificationRow } from "../entities";
 import { getOrm } from "../orm";

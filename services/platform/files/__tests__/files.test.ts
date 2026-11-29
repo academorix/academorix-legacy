@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { brandAssets, careFiles } from "../bucket";
 import { forgetIdempotency, idempotencyActor } from "../../../lib/idempotency";
 import { idempotencyStore } from "../cache";

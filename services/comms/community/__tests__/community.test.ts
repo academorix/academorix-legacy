@@ -6,8 +6,8 @@ import { community, people, safety, tenancy } from "~encore/clients";
 import { code } from "../../../care/safety/test-world";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { PostRow } from "../entities";
-import { GuardianLinkRow } from "../../../academy/people/entities";
-import { getOrm as peopleOrm } from "../../../academy/people/orm";
+import { GuardianLinkRow } from "../../../academy/people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../academy/people/src/database/orm";
 import { onEnrollmentChanged, purgeTenant } from "../lifecycle";
 import { getOrm } from "../orm";
 import {

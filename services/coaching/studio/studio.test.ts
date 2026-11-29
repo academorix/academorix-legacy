@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people, scheduling, studio, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
-import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { buildTestWorld, draft, type TestWorld } from "../../academy/people/src/__tests__/testing";
+import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/src/__tests__/test-world";
 import { BoardRow, MedicalRow } from "./entities";
 import { getOrm } from "./orm";
 

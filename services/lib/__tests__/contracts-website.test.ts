@@ -7,7 +7,7 @@ import type {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { TeamSiteWire } from "../../academy/competition/site-results";
+import type { TeamSiteWire } from "../../academy/competition/src/modules/competition/actions/site-results";
 import type { SiteCoachAnswerWire } from "../../comms/marketing/site-coach-answers";
 import type { SiteFormSettingsWire } from "../../comms/marketing/site-forms";
 import type { SiteImageWire } from "../../comms/marketing/site-images";

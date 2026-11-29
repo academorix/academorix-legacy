@@ -5,7 +5,7 @@ import { files, iam, identity, marketing, settings, tenancy } from "~encore/clie
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "../orm";
 import { SHOW_ME_KEY } from "../site-coaches";
 import { serveSiteImage, sweepSiteImages } from "../site-images";

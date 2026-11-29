@@ -16,7 +16,7 @@ import { Subscription } from "encore.dev/pubsub";
 import {
   attendanceConflictDetected,
   type AttendanceConflictDetectedV1,
-} from "../../../academy/attendance/src/modules/attendance/events/events.event";
+} from "../../../academy/attendance/src/infra/topics";
 import { coded, guard, withCode } from "../../../lib/errors";
 import { billingState } from "../billing-pause";
 import { loadNames } from "../names";

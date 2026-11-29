@@ -12,7 +12,7 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { idem } from "../../../lib/testing";
-import type { TrialVideoConsentChangedV1 } from "../../../academy/people/events";
+import type { TrialVideoConsentChangedV1 } from "../../../academy/people/src/infra/topics";
 import type { ConsentChangedV1 } from "../../../care/safety/events";
 import { auditRecorded } from "../../../platform/audit/events";
 import { careFiles } from "../../../platform/files/bucket";

@@ -4,7 +4,11 @@ import { marketing, people } from "~encore/clients";
 import { idem } from "../../../lib/testing";
 import { emptyAudience, type MarketingContent } from "@academorix/domain";
 import { recordChanged } from "../../../platform/live/src/infra/topics";
-import { buildTestWorld, draft, type TestWorld } from "../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../academy/people/src/__tests__/testing";
 
 /*
  * Live publish tests for marketing: each write publishes a record-changed v1 notice

@@ -5,7 +5,7 @@ import { iam, notifications, safety, scheduling } from "~encore/clients";
 import type { AuthData } from "../../../lib/auth-data";
 import { forgetIdempotency, idempotencyActor } from "../../../lib/idempotency";
 import { authAs, grant, idem } from "../../../lib/testing";
-import { soonSession } from "../../../academy/scheduling/test-world";
+import { soonSession } from "../../../academy/scheduling/src/__tests__/test-world";
 import { idempotencyStore } from "../cache";
 import { emitIntentsOrThrow, intentsPort } from "../core";
 import { cancelAfterAlert, runCancelIfDue } from "../emergency-cancel";

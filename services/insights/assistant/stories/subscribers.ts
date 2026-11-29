@@ -9,7 +9,7 @@ import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { competition } from "~encore/clients";
 
-import { matchEvents, type MatchEventsV1 } from "../../../academy/competition/events";
+import { matchEvents, type MatchEventsV1 } from "../../../academy/competition/src/infra/topics";
 import { awardIssued, type AwardIssuedV1 } from "../../../coaching/development/events";
 import { StoryDraftRow } from "../entities";
 import { getOrm } from "../orm";

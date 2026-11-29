@@ -7,8 +7,12 @@ import type { AuthData } from "../../../lib/auth-data";
 import { authAs, grant, idem } from "../../../lib/testing";
 import { AI_CONSENT_MISSING } from "../ai-consent-rule";
 import { onConsentChanged } from "../consent-withdrawal";
-import { letters } from "../../../academy/people/testing";
-import { opsWorld, soonSession, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { letters } from "../../../academy/people/src/__tests__/testing";
+import {
+  opsWorld,
+  soonSession,
+  type OpsWorld,
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../care/safety/test-world";
 import { parseAttributeSuggestions } from "../capabilities";
 

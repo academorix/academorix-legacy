@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "../orm";
 import { SITE_VERSIONS_KEPT, recordSiteVersion } from "../site-version-store";
 import { withoutGone } from "../site-versions";

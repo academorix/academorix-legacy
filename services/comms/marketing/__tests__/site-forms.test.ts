@@ -16,7 +16,7 @@ import {
   opsWorld,
   weekdayOf,
   type OpsWorld,
-} from "../../../academy/scheduling/test-world";
+} from "../../../academy/scheduling/src/__tests__/test-world";
 import { fakeChallenge } from "../challenge-provider";
 import { getOrm } from "../orm";
 import {

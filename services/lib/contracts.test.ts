@@ -57,7 +57,7 @@ import type {
   VisitorLogWire,
   VisitorViewWire,
   WalkInMatchWire,
-} from "../academy/front-desk/wire";
+} from "../academy/front-desk/src/modules/front_desk/functions/wire";
 import type {
   MyRoleCardWire,
   MyRoleViewWire,
@@ -193,7 +193,7 @@ import type {
   WaitlistRunResult,
 } from "@academorix/api";
 
-import type * as P from "../academy/people/wire";
+import type * as P from "../academy/people/src/modules/people/functions/wire";
 
 describe("people wire types cover the client contract", () => {
   it("compiles", () => {

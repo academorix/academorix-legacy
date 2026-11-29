@@ -8,7 +8,7 @@ import { ai, config, files } from "~encore/clients";
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
 import { bufferedStepSocket } from "../../../lib/ai/remote-model";
-import { opsWorld, type OpsWorld } from "../../../academy/scheduling/test-world";
+import { opsWorld, type OpsWorld } from "../../../academy/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../platform/audit/events";
 import { FAKE_ATTACHMENT_TOKENS } from "../../../platform/ai/engine";
 import { fakeAi } from "../../../platform/ai/fake-ai";

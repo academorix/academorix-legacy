@@ -6,7 +6,11 @@ import type { AuthData } from "../../../../../../../lib/auth-data";
 import { idem } from "../../../../../../../lib/testing";
 import { careFiles } from "../../../../../../../platform/files/bucket";
 import { onFileUploaded } from "../../../../../../../platform/files/scan";
-import { buildTestWorld, draft, type TestWorld } from "../../../../../../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  type TestWorld,
+} from "../../../../../../../academy/people/src/__tests__/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
 import * as events from "../../../../../../../platform/live/src/infra/topics";
 

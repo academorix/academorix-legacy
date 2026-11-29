@@ -14,15 +14,18 @@ import { APIError } from "encore.dev/api";
 import { describe, expect, it } from "vitest";
 import { commerce, people, settings, tenancy } from "~encore/clients";
 
-import type { AttendanceRecordedV1 } from "../../../../academy/attendance/src/modules/attendance/events/events.event";
-import { AthleteRow, GuardianLinkRow } from "../../../../academy/people/entities";
-import { getOrm as peopleOrm } from "../../../../academy/people/orm";
+import type { AttendanceRecordedV1 } from "../../../../academy/attendance/src/infra/topics";
+import {
+  AthleteRow,
+  GuardianLinkRow,
+} from "../../../../academy/people/src/database/entities/entities";
+import { getOrm as peopleOrm } from "../../../../academy/people/src/database/orm";
 import {
   buildTestWorld,
   draft,
   linkFamily,
   linkedAthletes,
-} from "../../../../academy/people/testing";
+} from "../../../../academy/people/src/__tests__/testing";
 import { authAs, grant as grantOf, idem } from "../../../../lib/testing";
 import { billMemberships, runDunningFor } from "../../internal";
 import { ScopeValueRow } from "../../../../platform/settings/entities";

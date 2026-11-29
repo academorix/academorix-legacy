@@ -5629,5 +5629,151 @@
     "resource": "video",
     "invalidates": ["video"],
     "idempotent": true
+  },
+  "notifications.notifications": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications",
+    "resource": "notifications"
+  },
+  "notifications.notificationCounts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/counts",
+    "resource": "notifications"
+  },
+  "notifications.notificationPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/preferences",
+    "resource": "notifications"
+  },
+  "notifications.adminNotificationSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/settings",
+    "resource": "notifications"
+  },
+  "notifications.templateCopy": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/templates/:key/:locale",
+    "resource": "notifications"
+  },
+  "notifications.emailBrandingPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/email-branding/preview",
+    "resource": "notifications"
+  },
+  "notifications.adminAudienceOptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/audience/options",
+    "resource": "notifications"
+  },
+  "notifications.adminDeliveryLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/notifications/admin/deliveries",
+    "resource": "notifications"
+  },
+  "notifications.retryBackgroundJob": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/jobs/:id/retry",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.discardBackgroundJob": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/jobs/:id/discard",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.actOnNotification": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/:id/act",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.updateNotificationPreferences": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/notifications/preferences",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.registerPushDevice": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/push-devices",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.updateNotificationDefaults": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/notifications/admin/settings",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.sendAnnouncement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/announcements",
+    "resource": "notifications",
+    "invalidates": ["notifications", "announcements"],
+    "idempotent": true
+  },
+  "notifications.retryDelivery": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/deliveries/:id/retry",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.testNotificationChannel": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/notifications/admin/test-send",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
+  },
+  "notifications.saveTemplateCopy": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/notifications/admin/templates/:key/:locale",
+    "resource": "notifications",
+    "invalidates": ["notifications"],
+    "idempotent": true
   }
 }

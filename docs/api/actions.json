@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 649,
+  "withResource": 667,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -58125,8 +58125,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -58170,7 +58172,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -58215,7 +58217,7 @@
    "risk": "L2",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -58262,7 +58264,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -58661,8 +58663,10 @@
    "audit": [
     "background_job.discarded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -58706,7 +58710,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -59229,7 +59233,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -59272,7 +59276,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -59315,7 +59319,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -59752,8 +59756,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -59838,8 +59844,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -59883,8 +59891,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -60149,8 +60159,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -60417,8 +60429,11 @@
    "audit": [
     "announcement.sent"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications",
+    "announcements"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -61179,7 +61194,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "notifications",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -61226,8 +61241,10 @@
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -61359,8 +61376,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -61402,8 +61421,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "notifications",
+   "invalidates": [
+    "notifications"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

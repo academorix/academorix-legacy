@@ -3573,6 +3573,115 @@
           "hooks": [{ "name": "useOpenMomentInStudioMutation", "legacyInvalidates": ["studio"] }]
         }
       }
+    },
+    "notifications": {
+      "resources": ["notifications"],
+      "endpoints": {
+        "notifications.notifications": {
+          "hooks": [
+            {
+              "name": "useNotifications",
+              "keepPrevious": true,
+              "infinite": false,
+              "key": ["notifications", "inbox"]
+            }
+          ]
+        },
+        "notifications.notificationCounts": {
+          "hooks": [
+            {
+              "name": "useNotificationCounts",
+              "gate": true,
+              "refetchInterval": 60000,
+              "key": ["notifications", "counts"]
+            }
+          ]
+        },
+        "notifications.notificationPreferences": {
+          "hooks": [
+            { "name": "useNotificationPreferences", "key": ["notifications", "preferences"] }
+          ]
+        },
+        "notifications.adminNotificationSettings": {
+          "hooks": [
+            { "name": "useAdminNotificationSettings", "key": ["admin", "notificationSettings"] }
+          ]
+        },
+        "notifications.templateCopy": {
+          "hooks": [
+            {
+              "name": "useNotificationTemplateCopyFor",
+              "call": "notificationTemplateCopy",
+              "nullable": true,
+              "key": ["admin", "templateCopy"]
+            }
+          ]
+        },
+        "notifications.emailBrandingPreview": {
+          "hooks": [
+            {
+              "name": "useEmailBrandingPreviewFor",
+              "keepPrevious": true,
+              "key": ["admin", "emailBrandingPreview"]
+            }
+          ]
+        },
+        "notifications.adminAudienceOptions": {
+          "hooks": [
+            {
+              "name": "useAdminAudienceOptions",
+              "staleTime": 300000,
+              "key": ["admin", "audienceOptions"]
+            }
+          ]
+        },
+        "notifications.adminDeliveryLog": {
+          "hooks": [
+            {
+              "name": "useAdminDeliveryLog",
+              "keepPrevious": true,
+              "infinite": false,
+              "key": ["admin", "deliveryLog"]
+            }
+          ]
+        },
+        "notifications.retryBackgroundJob": {
+          "hooks": [{ "name": "useRetryBackgroundJobMutation" }]
+        },
+        "notifications.discardBackgroundJob": {
+          "hooks": [{ "name": "useDiscardBackgroundJobMutation" }]
+        },
+        "notifications.actOnNotification": {
+          "hooks": [
+            {
+              "name": "useActOnNotificationMutation",
+              "legacyInvalidates": ["events", "event", "family"]
+            }
+          ]
+        },
+        "notifications.updateNotificationPreferences": {
+          "hooks": [{ "name": "useUpdateNotificationPreferencesMutation" }]
+        },
+        "notifications.registerPushDevice": {
+          "hooks": [{ "name": "useRegisterPushDeviceMutation" }]
+        },
+        "notifications.updateNotificationDefaults": {
+          "hooks": [{ "name": "useUpdateNotificationDefaultsMutation" }]
+        },
+        "notifications.sendAnnouncement": { "hooks": [{ "name": "useSendAnnouncementMutation" }] },
+        "notifications.retryDelivery": { "hooks": [{ "name": "useRetryDeliveryMutation" }] },
+        "notifications.testNotificationChannel": {
+          "hooks": [{ "name": "useTestNotificationChannelMutation" }]
+        },
+        "notifications.saveTemplateCopy": {
+          "hooks": [
+            {
+              "name": "useSaveNotificationTemplateCopyMutation",
+              "call": "saveNotificationTemplateCopy"
+            }
+          ]
+        }
+      }
     }
   }
 }

@@ -29,6 +29,7 @@ export * from "./marketing";
 export * from "./match";
 export * from "./medical";
 export * from "./memberships";
+export * from "./notifications";
 export * from "./ocr";
 export * from "./ops-console";
 export * from "./organizations";

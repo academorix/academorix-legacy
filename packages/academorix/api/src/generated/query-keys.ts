@@ -3490,6 +3490,158 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  notifications: {
+    /** `POST /notifications/:id/act` (notifications.actOnNotification) */
+    actOnNotification: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id", "action"],
+      invalidates: ["notifications", "admin", "events", "event", "family"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/audience/options` (notifications.adminAudienceOptions) */
+    adminAudienceOptions: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["admin", "audienceOptions"],
+    },
+    /** `GET /notifications/admin/deliveries` (notifications.adminDeliveryLog) */
+    adminDeliveryLog: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["announcementId", "category", "channel", "cursor", "limit", "q", "status"],
+      key: ["admin", "deliveryLog"],
+    },
+    /** `GET /notifications/admin/settings` (notifications.adminNotificationSettings) */
+    adminNotificationSettings: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["admin", "notificationSettings"],
+    },
+    /** `POST /notifications/jobs/:id/discard` (notifications.discardBackgroundJob) */
+    discardBackgroundJob: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/email-branding/preview` (notifications.emailBrandingPreview) */
+    emailBrandingPreviewFor: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["locale", "template"],
+      key: ["admin", "emailBrandingPreview"],
+    },
+    /** `GET /notifications/counts` (notifications.notificationCounts) */
+    notificationCounts: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "counts"],
+    },
+    /** `GET /notifications/preferences` (notifications.notificationPreferences) */
+    notificationPreferences: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      key: ["notifications", "preferences"],
+    },
+    /** `GET /notifications` (notifications.notifications) */
+    notifications: {
+      resource: "notifications",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "category", "cursor", "folder", "limit", "tab"],
+      key: ["notifications", "inbox"],
+    },
+    /** `POST /notifications/push-devices` (notifications.registerPushDevice) */
+    registerPushDevice: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["platform", "token"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `POST /notifications/jobs/:id/retry` (notifications.retryBackgroundJob) */
+    retryBackgroundJob: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/deliveries/:id/retry` (notifications.retryDelivery) */
+    retryDelivery: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `PUT /notifications/admin/templates/:key/:locale` (notifications.saveTemplateCopy) */
+    saveNotificationTemplateCopy: {
+      resource: "notifications",
+      op: "update",
+      method: "PUT",
+      params: ["key", "locale", "body", "channel", "status", "subject"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `POST /notifications/admin/announcements` (notifications.sendAnnouncement) */
+    sendAnnouncement: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["audience", "body", "channels", "pinned", "sendAt", "title", "translations"],
+      invalidates: ["notifications", "admin", "announcements"],
+      idempotent: true,
+    },
+    /** `GET /notifications/admin/templates/:key/:locale` (notifications.templateCopy) */
+    notificationTemplateCopyFor: {
+      resource: "notifications",
+      op: "get",
+      method: "GET",
+      params: ["key", "locale"],
+      key: ["admin", "templateCopy"],
+    },
+    /** `POST /notifications/admin/test-send` (notifications.testNotificationChannel) */
+    testNotificationChannel: {
+      resource: "notifications",
+      op: "action",
+      method: "POST",
+      params: ["channel"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `PATCH /notifications/admin/settings` (notifications.updateNotificationDefaults) */
+    updateNotificationDefaults: {
+      resource: "notifications",
+      op: "action",
+      method: "PATCH",
+      params: ["children", "digestAt", "fallback", "matrix", "mode", "quietHours", "timezone"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+    /** `PATCH /notifications/preferences` (notifications.updateNotificationPreferences) */
+    updateNotificationPreferences: {
+      resource: "notifications",
+      op: "action",
+      method: "PATCH",
+      params: ["patch"],
+      invalidates: ["notifications", "admin"],
+      idempotent: true,
+    },
+  },
   ocr: {
     /** `PUT /ocr/jobs/:id/confirm` (ocr.confirmJob) */
     confirmOcrJob: {
@@ -6748,6 +6900,16 @@ export const endpointKeys = {
   memberships: {
     adminMemberships: (params: object = {}) => endpointKey(endpointSpecs.memberships.adminMemberships, params),
   },
+  notifications: {
+    adminAudienceOptions: () => endpointKey(endpointSpecs.notifications.adminAudienceOptions),
+    adminDeliveryLog: (params: object = {}) => endpointKey(endpointSpecs.notifications.adminDeliveryLog, params),
+    adminNotificationSettings: () => endpointKey(endpointSpecs.notifications.adminNotificationSettings),
+    emailBrandingPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.notifications.emailBrandingPreviewFor, params),
+    notificationCounts: () => endpointKey(endpointSpecs.notifications.notificationCounts),
+    notificationPreferences: () => endpointKey(endpointSpecs.notifications.notificationPreferences),
+    notifications: (params: object = {}) => endpointKey(endpointSpecs.notifications.notifications, params),
+    notificationTemplateCopyFor: (params: object = {}) => endpointKey(endpointSpecs.notifications.notificationTemplateCopyFor, params),
+  },
   ocr: {
     ocrJob: (id: unknown) => endpointKey(endpointSpecs.ocr.ocrJob, { id }),
   },
@@ -7018,6 +7180,7 @@ export const resourceRoots = {
   matchReports: ["matchReports"],
   medical: ["medical"],
   memberships: ["memberships"],
+  notifications: ["admin", "notifications"],
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],

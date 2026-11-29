@@ -89,6 +89,7 @@
         "**/seed/**",
         "ci/**",
         "tools/ci/**",
+        "packages/academorix/cli/**",
       ],
       "rules": { "no-console": "off" },
     },

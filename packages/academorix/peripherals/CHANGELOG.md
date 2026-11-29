@@ -19,3 +19,5 @@
 - Fix round 2 (ACA-2792 verify D3b): a Windows printer share's host starts and ends with a letter or digit and its
   printer name starts with one and is never a DOS device name, so an address can't name the Windows device namespace
   (`\\.\PhysicalDrive0`, `\\.\CON`) or `CON`, `NUL`, `COM1`, `LPT1` on a share.
+- Wave h3: the web console's desk hardware home (`apps/console/src/peripherals`: the keystroke scanner and the tab
+  leader election) joins the driver homes of the import check, reached through its `index.ts` only.

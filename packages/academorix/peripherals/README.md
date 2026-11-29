@@ -20,8 +20,9 @@ It is a local copy of Stackra's peripherals core (`@stackra/peripherals` `src/co
 `tools/scripts/check-peripherals-imports.mjs` (in this package's `lint`, `pnpm peripherals:imports:check` and CI)
 refuses any other import: no screen or service imports a driver, an encoder, a native device module or a Stripe
 Terminal SDK, and nothing imports `@stackra/peripherals`, `@stackra/platform` or `@stackra/native-*`. The driver homes
-are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), and the mobile peripheral modules
-and provider (wave h4).
+are listed in that script: this package, `apps/desktop/src/peripherals/` (wave h2), `apps/console/src/peripherals/`
+(wave h3: the web console's keystroke scanner and tab leader election, reached through its `index.ts` only), and the
+mobile peripheral modules and provider (wave h4).
 
 ## The ports
 
@@ -50,7 +51,8 @@ const peripherals = createPeripherals({
 
 A device's port is real only when the academy's switch is `true`, the desk's own switch is on, and the driver runs on
 this platform (`DRIVER_PLATFORMS`); otherwise it refuses every call and `peripherals.status[device]` says why. Memory
-drivers run only on the memory platform; the web gets the keystroke scanner and nothing else; a provider without a
+drivers run only on the memory platform; the web gets the keystroke scanner (`apps/console/src/peripherals`, wave h3)
+and nothing else; a provider without a
 driver for a device leaves it refusing (`no_driver`): file the gap as an STA issue in Stackra, not a one-off here.
 
 ## Printing Arabic

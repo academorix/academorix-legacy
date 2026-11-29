@@ -253,6 +253,10 @@ const VenueLive = named(
   () => import("@/components/dashboard/venue/live/venue-live-view"),
   "VenueLiveView",
 );
+const VenueCameras = named(
+  () => import("@/components/dashboard/venue/cameras/venue-cameras-view"),
+  "VenueCamerasView",
+);
 const VenueWall = named(
   () => import("@/components/dashboard/venue/wall/venue-wall-view"),
   "VenueWallView",
@@ -1228,6 +1232,11 @@ export const routes: RouteObject[] = [
           },
           { path: "academy/facilities", element: page("nav.item.facilities", <Facilities />) },
           { path: "venue", element: page("nav.item.venue", <VenueLive />) },
+          // Venue cameras and the venue recorder (ACA-2832): behind venue.cameras.available + venue.cameras.
+          {
+            path: "venue/cameras",
+            element: page("nav.item.venue-cameras", <VenueCameras />, "list"),
+          },
           {
             path: "academy/facilities/venue-bench",
             element: page("nav.item.venue-bench", <VenueBench />),

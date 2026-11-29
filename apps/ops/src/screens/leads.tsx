@@ -5,19 +5,19 @@ import { Card } from "@heroui/react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { matchesAcademy } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { matchesAcademy } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   LEADS_VIEWS,
   PIPELINE_STAGES as STAGES,
   parseLeadsView,
   pipelineColumns,
   type LeadsView,
-} from "@/lib/pipeline";
-import { Choice, LoadError, Loading } from "@/ui";
+} from "@/functions/pipeline";
+import { Choice, LoadError, Loading } from "@/components/ui";
 
 const VIEW_KEY = "academorix.ops.leads.view";
 

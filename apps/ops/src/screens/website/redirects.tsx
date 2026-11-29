@@ -5,9 +5,9 @@ import type {
   WebsiteRedirectImportRow,
   WebsiteRedirectLiveCheck,
 } from "@academorix/api";
-import { Panel } from "@/components/panel";
-import { CountChip } from "@/components/count-chip";
-import { OpsGrid } from "@/components/ops-grid";
+import { Panel } from "@/components/panel/panel";
+import { CountChip } from "@/components/count-chip/count-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   useCreateWebsiteRedirect,
   useDeleteWebsiteRedirect,
@@ -45,11 +45,11 @@ import {
 import { useDebounced } from "@academorix/logic/react";
 import { useMemo, useRef, useState } from "react";
 
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { useWebsiteT } from "@/lib/website/i18n";
-import { useOperatorNames } from "@/lib/website/operator-names";
-import { cursorOffset, rangeOf } from "@/lib/website/pages";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { useWebsiteT } from "@/functions/website/i18n";
+import { useOperatorNames } from "@/functions/website/operator-names";
+import { cursorOffset, rangeOf } from "@/functions/website/pages";
 import {
   canSaveRedirect,
   checkLook,
@@ -66,8 +66,8 @@ import {
   redirectsQuery,
   type LiveLine,
   type RedirectFilter,
-} from "@/lib/website/redirects";
-import { redirectsStrings } from "@/lib/website/redirects-strings";
+} from "@/functions/website/redirects";
+import { redirectsStrings } from "@/constants/website/redirects-strings";
 import {
   PageHeader,
   RefreshAction,
@@ -76,7 +76,7 @@ import {
   SummaryTable,
   Loading,
   type SummaryColumn,
-} from "@/ui";
+} from "@/components/ui";
 
 import { Address, ContentError, copyText, NoAccess, useContentWords } from "./content-parts";
 import {

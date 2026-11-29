@@ -9,7 +9,7 @@ import "@fontsource-variable/noto-sans-devanagari/wght.css";
 import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "@fontsource-variable/noto-sans-malayalam/wght.css";
 import "@fontsource-variable/noto-sans-sc/wght.css";
-import "./styles.css";
+import "./styles/styles.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

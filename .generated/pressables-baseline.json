@@ -392,7 +392,7 @@
     "apps/console/src/components/studio/board-editor.tsx": 1,
     "apps/console/src/components/studio/studio-home.tsx": 3,
     "apps/console/src/routes/me-security.tsx": 1,
-    "apps/ops/src/components/kpi-tiles.tsx": 1,
+    "apps/ops/src/components/kpi-tiles/kpi-tiles.tsx": 1,
     "apps/ops/src/screens/ai-spend.tsx": 1,
     "apps/ops/src/screens/assistant.tsx": 1,
     "apps/ops/src/screens/dashboard.tsx": 10,

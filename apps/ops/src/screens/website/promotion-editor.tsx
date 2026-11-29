@@ -48,12 +48,12 @@ import {
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
-import { Panel } from "@/components/panel";
-import { Picker } from "@/components/picker";
-import { ToneChip } from "@/components/tone-chip";
+import { Panel } from "@/components/panel/panel";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
 import { Wordmark } from "@academorix/web-ui";
-import { useI18n } from "@/lib/i18n";
-import { hasTypedPrice } from "@/lib/website/approvals";
+import { useI18n } from "@/components/i18n/i18n";
+import { hasTypedPrice } from "@/functions/website/approvals";
 import {
   isRtlLocale,
   LOCALE_NATIVE_NAME,
@@ -64,9 +64,9 @@ import {
   dubaiDate,
   dubaiDay,
   dubaiDayTime,
-} from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { useOperatorNames } from "@/lib/website/operator-names";
+} from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { useOperatorNames } from "@/functions/website/operator-names";
 import {
   addPath,
   blockingMissing,
@@ -110,9 +110,17 @@ import {
   type IssueField,
   type PromotionDraft,
   type Validation,
-} from "@/lib/website/promotions";
-import { promotionsStrings } from "@/lib/website/promotions-strings";
-import { Choice, PageHeader, Section, StatusNote, SummaryTable, Trail, Loading } from "@/ui";
+} from "@/functions/website/promotions";
+import { promotionsStrings } from "@/constants/website/promotions-strings";
+import {
+  Choice,
+  PageHeader,
+  Section,
+  StatusNote,
+  SummaryTable,
+  Trail,
+  Loading,
+} from "@/components/ui";
 
 import {
   ActionDialog,

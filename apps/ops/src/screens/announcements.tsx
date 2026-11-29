@@ -3,13 +3,13 @@ import { Button, Description, FieldError, Input, Label, TextArea, TextField } fr
 import type { OperatorAnnouncement } from "@academorix/api";
 import { useState } from "react";
 
-import { OpsDialogFrame } from "@/components/ops-dialog";
-import { Picker } from "@/components/picker";
-import { useI18n } from "@/lib/i18n";
-import { publishNeedsConfirm, somethingShowing } from "@/lib/platform";
-import { useReasonRule } from "@/components/reason-rule";
-import { reasonOkFor } from "@/lib/reason-rule";
-import { ActionError, LoadError, Loading, PageHeader, Section } from "@/ui";
+import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
+import { Picker } from "@/components/picker/picker";
+import { useI18n } from "@/components/i18n/i18n";
+import { publishNeedsConfirm, somethingShowing } from "@/functions/platform";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { reasonOkFor } from "@/functions/reason-rule";
+import { ActionError, LoadError, Loading, PageHeader, Section } from "@/components/ui";
 
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */
 function localInput(iso: string): string {

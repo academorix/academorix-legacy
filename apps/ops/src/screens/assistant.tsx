@@ -22,10 +22,10 @@ import {
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { AiAction } from "@/components/ai-action";
-import { AiMark } from "@/components/ai-mark";
-import { Picker } from "@/components/picker";
-import { ToneChip } from "@/components/tone-chip";
+import { AiAction } from "@/components/ai-action/ai-action";
+import { AiMark } from "@/components/ai-mark/ai-mark";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
 import {
   callFor,
   cardProblems,
@@ -38,9 +38,9 @@ import {
   REASON_MAX,
   visibleCards,
   type CardEdits,
-} from "@/lib/assistant";
-import { useI18n } from "@/lib/i18n";
-import { ActionError, PageHeader, Section, StatusNote } from "@/ui";
+} from "@/functions/assistant";
+import { useI18n } from "@/components/i18n/i18n";
+import { ActionError, PageHeader, Section, StatusNote } from "@/components/ui";
 
 /*
  * The Ops assistant (R1-108b, ACA-1048). The operator chooses an academy (optional) and asks in

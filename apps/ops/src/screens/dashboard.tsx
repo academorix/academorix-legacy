@@ -22,12 +22,12 @@ import { Button, buttonVariants, Label, SearchField, Skeleton } from "@heroui/re
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { ToneChip } from "@/components/tone-chip";
-import { BillingLabel, LifecycleChip } from "@/components/academy-state";
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { PageActions } from "@/components/page-actions";
-import { GrowthChart } from "@/components/growth-chart";
-import { SegmentChart } from "@/components/segment-chart";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { BillingLabel, LifecycleChip } from "@/components/academy-state/academy-state";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { PageActions } from "@/components/page-actions/page-actions";
+import { GrowthChart } from "@/components/growth-chart/growth-chart";
+import { SegmentChart } from "@/components/segment-chart/segment-chart";
 import {
   academyAttention,
   healthDays,
@@ -41,9 +41,9 @@ import {
   usageRanking,
   type AttentionItem,
   type HealthSignal,
-} from "@/lib/dashboard";
-import { matchesAcademy } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/dashboard";
+import { matchesAcademy } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   BILLINGS,
   billingOf,
@@ -51,8 +51,8 @@ import {
   lifecycleOf,
   stateCounts,
   subscriptionsByTenant,
-} from "@/lib/lifecycle";
-import { Empty, LoadError, PageHeader, Section, Trail } from "@/ui";
+} from "@/functions/lifecycle";
+import { Empty, LoadError, PageHeader, Section, Trail } from "@/components/ui";
 
 /*
  * The landing page: what an operator needs at the start of a shift, from data the operator API

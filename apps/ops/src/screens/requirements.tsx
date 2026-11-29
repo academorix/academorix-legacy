@@ -15,11 +15,11 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
-import { OpsGrid } from "@/components/ops-grid";
-import { useI18n } from "@/lib/i18n";
-import { nextRequirement } from "@/lib/requirement-review";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { useI18n } from "@/components/i18n/i18n";
+import { nextRequirement } from "@/functions/requirement-review";
 import {
   requirementBoard,
   requirementView,
@@ -27,8 +27,8 @@ import {
   type RequirementItem,
   type RequirementState,
   type RequirementView,
-} from "@/lib/requirements";
-import { Empty, LoadError, Loading, PageHeader, RefreshAction, StatusNote } from "@/ui";
+} from "@/functions/requirements";
+import { Empty, LoadError, Loading, PageHeader, RefreshAction, StatusNote } from "@/components/ui";
 
 import { CountryReviewDialog } from "./country-review";
 import {

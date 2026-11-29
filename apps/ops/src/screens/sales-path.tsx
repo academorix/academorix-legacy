@@ -2,8 +2,8 @@ import { useOperatorLeads, useSupportSession } from "@academorix/api/react";
 import { ChevronRight, Clock, Lock } from "@gravity-ui/icons";
 import { Link } from "@heroui/react";
 
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   stepFigure,
   stepPlace,
@@ -11,8 +11,8 @@ import {
   type SalesPhase,
   type SalesStep,
   type StepPlace,
-} from "@/lib/sales-path";
-import { PageHeader, RefreshAction, Section, Trail } from "@/ui";
+} from "@/functions/sales-path";
+import { PageHeader, RefreshAction, Section, Trail } from "@/components/ui";
 
 /** The example timeline, newest first, as one lead's record holds it at the end. */
 const EXAMPLE = [

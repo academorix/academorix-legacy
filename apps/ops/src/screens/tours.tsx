@@ -4,9 +4,9 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Link } from "@heroui/react";
 import { useState } from "react";
 
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { filterTours, storedCount, tourTitle, type TourFilter } from "@/lib/tours";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { filterTours, storedCount, tourTitle, type TourFilter } from "@/functions/tours";
 import {
   Choice,
   Empty,
@@ -17,7 +17,7 @@ import {
   RefreshAction,
   SearchBox,
   Toolbar,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Tours (HARDCODED-SCAN-PLAN move 3): the walkthroughs every academy and app shows — the console's

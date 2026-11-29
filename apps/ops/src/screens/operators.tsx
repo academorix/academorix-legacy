@@ -25,15 +25,15 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { OpsGrid } from "@/components/ops-grid";
-import { nextChoices } from "@/lib/choice";
-import { useI18n } from "@/lib/i18n";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { nextChoices } from "@/functions/choice";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   operatorInviteInput,
   operatorInviteProblems,
   type OperatorInviteField,
-} from "@/lib/operator-invite";
-import { ActionError, LoadError, Loading, PageHeader, ReasonDialog } from "@/ui";
+} from "@/functions/operator-invite";
+import { ActionError, LoadError, Loading, PageHeader, ReasonDialog } from "@/components/ui";
 
 /*
  * Operators (ACA-505, roster `roster` only; the server answers `not_found` to anyone else).

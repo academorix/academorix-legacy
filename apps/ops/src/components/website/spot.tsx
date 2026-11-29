@@ -4,7 +4,7 @@ import {
   type BrandIllustrationName,
 } from "@academorix/brand/illustrations";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * A brand illustration for an empty, error or no-permission state (boards: the picture above the

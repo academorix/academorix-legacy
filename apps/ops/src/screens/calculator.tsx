@@ -30,9 +30,17 @@ import {
   type AddOnTerms,
   type BillingPeriod,
   type Cadence,
-} from "@/lib/calculator";
-import { useI18n } from "@/lib/i18n";
-import { Choice, Facts, MultiChoice, PageHeader, Section, StatusNote, SummaryTable } from "@/ui";
+} from "@/functions/calculator";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  Choice,
+  Facts,
+  MultiChoice,
+  PageHeader,
+  Section,
+  StatusNote,
+  SummaryTable,
+} from "@/components/ui";
 
 /*
  * Ops sales calculator (R1-32f, board `OpsCalculator`): what an academy would pay Academorix,

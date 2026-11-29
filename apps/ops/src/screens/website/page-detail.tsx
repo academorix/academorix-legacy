@@ -31,14 +31,14 @@ import { Alert, Button, Description, Input, Label, TextField } from "@heroui/rea
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
-import { FitSegment } from "@/components/fit-segment";
-import { Panel } from "@/components/panel";
-import { TagChip } from "@/components/tag-chip";
-import { Picker } from "@/components/picker";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { fromDubaiInput, LANGUAGE_STATE, toDubaiInput } from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import { FitSegment } from "@/components/fit-segment/fit-segment";
+import { Panel } from "@/components/panel/panel";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { fromDubaiInput, LANGUAGE_STATE, toDubaiInput } from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
 import {
   blockingFailures,
   canPublishNow,
@@ -58,17 +58,17 @@ import {
   type HistoryKind,
   type PreviewDevice,
   type PreviewTheme,
-} from "@/lib/website/page-detail";
-import { pageDetailStrings } from "@/lib/website/page-detail-strings";
-import { parsePageParam } from "@/lib/website/pages";
+} from "@/functions/website/page-detail";
+import { pageDetailStrings } from "@/constants/website/page-detail-strings";
+import { parsePageParam } from "@/functions/website/pages";
 import {
   isBetaLanguage,
   LANGUAGE_ORDER,
   MORE_LANGUAGES,
   PRIMARY_LANGUAGES,
   tallyLanguages,
-} from "@/lib/website/site-languages";
-import { dubaiDateTime } from "@/lib/website/values";
+} from "@/functions/website/site-languages";
+import { dubaiDateTime } from "@/functions/website/values";
 import {
   Loading,
   PageHeader,
@@ -76,7 +76,7 @@ import {
   StatusNote,
   SummaryTable,
   type SummaryColumn,
-} from "@/ui";
+} from "@/components/ui";
 
 import {
   ContentError,

@@ -16,10 +16,10 @@ import { Button, Description, Input, Label, Link, TextArea, TextField, toast } f
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { Picker } from "@/components/picker";
-import { SpotIllustration } from "@/components/spot-illustration";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
+import { Picker } from "@/components/picker/picker";
+import { SpotIllustration } from "@/components/spot-illustration/spot-illustration";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   addSlide,
   audienceOptions,
@@ -39,7 +39,7 @@ import {
   toTour,
   tourTitle,
   type TourLocale,
-} from "@/lib/tours";
+} from "@/functions/tours";
 import {
   Choice,
   Empty,
@@ -50,7 +50,7 @@ import {
   PageHeader,
   ReasonDialog,
   Section,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * The tour editor (Ops > Tours > one tour): the tour's switch, order, audience and version, then

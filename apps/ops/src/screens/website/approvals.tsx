@@ -24,10 +24,10 @@ import { Button, ListBox, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { Panel } from "@/components/panel";
-import { CountChip } from "@/components/count-chip";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
+import { Panel } from "@/components/panel/panel";
+import { CountChip } from "@/components/count-chip/count-chip";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   buildQueue,
   checksSummary,
@@ -42,8 +42,8 @@ import {
   type PromotionItem,
   type QueueItem,
   type QueueTab,
-} from "@/lib/website/approvals";
-import { approvalsStrings } from "@/lib/website/approvals-strings";
+} from "@/functions/website/approvals";
+import { approvalsStrings } from "@/constants/website/approvals-strings";
 import {
   dubaiDateTime,
   dubaiDayTime,
@@ -51,13 +51,13 @@ import {
   minorAmountText,
   PROMOTION_KIND_KEY,
   wireLanguage,
-} from "@/lib/website/format";
-import { catalogueWordStrings } from "@/lib/website/catalogue-words";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { humanId, planName } from "@/lib/website/names";
-import { readBook } from "@/lib/website/prices";
-import { useOperatorNames } from "@/lib/website/operator-names";
-import { PageHeader, StatusNote, Loading } from "@/ui";
+} from "@/functions/website/format";
+import { catalogueWordStrings } from "@/functions/website/catalogue-words";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { humanId, planName } from "@/functions/website/names";
+import { readBook } from "@/functions/website/prices";
+import { useOperatorNames } from "@/functions/website/operator-names";
+import { PageHeader, StatusNote, Loading } from "@/components/ui";
 
 import {
   ApprovalDialog,

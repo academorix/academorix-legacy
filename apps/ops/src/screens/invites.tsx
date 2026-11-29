@@ -1,7 +1,7 @@
 import type { OperatorAcademyInvite } from "@academorix/api";
-import { OpsDialogFrame } from "@/components/ops-dialog";
-import { OpsGrid } from "@/components/ops-grid";
-import { useReasonRule } from "@/components/reason-rule";
+import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
@@ -24,12 +24,12 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { Picker } from "@/components/picker";
-import { matchesText } from "@/lib/filter";
-import { reasonOk } from "@/lib/go-live";
-import { grantableKeys, placesLine } from "@/lib/founding-offer";
-import { useI18n } from "@/lib/i18n";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { Picker } from "@/components/picker/picker";
+import { matchesText } from "@/functions/filter";
+import { reasonOk } from "@/functions/go-live";
+import { grantableKeys, placesLine } from "@/functions/founding-offer";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   canReleaseOfferPlace,
   canRevoke,
@@ -45,7 +45,7 @@ import {
   type EmailLanguage,
   type ExpiryDays,
   type InviteFilter,
-} from "@/lib/invites";
+} from "@/functions/invites";
 import {
   ActionError,
   Choice,
@@ -57,7 +57,7 @@ import {
   SearchBox,
   Section,
   Toolbar,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Academy invites (invite-only sign-up, roster `support`; the server answers `not_found` to

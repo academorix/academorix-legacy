@@ -17,11 +17,11 @@ import {
 import { stableErrorCode } from "@academorix/api";
 import { useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { PillGroup } from "@/components/website/controls";
 import { BetaTag, LanguageName, useLanguageName } from "@/components/website/words-languages";
-import { useI18n } from "@/lib/i18n";
-import { issuesOf, SECTIONS_MAX } from "@/lib/policies-data";
+import { useI18n } from "@/components/i18n/i18n";
+import { issuesOf, SECTIONS_MAX } from "@/functions/policies-data";
 import {
   blankSection,
   canAddSection,
@@ -34,11 +34,11 @@ import {
   type PolicyFormSection,
   type PolicyIssue,
   type PolicyVersion,
-} from "@/lib/policies-view";
-import { dirOfLocale, isBetaByDefault, languageInfo } from "@/lib/words-languages";
-import { isCoreLocale, SOURCE_LOCALE, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
+} from "@/functions/policies-view";
+import { dirOfLocale, isBetaByDefault, languageInfo } from "@/functions/words-languages";
+import { isCoreLocale, SOURCE_LOCALE, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
 import { PolicyTextField } from "@/components/website/policy-text-field";
-import { ActionError } from "@/ui";
+import { ActionError } from "@/components/ui";
 
 /*
  * Write the next version of a platform policy template (no board: the shape follows the Starter

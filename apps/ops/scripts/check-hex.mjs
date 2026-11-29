@@ -17,7 +17,7 @@ const here = fileURLToPath(new URL("..", import.meta.url));
 export const ALLOWED = {
   // A starter template names its colour (green, violet…); its miniature in the template list and
   // editor draws that named colour. The value is the template's content, not a theme colour.
-  "src/lib/templates-view.ts": "the swatch value of each named template colour",
+  "src/functions/templates-view.ts": "the swatch value of each named template colour",
 };
 
 const HEX = /(?<![\w&])#[0-9a-fA-F]{6}\b|(?<![\w&])#[0-9a-fA-F]{3}\b(?![\w-])/;

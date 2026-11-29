@@ -7,11 +7,11 @@ import {
 import { Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { PillGroup } from "@/components/website/controls";
 import { BetaTag, LanguageName, useLanguageName } from "@/components/website/words-languages";
-import { useI18n } from "@/lib/i18n";
-import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
+import { useI18n } from "@/components/i18n/i18n";
+import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label";
 import {
   draftGaps,
   draftReadiness,
@@ -22,17 +22,17 @@ import {
   type TemplateDraft,
   type TemplateLayout,
   type TemplatesActions,
-} from "@/lib/templates-view";
-import { useTemplateDraft } from "@/lib/templates-data";
-import { dirOfLocale, isBetaByDefault, languageInfo } from "@/lib/words-languages";
+} from "@/functions/templates-view";
+import { useTemplateDraft } from "@/functions/templates-data";
+import { dirOfLocale, isBetaByDefault, languageInfo } from "@/functions/words-languages";
 import {
   isCoreLocale,
   SOURCE_LOCALE,
   WORD_LOCALES,
   eachLocale,
   type WordLocale,
-} from "@/lib/words-text";
-import { ActionError, Choice, MultiChoice } from "@/ui";
+} from "@/functions/words-text";
+import { ActionError, Choice, MultiChoice } from "@/components/ui";
 
 /*
  * Edit a template's draft, or make a new template: its name and description and the structural

@@ -28,9 +28,9 @@ import {
 } from "@/components/website/template-card";
 import { LIST_CLASS } from "@/components/website/words-list";
 import { LoadFailed, NoWebsiteAccess, TemplatesSkeleton } from "@/components/website/states";
-import { useI18n } from "@/lib/i18n";
-import { listJoin } from "@/lib/list-join";
-import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
+import { useI18n } from "@/components/i18n/i18n";
+import { listJoin } from "@/functions/list-join";
+import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label";
 import {
   countTemplates,
   filterTemplates,
@@ -39,11 +39,11 @@ import {
   ImportFileError,
   type TemplateCard,
   type TemplateFilter,
-} from "@/lib/templates-view";
-import { useTemplatePlan, useTemplatesLoad, useTemplateVersions } from "@/lib/templates-data";
-import { dirOfLocale, nativeName } from "@/lib/words-languages";
-import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
-import { Empty, PageHeader } from "@/ui";
+} from "@/functions/templates-view";
+import { useTemplatePlan, useTemplatesLoad, useTemplateVersions } from "@/functions/templates-data";
+import { dirOfLocale, nativeName } from "@/functions/words-languages";
+import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+import { Empty, PageHeader } from "@/components/ui";
 
 /*
  * Ops → Website → Templates (boards OpsStarterTemplates and its light twin): the starter

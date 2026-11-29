@@ -3,11 +3,11 @@ import { Chip, Label, Menu, Popover } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useRef, useState, type ComponentType, type RefObject, type SVGProps } from "react";
 
-import { useI18n } from "@/lib/i18n";
-import { isReadOnlyItem, type NavItem, type NavSection } from "@/lib/nav";
-import { navStrings } from "@/lib/website/nav-strings";
-import { useWebsiteT } from "@/lib/website/i18n";
-import { useWaitingChanges } from "@/lib/website/waiting";
+import { useI18n } from "@/components/i18n/i18n";
+import { isReadOnlyItem, type NavItem, type NavSection } from "@/functions/nav";
+import { navStrings } from "@/constants/website/nav-strings";
+import { useWebsiteT } from "@/functions/website/i18n";
+import { useWaitingChanges } from "@/functions/website/waiting";
 
 /*
  * The sidebar's Website group (board OpsNavWebsite): one row that opens its twelve pages. It

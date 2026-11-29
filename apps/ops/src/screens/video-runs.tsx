@@ -13,9 +13,9 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
 
-import { matchesAcademy } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
-import { videoRunsCsv } from "@/lib/video-runs-csv";
+import { matchesAcademy } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
+import { videoRunsCsv } from "@/functions/video-runs-csv";
 import {
   Choice,
   Empty,
@@ -25,7 +25,7 @@ import {
   RefreshAction,
   SearchBox,
   Toolbar,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Video analysis runs (lead's queue; board OpsVideoRuns, ADR 0041): for each academy in the window,

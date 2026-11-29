@@ -6,9 +6,17 @@ import type {
 import { useAiProviderHealth, useOperatorHealth } from "@academorix/api/react";
 import { Chip } from "@heroui/react";
 
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { useI18n } from "@/lib/i18n";
-import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section, Trail } from "@/ui";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  Section,
+  Trail,
+} from "@/components/ui";
 
 /*
  * System health (feedback #62): what is deployed, delivery and background-job failures over

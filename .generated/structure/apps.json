@@ -710,6 +710,2248 @@
         }
       ],
       "notes": []
+    },
+    "ops": {
+      "moves": [
+        {
+          "from": "src/components/academy-state.tsx",
+          "to": "src/components/academy-state/academy-state.tsx"
+        },
+        {
+          "from": "src/components/ai-action.tsx",
+          "to": "src/components/ai-action/ai-action.tsx"
+        },
+        {
+          "from": "src/components/ai-mark.tsx",
+          "to": "src/components/ai-mark/ai-mark.tsx"
+        },
+        {
+          "from": "src/components/ai-provider-switch.tsx",
+          "to": "src/components/ai-provider-switch/ai-provider-switch.tsx"
+        },
+        {
+          "from": "src/components/app-shell.tsx",
+          "to": "src/components/app-shell/app-shell.tsx"
+        },
+        {
+          "from": "src/components/auth-frame.tsx",
+          "to": "src/components/auth-frame/auth-frame.tsx"
+        },
+        {
+          "from": "src/components/boot-splash.tsx",
+          "to": "src/components/boot-splash/boot-splash.tsx"
+        },
+        {
+          "from": "src/components/code-field.css",
+          "to": "src/components/code-field/code-field.css"
+        },
+        {
+          "from": "src/components/code-field.tsx",
+          "to": "src/components/code-field/code-field.tsx"
+        },
+        {
+          "from": "src/components/confirm-factor.tsx",
+          "to": "src/components/confirm-factor/confirm-factor.tsx"
+        },
+        {
+          "from": "src/components/count-chip.tsx",
+          "to": "src/components/count-chip/count-chip.tsx"
+        },
+        {
+          "from": "src/components/data-region.tsx",
+          "to": "src/components/data-region/data-region.tsx"
+        },
+        {
+          "from": "src/components/detail-drawer.tsx",
+          "to": "src/components/detail-drawer/detail-drawer.tsx"
+        },
+        {
+          "from": "src/components/factor-tile.tsx",
+          "to": "src/components/factor-tile/factor-tile.tsx"
+        },
+        {
+          "from": "src/components/feedback-settings.tsx",
+          "to": "src/components/feedback-settings/feedback-settings.tsx"
+        },
+        {
+          "from": "src/components/fit-segment.tsx",
+          "to": "src/components/fit-segment/fit-segment.tsx"
+        },
+        {
+          "from": "src/components/founding-offer.tsx",
+          "to": "src/components/founding-offer/founding-offer.tsx"
+        },
+        {
+          "from": "src/components/growth-chart.tsx",
+          "to": "src/components/growth-chart/growth-chart.tsx"
+        },
+        {
+          "from": "src/components/idle-lock.tsx",
+          "to": "src/components/idle-lock/idle-lock.tsx"
+        },
+        {
+          "from": "src/components/kpi-tiles.tsx",
+          "to": "src/components/kpi-tiles/kpi-tiles.tsx"
+        },
+        {
+          "from": "src/components/list-screen.tsx",
+          "to": "src/components/list-screen/list-screen.tsx"
+        },
+        {
+          "from": "src/components/module-flags.tsx",
+          "to": "src/components/module-flags/module-flags.tsx"
+        },
+        {
+          "from": "src/components/ops-dialog.tsx",
+          "to": "src/components/ops-dialog/ops-dialog.tsx"
+        },
+        {
+          "from": "src/components/ops-grid.tsx",
+          "to": "src/components/ops-grid/ops-grid.tsx"
+        },
+        {
+          "from": "src/components/page-actions.tsx",
+          "to": "src/components/page-actions/page-actions.tsx"
+        },
+        {
+          "from": "src/components/panel.tsx",
+          "to": "src/components/panel/panel.tsx"
+        },
+        {
+          "from": "src/components/password-field.tsx",
+          "to": "src/components/password-field/password-field.tsx"
+        },
+        {
+          "from": "src/components/picker.tsx",
+          "to": "src/components/picker/picker.tsx"
+        },
+        {
+          "from": "src/components/preferences.tsx",
+          "to": "src/components/preferences/preferences.tsx"
+        },
+        {
+          "from": "src/components/reason-rule.tsx",
+          "to": "src/components/reason-rule/reason-rule.tsx"
+        },
+        {
+          "from": "src/components/route-error.tsx",
+          "to": "src/components/route-error/route-error.tsx"
+        },
+        {
+          "from": "src/components/segment-chart.tsx",
+          "to": "src/components/segment-chart/segment-chart.tsx"
+        },
+        {
+          "from": "src/components/setting-control.tsx",
+          "to": "src/components/setting-control/setting-control.tsx"
+        },
+        {
+          "from": "src/components/spot-illustration.tsx",
+          "to": "src/components/spot-illustration/spot-illustration.tsx"
+        },
+        {
+          "from": "src/components/state-page.tsx",
+          "to": "src/components/state-page/state-page.tsx"
+        },
+        {
+          "from": "src/components/step-up-dialog.tsx",
+          "to": "src/components/step-up-dialog/step-up-dialog.tsx"
+        },
+        {
+          "from": "src/components/tag-chip.tsx",
+          "to": "src/components/tag-chip/tag-chip.tsx"
+        },
+        {
+          "from": "src/components/ticket-file-requests.tsx",
+          "to": "src/components/ticket-file-requests/ticket-file-requests.tsx"
+        },
+        {
+          "from": "src/components/tone-chip.tsx",
+          "to": "src/components/tone-chip/tone-chip.tsx"
+        },
+        {
+          "from": "src/components/two-step-setup.tsx",
+          "to": "src/components/two-step-setup/two-step-setup.tsx"
+        },
+        {
+          "from": "src/components/type-modules.tsx",
+          "to": "src/components/type-modules/type-modules.tsx"
+        },
+        {
+          "from": "src/lib/access.ts",
+          "to": "src/functions/access.ts"
+        },
+        {
+          "from": "src/lib/ai-switch-strings.ts",
+          "to": "src/constants/ai-switch-strings.ts"
+        },
+        {
+          "from": "src/lib/ai-switch.test.ts",
+          "to": "src/functions/__tests__/ai-switch.test.ts"
+        },
+        {
+          "from": "src/lib/ai-switch.ts",
+          "to": "src/functions/ai-switch.ts"
+        },
+        {
+          "from": "src/lib/assistant.test.ts",
+          "to": "src/functions/__tests__/assistant.test.ts"
+        },
+        {
+          "from": "src/lib/assistant.ts",
+          "to": "src/functions/assistant.ts"
+        },
+        {
+          "from": "src/lib/backend.ts",
+          "to": "src/functions/backend.ts"
+        },
+        {
+          "from": "src/lib/boot-splash.test.ts",
+          "to": "src/functions/__tests__/boot-splash.test.ts"
+        },
+        {
+          "from": "src/lib/calculator.test.ts",
+          "to": "src/functions/__tests__/calculator.test.ts"
+        },
+        {
+          "from": "src/lib/calculator.ts",
+          "to": "src/functions/calculator.ts"
+        },
+        {
+          "from": "src/lib/capabilities.test.ts",
+          "to": "src/functions/__tests__/capabilities.test.ts"
+        },
+        {
+          "from": "src/lib/capabilities.ts",
+          "to": "src/functions/capabilities.ts"
+        },
+        {
+          "from": "src/lib/check-hex.test.ts",
+          "to": "src/functions/__tests__/check-hex.test.ts"
+        },
+        {
+          "from": "src/lib/choice.test.ts",
+          "to": "src/functions/__tests__/choice.test.ts"
+        },
+        {
+          "from": "src/lib/choice.ts",
+          "to": "src/functions/choice.ts"
+        },
+        {
+          "from": "src/lib/code-field.test.ts",
+          "to": "src/functions/__tests__/code-field.test.ts"
+        },
+        {
+          "from": "src/lib/code-field.ts",
+          "to": "src/functions/code-field.ts"
+        },
+        {
+          "from": "src/lib/confirm.test.ts",
+          "to": "src/functions/__tests__/confirm.test.ts"
+        },
+        {
+          "from": "src/lib/confirm.ts",
+          "to": "src/functions/confirm.ts"
+        },
+        {
+          "from": "src/lib/credit-amount.test.ts",
+          "to": "src/functions/__tests__/credit-amount.test.ts"
+        },
+        {
+          "from": "src/lib/credit-amount.ts",
+          "to": "src/functions/credit-amount.ts"
+        },
+        {
+          "from": "src/lib/dashboard.test.ts",
+          "to": "src/functions/__tests__/dashboard.test.ts"
+        },
+        {
+          "from": "src/lib/dashboard.ts",
+          "to": "src/functions/dashboard.ts"
+        },
+        {
+          "from": "src/lib/enrol.test.ts",
+          "to": "src/functions/__tests__/enrol.test.ts"
+        },
+        {
+          "from": "src/lib/enrol.ts",
+          "to": "src/functions/enrol.ts"
+        },
+        {
+          "from": "src/lib/erasure.test.ts",
+          "to": "src/functions/__tests__/erasure.test.ts"
+        },
+        {
+          "from": "src/lib/erasure.ts",
+          "to": "src/functions/erasure.ts"
+        },
+        {
+          "from": "src/lib/feedback-wiring.test.ts",
+          "to": "src/functions/__tests__/feedback-wiring.test.ts"
+        },
+        {
+          "from": "src/lib/filter.test.ts",
+          "to": "src/functions/__tests__/filter.test.ts"
+        },
+        {
+          "from": "src/lib/filter.ts",
+          "to": "src/functions/filter.ts"
+        },
+        {
+          "from": "src/lib/flag-values.test.ts",
+          "to": "src/functions/__tests__/flag-values.test.ts"
+        },
+        {
+          "from": "src/lib/flag-values.ts",
+          "to": "src/functions/flag-values.ts"
+        },
+        {
+          "from": "src/lib/founding-offer.test.ts",
+          "to": "src/functions/__tests__/founding-offer.test.ts"
+        },
+        {
+          "from": "src/lib/founding-offer.ts",
+          "to": "src/functions/founding-offer.ts"
+        },
+        {
+          "from": "src/lib/go-live.test.ts",
+          "to": "src/functions/__tests__/go-live.test.ts"
+        },
+        {
+          "from": "src/lib/go-live.ts",
+          "to": "src/functions/go-live.ts"
+        },
+        {
+          "from": "src/lib/history.test.ts",
+          "to": "src/functions/__tests__/history.test.ts"
+        },
+        {
+          "from": "src/lib/history.ts",
+          "to": "src/functions/history.ts"
+        },
+        {
+          "from": "src/lib/hoisted-columns.test.ts",
+          "to": "src/functions/__tests__/hoisted-columns.test.ts"
+        },
+        {
+          "from": "src/lib/i18n.tsx",
+          "to": "src/components/i18n/i18n.tsx"
+        },
+        {
+          "from": "src/lib/idle.test.ts",
+          "to": "src/functions/__tests__/idle.test.ts"
+        },
+        {
+          "from": "src/lib/idle.ts",
+          "to": "src/functions/idle.ts"
+        },
+        {
+          "from": "src/lib/invites.test.ts",
+          "to": "src/functions/__tests__/invites.test.ts"
+        },
+        {
+          "from": "src/lib/invites.ts",
+          "to": "src/functions/invites.ts"
+        },
+        {
+          "from": "src/lib/lifecycle.test.ts",
+          "to": "src/functions/__tests__/lifecycle.test.ts"
+        },
+        {
+          "from": "src/lib/lifecycle.ts",
+          "to": "src/functions/lifecycle.ts"
+        },
+        {
+          "from": "src/lib/lint-exceptions.test.ts",
+          "to": "src/functions/__tests__/lint-exceptions.test.ts"
+        },
+        {
+          "from": "src/lib/list-join.test.ts",
+          "to": "src/functions/__tests__/list-join.test.ts"
+        },
+        {
+          "from": "src/lib/list-join.ts",
+          "to": "src/functions/list-join.ts"
+        },
+        {
+          "from": "src/lib/list-screen.test.ts",
+          "to": "src/functions/__tests__/list-screen.test.ts"
+        },
+        {
+          "from": "src/lib/module-flags.test.ts",
+          "to": "src/functions/__tests__/module-flags.test.ts"
+        },
+        {
+          "from": "src/lib/module-flags.ts",
+          "to": "src/functions/module-flags.ts"
+        },
+        {
+          "from": "src/lib/nav.test.ts",
+          "to": "src/functions/__tests__/nav.test.ts"
+        },
+        {
+          "from": "src/lib/nav.ts",
+          "to": "src/functions/nav.ts"
+        },
+        {
+          "from": "src/lib/notification-copy.test.ts",
+          "to": "src/constants/__tests__/notification-copy.test.ts"
+        },
+        {
+          "from": "src/lib/notification-copy.ts",
+          "to": "src/constants/notification-copy.ts"
+        },
+        {
+          "from": "src/lib/operator-invite.test.ts",
+          "to": "src/functions/__tests__/operator-invite.test.ts"
+        },
+        {
+          "from": "src/lib/operator-invite.ts",
+          "to": "src/functions/operator-invite.ts"
+        },
+        {
+          "from": "src/lib/ops-dialog.test.ts",
+          "to": "src/functions/__tests__/ops-dialog.test.ts"
+        },
+        {
+          "from": "src/lib/ops-grid.test.ts",
+          "to": "src/functions/__tests__/ops-grid.test.ts"
+        },
+        {
+          "from": "src/lib/passkey-cancel.test.ts",
+          "to": "src/functions/__tests__/passkey-cancel.test.ts"
+        },
+        {
+          "from": "src/lib/passwordless.test.ts",
+          "to": "src/functions/__tests__/passwordless.test.ts"
+        },
+        {
+          "from": "src/lib/passwordless.ts",
+          "to": "src/functions/passwordless.ts"
+        },
+        {
+          "from": "src/lib/picker.test.ts",
+          "to": "src/functions/__tests__/picker.test.ts"
+        },
+        {
+          "from": "src/lib/picker.ts",
+          "to": "src/functions/picker.ts"
+        },
+        {
+          "from": "src/lib/pipeline.test.ts",
+          "to": "src/functions/__tests__/pipeline.test.ts"
+        },
+        {
+          "from": "src/lib/pipeline.ts",
+          "to": "src/functions/pipeline.ts"
+        },
+        {
+          "from": "src/lib/platform-settings.test.ts",
+          "to": "src/functions/__tests__/platform-settings.test.ts"
+        },
+        {
+          "from": "src/lib/platform-settings.ts",
+          "to": "src/functions/platform-settings.ts"
+        },
+        {
+          "from": "src/lib/platform.test.ts",
+          "to": "src/functions/__tests__/platform.test.ts"
+        },
+        {
+          "from": "src/lib/platform.ts",
+          "to": "src/functions/platform.ts"
+        },
+        {
+          "from": "src/lib/policies-data.ts",
+          "to": "src/functions/policies-data.ts"
+        },
+        {
+          "from": "src/lib/policies-view.test.ts",
+          "to": "src/functions/__tests__/policies-view.test.ts"
+        },
+        {
+          "from": "src/lib/policies-view.ts",
+          "to": "src/functions/policies-view.ts"
+        },
+        {
+          "from": "src/lib/policy-markup.test.ts",
+          "to": "src/functions/__tests__/policy-markup.test.ts"
+        },
+        {
+          "from": "src/lib/policy-markup.ts",
+          "to": "src/functions/policy-markup.ts"
+        },
+        {
+          "from": "src/lib/policy-toolbar.test.ts",
+          "to": "src/functions/__tests__/policy-toolbar.test.ts"
+        },
+        {
+          "from": "src/lib/qr.ts",
+          "to": "src/functions/qr.ts"
+        },
+        {
+          "from": "src/lib/reason-rule.test.ts",
+          "to": "src/functions/__tests__/reason-rule.test.ts"
+        },
+        {
+          "from": "src/lib/reason-rule.ts",
+          "to": "src/functions/reason-rule.ts"
+        },
+        {
+          "from": "src/lib/requirement-review.test.ts",
+          "to": "src/functions/__tests__/requirement-review.test.ts"
+        },
+        {
+          "from": "src/lib/requirement-review.ts",
+          "to": "src/functions/requirement-review.ts"
+        },
+        {
+          "from": "src/lib/requirements.test.ts",
+          "to": "src/functions/__tests__/requirements.test.ts"
+        },
+        {
+          "from": "src/lib/requirements.ts",
+          "to": "src/functions/requirements.ts"
+        },
+        {
+          "from": "src/lib/review.test.ts",
+          "to": "src/functions/__tests__/review.test.ts"
+        },
+        {
+          "from": "src/lib/review.ts",
+          "to": "src/functions/review.ts"
+        },
+        {
+          "from": "src/lib/sales-path.test.ts",
+          "to": "src/functions/__tests__/sales-path.test.ts"
+        },
+        {
+          "from": "src/lib/sales-path.ts",
+          "to": "src/functions/sales-path.ts"
+        },
+        {
+          "from": "src/lib/second-step-flow.test.ts",
+          "to": "src/functions/__tests__/second-step-flow.test.ts"
+        },
+        {
+          "from": "src/lib/segment-fit.test.ts",
+          "to": "src/functions/__tests__/segment-fit.test.ts"
+        },
+        {
+          "from": "src/lib/segment-fit.ts",
+          "to": "src/functions/segment-fit.ts"
+        },
+        {
+          "from": "src/lib/session-end.test.ts",
+          "to": "src/functions/__tests__/session-end.test.ts"
+        },
+        {
+          "from": "src/lib/session.test.ts",
+          "to": "src/functions/__tests__/session.test.ts"
+        },
+        {
+          "from": "src/lib/session.ts",
+          "to": "src/functions/session.ts"
+        },
+        {
+          "from": "src/lib/sign-in.test.ts",
+          "to": "src/functions/__tests__/sign-in.test.ts"
+        },
+        {
+          "from": "src/lib/sign-in.ts",
+          "to": "src/functions/sign-in.ts"
+        },
+        {
+          "from": "src/lib/sport-label.ts",
+          "to": "src/functions/sport-label.ts"
+        },
+        {
+          "from": "src/lib/starter-policies.test.ts",
+          "to": "src/functions/__tests__/starter-policies.test.ts"
+        },
+        {
+          "from": "src/lib/starter-policies.ts",
+          "to": "src/functions/starter-policies.ts"
+        },
+        {
+          "from": "src/lib/step-up.test.ts",
+          "to": "src/functions/__tests__/step-up.test.ts"
+        },
+        {
+          "from": "src/lib/step-up.ts",
+          "to": "src/functions/step-up.ts"
+        },
+        {
+          "from": "src/lib/submit-guard.test.ts",
+          "to": "src/functions/__tests__/submit-guard.test.ts"
+        },
+        {
+          "from": "src/lib/submit-guard.ts",
+          "to": "src/functions/submit-guard.ts"
+        },
+        {
+          "from": "src/lib/templates-data.ts",
+          "to": "src/functions/templates-data.ts"
+        },
+        {
+          "from": "src/lib/templates-view.test.ts",
+          "to": "src/functions/__tests__/templates-view.test.ts"
+        },
+        {
+          "from": "src/lib/templates-view.ts",
+          "to": "src/functions/templates-view.ts"
+        },
+        {
+          "from": "src/lib/theme.test.ts",
+          "to": "src/functions/__tests__/theme.test.ts"
+        },
+        {
+          "from": "src/lib/theme.ts",
+          "to": "src/functions/theme.ts"
+        },
+        {
+          "from": "src/lib/timeline.test.ts",
+          "to": "src/functions/__tests__/timeline.test.ts"
+        },
+        {
+          "from": "src/lib/timeline.ts",
+          "to": "src/functions/timeline.ts"
+        },
+        {
+          "from": "src/lib/tours.test.ts",
+          "to": "src/functions/__tests__/tours.test.ts"
+        },
+        {
+          "from": "src/lib/tours.ts",
+          "to": "src/functions/tours.ts"
+        },
+        {
+          "from": "src/lib/type-modules.test.ts",
+          "to": "src/functions/__tests__/type-modules.test.ts"
+        },
+        {
+          "from": "src/lib/type-modules.ts",
+          "to": "src/functions/type-modules.ts"
+        },
+        {
+          "from": "src/lib/type-roles.test.ts",
+          "to": "src/functions/__tests__/type-roles.test.ts"
+        },
+        {
+          "from": "src/lib/type-scale.test.ts",
+          "to": "src/functions/__tests__/type-scale.test.ts"
+        },
+        {
+          "from": "src/lib/video-runs-csv.test.ts",
+          "to": "src/functions/__tests__/video-runs-csv.test.ts"
+        },
+        {
+          "from": "src/lib/video-runs-csv.ts",
+          "to": "src/functions/video-runs-csv.ts"
+        },
+        {
+          "from": "src/lib/website-access.test.ts",
+          "to": "src/functions/__tests__/website-access.test.ts"
+        },
+        {
+          "from": "src/lib/website-access.ts",
+          "to": "src/functions/website-access.ts"
+        },
+        {
+          "from": "src/lib/website-dates.test.ts",
+          "to": "src/functions/__tests__/website-dates.test.ts"
+        },
+        {
+          "from": "src/lib/website-dates.ts",
+          "to": "src/functions/website-dates.ts"
+        },
+        {
+          "from": "src/lib/website/access.ts",
+          "to": "src/functions/website/access.ts"
+        },
+        {
+          "from": "src/lib/website/activity-strings.ts",
+          "to": "src/constants/website/activity-strings.ts"
+        },
+        {
+          "from": "src/lib/website/activity.test.ts",
+          "to": "src/functions/website/__tests__/activity.test.ts"
+        },
+        {
+          "from": "src/lib/website/activity.ts",
+          "to": "src/functions/website/activity.ts"
+        },
+        {
+          "from": "src/lib/website/approvals-strings.ts",
+          "to": "src/constants/website/approvals-strings.ts"
+        },
+        {
+          "from": "src/lib/website/approvals.test.ts",
+          "to": "src/functions/website/__tests__/approvals.test.ts"
+        },
+        {
+          "from": "src/lib/website/approvals.ts",
+          "to": "src/functions/website/approvals.ts"
+        },
+        {
+          "from": "src/lib/website/catalogue-words.ts",
+          "to": "src/functions/website/catalogue-words.ts"
+        },
+        {
+          "from": "src/lib/website/content-parts-strings.ts",
+          "to": "src/constants/website/content-parts-strings.ts"
+        },
+        {
+          "from": "src/lib/website/format.ts",
+          "to": "src/functions/website/format.ts"
+        },
+        {
+          "from": "src/lib/website/i18n.ts",
+          "to": "src/functions/website/i18n.ts"
+        },
+        {
+          "from": "src/lib/website/links.test.ts",
+          "to": "src/functions/website/__tests__/links.test.ts"
+        },
+        {
+          "from": "src/lib/website/links.ts",
+          "to": "src/functions/website/links.ts"
+        },
+        {
+          "from": "src/lib/website/names.ts",
+          "to": "src/functions/website/names.ts"
+        },
+        {
+          "from": "src/lib/website/nav-strings.ts",
+          "to": "src/constants/website/nav-strings.ts"
+        },
+        {
+          "from": "src/lib/website/operator-names.ts",
+          "to": "src/functions/website/operator-names.ts"
+        },
+        {
+          "from": "src/lib/website/overview-strings.ts",
+          "to": "src/constants/website/overview-strings.ts"
+        },
+        {
+          "from": "src/lib/website/overview.ts",
+          "to": "src/functions/website/overview.ts"
+        },
+        {
+          "from": "src/lib/website/page-detail-strings.ts",
+          "to": "src/constants/website/page-detail-strings.ts"
+        },
+        {
+          "from": "src/lib/website/page-detail.test.ts",
+          "to": "src/functions/website/__tests__/page-detail.test.ts"
+        },
+        {
+          "from": "src/lib/website/page-detail.ts",
+          "to": "src/functions/website/page-detail.ts"
+        },
+        {
+          "from": "src/lib/website/pages-strings.ts",
+          "to": "src/constants/website/pages-strings.ts"
+        },
+        {
+          "from": "src/lib/website/pages.test.ts",
+          "to": "src/functions/website/__tests__/pages.test.ts"
+        },
+        {
+          "from": "src/lib/website/pages.ts",
+          "to": "src/functions/website/pages.ts"
+        },
+        {
+          "from": "src/lib/website/preview-load.test.ts",
+          "to": "src/functions/website/__tests__/preview-load.test.ts"
+        },
+        {
+          "from": "src/lib/website/preview-load.ts",
+          "to": "src/functions/website/preview-load.ts"
+        },
+        {
+          "from": "src/lib/website/prices-strings.ts",
+          "to": "src/constants/website/prices-strings.ts"
+        },
+        {
+          "from": "src/lib/website/prices.test.ts",
+          "to": "src/functions/website/__tests__/prices.test.ts"
+        },
+        {
+          "from": "src/lib/website/prices.ts",
+          "to": "src/functions/website/prices.ts"
+        },
+        {
+          "from": "src/lib/website/promotions-strings.ts",
+          "to": "src/constants/website/promotions-strings.ts"
+        },
+        {
+          "from": "src/lib/website/promotions.test.ts",
+          "to": "src/functions/website/__tests__/promotions.test.ts"
+        },
+        {
+          "from": "src/lib/website/promotions.ts",
+          "to": "src/functions/website/promotions.ts"
+        },
+        {
+          "from": "src/lib/website/providers-list.test.ts",
+          "to": "src/functions/website/__tests__/providers-list.test.ts"
+        },
+        {
+          "from": "src/lib/website/providers-list.ts",
+          "to": "src/functions/website/providers-list.ts"
+        },
+        {
+          "from": "src/lib/website/providers-strings.ts",
+          "to": "src/constants/website/providers-strings.ts"
+        },
+        {
+          "from": "src/lib/website/react-lint-pass.test.ts",
+          "to": "src/functions/website/__tests__/react-lint-pass.test.ts"
+        },
+        {
+          "from": "src/lib/website/redirects-strings.ts",
+          "to": "src/constants/website/redirects-strings.ts"
+        },
+        {
+          "from": "src/lib/website/redirects.test.ts",
+          "to": "src/functions/website/__tests__/redirects.test.ts"
+        },
+        {
+          "from": "src/lib/website/redirects.ts",
+          "to": "src/functions/website/redirects.ts"
+        },
+        {
+          "from": "src/lib/website/screen-rules.test.ts",
+          "to": "src/functions/website/__tests__/screen-rules.test.ts"
+        },
+        {
+          "from": "src/lib/website/site-languages.test.ts",
+          "to": "src/functions/website/__tests__/site-languages.test.ts"
+        },
+        {
+          "from": "src/lib/website/site-languages.ts",
+          "to": "src/functions/website/site-languages.ts"
+        },
+        {
+          "from": "src/lib/website/status-chips.test.ts",
+          "to": "src/functions/website/__tests__/status-chips.test.ts"
+        },
+        {
+          "from": "src/lib/website/status-chips.ts",
+          "to": "src/functions/website/status-chips.ts"
+        },
+        {
+          "from": "src/lib/website/status-strings.ts",
+          "to": "src/constants/website/status-strings.ts"
+        },
+        {
+          "from": "src/lib/website/structure-strings.ts",
+          "to": "src/constants/website/structure-strings.ts"
+        },
+        {
+          "from": "src/lib/website/structure.test.ts",
+          "to": "src/functions/website/__tests__/structure.test.ts"
+        },
+        {
+          "from": "src/lib/website/structure.ts",
+          "to": "src/functions/website/structure.ts"
+        },
+        {
+          "from": "src/lib/website/values.test.ts",
+          "to": "src/functions/website/__tests__/values.test.ts"
+        },
+        {
+          "from": "src/lib/website/values.ts",
+          "to": "src/functions/website/values.ts"
+        },
+        {
+          "from": "src/lib/website/waiting.ts",
+          "to": "src/functions/website/waiting.ts"
+        },
+        {
+          "from": "src/lib/website/when.ts",
+          "to": "src/functions/website/when.ts"
+        },
+        {
+          "from": "src/lib/words-check.ts",
+          "to": "src/functions/words-check.ts"
+        },
+        {
+          "from": "src/lib/words-data.ts",
+          "to": "src/functions/words-data.ts"
+        },
+        {
+          "from": "src/lib/words-import.test.ts",
+          "to": "src/functions/__tests__/words-import.test.ts"
+        },
+        {
+          "from": "src/lib/words-import.ts",
+          "to": "src/functions/words-import.ts"
+        },
+        {
+          "from": "src/lib/words-languages.ts",
+          "to": "src/functions/words-languages.ts"
+        },
+        {
+          "from": "src/lib/words-places.test.ts",
+          "to": "src/functions/__tests__/words-places.test.ts"
+        },
+        {
+          "from": "src/lib/words-places.ts",
+          "to": "src/functions/words-places.ts"
+        },
+        {
+          "from": "src/lib/words-read.test.ts",
+          "to": "src/functions/__tests__/words-read.test.ts"
+        },
+        {
+          "from": "src/lib/words-read.ts",
+          "to": "src/functions/words-read.ts"
+        },
+        {
+          "from": "src/lib/words-text.test.ts",
+          "to": "src/functions/__tests__/words-text.test.ts"
+        },
+        {
+          "from": "src/lib/words-text.ts",
+          "to": "src/functions/words-text.ts"
+        },
+        {
+          "from": "src/lib/words-view.test.ts",
+          "to": "src/functions/__tests__/words-view.test.ts"
+        },
+        {
+          "from": "src/lib/words-view.ts",
+          "to": "src/functions/words-view.ts"
+        },
+        {
+          "from": "src/lib/workbench.test.ts",
+          "to": "src/functions/__tests__/workbench.test.ts"
+        },
+        {
+          "from": "src/lib/workbench.ts",
+          "to": "src/functions/workbench.ts"
+        },
+        {
+          "from": "src/styles.css",
+          "to": "src/styles/styles.css"
+        },
+        {
+          "from": "src/ui.tsx",
+          "to": "src/components/ui.tsx"
+        },
+        {
+          "from": "worker/access.test.ts",
+          "to": "worker/__tests__/access.test.ts"
+        },
+        {
+          "from": "worker/index.test.ts",
+          "to": "worker/__tests__/index.test.ts"
+        },
+        {
+          "from": "worker/ops-claim.test.ts",
+          "to": "worker/__tests__/ops-claim.test.ts"
+        },
+        {
+          "from": "worker/radius-ratchet.test.ts",
+          "to": "worker/__tests__/radius-ratchet.test.ts"
+        }
+      ],
+      "notes": []
+    },
+    "oversight": {
+      "moves": [
+        {
+          "from": "src/components/academies-switch.tsx",
+          "to": "src/components/academies-switch/academies-switch.tsx"
+        },
+        {
+          "from": "src/components/academy-kit.tsx",
+          "to": "src/components/academy-kit/academy-kit.tsx"
+        },
+        {
+          "from": "src/components/academy-picker.tsx",
+          "to": "src/components/academy-picker/academy-picker.tsx"
+        },
+        {
+          "from": "src/components/academy-side-kit.tsx",
+          "to": "src/components/academy-side-kit/academy-side-kit.tsx"
+        },
+        {
+          "from": "src/components/access-frame.tsx",
+          "to": "src/components/access-frame/access-frame.tsx"
+        },
+        {
+          "from": "src/components/ai-mark.tsx",
+          "to": "src/components/ai-mark/ai-mark.tsx"
+        },
+        {
+          "from": "src/components/alert-drawer.tsx",
+          "to": "src/components/alert-drawer/alert-drawer.tsx"
+        },
+        {
+          "from": "src/components/alert-history-chart.tsx",
+          "to": "src/components/alert-history-chart/alert-history-chart.tsx"
+        },
+        {
+          "from": "src/components/alert-kit.tsx",
+          "to": "src/components/alert-kit/alert-kit.tsx"
+        },
+        {
+          "from": "src/components/alert-rules-sheet.tsx",
+          "to": "src/components/alert-rules-sheet/alert-rules-sheet.tsx"
+        },
+        {
+          "from": "src/components/app-shell.tsx",
+          "to": "src/components/app-shell/app-shell.tsx"
+        },
+        {
+          "from": "src/components/appeal-file-sheet.tsx",
+          "to": "src/components/appeal-file-sheet/appeal-file-sheet.tsx"
+        },
+        {
+          "from": "src/components/application-kit.tsx",
+          "to": "src/components/application-kit/application-kit.tsx"
+        },
+        {
+          "from": "src/components/application-sheets.tsx",
+          "to": "src/components/application-sheets/application-sheets.tsx"
+        },
+        {
+          "from": "src/components/approval-kit.tsx",
+          "to": "src/components/approval-kit/approval-kit.tsx"
+        },
+        {
+          "from": "src/components/approval-sheet.tsx",
+          "to": "src/components/approval-sheet/approval-sheet.tsx"
+        },
+        {
+          "from": "src/components/aria-defaults.tsx",
+          "to": "src/components/aria-defaults/aria-defaults.tsx"
+        },
+        {
+          "from": "src/components/assistant-panel.tsx",
+          "to": "src/components/assistant-panel/assistant-panel.tsx"
+        },
+        {
+          "from": "src/components/authority-mark.tsx",
+          "to": "src/components/authority-mark/authority-mark.tsx"
+        },
+        {
+          "from": "src/components/bulk-bar.tsx",
+          "to": "src/components/bulk-bar/bulk-bar.tsx"
+        },
+        {
+          "from": "src/components/call-desk.tsx",
+          "to": "src/components/call-desk/call-desk.tsx"
+        },
+        {
+          "from": "src/components/card-row.tsx",
+          "to": "src/components/card-row/card-row.tsx"
+        },
+        {
+          "from": "src/components/case-kit.tsx",
+          "to": "src/components/case-kit/case-kit.tsx"
+        },
+        {
+          "from": "src/components/case-open-sheet.tsx",
+          "to": "src/components/case-open-sheet/case-open-sheet.tsx"
+        },
+        {
+          "from": "src/components/chart-figure.tsx",
+          "to": "src/components/chart-figure/chart-figure.tsx"
+        },
+        {
+          "from": "src/components/code-field.tsx",
+          "to": "src/components/code-field/code-field.tsx"
+        },
+        {
+          "from": "src/components/code-panel.tsx",
+          "to": "src/components/code-panel/code-panel.tsx"
+        },
+        {
+          "from": "src/components/command-search.tsx",
+          "to": "src/components/command-search/command-search.tsx"
+        },
+        {
+          "from": "src/components/conflict-guard.tsx",
+          "to": "src/components/conflict-guard/conflict-guard.tsx"
+        },
+        {
+          "from": "src/components/demo-menu.tsx",
+          "to": "src/components/demo-menu/demo-menu.tsx"
+        },
+        {
+          "from": "src/components/entity-drawer.tsx",
+          "to": "src/components/entity-drawer/entity-drawer.tsx"
+        },
+        {
+          "from": "src/components/entity-link.tsx",
+          "to": "src/components/entity-link/entity-link.tsx"
+        },
+        {
+          "from": "src/components/environment-strip.tsx",
+          "to": "src/components/environment-strip/environment-strip.tsx"
+        },
+        {
+          "from": "src/components/evidence-kit.tsx",
+          "to": "src/components/evidence-kit/evidence-kit.tsx"
+        },
+        {
+          "from": "src/components/export-log-row.tsx",
+          "to": "src/components/export-log-row/export-log-row.tsx"
+        },
+        {
+          "from": "src/components/export-menu.tsx",
+          "to": "src/components/export-menu/export-menu.tsx"
+        },
+        {
+          "from": "src/components/export-run.tsx",
+          "to": "src/components/export-run/export-run.tsx"
+        },
+        {
+          "from": "src/components/failure-host.tsx",
+          "to": "src/components/failure-host/failure-host.tsx"
+        },
+        {
+          "from": "src/components/field-kit.tsx",
+          "to": "src/components/field-kit/field-kit.tsx"
+        },
+        {
+          "from": "src/components/field-label.tsx",
+          "to": "src/components/field-label/field-label.tsx"
+        },
+        {
+          "from": "src/components/fields.tsx",
+          "to": "src/components/fields/fields.tsx"
+        },
+        {
+          "from": "src/components/figure-menu.tsx",
+          "to": "src/components/figure-menu/figure-menu.tsx"
+        },
+        {
+          "from": "src/components/file-upload.tsx",
+          "to": "src/components/file-upload/file-upload.tsx"
+        },
+        {
+          "from": "src/components/first-run.tsx",
+          "to": "src/components/first-run/first-run.tsx"
+        },
+        {
+          "from": "src/components/hosting-picker.tsx",
+          "to": "src/components/hosting-picker/hosting-picker.tsx"
+        },
+        {
+          "from": "src/components/inspections-tabs.tsx",
+          "to": "src/components/inspections-tabs/inspections-tabs.tsx"
+        },
+        {
+          "from": "src/components/inspector-status.tsx",
+          "to": "src/components/inspector-status/inspector-status.tsx"
+        },
+        {
+          "from": "src/components/issue-step-sheet.tsx",
+          "to": "src/components/issue-step-sheet/issue-step-sheet.tsx"
+        },
+        {
+          "from": "src/components/kit.tsx",
+          "to": "src/components/kit/kit.tsx"
+        },
+        {
+          "from": "src/components/kpi.tsx",
+          "to": "src/components/kpi/kpi.tsx"
+        },
+        {
+          "from": "src/components/language-picker.tsx",
+          "to": "src/components/language-picker/language-picker.tsx"
+        },
+        {
+          "from": "src/components/lead-contact-sheet.tsx",
+          "to": "src/components/lead-contact-sheet/lead-contact-sheet.tsx"
+        },
+        {
+          "from": "src/components/live-feed.tsx",
+          "to": "src/components/live-feed/live-feed.tsx"
+        },
+        {
+          "from": "src/components/location-ask.tsx",
+          "to": "src/components/location-ask/location-ask.tsx"
+        },
+        {
+          "from": "src/components/map-filters.tsx",
+          "to": "src/components/map-filters/map-filters.tsx"
+        },
+        {
+          "from": "src/components/menu-button.tsx",
+          "to": "src/components/menu-button/menu-button.tsx"
+        },
+        {
+          "from": "src/components/notice.tsx",
+          "to": "src/components/notice/notice.tsx"
+        },
+        {
+          "from": "src/components/offline-strip.tsx",
+          "to": "src/components/offline-strip/offline-strip.tsx"
+        },
+        {
+          "from": "src/components/overlay.tsx",
+          "to": "src/components/overlay/overlay.tsx"
+        },
+        {
+          "from": "src/components/pack-publish-sheet.tsx",
+          "to": "src/components/pack-publish-sheet/pack-publish-sheet.tsx"
+        },
+        {
+          "from": "src/components/person-avatar.tsx",
+          "to": "src/components/person-avatar/person-avatar.tsx"
+        },
+        {
+          "from": "src/components/phone-frame.tsx",
+          "to": "src/components/phone-frame/phone-frame.tsx"
+        },
+        {
+          "from": "src/components/picker.tsx",
+          "to": "src/components/picker/picker.tsx"
+        },
+        {
+          "from": "src/components/plan-inspection-sheet.tsx",
+          "to": "src/components/plan-inspection-sheet/plan-inspection-sheet.tsx"
+        },
+        {
+          "from": "src/components/plan-pack.tsx",
+          "to": "src/components/plan-pack/plan-pack.tsx"
+        },
+        {
+          "from": "src/components/portal-appeal-sheet.tsx",
+          "to": "src/components/portal-appeal-sheet/portal-appeal-sheet.tsx"
+        },
+        {
+          "from": "src/components/portal-sign-in.tsx",
+          "to": "src/components/portal-sign-in/portal-sign-in.tsx"
+        },
+        {
+          "from": "src/components/powered-by.tsx",
+          "to": "src/components/powered-by/powered-by.tsx"
+        },
+        {
+          "from": "src/components/preferences.tsx",
+          "to": "src/components/preferences/preferences.tsx"
+        },
+        {
+          "from": "src/components/pressable.tsx",
+          "to": "src/components/pressable/pressable.tsx"
+        },
+        {
+          "from": "src/components/print-sheet.tsx",
+          "to": "src/components/print-sheet/print-sheet.tsx"
+        },
+        {
+          "from": "src/components/public-layout.tsx",
+          "to": "src/components/public-layout/public-layout.tsx"
+        },
+        {
+          "from": "src/components/public-register-link.tsx",
+          "to": "src/components/public-register-link/public-register-link.tsx"
+        },
+        {
+          "from": "src/components/reach-picker.tsx",
+          "to": "src/components/reach-picker/reach-picker.tsx"
+        },
+        {
+          "from": "src/components/report-cells.tsx",
+          "to": "src/components/report-cells/report-cells.tsx"
+        },
+        {
+          "from": "src/components/report-document.tsx",
+          "to": "src/components/report-document/report-document.tsx"
+        },
+        {
+          "from": "src/components/report-print.tsx",
+          "to": "src/components/report-print/report-print.tsx"
+        },
+        {
+          "from": "src/components/report-recipients.tsx",
+          "to": "src/components/report-recipients/report-recipients.tsx"
+        },
+        {
+          "from": "src/components/report-schedule-sheet.tsx",
+          "to": "src/components/report-schedule-sheet/report-schedule-sheet.tsx"
+        },
+        {
+          "from": "src/components/report-words.ts",
+          "to": "src/components/report-words/report-words.ts"
+        },
+        {
+          "from": "src/components/request-kit.tsx",
+          "to": "src/components/request-kit/request-kit.tsx"
+        },
+        {
+          "from": "src/components/request-sheet.tsx",
+          "to": "src/components/request-sheet/request-sheet.tsx"
+        },
+        {
+          "from": "src/components/requirement-drawer.tsx",
+          "to": "src/components/requirement-drawer/requirement-drawer.tsx"
+        },
+        {
+          "from": "src/components/retry-after.tsx",
+          "to": "src/components/retry-after/retry-after.tsx"
+        },
+        {
+          "from": "src/components/route-error.tsx",
+          "to": "src/components/route-error/route-error.tsx"
+        },
+        {
+          "from": "src/components/scheduled-runs.tsx",
+          "to": "src/components/scheduled-runs/scheduled-runs.tsx"
+        },
+        {
+          "from": "src/components/scope-switch.tsx",
+          "to": "src/components/scope-switch/scope-switch.tsx"
+        },
+        {
+          "from": "src/components/session-ending.tsx",
+          "to": "src/components/session-ending/session-ending.tsx"
+        },
+        {
+          "from": "src/components/shared-device-notice.tsx",
+          "to": "src/components/shared-device-notice/shared-device-notice.tsx"
+        },
+        {
+          "from": "src/components/signed-link.tsx",
+          "to": "src/components/signed-link/signed-link.tsx"
+        },
+        {
+          "from": "src/components/stale-line.tsx",
+          "to": "src/components/stale-line/stale-line.tsx"
+        },
+        {
+          "from": "src/components/standard-change-sheet.tsx",
+          "to": "src/components/standard-change-sheet/standard-change-sheet.tsx"
+        },
+        {
+          "from": "src/components/standard-versions-sheet.tsx",
+          "to": "src/components/standard-versions-sheet/standard-versions-sheet.tsx"
+        },
+        {
+          "from": "src/components/standards-kit.tsx",
+          "to": "src/components/standards-kit/standards-kit.tsx"
+        },
+        {
+          "from": "src/components/start-registration-sheet.tsx",
+          "to": "src/components/start-registration-sheet/start-registration-sheet.tsx"
+        },
+        {
+          "from": "src/components/step-up.tsx",
+          "to": "src/components/step-up/step-up.tsx"
+        },
+        {
+          "from": "src/components/success-state.tsx",
+          "to": "src/components/success-state/success-state.tsx"
+        },
+        {
+          "from": "src/components/text-block.tsx",
+          "to": "src/components/text-block/text-block.tsx"
+        },
+        {
+          "from": "src/components/update-host.tsx",
+          "to": "src/components/update-host/update-host.tsx"
+        },
+        {
+          "from": "src/components/verified-mark.tsx",
+          "to": "src/components/verified-mark/verified-mark.tsx"
+        },
+        {
+          "from": "src/components/widget.tsx",
+          "to": "src/components/widget/widget.tsx"
+        },
+        {
+          "from": "src/config-failure.ts",
+          "to": "src/boot/config-failure.ts"
+        },
+        {
+          "from": "src/demo/device-proofs.ts",
+          "to": "src/functions/demo/device-proofs.ts"
+        },
+        {
+          "from": "src/lib/address.ts",
+          "to": "src/functions/address.ts"
+        },
+        {
+          "from": "src/lib/alert-rules.test.ts",
+          "to": "src/functions/__tests__/alert-rules.test.ts"
+        },
+        {
+          "from": "src/lib/alert-rules.ts",
+          "to": "src/functions/alert-rules.ts"
+        },
+        {
+          "from": "src/lib/answer-ledger.test.ts",
+          "to": "src/functions/__tests__/answer-ledger.test.ts"
+        },
+        {
+          "from": "src/lib/answer-ledger.ts",
+          "to": "src/functions/answer-ledger.ts"
+        },
+        {
+          "from": "src/lib/api-keys.test.ts",
+          "to": "src/functions/__tests__/api-keys.test.ts"
+        },
+        {
+          "from": "src/lib/api-keys.ts",
+          "to": "src/functions/api-keys.ts"
+        },
+        {
+          "from": "src/lib/applications.test.ts",
+          "to": "src/functions/__tests__/applications.test.ts"
+        },
+        {
+          "from": "src/lib/applications.ts",
+          "to": "src/functions/applications.ts"
+        },
+        {
+          "from": "src/lib/approvals.test.ts",
+          "to": "src/functions/__tests__/approvals.test.ts"
+        },
+        {
+          "from": "src/lib/approvals.ts",
+          "to": "src/functions/approvals.ts"
+        },
+        {
+          "from": "src/lib/assistant-run.test.ts",
+          "to": "src/functions/__tests__/assistant-run.test.ts"
+        },
+        {
+          "from": "src/lib/assistant-run.ts",
+          "to": "src/functions/assistant-run.ts"
+        },
+        {
+          "from": "src/lib/assistant.tsx",
+          "to": "src/components/assistant/assistant.tsx"
+        },
+        {
+          "from": "src/lib/auth-errors.test.ts",
+          "to": "src/functions/__tests__/auth-errors.test.ts"
+        },
+        {
+          "from": "src/lib/auth-errors.ts",
+          "to": "src/functions/auth-errors.ts"
+        },
+        {
+          "from": "src/lib/backend.ts",
+          "to": "src/functions/backend.ts"
+        },
+        {
+          "from": "src/lib/bound-devices.test.ts",
+          "to": "src/functions/__tests__/bound-devices.test.ts"
+        },
+        {
+          "from": "src/lib/bound-devices.ts",
+          "to": "src/functions/bound-devices.ts"
+        },
+        {
+          "from": "src/lib/boundary-job.test.ts",
+          "to": "src/functions/__tests__/boundary-job.test.ts"
+        },
+        {
+          "from": "src/lib/boundary-job.ts",
+          "to": "src/functions/boundary-job.ts"
+        },
+        {
+          "from": "src/lib/brand-contrast.ts",
+          "to": "src/functions/brand-contrast.ts"
+        },
+        {
+          "from": "src/lib/brand.tsx",
+          "to": "src/components/brand/brand.tsx"
+        },
+        {
+          "from": "src/lib/call-desk.test.ts",
+          "to": "src/functions/__tests__/call-desk.test.ts"
+        },
+        {
+          "from": "src/lib/call-desk.ts",
+          "to": "src/functions/call-desk.ts"
+        },
+        {
+          "from": "src/lib/catalogues.test.ts",
+          "to": "src/functions/__tests__/catalogues.test.ts"
+        },
+        {
+          "from": "src/lib/catalogues.ts",
+          "to": "src/functions/catalogues.ts"
+        },
+        {
+          "from": "src/lib/checklist-draft.test.ts",
+          "to": "src/functions/__tests__/checklist-draft.test.ts"
+        },
+        {
+          "from": "src/lib/checklist-draft.ts",
+          "to": "src/functions/checklist-draft.ts"
+        },
+        {
+          "from": "src/lib/checklist-items.test.ts",
+          "to": "src/functions/__tests__/checklist-items.test.ts"
+        },
+        {
+          "from": "src/lib/checklist-items.ts",
+          "to": "src/functions/checklist-items.ts"
+        },
+        {
+          "from": "src/lib/code.test.ts",
+          "to": "src/functions/__tests__/code.test.ts"
+        },
+        {
+          "from": "src/lib/code.ts",
+          "to": "src/functions/code.ts"
+        },
+        {
+          "from": "src/lib/config-failure.test.ts",
+          "to": "src/functions/__tests__/config-failure.test.ts"
+        },
+        {
+          "from": "src/lib/config-failure.ts",
+          "to": "src/functions/config-failure.ts"
+        },
+        {
+          "from": "src/lib/config.test.ts",
+          "to": "src/functions/__tests__/config.test.ts"
+        },
+        {
+          "from": "src/lib/config.ts",
+          "to": "src/functions/config.ts"
+        },
+        {
+          "from": "src/lib/conflict.test.ts",
+          "to": "src/functions/__tests__/conflict.test.ts"
+        },
+        {
+          "from": "src/lib/conflict.ts",
+          "to": "src/functions/conflict.ts"
+        },
+        {
+          "from": "src/lib/connection-states.test.ts",
+          "to": "src/functions/__tests__/connection-states.test.ts"
+        },
+        {
+          "from": "src/lib/connection-states.ts",
+          "to": "src/functions/connection-states.ts"
+        },
+        {
+          "from": "src/lib/countdown.test.ts",
+          "to": "src/functions/__tests__/countdown.test.ts"
+        },
+        {
+          "from": "src/lib/countdown.ts",
+          "to": "src/functions/countdown.ts"
+        },
+        {
+          "from": "src/lib/cursor-list.test.ts",
+          "to": "src/functions/__tests__/cursor-list.test.ts"
+        },
+        {
+          "from": "src/lib/cursor-list.ts",
+          "to": "src/functions/cursor-list.ts"
+        },
+        {
+          "from": "src/lib/deliveries.test.ts",
+          "to": "src/functions/__tests__/deliveries.test.ts"
+        },
+        {
+          "from": "src/lib/deliveries.ts",
+          "to": "src/functions/deliveries.ts"
+        },
+        {
+          "from": "src/lib/demo-gate.ts",
+          "to": "src/functions/demo-gate.ts"
+        },
+        {
+          "from": "src/lib/density.test.ts",
+          "to": "src/functions/__tests__/density.test.ts"
+        },
+        {
+          "from": "src/lib/density.ts",
+          "to": "src/functions/density.ts"
+        },
+        {
+          "from": "src/lib/device-place.test.ts",
+          "to": "src/functions/__tests__/device-place.test.ts"
+        },
+        {
+          "from": "src/lib/device-place.ts",
+          "to": "src/functions/device-place.ts"
+        },
+        {
+          "from": "src/lib/directory-form.test.ts",
+          "to": "src/functions/__tests__/directory-form.test.ts"
+        },
+        {
+          "from": "src/lib/directory-form.ts",
+          "to": "src/functions/directory-form.ts"
+        },
+        {
+          "from": "src/lib/dist-proof-fixture.test.ts",
+          "to": "src/functions/__tests__/dist-proof-fixture.test.ts"
+        },
+        {
+          "from": "src/lib/dist-rules.test.ts",
+          "to": "src/functions/__tests__/dist-rules.test.ts"
+        },
+        {
+          "from": "src/lib/drawer.test.ts",
+          "to": "src/functions/__tests__/drawer.test.ts"
+        },
+        {
+          "from": "src/lib/drawer.ts",
+          "to": "src/functions/drawer.ts"
+        },
+        {
+          "from": "src/lib/error-reporting.test.ts",
+          "to": "src/functions/__tests__/error-reporting.test.ts"
+        },
+        {
+          "from": "src/lib/error-reporting.ts",
+          "to": "src/functions/error-reporting.ts"
+        },
+        {
+          "from": "src/lib/error-view.test.ts",
+          "to": "src/functions/__tests__/error-view.test.ts"
+        },
+        {
+          "from": "src/lib/error-view.ts",
+          "to": "src/functions/error-view.ts"
+        },
+        {
+          "from": "src/lib/export-job.test.ts",
+          "to": "src/functions/__tests__/export-job.test.ts"
+        },
+        {
+          "from": "src/lib/export-job.ts",
+          "to": "src/functions/export-job.ts"
+        },
+        {
+          "from": "src/lib/failure-bus.test.ts",
+          "to": "src/functions/__tests__/failure-bus.test.ts"
+        },
+        {
+          "from": "src/lib/failure-bus.ts",
+          "to": "src/functions/failure-bus.ts"
+        },
+        {
+          "from": "src/lib/failure-message.test.ts",
+          "to": "src/functions/__tests__/failure-message.test.ts"
+        },
+        {
+          "from": "src/lib/failure-message.ts",
+          "to": "src/functions/failure-message.ts"
+        },
+        {
+          "from": "src/lib/feedback.test.ts",
+          "to": "src/functions/__tests__/feedback.test.ts"
+        },
+        {
+          "from": "src/lib/feedback.ts",
+          "to": "src/functions/feedback.ts"
+        },
+        {
+          "from": "src/lib/file-upload.test.ts",
+          "to": "src/functions/__tests__/file-upload.test.ts"
+        },
+        {
+          "from": "src/lib/file-upload.ts",
+          "to": "src/functions/file-upload.ts"
+        },
+        {
+          "from": "src/lib/format.ts",
+          "to": "src/functions/format.ts"
+        },
+        {
+          "from": "src/lib/handshake-close.test.ts",
+          "to": "src/functions/__tests__/handshake-close.test.ts"
+        },
+        {
+          "from": "src/lib/handshake.test.ts",
+          "to": "src/functions/__tests__/handshake.test.ts"
+        },
+        {
+          "from": "src/lib/handshake.ts",
+          "to": "src/functions/handshake.ts"
+        },
+        {
+          "from": "src/lib/i18n.tsx",
+          "to": "src/components/i18n/i18n.tsx"
+        },
+        {
+          "from": "src/lib/import-rules.test.ts",
+          "to": "src/functions/__tests__/import-rules.test.ts"
+        },
+        {
+          "from": "src/lib/incident-form.test.ts",
+          "to": "src/functions/__tests__/incident-form.test.ts"
+        },
+        {
+          "from": "src/lib/incident-form.ts",
+          "to": "src/functions/incident-form.ts"
+        },
+        {
+          "from": "src/lib/inspector-outbox.tsx",
+          "to": "src/components/inspector-outbox/inspector-outbox.tsx"
+        },
+        {
+          "from": "src/lib/inspector-sync-pack.test.ts",
+          "to": "src/functions/__tests__/inspector-sync-pack.test.ts"
+        },
+        {
+          "from": "src/lib/inspector-sync.test.ts",
+          "to": "src/functions/__tests__/inspector-sync.test.ts"
+        },
+        {
+          "from": "src/lib/inspector-sync.ts",
+          "to": "src/functions/inspector-sync.ts"
+        },
+        {
+          "from": "src/lib/inspector-warm.ts",
+          "to": "src/functions/inspector-warm.ts"
+        },
+        {
+          "from": "src/lib/integrity-line.test.ts",
+          "to": "src/functions/__tests__/integrity-line.test.ts"
+        },
+        {
+          "from": "src/lib/integrity-line.ts",
+          "to": "src/functions/integrity-line.ts"
+        },
+        {
+          "from": "src/lib/keyed-state.test.ts",
+          "to": "src/functions/__tests__/keyed-state.test.ts"
+        },
+        {
+          "from": "src/lib/keyed-state.ts",
+          "to": "src/functions/keyed-state.ts"
+        },
+        {
+          "from": "src/lib/live-context.ts",
+          "to": "src/functions/live-context.ts"
+        },
+        {
+          "from": "src/lib/live.test.ts",
+          "to": "src/functions/__tests__/live.test.ts"
+        },
+        {
+          "from": "src/lib/live.ts",
+          "to": "src/functions/live.ts"
+        },
+        {
+          "from": "src/lib/locales.test.ts",
+          "to": "src/functions/__tests__/locales.test.ts"
+        },
+        {
+          "from": "src/lib/locales.ts",
+          "to": "src/functions/locales.ts"
+        },
+        {
+          "from": "src/lib/map-config.ts",
+          "to": "src/functions/map-config.ts"
+        },
+        {
+          "from": "src/lib/map-view.test.ts",
+          "to": "src/functions/__tests__/map-view.test.ts"
+        },
+        {
+          "from": "src/lib/map-view.ts",
+          "to": "src/functions/map-view.ts"
+        },
+        {
+          "from": "src/lib/members.test.ts",
+          "to": "src/functions/__tests__/members.test.ts"
+        },
+        {
+          "from": "src/lib/members.ts",
+          "to": "src/functions/members.ts"
+        },
+        {
+          "from": "src/lib/mode-catalogue.test.ts",
+          "to": "src/functions/__tests__/mode-catalogue.test.ts"
+        },
+        {
+          "from": "src/lib/mode.ts",
+          "to": "src/functions/mode.ts"
+        },
+        {
+          "from": "src/lib/motion.test.ts",
+          "to": "src/functions/__tests__/motion.test.ts"
+        },
+        {
+          "from": "src/lib/motion.ts",
+          "to": "src/functions/motion.ts"
+        },
+        {
+          "from": "src/lib/names.ts",
+          "to": "src/functions/names.ts"
+        },
+        {
+          "from": "src/lib/nav.test.ts",
+          "to": "src/functions/__tests__/nav.test.ts"
+        },
+        {
+          "from": "src/lib/nav.ts",
+          "to": "src/functions/nav.ts"
+        },
+        {
+          "from": "src/lib/network.test.ts",
+          "to": "src/functions/__tests__/network.test.ts"
+        },
+        {
+          "from": "src/lib/network.ts",
+          "to": "src/functions/network.ts"
+        },
+        {
+          "from": "src/lib/no-local-export.test.ts",
+          "to": "src/functions/__tests__/no-local-export.test.ts"
+        },
+        {
+          "from": "src/lib/no-tab.ts",
+          "to": "src/functions/no-tab.ts"
+        },
+        {
+          "from": "src/lib/notify.tsx",
+          "to": "src/components/notify/notify.tsx"
+        },
+        {
+          "from": "src/lib/one-time-secret.test.ts",
+          "to": "src/functions/__tests__/one-time-secret.test.ts"
+        },
+        {
+          "from": "src/lib/one-time-secret.ts",
+          "to": "src/functions/one-time-secret.ts"
+        },
+        {
+          "from": "src/lib/outbox-draft.test.ts",
+          "to": "src/functions/__tests__/outbox-draft.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-draft.ts",
+          "to": "src/functions/outbox-draft.ts"
+        },
+        {
+          "from": "src/lib/outbox-engine-types.ts",
+          "to": "src/types/outbox-engine-types.ts"
+        },
+        {
+          "from": "src/lib/outbox-engine.test.ts",
+          "to": "src/functions/__tests__/outbox-engine.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-engine.ts",
+          "to": "src/functions/outbox-engine.ts"
+        },
+        {
+          "from": "src/lib/outbox-errors.ts",
+          "to": "src/functions/outbox-errors.ts"
+        },
+        {
+          "from": "src/lib/outbox-leader.test.ts",
+          "to": "src/functions/__tests__/outbox-leader.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-leader.ts",
+          "to": "src/functions/outbox-leader.ts"
+        },
+        {
+          "from": "src/lib/outbox-purge.test.ts",
+          "to": "src/functions/__tests__/outbox-purge.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-purge.ts",
+          "to": "src/functions/outbox-purge.ts"
+        },
+        {
+          "from": "src/lib/outbox-refused-words.test.ts",
+          "to": "src/functions/__tests__/outbox-refused-words.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-send.test.ts",
+          "to": "src/functions/__tests__/outbox-send.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-send.ts",
+          "to": "src/functions/outbox-send.ts"
+        },
+        {
+          "from": "src/lib/outbox-stamp.test.ts",
+          "to": "src/functions/__tests__/outbox-stamp.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-store.ts",
+          "to": "src/functions/outbox-store.ts"
+        },
+        {
+          "from": "src/lib/outbox-typed.test.ts",
+          "to": "src/functions/__tests__/outbox-typed.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-urgent.test.ts",
+          "to": "src/functions/__tests__/outbox-urgent.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-vault.test.ts",
+          "to": "src/functions/__tests__/outbox-vault.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-vault.ts",
+          "to": "src/functions/outbox-vault.ts"
+        },
+        {
+          "from": "src/lib/outbox-words.test.ts",
+          "to": "src/functions/__tests__/outbox-words.test.ts"
+        },
+        {
+          "from": "src/lib/outbox-words.ts",
+          "to": "src/functions/outbox-words.ts"
+        },
+        {
+          "from": "src/lib/outbox.test.ts",
+          "to": "src/functions/__tests__/outbox.test.ts"
+        },
+        {
+          "from": "src/lib/outbox.ts",
+          "to": "src/functions/outbox.ts"
+        },
+        {
+          "from": "src/lib/passkey.test.ts",
+          "to": "src/functions/__tests__/passkey.test.ts"
+        },
+        {
+          "from": "src/lib/passkey.ts",
+          "to": "src/functions/passkey.ts"
+        },
+        {
+          "from": "src/lib/people.test.ts",
+          "to": "src/functions/__tests__/people.test.ts"
+        },
+        {
+          "from": "src/lib/people.ts",
+          "to": "src/functions/people.ts"
+        },
+        {
+          "from": "src/lib/person.ts",
+          "to": "src/functions/person.ts"
+        },
+        {
+          "from": "src/lib/picker.ts",
+          "to": "src/functions/picker.ts"
+        },
+        {
+          "from": "src/lib/plan-conflicts.test.ts",
+          "to": "src/functions/__tests__/plan-conflicts.test.ts"
+        },
+        {
+          "from": "src/lib/plan-conflicts.ts",
+          "to": "src/functions/plan-conflicts.ts"
+        },
+        {
+          "from": "src/lib/plan-kind.test.ts",
+          "to": "src/functions/__tests__/plan-kind.test.ts"
+        },
+        {
+          "from": "src/lib/plan-kind.ts",
+          "to": "src/functions/plan-kind.ts"
+        },
+        {
+          "from": "src/lib/plan-pack.test.ts",
+          "to": "src/functions/__tests__/plan-pack.test.ts"
+        },
+        {
+          "from": "src/lib/plan-pack.ts",
+          "to": "src/functions/plan-pack.ts"
+        },
+        {
+          "from": "src/lib/portal-cases.test.ts",
+          "to": "src/functions/__tests__/portal-cases.test.ts"
+        },
+        {
+          "from": "src/lib/portal-cases.ts",
+          "to": "src/functions/portal-cases.ts"
+        },
+        {
+          "from": "src/lib/portal-import.test.ts",
+          "to": "src/functions/__tests__/portal-import.test.ts"
+        },
+        {
+          "from": "src/lib/portal-import.ts",
+          "to": "src/functions/portal-import.ts"
+        },
+        {
+          "from": "src/lib/portal-session.test.ts",
+          "to": "src/functions/__tests__/portal-session.test.ts"
+        },
+        {
+          "from": "src/lib/portal-session.ts",
+          "to": "src/functions/portal-session.ts"
+        },
+        {
+          "from": "src/lib/presence.test.ts",
+          "to": "src/functions/__tests__/presence.test.ts"
+        },
+        {
+          "from": "src/lib/presence.ts",
+          "to": "src/functions/presence.ts"
+        },
+        {
+          "from": "src/lib/pressable-states.test.ts",
+          "to": "src/functions/__tests__/pressable-states.test.ts"
+        },
+        {
+          "from": "src/lib/pressed-key.test.ts",
+          "to": "src/functions/__tests__/pressed-key.test.ts"
+        },
+        {
+          "from": "src/lib/pressed-key.ts",
+          "to": "src/functions/pressed-key.ts"
+        },
+        {
+          "from": "src/lib/public.ts",
+          "to": "src/functions/public.ts"
+        },
+        {
+          "from": "src/lib/pwa.test.ts",
+          "to": "src/functions/__tests__/pwa.test.ts"
+        },
+        {
+          "from": "src/lib/pwa.ts",
+          "to": "src/functions/pwa.ts"
+        },
+        {
+          "from": "src/lib/reach-draft.test.ts",
+          "to": "src/functions/__tests__/reach-draft.test.ts"
+        },
+        {
+          "from": "src/lib/reach-draft.ts",
+          "to": "src/functions/reach-draft.ts"
+        },
+        {
+          "from": "src/lib/record-code.test.ts",
+          "to": "src/functions/__tests__/record-code.test.ts"
+        },
+        {
+          "from": "src/lib/record-code.ts",
+          "to": "src/functions/record-code.ts"
+        },
+        {
+          "from": "src/lib/replay.test.ts",
+          "to": "src/functions/__tests__/replay.test.ts"
+        },
+        {
+          "from": "src/lib/replay.ts",
+          "to": "src/functions/replay.ts"
+        },
+        {
+          "from": "src/lib/report-recipients.test.ts",
+          "to": "src/functions/__tests__/report-recipients.test.ts"
+        },
+        {
+          "from": "src/lib/report-recipients.ts",
+          "to": "src/functions/report-recipients.ts"
+        },
+        {
+          "from": "src/lib/route-error.test.ts",
+          "to": "src/functions/__tests__/route-error.test.ts"
+        },
+        {
+          "from": "src/lib/route-error.ts",
+          "to": "src/functions/route-error.ts"
+        },
+        {
+          "from": "src/lib/save-file.ts",
+          "to": "src/functions/save-file.ts"
+        },
+        {
+          "from": "src/lib/security-log.test.ts",
+          "to": "src/functions/__tests__/security-log.test.ts"
+        },
+        {
+          "from": "src/lib/security-log.ts",
+          "to": "src/functions/security-log.ts"
+        },
+        {
+          "from": "src/lib/session.ts",
+          "to": "src/functions/session.ts"
+        },
+        {
+          "from": "src/lib/settings-window.test.ts",
+          "to": "src/functions/__tests__/settings-window.test.ts"
+        },
+        {
+          "from": "src/lib/settings-window.ts",
+          "to": "src/functions/settings-window.ts"
+        },
+        {
+          "from": "src/lib/sign-in-policy.test.ts",
+          "to": "src/functions/__tests__/sign-in-policy.test.ts"
+        },
+        {
+          "from": "src/lib/sign-in-policy.ts",
+          "to": "src/functions/sign-in-policy.ts"
+        },
+        {
+          "from": "src/lib/signed-link.test.ts",
+          "to": "src/functions/__tests__/signed-link.test.ts"
+        },
+        {
+          "from": "src/lib/signed-link.ts",
+          "to": "src/functions/signed-link.ts"
+        },
+        {
+          "from": "src/lib/signin-url.ts",
+          "to": "src/functions/signin-url.ts"
+        },
+        {
+          "from": "src/lib/surface-selection.ts",
+          "to": "src/functions/surface-selection.ts"
+        },
+        {
+          "from": "src/lib/text-keys.test.ts",
+          "to": "src/functions/__tests__/text-keys.test.ts"
+        },
+        {
+          "from": "src/lib/text-ref.ts",
+          "to": "src/functions/text-ref.ts"
+        },
+        {
+          "from": "src/lib/theme.test.ts",
+          "to": "src/functions/__tests__/theme.test.ts"
+        },
+        {
+          "from": "src/lib/theme.ts",
+          "to": "src/functions/theme.ts"
+        },
+        {
+          "from": "src/lib/update-ready.test.ts",
+          "to": "src/functions/__tests__/update-ready.test.ts"
+        },
+        {
+          "from": "src/lib/update-ready.ts",
+          "to": "src/functions/update-ready.ts"
+        },
+        {
+          "from": "src/lib/use-online.ts",
+          "to": "src/hooks/use-online.ts"
+        },
+        {
+          "from": "src/lib/use-tick.ts",
+          "to": "src/hooks/use-tick.ts"
+        },
+        {
+          "from": "src/lib/visit-exceptions.test.ts",
+          "to": "src/functions/__tests__/visit-exceptions.test.ts"
+        },
+        {
+          "from": "src/lib/visit-exceptions.ts",
+          "to": "src/functions/visit-exceptions.ts"
+        },
+        {
+          "from": "src/lib/visit-ledger.test.ts",
+          "to": "src/functions/__tests__/visit-ledger.test.ts"
+        },
+        {
+          "from": "src/lib/visit-ledger.ts",
+          "to": "src/functions/visit-ledger.ts"
+        },
+        {
+          "from": "src/lib/visit-mode.test.ts",
+          "to": "src/functions/__tests__/visit-mode.test.ts"
+        },
+        {
+          "from": "src/lib/visit-mode.ts",
+          "to": "src/functions/visit-mode.ts"
+        },
+        {
+          "from": "src/lib/visit-overlay.test.ts",
+          "to": "src/functions/__tests__/visit-overlay.test.ts"
+        },
+        {
+          "from": "src/lib/visit-overlay.ts",
+          "to": "src/functions/visit-overlay.ts"
+        },
+        {
+          "from": "src/lib/visit-pack.ts",
+          "to": "src/functions/visit-pack.ts"
+        },
+        {
+          "from": "src/lib/visit-photos.test.ts",
+          "to": "src/functions/__tests__/visit-photos.test.ts"
+        },
+        {
+          "from": "src/lib/visit-photos.ts",
+          "to": "src/functions/visit-photos.ts"
+        },
+        {
+          "from": "src/lib/visit-report-card.test.ts",
+          "to": "src/functions/__tests__/visit-report-card.test.ts"
+        },
+        {
+          "from": "src/lib/visit-report-card.ts",
+          "to": "src/functions/visit-report-card.ts"
+        },
+        {
+          "from": "src/lib/visit-reviews.test.ts",
+          "to": "src/functions/__tests__/visit-reviews.test.ts"
+        },
+        {
+          "from": "src/lib/visit-reviews.ts",
+          "to": "src/functions/visit-reviews.ts"
+        },
+        {
+          "from": "src/lib/visit-rules.test.ts",
+          "to": "src/functions/__tests__/visit-rules.test.ts"
+        },
+        {
+          "from": "src/lib/visit-rules.ts",
+          "to": "src/functions/visit-rules.ts"
+        },
+        {
+          "from": "src/lib/visit-times.test.ts",
+          "to": "src/functions/__tests__/visit-times.test.ts"
+        },
+        {
+          "from": "src/lib/visit-times.ts",
+          "to": "src/functions/visit-times.ts"
+        },
+        {
+          "from": "src/lib/work-surface.test.ts",
+          "to": "src/functions/__tests__/work-surface.test.ts"
+        },
+        {
+          "from": "src/lib/work-surface.ts",
+          "to": "src/functions/work-surface.ts"
+        },
+        {
+          "from": "src/lib/write-failure.test.ts",
+          "to": "src/functions/__tests__/write-failure.test.ts"
+        },
+        {
+          "from": "src/lib/write-failure.ts",
+          "to": "src/functions/write-failure.ts"
+        },
+        {
+          "from": "src/styles-languages.css",
+          "to": "src/styles/styles-languages.css"
+        },
+        {
+          "from": "src/styles.css",
+          "to": "src/styles/styles.css"
+        },
+        {
+          "from": "worker/headers.test.ts",
+          "to": "worker/__tests__/headers.test.ts"
+        },
+        {
+          "from": "worker/worker.test.ts",
+          "to": "worker/__tests__/worker.test.ts"
+        }
+      ],
+      "notes": []
     }
   },
   "summary": {
@@ -719,6 +2961,8 @@
     "shopify-app": 14,
     "cms": 54,
     "oversight-mobile": 58,
-    "docs": 36
+    "docs": 36,
+    "ops": 236,
+    "oversight": 322
   }
 }

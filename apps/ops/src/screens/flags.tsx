@@ -1,6 +1,6 @@
-import { ToneChip } from "@/components/tone-chip";
-import { OpsDialogFrame } from "@/components/ops-dialog";
-import { OpsGrid } from "@/components/ops-grid";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   BEDROCK_REGION,
   FLAG_CATALOGUE,
@@ -18,8 +18,8 @@ import {
   type ModelTier,
   type OperatorFlag,
 } from "@academorix/api";
-import { useReasonRule } from "@/components/reason-rule";
-import { reasonOkFor } from "@/lib/reason-rule";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { reasonOkFor } from "@/functions/reason-rule";
 import {
   useOperatorFlags,
   useOperatorUserFlags,
@@ -40,12 +40,12 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { Picker } from "@/components/picker";
-import { canDo } from "@/lib/capabilities";
-import { flagFormatHint, userOverridableKeys } from "@/lib/flag-values";
-import { useI18n } from "@/lib/i18n";
-import { hasOverride } from "@/lib/platform";
-import { AiMark } from "@/components/ai-mark";
+import { Picker } from "@/components/picker/picker";
+import { canDo } from "@/functions/capabilities";
+import { flagFormatHint, userOverridableKeys } from "@/functions/flag-values";
+import { useI18n } from "@/components/i18n/i18n";
+import { hasOverride } from "@/functions/platform";
+import { AiMark } from "@/components/ai-mark/ai-mark";
 import {
   ActionError,
   LoadError,
@@ -56,7 +56,7 @@ import {
   Section,
   SummaryTable,
   type SummaryColumn,
-} from "@/ui";
+} from "@/components/ui";
 
 type I18n = ReturnType<typeof useI18n>;
 

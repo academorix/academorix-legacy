@@ -24,7 +24,7 @@ test("--brand-mark is a brand primitive in light and dark, never a tenant token"
   const css = read("../../../packages/figentra/theming/css/theme.css");
   const values = [...css.matchAll(/--brand-mark:\s*([^;]+);/g)].map((m) => m[1].trim());
   assert.deepEqual(values, ["oklch(0.5 0.14 136)", "oklch(0.92 0.209 130)"]);
-  for (const app of ["../src/styles.css", "../../ops/src/styles.css"])
+  for (const app of ["../src/styles.css", "../../ops/src/styles/styles.css"])
     assert.doesNotMatch(read(app), /--brand-mark:/);
 });
 

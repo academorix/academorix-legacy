@@ -4,10 +4,10 @@ import { useAiOperatorFeedback } from "@academorix/api/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
-import { useI18n } from "@/lib/i18n";
-import { Choice, Section } from "@/ui";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { useI18n } from "@/components/i18n/i18n";
+import { Choice, Section } from "@/components/ui";
 
 type I18n = ReturnType<typeof useI18n>;
 

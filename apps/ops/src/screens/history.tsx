@@ -1,7 +1,7 @@
 import type { OperatorChange } from "@academorix/api";
-import { TagChip } from "@/components/tag-chip";
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   useOperatorChangeHistory,
   useOperatorTenants,
@@ -11,7 +11,7 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { Picker } from "@/components/picker";
+import { Picker } from "@/components/picker/picker";
 import {
   academyFilterApplies,
   actorsOf,
@@ -22,9 +22,9 @@ import {
   readValue,
   type HistoryFilters,
   type HistorySource,
-} from "@/lib/history";
-import { useI18n } from "@/lib/i18n";
-import { Choice, SearchBox } from "@/ui";
+} from "@/functions/history";
+import { useI18n } from "@/components/i18n/i18n";
+import { Choice, SearchBox } from "@/components/ui";
 
 /** The "no filter" choice of a picker (an id no academy or account can have). */
 const ANY = "any";

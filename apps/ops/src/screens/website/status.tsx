@@ -1,7 +1,7 @@
 import type { WebsiteStatus, WebsiteStatusChip } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
-import { TagChip } from "@/components/tag-chip";
-import { OpsGrid } from "@/components/ops-grid";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   useSetWebsiteStatus,
   useWebsiteStatusHistory,
@@ -18,13 +18,13 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { dubaiDayTime, SITE_STATUS } from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { useOperatorNames } from "@/lib/website/operator-names";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { dubaiDayTime, SITE_STATUS } from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { useOperatorNames } from "@/functions/website/operator-names";
 import {
   changingCount,
   filterStatuses,
@@ -34,9 +34,9 @@ import {
   statusesCsv,
   type KindFilter,
   type StatusFilter,
-} from "@/lib/website/status-chips";
-import { statusStrings } from "@/lib/website/status-strings";
-import { Choice, PageHeader, SearchBox, StatusNote, Trail } from "@/ui";
+} from "@/functions/website/status-chips";
+import { statusStrings } from "@/constants/website/status-strings";
+import { Choice, PageHeader, SearchBox, StatusNote, Trail } from "@/components/ui";
 
 import { ActionDialog, FrameEmpty, QueryGate, ReadOnlyNote, SiteStatusChip, toastDone } from "./ui";
 

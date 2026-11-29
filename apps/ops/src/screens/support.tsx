@@ -4,10 +4,10 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
-import { matchesText } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { matchesText } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
 
 type I18n = ReturnType<typeof useI18n>;
 

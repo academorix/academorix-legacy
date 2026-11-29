@@ -7,9 +7,9 @@ import {
 } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { CodeField } from "@/components/code-field";
-import { sessionLock } from "@/lib/backend";
-import { useT } from "@/lib/i18n";
+import { CodeField } from "@/components/code-field/code-field";
+import { sessionLock } from "@/functions/backend";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Ops's lock screen: the shared one (`@academorix/web-ui/lock`, ui.md "Lock screen (console and

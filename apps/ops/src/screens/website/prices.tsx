@@ -40,15 +40,15 @@ import { Button, buttonVariants, Input, Label, Tabs, TextField, ToggleButton } f
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { Panel } from "@/components/panel";
-import { DetailDrawer } from "@/components/detail-drawer";
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { Picker } from "@/components/picker";
-import { ToneChip, type ChipTone } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { VERSION_STATE } from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { planName } from "@/lib/website/names";
+import { Panel } from "@/components/panel/panel";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { VERSION_STATE } from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { planName } from "@/functions/website/names";
 import {
   addOnPath,
   changesByKey,
@@ -86,9 +86,9 @@ import {
   type PriceBook,
   type VersionEvent,
   type VersionPhase,
-} from "@/lib/website/prices";
-import { pricesStrings } from "@/lib/website/prices-strings";
-import { amountsText, dubaiDate, dubaiDayTime, minorAmountText } from "@/lib/website/values";
+} from "@/functions/website/prices";
+import { pricesStrings } from "@/constants/website/prices-strings";
+import { amountsText, dubaiDate, dubaiDayTime, minorAmountText } from "@/functions/website/values";
 import {
   Choice,
   Facts,
@@ -99,7 +99,7 @@ import {
   Trail,
   type SummaryColumn,
   Loading,
-} from "@/ui";
+} from "@/components/ui";
 
 import {
   ActionDialog,

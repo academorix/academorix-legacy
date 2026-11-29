@@ -11,13 +11,17 @@ import { Button, Chip, Dropdown, Label } from "@heroui/react";
 import type { SiteTemplateColour } from "@academorix/domain";
 import type { CSSProperties } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Tag } from "./controls";
-import { listJoin } from "@/lib/list-join";
-import { sportLabel } from "@/lib/sport-label";
-import { shortDay } from "@/lib/website-dates";
-import { sectionsLine, TEMPLATE_TINTS, type TemplateCard as Card } from "@/lib/templates-view";
+import { listJoin } from "@/functions/list-join";
+import { sportLabel } from "@/functions/sport-label";
+import { shortDay } from "@/functions/website-dates";
+import {
+  sectionsLine,
+  TEMPLATE_TINTS,
+  type TemplateCard as Card,
+} from "@/functions/templates-view";
 
 import { LanguageChips } from "./language-readiness";
 

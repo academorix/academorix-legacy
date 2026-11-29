@@ -7,10 +7,10 @@ import type {
   WebsiteStructurePage,
   WebsiteStructureProblem,
 } from "@academorix/api";
-import { Panel } from "@/components/panel";
-import { TagChip } from "@/components/tag-chip";
-import { CountChip } from "@/components/count-chip";
-import { OpsGrid } from "@/components/ops-grid";
+import { Panel } from "@/components/panel/panel";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { CountChip } from "@/components/count-chip/count-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   useDiscardWebsiteStructure,
   usePublishWebsiteStructure,
@@ -43,11 +43,11 @@ import {
 } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { FitSegment } from "@/components/fit-segment";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { useWebsiteT } from "@/lib/website/i18n";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { FitSegment } from "@/components/fit-segment/fit-segment";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { useWebsiteT } from "@/functions/website/i18n";
 import {
   canPublishStructure,
   draftsValid,
@@ -68,9 +68,9 @@ import {
   newTopicKey,
   blockingProblems,
   type TopicDraft,
-} from "@/lib/website/structure";
-import { structureStrings } from "@/lib/website/structure-strings";
-import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
+} from "@/functions/website/structure";
+import { structureStrings } from "@/constants/website/structure-strings";
+import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/components/ui";
 
 import { Address, ContentError, copyText, NoAccess, useContentWords } from "./content-parts";
 import {

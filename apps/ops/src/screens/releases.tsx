@@ -12,7 +12,7 @@ import {
 import { Button, Description, Input, Label, Skeleton, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   Facts,
   LoadError,
@@ -22,7 +22,7 @@ import {
   RefreshAction,
   Section,
   SummaryTable,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Releases (ACA-505): each platform's release policy from config — below `minimumVersion` an app

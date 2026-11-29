@@ -5,8 +5,8 @@ import { Button, buttonVariants, Link, Skeleton } from "@heroui/react";
 import { requestIdOf } from "@academorix/api";
 import { useOpsRosterAdmins } from "@academorix/api/react";
 
-import { useI18n } from "@/lib/i18n";
-import { accessMailto } from "@/lib/website-access";
+import { useI18n } from "@/components/i18n/i18n";
+import { accessMailto } from "@/functions/website-access";
 
 import { ArrowLink } from "./arrow-link";
 import { Spot } from "./spot";

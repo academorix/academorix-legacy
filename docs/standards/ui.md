@@ -819,7 +819,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
   Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
   row) is filled once per app at zero specificity — the `Cursors` block in
-  `apps/console/src/styles.css`, mirrored in `apps/ops/src/styles.css` and
+  `apps/console/src/styles.css`, mirrored in `apps/ops/src/styles/styles.css` and
   `apps/landing/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
   never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
   the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
@@ -1090,7 +1090,7 @@ Where it lives:
 - Console: `EnumCombobox` / `EntityCombobox` / `ScopeCombobox` / `TeamCombobox` from
   `components/dashboard/pickers` (all render `SelectField`); `defineForm` selects render the same picker in
   `@academorix/forms`.
-- Ops console: `Picker` from `apps/ops/src/components/picker.tsx`.
+- Ops console: `Picker` from `apps/ops/src/components/picker/picker.tsx`.
 - Not value pickers, so they stay menus: action menus (row `•••`, bulk actions, account menu, share and export
   menus).
 - A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,

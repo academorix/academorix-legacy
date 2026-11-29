@@ -37,11 +37,11 @@ import {
   WaitingCard,
 } from "@/components/website/words-panels";
 import { LoadFailed, NoWebsiteAccess, WordsSkeleton } from "@/components/website/states";
-import { useI18n } from "@/lib/i18n";
-import { blockingOf, checksOf } from "@/lib/words-check";
-import { isBetaByDefault } from "@/lib/words-languages";
-import { eachLocale, isWordLocale, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
-import { useOverriders, useWordsLoad, type WordsLoad } from "@/lib/words-data";
+import { useI18n } from "@/components/i18n/i18n";
+import { blockingOf, checksOf } from "@/functions/words-check";
+import { isBetaByDefault } from "@/functions/words-languages";
+import { eachLocale, isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+import { useOverriders, useWordsLoad, type WordsLoad } from "@/functions/words-data";
 import {
   canSend,
   DEFAULT_NEXT_TO_ENGLISH,
@@ -55,8 +55,8 @@ import {
   type WordRow,
   type WordsDraft,
   type WordsVersion,
-} from "@/lib/words-view";
-import { ActionError, Empty, PageHeader } from "@/ui";
+} from "@/functions/words-view";
+import { ActionError, Empty, PageHeader } from "@/components/ui";
 
 /*
  * Ops → Website → Words (boards OpsWordCatalogue and its light twin): the platform's catalogue of

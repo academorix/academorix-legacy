@@ -2,12 +2,12 @@ import { useMySecurity } from "@academorix/api/react";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useState } from "react";
 
-import { AuthFrame } from "@/components/auth-frame";
-import { ConfirmFactor } from "@/components/confirm-factor";
-import { SpotIllustration } from "@/components/spot-illustration";
-import { TwoStepSetup } from "@/components/two-step-setup";
-import { gatePlanFor } from "@/lib/confirm";
-import { useT } from "@/lib/i18n";
+import { AuthFrame } from "@/components/auth-frame/auth-frame";
+import { ConfirmFactor } from "@/components/confirm-factor/confirm-factor";
+import { SpotIllustration } from "@/components/spot-illustration/spot-illustration";
+import { TwoStepSetup } from "@/components/two-step-setup/two-step-setup";
+import { gatePlanFor } from "@/functions/confirm";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Signed in, but not allowed in: the server said "not on the operator roster", or the sign-in did

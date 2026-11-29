@@ -349,7 +349,7 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   seed-facing content changes. The owner runs the imports (`OWNER-CHECKLIST.md`, "Fifteen languages in Sanity").
 - **One list in four places:** `apps/landing/lib/i18n/locale.ts` (`LOCALE_META`), `WEBSITE_LOCALES` in
   `packages/academorix/api/src/website.ts`, `SITE_LOCALES` in `services/platform/website/locales.ts`, and
-  `apps/cms/src/constants/env.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/ops/src/lib/website/site-languages.ts`.
+  `apps/cms/src/constants/env.ts` `LANGUAGES`; plus `next.config.mjs` and the Ops list `apps/ops/src/functions/website/site-languages.ts`.
   Page-level status in Ops covers all fifteen; the **wording** an Ops editor writes (promotion copy, status notes,
   provider wording, header button labels) stays `en`, `ar`, `ru`, and the other twelve read English (`asLocale`).
 - **Fonts.** Latin, Arabic and the Roboto Cyrillic fallback are self-hosted; Devanagari, Bengali, Malayalam, Han and the

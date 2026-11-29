@@ -17,7 +17,7 @@ import { Button, buttonVariants, Chip, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   diagnostics,
   diagnosticsText,
@@ -26,7 +26,7 @@ import {
   type Meter,
   type WorkbenchReads,
   type WorkbenchSignal,
-} from "@/lib/workbench";
+} from "@/functions/workbench";
 import {
   Empty,
   Facts,
@@ -37,7 +37,7 @@ import {
   Section,
   StatusNote,
   SummaryTable,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Workbench (R1-108a, board OpsWorkbench): one academy, read-only, for the operator who has to

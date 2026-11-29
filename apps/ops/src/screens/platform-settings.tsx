@@ -19,10 +19,10 @@ import { Button, Chip, Label, Link, Switch, toast } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { SettingControl } from "@/components/setting-control";
-import { canDo } from "@/lib/capabilities";
-import { useI18n } from "@/lib/i18n";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { SettingControl } from "@/components/setting-control/setting-control";
+import { canDo } from "@/functions/capabilities";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   controlOf,
   displayValue,
@@ -37,8 +37,8 @@ import {
   storedValue,
   valueToSave,
   type SettingGroup,
-} from "@/lib/platform-settings";
-import { readValue } from "@/lib/history";
+} from "@/functions/platform-settings";
+import { readValue } from "@/functions/history";
 import {
   Empty,
   LoadError,
@@ -50,7 +50,7 @@ import {
   Section,
   StatusNote,
   Trail,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Platform settings (ACA-1541, move 2): every setting an operator can set at the platform scope,

@@ -127,7 +127,7 @@ const PIXEL_TEXT = /(?<![\w-])text-\[[0-9.]+px\]/g;
 const OTHER_CORNERS_CEILING = 517;
 const PIXEL_TEXT_CEILING = 54;
 // 367 on 2026-11-17 after the sites revamp merged the base: the Ops app was at 0 (the sites lane moved
-// every screen to the type-* utilities of apps/ops/src/styles.css), and the base's Website control
+// every screen to the type-* utilities of apps/ops/src/styles/styles.css), and the base's Website control
 // screens (apps/ops/src/screens/website/*, another lane's files) arrive with raw text sizes. Their
 // owner converts them with the same mapping (text-sm -> type-small, text-xs -> type-caption, text-base ->
 // type-body, text-lg -> type-body-lg, text-xl -> type-h2, text-2xl -> type-title) and lowers this.

@@ -22,13 +22,16 @@ import { Button, buttonVariants, Popover } from "@heroui/react";
 import { useCallback, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { TagChip } from "@/components/tag-chip";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { contentPartsStrings, type ContentPartsKey } from "@/lib/website/content-parts-strings";
-import { LANGUAGE_STATE } from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { safeHref } from "@/lib/website/links";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  contentPartsStrings,
+  type ContentPartsKey,
+} from "@/constants/website/content-parts-strings";
+import { LANGUAGE_STATE } from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { safeHref } from "@/functions/website/links";
 import {
   isBetaLanguage,
   languageCode,
@@ -36,8 +39,8 @@ import {
   PRIMARY_LANGUAGES,
   shortList,
   tallyLanguages,
-} from "@/lib/website/site-languages";
-import { whenText } from "@/lib/website/when";
+} from "@/functions/website/site-languages";
+import { whenText } from "@/functions/website/when";
 
 /*
  * Ops > Website content screens: the small pieces Pages, Page detail, Structure, Redirects,

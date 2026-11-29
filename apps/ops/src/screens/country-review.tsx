@@ -3,9 +3,9 @@ import { useResolveCountryReview } from "@academorix/api/react";
 import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { Choice, ReasonDialog } from "@/ui";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { Choice, ReasonDialog } from "@/components/ui";
 
 /*
  * Billing-country review (row 20.17). The country guard flags a subscription `country_mismatch`

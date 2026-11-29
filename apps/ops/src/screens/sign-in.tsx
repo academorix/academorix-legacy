@@ -5,10 +5,10 @@ import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icon
 import { Alert, Button, Card, FieldError, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { AuthFrame } from "@/components/auth-frame";
-import type { SessionEnd } from "@/lib/access";
-import { identity } from "@/lib/backend";
-import { useI18n, useT } from "@/lib/i18n";
+import { AuthFrame } from "@/components/auth-frame/auth-frame";
+import type { SessionEnd } from "@/functions/access";
+import { identity } from "@/functions/backend";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import {
   challengeOf,
   CODE_REFUSAL_COPY,
@@ -21,7 +21,7 @@ import {
   resendLeft,
   type CodeRefusal,
   type Pending,
-} from "@/lib/passwordless";
+} from "@/functions/passwordless";
 import {
   afterPasskeyCancel,
   afterSignIn,
@@ -34,9 +34,9 @@ import {
   type Classified,
   type Step,
   type StepEvent,
-} from "@/lib/sign-in";
-import { createSubmitGuard } from "@/lib/submit-guard";
-import { TextDivider } from "@/ui";
+} from "@/functions/sign-in";
+import { createSubmitGuard } from "@/functions/submit-guard";
+import { TextDivider } from "@/components/ui";
 
 /*
  * Operator sign-in on `ops.` (ADR-0015). Ops is passwordless (identity `operator-sign-in.ts`

@@ -35,13 +35,13 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { Panel } from "@/components/panel";
-import { OpsGrid } from "@/components/ops-grid";
-import { Picker } from "@/components/picker";
-import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/lib/review";
-import { Empty, LoadError, Loading, PageHeader, StatusNote, Trail } from "@/ui";
+import { Panel } from "@/components/panel/panel";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/functions/review";
+import { Empty, LoadError, Loading, PageHeader, StatusNote, Trail } from "@/components/ui";
 
 type T = ReturnType<typeof useI18n>["t"];
 

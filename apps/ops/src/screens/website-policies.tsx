@@ -3,16 +3,16 @@ import { Button, Chip, Skeleton, toast } from "@heroui/react";
 import { SITE_POLICY_SHOWN_IN, type SitePolicyRecordKind } from "@academorix/domain";
 import { useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
 import { PageInfo, Tag } from "@/components/website/controls";
 import { LanguageChips } from "@/components/website/language-readiness";
 import { PolicyEditorDrawer } from "@/components/website/policy-editor";
 import { LoadFailed, NoWebsiteAccess } from "@/components/website/states";
-import { useI18n } from "@/lib/i18n";
-import { usePoliciesLoad } from "@/lib/policies-data";
-import { policyReadiness, type PolicyCard } from "@/lib/policies-view";
-import { moment } from "@/lib/website-dates";
-import { PageHeader } from "@/ui";
+import { useI18n } from "@/components/i18n/i18n";
+import { usePoliciesLoad } from "@/functions/policies-data";
+import { policyReadiness, type PolicyCard } from "@/functions/policies-view";
+import { moment } from "@/functions/website-dates";
+import { PageHeader } from "@/components/ui";
 
 /*
  * Ops → Website → Policy templates (no board; the shape follows Starter templates and the Website

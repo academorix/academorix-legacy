@@ -5,10 +5,10 @@ import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { OpsGrid } from "@/components/ops-grid";
-import { AiMark } from "@/components/ai-mark";
-import { matchesAcademy } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { AiMark } from "@/components/ai-mark/ai-mark";
+import { matchesAcademy } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   Choice,
   Empty,
@@ -18,7 +18,7 @@ import {
   RefreshAction,
   SearchBox,
   Toolbar,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * AI spend (plan ai-full-scope §8 / §11, ADR 0038; runbook docs/runbooks/ai-operator.md): for each

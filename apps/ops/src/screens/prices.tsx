@@ -26,8 +26,8 @@ import {
 } from "@academorix/domain";
 import { useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
-import { Facts, PageHeader, Section, SummaryTable, type SummaryColumn } from "@/ui";
+import { useI18n } from "@/components/i18n/i18n";
+import { Facts, PageHeader, Section, SummaryTable, type SummaryColumn } from "@/components/ui";
 
 /*
  * Price books (ACA-505, row 20.17): what academies pay Academorix, per regional book and

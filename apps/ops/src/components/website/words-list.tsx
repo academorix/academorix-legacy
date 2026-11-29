@@ -3,11 +3,11 @@ import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Chip } from "@heroui/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Tag } from "./controls";
-import type { WordLocale } from "@/lib/words-text";
-import { isChanged, type WordGroup, type WordRow } from "@/lib/words-view";
+import type { WordLocale } from "@/functions/words-text";
+import { isChanged, type WordGroup, type WordRow } from "@/functions/words-view";
 
 type I18n = Pick<ReturnType<typeof useI18n>, "t" | "format">;
 

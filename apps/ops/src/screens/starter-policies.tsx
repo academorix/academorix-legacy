@@ -23,8 +23,8 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
-import { previewOf, servingOf, startText, unknownWords } from "@/lib/starter-policies";
+import { useI18n } from "@/components/i18n/i18n";
+import { previewOf, servingOf, startText, unknownWords } from "@/functions/starter-policies";
 import {
   ActionError,
   Empty,
@@ -36,7 +36,7 @@ import {
   RefreshAction,
   Section,
   StatusNote,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Starter policies (HARDCODED-SCAN-PLAN move 6): the academies' starter terms, refund and privacy

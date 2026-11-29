@@ -2,8 +2,8 @@ import type { WebsiteLocaleStatus, WebsitePageKind, WebsitePageRow } from "@acad
 import { useUnscheduleWebsitePage, useWebsitePages } from "@academorix/api/react";
 import type { Translate } from "@academorix/i18n";
 import { useDebounced } from "@academorix/logic/react";
-import { CountChip } from "@/components/count-chip";
-import { OpsGrid } from "@/components/ops-grid";
+import { CountChip } from "@/components/count-chip/count-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   Calendar,
   Copy,
@@ -19,9 +19,9 @@ import { Button, Dropdown, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { Picker } from "@/components/picker";
-import { LANGUAGE_STATE } from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import { Picker } from "@/components/picker/picker";
+import { LANGUAGE_STATE } from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
 import {
   canPublishRow,
   cursorOffset,
@@ -36,10 +36,10 @@ import {
   tabCount,
   type PageFilters,
   type PageTab,
-} from "@/lib/website/pages";
-import { pagesStrings } from "@/lib/website/pages-strings";
-import { asSiteLanguage, isBetaLanguage, LANGUAGE_ORDER } from "@/lib/website/site-languages";
-import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
+} from "@/functions/website/pages";
+import { pagesStrings } from "@/constants/website/pages-strings";
+import { asSiteLanguage, isBetaLanguage, LANGUAGE_ORDER } from "@/functions/website/site-languages";
+import { PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/components/ui";
 
 import {
   Address,

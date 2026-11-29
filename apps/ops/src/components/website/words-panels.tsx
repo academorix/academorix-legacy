@@ -12,12 +12,12 @@ import {
 import { Button, Chip, Description, Dropdown, Input, Label, TextField } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { Picker } from "@/components/picker";
-import { useI18n } from "@/lib/i18n";
-import { DUBAI, moment } from "@/lib/website-dates";
-import { dirOfLocale } from "@/lib/words-languages";
-import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/lib/words-text";
-import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/lib/words-view";
+import { Picker } from "@/components/picker/picker";
+import { useI18n } from "@/components/i18n/i18n";
+import { DUBAI, moment } from "@/functions/website-dates";
+import { dirOfLocale } from "@/functions/words-languages";
+import { diffWords, WORD_LOCALES, type DiffPart, type WordLocale } from "@/functions/words-text";
+import type { WordApprover, WordRow, WordsDraft, WordsVersion } from "@/functions/words-view";
 
 import { ArrowMark } from "./arrow-link";
 import { Card } from "./card";

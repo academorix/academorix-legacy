@@ -1,7 +1,7 @@
 import type { PromotionKind, PromotionShownState, WebsitePromotion } from "@academorix/api";
-import { FitSegment } from "@/components/fit-segment";
-import { Panel } from "@/components/panel";
-import { OpsGrid } from "@/components/ops-grid";
+import { FitSegment } from "@/components/fit-segment/fit-segment";
+import { Panel } from "@/components/panel/panel";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   useEndWebsitePromotion,
   useOperatorRoster,
@@ -23,11 +23,11 @@ import { Button, Dropdown, Label, Modal } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-import { Picker } from "@/components/picker";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { PROMOTION_KIND_KEY, PROMOTION_STATE } from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { PROMOTION_KIND_KEY, PROMOTION_STATE } from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
 import {
   clashDisplays,
   clashesOf,
@@ -48,10 +48,10 @@ import {
   type ListFilter,
   type TimelineRow,
   type TimelineWindow,
-} from "@/lib/website/promotions";
-import { promotionsStrings } from "@/lib/website/promotions-strings";
-import { dubaiClock, dubaiDate, dubaiDay, dubaiDayTime } from "@/lib/website/values";
-import { PageHeader, RefreshAction, SearchBox, StatusNote, Toolbar } from "@/ui";
+} from "@/functions/website/promotions";
+import { promotionsStrings } from "@/constants/website/promotions-strings";
+import { dubaiClock, dubaiDate, dubaiDay, dubaiDayTime } from "@/functions/website/values";
+import { PageHeader, RefreshAction, SearchBox, StatusNote, Toolbar } from "@/components/ui";
 
 import {
   ActionDialog,

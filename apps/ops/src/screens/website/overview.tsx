@@ -28,11 +28,11 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
 
-import { Panel } from "@/components/panel";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
-import { useWebsiteT } from "@/lib/website/i18n";
-import { useOperatorNames } from "@/lib/website/operator-names";
+import { Panel } from "@/components/panel/panel";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
+import { useWebsiteT } from "@/functions/website/i18n";
+import { useOperatorNames } from "@/functions/website/operator-names";
 import {
   countText,
   pricesSummary,
@@ -40,13 +40,13 @@ import {
   providersSummary,
   statusSummary,
   targetSummary,
-} from "@/lib/website/overview";
-import { resultOf } from "@/lib/website/activity";
-import { overviewStrings } from "@/lib/website/overview-strings";
-import { previewUrl } from "@/lib/website/page-detail";
-import { missingSummary } from "@/lib/website/site-languages";
-import { dubaiDateTime } from "@/lib/website/values";
-import { PageHeader, RefreshAction, StatusNote } from "@/ui";
+} from "@/functions/website/overview";
+import { resultOf } from "@/functions/website/activity";
+import { overviewStrings } from "@/constants/website/overview-strings";
+import { previewUrl } from "@/functions/website/page-detail";
+import { missingSummary } from "@/functions/website/site-languages";
+import { dubaiDateTime } from "@/functions/website/values";
+import { PageHeader, RefreshAction, StatusNote } from "@/components/ui";
 
 import { RESULT_KEY, TYPE_KEY, useActivityWords } from "./activity";
 import {
@@ -59,7 +59,7 @@ import {
   useContentWords,
 } from "./content-parts";
 import { FrameEmpty, isNoPermission, ReadOnlyNote } from "./ui";
-import { SpotIllustration } from "@/components/spot-illustration";
+import { SpotIllustration } from "@/components/spot-illustration/spot-illustration";
 
 /*
  * Website > overview (board OpsWebsiteHome): the section's first screen. One card each for

@@ -26,8 +26,8 @@ const FILES = [
     importantCeiling: 6,
   },
   {
-    name: "apps/ops/src/styles.css",
-    url: new URL("../../ops/src/styles.css", import.meta.url),
+    name: "apps/ops/src/styles/styles.css",
+    url: new URL("../../ops/src/styles/styles.css", import.meta.url),
     selectorCeiling: 0,
     importantCeiling: 0,
   },

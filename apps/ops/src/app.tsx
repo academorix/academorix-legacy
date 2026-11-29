@@ -18,21 +18,24 @@ import {
   useNavigate,
 } from "react-router";
 
-import { AppShell } from "./components/app-shell";
-import { ReasonRuleProvider } from "./components/reason-rule";
-import { AuthFrame } from "./components/auth-frame";
-import { BootSplash } from "./components/boot-splash";
-import { FeedbackSettingsBridge, NotifyLabelsBridge } from "./components/feedback-settings";
-import { IdleLock } from "./components/idle-lock";
-import { RouteError } from "./components/route-error";
-import { StepUpDialog } from "./components/step-up-dialog";
-import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
-import { api, identity, sessionLock } from "./lib/backend";
-import { OpsI18n, useI18n } from "./lib/i18n";
-import { NAV_ITEMS } from "./lib/nav";
-import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
-import { endSession, SESSION_KEY } from "./lib/session";
-import { onOperatorSessionRefused } from "./lib/step-up";
+import { AppShell } from "./components/app-shell/app-shell";
+import { ReasonRuleProvider } from "./components/reason-rule/reason-rule";
+import { AuthFrame } from "./components/auth-frame/auth-frame";
+import { BootSplash } from "./components/boot-splash/boot-splash";
+import {
+  FeedbackSettingsBridge,
+  NotifyLabelsBridge,
+} from "./components/feedback-settings/feedback-settings";
+import { IdleLock } from "./components/idle-lock/idle-lock";
+import { RouteError } from "./components/route-error/route-error";
+import { StepUpDialog } from "./components/step-up-dialog/step-up-dialog";
+import { accessOf, sessionEnd, type SessionEnd } from "./functions/access";
+import { api, identity, sessionLock } from "./functions/backend";
+import { OpsI18n, useI18n } from "./components/i18n/i18n";
+import { NAV_ITEMS } from "./functions/nav";
+import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./functions/passwordless";
+import { endSession, SESSION_KEY } from "./functions/session";
+import { onOperatorSessionRefused } from "./functions/step-up";
 import { AccessScreen } from "./screens/access";
 import { OpsLockScreen } from "./screens/lock";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
@@ -72,12 +75,12 @@ import { VerificationScreen } from "./screens/verification";
 import { PoliciesScreen } from "./screens/website-policies";
 import { TemplatesScreen } from "./screens/website-templates";
 import { WordsScreen } from "./screens/website-words";
-import { LoadError } from "./ui";
+import { LoadError } from "./components/ui";
 
 /*
  * The ops console (ADR-0015): signed in → operator gate (the server's Operator Flag + second
  * factor, `GET /support/session`) → the shell (sidebar, top bar) around the modules. The sections
- * and which items an operator sees live in `lib/nav.ts`; this file only maps each item to its
+ * and which items an operator sees live in `functions/nav.ts`; this file only maps each item to its
  * screen. Signed out, any address shows the sign-in in place, so a deep link survives it.
  */
 
@@ -85,7 +88,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** Each navigation item's screen (the item itself — path, label, capability — is in `lib/nav.ts`). */
+/** Each navigation item's screen (the item itself — path, label, capability — is in `functions/nav.ts`). */
 const SCREENS: Record<string, ReactNode> = {
   dashboard: <DashboardScreen />,
   tenants: <TenantsScreen />,
@@ -123,7 +126,7 @@ const SCREENS: Record<string, ReactNode> = {
 /*
  * The Website screens (Ops > Website) load on demand: a screen's file only ships when it is
  * opened. Each is a stub or a finished screen in `screens/website/<name>.tsx`; the sidebar
- * items for them are in `lib/nav.ts`. The detail routes (a page, a promotion) sit below their
+ * items for them are in `functions/nav.ts`. The detail routes (a page, a promotion) sit below their
  * list; `/website/pages/*` takes the page's address as the rest of the path.
  */
 const WEBSITE_ROUTES = [
@@ -285,7 +288,7 @@ function Shell() {
 
   /**
    * Every sign-out (the menu, the gate, the lock screen) and the operator maximum age
-   * (`expired`: the sign-in says "expired") end here (`lib/session.ts` `endSession`): the server
+   * (`expired`: the sign-in says "expired") end here (`functions/session.ts` `endSession`): the server
    * ends the session, the cache forgets it, and the page goes to the sign-in address.
    */
   async function signOut(expired = false) {

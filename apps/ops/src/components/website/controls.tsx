@@ -2,7 +2,7 @@ import { CircleInfo, Plus } from "@gravity-ui/icons";
 import { Button, Popover, SearchField, ToggleButton } from "@heroui/react";
 import type { ReactNode, Ref } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The small controls the Ops Website boards draw (OpsWordCatalogue, OpsStarterTemplates and their

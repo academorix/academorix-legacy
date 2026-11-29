@@ -19,13 +19,18 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { useI18n } from "@/lib/i18n";
-import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
-import { dirOfLocale, languageInfo, nativeName } from "@/lib/words-languages";
-import { dubaiToday, readProblem, READER_NAME_MAX } from "@/lib/words-read";
-import { isBeta, MAX_NEXT_TO_ENGLISH, toggleShown, type WordLanguage } from "@/lib/words-view";
-import { ActionError } from "@/ui";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { useI18n } from "@/components/i18n/i18n";
+import { isWordLocale, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+import { dirOfLocale, languageInfo, nativeName } from "@/functions/words-languages";
+import { dubaiToday, readProblem, READER_NAME_MAX } from "@/functions/words-read";
+import {
+  isBeta,
+  MAX_NEXT_TO_ENGLISH,
+  toggleShown,
+  type WordLanguage,
+} from "@/functions/words-view";
+import { ActionError } from "@/components/ui";
 
 import { AddPill, Tag } from "./controls";
 

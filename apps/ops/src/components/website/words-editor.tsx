@@ -9,11 +9,11 @@ import {
 import { Button, Chip, Dropdown, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useId } from "react";
 
-import { useI18n } from "@/lib/i18n";
-import { listJoin } from "@/lib/list-join";
-import { blockingOf, checksOf, missingOf, neededIn } from "@/lib/words-check";
-import { dirOfLocale, languageInfo, nativeName } from "@/lib/words-languages";
-import { cutOff, lengthOf, pluralFormOf, type WordLocale } from "@/lib/words-text";
+import { useI18n } from "@/components/i18n/i18n";
+import { listJoin } from "@/functions/list-join";
+import { blockingOf, checksOf, missingOf, neededIn } from "@/functions/words-check";
+import { dirOfLocale, languageInfo, nativeName } from "@/functions/words-languages";
+import { cutOff, lengthOf, pluralFormOf, type WordLocale } from "@/functions/words-text";
 import {
   columnsOf,
   isChanged,
@@ -21,7 +21,7 @@ import {
   type PerLocale,
   type WordLanguage,
   type WordRow,
-} from "@/lib/words-view";
+} from "@/functions/words-view";
 
 import { ArrowMark } from "./arrow-link";
 import { Card } from "./card";

@@ -15,9 +15,9 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { OpsDialogFrame } from "@/components/ops-dialog";
-import { useReasonRule } from "@/components/reason-rule";
-import { ToneChip } from "@/components/tone-chip";
+import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
 import {
   isRtlLocale,
   LANGUAGE_STATE,
@@ -30,9 +30,9 @@ import {
   WORDING_LOCALES,
   type ChipLook,
   type LanguageState,
-} from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { Loading, PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/ui";
+} from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { Loading, PageHeader, StatusNote, SummaryTable, type SummaryColumn } from "@/components/ui";
 
 /*
  * Ops > Website: the pieces every Website screen shares, drawn from the boards (OpsApprovals,

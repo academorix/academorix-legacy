@@ -298,6 +298,91 @@
           "to": "/from \"\\.\\/src\\/functions\\/edge\\.mjs\"/"
         }
       ]
+    },
+    "ops": {
+      "rules": [
+        {
+          "from": "src/lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "src/components/",
+          "kind": "components"
+        },
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/main.tsx", "src/app.tsx"],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "src"
+        }
+      ],
+      "testsInto": ["worker/"],
+      "fixups": [
+        {
+          "file": "apps/ops/package.json",
+          "from": "--test worker/*.test.ts src/lib/*.test.ts src/lib/website/*.test.ts",
+          "to": "--test \\\"worker/__tests__/*.test.ts\\\" \\\"src/**/__tests__/*.test.ts\\\""
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/feedback-wiring.test.ts",
+          "from": "existsSync(new URL(\"./notify.tsx\", import.meta.url))",
+          "to": "existsSync(new URL(\"../notify.tsx\", import.meta.url))"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/feedback-wiring.test.ts",
+          "from": "existsSync(new URL(\"./feedback.ts\", import.meta.url))",
+          "to": "existsSync(new URL(\"../feedback.ts\", import.meta.url))"
+        },
+        {
+          "file": "apps/ops/worker/__tests__/ops-claim.test.ts",
+          "from": "const dir = new URL(\".\", import.meta.url);",
+          "to": "const dir = new URL(\"..\", import.meta.url);"
+        },
+        {
+          "file": "apps/ops/src/functions/__tests__/passkey-cancel.test.ts",
+          "from": "read(`../../../../packages/figentra/i18n/locales/${lang}.json`)",
+          "to": "read(`../../../../../packages/figentra/i18n/locales/${lang}.json`)"
+        }
+      ]
+    },
+    "oversight": {
+      "rules": [
+        {
+          "from": "src/config-failure.ts",
+          "kind": "file",
+          "to": "src/boot/config-failure.ts"
+        },
+        {
+          "from": "src/lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "src/components/",
+          "kind": "components"
+        },
+        {
+          "from": "src/demo/",
+          "kind": "module",
+          "name": "demo"
+        },
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/main.tsx", "src/app.tsx"],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "src"
+        }
+      ],
+      "testsInto": ["worker/"]
     }
   }
 }

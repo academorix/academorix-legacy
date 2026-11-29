@@ -16,7 +16,7 @@ import { Button, Chip, Description, Input, Label, TextArea, TextField, toast } f
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   BODY_MAX,
   COPY_LOCALES,
@@ -31,7 +31,7 @@ import {
   type CopyLocale,
   type CopyTemplate,
   type DraftProblem,
-} from "@/lib/notification-copy";
+} from "@/constants/notification-copy";
 import {
   Choice,
   Empty,
@@ -44,7 +44,7 @@ import {
   Section,
   StatusNote,
   Trail,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Notification wording (Ops > Platform): the platform's default wording for each notification, per

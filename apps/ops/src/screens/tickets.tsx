@@ -1,5 +1,5 @@
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   SUPPORT_TICKET_MESSAGE_MAX,
   SUPPORT_TICKET_STATUSES,
@@ -20,14 +20,17 @@ import { Button, buttonVariants, Label, TextArea, TextField } from "@heroui/reac
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { AiAction } from "@/components/ai-action";
-import { AskForFile, TicketFileRequest } from "@/components/ticket-file-requests";
-import { AiMark } from "@/components/ai-mark";
-import { DetailDrawer } from "@/components/detail-drawer";
-import { Picker } from "@/components/picker";
-import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
-import { distinctSorted, matchesText } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
+import { AiAction } from "@/components/ai-action/ai-action";
+import {
+  AskForFile,
+  TicketFileRequest,
+} from "@/components/ticket-file-requests/ticket-file-requests";
+import { AiMark } from "@/components/ai-mark/ai-mark";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { distinctSorted, matchesText } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   ActionError,
   Choice,
@@ -37,7 +40,7 @@ import {
   PageHeader,
   RefreshAction,
   Section,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * Support inbox (ACA-505, spec 046 "support & audit"): every academy's contact-support tickets,

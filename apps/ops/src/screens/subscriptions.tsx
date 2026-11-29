@@ -6,15 +6,15 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
-import { BillingLabel } from "@/components/academy-state";
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { ToneChip } from "@/components/tone-chip";
-import { matchesAcademy } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
-import { billingOf } from "@/lib/lifecycle";
-import { LoadError, Loading } from "@/ui";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { BillingLabel } from "@/components/academy-state/academy-state";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { matchesAcademy } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
+import { billingOf } from "@/functions/lifecycle";
+import { LoadError, Loading } from "@/components/ui";
 
 import { CountryReview, hasCountryMismatch } from "./country-review";
 

@@ -1,9 +1,9 @@
 import type { OperatorTenant } from "@academorix/api";
-import { ListScreen } from "@/components/list-screen";
-import { OpsDialogFrame } from "@/components/ops-dialog";
-import { OpsGrid } from "@/components/ops-grid";
-import { reasonOkFor } from "@/lib/reason-rule";
-import { useReasonRule } from "@/components/reason-rule";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsDialogFrame } from "@/components/ops-dialog/ops-dialog";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { reasonOkFor } from "@/functions/reason-rule";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
 import {
   useOperatorSubscriptions,
   useOperatorTenants,
@@ -23,10 +23,10 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { BillingLabel, LifecycleChip } from "@/components/academy-state";
-import { DataRegionName } from "@/components/data-region";
-import { DetailDrawer } from "@/components/detail-drawer";
-import { Picker } from "@/components/picker";
+import { BillingLabel, LifecycleChip } from "@/components/academy-state/academy-state";
+import { DataRegionName } from "@/components/data-region/data-region";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { Picker } from "@/components/picker/picker";
 import {
   distinctSorted,
   matchesAcademy,
@@ -34,8 +34,8 @@ import {
   matchesRegion,
   type PlanFilter,
   type RegionFilter,
-} from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   BILLINGS,
   billingOf,
@@ -45,8 +45,8 @@ import {
   subscriptionsByTenant,
   type Billing,
   type Lifecycle,
-} from "@/lib/lifecycle";
-import { Choice, Facts } from "@/ui";
+} from "@/functions/lifecycle";
+import { Choice, Facts } from "@/components/ui";
 
 /*
  * Academies (ADR-0015 module 1, feedback #62): every academy with its lifecycle (Setting up →

@@ -96,10 +96,10 @@
     "apps/mobile/lib/format-preferences.ts": 1,
     "apps/mobile/lib/format.ts": 10,
     "apps/mobile/lib/support-session.ts": 1,
-    "apps/ops/src/lib/website/approvals.ts": 2,
-    "apps/ops/src/lib/website/overview.ts": 1,
-    "apps/ops/src/lib/website/promotions.ts": 1,
-    "apps/ops/src/lib/website/values.ts": 4,
+    "apps/ops/src/functions/website/approvals.ts": 2,
+    "apps/ops/src/functions/website/overview.ts": 1,
+    "apps/ops/src/functions/website/promotions.ts": 1,
+    "apps/ops/src/functions/website/values.ts": 4,
     "apps/ops/src/screens/website/activity.tsx": 4,
     "apps/ops/src/screens/website/content-parts.tsx": 2,
     "apps/ops/src/screens/website/pages.tsx": 1,
@@ -113,7 +113,7 @@
     "packages/figentra/pdf/src/index.ts": 2
   },
   "money-div-100": {
-    "apps/ops/src/lib/website/prices.ts": 1,
+    "apps/ops/src/functions/website/prices.ts": 1,
     "packages/venue/venue/src/planner/pack.ts": 1
   }
 }

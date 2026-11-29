@@ -56,7 +56,7 @@ export interface WebsiteLocaleInfo {
  * package: `SITE_LOCALES` in the website service's `locales.ts` and `LOCALES` + `LOCALE_META` in the
  * landing's `apps/landing/lib/i18n/locale.ts`. The service's `locales.test.ts` reads the source of all three
  * (and this file's `WebsiteContentLocale` union) and fails on any difference in ids, order or Beta flags.
- * Ops imports it directly (`apps/ops/src/lib/website/site-languages.ts`); the Studio desk list
+ * Ops imports it directly (`apps/ops/src/functions/website/site-languages.ts`); the Studio desk list
  * (`apps/cms/src/constants/env.ts` `LANGUAGES`) is kept in step by hand. Every language except English and Arabic
  * is Beta.
  */

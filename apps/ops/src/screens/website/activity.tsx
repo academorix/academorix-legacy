@@ -7,8 +7,8 @@ import type {
 } from "@academorix/api";
 import { useWebsiteActivity, useWebsiteFallbacks } from "@academorix/api/react";
 import { useDebounced } from "@academorix/logic/react";
-import { TagChip } from "@/components/tag-chip";
-import { OpsGrid } from "@/components/ops-grid";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   ArrowRotateRight,
   ChevronRight,
@@ -20,10 +20,10 @@ import { Button, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { Picker } from "@/components/picker";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   ACTIVITY_SINCE,
   ACTIVITY_TYPES,
@@ -43,13 +43,13 @@ import {
   type ActivityTab,
   type ResultId,
   type What,
-} from "@/lib/website/activity";
-import { activityStrings } from "@/lib/website/activity-strings";
-import { useWebsiteT } from "@/lib/website/i18n";
-import { useOperatorNames } from "@/lib/website/operator-names";
-import { cursorOffset, rangeOf } from "@/lib/website/pages";
-import { dubaiDateTime } from "@/lib/website/values";
-import { Facts, PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/ui";
+} from "@/functions/website/activity";
+import { activityStrings } from "@/constants/website/activity-strings";
+import { useWebsiteT } from "@/functions/website/i18n";
+import { useOperatorNames } from "@/functions/website/operator-names";
+import { cursorOffset, rangeOf } from "@/functions/website/pages";
+import { dubaiDateTime } from "@/functions/website/values";
+import { Facts, PageHeader, RefreshAction, SearchBox, StatusNote, Loading } from "@/components/ui";
 
 import { Address, ContentError, NoAccess, useContentWords } from "./content-parts";
 import { FrameEmpty, isNoPermission } from "./ui";

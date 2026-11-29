@@ -20,10 +20,10 @@ import {
 import { useState } from "react";
 import { useParams } from "react-router";
 
-import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
-import { useReasonRule } from "@/components/reason-rule";
-import { ToneChip, type ChipTone } from "@/components/tone-chip";
-import { canDo } from "@/lib/capabilities";
+import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog/ops-dialog";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { ToneChip, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { canDo } from "@/functions/capabilities";
 import {
   cancelBlock,
   canStartErasure,
@@ -35,9 +35,9 @@ import {
   exitDeadline,
   nameMatches,
   type ErasureStage,
-} from "@/lib/erasure";
-import { reasonOk as reasonValid } from "@/lib/go-live";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/erasure";
+import { reasonOk as reasonValid } from "@/functions/go-live";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   ActionError,
   Facts,
@@ -47,7 +47,7 @@ import {
   RefreshAction,
   Section,
   StatusNote,
-} from "@/ui";
+} from "@/components/ui";
 
 /*
  * One academy's erasure (ACA-2110, pilot agreement v1.3 clause 9.3; docs/policies/tenant-erasure.md).

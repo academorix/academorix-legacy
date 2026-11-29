@@ -5,13 +5,13 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ListScreen } from "@/components/list-screen";
-import { OpsGrid } from "@/components/ops-grid";
-import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
-import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
-import { matchesAcademy } from "@/lib/filter";
-import { useI18n } from "@/lib/i18n";
-import { LoadError, Loading } from "@/ui";
+import { ListScreen } from "@/components/list-screen/list-screen";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles/kpi-tiles";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { matchesAcademy } from "@/functions/filter";
+import { useI18n } from "@/components/i18n/i18n";
+import { LoadError, Loading } from "@/components/ui";
 
 /** Each Connect state as a tone and an icon; the two grey states differ by icon, not colour. */
 const STATE_STYLE = {

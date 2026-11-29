@@ -1,17 +1,17 @@
 import { createWebSafeStore } from "@academorix/logic/react";
 import { useEffect, useRef, useState } from "react";
 
-import { BootSplash } from "@/components/boot-splash";
-import type { SessionEnd } from "@/lib/access";
-import { identity } from "@/lib/backend";
-import { useT } from "@/lib/i18n";
+import { BootSplash } from "@/components/boot-splash/boot-splash";
+import type { SessionEnd } from "@/functions/access";
+import { identity } from "@/functions/backend";
+import { useT } from "@/components/i18n/i18n";
 import {
   emailSignInProblem,
   linkPlan,
   PENDING_KEY,
   SIGN_IN_PATH,
   type EmailSignInProblem,
-} from "@/lib/passwordless";
+} from "@/functions/passwordless";
 import { SignIn } from "@/screens/sign-in";
 
 /*

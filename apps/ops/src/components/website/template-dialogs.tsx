@@ -20,11 +20,11 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { Picker } from "@/components/picker";
-import { useI18n } from "@/lib/i18n";
-import { moment, shortDay } from "@/lib/website-dates";
-import { sportLabel, TEMPLATE_SPORTS } from "@/lib/sport-label";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { Picker } from "@/components/picker/picker";
+import { useI18n } from "@/components/i18n/i18n";
+import { moment, shortDay } from "@/functions/website-dates";
+import { sportLabel, TEMPLATE_SPORTS } from "@/functions/sport-label";
 import {
   canPublish,
   type PublishPlan,
@@ -32,11 +32,11 @@ import {
   type TemplateChange,
   type TemplateCheck,
   type TemplateVersion,
-} from "@/lib/templates-view";
-import { CORE_LOCALES, WORD_LOCALES, type WordLocale } from "@/lib/words-text";
-import { dirOfLocale } from "@/lib/words-languages";
-import { listJoin } from "@/lib/list-join";
-import { ActionError } from "@/ui";
+} from "@/functions/templates-view";
+import { CORE_LOCALES, WORD_LOCALES, type WordLocale } from "@/functions/words-text";
+import { dirOfLocale } from "@/functions/words-languages";
+import { listJoin } from "@/functions/list-join";
+import { ActionError } from "@/components/ui";
 
 import { ArrowLink } from "./arrow-link";
 import { Tag } from "./controls";

@@ -4,9 +4,9 @@ import type {
   OperatorPayout,
   OperatorTenantDetail,
 } from "@academorix/api";
-import { TagChip } from "@/components/tag-chip";
-import { OpsGrid } from "@/components/ops-grid";
-import { useReasonRule } from "@/components/reason-rule";
+import { TagChip } from "@/components/tag-chip/tag-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
 import {
   useMarkAcademyLive,
   useOperatorAcademyAiHealth,
@@ -39,22 +39,22 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { BillingLabel, LifecycleChip } from "@/components/academy-state";
-import { DataRegionName } from "@/components/data-region";
-import { AiAction } from "@/components/ai-action";
-import { AiMark } from "@/components/ai-mark";
-import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
-import { Picker } from "@/components/picker";
-import { ToneChip } from "@/components/tone-chip";
-import { FoundingOfferSection } from "@/components/founding-offer";
-import { ModuleFlags } from "@/components/module-flags";
-import { TypeModules } from "@/components/type-modules";
-import { canDo } from "@/lib/capabilities";
-import { creditAmountMinor } from "@/lib/credit-amount";
-import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
-import { useI18n } from "@/lib/i18n";
-import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
-import { timelineOf } from "@/lib/timeline";
+import { BillingLabel, LifecycleChip } from "@/components/academy-state/academy-state";
+import { DataRegionName } from "@/components/data-region/data-region";
+import { AiAction } from "@/components/ai-action/ai-action";
+import { AiMark } from "@/components/ai-mark/ai-mark";
+import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog/ops-dialog";
+import { Picker } from "@/components/picker/picker";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { FoundingOfferSection } from "@/components/founding-offer/founding-offer";
+import { ModuleFlags } from "@/components/module-flags/module-flags";
+import { TypeModules } from "@/components/type-modules/type-modules";
+import { canDo } from "@/functions/capabilities";
+import { creditAmountMinor } from "@/functions/credit-amount";
+import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/functions/go-live";
+import { useI18n } from "@/components/i18n/i18n";
+import { accountActions, billingOf, lifecycleOf, liveLine } from "@/functions/lifecycle";
+import { timelineOf } from "@/functions/timeline";
 import {
   ActionError,
   Empty,
@@ -66,7 +66,7 @@ import {
   Section,
   StatusNote,
   Trail,
-} from "@/ui";
+} from "@/components/ui";
 
 import { CountryReview, hasCountryMismatch } from "./country-review";
 

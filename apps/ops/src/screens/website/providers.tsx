@@ -1,6 +1,6 @@
 import type { WebsiteLocale, WebsiteProvider } from "@academorix/api";
-import { CountChip } from "@/components/count-chip";
-import { OpsGrid } from "@/components/ops-grid";
+import { CountChip } from "@/components/count-chip/count-chip";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
 import {
   useSetWebsiteProvider,
   useWebsiteProviderHistory,
@@ -22,20 +22,20 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, Input, Label, Switch, TextField, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { Picker } from "@/components/picker";
-import { useReasonRule } from "@/components/reason-rule";
-import { ToneChip } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { Picker } from "@/components/picker/picker";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { ToneChip } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   dubaiDayTime,
   LOCALE_NATIVE_NAME,
   reasonOk,
   WORDING_LOCALES,
   wireLanguage,
-} from "@/lib/website/format";
-import { commonStrings, useWebsiteT } from "@/lib/website/i18n";
-import { useOperatorNames } from "@/lib/website/operator-names";
+} from "@/functions/website/format";
+import { commonStrings, useWebsiteT } from "@/functions/website/i18n";
+import { useOperatorNames } from "@/functions/website/operator-names";
 import {
   filterProviders,
   formFromProvider,
@@ -53,9 +53,9 @@ import {
   type FormProblem,
   type ProviderForm,
   type ProviderView,
-} from "@/lib/website/providers-list";
-import { providersStrings, type ProvidersKey } from "@/lib/website/providers-strings";
-import { Choice, PageHeader, SearchBox, StatusNote, SummaryTable, Trail } from "@/ui";
+} from "@/functions/website/providers-list";
+import { providersStrings, type ProvidersKey } from "@/constants/website/providers-strings";
+import { Choice, PageHeader, SearchBox, StatusNote, SummaryTable, Trail } from "@/components/ui";
 
 import {
   FrameEmpty,

@@ -34,11 +34,11 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, FieldError, Label, Link, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { OpsGrid } from "@/components/ops-grid";
-import { Picker } from "@/components/picker";
-import { useReasonRule } from "@/components/reason-rule";
-import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
-import { useI18n } from "@/lib/i18n";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { Picker } from "@/components/picker/picker";
+import { useReasonRule } from "@/components/reason-rule/reason-rule";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip/tone-chip";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   ACADEMY_REASON_MAX,
   ASK_KINDS,
@@ -49,8 +49,8 @@ import {
   needsAcademyReason,
   requirementDecisionProblem,
   USUAL_REQUESTER,
-} from "@/lib/requirement-review";
-import { Choice, Empty, Facts, LoadError, Loading, ReasonDialog, Trail } from "@/ui";
+} from "@/functions/requirement-review";
+import { Choice, Empty, Facts, LoadError, Loading, ReasonDialog, Trail } from "@/components/ui";
 
 type T = ReturnType<typeof useI18n>["t"];
 

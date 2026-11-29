@@ -5,9 +5,17 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { OpsGrid } from "@/components/ops-grid";
-import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader, ReasonDialog, RefreshAction, Section } from "@/ui";
+import { OpsGrid } from "@/components/ops-grid/ops-grid";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  Empty,
+  LoadError,
+  Loading,
+  PageHeader,
+  ReasonDialog,
+  RefreshAction,
+  Section,
+} from "@/components/ui";
 
 /*
  * Technical ops (ACA-505): the dead-letter queue (deliveries whose retries ran out — retry one

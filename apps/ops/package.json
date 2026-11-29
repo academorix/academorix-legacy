@@ -9,8 +9,8 @@
     "build": "vite build",
     "preview": "vite preview --port 3300 --strictPort",
     "typecheck": "tsc --noEmit",
-    "test": "node --no-warnings --test worker/*.test.ts src/lib/*.test.ts src/lib/website/*.test.ts",
-    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../console/scripts/check-pickers.mjs --root src --allow src/components/picker.tsx && node ../console/scripts/check-cursors.mjs --root src && node scripts/check-hex.mjs && node ../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../packages/academorix/cli/bin/academorix.mjs check query-keys src && node ../../packages/academorix/cli/bin/academorix.mjs check shared-logic src && node ../../packages/academorix/cli/bin/academorix.mjs check pressables src && node ../../packages/academorix/cli/bin/academorix.mjs check illustrations src && node ../../packages/academorix/cli/bin/academorix.mjs check state-illustrations operator",
+    "test": "node --no-warnings --test \"worker/__tests__/*.test.ts\" \"src/**/__tests__/*.test.ts\"",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../console/scripts/check-pickers.mjs --root src --allow src/components/picker/picker.tsx && node ../console/scripts/check-cursors.mjs --root src && node scripts/check-hex.mjs && node ../../packages/academorix/cli/bin/academorix.mjs check rtl src && node ../../packages/academorix/cli/bin/academorix.mjs check query-keys src && node ../../packages/academorix/cli/bin/academorix.mjs check shared-logic src && node ../../packages/academorix/cli/bin/academorix.mjs check pressables src && node ../../packages/academorix/cli/bin/academorix.mjs check illustrations src && node ../../packages/academorix/cli/bin/academorix.mjs check state-illustrations operator",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "postinstall": "node ../../packages/academorix/cli/bin/academorix.mjs deploy heroui-pro-install @heroui-pro/react"

@@ -3,16 +3,16 @@ import { Button, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { policySafeHref } from "@academorix/domain";
 import { Fragment, useRef, type ReactNode } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   policyTextBlocks,
   prefixLines,
   wrapSelection,
   type Edit,
   type PolicyInline,
-} from "@/lib/policy-markup";
-import { dirOfLocale } from "@/lib/words-languages";
-import type { WordLocale } from "@/lib/words-text";
+} from "@/functions/policy-markup";
+import { dirOfLocale } from "@/functions/words-languages";
+import type { WordLocale } from "@/functions/words-text";
 
 /*
  * A policy section's text with its small toolbar (heading, bold, link, list) and a preview of how

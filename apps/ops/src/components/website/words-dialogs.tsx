@@ -11,13 +11,13 @@ import {
 } from "@heroui/react";
 import { useEffect, useState } from "react";
 
-import { DetailDrawer } from "@/components/detail-drawer";
-import { useI18n } from "@/lib/i18n";
-import { listJoin } from "@/lib/list-join";
-import { dirOfLocale } from "@/lib/words-languages";
-import { moment } from "@/lib/website-dates";
-import { ActionError } from "@/ui";
-import { diffWords, type DiffPart, type WordLocale } from "@/lib/words-text";
+import { DetailDrawer } from "@/components/detail-drawer/detail-drawer";
+import { useI18n } from "@/components/i18n/i18n";
+import { listJoin } from "@/functions/list-join";
+import { dirOfLocale } from "@/functions/words-languages";
+import { moment } from "@/functions/website-dates";
+import { ActionError } from "@/components/ui";
+import { diffWords, type DiffPart, type WordLocale } from "@/functions/words-text";
 import type {
   WordChange,
   WordOverrider,
@@ -27,7 +27,7 @@ import type {
   WordsImportResult,
   WordsReseedPreview,
   WordsVersion,
-} from "@/lib/words-view";
+} from "@/functions/words-view";
 
 import { useLanguageName } from "./words-languages";
 

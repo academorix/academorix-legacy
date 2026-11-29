@@ -2505,6 +2505,18 @@ Allow.
   academy id the screen showed; when the session's academy changed in another tab the server refuses
   (`identity_oauth_academy_changed`), the switches reset, the screen is read again and the danger line above the buttons
   (`role="alert"`) says the academy changed, so the person looks and presses Allow again.
+- **MUST** (ACA-2715) When the academy, or its organization, signs its people in through its identity provider (or wants
+  a newer sign-in, or another way), the server answers `sign_in` and the screen is the `StatePage` with the `onboarding`
+  drawing: the client's title, one line naming the academy and the provider, then one primary button ("Continue with
+  <provider>", which keeps the request in the tab's sign-in note and comes back to this page after `/sso/complete`; or
+  "Sign in again", which signs out and returns here) and Cancel (secondary, "access denied" to the app). Never a form of
+  the page's own: the provider and the way come from the server.
+- **MUST** (ACA-2715) When the server says Allow needs a confirmation (`stepUp.needed`: `writes` while a scope that acts
+  is kept, `always` where the academy requires a second factor), an info `Notice` with the shield-check icon above the
+  buttons says so in words (and, when `strong`, that a code by email doesn't count). Allow then opens "Confirm it's you"
+  (the website editor's dialog, 5e) and sends only after it confirms; a refusal `identity_oauth_step_up_required` opens it
+  again. How long the grant lasts reads in hours below two days (`auth.oauth.howLongHours`), since the academy's session
+  lifetime can cut it.
 
 #### Outside assistants for staff (Sidekick settings → Academy, ACA-2716)
 
@@ -3639,6 +3651,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
 | 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |

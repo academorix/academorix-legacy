@@ -77,6 +77,8 @@ export type OAuthPageView =
   | "sign_in"
   | "consent"
   | "closed"
+  // ACA-2715: the academy wants another sign-in first (its provider, or simply again).
+  | "sign_in_again"
   | "returning"
   | "invalid"
   | "unreachable"
@@ -121,6 +123,49 @@ export function followableRedirect(url: string | null): string | null {
     if (u.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname))
       return null;
     return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/*
+ * SSO-aware connections and step-up (ACA-2715). The server says whether Allow needs "Confirm it's
+ * you" first and checks again on Allow (`identity_oauth_step_up_required`); these only decide when
+ * the page asks before sending, so the person isn't refused for something the page already knew.
+ */
+
+/** Whether Allow asks "Confirm it's you" first, from the server's answer and the scopes kept. */
+export function confirmBeforeAllow(
+  stepUp: { needed: "never" | "writes" | "always" } | null,
+  writeScopes: readonly string[],
+  kept: readonly string[],
+): boolean {
+  if (!stepUp || stepUp.needed === "never") return false;
+  return stepUp.needed === "always" || kept.some((s) => writeScopes.includes(s));
+}
+
+/** How long the connection lasts, as the screen says it: hours under two days, else days. */
+export function oauthLifetime(view: { expiresInDays: number; expiresInHours: number }): {
+  unit: "hours" | "days";
+  count: number;
+} {
+  return view.expiresInHours > 0 && view.expiresInHours < 48
+    ? { unit: "hours", count: view.expiresInHours }
+    : { unit: "days", count: view.expiresInDays };
+}
+
+/**
+ * Where the provider's sign-in starts, when the server's answer is one a browser may open: an
+ * https address (an http one only on this computer, for local runs); anything else is null.
+ */
+export function ssoStartTarget(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:") return u.toString();
+    return u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)
+      ? u.toString()
+      : null;
   } catch {
     return null;
   }

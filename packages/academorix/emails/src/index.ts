@@ -43,6 +43,10 @@ import StaffNoticeEmail, {
   subject as staffNoticeSubject,
   type StaffNoticeEmailProps,
 } from "./emails/staff-notice";
+import AccountChangeEmail, {
+  subject as accountChangeSubject,
+  type AccountChangeEmailProps,
+} from "./emails/account-change";
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
@@ -199,9 +203,18 @@ export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
 export { personName } from "./names";
+export {
+  ACCOUNT_CHANGES,
+  accountChangeDevice,
+  accountChangeLine,
+  accountChangePushBody,
+  type AccountChange,
+  type AccountChangeDevice,
+} from "./emails/account-change";
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
+  AccountChangeEmailProps,
   AccountExistsEmailProps,
   AccountRecoveryEmailProps,
   AccountRecoveryStage,
@@ -244,6 +257,7 @@ export type {
 export {
   AcademyInviteEmail,
   AcademyWelcomeEmail,
+  AccountChangeEmail,
   AccountExistsEmail,
   AccountRecoveryEmail,
   AnnouncementEmail,
@@ -314,6 +328,7 @@ export interface EmailTemplates {
   "sign-in-attempts": SignInAttemptsEmailProps;
   "factor-changed": FactorChangedEmailProps;
   "account-recovery": AccountRecoveryEmailProps;
+  "account-change": AccountChangeEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
   "domain-status": DomainStatusEmailProps;
@@ -362,6 +377,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "sign-in-attempts": SignInAttemptsEmail,
   "factor-changed": FactorChangedEmail,
   "account-recovery": AccountRecoveryEmail,
+  "account-change": AccountChangeEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
   "domain-status": DomainStatusEmail,
@@ -405,6 +421,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "sign-in-attempts": signInAttemptsSubject,
   "factor-changed": factorChangedSubject,
   "account-recovery": accountRecoverySubject,
+  "account-change": accountChangeSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
   "domain-status": domainStatusSubject,

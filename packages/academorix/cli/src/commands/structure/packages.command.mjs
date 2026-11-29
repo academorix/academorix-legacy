@@ -5,6 +5,7 @@
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 import { defineCommand } from "../../core/define-command.function.mjs";
 import { applyPackageMoves } from "../../core/structure/packages-apply.function.mjs";
+import { verifyPublicSpecifiers } from "../../core/structure/packages-verify.function.mjs";
 import {
   appliedState,
   buildPackagesPlan,
@@ -22,6 +23,12 @@ export default defineCommand({
     "plan and apply the packages layout (src grouped by concern, tests beside their subject, test kits in testing/)",
   options: {
     ...structureOptions,
+    verify: {
+      type: "boolean",
+      summary:
+        "prove no public specifier changed: every exports map equals the one at --base and every specifier resolves",
+    },
+    base: { type: "string", summary: "with --verify: the git ref whose exports maps must be kept" },
     package: {
       type: "string",
       summary:
@@ -29,6 +36,15 @@ export default defineCommand({
     },
   },
   run: async (ctx) => {
+    if (ctx.options.verify) {
+      const r = verifyPublicSpecifiers(ctx.repoRoot, { base: ctx.options.base });
+      ctx.io.out(
+        `public specifiers: ${r.packages} packages, ${r.specifiers} resolved, ${r.exportsChanged.length} exports map(s) changed, ${r.unresolved.length} unresolved, ${r.skipped.length} build output skipped`,
+      );
+      for (const p of r.exportsChanged) ctx.io.err(`  exports map changed: ${p}`);
+      for (const u of r.unresolved) ctx.io.err(`  does not resolve: ${u}`);
+      return r.exportsChanged.length || r.unresolved.length ? 1 : 0;
+    }
     const file = planFile(ctx.repoRoot, "packages");
     const committed = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
     const state = committed ? appliedState(ctx.repoRoot, committed) : "none";

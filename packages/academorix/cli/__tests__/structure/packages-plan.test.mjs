@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
+import { verifyPublicSpecifiers } from "../../src/core/structure/packages-verify.function.mjs";
 import {
   applyFixups,
   applyPackageMoves,
@@ -246,4 +247,21 @@ test("a hand fix is applied once and a fix that no longer fits is reported", () 
   );
   const stale = [{ file, find: "gone", replace: "also gone" }];
   assert.deepEqual(applyFixups(repo, stale).unmatched, [`${file}: gone`]);
+});
+
+test("the public specifiers still resolve and the exports maps equal the base", () => {
+  const ok = verifyPublicSpecifiers(repo, { base: "HEAD" });
+  assert.deepEqual([ok.exportsChanged, ok.unresolved], [[], []]);
+  assert.ok(ok.specifiers >= 2);
+  // an exports entry whose file was moved away is caught, and so is a changed map
+  git("mv", `${PKG}/src/util.ts`, `${PKG}/src/gone.ts`);
+  const broken = verifyPublicSpecifiers(repo, { base: "HEAD" });
+  assert.equal(broken.unresolved.length, 1);
+  assert.ok(broken.unresolved[0].startsWith("@academorix/demo/util"));
+  const manifest = JSON.parse(read(`${PKG}/package.json`));
+  manifest.exports["./util"]["academorix-source"] = "./src/gone.ts";
+  writeFileSync(join(repo, `${PKG}/package.json`), JSON.stringify(manifest));
+  const changed = verifyPublicSpecifiers(repo, { base: "HEAD" });
+  assert.deepEqual(changed.exportsChanged, [PKG]);
+  assert.deepEqual(changed.unresolved, []);
 });

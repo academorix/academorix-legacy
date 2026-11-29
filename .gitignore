@@ -79,6 +79,8 @@ secrets.json
 
 # figentra collect output (derived, platform-owned)
 infrastructure/.generated/
+# Native review packs: written by pnpm --filter @academorix/i18n review-pack (ACA-2753), never committed
+/.generated/
 
 # Platform gate outputs (figentra ci verify: licenses, sbom), written into each member
 licenses.json

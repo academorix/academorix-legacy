@@ -74,6 +74,7 @@
     "check": "node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
     "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs src && node scripts/check.mjs && node scripts/oversight-catalogs.mjs --check",
     "check:rtl": "node ../../../ci/scripts/check-rtl.mjs src",
+    "review-pack": "node scripts/review-pack.mjs",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check .",
     "oversight:coverage": "node scripts/oversight-catalogs.mjs --write"

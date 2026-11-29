@@ -285,6 +285,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | AI changes are announced, focus moves predictably, AI content carries the mark and words | [AI accessibility](#accessibility-of-ai-content-plan-10-item-10) |
 | MUST | An AI line that states a fact shows its source numbers; a line with none shows the "No source" marker (icon and words); the Sources list sits under the answer; numbers only from the server's citations | [Sources in AI answers](#sources-in-ai-answers-aca-1399) |
 | MUST | An AI key is write-only (never shown, no reveal); the key screen and the Ops switch show results and the server's reasons, a Test is one small call on a press with its cost | [AI provider screens](#ai-provider-screens-the-ops-switch-and-an-academys-own-key-aca-1399) |
+| MUST | An answer in a chat app comes from the one channel kit (WhatsApp buttons or a list, Telegram keyboard, Apple list picker, the email kit) within the provider limits and with first names only; the Settings > AI preview is drawn from the same kit with no controls | [Channel previews](#channel-previews-aca-2731) |
 
 **Motion**
 
@@ -2911,6 +2912,36 @@ host's; they follow this file inside the frame. No board: each card is a composi
   tool without a card), the muted "This answer has no card. The assistant shows it as text."; an empty list, the
   table's own empty state "Nothing to show.".
 
+### Channel previews (ACA-2731)
+
+How an Assistant answer reads in a chat app that can't draw the panel's blocks. One kit makes every channel form
+(`@academorix/domain` `ai-channel-forms.ts`): the server sends with it (`services/insights/assistant/channels/fallback.ts`)
+and the console previews with it, so the preview is exactly what goes out. No board of its own: it is drawn on the
+stage and the email frame (5e "Frames").
+
+- **MUST** Each part of an answer has a plain channel form. WhatsApp: text, up to 3 reply buttons, or a list message
+  (at most 10 rows); Telegram: text with an inline keyboard; Apple Messages: text and a list picker; email: the
+  `assistant-answer` template of the brand email kit. The provider limits are the kit's (`WHATSAPP_LIMITS`,
+  `TELEGRAM_LIMITS`, `APPLE_LIMITS`, `EMAIL_LIMITS`); a longer text is cut on a whole character with "…" or split into
+  more messages, never sent over the limit.
+- **MUST** A child is named by first name only in every channel form: a record of a person kind keeps its first name
+  and loses its detail line. Guides, message drafts and anything the kit doesn't know stay in the app; the form then
+  says "Open Academorix to see the rest of this answer". Numbers are the blocks' own (money through `formatMoney`,
+  Latin digits in every language).
+- **MUST** Settings > AI shows the preview to owners and admins while at least one `ai.channels.*` flag is on: one
+  section with the AI mark, the heading "How answers look in chat apps", a `ViewSegment` with one option per channel
+  that is on (WhatsApp, Telegram, Apple Messages, Email, in that order) and the form on the stage (a `surface` panel,
+  6 px corner, 16 px padding, the page's own theme).
+- **MUST** The preview answer is a fixed sample with the fictional cast, in the console's language; never a real
+  person's answer.
+- **MUST** The preview has no controls (5e "Frames": a picture that cannot answer is drawn without controls): message
+  bubbles are `surface-secondary` cards with the text as it is sent (`dir="auto"`, line breaks kept); reply buttons,
+  keyboard keys, list rows and list-picker items are drawn as outlined items in a list, never as buttons. The email
+  tab is the email frame: sender, subject and preheader above the message.
+- **MUST** Under the form, one muted line says what the channel allows ("Up to 3 buttons or a list of up to 10 rows")
+  and, when parts stayed in the app, how many ("1 part opens in Academorix").
+- Right to left: the stage, bubbles and rows mirror with the page; each sent text keeps its own direction.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
@@ -4296,6 +4327,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
 | 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
 | 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | Channel previews: one kit for the plain channel form of every answer part (WhatsApp buttons and lists, Telegram keyboard, Apple list picker, the email kit), first names only, provider limits; the Settings > AI preview on the stage with no controls (5e, ACA-2731) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |

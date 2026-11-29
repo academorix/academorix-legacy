@@ -378,6 +378,10 @@
       "product": "platform",
       "labels": ["os:unknown"]
     },
+    "packages/figentra/chunk-reload": {
+      "product": "platform",
+      "labels": ["os:unknown"]
+    },
     "packages/figentra/collaboration": {
       "product": "platform",
       "labels": ["os:collaboration"]

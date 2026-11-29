@@ -96,6 +96,7 @@ legacy:
     - packages/academorix/domain/**
     - packages/academorix/venue/**
     - packages/figentra/audit/**
+    - packages/figentra/chunk-reload/**
     - packages/figentra/collaboration/**
     - packages/figentra/iam/**
     - pnpm-lock.yaml

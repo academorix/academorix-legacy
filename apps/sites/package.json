@@ -19,6 +19,7 @@
   "dependencies": {
     "@academorix/api": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/chunk-reload": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/ui": "workspace:^",
     "@fontsource/tajawal": "catalog:",

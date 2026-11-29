@@ -76,6 +76,15 @@ export async function matchDataOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.analysis.matchData" }, { authData: a })).on;
 }
 
+/**
+ * `video.analysis.dataPlatform` (tenant, off in production, ACA-2834, ADR 0080): off → no tracking
+ * file is kept, no tracking job starts, nothing is aggregated or indexed and the analytics, recompute
+ * and search endpoints answer not_found.
+ */
+export async function dataPlatformOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.analysis.dataPlatform" }, { authData: a })).on;
+}
+
 /** One kind's runner flag value for the caller ("fake" everywhere; runner-choice.ts). */
 async function runnerFlagValue(a: Caller, kind: VideoRunnerKind): Promise<string> {
   const as = { authData: a };

@@ -21,6 +21,7 @@ import { noticeCoach } from "./analysis-notice.function";
 import {
   calibrationOn,
   consentedAthletes,
+  dataPlatformOn,
   matchDataOn,
   playerStatsOn,
   studioMomentOn,
@@ -68,6 +69,8 @@ import {
   type VideoConsentSnapshot,
 } from "./consent-snapshot";
 import { CLOUDRUN_GPU } from "./runner-choice";
+import { trackingAfterResult } from "./tracking-hold";
+import { forgetPlatformAthlete, forgetPlatformTracks } from "./tracking-store";
 import { footageMinutesFor, footageSecondsOf } from "./kind-jobs-rules";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import { resultProcessedIn, type ProcessedIn } from "./processing-place";
@@ -401,6 +404,8 @@ export async function jobSpecFor(
           ),
         }
       : {}),
+    // The tracking file (ADR 0080): only a remote job writes one, and only while the flag is on.
+    ...(isRemoteRunner(runner.name) && (await dataPlatformOn(a)) ? { trackingStore: true } : {}),
   };
 }
 
@@ -843,6 +848,8 @@ export async function ingestResult(
     outcome: "ready",
     startedBy: job.startedBy ?? null,
   });
+  // The data platform (ADR 0080, flag on): search entries, and a fake match's shared windows.
+  if (job.matchId) await trackingAfterResult(a, String(job.matchId));
 }
 
 /**
@@ -926,6 +933,9 @@ export async function forgetTracks(
     { matchId, trackId: { $in: [...trackIds] } },
     { trackId: null },
   );
+  // The data platform (ADR 0080): windows, edges, network numbers and search entries of the track
+  // go, and the tracking file is marked to be rewritten without it (tracking-store.ts).
+  await forgetPlatformTracks(em, String(matchId), trackIds);
 }
 
 /**
@@ -992,6 +1002,8 @@ export async function unlinkAthlete(em: Em, athleteId: string): Promise<number> 
     { suggestedAthleteId: athleteId as never },
     { suggestedAthleteId: null },
   );
+  // The data platform (ADR 0080): every aggregate row and search entry naming them goes now.
+  await forgetPlatformAthlete(em, athleteId);
   await em.flush();
   return linked.length;
 }

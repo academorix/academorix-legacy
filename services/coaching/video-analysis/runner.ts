@@ -112,6 +112,11 @@ export interface VideoJobSpec {
    * pressing rules, its usual number of periods and a coach's period marks. Numbers only.
    */
   matchData?: MatchDataJobSpec | null;
+  /**
+   * The tracking file (only while `video.analysis.dataPlatform` is on and the runner is remote, ADR
+   * 0080): the worker also writes every track's position per frame as `tracking.parquet`.
+   */
+  trackingStore?: boolean;
   /** The remote runners only (batch, cloudrun): the job's academy (signs the worker's calls). */
   tenantId?: string;
   /** The local runner only: the staged file (set by the runner, deleted when the job ends). */

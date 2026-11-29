@@ -31,6 +31,17 @@ const TENANT_TABLES = [
   "video_tag_marks",
   "video_playlists",
   "video_playlist_items",
+  // the Vision data platform (14_data_platform.up.sql; data-platform.test.ts proves the rules)
+  "video_tracking_stores",
+  "video_window_metrics",
+  "video_pass_edges",
+  "video_together_edges",
+  "video_network_metrics",
+  "video_agg_player_match",
+  "video_agg_player_window",
+  "video_agg_team_match",
+  "video_agg_season",
+  "video_search_entries",
 ];
 
 describe("video-analysis migrations", () => {
@@ -60,16 +71,25 @@ describe("video-analysis migrations", () => {
     const cols = await orm.em
       .fork()
       .getConnection()
-      .execute<{ table_name: string; column_name: string; data_type: string }[]>(
-        `SELECT table_name, column_name, data_type FROM information_schema.columns
+      .execute<{ table_name: string; column_name: string; data_type: string; udt_name: string }[]>(
+        `SELECT table_name, column_name, data_type, udt_name FROM information_schema.columns
           WHERE table_schema = 'public'
             AND (table_name LIKE 'video_%' OR table_name LIKE 'skill_%')`,
       );
     expect(cols.length).toBeGreaterThan(0);
+    // The one exception (ADR 0080 decision 6): the search entries' TEXT vector, 256 wide.
+    const textVector = (c: { table_name: string; column_name: string }) =>
+      c.table_name === "video_search_entries" && c.column_name === "text_embedding";
     for (const c of cols) {
       expect(c.data_type).not.toBe("bytea");
+      if (textVector(c)) continue;
       expect(c.column_name).not.toMatch(/face|embedding|frame|image|crop|photo|url/);
     }
+    // ... and it is the only vector column anywhere in the service.
+    const vectors = cols.filter((c) => c.udt_name === "vector");
+    expect(vectors.map((c) => `${c.table_name}.${c.column_name}`)).toEqual([
+      "video_search_entries.text_embedding",
+    ]);
   });
 
   it("entities and migrations agree", async () => {

@@ -41,6 +41,7 @@ import {
 import { requireMatchDataOn } from "./match-data-api";
 import { trackIsOurs } from "./events-rules";
 import { getOrm } from "./orm";
+import { reindexAfterChange } from "./search";
 import type { VideoLibraryWire, VideoPlaylistWire, VideoTagMarkWire, VideoTagWire } from "./wire";
 
 /*
@@ -319,6 +320,7 @@ export const addVideoTagMark = api(
           return created;
         });
         await audit(a, "video_tag_mark.added", m, 1, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { marks: [String(mark.id)] });
         return markWire(mark);
       });
     }),
@@ -347,6 +349,8 @@ export const removeVideoTagMark = api(
           await em.nativeDelete(VideoTagMarkRow, { id: k.id });
         });
         await audit(a, "video_tag_mark.removed", m, 1, req.idempotencyKey);
+        // Its entry goes, and every playlist it was in is indexed again (its items went with it).
+        await reindexAfterChange(a, String(m.id), { marks: [req.markId], playlists: true });
         return { ok: true as const };
       });
     }),
@@ -441,6 +445,7 @@ export const createVideoPlaylist = api(
           );
         });
         await audit(a, "video_playlist.created", m, wire.items.length, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { playlists: true });
         return wire;
       });
     }),
@@ -522,6 +527,7 @@ export const updateVideoPlaylist = api(
           return playlistWire(list, stored);
         });
         await audit(a, "video_playlist.updated", m, wire.items.length, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { playlists: true });
         return wire;
       });
     }),
@@ -550,6 +556,7 @@ export const deleteVideoPlaylist = api(
           await em.nativeDelete(VideoPlaylistRow, { id: list.id });
         });
         await audit(a, "video_playlist.deleted", m, 1, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { playlists: true });
         return { ok: true as const };
       });
     }),

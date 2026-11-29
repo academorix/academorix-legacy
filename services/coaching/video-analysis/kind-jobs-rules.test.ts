@@ -20,6 +20,7 @@ import {
   isVideoJobKind,
   type VideoJobKind,
   outputNamesRefusal,
+  TRACKING_KIND,
   VIDEO_JOB_KINDS,
 } from "./kind-jobs-rules";
 import { RUNNER_FLAGS } from "./runner-choice";
@@ -45,16 +46,31 @@ describe("kinds of remote video work (ADR 0073 decision 13)", () => {
       trial_analysis: "trialDay",
       trial_clips: "trialDay",
     });
-    const flagged = VIDEO_JOB_KINDS.filter((k): k is FlaggedVideoJobKind => k !== BLUR_KIND);
+    const flagged = VIDEO_JOB_KINDS.filter(
+      (k): k is FlaggedVideoJobKind => k !== BLUR_KIND && k !== TRACKING_KIND,
+    );
     for (const k of flagged) expect(RUNNER_FLAGS[FLAG_KIND[k]]).toMatch(/^video\./);
   });
 
-  it("the Doha blur pass follows no flag: blur.ts submits it for a GPU job, on the CPU job only", () => {
+  it("the Doha blur pass and tracking work follow no flag: each runs on the CPU job only", () => {
     expect(VIDEO_JOB_KINDS).toContain("blur");
+    expect(VIDEO_JOB_KINDS).toContain("tracking");
     expect(Object.keys(FLAG_KIND)).not.toContain("blur");
+    expect(Object.keys(FLAG_KIND)).not.toContain("tracking");
     expect(Object.keys(FLAG_KIND).sort()).toEqual(
-      VIDEO_JOB_KINDS.filter((k) => k !== "blur").sort(),
+      VIDEO_JOB_KINDS.filter((k) => k !== "blur" && k !== "tracking").sort(),
     );
+  });
+
+  it("tracking work (ADR 0080) is metered nothing and writes a file only for a rewrite", () => {
+    expect(footageMinutesFor("tracking", "cloudrun", 5400)).toBe(0);
+    expect([...allowedOutputNames("tracking", { op: "recompute" })]).toEqual(["result.json"]);
+    expect([...allowedOutputNames("tracking", { op: "rewrite" })].sort()).toEqual([
+      "result.json",
+      "tracking.parquet",
+    ]);
+    expect(outputNamesRefusal("match", {}, ["result.json", "tracking.parquet"])).not.toBeNull();
+    expect(outputNamesRefusal("match", { trackingStore: true }, ["tracking.parquet"])).toBeNull();
   });
 
   it("knows its kinds and nothing else", () => {

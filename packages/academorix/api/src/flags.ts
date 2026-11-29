@@ -1549,6 +1549,17 @@ export const CAPABILITY_FLAGS = {
     "Video: match data (pass receivers, sides, halves, press, set pieces, tags)",
     true,
   ),
+  /**
+   * The Vision data platform (ACA-2834, ADR 0080): the tracking file per match (Parquet, kept with
+   * the raw video, minimised to consented players at approval), recompute from it on the Doha CPU
+   * job, the aggregate and edges tables, and text-only search. Off: no tracking file is kept, no
+   * tracking job starts, nothing is aggregated or indexed, and the analytics, recompute and search
+   * endpoints answer not_found. Off in production until the Vision pilot's real runner.
+   */
+  "video.analysis.dataPlatform": onInStagingOnly(
+    "Video: data platform (tracking store, recompute, aggregates, search)",
+    true,
+  ),
   /*
    * --- AI scope wave 2, video core (slice w2-studio-moment-ask). Both off everywhere.
    */

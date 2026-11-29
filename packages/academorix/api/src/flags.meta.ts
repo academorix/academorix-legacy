@@ -776,6 +776,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "waits for a real video runner (only the local fake exists)",
     removal: "docs/policies/dpia-video-analysis.md",
   },
+  "video.analysis.dataPlatform": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for a real video runner and the ADR 0080 acceptance",
+    removal: "docs/adr/0080-vision-data-platform.md",
+  },
   "video.studioMoment": {
     owner: "coaching",
     expires: "2027-03-31",

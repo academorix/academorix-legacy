@@ -129,6 +129,24 @@ The rules (flag, anonymity, consent, review state) are in `AGENTS.md`; the pure 
 `match-data-rules.ts`, `match-data-figures.ts` and `event-wire.ts`, the worker's in
 `workers/video-analysis/worker/stages/matchdata.py`.
 
+## The Vision data platform (ACA-2834, `video.analysis.dataPlatform`, ADR 0080)
+
+Off (production): none of it exists. On (staging), for the team's coach only:
+
+| Endpoint | What |
+| --- | --- |
+| `GET /video/matches/:id/analytics` | our tracks' 5-minute windows, pass edges, who played with whom, network numbers, the tracking file's state and where the figures came from (`worker` / `sample`) |
+| `POST /video/matches/:id/recompute` | work the numbers out again from the tracking file on the Doha CPU job (a new metric, the new periods); a fake-runner match loads the shared sample |
+| `GET /video/teams/:teamId/analytics?season=` | the team's season figures, its consented players' figures, each approved match's whole-match figures |
+| `GET /video/athletes/:athleteId/analytics?teamId=&season=&matchId=` | a consented player's season; with `matchId`, that match's periods and windows |
+| `GET /video/search?teamId=&q=&matchId=&athleteId=&limit=` | moments found by text (events, tags and notes, playlists), each citing its match and window |
+
+The tracking file (Parquet) is written by a remote match job and kept in a sealed `video_tracking` file slot with the raw
+video's 30 days; approval keeps only the ball and our consented players; a consent withdrawal rewrites it without them or,
+when that can't finish within 24 hours, deletes it. Aggregates are rebuilt by SQL per approved match; search is pgvector
+over text only. `tracking-store.ts`, `tracking-jobs.ts`, `tracking-rules.ts`, `aggregates.ts`, `search*.ts`,
+`platform-api.ts`, `platform-internal.ts` (the 10-minute tick); worker `worker/tracking/`.
+
 ## Skills challenges (AI scope wave 2)
 
 A coach sets a challenge for a team from the sport's catalogue (`skillChallengesFor(sport)` in

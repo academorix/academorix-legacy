@@ -6,6 +6,7 @@ import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
 import type { VideoJobKind } from "./kind-jobs-rules";
 import { MATCH_DATA_ENTITIES } from "./match-data-entities";
+import { PLATFORM_ENTITIES } from "./platform-entities";
 import { TRIAL_ENTITIES } from "./trial-entities";
 
 /*
@@ -267,4 +268,5 @@ export const ENTITIES = [
   ...TRIAL_ENTITIES,
   ...BLUR_ENTITIES,
   ...MATCH_DATA_ENTITIES,
+  ...PLATFORM_ENTITIES,
 ];

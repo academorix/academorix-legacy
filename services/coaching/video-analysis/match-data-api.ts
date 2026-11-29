@@ -9,7 +9,7 @@ import { videoConfident, videoMatchDataSupport, videoPeriodAt } from "@academori
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
-import { consentedAthletes, matchDataOn, NOT_FOUND } from "./access";
+import { consentedAthletes, dataPlatformOn, matchDataOn, NOT_FOUND } from "./access";
 import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import { stillInReview, playerTracks } from "./events-api";
@@ -19,6 +19,8 @@ import { passNetwork, teamFigures } from "./match-data-figures";
 import { periodMarksReason } from "./match-data-rules";
 import { getOrm } from "./orm";
 import { matchResultFacts } from "./pipeline";
+import { reindexAfterChange } from "./search";
+import { requestRecompute } from "./tracking-jobs";
 import type { VideoMatchDataSupportWire, VideoMatchDataWire, VideoPeriodWire } from "./wire";
 
 /*
@@ -191,6 +193,10 @@ export const setMatchPeriods = api(
           const fresh = await em.findOneOrFail(VideoMatchRow, { id: m.id });
           return matchDataWire(em, fresh, await playerTracks(em, fresh, fixture.roster, consented));
         });
+        // The data platform (ADR 0080, flag on): every event's text changed, and a recompute from the
+        // tracking file gives the numbers per period against the new marks without a new analysis.
+        await reindexAfterChange(a, String(m.id), { all: true });
+        if (await dataPlatformOn(a)) await requestRecompute(a, m);
         return wire;
       });
     }),

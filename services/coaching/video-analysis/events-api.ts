@@ -22,6 +22,7 @@ import {
   type VideoMatch,
 } from "./entities";
 import { getOrm } from "./orm";
+import { reindexAfterChange } from "./search";
 import { eventWire } from "./event-wire";
 import { kindReason, trackIsOurs, trackShapeReason, whenReason, whereReason } from "./events-rules";
 import { VideoMatchPeriodRow } from "./match-data-entities";
@@ -351,6 +352,7 @@ export const addVideoEvent = api(
           return created;
         });
         await auditEvent(a, "video_event.added", m, row, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { events: [String(row.id)] });
         return eventWire(row, m.teamSide, matchOn);
       });
     }),
@@ -436,6 +438,7 @@ export const updateVideoEvent = api(
           return e;
         });
         await auditEvent(a, "video_event.corrected", m, row, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { events: [String(row.id)] });
         return eventWire(row, m.teamSide, matchOn);
       });
     }),
@@ -468,6 +471,7 @@ export const removeVideoEvent = api(
           return { id: e.id as string, kind: e.kind, tMs: e.tMs };
         });
         await auditEvent(a, "video_event.removed", m, gone, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { events: [gone.id] });
         return { ok: true as const };
       });
     }),
@@ -507,6 +511,7 @@ export const restoreVideoEvent = api(
           return e;
         });
         await auditEvent(a, "video_event.restored", m, row, req.idempotencyKey);
+        await reindexAfterChange(a, String(m.id), { events: [String(row.id)] });
         return eventWire(row, m.teamSide, matchOn);
       });
     }),

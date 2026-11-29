@@ -5,6 +5,7 @@ import { expireCookie, setSessionCookie } from "better-auth/cookies";
 
 import { enrolAllowed, regenerateAllowed } from "./backup-code-rule";
 import {
+  activatePendingBackupCodes,
   consumeBackupCode,
   factorCodesLocked,
   issueBackupCodes,
@@ -14,7 +15,7 @@ import {
 } from "./backup-codes";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
-import { markRecoveryUsed, usableRecoveryFor } from "./operator-recovery-store";
+import { spendApprovedRecoveries, usableRecoveryFor } from "./operator-recovery-store";
 import { recordSecurityEvent } from "./security-events-store";
 
 /*
@@ -35,13 +36,18 @@ import { recordSecurityEvent } from "./security-events-store";
  *
  *   /two-factor/enable, /passkey/generate-register-options, /passkey/verify-registration
  *        An account that already has a second factor adds or re-keys one only from a session that
- *        proved one (or the next sign-in after an approved operator recovery). A magic link, a
+ *        proved one in the last few minutes (as making new codes asks: an enrolment ends with new
+ *        codes), or the next sign-in after an approved operator recovery. A magic link, a
  *        password, the emailed code or any other proof of the mailbox alone never enrols a factor
  *        on an account that has one (threat model A: someone holding the inbox).
- *        After a successful enable or registration the answer carries the account's backup codes
- *        (`backupCodes`): always new ones for an authenticator, and for a passkey when the account
- *        has no unused codes or enrolled it through recovery. Enrolment therefore cannot finish
- *        without the codes being issued, and Ops shows them before the gate opens.
+ *        The answer of `/two-factor/enable` carries ten codes, PENDING: the authenticator is not
+ *        on yet (Better Auth stores it unverified), so they prove nothing and the account's saved
+ *        codes stay. Its first code (`/two-factor/verify-totp`) turns it on and makes them the
+ *        account's codes. A passkey is on from `/passkey/verify-registration`, whose answer
+ *        carries new codes when the account has none left or enrolled it through recovery.
+ *        Enrolment therefore cannot finish without the codes being issued, and Ops shows them
+ *        before the gate opens. Either way any approved operator recovery is spent then, by the
+ *        account (not by the request's session, which the authenticator's first code replaces).
  *
  * Better Auth's twoFactor is configured to make no codes of its own (better-auth.ts), and its older
  * stored codes are never accepted: the routes above never reach its handlers.
@@ -73,6 +79,20 @@ async function sessionFacts(ctx: GenericEndpointContext): Promise<SessionFacts |
   return db.queryRow<SessionFacts>`
     SELECT id, "userId", "createdAt", "secondFactor", "secondFactorAt", "impersonationId"
     FROM session WHERE id = ${s.session.id} AND "expiresAt" > now()`;
+}
+
+/**
+ * The account a successful route answered for, for an after-hook: the session the route made (an
+ * authenticator's first code replaces the request's session, and the old row is deleted), else the
+ * session it ran on. Never the old session row's facts: after a replacement that row is gone
+ * (ACA-2707 D2).
+ */
+async function answeredUserOf(ctx: GenericEndpointContext): Promise<string | null> {
+  const made = ctx.context.newSession?.user.id;
+  if (typeof made === "string" && made.length > 0) return made;
+  const ran =
+    ctx.context.session?.user.id ?? (await getSessionFromCtx(ctx).catch(() => null))?.user.id;
+  return typeof ran === "string" && ran.length > 0 ? ran : null;
 }
 
 async function enrolledFactors(userUuid: string): Promise<{ passkeys: number; totp: boolean }> {
@@ -277,40 +297,70 @@ export function backupCodesPlugin() {
             const f = await enrolledFactors(s.userId);
             const hasFactor = f.passkeys > 0 || f.totp;
             const recovery = hasFactor ? await usableRecoveryFor(s.userId, s.createdAt) : null;
-            if (!enrolAllowed({ hasFactor, sessionFactor: s.secondFactor, recovery: !!recovery }))
-              throw secondFactorRequired();
+            const allowed = enrolAllowed({
+              hasFactor,
+              session: s,
+              recovery: !!recovery,
+              now: Date.now(),
+            });
+            if (!allowed) throw secondFactorRequired();
           }),
         },
       ],
       after: [
         {
-          // An authenticator set up through recovery is enrolled by its first code: the approval
-          // is spent then (not at /two-factor/enable, whose first code still needs it).
-          matcher: (ctx) => ctx.path === "/two-factor/verify-totp",
-          handler: createAuthMiddleware(async (ctx) => {
-            if (!succeeded(ctx.context.returned)) return;
-            const s = await sessionFacts(ctx);
-            if (!s) return;
-            const recovery = await usableRecoveryFor(s.userId, s.createdAt);
-            if (recovery) await markRecoveryUsed(recovery, s.userId);
-          }),
-        },
-        {
-          matcher: (ctx) =>
-            ctx.path === "/two-factor/enable" || ctx.path === "/passkey/verify-registration",
+          // Starting an authenticator set-up turns nothing on (Better Auth stores the secret
+          // unverified), so its codes are PENDING: shown now, saved before the first code, usable
+          // only once that first code turns the app on (below). A set-up alone therefore never
+          // makes a code that proves anything (ACA-2707 D1) and never wipes the codes the person
+          // already saved (D3). An approved recovery is not spent here: the first code still needs it.
+          matcher: (ctx) => ctx.path === "/two-factor/enable",
           handler: createAuthMiddleware(async (ctx) => {
             const returned: unknown = ctx.context.returned;
             if (!succeeded(returned)) return;
             const s = await sessionFacts(ctx);
             if (!s) return;
-            const recovery = await usableRecoveryFor(s.userId, s.createdAt);
-            const passkey = ctx.path === "/passkey/verify-registration";
-            const issue = !passkey || !!recovery || (await unusedBackupCodes(s.userId)) === 0;
-            // A passkey is enrolled by its registration: the approval is spent now.
-            if (recovery && passkey) await markRecoveryUsed(recovery, s.userId);
+            const codes = await issueBackupCodes(s.userId, { pending: true });
+            return ctx.json({ ...returned, backupCodes: codes });
+          }),
+        },
+        {
+          // The authenticator's first code turns it on: the codes shown at the set-up become the
+          // account's codes, and any approved recovery is spent. Keyed by the ACCOUNT the route
+          // answered for, never by the request's session: turning two-step on makes Better Auth
+          // replace that session (ACA-2707 D2), so the old one is gone by now.
+          matcher: (ctx) => ctx.path === "/two-factor/verify-totp",
+          handler: createAuthMiddleware(async (ctx) => {
+            if (!succeeded(ctx.context.returned)) return;
+            const userUuid = await answeredUserOf(ctx);
+            if (!userUuid) return;
+            const activated = await activatePendingBackupCodes(userUuid);
+            if (activated === 0) return; // a code for an app already on: nothing was enrolled
+            const recovered = await spendApprovedRecoveries(userUuid, "totp");
+            await recordSecurityEvent({
+              action: "backup_codes.issued",
+              actorId: toPublicId("user", userUuid),
+              details: { via: recovered.length > 0 ? "recovery" : "enrol_totp", count: activated },
+            });
+          }),
+        },
+        {
+          // A passkey is on from its registration: any approved recovery is spent now (by account),
+          // and the answer carries new codes when the account has none left or it came in through
+          // recovery.
+          matcher: (ctx) => ctx.path === "/passkey/verify-registration",
+          handler: createAuthMiddleware(async (ctx) => {
+            const returned: unknown = ctx.context.returned;
+            if (!succeeded(returned)) return;
+            const userUuid = await answeredUserOf(ctx);
+            if (!userUuid) return;
+            const recovered = await spendApprovedRecoveries(userUuid, "passkey");
+            const issue = recovered.length > 0 || (await unusedBackupCodes(userUuid)) === 0;
             if (!issue) return;
-            const via = ctx.path === "/two-factor/enable" ? "enrol_totp" : "enrol_passkey";
-            const codes = await issueAfterEnrol(s.userId, recovery ? "recovery" : via);
+            const codes = await issueAfterEnrol(
+              userUuid,
+              recovered.length > 0 ? "recovery" : "enrol_passkey",
+            );
             return ctx.json({ ...returned, backupCodes: codes });
           }),
         },

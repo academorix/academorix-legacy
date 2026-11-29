@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { fromPublicId } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -9,6 +11,7 @@ import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { RECOVERY_WAIT_MS } from "./operator-recovery-rule";
+import { spendApprovedRecoveries, usableRecoveryFor } from "./operator-recovery-store";
 
 /*
  * ACA-2707: operator recovery end to end (identity/operator-recovery.ts with the Support Service's
@@ -46,6 +49,39 @@ async function call(name: string, headers: Headers): Promise<Response> {
     if (typeof status !== "number") throw e;
     return new Response(JSON.stringify(fieldOf(e, "body") ?? {}), { status });
   }
+}
+
+/** A Better Auth route with a body, called as a browser would: the answer as a Response. */
+async function callWith(name: string, body: unknown, headers: Headers): Promise<Response> {
+  const route: unknown = Reflect.get(getAuth().api, name);
+  if (typeof route !== "function") throw new Error(`no route ${name}`);
+  try {
+    const r: unknown = await route({ body, headers, asResponse: true });
+    if (!(r instanceof Response)) throw new Error("not a Response");
+    return r;
+  } catch (e) {
+    const status = fieldOf(e, "statusCode");
+    if (typeof status !== "number") throw e;
+    return new Response(JSON.stringify(fieldOf(e, "body") ?? {}), { status });
+  }
+}
+
+const stringsOf = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+
+/** The six-digit code an authenticator shows now for a totpURI's base32 secret (RFC 6238). */
+function totpNow(base32: string, at = Date.now()): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of base32.replace(/=+$/, "").toUpperCase())
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30_000)));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const offset = (mac[mac.length - 1] ?? 0) & 0xf;
+  const value = mac.readUInt32BE(offset) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, "0");
 }
 
 async function operatorAccount(label: string, capabilities: string[], name = "Rae Recover") {
@@ -314,5 +350,96 @@ describe("operator recovery", () => {
         "operator_recovery.lapsed",
       ]),
     );
+  });
+
+  /** A requester with an approved recovery past its wait, and a sign-in made after the approval. */
+  async function approvedRequester(label: string, name: string) {
+    const who = await operatorAccount(label, ["support"], name);
+    await addPasskey(who.uuid);
+    const asking = await linkSession(who.uuid);
+    const req = await identity.requestOperatorRecovery(
+      { idempotencyKey: idem() },
+      { authData: asking.authData },
+    );
+    await endWait(req.id);
+    expect(await decide(req.id, "approve", operatorAuth(approver))).toEqual({ status: "approved" });
+    return { who, req, next: await linkSession(who.uuid) };
+  }
+
+  const statusOf = async (id: string) =>
+    (
+      await db.queryRow<{ status: string }>`
+        SELECT status FROM operator_recovery_requests WHERE id = ${id}::uuid`
+    )?.status;
+
+  it("an authenticator set up through recovery: no usable code before its first code, and the approval is spent by it (ACA-2707 D1, D2)", async () => {
+    const { who, req, next } = await approvedRequester("rectotp", "Tia Totp");
+    const enable = await callWith("enableTwoFactor", {}, next.headers);
+    expect(enable.status).toBe(200);
+    const enabled: unknown = await enable.json();
+    const codes = stringsOf(fieldOf(enabled, "backupCodes"));
+    expect(codes).toHaveLength(10);
+
+    // D1: the codes shown at the set-up open nothing while the app is not on.
+    const early = await refusal(
+      identity.stepUp(
+        { idempotencyKey: idem(), code: codes[0] ?? "" },
+        { authData: next.authData },
+      ),
+    );
+    expect(early.code).not.toBe("ok");
+    const still = await resolveAuth({ authorization: `Bearer ${next.token}` });
+    expect(still.secondFactor ?? null).toBeNull();
+    expect((await support.supportSession({ authData: still })).operatorFactor).toBe(false);
+    // A set-up alone does not spend the approval (its first code still needs it).
+    expect(await statusOf(req.id)).toBe("approved");
+
+    // The app's first code turns it on. Better Auth replaces the session; the approval is spent
+    // anyway (D2: by the account, not the replaced session), and recorded.
+    const secret = new URL(String(fieldOf(enabled, "totpURI"))).searchParams.get("secret") ?? "";
+    const verify = await callWith("verifyTOTP", { code: totpNow(secret) }, next.headers);
+    expect(verify.status).toBe(200);
+    expect(await statusOf(req.id)).toBe("used");
+    const used = await db.queryAll<{ details: unknown }>`
+      SELECT details FROM security_events
+      WHERE action = 'operator_recovery.used' AND details->>'request' = ${req.id}`;
+    expect(used.map((e) => fieldOf(e.details, "factor"))).toEqual(["totp"]);
+
+    // Someone holding only the inbox signs in later: nothing more can be enrolled.
+    const later = await linkSession(who.uuid);
+    expect(await usableRecoveryFor(who.uuid, new Date())).toBeNull();
+    expect((await identity.myOperatorRecovery({ authData: later.authData })).canEnrolNow).toBe(
+      false,
+    );
+    expect((await call("generatePasskeyRegistrationOptions", later.headers)).status).toBe(403);
+    expect((await callWith("enableTwoFactor", {}, later.headers)).status).toBe(403);
+
+    // The codes from the set-up are the account's codes now, and count as a real factor.
+    await identity.stepUp(
+      { idempotencyKey: idem(), code: codes[1] ?? "" },
+      { authData: later.authData },
+    );
+    expect((await resolveAuth({ authorization: `Bearer ${later.token}` })).secondFactor).toBe(
+      "backup_code",
+    );
+  });
+
+  it("spending is keyed by the account, once, and leaves a lapsed approval to read as lapsed", async () => {
+    const { who, req } = await approvedRequester("recspend", "Sam Spend");
+    expect(await spendApprovedRecoveries(who.uuid, "passkey")).toEqual([req.id]);
+    expect(await statusOf(req.id)).toBe("used");
+    expect(await spendApprovedRecoveries(who.uuid, "passkey")).toEqual([]);
+    const events = await db.queryAll<{ details: unknown }>`
+      SELECT details FROM security_events
+      WHERE action = 'operator_recovery.used' AND details->>'request' = ${req.id}`;
+    expect(events.map((e) => fieldOf(e.details, "factor"))).toEqual(["passkey"]);
+
+    const old = await approvedRequester("recspendold", "Ola Old");
+    await db.exec`UPDATE operator_recovery_requests SET usable_until = now() - interval '1 minute'
+                  WHERE id = ${old.req.id}::uuid`;
+    expect(await spendApprovedRecoveries(old.who.uuid, "totp")).toEqual([]);
+    expect(
+      (await identity.myOperatorRecovery({ authData: old.next.authData })).request?.status,
+    ).toBe("lapsed");
   });
 });

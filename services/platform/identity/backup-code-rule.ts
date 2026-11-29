@@ -9,7 +9,9 @@ import { asSecondFactor } from "./second-factor";
  * is unit-tested directly. backup-codes.ts feeds them the stored rows and the server key.
  *
  *   - Ten codes per account, made when a second factor is enrolled (an authenticator app or a
- *     passkey) and again only after a fresh second factor (regenerating replaces all ten).
+ *     passkey) and again only after a fresh second factor (regenerating replaces all ten). Codes
+ *     made while an authenticator is being set up are PENDING (shown, not usable) until its first
+ *     code turns it on (backup-codes.ts); a set-up that is never confirmed leaves the old ones.
  *   - A code is ten characters from an alphabet without look-alikes (no 0 / o, 1 / l / i), shown as
  *     two groups of five ("k7m2q-x9p4t", about 49 bits). Typing is forgiving: case, spaces and the
  *     hyphen are ignored.
@@ -103,26 +105,30 @@ export function strongFactorLabel(label: string | null | undefined): boolean {
   return typeof label === "string" && OPERATOR_FACTORS.includes(label);
 }
 
-/**
- * Pure: may this session add or re-key a factor? An account with none: yes (its first enrolment;
- * operator-sign-in.ts still asks operators for an invitation). One with a factor: only a session
- * that proved one, or the next sign-in after an approved recovery.
- */
-export function enrolAllowed(a: {
-  hasFactor: boolean;
-  sessionFactor: string | null;
-  recovery: boolean;
-}): boolean {
-  return !a.hasFactor || strongFactorLabel(a.sessionFactor) || a.recovery;
-}
-
-/** Pure: may this session make new backup codes? A real factor proved in the fresh window. */
-export function regenerateAllowed(s: {
+/** What a session says about the second factor it proved (the session row's columns). */
+export interface SessionFactorFacts {
   secondFactor: string | null;
   secondFactorAt: Date | string | null;
   impersonationId: string | null;
+}
+
+/**
+ * Pure: may this session add or re-key a factor? An account with none: yes (its first enrolment;
+ * operator-sign-in.ts still asks operators for an invitation). One with a factor: only a session
+ * that proved one IN THE FRESH WINDOW (as for new codes: an enrolment ends with new codes, so it
+ * asks what making codes asks), or the next sign-in after an approved recovery.
+ */
+export function enrolAllowed(a: {
+  hasFactor: boolean;
+  session: SessionFactorFacts;
+  recovery: boolean;
   now: number;
 }): boolean {
+  return !a.hasFactor || a.recovery || regenerateAllowed({ ...a.session, now: a.now });
+}
+
+/** Pure: may this session make new backup codes? A real factor proved in the fresh window. */
+export function regenerateAllowed(s: SessionFactorFacts & { now: number }): boolean {
   // An Impersonation Session never proves the member's factor.
   if (s.impersonationId) return false;
   const at = s.secondFactorAt ? new Date(s.secondFactorAt) : null;

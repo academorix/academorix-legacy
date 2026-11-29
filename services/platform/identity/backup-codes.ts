@@ -12,8 +12,8 @@ import { db } from "./db";
 import { authSecret } from "./secrets";
 
 /*
- * Backup codes in identity's own table (ACA-2707; rules in backup-code-rule.ts, table in migration
- * 36). Every place that makes, counts or accepts a backup code comes here: the step-up on a session
+ * Backup codes in identity's own table (ACA-2707; rules in backup-code-rule.ts, table in migrations
+ * 36 and 37). Every place that makes, counts or accepts a backup code comes here: the step-up on a session
  * (step-up.ts), the sign-in's second step and the "make new codes" route (backup-codes-plugin.ts),
  * and enrolment (the same plugin). The codes themselves leave only in the answer that made them,
  * once; they are never logged, stored in the clear or returned again.
@@ -27,21 +27,34 @@ const LOCAL_KEY = "academorix-local-backup-code-key";
 const key = (): string => authSecret() ?? LOCAL_KEY;
 
 /**
- * Make ten new codes for the account and forget every earlier one (used or not). Returns them as
- * shown to the person; the caller sends them once and keeps nothing.
+ * Make ten new codes for the account. Returns them as shown to the person; the caller sends them
+ * once and keeps nothing.
+ *
+ *   - usable (the default): every earlier code (used, unused or pending) is forgotten.
+ *   - `pending: true` (an authenticator app being set up, `/two-factor/enable`): the codes are
+ *     stored but prove nothing, and the account's usable codes stay as they are, until the app's
+ *     first code turns it on (`activatePendingBackupCodes`). Only an earlier pending set (a set-up
+ *     started and never confirmed) is replaced. So a set-up alone never makes a usable code
+ *     (ACA-2707 D1) and never wipes the codes the person saved (D3).
  */
-export async function issueBackupCodes(userUuid: string): Promise<string[]> {
+export async function issueBackupCodes(
+  userUuid: string,
+  opts: { pending?: boolean } = {},
+): Promise<string[]> {
+  const pending = opts.pending === true;
   const codes = generateBackupCodes();
   const batch = uuidv7();
   const k = key();
   const tx = await db.begin();
   try {
-    await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid}`;
+    if (pending) await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid} AND pending`;
+    else await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid}`;
     for (const code of codes) {
       const canonical = normalizeBackupCode(code) ?? "";
       await tx.exec`
-        INSERT INTO backup_codes (id, user_id, code_hash, batch_id)
-        VALUES (${uuidv7()}, ${userUuid}, ${backupCodeHash(userUuid, canonical, k)}, ${batch})`;
+        INSERT INTO backup_codes (id, user_id, code_hash, batch_id, pending)
+        VALUES (${uuidv7()}, ${userUuid}, ${backupCodeHash(userUuid, canonical, k)}, ${batch},
+                ${pending})`;
     }
     await tx.commit();
   } catch (e) {
@@ -51,10 +64,34 @@ export async function issueBackupCodes(userUuid: string): Promise<string[]> {
   return codes;
 }
 
-/** How many unused codes the account has left. */
+/**
+ * The authenticator being set up was turned on by its first code: its pending codes become the
+ * account's codes and every earlier one is forgotten, in one transaction. Returns how many became
+ * usable (0: there was no pending set, nothing changed).
+ */
+export async function activatePendingBackupCodes(userUuid: string): Promise<number> {
+  const tx = await db.begin();
+  try {
+    const waiting = await tx.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${userUuid} AND pending`;
+    const n = waiting?.n ?? 0;
+    if (n > 0) {
+      await tx.exec`DELETE FROM backup_codes WHERE user_id = ${userUuid} AND NOT pending`;
+      await tx.exec`UPDATE backup_codes SET pending = false WHERE user_id = ${userUuid} AND pending`;
+    }
+    await tx.commit();
+    return n;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
+}
+
+/** How many usable codes the account has left (pending ones are not counted: they prove nothing). */
 export async function unusedBackupCodes(userUuid: string): Promise<number> {
   const row = await db.queryRow<{ n: number }>`
-    SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${userUuid} AND used_at IS NULL`;
+    SELECT count(*)::int AS n FROM backup_codes
+    WHERE user_id = ${userUuid} AND used_at IS NULL AND NOT pending`;
   return row?.n ?? 0;
 }
 
@@ -68,13 +105,13 @@ export async function consumeBackupCode(userUuid: string, typed: string): Promis
   const canonical = normalizeBackupCode(typed);
   const rows = await db.queryAll<{ id: string; codeHash: string }>`
     SELECT id, code_hash AS "codeHash" FROM backup_codes
-    WHERE user_id = ${userUuid} AND used_at IS NULL`;
+    WHERE user_id = ${userUuid} AND used_at IS NULL AND NOT pending`;
   const candidate = backupCodeHash(userUuid, canonical ?? "", key());
   const id = canonical ? matchBackupCode(rows, candidate) : null;
   if (!id) return false;
   const spent = await db.queryRow<{ id: string }>`
     UPDATE backup_codes SET used_at = now()
-    WHERE id = ${id} AND user_id = ${userUuid} AND used_at IS NULL
+    WHERE id = ${id} AND user_id = ${userUuid} AND used_at IS NULL AND NOT pending
     RETURNING id`;
   return spent !== null;
 }

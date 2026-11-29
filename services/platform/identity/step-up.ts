@@ -201,7 +201,7 @@ export const stepUp = api(
             SELECT s.token, u."twoFactorEnabled" AS totp,
                    (SELECT count(*)::int FROM passkey p WHERE p."userId" = u.id) AS passkeys,
                    (SELECT count(*)::int FROM backup_codes b
-                     WHERE b.user_id = u.id AND b.used_at IS NULL) AS codes
+                     WHERE b.user_id = u.id AND b.used_at IS NULL AND NOT b.pending) AS codes
             FROM session s JOIN "user" u ON u.id = s."userId"
             WHERE s.id = ${a.sessionID} AND s."userId" = ${uid} AND s."expiresAt" > now()`;
           if (!row)

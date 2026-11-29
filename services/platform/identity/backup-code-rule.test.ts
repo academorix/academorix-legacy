@@ -113,14 +113,75 @@ describe("who may enrol or make new codes", () => {
   });
 
   it("an account with a factor enrols another only from a session that proved one, or after recovery", () => {
-    expect(enrolAllowed({ hasFactor: false, sessionFactor: null, recovery: false })).toBe(true);
-    expect(enrolAllowed({ hasFactor: true, sessionFactor: null, recovery: false })).toBe(false);
+    const session = (secondFactor: string | null, at: Date | null = ago(60_000)) => ({
+      secondFactor,
+      secondFactorAt: secondFactor ? at : null,
+      impersonationId: null,
+    });
+    const allowed = (hasFactor: boolean, s: ReturnType<typeof session>, recovery = false) =>
+      enrolAllowed({ hasFactor, session: s, recovery, now });
+    expect(allowed(false, session(null))).toBe(true);
+    expect(allowed(true, session(null))).toBe(false);
     // The inbox alone (a link, the emailed code) is never enough.
-    expect(enrolAllowed({ hasFactor: true, sessionFactor: "email_code", recovery: false })).toBe(
-      false,
-    );
-    expect(enrolAllowed({ hasFactor: true, sessionFactor: "passkey", recovery: false })).toBe(true);
-    expect(enrolAllowed({ hasFactor: true, sessionFactor: null, recovery: true })).toBe(true);
+    expect(allowed(true, session("email_code"))).toBe(false);
+    expect(allowed(true, session("passkey"))).toBe(true);
+    expect(allowed(true, session(null), true)).toBe(true);
+  });
+
+  it("enrolling on an account that has a factor needs that factor proved in the fresh window (ACA-2707 D3)", () => {
+    // A session that proved its passkey hours ago may not add an authenticator (and so mint codes).
+    const stale = { secondFactor: "passkey", secondFactorAt: ago(3 * 60 * 60_000) };
+    expect(
+      enrolAllowed({
+        hasFactor: true,
+        session: { ...stale, impersonationId: null },
+        recovery: false,
+        now,
+      }),
+    ).toBe(false);
+    expect(
+      enrolAllowed({
+        hasFactor: true,
+        session: { ...stale, secondFactorAt: ago(11 * 60_000), impersonationId: null },
+        recovery: false,
+        now,
+      }),
+    ).toBe(false);
+    // A label without a time is not fresh either.
+    expect(
+      enrolAllowed({
+        hasFactor: true,
+        session: { secondFactor: "totp", secondFactorAt: null, impersonationId: null },
+        recovery: false,
+        now,
+      }),
+    ).toBe(false);
+    // A support session never proves the member's factor.
+    expect(
+      enrolAllowed({
+        hasFactor: true,
+        session: { secondFactor: "passkey", secondFactorAt: ago(60_000), impersonationId: "ims_x" },
+        recovery: false,
+        now,
+      }),
+    ).toBe(false);
+    // The first enrolment (no factor yet) and an approved recovery do not ask for one.
+    expect(
+      enrolAllowed({
+        hasFactor: false,
+        session: { ...stale, impersonationId: null },
+        recovery: false,
+        now,
+      }),
+    ).toBe(true);
+    expect(
+      enrolAllowed({
+        hasFactor: true,
+        session: { secondFactor: null, secondFactorAt: null, impersonationId: null },
+        recovery: true,
+        now,
+      }),
+    ).toBe(true);
   });
 
   it("new backup codes need a real factor proved in the last few minutes, never in a support session", () => {

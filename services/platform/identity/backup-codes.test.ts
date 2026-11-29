@@ -243,22 +243,87 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
     ).rejects.toBeTruthy();
   });
 
-  it("enrolling an authenticator answers with ten new identity codes", async () => {
+  it("enrolling an authenticator answers with ten identity codes, usable once its first code turns it on", async () => {
     const who = await account("bcenrol", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
-    const r = await call(
-      "enableTwoFactor",
-      { password },
-      new Headers({ authorization: `Bearer ${token}` }),
-    );
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    const r = await call("enableTwoFactor", { password }, headers);
     expect(r.status).toBe(200);
-    const codes = stringsOf(fieldOf(await r.json(), "backupCodes"));
+    const body: unknown = await r.json();
+    const codes = stringsOf(fieldOf(body, "backupCodes"));
     expect(codes).toHaveLength(10);
-    expect(await unusedBackupCodes(who.uuid)).toBe(10);
     // Better Auth keeps no usable codes of its own.
     const stored = await db.queryRow<{ codes: string }>`
       SELECT "backupCodes" AS codes FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
     for (const c of codes) expect(stored?.codes ?? "").not.toContain(c);
+    // The set-up turned nothing on: the codes are pending (ACA-2707 D1).
+    expect(await unusedBackupCodes(who.uuid)).toBe(0);
+    // The first code turns the app on (Better Auth replaces the session); the codes become usable.
+    const secret = new URL(String(fieldOf(body, "totpURI"))).searchParams.get("secret") ?? "";
+    const verify = await call("verifyTOTP", { code: totpNow(secret) }, headers);
+    expect(verify.status).toBe(200);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(await consumeBackupCode(who.uuid, codes[0] ?? "")).toBe(true);
+    const issued = await db.queryAll<{ details: unknown }>`
+      SELECT details FROM security_events
+      WHERE actor_id = ${who.userId} AND action = 'backup_codes.issued'`;
+    expect(issued.map((e) => fieldOf(e.details, "via"))).toEqual(["enrol_totp"]);
+  });
+
+  it("an authenticator set-up alone makes no usable code and keeps the saved ones (ACA-2707 D1, D3)", async () => {
+    const who = await account("bcpending", true);
+    await addPasskey(who.uuid);
+    const saved = await issueBackupCodes(who.uuid);
+    const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    // The session proved its passkey a minute ago (fresh), so it may start a set-up.
+    await db.exec`UPDATE session SET "secondFactor" = 'passkey',
+      "secondFactorAt" = now() - interval '1 minute' WHERE token = ${token}`;
+    const first = await call("enableTwoFactor", { password }, headers);
+    expect(first.status).toBe(200);
+    const pending = stringsOf(fieldOf(await first.json(), "backupCodes"));
+    expect(pending).toHaveLength(10);
+    // Starting it again replaces only the pending set.
+    const again = await call("enableTwoFactor", { password }, headers);
+    expect(again.status).toBe(200);
+    const againBody: unknown = await again.json();
+    const latest = stringsOf(fieldOf(againBody, "backupCodes"));
+    // A pending code proves nothing, on the step-up or anywhere else.
+    const a = await resolveAuth({ authorization: `Bearer ${token}` });
+    const refused = await refusal(
+      identity.stepUp({ idempotencyKey: idem(), code: latest[0] ?? "" }, { authData: a }),
+    );
+    expect(refused.stable).toBe("identity_step_up_bad_code");
+    expect(await consumeBackupCode(who.uuid, pending[0] ?? "")).toBe(false);
+    // The saved codes are untouched and still work.
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(await consumeBackupCode(who.uuid, saved[0] ?? "")).toBe(true);
+    // The app's first code: the latest set becomes the account's codes, the saved ones go.
+    const secret = new URL(String(fieldOf(againBody, "totpURI"))).searchParams.get("secret") ?? "";
+    expect((await call("verifyTOTP", { code: totpNow(secret) }, headers)).status).toBe(200);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(await consumeBackupCode(who.uuid, saved[1] ?? "")).toBe(false);
+    expect(await consumeBackupCode(who.uuid, pending[1] ?? "")).toBe(false);
+    expect(await consumeBackupCode(who.uuid, latest[1] ?? "")).toBe(true);
+  });
+
+  it("a factor proved hours ago does not enrol another (so no codes are minted or wiped) (ACA-2707 D3)", async () => {
+    const who = await account("bcstaleenrol", true);
+    await addPasskey(who.uuid);
+    await issueBackupCodes(who.uuid);
+    const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    await db.exec`UPDATE session SET "secondFactor" = 'passkey',
+      "secondFactorAt" = now() - interval '3 hours' WHERE token = ${token}`;
+    for (const route of ["enableTwoFactor", "generatePasskeyRegistrationOptions"]) {
+      const r = await call(route, { password }, headers);
+      expect(r.status, route).toBe(403);
+      expect(await errorCode(r), route).toBe("SECOND_FACTOR_REQUIRED");
+    }
+    const rows = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM backup_codes WHERE user_id = ${who.uuid}`;
+    expect(rows?.n).toBe(10);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
   });
 
   it("an account that has a factor enrols another only from a session that proved one", async () => {
@@ -276,14 +341,13 @@ describe("Better Auth's backup-code routes answer with identity's codes", () => 
   it("the sign-in's second step accepts an identity code once (and marks the session)", async () => {
     const who = await account("bcsignin", true);
     const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
-    const enable = await call(
-      "enableTwoFactor",
-      { password },
-      new Headers({ authorization: `Bearer ${token}` }),
-    );
-    const codes = stringsOf(fieldOf(await enable.json(), "backupCodes"));
-    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${who.uuid}`;
-    await db.exec`UPDATE "twoFactor" SET verified = true WHERE "userId" = ${who.uuid}`;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    const enable = await call("enableTwoFactor", { password }, headers);
+    const enabled: unknown = await enable.json();
+    const codes = stringsOf(fieldOf(enabled, "backupCodes"));
+    // Turn the app on with its first code, as the set-up page does (the codes become usable).
+    const secret = new URL(String(fieldOf(enabled, "totpURI"))).searchParams.get("secret") ?? "";
+    expect((await call("verifyTOTP", { code: totpNow(secret) }, headers)).status).toBe(200);
     const challenge = async () => {
       const step1 = await call("signInEmail", { email: who.email, password });
       const cookie = step1.headers

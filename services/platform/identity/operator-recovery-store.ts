@@ -46,19 +46,28 @@ export async function usableRecoveryFor(
 }
 
 /**
- * The approval was used: one new factor was enrolled with it. Atomic (only an approved, unused
- * request moves), and recorded.
+ * A new factor is on for this account (an authenticator's first code, or a passkey registration):
+ * every approval still in its usable window is spent now, atomically, each one recorded
+ * (`operator_recovery.used`, with the factor). Keyed by the ACCOUNT, never by the request's session:
+ * an authenticator's first code makes Better Auth replace that session (ACA-2707 D2), and an approval
+ * left open after the requester enrolled would let the inbox alone enrol another factor for days.
+ * An approval past `usable_until` is left for the lapse to record (operator-recovery.ts), so it reads
+ * as lapsed, not used. Returns the ids spent.
  */
-export async function markRecoveryUsed(requestId: string, userUuid: string): Promise<void> {
-  const row = await db.queryRow<{ id: string }>`
+export async function spendApprovedRecoveries(
+  userUuid: string,
+  factor: "totp" | "passkey",
+): Promise<string[]> {
+  const rows = await db.queryAll<{ id: string }>`
     UPDATE operator_recovery_requests SET status = 'used', used_at = now()
-    WHERE id = ${requestId} AND user_id = ${userUuid} AND status = 'approved'
-    RETURNING id`;
-  if (row)
+    WHERE user_id = ${userUuid} AND status = 'approved' AND usable_until > now()
+    RETURNING id::text AS id`;
+  for (const row of rows)
     await recordSecurityEvent({
       action: "operator_recovery.used",
       actorId: toPublicId("user", userUuid),
       realm: { kind: "ops", id: null },
-      details: { request: requestId },
+      details: { request: row.id, factor },
     });
+  return rows.map((r) => r.id);
 }

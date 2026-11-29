@@ -166,7 +166,9 @@ export function useEndpointMutation<
 >(
   spec: EndpointSpec,
   call: (api: AcademorixClient, input: I) => Promise<O>,
-  options: EndpointMutationOptions<O, V, C> = {},
+  // Not an inference site: what `mutate` takes comes from the call (or the adapter), never from a
+  // hook that passes no options (it would read as `unknown` and strip the callers' types).
+  options: EndpointMutationOptions<O, NoInfer<V>, NoInfer<C>> = {},
   adapt?: (variables: V) => WithoutKey<I>,
 ) {
   const api = useApi();

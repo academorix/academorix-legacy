@@ -27,6 +27,10 @@
  * docs/reviews/language-review/extra/apps-store-catalogue.json), and the disclosure is said in the
  * closed vocabularies below (`DATA_KINDS`, `DISCONNECT_KINDS`), so the store, the app page and the
  * console hand-off say the same thing in the same words.
+ *
+ * Search (ACA-2603, wave a3): each row also carries the words people type for what it does
+ * (`searchWords`), and each partner the other ways its name is written (`alsoCalled`, from
+ * `STORE_PARTNER_WORDS`), so the store's search reads this catalogue and nothing else.
  */
 import type { AppEnv } from "@academorix/api";
 import type {
@@ -51,6 +55,16 @@ export const STORE_ENVS: readonly AppEnv[] = ["development", "staging", "product
 
 /** One word or line in every store language. */
 export type StoreText = Readonly<Record<StoreLang, string>>;
+
+/**
+ * Words a person might type to find an app, in every store language (ACA-2603, wave a3): what it
+ * does ("sms", "payroll", "رواتب"), or another way to write a partner's name ("Facebook", "ميتا").
+ * A way to find an app, never a claim shown about it, and never a ranking word (the check says so).
+ */
+export interface StoreWords {
+  readonly en: readonly string[];
+  readonly ar: readonly string[];
+}
 
 /**
  * The app icon family (board AppsStoreIcons, landing canvas v94, owner approved 29 Nov 2026): one
@@ -417,6 +431,8 @@ export interface StoreAppSource {
   name?: StoreText;
   /** One line about what it does. */
   tagline: StoreText;
+  /** What people call the thing it does, for the store's search (at least three per language). */
+  searchWords: StoreWords;
   screens: StoreScreens;
   /** The partners it works with (directory slugs or `STORE_PARTNER_NAMES` keys), in order. */
   worksWith: readonly string[];
@@ -509,6 +525,8 @@ export interface StorePartner {
   name: string;
   /** A mark exists in `provider-marks.ts` (drawn from there and nowhere else); else a name tile. */
   mark: boolean;
+  /** Other ways people write the partner's name (`STORE_PARTNER_WORDS`), for the search only. */
+  alsoCalled: StoreWords;
 }
 
 /**
@@ -538,6 +556,8 @@ export interface StoreAppEntry {
   icon: StoreIcon;
   name: StoreText;
   tagline: StoreText;
+  /** The row's search words, as written. */
+  searchWords: StoreWords;
   screens: { none: NoScreensReason } | { shots: readonly StoreScreenshot[] };
   worksWith: readonly StorePartner[];
   requirements: {

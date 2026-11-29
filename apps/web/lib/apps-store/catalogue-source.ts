@@ -28,10 +28,14 @@
  *     status: wherever the switch is off the app is Coming, and the landing's own answer stands
  *     wherever it is on (`store-status.ts`). No row says Live or Coming itself; the check refuses
  *     a row or a line of this file that does;
+ *   - `searchWords` (wave a3) are what people call the thing the app does, in English and Arabic,
+ *     for the store's search; the partners' other spellings (`STORE_PARTNER_WORDS`) and the search
+ *     band's examples (`STORE_SEARCH_EXAMPLES`) follow the rows. A word finds an app; it is never
+ *     shown as a claim, never ranks one and never says its status;
  *   - the Arabic is drafted in Modern Standard Arabic and joins the native read through
  *     docs/reviews/language-review/extra/apps-store-catalogue.json (written by the generator).
  */
-import type { DataKind, StoreAppSource } from "./catalogue-model";
+import type { DataKind, StoreAppSource, StoreWords } from "./catalogue-model";
 
 /** Who decides on anything sold at a price or under a contract. */
 export const BILLING_PERMISSION = "settings.billing.manage";
@@ -46,6 +50,19 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Take card payments and get paid out to your bank.",
       ar: "استقبل المدفوعات بالبطاقات واستلم أموالك في حسابك المصرفي.",
+    },
+    searchWords: {
+      en: [
+        "card payments",
+        "credit card",
+        "debit card",
+        "online payments",
+        "pay online",
+        "payouts",
+        "checkout",
+        "take payments",
+      ],
+      ar: ["دفع", "مدفوعات", "بطاقة", "بطاقات", "بطاقة ائتمان", "دفع إلكتروني", "تحويلات"],
     },
     screens: { shots: ["store-payments"] },
     worksWith: ["stripe"],
@@ -66,6 +83,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Send text messages through your own Unifonic account.",
       ar: "أرسل الرسائل النصية عبر حسابك الخاص في Unifonic.",
     },
+    searchWords: {
+      en: ["sms", "text message", "text messages", "texts", "sms provider"],
+      ar: ["رسائل نصية", "رسالة نصية", "رسائل قصيرة", "مزود الرسائل"],
+    },
     screens: { shots: ["store-sms"] },
     worksWith: ["unifonic"],
     permission: "settings.tenant.edit",
@@ -83,6 +104,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Send text messages through your own Twilio account.",
       ar: "أرسل الرسائل النصية عبر حسابك الخاص في Twilio.",
+    },
+    searchWords: {
+      en: ["sms", "text message", "text messages", "texts", "sms provider"],
+      ar: ["رسائل نصية", "رسالة نصية", "رسائل قصيرة", "مزود الرسائل"],
     },
     screens: { shots: ["store-sms"] },
     worksWith: ["twilio"],
@@ -102,6 +127,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Message families on WhatsApp from your own number.",
       ar: "راسل العائلات على واتساب من رقمك الخاص.",
     },
+    searchWords: {
+      en: ["messaging", "chat", "message families", "business messaging"],
+      ar: ["رسائل", "محادثة", "مراسلة العائلات", "مراسلة"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["whatsapp"],
     permission: "settings.tenant.edit",
@@ -114,6 +143,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Every Academorix email is delivered through Resend.",
       ar: "تُرسل كل رسائل أكاديموريكس الإلكترونية عبر Resend.",
+    },
+    searchWords: {
+      en: ["email", "emails", "e-mail", "mail", "email delivery", "transactional email"],
+      ar: ["بريد", "بريد إلكتروني", "ايميل", "رسائل البريد"],
     },
     screens: { none: "behindTheScenes" },
     worksWith: ["resend"],
@@ -133,6 +166,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Send your invoices and payments to QuickBooks.",
       ar: "أرسل فواتيرك ومدفوعاتك إلى QuickBooks.",
     },
+    searchWords: {
+      en: ["accounting", "accounts", "books", "bookkeeping", "invoices", "intuit"],
+      ar: ["محاسبة", "حسابات", "دفاتر", "فواتير", "مسك الدفاتر"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["quickbooks"],
     permission: "settings.tenant.edit",
@@ -145,6 +182,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Send your invoices and payments to Xero.",
       ar: "أرسل فواتيرك ومدفوعاتك إلى Xero.",
+    },
+    searchWords: {
+      en: ["accounting", "accounts", "books", "bookkeeping", "invoices"],
+      ar: ["محاسبة", "حسابات", "دفاتر", "فواتير", "مسك الدفاتر"],
     },
     screens: { none: "notBuilt" },
     worksWith: ["xero"],
@@ -159,6 +200,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Send your invoices and payments to Odoo.",
       ar: "أرسل فواتيرك ومدفوعاتك إلى Odoo.",
     },
+    searchWords: {
+      en: ["erp", "accounting", "accounts", "crm", "bookkeeping", "invoices"],
+      ar: ["محاسبة", "حسابات", "نظام تخطيط الموارد", "فواتير"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["odoo"],
     permission: "settings.tenant.edit",
@@ -171,6 +216,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Put sessions in each coach's own calendar.",
       ar: "أضف الحصص إلى تقويم كل مدرب الخاص.",
+    },
+    searchWords: {
+      en: ["calendar", "schedule", "diary", "agenda", "sync sessions"],
+      ar: ["تقويم", "جدول", "مواعيد", "جدولة"],
     },
     screens: { shots: ["store-calendar"] },
     worksWith: ["google-calendar"],
@@ -189,6 +238,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Bring match and training data from Footbar wearables.",
       ar: "اجلب بيانات المباريات والتدريب من أجهزة Footbar القابلة للارتداء.",
+    },
+    searchWords: {
+      en: ["wearable", "wearables", "tracker", "fitness tracker", "sensor", "player data"],
+      ar: ["جهاز قابل للارتداء", "أجهزة قابلة للارتداء", "تتبع", "حساسات", "بيانات اللاعب"],
     },
     screens: { shots: ["store-footbar"] },
     worksWith: ["footbar"],
@@ -210,6 +263,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Report trial bookings to your Meta ads.",
       ar: "أبلغ إعلاناتك على Meta بحجوزات الحصص التجريبية.",
     },
+    searchWords: {
+      en: ["ads", "advertising", "campaign", "pixel", "conversions", "social ads"],
+      ar: ["إعلانات", "اعلان", "حملة", "حملات", "بكسل", "تحويلات"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["meta"],
     permission: "settings.tenant.edit",
@@ -224,6 +281,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Report trial bookings to your TikTok ads.",
       ar: "أبلغ إعلاناتك على TikTok بحجوزات الحصص التجريبية.",
     },
+    searchWords: {
+      en: ["ads", "advertising", "campaign", "pixel", "conversions", "social ads", "video ads"],
+      ar: ["إعلانات", "اعلان", "حملة", "حملات", "بكسل", "تحويلات"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["tiktok"],
     permission: "settings.tenant.edit",
@@ -237,6 +298,19 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Sign in with the UAE's national digital identity.",
       ar: "سجّل الدخول بالهوية الرقمية الوطنية لدولة الإمارات.",
+    },
+    searchWords: {
+      en: [
+        "sign in",
+        "login",
+        "log in",
+        "digital identity",
+        "national identity",
+        "emirates id",
+        "single sign on",
+        "sso",
+      ],
+      ar: ["تسجيل الدخول", "دخول", "هوية رقمية", "الهوية الوطنية", "هوية إماراتية"],
     },
     screens: { none: "behindTheScenes" },
     worksWith: ["uae-pass"],
@@ -257,6 +331,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Answer families from your own Zendesk desk.",
       ar: "أجب العائلات من مكتب الدعم الخاص بك في Zendesk.",
     },
+    searchWords: {
+      en: ["help desk", "helpdesk", "support desk", "support", "tickets", "customer support"],
+      ar: ["مكتب مساعدة", "دعم", "دعم فني", "تذاكر", "خدمة العملاء"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["zendesk"],
     permission: "settings.tenant.edit",
@@ -270,6 +348,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Answer families from your own Freshdesk desk.",
       ar: "أجب العائلات من مكتب الدعم الخاص بك في Freshdesk.",
+    },
+    searchWords: {
+      en: ["help desk", "helpdesk", "support desk", "support", "tickets", "customer support"],
+      ar: ["مكتب مساعدة", "دعم", "دعم فني", "تذاكر", "خدمة العملاء"],
     },
     screens: { none: "notBuilt" },
     worksWith: ["freshdesk"],
@@ -285,6 +367,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Answer families from your own Tawk.to chat.",
       ar: "أجب العائلات من محادثة Tawk.to الخاصة بك.",
     },
+    searchWords: {
+      en: ["live chat", "chat widget", "support chat", "support", "customer support"],
+      ar: ["محادثة مباشرة", "دردشة", "دعم", "دعم فني", "خدمة العملاء"],
+    },
     screens: { none: "notBuilt" },
     worksWith: ["tawk-to"],
     permission: "settings.tenant.edit",
@@ -297,6 +383,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Send the events you choose to your other tools through Zapier.",
       ar: "أرسل الأحداث التي تختارها إلى أدواتك الأخرى عبر Zapier.",
+    },
+    searchWords: {
+      en: ["automation", "automate", "zaps", "no code", "workflows", "connect apps"],
+      ar: ["أتمتة", "أتمتة المهام", "ربط التطبيقات", "سير العمل"],
     },
     screens: { shots: ["store-webhooks"] },
     worksWith: ["zapier"],
@@ -315,6 +405,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Connect your own systems with signed webhooks and the API.",
       ar: "اربط أنظمتك الخاصة عبر خطافات الويب الموقّعة والواجهة البرمجية.",
+    },
+    searchWords: {
+      en: ["webhook", "web hook", "webhooks", "api", "events", "developer", "developers", "rest"],
+      ar: ["ويب هوك", "خطاف", "خطافات", "خطاف ويب", "واجهة برمجية", "مطورين", "أحداث"],
     },
     screens: { shots: ["store-webhooks"] },
     worksWith: [],
@@ -337,6 +431,18 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Serve your academy at your own web address.",
       ar: "اعرض أكاديميتك على عنوان الويب الخاص بك.",
     },
+    searchWords: {
+      en: [
+        "domain",
+        "custom domain",
+        "web address",
+        "website address",
+        "url",
+        "dns",
+        "your address",
+      ],
+      ar: ["نطاق", "دومين", "نطاق خاص", "عنوان الموقع", "عنوان ويب"],
+    },
     screens: { shots: ["store-domains"] },
     worksWith: [],
     permission: BILLING_PERMISSION,
@@ -355,6 +461,18 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Hide “Powered by Academorix” and use your own fonts.",
       ar: "أخفِ عبارة «بدعم من أكاديموريكس» واستخدم خطوطك الخاصة.",
+    },
+    searchWords: {
+      en: [
+        "whitelabel",
+        "branding",
+        "rebrand",
+        "your brand",
+        "remove branding",
+        "your logo",
+        "powered by",
+      ],
+      ar: ["علامة بيضاء", "وايت ليبل", "هوية", "هويتك", "إزالة الشعار", "شعارك"],
     },
     screens: { shots: ["store-branding"] },
     worksWith: [],
@@ -375,6 +493,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Send emails from your academy's own address.",
       ar: "أرسل الرسائل الإلكترونية من عنوان أكاديميتك الخاص.",
     },
+    searchWords: {
+      en: ["email", "sender", "from address", "own email", "email domain", "spf", "dkim"],
+      ar: ["مرسل", "بريد", "بريد إلكتروني", "عنوان المرسل", "بريد خاص"],
+    },
     screens: { shots: ["store-email-sender"] },
     worksWith: [],
     permission: BILLING_PERMISSION,
@@ -394,6 +516,17 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Message families on WhatsApp from your academy's own number.",
       ar: "راسل العائلات على واتساب من رقم أكاديميتك الخاص.",
     },
+    searchWords: {
+      en: [
+        "whatsapp",
+        "whats app",
+        "number",
+        "own number",
+        "business number",
+        "business messaging",
+      ],
+      ar: ["واتساب", "واتس اب", "رقم", "رقم خاص", "رقم واتساب", "رقم تجاري"],
+    },
     screens: { none: "noConsoleScreen" },
     worksWith: ["whatsapp"],
     permission: BILLING_PERMISSION,
@@ -412,6 +545,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Run pay and export WPS salary files.",
       ar: "شغّل الرواتب وصدّر ملفات نظام حماية الأجور.",
+    },
+    searchWords: {
+      en: ["salaries", "salary", "wages", "wps", "pay staff", "payslips", "pay run", "mol"],
+      ar: ["رواتب", "راتب", "مسير الرواتب", "نظام حماية الأجور", "أجور", "كشف الرواتب"],
     },
     screens: { shots: ["store-payroll"] },
     worksWith: [],
@@ -433,6 +570,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Stream sessions and matches to your academy community.",
       ar: "بث الحصص والمباريات مباشرة إلى مجتمع أكاديميتك.",
     },
+    searchWords: {
+      en: ["stream", "streaming", "live video", "broadcast", "video", "replays"],
+      ar: ["بث", "بث مباشر", "فيديو", "بث حي", "تسجيلات"],
+    },
     screens: { shots: ["store-streaming"] },
     worksWith: [],
     permission: BILLING_PERMISSION,
@@ -453,6 +594,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Read and write your academy's records from your own code.",
       ar: "اقرأ سجلات أكاديميتك واكتبها من شيفرتك الخاصة.",
     },
+    searchWords: {
+      en: ["api", "developer", "developers", "rest", "api key", "keys", "build your own", "sdk"],
+      ar: ["واجهة برمجية", "مطور", "مطورين", "مفتاح", "مفاتيح", "برمجة"],
+    },
     screens: { shots: ["store-webhooks"] },
     worksWith: [],
     permission: "settings.tenant.edit",
@@ -471,6 +616,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Your academy's own app in the Apple and Google stores.",
       ar: "تطبيق أكاديميتك الخاص في متجري Apple وGoogle.",
+    },
+    searchWords: {
+      en: ["own app", "mobile app", "your app", "app store", "play store", "ios", "android"],
+      ar: ["تطبيق خاص", "تطبيق", "تطبيق جوال", "متجر التطبيقات", "آيفون", "أندرويد"],
     },
     screens: { shots: ["store-branding"] },
     worksWith: [],
@@ -492,6 +641,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Report trial bookings to Meta and Google, only with an adult's own yes.",
       ar: "أبلغ Meta وGoogle بحجوزات الحصص التجريبية، فقط بموافقة الشخص البالغ نفسه.",
     },
+    searchWords: {
+      en: ["ads", "advertising", "campaign", "campaigns", "pixel", "conversions", "marketing"],
+      ar: ["إعلانات", "اعلان", "حملة", "حملات إعلانية", "بكسل", "تسويق", "تحويلات"],
+    },
     screens: { none: "noConsoleScreen" },
     worksWith: ["meta", "google-ads"],
     permission: BILLING_PERMISSION,
@@ -511,6 +664,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Answers within 4 hours, a WhatsApp line and a quarterly review.",
       ar: "ردود خلال 4 ساعات وخط واتساب ومراجعة كل ثلاثة أشهر.",
+    },
+    searchWords: {
+      en: ["support", "priority support", "help", "premium support", "contact us"],
+      ar: ["دعم", "دعم مميز", "دعم فني", "مساعدة", "أولوية الدعم"],
     },
     screens: { none: "peopleService" },
     worksWith: [],
@@ -532,6 +689,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "We import your data and train your team in two sessions.",
       ar: "نستورد بياناتك وندرّب فريقك في جلستين.",
     },
+    searchWords: {
+      en: ["onboarding", "set up", "setup", "get started", "import", "migration", "training"],
+      ar: ["إعداد", "تهيئة", "بداية", "استيراد", "نقل البيانات", "تدريب"],
+    },
     screens: { none: "peopleService" },
     worksWith: [],
     permission: BILLING_PERMISSION,
@@ -551,6 +712,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Check a person's identity document and selfie.",
       ar: "تحقق من وثيقة هوية الشخص وصورته الذاتية.",
     },
+    searchWords: {
+      en: ["id check", "identity", "verification", "verify", "kyc", "selfie", "emirates id"],
+      ar: ["التحقق من الهوية", "هوية", "تحقق", "توثيق", "هوية إماراتية", "صورة ذاتية"],
+    },
     screens: { none: "noConsoleScreen" },
     worksWith: [],
     permission: BILLING_PERMISSION,
@@ -569,6 +734,17 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     tagline: {
       en: "Background checks for the people who work with you in the UAE.",
       ar: "التحقق من سجل من يعملون معك في الإمارات.",
+    },
+    searchWords: {
+      en: [
+        "background",
+        "criminal record",
+        "screening",
+        "vetting",
+        "police clearance",
+        "staff checks",
+      ],
+      ar: ["فحص الخلفية", "خلفية", "سجل جنائي", "فحص", "تدقيق", "شهادة حسن سيرة"],
     },
     screens: { none: "noConsoleScreen" },
     worksWith: [],
@@ -590,6 +766,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Footbar data for each connected athlete, with a guardian's consent.",
       ar: "بيانات Footbar لكل رياضي متصل، بموافقة وليّ الأمر.",
     },
+    searchWords: {
+      en: ["wearable", "tracker", "fitness tracker", "sensor", "player data", "stats"],
+      ar: ["قابلة للارتداء", "جهاز قابل للارتداء", "أجهزة", "تتبع", "حساسات", "بيانات اللاعب"],
+    },
     screens: { shots: ["store-footbar"] },
     worksWith: ["footbar"],
     permission: BILLING_PERMISSION,
@@ -610,6 +790,10 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Texts in the UAE arrive under your academy's name.",
       ar: "تصل رسائلك النصية في الإمارات باسم أكاديميتك.",
     },
+    searchWords: {
+      en: ["sms", "sender id", "sender name", "text sender", "uae", "emirates", "alphanumeric"],
+      ar: ["اسم المرسل", "مرسل", "رسائل نصية", "الإمارات", "معرف المرسل"],
+    },
     screens: { shots: ["store-sms"] },
     worksWith: ["unifonic"],
     permission: BILLING_PERMISSION,
@@ -629,6 +813,17 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
       en: "Texts in Saudi Arabia arrive under your academy's name.",
       ar: "تصل رسائلك النصية في السعودية باسم أكاديميتك.",
     },
+    searchWords: {
+      en: ["sms", "sender id", "sender name", "text sender", "saudi", "saudi arabia", "ksa"],
+      ar: [
+        "اسم المرسل",
+        "مرسل",
+        "رسائل نصية",
+        "السعودية",
+        "المملكة العربية السعودية",
+        "معرف المرسل",
+      ],
+    },
     screens: { shots: ["store-sms"] },
     worksWith: ["unifonic"],
     permission: BILLING_PERMISSION,
@@ -641,3 +836,49 @@ export const STORE_APP_SOURCES: readonly StoreAppSource[] = [
     processors: ["unifonic"],
   },
 ];
+
+/**
+ * Other ways people write or say a partner's name ("Facebook" and "ميتا" for Meta, "تويليو" for
+ * Twilio), by the partner's key in `worksWith` (ACA-2603, wave a3). The store's search finds every
+ * app that works with the partner by them; a result still names the partner by its own product name
+ * ("Works with Meta"), never by one of these. Loan words keep the spellings people actually type
+ * ("قوقل" and "جوجل"); hamza, ta marbuta, alef maqsura, tashkeel and tatweel variants need no second
+ * entry, the search folds them (`search-normalise.ts`). Drafted Modern Standard Arabic, in the
+ * native-review queue with the rest of the store's Arabic.
+ */
+export const STORE_PARTNER_WORDS: Readonly<Record<string, StoreWords>> = {
+  stripe: { en: [], ar: ["ستريب", "سترايب"] },
+  unifonic: { en: ["uni fonic"], ar: ["يونيفونيك", "يوني فونيك"] },
+  twilio: { en: ["twillio"], ar: ["تويليو", "توليو"] },
+  whatsapp: { en: ["whats app", "wa"], ar: ["واتساب", "واتس اب"] },
+  resend: { en: [], ar: ["ريسند", "ريسيند"] },
+  quickbooks: { en: ["quick books", "qb"], ar: ["كويك بوكس", "كويكبوكس"] },
+  xero: { en: [], ar: ["زيرو"] },
+  odoo: { en: [], ar: ["أودو"] },
+  "google-calendar": {
+    en: ["google cal", "gcal"],
+    ar: ["تقويم قوقل", "تقويم جوجل", "قوقل كالندر", "جوجل كالندر"],
+  },
+  footbar: { en: ["foot bar"], ar: ["فوتبار", "فوت بار"] },
+  meta: {
+    en: ["facebook", "instagram", "meta ads", "meta pixel", "fb"],
+    ar: ["ميتا", "فيسبوك", "فيس بوك", "انستغرام", "إنستجرام"],
+  },
+  tiktok: { en: ["tik tok"], ar: ["تيك توك", "تيكتوك", "تك توك"] },
+  "uae-pass": { en: ["uaepass", "uae pass"], ar: ["الإمارات باس", "يو ايه اي باس"] },
+  zendesk: { en: ["zen desk"], ar: ["زندسك", "زن ديسك"] },
+  freshdesk: { en: ["fresh desk"], ar: ["فريش ديسك", "فرشدسك"] },
+  "tawk-to": { en: ["tawk", "tawkto"], ar: ["توك تو", "تاوك تو"] },
+  zapier: { en: [], ar: ["زابير", "زابيير"] },
+  "google-ads": {
+    en: ["adwords", "google adwords"],
+    ar: ["قوقل ادز", "جوجل ادز", "إعلانات قوقل", "إعلانات جوجل"],
+  },
+};
+
+/**
+ * The partners the search band offers under the field ("Try Odoo, Meta, Twilio"; boards
+ * AppsStoreHome P1, Dark and Ar). Each is a partner of an app of this catalogue and finds that app
+ * first (tested); the band names it by its product name and draws its mark from `provider-marks.ts`.
+ */
+export const STORE_SEARCH_EXAMPLES: readonly string[] = ["odoo", "meta", "twilio"];

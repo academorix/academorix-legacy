@@ -29,8 +29,11 @@ const HOME: AppsStoreHomeSection = {
     label: "Search apps",
     placeholder: "Search apps or services, like Odoo or Meta",
     key: "/",
+    try: "Try",
     results: "Results for {query}",
     count: "Apps found: {count}",
+    worksWith: "Works with {name}",
+    uses: "Uses {name}",
     empty: {
       title: "No app works with {query} yet",
       body: "Tell us what you need it for. We read every request.",

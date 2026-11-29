@@ -54,9 +54,12 @@ export interface AppsStoreCategoryWords {
 }
 
 /**
- * The words of the store's search in the ink band. `{query}` is what was typed and `{count}` a
- * number of apps; the page fills them. The search looks through the names of the apps the shelves
- * hold (the catalogue's), so it finds an app or a provider by its name.
+ * The words of the store's search in the ink band (ACA-2603, wave a3; boards AppsStoreHome search
+ * band, AppsStoreRequest empty result). `{query}` is what was typed, `{count}` a number of apps and
+ * `{name}` a partner's or service's product name; the page fills them. The search reads the
+ * catalogue's index of the apps the shelves hold, so it finds an app by its name, its partner, another
+ * spelling of the partner or a word for what it does. The partners offered under the field are the
+ * catalogue's (`STORE_SEARCH_EXAMPLES`), named by their product names.
  */
 export interface AppsStoreSearchWords {
   /** The field's name for a screen reader: "Search apps". */
@@ -65,10 +68,16 @@ export interface AppsStoreSearchWords {
   placeholder: string;
   /** The key that focuses the field from anywhere on the page, shown as a key cap: "/". */
   key: string;
+  /** Before the partners offered under the field: "Try". */
+  try: string;
   /** Says what was searched: "Results for {query}". */
   results: string;
   /** Read out with it (screen readers only): "Apps found: {count}". */
   count: string;
+  /** Under a result found through a partner's name: "Works with {name}". */
+  worksWith: string;
+  /** Under a result found through the outside service that processes its data: "Uses {name}". */
+  uses: string;
   empty: {
     /** "No app works with {query} yet". */
     title: string;

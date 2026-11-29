@@ -27,7 +27,11 @@
  *     processors, each with the processor catalogue's place and country;
  *   - no canvas blob id or `/_blob/` address anywhere (pictures ship from the app's own assets);
  *   - a pilot switch, when it names one, that is a key of the flag catalogue and the very switch
- *     the status source reads for the app (its row's `pilotFlag`).
+ *     the status source reads for the app (its row's `pilotFlag`);
+ *   - search words (wave a3): at least three in each language, each in its own script, none that
+ *     folds to nothing or repeats another once folded, none that ranks and none that is a status
+ *     word; the same for each partner's other spellings, which must name a partner of the
+ *     catalogue (as must the search band's examples).
  *
  * Release items (`storeReleaseItems`): what must be true before the store opens in production
  * (every screenshot captured in all four variants, no console screen missing, every outside
@@ -58,8 +62,15 @@ import {
   type StoreAppSource,
   type StorePlanOffer,
   type StorePriceAmount,
+  type StoreWords,
 } from "./catalogue-model";
-import { BILLING_PERMISSION, STORE_APP_SOURCES } from "./catalogue-source";
+import {
+  BILLING_PERMISSION,
+  STORE_APP_SOURCES,
+  STORE_PARTNER_WORDS,
+  STORE_SEARCH_EXAMPLES,
+} from "./catalogue-source";
+import { normaliseSearch } from "./search-normalise";
 import { pilotSwitchOf, storeAppStatus } from "./store-status";
 
 /** What the checks read from outside the store's own modules. */
@@ -82,6 +93,13 @@ const ARABIC = /[؀-ۿ]/;
 const RANKING_EN =
   /\b(?:popular|most[- ]installed|installs?|installed by|downloads?|ratings?|rated|best[- ]?selling|trending|top[- ]rated|stars?)\b|#1/i;
 const RANKING_AR = /الأكثر|تقييم|تنزيل|شعبي|نجوم/;
+/** A search word may not praise or rank either ("best", "top", "favourite", "الأفضل"). */
+const RANKING_WORD_EN = /\b(?:best|top|favou?rite|trending|hot)\b/i;
+const RANKING_WORD_AR = /الأفضل|الافضل|الاكثر|المفضل/;
+/** A search word is never a status: the status source decides, the search only finds. */
+const STATUS_WORD = /^(?:live|beta|coming|coming soon|new|متاح|تجريبي|قريبا|قريبًا|جديد)$/i;
+/** The fewest search words an app carries in each language. */
+export const MIN_SEARCH_WORDS = 3;
 /** Field names that would carry a ranking, anywhere in an entry. */
 const RANKING_FIELD = /rating|review|popular|installCount|installs|download|rank|stars/i;
 /** Keys a written row may not carry: these facts are read, never written. */
@@ -137,6 +155,56 @@ export function vocabularyProblems(): string[] {
     out.push(...textProblems(`data kind "${key}"`, words, true));
   for (const [key, words] of Object.entries(DISCONNECT_KINDS))
     out.push(...textProblems(`disconnect "${key}"`, words, true));
+  return out;
+}
+
+/** The problems of a list of search words (an app's own, or a partner's other spellings). */
+export function wordsProblems(field: string, words: StoreWords, min: number): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const lang of STORE_LANGS) {
+    if (words[lang].length < min) out.push(`${field}.${lang} needs at least ${min} words`);
+    for (const word of words[lang]) {
+      const at = `${field}.${lang} "${word}"`;
+      if (word !== word.trim() || word === "") out.push(`${at} has stray space or is empty`);
+      if (lang === "ar" && !ARABIC.test(word)) out.push(`${at} is not written in Arabic`);
+      if (lang === "en" && ARABIC.test(word)) out.push(`${at} carries Arabic script`);
+      const ranks =
+        lang === "en"
+          ? RANKING_EN.test(word) || RANKING_WORD_EN.test(word)
+          : RANKING_AR.test(word) || RANKING_WORD_AR.test(word);
+      if (ranks) out.push(`${at} ranks an app (no ratings, "popular" or "best")`);
+      if (STATUS_WORD.test(word.trim()))
+        out.push(`${at} is a status word; the status source decides`);
+      const folded = normaliseSearch(word);
+      if (folded === "") out.push(`${at} folds to nothing`);
+      else if (seen.has(folded)) out.push(`${at} repeats another word once folded`);
+      seen.add(folded);
+    }
+  }
+  return out;
+}
+
+/**
+ * The partners' other spellings and the search band's examples, against the partners the rows
+ * name: a spelling for a partner no app works with finds nothing, and an example must find an app.
+ */
+export function searchWordsProblems(
+  sources: readonly StoreAppSource[],
+  partnerWords: Readonly<Record<string, StoreWords>> = STORE_PARTNER_WORDS,
+  examples: readonly string[] = STORE_SEARCH_EXAMPLES,
+): string[] {
+  const out: string[] = [];
+  const partners = new Set(sources.flatMap((s) => s.worksWith));
+  for (const [key, words] of Object.entries(partnerWords)) {
+    if (!partners.has(key))
+      out.push(`search: "${key}" has other spellings but no app works with it`);
+    out.push(...wordsProblems(`search: "${key}" alsoCalled`, words, 0));
+  }
+  for (const key of examples)
+    if (!partners.has(key)) out.push(`search: the example "${key}" is no partner of an app`);
+  if (new Set(examples).size !== examples.length) out.push("search: an example twice");
+  if (examples.length === 0) out.push("search: the band offers no partner to try");
   return out;
 }
 
@@ -416,14 +484,20 @@ export function storeEntryProblems(entry: StoreAppEntry, refs: StoreCheckRefs): 
   for (const p of entry.worksWith)
     if (p.mark !== p.key in PROVIDER_MARKS) out.push(`worksWith: "${p.key}" mark flag is wrong`);
 
+  // Search words
+  out.push(...wordsProblems("searchWords", entry.searchWords, MIN_SEARCH_WORDS));
+
   rankingFields(entry, "entry", out);
   out.push(...blobProblems(entry, "entry"));
   return out.map((p) => `${entry.id}: ${p}`);
 }
 
-/** The rows people wrote, against the directory and the store's add-ons. */
+/**
+ * The rows people wrote, against the directory and the store's add-ons; the partners' other
+ * spellings and the search band's examples, against the partners the rows name.
+ */
 export function storeSourceProblems(sources: readonly StoreAppSource[]): string[] {
-  const out: string[] = [];
+  const out: string[] = [...searchWordsProblems(sources)];
   const ids = sources.map((s) => storeAppId(s.ref));
   const seen = new Set<string>();
   for (const id of ids) {

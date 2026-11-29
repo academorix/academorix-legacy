@@ -15,7 +15,9 @@
  *   screens       the docs screenshot catalogue and its manifest: every shot in en and ar, light and
  *                 dark, and whether each capture exists yet;
  *   partners      names from the directory (or `STORE_PARTNER_NAMES`), marks from `provider-marks.ts`;
- *   processing    the processor catalogue's name, place, country and location of each key.
+ *   processing    the processor catalogue's name, place, country and location of each key;
+ *   search        the row's own search words, and each partner's other spellings
+ *                 (`STORE_PARTNER_WORDS`), so the store's search reads this catalogue only.
  *
  * Pure: the inputs that live outside the landing (the docs catalogue and manifest, the Ops record,
  * the flag overrides) are handed in, so the generator, the tests and the store pages read the same
@@ -58,8 +60,9 @@ import {
   type StoreScreenshot,
   type StoreShotCapture,
   type StoreText,
+  type StoreWords,
 } from "./catalogue-model";
-import { STORE_APP_SOURCES } from "./catalogue-source";
+import { STORE_APP_SOURCES, STORE_PARTNER_WORDS } from "./catalogue-source";
 import { storeAppStatus } from "./store-status";
 
 /** One shot of the docs screenshot catalogue, as far as the store reads it. */
@@ -240,13 +243,22 @@ function screenshot(
   return { shot: { id, caption, alt, captures }, problem: null };
 }
 
+/** A partner nobody writes another way. */
+const NO_WORDS: StoreWords = { en: [], ar: [] };
+
 function partners(keys: readonly string[]): { list: StorePartner[]; problems: string[] } {
   const list: StorePartner[] = [];
   const problems: string[] = [];
   for (const key of keys) {
     const name = partnerName(key);
     if (name === null) problems.push(`partner "${key}" is neither a directory provider nor named`);
-    else list.push({ key, name, mark: key in PROVIDER_MARKS });
+    else
+      list.push({
+        key,
+        name,
+        mark: key in PROVIDER_MARKS,
+        alsoCalled: STORE_PARTNER_WORDS[key] ?? NO_WORDS,
+      });
   }
   return { list, problems };
 }
@@ -371,6 +383,7 @@ export function buildStoreEntry(source: StoreAppSource, inputs: StoreBuildInputs
       icon: source.icon,
       name,
       tagline: source.tagline,
+      searchWords: source.searchWords,
       screens,
       worksWith: works.list,
       requirements: {

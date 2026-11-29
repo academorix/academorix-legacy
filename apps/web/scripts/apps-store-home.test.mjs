@@ -3,8 +3,8 @@
  * connect, add-ons on the invoice priced for a plan, coming), every status is the catalogue's
  * (or the Ops record's) answer and never a word written per app, no rating, "popular" label or
  * install count exists anywhere in the model or the page, the page document carries words for
- * exactly the seven shared categories (the Studio's list too), and the ink band's search finds an
- * app by the name the page shows.
+ * exactly the seven shared categories (the Studio's list too), and the ink band holds the search
+ * (its matching is tested in `apps-store-search.test.mjs`).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -42,8 +42,7 @@ const { addOnChipKey, statusOf } =
   await import("../lib/marketing/content/docs/land/addons-prices.ts");
 const { DOCS } = await import("../lib/marketing/content/docs/land/apps-store.ts");
 const { codePriceTable } = await import("../lib/marketing/prices/book.ts");
-const { fillSearchLine, findByName, foldName, requestWithName } =
-  await import("../lib/apps-store/name-search.ts");
+const { fillSearchLine, requestWithName } = await import("../lib/apps-store/search.ts");
 
 const doc = DOCS[0];
 const home = doc.sections.find((s) => s._type === "appsStoreHome");
@@ -388,43 +387,7 @@ describe("the page document: words only, for the shared categories", () => {
   });
 });
 
-describe("the ink band holds the search, which finds apps by the name the page shows", () => {
-  const entries = [
-    { key: "connection:odoo", name: "Odoo" },
-    { key: "connection:meta", name: "Meta" },
-    { key: "addOn:own_domain", name: "Own domain" },
-    { key: "addOn:email_sender", name: "Own email sender" },
-    { key: "addOn:payroll", name: "الرواتب" },
-  ];
-
-  it("folds case, accents, spaces, Arabic vowel marks and the tatweel", () => {
-    assert.equal(foldName("  ODÓO  ", "en"), "odoo");
-    assert.equal(foldName("Own   domain", "en"), "own domain");
-    assert.equal(foldName("الرَّوَاتِب", "ar"), "الرواتب");
-    assert.equal(foldName("الرواتــب", "ar"), "الرواتب");
-  });
-
-  it("finds by any part of the name, in the shelves' order, ranking nothing", () => {
-    assert.deepEqual(
-      findByName(entries, "own", "en").map((e) => e.key),
-      ["addOn:own_domain", "addOn:email_sender"],
-    );
-    assert.deepEqual(
-      findByName(entries, "odóo", "en").map((e) => e.key),
-      ["connection:odoo"],
-    );
-    assert.deepEqual(
-      findByName(entries, "الرَّواتب", "ar").map((e) => e.key),
-      ["addOn:payroll"],
-    );
-    assert.deepEqual(findByName(entries, "zoom", "en"), []);
-  });
-
-  it("an empty search finds nothing: the shelves are the whole store", () => {
-    assert.deepEqual(findByName(entries, "", "en"), []);
-    assert.deepEqual(findByName(entries, "   ", "en"), []);
-  });
-
+describe("the ink band holds the search, over the shelves' apps", () => {
   it("says what it searched, and keeps every other brace", () => {
     assert.equal(
       fillSearchLine(home.search.results, { query: "Zoom", count: "0" }),
@@ -467,7 +430,7 @@ describe("the ink band holds the search, which finds apps by the name the page s
     assert.match(search, /role="search"/);
     assert.match(search, /<Label className="sr-only">\{words\.label\}<\/Label>/);
     assert.match(search, /aria-live="polite"/);
-    assert.match(search, /findByName\(/);
+    assert.match(search, /searchStore\(index, applied\)/);
     assert.doesNotMatch(search, /price/i);
   });
 });

@@ -16,6 +16,8 @@ export const STRINGS: Record<string, string> = {
   "Search apps or services, like Odoo or Meta": "ابحث في التطبيقات أو الخدمات، مثل Odoo أو Meta",
   "Results for {query}": "نتائج البحث عن {query}",
   "Apps found: {count}": "التطبيقات التي وُجدت: {count}",
+  "Works with {name}": "يعمل مع {name}",
+  "Uses {name}": "يستخدم {name}",
   "No app works with {query} yet": "لا يوجد تطبيق يعمل مع {query} بعد",
   "Tell us what you need it for. We read every request.": "أخبرنا بما تحتاجه منه. نقرأ كل طلب.",
   "See all {count} apps": "اعرض كل التطبيقات ({count})",

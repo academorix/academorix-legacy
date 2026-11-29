@@ -8,8 +8,9 @@
  * STRUCTURE. The page is drawn with the landing's frame and kit (`Section`, `Title`, `Status`,
  * `Cta`), HeroUI and theme tokens; the look of the AppsStoreHome boards (the hero picture and its
  * panel, the shelf cards, the spotlights, the app icon family, the partner marks) is the store
- * home's visual wave. The search finds an app or a provider by the name the page shows
- * (`store-search.tsx`).
+ * home's visual wave. The search (`store-search.tsx`, wave a3) finds an app by its name, its
+ * partner, another spelling of the partner or a word for what it does, in English or Arabic, over
+ * the catalogue's index of the apps the shelves hold (`lib/apps-store/search-data.ts`).
  *
  * Facts come from the catalogue when the page renders (`lib/marketing/content/apps-store.ts`), for
  * the environment the page is served in (an app its pilot switch holds back is Coming): no shelf,
@@ -39,14 +40,16 @@ import {
   type StoreStatus,
 } from "@/lib/marketing/content/apps-store";
 import { storeOrigin, storeUrl } from "@/lib/apps-store/hosts.mjs";
+import { storeAppLine, storeSearchExamples, storeSearchIndex } from "@/lib/apps-store/search-data";
 import { getCatalogue } from "@/lib/website/catalogue";
 import { getStatusMap } from "@/lib/website/status";
 
 import { Section, Status, Title, type StatusKind } from "../../kit/base";
 import { Cta } from "../../kit/cta";
+import { PROVIDER_MARKS, ProviderTile } from "../../kit/provider";
 import { PlainShell } from "../../shell/plain-shell";
 import { PlanPrices } from "./plan-prices";
-import { StoreSearch, type StoreSearchEntry } from "./store-search";
+import { StoreSearch, type StoreSearchCard, type StoreSearchExample } from "./store-search";
 
 const STATUS_KIND: Record<StoreStatus, StatusKind> = {
   live: "ok",
@@ -118,15 +121,27 @@ export async function AppsStoreHome({
     };
   });
 
-  /** Every app of the shelves, in their order, as the search finds it (a price never shows there). */
-  const searchable: StoreSearchEntry[] = [
-    ...shelves.free,
-    ...shelves.addOns,
-    ...shelves.coming,
-  ].map((entry) => ({
-    key: `${entry.kind}:${entry.id}`,
-    name: nameOf(entry),
-    status: statusOf(entry.status),
+  /**
+   * Every app of the shelves, in their order, as the search finds it: its catalogue id, the name
+   * the page shows, its line in the page's language and the shelves' status (a Coming app shows as
+   * Coming; a result never carries a sum of money).
+   */
+  const searchable: StoreSearchCard[] = [...shelves.free, ...shelves.addOns, ...shelves.coming].map(
+    (entry) => {
+      const id = entry.kind === "connection" ? entry.id : addOnKey(entry.id);
+      return {
+        id,
+        name: nameOf(entry),
+        tagline: storeAppLine(id, locale),
+        status: statusOf(entry.status),
+      };
+    },
+  );
+  const shown = searchable.map(({ id, name }) => ({ id, name }));
+  const examples: StoreSearchExample[] = storeSearchExamples(shown).map(({ key, name }) => ({
+    key,
+    name,
+    mark: <ProviderTile entry={{ name, mark: PROVIDER_MARKS[key] ?? null }} size="xs" />,
   }));
 
   const list = (entries: readonly StoreEntry[]) => (
@@ -193,8 +208,9 @@ export async function AppsStoreHome({
         </Title>
         <p className="ld-lead text-muted">{section.lede}</p>
         <StoreSearch
-          entries={searchable}
-          locale={locale}
+          cards={searchable}
+          examples={examples}
+          index={storeSearchIndex(shown)}
           requestHref={section.request.action.href}
           words={section.search}
         />

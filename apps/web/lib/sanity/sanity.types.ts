@@ -4904,8 +4904,11 @@ export type Search = {
   label: string;
   placeholder: string;
   key: string;
+  try: string;
   results: string;
   count: string;
+  worksWith: string;
+  uses: string;
   empty: SearchEmpty;
 };
 

@@ -4,7 +4,7 @@
  *
  * Words only: which apps a shelf holds, their status and their price come from the product's
  * catalogue when the page renders, never from here. `{plan}`, `{price}`, `{setup}`, `{unit}`,
- * `{count}` and `{query}` are filled by the page; keep every token.
+ * `{count}`, `{query}` and `{name}` are filled by the page; keep every token.
  */
 import { PRICE_TOKEN_NOTE, defineSection, obj, objList, str, text, typed } from "../../helpers";
 
@@ -48,8 +48,11 @@ export const appsStoreHome = defineSection(
         str("label", { required: true, description: "The field's name for a screen reader." }),
         str("placeholder", { required: true, description: "Inside the empty field." }),
         str("key", { required: true, description: "The key that focuses the field: /." }),
+        str("try", { required: true, description: "Before the partners offered under the field." }),
         line("results", '"Results for {query}"'),
         line("count", '"Apps found: {count}" (read out, never shown)'),
+        line("worksWith", '"Works with {name}": under a result a partner\'s name found'),
+        line("uses", '"Uses {name}": under a result the service that processes its data found'),
         obj(
           "empty",
           [
@@ -61,7 +64,11 @@ export const appsStoreHome = defineSection(
           { required: true },
         ),
       ],
-      { required: true, description: "The search in the ink band; it finds apps by name." },
+      {
+        required: true,
+        description:
+          "The search in the ink band; it finds apps by name, partner, spelling or what they do.",
+      },
     ),
     obj(
       "categories",

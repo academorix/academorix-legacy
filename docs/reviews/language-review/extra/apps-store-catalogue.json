@@ -10,10 +10,22 @@
       "where": "stripe, one line"
     },
     {
+      "key": "app.stripe.search",
+      "en": "card payments · credit card · debit card · online payments · pay online · payouts · checkout · take payments",
+      "ar": "دفع · مدفوعات · بطاقة · بطاقات · بطاقة ائتمان · دفع إلكتروني · تحويلات",
+      "where": "stripe, search words (found by, never shown)"
+    },
+    {
       "key": "app.unifonic.tagline",
       "en": "Send text messages through your own Unifonic account.",
       "ar": "أرسل الرسائل النصية عبر حسابك الخاص في Unifonic.",
       "where": "unifonic, one line"
+    },
+    {
+      "key": "app.unifonic.search",
+      "en": "sms · text message · text messages · texts · sms provider",
+      "ar": "رسائل نصية · رسالة نصية · رسائل قصيرة · مزود الرسائل",
+      "where": "unifonic, search words (found by, never shown)"
     },
     {
       "key": "app.twilio.tagline",
@@ -22,10 +34,22 @@
       "where": "twilio, one line"
     },
     {
+      "key": "app.twilio.search",
+      "en": "sms · text message · text messages · texts · sms provider",
+      "ar": "رسائل نصية · رسالة نصية · رسائل قصيرة · مزود الرسائل",
+      "where": "twilio, search words (found by, never shown)"
+    },
+    {
       "key": "app.whatsapp.tagline",
       "en": "Message families on WhatsApp from your own number.",
       "ar": "راسل العائلات على واتساب من رقمك الخاص.",
       "where": "whatsapp, one line"
+    },
+    {
+      "key": "app.whatsapp.search",
+      "en": "messaging · chat · message families · business messaging",
+      "ar": "رسائل · محادثة · مراسلة العائلات · مراسلة",
+      "where": "whatsapp, search words (found by, never shown)"
     },
     {
       "key": "app.resend.tagline",
@@ -34,10 +58,22 @@
       "where": "resend, one line"
     },
     {
+      "key": "app.resend.search",
+      "en": "email · emails · e-mail · mail · email delivery · transactional email",
+      "ar": "بريد · بريد إلكتروني · ايميل · رسائل البريد",
+      "where": "resend, search words (found by, never shown)"
+    },
+    {
       "key": "app.quickbooks.tagline",
       "en": "Send your invoices and payments to QuickBooks.",
       "ar": "أرسل فواتيرك ومدفوعاتك إلى QuickBooks.",
       "where": "quickbooks, one line"
+    },
+    {
+      "key": "app.quickbooks.search",
+      "en": "accounting · accounts · books · bookkeeping · invoices · intuit",
+      "ar": "محاسبة · حسابات · دفاتر · فواتير · مسك الدفاتر",
+      "where": "quickbooks, search words (found by, never shown)"
     },
     {
       "key": "app.xero.tagline",
@@ -46,10 +82,22 @@
       "where": "xero, one line"
     },
     {
+      "key": "app.xero.search",
+      "en": "accounting · accounts · books · bookkeeping · invoices",
+      "ar": "محاسبة · حسابات · دفاتر · فواتير · مسك الدفاتر",
+      "where": "xero, search words (found by, never shown)"
+    },
+    {
       "key": "app.odoo.tagline",
       "en": "Send your invoices and payments to Odoo.",
       "ar": "أرسل فواتيرك ومدفوعاتك إلى Odoo.",
       "where": "odoo, one line"
+    },
+    {
+      "key": "app.odoo.search",
+      "en": "erp · accounting · accounts · crm · bookkeeping · invoices",
+      "ar": "محاسبة · حسابات · نظام تخطيط الموارد · فواتير",
+      "where": "odoo, search words (found by, never shown)"
     },
     {
       "key": "app.google-calendar.tagline",
@@ -58,10 +106,22 @@
       "where": "google-calendar, one line"
     },
     {
+      "key": "app.google-calendar.search",
+      "en": "calendar · schedule · diary · agenda · sync sessions",
+      "ar": "تقويم · جدول · مواعيد · جدولة",
+      "where": "google-calendar, search words (found by, never shown)"
+    },
+    {
       "key": "app.footbar.tagline",
       "en": "Bring match and training data from Footbar wearables.",
       "ar": "اجلب بيانات المباريات والتدريب من أجهزة Footbar القابلة للارتداء.",
       "where": "footbar, one line"
+    },
+    {
+      "key": "app.footbar.search",
+      "en": "wearable · wearables · tracker · fitness tracker · sensor · player data",
+      "ar": "جهاز قابل للارتداء · أجهزة قابلة للارتداء · تتبع · حساسات · بيانات اللاعب",
+      "where": "footbar, search words (found by, never shown)"
     },
     {
       "key": "app.meta.tagline",
@@ -70,10 +130,22 @@
       "where": "meta, one line"
     },
     {
+      "key": "app.meta.search",
+      "en": "ads · advertising · campaign · pixel · conversions · social ads",
+      "ar": "إعلانات · اعلان · حملة · حملات · بكسل · تحويلات",
+      "where": "meta, search words (found by, never shown)"
+    },
+    {
       "key": "app.tiktok.tagline",
       "en": "Report trial bookings to your TikTok ads.",
       "ar": "أبلغ إعلاناتك على TikTok بحجوزات الحصص التجريبية.",
       "where": "tiktok, one line"
+    },
+    {
+      "key": "app.tiktok.search",
+      "en": "ads · advertising · campaign · pixel · conversions · social ads · video ads",
+      "ar": "إعلانات · اعلان · حملة · حملات · بكسل · تحويلات",
+      "where": "tiktok, search words (found by, never shown)"
     },
     {
       "key": "app.uae-pass.tagline",
@@ -82,10 +154,22 @@
       "where": "uae-pass, one line"
     },
     {
+      "key": "app.uae-pass.search",
+      "en": "sign in · login · log in · digital identity · national identity · emirates id · single sign on · sso",
+      "ar": "تسجيل الدخول · دخول · هوية رقمية · الهوية الوطنية · هوية إماراتية",
+      "where": "uae-pass, search words (found by, never shown)"
+    },
+    {
       "key": "app.zendesk.tagline",
       "en": "Answer families from your own Zendesk desk.",
       "ar": "أجب العائلات من مكتب الدعم الخاص بك في Zendesk.",
       "where": "zendesk, one line"
+    },
+    {
+      "key": "app.zendesk.search",
+      "en": "help desk · helpdesk · support desk · support · tickets · customer support",
+      "ar": "مكتب مساعدة · دعم · دعم فني · تذاكر · خدمة العملاء",
+      "where": "zendesk, search words (found by, never shown)"
     },
     {
       "key": "app.freshdesk.tagline",
@@ -94,10 +178,22 @@
       "where": "freshdesk, one line"
     },
     {
+      "key": "app.freshdesk.search",
+      "en": "help desk · helpdesk · support desk · support · tickets · customer support",
+      "ar": "مكتب مساعدة · دعم · دعم فني · تذاكر · خدمة العملاء",
+      "where": "freshdesk, search words (found by, never shown)"
+    },
+    {
       "key": "app.tawk-to.tagline",
       "en": "Answer families from your own Tawk.to chat.",
       "ar": "أجب العائلات من محادثة Tawk.to الخاصة بك.",
       "where": "tawk-to, one line"
+    },
+    {
+      "key": "app.tawk-to.search",
+      "en": "live chat · chat widget · support chat · support · customer support",
+      "ar": "محادثة مباشرة · دردشة · دعم · دعم فني · خدمة العملاء",
+      "where": "tawk-to, search words (found by, never shown)"
     },
     {
       "key": "app.zapier.tagline",
@@ -106,10 +202,22 @@
       "where": "zapier, one line"
     },
     {
+      "key": "app.zapier.search",
+      "en": "automation · automate · zaps · no code · workflows · connect apps",
+      "ar": "أتمتة · أتمتة المهام · ربط التطبيقات · سير العمل",
+      "where": "zapier, search words (found by, never shown)"
+    },
+    {
       "key": "app.webhooks-api.tagline",
       "en": "Connect your own systems with signed webhooks and the API.",
       "ar": "اربط أنظمتك الخاصة عبر خطافات الويب الموقّعة والواجهة البرمجية.",
       "where": "webhooks-api, one line"
+    },
+    {
+      "key": "app.webhooks-api.search",
+      "en": "webhook · web hook · webhooks · api · events · developer · developers · rest",
+      "ar": "ويب هوك · خطاف · خطافات · خطاف ويب · واجهة برمجية · مطورين · أحداث",
+      "where": "webhooks-api, search words (found by, never shown)"
     },
     {
       "key": "app.own-domain.name",
@@ -124,6 +232,12 @@
       "where": "own-domain, one line"
     },
     {
+      "key": "app.own-domain.search",
+      "en": "domain · custom domain · web address · website address · url · dns · your address",
+      "ar": "نطاق · دومين · نطاق خاص · عنوان الموقع · عنوان ويب",
+      "where": "own-domain, search words (found by, never shown)"
+    },
+    {
       "key": "app.white-label.name",
       "en": "White label",
       "ar": "علامة بيضاء",
@@ -134,6 +248,12 @@
       "en": "Hide “Powered by Academorix” and use your own fonts.",
       "ar": "أخفِ عبارة «بدعم من أكاديموريكس» واستخدم خطوطك الخاصة.",
       "where": "white-label, one line"
+    },
+    {
+      "key": "app.white-label.search",
+      "en": "whitelabel · branding · rebrand · your brand · remove branding · your logo · powered by",
+      "ar": "علامة بيضاء · وايت ليبل · هوية · هويتك · إزالة الشعار · شعارك",
+      "where": "white-label, search words (found by, never shown)"
     },
     {
       "key": "app.email-sender.name",
@@ -148,6 +268,12 @@
       "where": "email-sender, one line"
     },
     {
+      "key": "app.email-sender.search",
+      "en": "email · sender · from address · own email · email domain · spf · dkim",
+      "ar": "مرسل · بريد · بريد إلكتروني · عنوان المرسل · بريد خاص",
+      "where": "email-sender, search words (found by, never shown)"
+    },
+    {
       "key": "app.whatsapp-number.name",
       "en": "Own WhatsApp number",
       "ar": "رقم واتساب خاص",
@@ -158,6 +284,12 @@
       "en": "Message families on WhatsApp from your academy's own number.",
       "ar": "راسل العائلات على واتساب من رقم أكاديميتك الخاص.",
       "where": "whatsapp-number, one line"
+    },
+    {
+      "key": "app.whatsapp-number.search",
+      "en": "whatsapp · whats app · number · own number · business number · business messaging",
+      "ar": "واتساب · واتس اب · رقم · رقم خاص · رقم واتساب · رقم تجاري",
+      "where": "whatsapp-number, search words (found by, never shown)"
     },
     {
       "key": "app.payroll.name",
@@ -172,6 +304,12 @@
       "where": "payroll, one line"
     },
     {
+      "key": "app.payroll.search",
+      "en": "salaries · salary · wages · wps · pay staff · payslips · pay run · mol",
+      "ar": "رواتب · راتب · مسير الرواتب · نظام حماية الأجور · أجور · كشف الرواتب",
+      "where": "payroll, search words (found by, never shown)"
+    },
+    {
       "key": "app.live-streaming.name",
       "en": "Live streaming",
       "ar": "البث المباشر",
@@ -182,6 +320,12 @@
       "en": "Stream sessions and matches to your academy community.",
       "ar": "بث الحصص والمباريات مباشرة إلى مجتمع أكاديميتك.",
       "where": "live-streaming, one line"
+    },
+    {
+      "key": "app.live-streaming.search",
+      "en": "stream · streaming · live video · broadcast · video · replays",
+      "ar": "بث · بث مباشر · فيديو · بث حي · تسجيلات",
+      "where": "live-streaming, search words (found by, never shown)"
     },
     {
       "key": "app.developer-api.name",
@@ -196,6 +340,12 @@
       "where": "developer-api, one line"
     },
     {
+      "key": "app.developer-api.search",
+      "en": "api · developer · developers · rest · api key · keys · build your own · sdk",
+      "ar": "واجهة برمجية · مطور · مطورين · مفتاح · مفاتيح · برمجة",
+      "where": "developer-api, search words (found by, never shown)"
+    },
+    {
       "key": "app.branded-app.name",
       "en": "Branded store app",
       "ar": "تطبيق بعلامتك في المتاجر",
@@ -206,6 +356,12 @@
       "en": "Your academy's own app in the Apple and Google stores.",
       "ar": "تطبيق أكاديميتك الخاص في متجري Apple وGoogle.",
       "where": "branded-app, one line"
+    },
+    {
+      "key": "app.branded-app.search",
+      "en": "own app · mobile app · your app · app store · play store · ios · android",
+      "ar": "تطبيق خاص · تطبيق · تطبيق جوال · متجر التطبيقات · آيفون · أندرويد",
+      "where": "branded-app, search words (found by, never shown)"
     },
     {
       "key": "app.ads-connector.name",
@@ -220,6 +376,12 @@
       "where": "ads-connector, one line"
     },
     {
+      "key": "app.ads-connector.search",
+      "en": "ads · advertising · campaign · campaigns · pixel · conversions · marketing",
+      "ar": "إعلانات · اعلان · حملة · حملات إعلانية · بكسل · تسويق · تحويلات",
+      "where": "ads-connector, search words (found by, never shown)"
+    },
+    {
       "key": "app.premium-support.name",
       "en": "Premium support",
       "ar": "الدعم المميز",
@@ -230,6 +392,12 @@
       "en": "Answers within 4 hours, a WhatsApp line and a quarterly review.",
       "ar": "ردود خلال 4 ساعات وخط واتساب ومراجعة كل ثلاثة أشهر.",
       "where": "premium-support, one line"
+    },
+    {
+      "key": "app.premium-support.search",
+      "en": "support · priority support · help · premium support · contact us",
+      "ar": "دعم · دعم مميز · دعم فني · مساعدة · أولوية الدعم",
+      "where": "premium-support, search words (found by, never shown)"
     },
     {
       "key": "app.guided-onboarding.name",
@@ -244,6 +412,12 @@
       "where": "guided-onboarding, one line"
     },
     {
+      "key": "app.guided-onboarding.search",
+      "en": "onboarding · set up · setup · get started · import · migration · training",
+      "ar": "إعداد · تهيئة · بداية · استيراد · نقل البيانات · تدريب",
+      "where": "guided-onboarding, search words (found by, never shown)"
+    },
+    {
       "key": "app.identity-checks.name",
       "en": "Identity checks",
       "ar": "التحقق من الهوية",
@@ -254,6 +428,12 @@
       "en": "Check a person's identity document and selfie.",
       "ar": "تحقق من وثيقة هوية الشخص وصورته الذاتية.",
       "where": "identity-checks, one line"
+    },
+    {
+      "key": "app.identity-checks.search",
+      "en": "id check · identity · verification · verify · kyc · selfie · emirates id",
+      "ar": "التحقق من الهوية · هوية · تحقق · توثيق · هوية إماراتية · صورة ذاتية",
+      "where": "identity-checks, search words (found by, never shown)"
     },
     {
       "key": "app.background-checks.name",
@@ -268,6 +448,12 @@
       "where": "background-checks, one line"
     },
     {
+      "key": "app.background-checks.search",
+      "en": "background · criminal record · screening · vetting · police clearance · staff checks",
+      "ar": "فحص الخلفية · خلفية · سجل جنائي · فحص · تدقيق · شهادة حسن سيرة",
+      "where": "background-checks, search words (found by, never shown)"
+    },
+    {
       "key": "app.wearables.name",
       "en": "Wearables",
       "ar": "الأجهزة القابلة للارتداء",
@@ -278,6 +464,12 @@
       "en": "Footbar data for each connected athlete, with a guardian's consent.",
       "ar": "بيانات Footbar لكل رياضي متصل، بموافقة وليّ الأمر.",
       "where": "wearables, one line"
+    },
+    {
+      "key": "app.wearables.search",
+      "en": "wearable · tracker · fitness tracker · sensor · player data · stats",
+      "ar": "قابلة للارتداء · جهاز قابل للارتداء · أجهزة · تتبع · حساسات · بيانات اللاعب",
+      "where": "wearables, search words (found by, never shown)"
     },
     {
       "key": "app.sms-sender-ae.name",
@@ -292,6 +484,12 @@
       "where": "sms-sender-ae, one line"
     },
     {
+      "key": "app.sms-sender-ae.search",
+      "en": "sms · sender id · sender name · text sender · uae · emirates · alphanumeric",
+      "ar": "اسم المرسل · مرسل · رسائل نصية · الإمارات · معرف المرسل",
+      "where": "sms-sender-ae, search words (found by, never shown)"
+    },
+    {
       "key": "app.sms-sender-sa.name",
       "en": "Own SMS sender ID, KSA",
       "ar": "اسم مرسل خاص للرسائل النصية، السعودية",
@@ -302,6 +500,120 @@
       "en": "Texts in Saudi Arabia arrive under your academy's name.",
       "ar": "تصل رسائلك النصية في السعودية باسم أكاديميتك.",
       "where": "sms-sender-sa, one line"
+    },
+    {
+      "key": "app.sms-sender-sa.search",
+      "en": "sms · sender id · sender name · text sender · saudi · saudi arabia · ksa",
+      "ar": "اسم المرسل · مرسل · رسائل نصية · السعودية · المملكة العربية السعودية · معرف المرسل",
+      "where": "sms-sender-sa, search words (found by, never shown)"
+    },
+    {
+      "key": "partner.stripe.alsoCalled",
+      "en": "Stripe",
+      "ar": "ستريب · سترايب",
+      "where": "stripe: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.unifonic.alsoCalled",
+      "en": "Unifonic · uni fonic",
+      "ar": "يونيفونيك · يوني فونيك",
+      "where": "unifonic: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.twilio.alsoCalled",
+      "en": "Twilio · twillio",
+      "ar": "تويليو · توليو",
+      "where": "twilio: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.whatsapp.alsoCalled",
+      "en": "WhatsApp · whats app · wa",
+      "ar": "واتساب · واتس اب",
+      "where": "whatsapp: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.resend.alsoCalled",
+      "en": "Resend",
+      "ar": "ريسند · ريسيند",
+      "where": "resend: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.quickbooks.alsoCalled",
+      "en": "QuickBooks · quick books · qb",
+      "ar": "كويك بوكس · كويكبوكس",
+      "where": "quickbooks: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.xero.alsoCalled",
+      "en": "Xero",
+      "ar": "زيرو",
+      "where": "xero: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.odoo.alsoCalled",
+      "en": "Odoo",
+      "ar": "أودو",
+      "where": "odoo: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.google-calendar.alsoCalled",
+      "en": "Google Calendar · google cal · gcal",
+      "ar": "تقويم قوقل · تقويم جوجل · قوقل كالندر · جوجل كالندر",
+      "where": "google-calendar: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.footbar.alsoCalled",
+      "en": "Footbar · foot bar",
+      "ar": "فوتبار · فوت بار",
+      "where": "footbar: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.meta.alsoCalled",
+      "en": "Meta · facebook · instagram · meta ads · meta pixel · fb",
+      "ar": "ميتا · فيسبوك · فيس بوك · انستغرام · إنستجرام",
+      "where": "meta: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.tiktok.alsoCalled",
+      "en": "TikTok · tik tok",
+      "ar": "تيك توك · تيكتوك · تك توك",
+      "where": "tiktok: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.uae-pass.alsoCalled",
+      "en": "UAE PASS · uaepass · uae pass",
+      "ar": "الإمارات باس · يو ايه اي باس",
+      "where": "uae-pass: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.zendesk.alsoCalled",
+      "en": "Zendesk · zen desk",
+      "ar": "زندسك · زن ديسك",
+      "where": "zendesk: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.freshdesk.alsoCalled",
+      "en": "Freshdesk · fresh desk",
+      "ar": "فريش ديسك · فرشدسك",
+      "where": "freshdesk: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.tawk-to.alsoCalled",
+      "en": "Tawk.to · tawk · tawkto",
+      "ar": "توك تو · تاوك تو",
+      "where": "tawk-to: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.zapier.alsoCalled",
+      "en": "Zapier",
+      "ar": "زابير · زابيير",
+      "where": "zapier: its product name, then other spellings for the search (never shown)"
+    },
+    {
+      "key": "partner.google-ads.alsoCalled",
+      "en": "Google Ads · adwords · google adwords",
+      "ar": "قوقل ادز · جوجل ادز · إعلانات قوقل · إعلانات جوجل",
+      "where": "google-ads: its product name, then other spellings for the search (never shown)"
     },
     {
       "key": "data.academy_name",

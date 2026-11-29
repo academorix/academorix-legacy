@@ -40,6 +40,8 @@ for (const r of results) {
     `${r.lang.padEnd(8)} ${String(r.approved).padStart(6)}/${sourceKeys} approved  ${r.beta ? "Beta " : "      "} ${r.ready ? "READY" : `open: ${open.join(", ")}`}`,
   );
 }
+for (const s of config.rtlSweepNext ?? [])
+  console.log(`next RTL visual sweep: ${s.lang} (added ${s.added}): ${s.note}`);
 const bad = badgeViolations(results);
 if (bad.length) console.error(`not on the Beta list but not ready: ${bad.join(", ")}`);
 process.exit(strict && bad.length ? 1 : 0);

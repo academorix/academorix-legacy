@@ -1,7 +1,14 @@
 {
-  "$comment": "Beta list and review evidence for scripts/readiness.mjs (ACA-2331). A language leaves `beta` only when it is ready: every key approved in the tracker, a reader named, and its rtl / font checks done. Owner decides the badge; this file is where the decision is recorded.",
+  "$comment": "Beta list and review evidence for scripts/readiness.mjs (ACA-2331). A language leaves `beta` only when it is ready: every key approved in the tracker, a reader named, and its rtl / font checks done. Owner decides the badge; this file is where the decision is recorded. `rtlSweepNext` queues the right-to-left languages for the next visual sweep (light + dark, mirrored layouts, numbers, arrows, fonts); a language moves to `rtlChecked` when its sweep is done.",
   "beta": ["hi", "ur", "bn", "ml", "fil", "fa", "ru", "zh-Hans", "fr", "es", "pt-BR", "de", "tr"],
   "readers": {},
   "rtlChecked": [],
+  "rtlSweepNext": [
+    {
+      "lang": "fa",
+      "added": "2026-11-29",
+      "note": "CTO ruling of 29 Nov 2026: Persian is a full target (machine-translated, native review pending). Sweep it beside Arabic and Urdu: mirrored layouts, numbers and digits, arrows, the Persian font and line height."
+    }
+  ],
   "fontsChecked": []
 }

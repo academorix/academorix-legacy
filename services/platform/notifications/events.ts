@@ -79,7 +79,20 @@ export const whatsappInbound = new Topic<WhatsAppInboundV1>("whatsapp-inbound", 
  * No academy and no user: the adapter names both from the channel link only (ACA-2718; AGENTS.md
  * rule 10), never from the number or the text. It carries the sender's number (E.164), because
  * the adapter links and answers by it, and the sender's own text; neither is ever logged.
+ *
+ * ACA-2734: a pressed reply button, a picked list row or a template's quick-reply button arrives
+ * with `reply` (its reply id, `ax.…`, never a record id) and `contextMessageId` (the assistant's
+ * message it answers); `text` is then the button's or row's title. Typed text never carries a
+ * reply. Both are optional so a message published before them still reads.
  */
+export interface AssistantWhatsAppReply {
+  kind: "button_reply" | "list_reply" | "quick_reply";
+  /** The reply id the assistant sent; the adapter maps it to the stored answer and re-checks it. */
+  id: string;
+  /** The words on the button or row. */
+  title: string;
+}
+
 export interface AssistantWhatsAppInboundV1 {
   version: 1;
   /** `whatsapp-assistant:${providerMessageId}` — redelivery-safe. */
@@ -90,6 +103,10 @@ export interface AssistantWhatsAppInboundV1 {
   text: string;
   /** The message was exactly STOP or START (the messaging number's keywords): already applied to the assistant number. */
   control: "stop" | "start" | null;
+  /** What the person pressed or picked; null for typed text (ACA-2734). */
+  reply?: AssistantWhatsAppReply | null;
+  /** The Meta id of the assistant's message this answers, when Meta names one (ACA-2734). */
+  contextMessageId?: string | null;
   /** Meta's time for the message. */
   sentAt: string;
   receivedAt: string;

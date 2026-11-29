@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
 
+import type {
+  WhatsAppMessage as ChannelWhatsAppMessage,
+  WhatsAppReplyButton,
+} from "@academorix/domain";
+
 import { newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import {
@@ -21,17 +26,29 @@ import {
   FAKE_ASSISTANT_NUMBER_ID,
   FAKE_MESSAGING_NUMBER_ID,
   fakeWhatsApp,
+  fakeWhatsAppInbound,
+  type FakeInbound,
 } from "./providers/fake-whatsapp";
-import { WINDOW_CLOSED, whatsappSignature } from "./providers/whatsapp";
+import { messageBody, WINDOW_CLOSED, whatsappCloud, whatsappSignature } from "./providers/whatsapp";
+import type { WhatsAppInteractive } from "./providers/whatsapp-interactive-message";
 import { textSuppressed } from "./text-suppressions";
 import { handleWhatsAppWebhook } from "./whatsapp";
+import {
+  ASSISTANT_TEMPLATE_COPY,
+  ASSISTANT_TEMPLATES,
+  catalogueLanguage,
+} from "./whatsapp-assistant-templates";
 import {
   ASSISTANT_DEDUPE_PREFIX,
   assistantPhoneNumberId,
   assistantStopConfirmation,
+  assistantTemplateCatalogue,
   assistantWhatsAppCredentials,
   assistantWhatsAppMissing,
+  assistantWindow,
   handleAssistantInbound,
+  sendAssistantReply,
+  sendAssistantTemplate,
   sendFromAssistant,
   setAssistantWhatsAppForTests,
 } from "./whatsapp-interactive";
@@ -555,5 +572,442 @@ describe("sending from the assistant number", () => {
     expect(out.status).toBe("failed");
     expect(out.status === "failed" ? out.error : "").toContain("WhatsAppAssistantAccessToken");
     expect(wa.sent()).toHaveLength(0);
+  });
+});
+
+/*
+ * ACA-2734: interactive messages, the 24-hour window and the assistant's templates. Every phone
+ * below is this block's own (the assistant's contact state is global by design).
+ */
+
+/** A message the person sends to the assistant number, signed as Meta signs it. */
+const toAssistantNumber = (from: string, m: FakeInbound, context?: string) =>
+  fakeWhatsAppInbound({
+    to: FAKE_ASSISTANT_NUMBER_ID,
+    from,
+    message: m,
+    id: `wamid.${newPublicId("event")}`,
+    ...(context ? { context } : {}),
+  });
+
+/** The phone writes to the assistant number: its 24-hour window opens. */
+const openWindow = (phone: string) =>
+  handleWhatsAppWebhook(toAssistantNumber(phone.replace(/^\+/, ""), { kind: "text", text: "hi" }));
+
+const replyButton = (id: string, title: string): WhatsAppReplyButton => ({
+  type: "reply",
+  reply: { id, title },
+});
+
+const approveButtons: WhatsAppInteractive = {
+  type: "button",
+  body: { text: "Send the reminder to 4 families?" },
+  footer: { text: "Written by Academorix AI" },
+  action: { buttons: [replyButton("ax.b1", "Approve"), replyButton("ax.b2", "Cancel")] },
+};
+
+/** What the assistant adapter was handed last. */
+const lastHandedOn = () => toAssistant.mock.calls.at(-1)?.[0];
+
+describe("a pressed button or picked row reaches the assistant adapter as a reply (ACA-2734)", () => {
+  it("a reply button arrives with its reply id, its title and the message it answers", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const res = await handleWhatsAppWebhook(
+      toAssistantNumber(
+        "971504447340",
+        { kind: "button_reply", id: "ax.b1", title: "Approve" },
+        "wamid.assistant-sent-1",
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(toAssistant).toHaveBeenCalledTimes(1);
+    expect(lastHandedOn()).toMatchObject({
+      from: "+971504447340",
+      text: "Approve",
+      control: null,
+      reply: { kind: "button_reply", id: "ax.b1", title: "Approve" },
+      contextMessageId: "wamid.assistant-sent-1",
+    });
+    expect(toMessaging).not.toHaveBeenCalled();
+  });
+
+  it("a list row and a template's quick reply arrive as replies too", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    await handleWhatsAppWebhook(
+      toAssistantNumber("971504447341", { kind: "list_reply", id: "ax.b0.3", title: "Maya" }),
+    );
+    expect(lastHandedOn()?.reply).toEqual({ kind: "list_reply", id: "ax.b0.3", title: "Maya" });
+    await handleWhatsAppWebhook(
+      toAssistantNumber("971504447341", {
+        kind: "quick_reply",
+        payload: "ax.t.answer.1",
+        text: "Show answer",
+      }),
+    );
+    expect(lastHandedOn()?.reply).toEqual({
+      kind: "quick_reply",
+      id: "ax.t.answer.1",
+      title: "Show answer",
+    });
+  });
+
+  it("typed text never carries a reply, even when it reads like a reply id", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    await handleWhatsAppWebhook(toAssistantNumber("971504447342", { kind: "text", text: "ax.b1" }));
+    expect(lastHandedOn()).toMatchObject({ text: "ax.b1", reply: null, contextMessageId: null });
+  });
+
+  it("a button titled STOP is a reply, never an opt-out: only typed text stops the assistant", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const phone = "971504447343";
+    await handleWhatsAppWebhook(
+      toAssistantNumber(phone, { kind: "button_reply", id: "ax.b0", title: "STOP" }),
+    );
+    expect(lastHandedOn()).toMatchObject({ control: null, reply: { id: "ax.b0" } });
+    expect((await assistantWindow(`+${phone}`)).stopped).toBe(false);
+    expect((await assistantText(`+${phone}`, "Still here")).status).toBe("sent");
+  });
+
+  it("a reply from a phone that stopped the assistant is dropped", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const phone = "971504447344";
+    await handleWhatsAppWebhook(toAssistantNumber(phone, { kind: "text", text: "STOP" }));
+    toAssistant.mockClear();
+    await handleWhatsAppWebhook(
+      toAssistantNumber(phone, { kind: "button_reply", id: "ax.b1", title: "Approve" }),
+    );
+    expect(toAssistant).not.toHaveBeenCalled();
+    await startAssistant(phone);
+  });
+
+  it("a reply sent to the messaging number never reaches the assistant", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    await handleWhatsAppWebhook(
+      fakeWhatsAppInbound({
+        to: FAKE_MESSAGING_NUMBER_ID,
+        from: "971504447345",
+        message: { kind: "button_reply", id: "ax.b1", title: "Approve" },
+        id: `wamid.${newPublicId("event")}`,
+      }),
+    );
+    expect(toAssistant).not.toHaveBeenCalled();
+  });
+
+  it("the provider reads Meta's reply types into the event and nothing else", () => {
+    const { rawBody } = fakeWhatsAppInbound({
+      to: FAKE_ASSISTANT_NUMBER_ID,
+      from: "971504447346",
+      message: { kind: "list_reply", id: "ax.b0.1", title: "Omar", description: "Under-10" },
+      id: "wamid.x1",
+      context: "wamid.sent",
+    });
+    const [ev] = whatsappCloud.parseWebhook(rawBody);
+    expect(ev).toMatchObject({
+      kind: "inbound",
+      text: "Omar",
+      reply: { kind: "list_reply", id: "ax.b0.1", title: "Omar" },
+      contextMessageId: "wamid.sent",
+      phoneNumberId: FAKE_ASSISTANT_NUMBER_ID,
+    });
+    const typed = fakeWhatsAppInbound({
+      to: FAKE_ASSISTANT_NUMBER_ID,
+      from: "971504447346",
+      message: { kind: "text", text: "hello" },
+      id: "wamid.x2",
+    });
+    const [plain] = whatsappCloud.parseWebhook(typed.rawBody);
+    expect(plain?.kind === "inbound" ? plain.reply : "status").toBeUndefined();
+  });
+});
+
+describe("free-form messages only inside the 24-hour window (ACA-2734)", () => {
+  it("reply buttons are refused before the phone writes, and sent from the assistant number after", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const phone = "+971504447347";
+    const send = () =>
+      sendFromAssistant({
+        to: phone,
+        message: { kind: "interactive", interactive: approveButtons },
+      });
+    expect(await send()).toEqual({ status: "failed", error: WINDOW_CLOSED });
+    wa.assertNothingSent();
+    await openWindow(phone);
+    expect((await send()).status).toBe("sent");
+    wa.assertSent({
+      to: phone,
+      from: FAKE_ASSISTANT_NUMBER_ID,
+      interactive: "button",
+      replyId: "ax.b2",
+    });
+  });
+
+  it("the window closes 24 hours after the phone last wrote", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const phone = "+971504447348";
+    await openWindow(phone);
+    const w = await assistantWindow(phone);
+    expect(w.open).toBe(true);
+    expect(w.closesAt).not.toBeNull();
+    const later = new Date(Date.now() + 25 * 60 * 60_000);
+    expect((await assistantWindow(phone, later)).open).toBe(false);
+    expect(
+      await sendFromAssistant({ to: phone, message: { kind: "text", body: "late" } }, later),
+    ).toEqual({ status: "failed", error: WINDOW_CLOSED });
+    expect((await assistantWindow("+971504447349")).open).toBe(false);
+  });
+
+  it("an interactive message over one of Meta's limits is never sent, even inside the window", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const phone = "+971504447350";
+    await openWindow(phone);
+    const four: WhatsAppInteractive = {
+      ...approveButtons,
+      action: { buttons: ["a", "b", "c", "d"].map((t, i) => replyButton(`ax.b${i}`, t)) },
+    };
+    expect(
+      await sendFromAssistant({ to: phone, message: { kind: "interactive", interactive: four } }),
+    ).toEqual({ status: "failed", error: "whatsapp:invalid_interactive" });
+    wa.assertNothingSent();
+  });
+
+  it("the provider sends the interactive object and a template's quick-reply payload as Meta reads them", () => {
+    expect(messageBody({ kind: "interactive", interactive: approveButtons })).toMatchObject({
+      type: "interactive",
+      interactive: { type: "button", action: { buttons: [{ reply: { id: "ax.b1" } }, {}] } },
+    });
+    expect(
+      messageBody({
+        kind: "template",
+        name: ASSISTANT_TEMPLATES.answer_ready.name,
+        language: "ar",
+        params: [],
+        buttons: [{ index: 0, payload: "ax.t.answer.1" }],
+      }),
+    ).toEqual({
+      type: "template",
+      template: {
+        name: ASSISTANT_TEMPLATES.answer_ready.name,
+        language: { code: "ar" },
+        components: [
+          {
+            type: "button",
+            sub_type: "quick_reply",
+            index: "0",
+            parameters: [{ type: "payload", payload: "ax.t.answer.1" }],
+          },
+        ],
+      },
+    });
+  });
+});
+
+describe("outside the window only an approved assistant Utility template goes (ACA-2734)", () => {
+  it("sends the approved template in the reader's language with its quick-reply payload", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const phone = "+971504447351";
+    const out = await sendAssistantTemplate(phone, {
+      key: "morning_brief",
+      locale: "ar",
+      params: ["29 نوفمبر"],
+      replyId: "ax.t.brief.1",
+    });
+    expect(out.status).toBe("sent");
+    expect(out.template).toMatchObject({
+      name: ASSISTANT_TEMPLATES.morning_brief.name,
+      language: "ar",
+    });
+    wa.assertSent({
+      to: phone,
+      from: FAKE_ASSISTANT_NUMBER_ID,
+      template: ASSISTANT_TEMPLATES.morning_brief.name,
+      replyId: "ax.t.brief.1",
+      contains: "29 نوفمبر",
+    });
+  });
+
+  it("falls back to English while the reader's language is not approved yet", async () => {
+    const english = Object.values(ASSISTANT_TEMPLATES).map((t) => ({
+      name: t.name,
+      language: "en",
+      status: "APPROVED",
+      category: "UTILITY",
+    }));
+    wa = fakeWhatsApp({ assistant: true, templates: english });
+    const out = await sendAssistantTemplate("+971504447352", { key: "answer_ready", locale: "de" });
+    expect(out.status).toBe("sent");
+    expect(out.template?.language).toBe("en");
+  });
+
+  it("refuses when nothing is approved, or Meta moved it to marketing", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: [] });
+    expect(
+      await sendAssistantTemplate("+971504447353", { key: "answer_ready", locale: "en" }),
+    ).toEqual({ status: "failed", error: "whatsapp:template_not_approved", template: null });
+    wa.restore();
+    wa = fakeWhatsApp({
+      assistant: true,
+      templates: [
+        {
+          name: ASSISTANT_TEMPLATES.answer_ready.name,
+          language: "en",
+          status: "APPROVED",
+          category: "MARKETING",
+        },
+      ],
+    });
+    expect(
+      (await sendAssistantTemplate("+971504447353", { key: "answer_ready", locale: "en" })).status,
+    ).toBe("failed");
+    wa.assertNothingSent();
+  });
+
+  it("never sends the messaging template, an unlisted language, wrong parameters or a record id payload", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const to = "+971504447354";
+    const template = (name: string, language: string, params: string[], payload?: string) =>
+      sendFromAssistant({
+        to,
+        message: {
+          kind: "template",
+          name,
+          language,
+          params,
+          ...(payload ? { buttons: [{ index: 0, payload }] } : {}),
+        },
+      });
+    expect(await template("academy_update", "en", ["Elite", "hi"])).toEqual({
+      status: "failed",
+      error: "whatsapp:not_an_assistant_template",
+    });
+    expect(await template(ASSISTANT_TEMPLATES.answer_ready.name, "en_US", [])).toEqual({
+      status: "failed",
+      error: "whatsapp:template_language",
+    });
+    expect(await template(ASSISTANT_TEMPLATES.answer_ready.name, "en", ["Maya"])).toEqual({
+      status: "failed",
+      error: "whatsapp:template_params",
+    });
+    expect(
+      await template(ASSISTANT_TEMPLATES.morning_brief.name, "en", ["call +971 50 444 7354"]),
+    ).toEqual({ status: "failed", error: "whatsapp:template_params" });
+    expect(await template(ASSISTANT_TEMPLATES.answer_ready.name, "en", [], "ath_123")).toEqual({
+      status: "failed",
+      error: "whatsapp:template_params",
+    });
+    wa.assertNothingSent();
+  });
+
+  it("never sends a template to a phone that stopped the assistant", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const phone = "971504447355";
+    await handleWhatsAppWebhook(toAssistantNumber(phone, { kind: "text", text: "STOP" }));
+    const before = wa.sent().length;
+    expect(
+      (await sendAssistantTemplate(`+${phone}`, { key: "answer_ready", locale: "en" })).status,
+    ).toBe("skipped");
+    expect(wa.sent()).toHaveLength(before);
+    await startAssistant(phone);
+  });
+
+  it("reads approval from the synced catalogue (whatsapp_templates)", async () => {
+    wa = fakeWhatsApp({ assistant: true });
+    const conn = (await getOrm()).em.fork().getConnection();
+    const name = ASSISTANT_TEMPLATES.approval_waiting.name;
+    // synced far ahead, so a template sync running beside this test never deletes the row.
+    await conn.execute(
+      `INSERT INTO whatsapp_templates (name, language, status, category, rejected_reason, synced_at)
+       VALUES (?, ?, 'APPROVED', 'UTILITY', NULL, '2999-01-01T00:00:00Z')
+       ON CONFLICT (name, language) DO UPDATE SET status = 'APPROVED', category = 'UTILITY'`,
+      [name, catalogueLanguage("fil")],
+    );
+    try {
+      expect(await assistantTemplateCatalogue()).toContainEqual({
+        name,
+        language: "fi",
+        status: "APPROVED",
+        category: "UTILITY",
+      });
+      const out = await sendAssistantTemplate("+971504447356", {
+        key: "approval_waiting",
+        locale: "fil",
+      });
+      expect(out.status).toBe("sent");
+      expect(out.template?.language).toBe("fil");
+    } finally {
+      await conn.execute(`DELETE FROM whatsapp_templates WHERE name = ?`, [name]);
+    }
+  });
+});
+
+describe("an answer goes as session messages in the window, else the template (ACA-2734)", () => {
+  const answer: ChannelWhatsAppMessage[] = [
+    { type: "text", text: { body: "Four families have not paid for November." } },
+    { type: "interactive", interactive: approveButtons },
+  ];
+
+  it("inside the window every message goes, in order", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const phone = "+971504447357";
+    await openWindow(phone);
+    const r = await sendAssistantReply(phone, answer, { key: "answer_ready", locale: "en" });
+    expect(r.mode).toBe("session");
+    expect(r.pending).toBe(0);
+    expect(r.outcomes.map((o) => o.status)).toEqual(["sent", "sent"]);
+    expect(wa.sent().map((x) => x.message.kind)).toEqual(["text", "interactive"]);
+    wa.assertNotSent({ template: ASSISTANT_TEMPLATES.answer_ready.name });
+  });
+
+  it("outside the window only the template goes, and the answer waits", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const phone = "+971504447358";
+    const r = await sendAssistantReply(phone, answer, {
+      key: "answer_ready",
+      locale: "ar",
+      replyId: "ax.t.answer.9",
+    });
+    expect(r.mode).toBe("template");
+    expect(r.pending).toBe(2);
+    expect(wa.sent()).toHaveLength(1);
+    wa.assertSent({
+      to: phone,
+      template: ASSISTANT_TEMPLATES.answer_ready.name,
+      replyId: "ax.t.answer.9",
+    });
+    expect(ASSISTANT_TEMPLATE_COPY.ar.answer_ready.body).toContain("Academorix AI");
+  });
+
+  it("when Meta says the window closed mid-answer, the template goes once and the rest waits", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const phone = "+971504447359";
+    await openWindow(phone);
+    wa.failNext({ code: "UNKNOWN", providerCode: WINDOW_CLOSED }, { interactive: "button" });
+    const r = await sendAssistantReply(phone, answer, { key: "answer_ready", locale: "en" });
+    expect(r.mode).toBe("template");
+    expect(r.pending).toBe(1);
+    expect(r.outcomes.map((o) => o.status)).toEqual(["sent", "sent"]);
+    expect(wa.sent().map((x) => x.message.kind)).toEqual(["text", "template"]);
+  });
+
+  it("outside the window with no approved template, nothing goes", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: [] });
+    const r = await sendAssistantReply("+971504447360", answer, {
+      key: "answer_ready",
+      locale: "en",
+    });
+    expect(r.mode).toBe("none");
+    expect(r.pending).toBe(2);
+    wa.assertNothingSent();
+  });
+
+  it("a phone that stopped the assistant gets nothing", async () => {
+    wa = fakeWhatsApp({ assistant: true, templates: "approved" });
+    const phone = "971504447361";
+    await handleWhatsAppWebhook(toAssistantNumber(phone, { kind: "text", text: "STOP" }));
+    const before = wa.sent().length;
+    const r = await sendAssistantReply(`+${phone}`, answer, { key: "answer_ready", locale: "en" });
+    expect(r.mode).toBe("none");
+    expect(r.outcomes[0]?.status).toBe("skipped");
+    expect(wa.sent()).toHaveLength(before);
+    await startAssistant(phone);
   });
 });

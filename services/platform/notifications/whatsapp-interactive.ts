@@ -1,4 +1,4 @@
-import { isStopKeyword } from "@academorix/domain";
+import { isStopKeyword, type WhatsAppMessage as ChannelWhatsAppMessage } from "@academorix/domain";
 import { secret } from "encore.dev/config";
 import { error, warn } from "encore.dev/log";
 
@@ -21,7 +21,23 @@ import {
   type WhatsAppCredentials,
   type WhatsAppMessage,
 } from "./providers/whatsapp";
+import {
+  fromChannelMessage,
+  interactiveProblems,
+  type WhatsAppReply,
+} from "./providers/whatsapp-interactive-message";
 import { e164, suppressionHmacs } from "./text-suppressions";
+import {
+  ASSISTANT_TEMPLATES,
+  assistantTemplateKey,
+  assistantTemplateProblems,
+  isAssistantTemplateLanguage,
+  pickAssistantTemplate,
+  templateUsable,
+  type AssistantTemplateKey,
+  type AssistantTemplatePick,
+  type CatalogueRow,
+} from "./whatsapp-assistant-templates";
 import {
   isStartKeyword,
   SESSION_WINDOW_MS,
@@ -57,6 +73,20 @@ import {
  *     channel consent can follow (ACA-2755). A STOP on one number never stops the other.
  *   - outbound: `sendFromAssistant` sends only from the assistant number, never to a stopped
  *     phone, and a free-form text only inside the 24-hour window the phone opened.
+ *
+ * Interactive messages, the window and templates (ACA-2734):
+ *   - inbound: a pressed reply button, a picked list row or a template's quick-reply button reaches
+ *     the adapter as `reply` (kind, reply id, title) with the message it answers
+ *     (`contextMessageId`); typed text never carries a reply and is the only thing STOP / START are
+ *     read from. The adapter maps a reply id back to its stored answer and re-checks it as the
+ *     person (fallback.ts `replyTarget`); nothing here acts on it.
+ *   - inside the 24-hour window: text and interactive messages (reply buttons, lists), each checked
+ *     against Meta's limits before it is sent (`interactiveProblems`).
+ *   - outside it: only one of the assistant's own templates (whatsapp-assistant-templates.ts), and
+ *     only when the catalogue says Meta approved it as UTILITY in that language. The messaging
+ *     number's template, a template Meta moved to MARKETING and an unapproved language are refused.
+ *   - `sendAssistantReply` sends an answer's channel form (ACA-2731) as session messages while the
+ *     window is open, else the approved template that brings the person back, and says which.
  *
  * Tenant and person never come from here: the event carries no academy and no user. The
  * adapter names both from the channel link (ACA-2718), never from the number or the text.
@@ -271,7 +301,14 @@ export type AssistantInboundVerdict =
  * receiving number). Exported for tests.
  */
 export async function handleAssistantInbound(
-  ev: { from: string; text: string; providerMessageId?: string; sentAt?: number },
+  ev: {
+    from: string;
+    text: string;
+    providerMessageId?: string;
+    sentAt?: number;
+    reply?: WhatsAppReply;
+    contextMessageId?: string;
+  },
   creds: WhatsAppCredentials,
   now = new Date(),
 ): Promise<AssistantInboundVerdict> {
@@ -291,11 +328,16 @@ export async function handleAssistantInbound(
   }
   if (!(await firstSighting(ev.providerMessageId, now))) return "duplicate";
   const from = e164(ev.from);
-  const control: AssistantControl | null = isStopKeyword(ev.text)
-    ? "stop"
-    : isStartKeyword(ev.text)
-      ? "start"
-      : null;
+  // STOP and START are read from typed text only: a pressed button or picked row is a reply.
+  const reply = ev.reply ?? null;
+  const control: AssistantControl | null =
+    reply !== null
+      ? null
+      : isStopKeyword(ev.text)
+        ? "stop"
+        : isStartKeyword(ev.text)
+          ? "start"
+          : null;
   const { wasStopped } = await touchAssistantContact(from, control, now);
   if (control === "stop")
     try {
@@ -321,6 +363,8 @@ export async function handleAssistantInbound(
       from,
       text: ev.text,
       control,
+      reply,
+      contextMessageId: ev.contextMessageId ?? null,
       sentAt: new Date(ev.sentAt ?? now.getTime()).toISOString(),
       receivedAt: now.toISOString(),
     });
@@ -332,10 +376,74 @@ export async function handleAssistantInbound(
   return "forwarded";
 }
 
+let testCatalogue: readonly CatalogueRow[] | undefined;
+/**
+ * Tests only: the template catalogue the assistant reads instead of `whatsapp_templates` (the fake
+ * installs it). `undefined` restores the real catalogue.
+ */
+export function setAssistantTemplateCatalogueForTests(rows: readonly CatalogueRow[] | undefined) {
+  if (rows !== undefined) assertFakesAllowed("setAssistantTemplateCatalogueForTests");
+  testCatalogue = rows;
+}
+
+/** The catalogue rows of the assistant's templates (synced hourly from Meta, whatsapp-templates.ts). */
+export async function assistantTemplateCatalogue(): Promise<CatalogueRow[]> {
+  if (testCatalogue !== undefined) return [...testCatalogue];
+  const conn = await connection();
+  // guard-queries: global whatsapp_templates is global by design (one business account, migration 6)
+  return conn.execute<CatalogueRow[]>(
+    `SELECT name, language, status, category FROM whatsapp_templates WHERE name = ANY(?::text[])`,
+    [pgArray(Object.values(ASSISTANT_TEMPLATES).map((t) => t.name))],
+  );
+}
+
+/** A phone's 24-hour window with the assistant number. */
+export interface AssistantWindow {
+  /** A free-form message (text, buttons, list) may be sent now. */
+  open: boolean;
+  /** The phone stopped the assistant: nothing is sent at all. */
+  stopped: boolean;
+  /** When the phone last wrote to the assistant number (null: never, or longer ago than kept). */
+  lastInboundAt: Date | null;
+  /** When the window closes (null while it is closed). */
+  closesAt: Date | null;
+}
+
+/** The window the phone `to` opened by writing to the assistant number. */
+export async function assistantWindow(to: string, now = new Date()): Promise<AssistantWindow> {
+  const contact = await assistantContact(e164(to));
+  const closesAt =
+    contact.lastInboundAt === null
+      ? null
+      : new Date(contact.lastInboundAt.getTime() + SESSION_WINDOW_MS);
+  const open = closesAt !== null && now.getTime() < closesAt.getTime();
+  return {
+    open: open && !contact.optedOut,
+    stopped: contact.optedOut,
+    lastInboundAt: contact.lastInboundAt,
+    closesAt: open ? closesAt : null,
+  };
+}
+
+/** Why the assistant may not send a template (null: it may). */
+async function templateRefusal(
+  message: Extract<WhatsAppMessage, { kind: "template" }>,
+): Promise<string | null> {
+  const key = assistantTemplateKey(message.name);
+  if (key === null) return "whatsapp:not_an_assistant_template";
+  if (!isAssistantTemplateLanguage(message.language)) return "whatsapp:template_language";
+  if (assistantTemplateProblems(key, message.params, message.buttons).length)
+    return "whatsapp:template_params";
+  if (!templateUsable(message.name, message.language, await assistantTemplateCatalogue()))
+    return "whatsapp:template_not_approved";
+  return null;
+}
+
 /**
  * One message from the assistant number (never the messaging number) to `to`. Refused for a
- * phone that stopped the assistant, and for a free-form text outside the 24-hour window the phone
- * opened by writing (a template is needed then; the assistant's templates are ACA-2734).
+ * phone that stopped the assistant; for a text or interactive message outside the 24-hour window
+ * the phone opened by writing; for an interactive message over one of Meta's limits; and for any
+ * template but the assistant's own, approved by Meta as UTILITY in that language.
  */
 export async function sendFromAssistant(
   input: { to: string; message: WhatsAppMessage; callbackData?: string | null },
@@ -352,16 +460,20 @@ export async function sendFromAssistant(
     };
   }
   const to = e164(input.to);
-  const contact = await assistantContact(to);
-  if (contact.optedOut)
+  const window = await assistantWindow(to, now);
+  if (window.stopped)
     return { status: "skipped", error: "recipient replied STOP to the assistant on WhatsApp" };
-  const inWindow =
-    contact.lastInboundAt !== null &&
-    now.getTime() - contact.lastInboundAt.getTime() < SESSION_WINDOW_MS;
-  if (input.message.kind === "text" && !inWindow) return { status: "failed", error: WINDOW_CLOSED };
+  const m = input.message;
+  if (m.kind === "interactive" && interactiveProblems(m.interactive).length)
+    return { status: "failed", error: "whatsapp:invalid_interactive" };
+  if (m.kind !== "template" && !window.open) return { status: "failed", error: WINDOW_CLOSED };
+  if (m.kind === "template") {
+    const refusal = await templateRefusal(m);
+    if (refusal) return { status: "failed", error: refusal };
+  }
   try {
     const r = await whatsappSender().send(
-      { to, message: input.message, callbackData: input.callbackData ?? null },
+      { to, message: m, callbackData: input.callbackData ?? null },
       creds,
     );
     return { status: "sent", providerRef: r.providerMessageId };
@@ -374,4 +486,114 @@ export async function sendFromAssistant(
       error: e.providerCode,
     };
   }
+}
+
+/** Which assistant template to send outside the window, and with what. */
+export interface AssistantTemplateRequest {
+  key: AssistantTemplateKey;
+  /** The reader's language tag (the member's `appearance.language`). */
+  locale: string | null;
+  /** The template's parameters (the morning brief's date); never a name or a record. */
+  params?: string[];
+  /**
+   * The quick-reply payload Meta echoes back when the button is pressed (`ax.…`, never a record
+   * id); null sends the button without one (a press then arrives as a plain reply).
+   */
+  replyId?: string | null;
+}
+
+export type AssistantTemplateOutcome = SendOutcome & { template: AssistantTemplatePick | null };
+
+/**
+ * The assistant's approved template for `request` to `to`: the reader's language when approved as
+ * UTILITY, else English when that is, else nothing (`whatsapp:template_not_approved`).
+ */
+export async function sendAssistantTemplate(
+  to: string,
+  request: AssistantTemplateRequest,
+  now = new Date(),
+): Promise<AssistantTemplateOutcome> {
+  const pick = pickAssistantTemplate(
+    request.key,
+    request.locale,
+    await assistantTemplateCatalogue(),
+  );
+  if (!pick) return { status: "failed", error: "whatsapp:template_not_approved", template: null };
+  const outcome = await sendFromAssistant(
+    {
+      to,
+      message: {
+        kind: "template",
+        name: pick.name,
+        language: pick.language,
+        params: request.params ?? [],
+        ...(request.replyId ? { buttons: [{ index: 0, payload: request.replyId }] } : {}),
+      },
+    },
+    now,
+  );
+  return { ...outcome, template: outcome.status === "sent" ? pick : null };
+}
+
+export interface AssistantReplyResult {
+  /**
+   * `session`: the answer's messages went out (all, or until one failed); `template`: the window
+   * was closed (or Meta said it was), so the approved template went instead and the answer waits
+   * for the person to reply; `none`: nothing could be sent.
+   */
+  mode: "session" | "template" | "none";
+  /** One outcome per message tried, in order (the template's last when it went). */
+  outcomes: AssistantTemplateOutcome[];
+  /** How many of the answer's messages were not sent (to send once the person replies). */
+  pending: number;
+}
+
+/**
+ * An answer's WhatsApp form (`channelFallback("whatsapp", …)`, ACA-2731) to `to` from the assistant
+ * number. Inside the window every message goes in order; outside it (or when Meta answers that the
+ * window closed) only the approved `fallback` template goes, and the answer stays pending. A phone
+ * that stopped the assistant gets nothing.
+ */
+export async function sendAssistantReply(
+  to: string,
+  messages: readonly ChannelWhatsAppMessage[],
+  fallback: AssistantTemplateRequest,
+  now = new Date(),
+): Promise<AssistantReplyResult> {
+  const window = await assistantWindow(to, now);
+  if (window.stopped)
+    return {
+      mode: "none",
+      outcomes: [
+        {
+          status: "skipped",
+          error: "recipient replied STOP to the assistant on WhatsApp",
+          template: null,
+        },
+      ],
+      pending: messages.length,
+    };
+  const viaTemplate = async (
+    sent: AssistantTemplateOutcome[],
+    pending: number,
+  ): Promise<AssistantReplyResult> => {
+    const t = await sendAssistantTemplate(to, fallback, now);
+    return { mode: t.status === "sent" ? "template" : "none", outcomes: [...sent, t], pending };
+  };
+  if (!window.open) return viaTemplate([], messages.length);
+  const outcomes: AssistantTemplateOutcome[] = [];
+  for (const [i, m] of messages.entries()) {
+    const out = await sendFromAssistant({ to, message: fromChannelMessage(m) }, now);
+    if (out.status !== "sent" && out.error === WINDOW_CLOSED)
+      // The window closed between our record and Meta's: the template once, the rest waits.
+      return viaTemplate(outcomes, messages.length - i);
+    outcomes.push({ ...out, template: null });
+    if (out.status !== "sent")
+      return {
+        mode: outcomes.length > 1 ? "session" : "none",
+        outcomes,
+        pending: messages.length - i,
+      };
+  }
+  return { mode: "session", outcomes, pending: 0 };
 }

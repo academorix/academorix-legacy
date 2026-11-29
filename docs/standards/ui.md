@@ -286,6 +286,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | An AI line that states a fact shows its source numbers; a line with none shows the "No source" marker (icon and words); the Sources list sits under the answer; numbers only from the server's citations | [Sources in AI answers](#sources-in-ai-answers-aca-1399) |
 | MUST | An AI key is write-only (never shown, no reveal); the key screen and the Ops switch show results and the server's reasons, a Test is one small call on a press with its cost | [AI provider screens](#ai-provider-screens-the-ops-switch-and-an-academys-own-key-aca-1399) |
 | MUST | An answer in a chat app comes from the one channel kit (WhatsApp buttons or a list, Telegram keyboard, Apple list picker, the email kit) within the provider limits and with first names only; the Settings > AI preview is drawn from the same kit with no controls | [Channel previews](#channel-previews-aca-2731) |
+| MUST | The Help Centre Assistant lives in the search dialog, answers from the public help pages only, shows no answer without its cited pages, and has no entry point while it is off | [Help Centre Assistant](#help-centre-assistant-aca-2732) |
 
 **Motion**
 
@@ -444,6 +445,45 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 - **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
   (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
+
+### Help Centre Assistant (ACA-2732)
+
+An Assistant on help.academorix.com that answers from the public Help Centre articles only, never from records,
+with no sign-in. Board: `help-canvas` "HelpSearch" frame 4 ("Ask the Assistant, help pages only"), with the top
+bar's "Ask the Assistant" on the article boards. Code: `apps/docs/components/search-dialog.tsx`,
+`assistant-answer.tsx`, `assistant-button.tsx`; backend `services/insights/assistant/docs-help.ts`.
+
+- **MUST** It shows only while the backend has it on (`ai.publicHelp` and `ai.publicHelp.docs`, read through
+  `GET /api/assistant`); off, there is no button, no row and no Assistant view: the search is exactly the search.
+- **MUST** One place: the search dialog. A typed search offers "Ask the Assistant, help pages only" with the typed
+  words, after the results (first when the dialog was opened from the top bar's "Ask the Assistant", which opens
+  it on the Assistant with a line saying what to type). Only choosing that row sends anything; the search itself
+  stays in the browser. The answer replaces the list in the same dialog; typing again goes back to the results;
+  Back does the same.
+- **MUST** The answer view, top to bottom: the AI mark and "Ask the Assistant" as its heading; "Asking about" and
+  the question (isolated with `bdi`); while it works, the mark streaks and "Looking through the help pages…" is a
+  polite status; then "Written by Academorix AI from the Help Centre" with the mark, the answer, "From these pages
+  · n" and its rows, the privacy line ("Answers come from the public help pages only, never from your academy's
+  records. Don't type a child's name, contact details or health details."), Back and "Contact support instead"
+  (quiet `.help-button`s, never the lime action).
+- **MUST** The answer is plain text drawn as React elements: no markup, link or picture the model wrote. Its source
+  numbers follow "Sources in AI answers": numbered by the server in the order first cited, drawn right after the
+  words they support (`.help-cite`: 18 px, the 4 px control corner, the secondary surface with one border edge,
+  Geist Mono 11 px tabular, a 24 px hit area, hover / pressed / focus states), named "Source {n}: Help Centre page,
+  {title}" (Arabic with the Arabic comma). Pressing a number takes the selected look and lights and focuses its row.
+- **MUST** "From these pages" rows are the server's cited pages, each a `.help-row` link at 44 px to the page in the
+  reader's language (an untranslated page shows the English one there, as everywhere on the site): the number, the
+  page title and an arrow that mirrors right to left; following one closes the dialog. No new-tab mark: the pages
+  are on this site.
+- **MUST** An answer that cites no page is never shown: the view says the help pages don't answer yet and offers
+  search and support. A declined question (health, injuries, safeguarding, an email address or a phone number)
+  shows the server's fixed line in the reader's language; over the hourly limit and unavailable each have their
+  own line. None of these show "Written by Academorix AI".
+- **MUST NOT** Helpful / Not helpful buttons: the board draws them, but the Help Centre keeps no analytics and no
+  store, so a vote would go nowhere. They wait for a place that keeps them (counts only).
+- **The kit.** The Stackra chat kit (`@stackra/ai` chat surface) is not yet released and pinned in this repository,
+  and the Help Centre's stack is Fumadocs (section 2), so the view is built from the Help Centre's own parts and the
+  shared rules above; it moves onto the kit's renderers when `@stackra/ai` is pinned (ACA-2729, ACA-2730).
 
 ### Base components: copied one at a time (console; ADR 0052 decision 3)
 
@@ -4327,6 +4367,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
 | 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
 | 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | Help Centre Assistant: one place in the search dialog ("Ask the Assistant, help pages only" with the typed words), the answer view with its cited pages and source numbers, no answer without a cited page, no entry point while off, no vote buttons (section 2, ACA-2732) |
 | 29 Nov 2026 | Channel previews: one kit for the plain channel form of every answer part (WhatsApp buttons and lists, Telegram keyboard, Apple list picker, the email kit), first names only, provider limits; the Settings > AI preview on the stage with no controls (5e, ACA-2731) |
 | 29 Nov 2026 | Connecting an outside app: the OAuth consent screen on the sign-in host (client and its address, the session's academy, a switch per scope, what it can never do, how long, Cancel and Allow; refused links and a closed academy as state pages), board `AppConsent` (5e, ACA-2714) |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |

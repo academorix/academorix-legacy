@@ -890,4 +890,36 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
   },
+  "apps.payments.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Payments live",
+    removal: "ACA-2603",
+  },
+  "apps.adsConnector.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason:
+      "Apps store pilot switch: off in production until the owner turns the Ads connector live",
+    removal: "ACA-2603",
+  },
+  "apps.liveStreaming.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Live streaming live",
+    removal: "ACA-2603",
+  },
+  "apps.payrollWps.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason: "Apps store pilot switch: off in production until the owner turns Payroll and WPS live",
+    removal: "ACA-2603",
+  },
+  "apps.brandedStoreApp.live": {
+    owner: "owner",
+    expires: "2027-03-31",
+    reason:
+      "Apps store pilot switch: off in production until the owner turns the Branded store app live",
+    removal: "ACA-2603",
+  },
 };

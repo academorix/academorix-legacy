@@ -462,7 +462,7 @@ function emitInterface({ top, table }) {
 function emitFixture({ table }) {
   const L = [
     HEADER,
-    'import { NotAvailableError } from "../errors";',
+    'import { NotAvailableError } from "../core/errors";',
     `import type { ${CONFIG.interfaceName}, ContractMethodName } from "./academorix-client";`,
     "",
     "/*",

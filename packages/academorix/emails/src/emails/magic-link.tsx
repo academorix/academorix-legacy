@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, senderOf, type EmailLocale } from "../i18n";
+import { bilingual, senderOf, type EmailLocale } from "../core/i18n";
 
 /**
  * Account: a one-time sign-in link (Better Auth magic link). With a `code` the same mail also

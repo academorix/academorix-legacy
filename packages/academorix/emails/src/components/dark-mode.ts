@@ -1,4 +1,4 @@
-import { color, dark } from "../tokens";
+import { color, dark } from "../core/tokens";
 import { ACADEMORIX_BRAND, type EmailBrand } from "./brand";
 import { FRAME_CSS } from "./frame";
 

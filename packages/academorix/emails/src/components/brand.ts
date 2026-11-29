@@ -2,7 +2,7 @@ import * as React from "react";
 
 import type { EmailPalette } from "@academorix/theming/email";
 
-import { color, dark } from "../tokens";
+import { color, dark } from "../core/tokens";
 import {
   BLACK,
   contrast,

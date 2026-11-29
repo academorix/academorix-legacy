@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * One plain notice for the events that used to tell nobody (notification gaps audit,

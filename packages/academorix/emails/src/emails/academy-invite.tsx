@@ -11,8 +11,8 @@ import {
   Title,
 } from "../components/parts";
 import { emailMarkup } from "../components/markup";
-import { bilingual, type EmailLocale } from "../i18n";
-import { color } from "../tokens";
+import { bilingual, type EmailLocale } from "../core/i18n";
+import { color } from "../core/tokens";
 
 /**
  * Academorix's own: an operator invited a founder to set up an academy (support

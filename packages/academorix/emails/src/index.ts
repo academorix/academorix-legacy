@@ -8,12 +8,12 @@
  * Resend adapter. The API key is an application secret named `ResendApiKey` (declared with
  * `secret()` in the service, value set by a human per environment) — never in this package.
  */
-import { render } from "./react-email";
+import { render } from "./react/react-email";
 import { createElement, type ReactElement } from "react";
 
 import { FRAME } from "./components/frame";
 import type { Academy } from "./components/layout";
-import type { EmailLocale } from "./i18n";
+import type { EmailLocale } from "./core/i18n";
 
 import AcademyInviteEmail, {
   subject as academyInviteSubject,
@@ -168,8 +168,8 @@ import VerifyEmail, {
   type VerifyEmailProps,
 } from "./emails/verify-email";
 
-export { color, font, radius } from "./tokens";
-export { oklchToHex, parseOklch } from "./oklch";
+export { color, font, radius } from "./core/tokens";
+export { oklchToHex, parseOklch } from "./core/oklch";
 export {
   EMAIL_LOCALES,
   emailLocale,
@@ -177,7 +177,7 @@ export {
   type EmailCopy,
   type EmailLocale,
   type FullCopy,
-} from "./i18n";
+} from "./core/i18n";
 export { Blocks } from "./components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
 export {
@@ -188,7 +188,7 @@ export {
 export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
-export { personName } from "./names";
+export { personName } from "./core/names";
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,

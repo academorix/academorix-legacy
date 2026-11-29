@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Paragraph, Paragraphs, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 export interface AnnouncementEmailProps {
   academy: Academy;

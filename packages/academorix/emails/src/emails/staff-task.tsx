@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Staff push by email (spec 054 B5, Requirement 10.3): something in the recipient's scope needs a

@@ -1,7 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, senderOf, type EmailLocale } from "../i18n";
-import { personName } from "../names";
+import { bilingual, senderOf, type EmailLocale } from "../core/i18n";
+import { personName } from "../core/names";
 
 /** Account: confirm the address after sign-up (Better Auth `sendVerificationEmail`). */
 export interface VerifyEmailProps {

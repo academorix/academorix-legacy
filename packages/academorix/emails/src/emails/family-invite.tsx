@@ -1,7 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Steps, Title } from "../components/parts";
 import { emailMarkup } from "../components/markup";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * An academy invites a guardian to claim their child's record (people, spec 052). From the

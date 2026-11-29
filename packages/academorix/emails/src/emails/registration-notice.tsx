@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Academy → a guardian about a registration request they made: it arrived, or it was declined.

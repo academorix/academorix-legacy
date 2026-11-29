@@ -1,6 +1,6 @@
 import { Layout } from "../components/layout";
 import { Facts, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Website → the Academorix team inbox: a visitor sent a landing form (demo, DPA, beta). Academorix's

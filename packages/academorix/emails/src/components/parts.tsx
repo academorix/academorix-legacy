@@ -1,9 +1,9 @@
 import { defaultCastId } from "@academorix/ui/person";
-import { Button, Heading, Img, Link, Section, Text } from "../react-email";
+import { Button, Heading, Img, Link, Section, Text } from "../react/react-email";
 import type { ReactNode } from "react";
 
-import { frameCopy, isRtl, type EmailLocale } from "../i18n";
-import { color, font } from "../tokens";
+import { frameCopy, isRtl, type EmailLocale } from "../core/i18n";
+import { color, font } from "../core/tokens";
 import { useBrand, useRtl } from "./brand";
 import { DARK_HOOK } from "./dark-mode";
 import { FRAME, TITLE_SIZE } from "./frame";

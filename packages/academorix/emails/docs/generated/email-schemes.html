@@ -20,7 +20,7 @@ iframe{display:block;height:640px;border:1px solid #c9ccc4;border-radius:6px;bac
 <body>
 <header>
 <h1>Academorix emails in light and dark</h1>
-<p>Generated from <code>@academorix/emails</code> by <code>src/schemes.test.tsx</code>. Do not edit by hand. Regenerate with <code>UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/schemes.test.tsx</code>.</p>
+<p>Generated from <code>@academorix/emails</code> by <code>src/components/__tests__/schemes.test.tsx</code>. Do not edit by hand. Regenerate with <code>UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/components/__tests__/schemes.test.tsx</code>.</p>
 <p>Every template with its sample data. Academy templates are shown for two academy colours (purple is the palette the theming package gives a #7C3AED academy; gold is the raw colour, to show a light brand colour), Academorix's own mail in Academorix's colours, and the three account mails that take either frame in both.</p>
 <p><strong>Phone</strong> is the light scheme at 375 px: one surface edge to edge, the layout every client gets without media queries. The other columns are 620 px wide, where the message is one centred card.</p>
 <p><strong>Light</strong> and <strong>Dark</strong> are the two schemes the email declares, as a client that honours them shows them. <strong>Forced dark (simulation)</strong> is the light scheme after a model of a client that recolours an email itself: it flips the lightness of every colour and leaves images and locked image tiles alone. It is a simulation in this browser, not a rendering by Gmail, Outlook, Zoho or any other client; see docs/standards/EMAILS.md for what has not been tested in a real client.</p>

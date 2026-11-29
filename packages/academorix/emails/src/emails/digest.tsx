@@ -1,10 +1,10 @@
-import { Link, Section, Text } from "../react-email";
+import { Link, Section, Text } from "../react/react-email";
 
 import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Paragraph, Title } from "../components/parts";
-import { bilingual, isRtl, type EmailLocale } from "../i18n";
-import { color, font } from "../tokens";
+import { bilingual, isRtl, type EmailLocale } from "../core/i18n";
+import { color, font } from "../core/tokens";
 
 export interface DigestItem {
   title: string;

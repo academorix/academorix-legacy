@@ -11,13 +11,13 @@ import {
   Row,
   Section,
   Text,
-} from "../react-email";
+} from "../react/react-email";
 import type { ReactNode } from "react";
 
 import type { EmailPalette } from "@academorix/theming/email";
 
-import { frameCopy, isRtl, type EmailLocale } from "../i18n";
-import { color, font } from "../tokens";
+import { frameCopy, isRtl, type EmailLocale } from "../core/i18n";
+import { color, font } from "../core/tokens";
 import { ACADEMORIX_BRAND, BrandProvider, brandOf } from "./brand";
 import { barStyle, CHIP, DARK_HOOK, darkModeCss, lockedGround, type ChipTone } from "./dark-mode";
 import { FRAME, FRAME_BREAKPOINT, FRAME_PAD } from "./frame";

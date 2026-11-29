@@ -1,7 +1,7 @@
 # @academorix/emails
 
 React Email templates for the notification center, styled with the Academorix brand tokens
-(converted to hex in `src/tokens.ts` — email clients don't support `oklch()`; a test fails
+(converted to hex in `src/core/tokens.ts` — email clients don't support `oklch()`; a test fails
 when they drift from `@academorix/brand/tokens.css`).
 
 Every email Academorix sends is one of these templates — one frame, one set of body parts,

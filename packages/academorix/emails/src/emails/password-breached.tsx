@@ -1,6 +1,6 @@
 import { Layout } from "../components/layout";
 import { Cta, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Security: a password accepted while the breach check was unavailable was later found in a

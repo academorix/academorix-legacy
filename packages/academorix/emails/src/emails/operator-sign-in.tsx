@@ -1,6 +1,6 @@
 import { Layout } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Academorix staff: sign in to Ops without a password. One email carries both ways in: a

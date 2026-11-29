@@ -1,7 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, InlineLink, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
-import { personName } from "../names";
+import { bilingual, type EmailLocale } from "../core/i18n";
+import { personName } from "../core/names";
 
 /**
  * Security alert: a second factor or passkey was added or removed. For backup_codes,

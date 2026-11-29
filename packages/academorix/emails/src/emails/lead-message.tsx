@@ -1,7 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { InlineLink, Paragraph, Paragraphs, Small } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
-import { personName } from "../names";
+import { bilingual, type EmailLocale } from "../core/i18n";
+import { personName } from "../core/names";
 
 /**
  * CRM → a lead (a prospective family): a message written by academy staff. The lead has no

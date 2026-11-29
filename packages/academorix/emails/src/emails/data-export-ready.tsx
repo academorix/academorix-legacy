@@ -1,7 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
-import { personName } from "../names";
+import { bilingual, type EmailLocale } from "../core/i18n";
+import { personName } from "../core/names";
 
 /**
  * The member asked for a copy of their personal data (spec 057 V.30, `POST /identity/me/data-export`).

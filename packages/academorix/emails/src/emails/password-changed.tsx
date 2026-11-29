@@ -1,7 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, InlineLink, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
-import { personName } from "../names";
+import { bilingual, type EmailLocale } from "../core/i18n";
+import { personName } from "../core/names";
 
 /**
  * Security alert: the account's password was changed (a reset link was used, or the member

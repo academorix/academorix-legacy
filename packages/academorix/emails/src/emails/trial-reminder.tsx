@@ -1,6 +1,6 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
-import { bilingual, type EmailLocale, type FullCopy } from "../i18n";
+import { bilingual, type EmailLocale, type FullCopy } from "../core/i18n";
 
 /**
  * Academorix → the academy's billing managers: the free trial is ending, has ended, or the academy

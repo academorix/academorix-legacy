@@ -1,6 +1,6 @@
 import { Layout } from "../components/layout";
 import { Facts, Paragraph, Steps, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Website → the visitor (backlog NL2): one plain acknowledgement after a landing form (demo, DPA,

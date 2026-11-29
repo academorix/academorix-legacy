@@ -1,7 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
 import { emailMarkup } from "../components/markup";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Documents & forms → a child's guardians: a document is expiring, a copy was returned, or a form

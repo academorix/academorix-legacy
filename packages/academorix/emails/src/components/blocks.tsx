@@ -1,6 +1,6 @@
-import { Heading, Hr, Img, Section } from "../react-email";
+import { Heading, Hr, Img, Section } from "../react/react-email";
 
-import { color } from "../tokens";
+import { color } from "../core/tokens";
 import { DARK_HOOK } from "./dark-mode";
 import { Cta, Paragraph } from "./parts";
 

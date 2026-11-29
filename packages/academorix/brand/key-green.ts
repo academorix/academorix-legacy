@@ -68,13 +68,13 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "console boot splash",
   },
   {
-    path: "packages/academorix/emails/src/tokens.ts",
+    path: "packages/academorix/emails/src/core/tokens.ts",
     mode: "light",
     pattern: 'volt700: "{hex}"',
     why: "e-mail clients read no CSS variables",
   },
   {
-    path: "packages/academorix/emails/src/tokens.ts",
+    path: "packages/academorix/emails/src/core/tokens.ts",
     mode: "dark",
     pattern: 'volt: "{hex}"',
     why: "e-mail clients read no CSS variables",

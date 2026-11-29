@@ -1,6 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
-import { bilingual, senderOf, type EmailLocale } from "../i18n";
+import { bilingual, senderOf, type EmailLocale } from "../core/i18n";
 
 /** Account: choose a new password (Better Auth `sendResetPassword`). */
 export interface ResetPasswordEmailProps {

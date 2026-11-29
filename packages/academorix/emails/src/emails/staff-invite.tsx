@@ -1,8 +1,8 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Steps, Title, Who } from "../components/parts";
 import { emailMarkup } from "../components/markup";
-import { bilingual, type EmailLocale, type FullCopy } from "../i18n";
-import { personName } from "../names";
+import { bilingual, type EmailLocale, type FullCopy } from "../core/i18n";
+import { personName } from "../core/names";
 
 export type StaffInviteRole =
   | "coach"

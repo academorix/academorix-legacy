@@ -2,7 +2,7 @@ import { Layout, type Academy } from "../components/layout";
 import { Blocks } from "../components/blocks";
 import type { EmailBlock } from "../components/blocks";
 import { Cta, InlineLink, Paragraph, Paragraphs, Small, Title } from "../components/parts";
-import { bilingual, type EmailLocale } from "../i18n";
+import { bilingual, type EmailLocale } from "../core/i18n";
 
 /**
  * Marketing (spec 048) → a guardian or adult athlete who opted in to the academy's marketing

@@ -6,20 +6,20 @@ import { computeTheme, defineFonts, definePresets, EMPTY_TENANT_THEME } from "@a
 import { toEmailPalette, type EmailPalette } from "@academorix/theming/email";
 import { describe, expect, it } from "vitest";
 
-import { ACADEMORIX_BRAND, brandOf, FORCED_DARK_CONTRAST, TEXT_CONTRAST } from "./components/brand";
-import { contrast, forcedDark, textOn } from "./components/contrast";
-import { CHIP, DARK_HOOK } from "./components/dark-mode";
-import { FRAME, FRAME_BREAKPOINT, FRAME_PAD, TITLE_SIZE } from "./components/frame";
-import { ACADEMORIX_ICON } from "./components/layout";
-import { emailCastUrl } from "./components/parts";
+import { ACADEMORIX_BRAND, brandOf, FORCED_DARK_CONTRAST, TEXT_CONTRAST } from "../brand";
+import { contrast, forcedDark, textOn } from "../contrast";
+import { CHIP, DARK_HOOK } from "../dark-mode";
+import { FRAME, FRAME_BREAKPOINT, FRAME_PAD, TITLE_SIZE } from "../frame";
+import { ACADEMORIX_ICON } from "../layout";
+import { emailCastUrl } from "../parts";
 import {
   EMAIL_TEMPLATES,
   renderEmail,
   type Academy,
   type EmailTemplateName,
   type EmailTemplates,
-} from "./index";
-import { color, dark } from "./tokens";
+} from "../../index";
+import { color, dark } from "../../core/tokens";
 
 /*
  * Light and dark (docs/standards/EMAILS.md "Light and dark"). Every template is rendered for a set of
@@ -28,7 +28,7 @@ import { color, dark } from "./tokens";
  * dark mode (a model), and no colour set anywhere without a scheme hook.
  *
  * It also writes the review sheet, `docs/generated/email-schemes.html`:
- *   UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/schemes.test.tsx
+ *   UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/components/__tests__/schemes.test.tsx
  */
 
 /** The academy colours every template is checked with. */
@@ -639,7 +639,7 @@ iframe{display:block;height:640px;border:1px solid #c9ccc4;border-radius:6px;bac
 <body>
 <header>
 <h1>Academorix emails in light and dark</h1>
-<p>Generated from <code>@academorix/emails</code> by <code>src/schemes.test.tsx</code>. Do not edit by hand. Regenerate with <code>UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/schemes.test.tsx</code>.</p>
+<p>Generated from <code>@academorix/emails</code> by <code>src/components/__tests__/schemes.test.tsx</code>. Do not edit by hand. Regenerate with <code>UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/components/__tests__/schemes.test.tsx</code>.</p>
 <p>Every template with its sample data. Academy templates are shown for two academy colours (purple is the palette the theming package gives a #7C3AED academy; gold is the raw colour, to show a light brand colour), Academorix's own mail in Academorix's colours, and the three account mails that take either frame in both.</p>
 <p><strong>Phone</strong> is the light scheme at 375 px: one surface edge to edge, the layout every client gets without media queries. The other columns are 620 px wide, where the message is one centred card.</p>
 <p><strong>Light</strong> and <strong>Dark</strong> are the two schemes the email declares, as a client that honours them shows them. <strong>Forced dark (simulation)</strong> is the light scheme after a model of a client that recolours an email itself: it flips the lightness of every colour and leaves images and locked image tiles alone. It is a simulation in this browser, not a rendering by Gmail, Outlook, Zoho or any other client; see docs/standards/EMAILS.md for what has not been tested in a real client.</p>

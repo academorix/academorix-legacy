@@ -1,4 +1,4 @@
-import { color } from "../tokens";
+import { color } from "../core/tokens";
 
 /*
  * The frame's two layouts (docs/standards/ui.md 5g.12 "Email", owner 26 Nov: "too much wrapping

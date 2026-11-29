@@ -1,10 +1,10 @@
-import { Section, Text } from "../react-email";
+import { Section, Text } from "../react/react-email";
 
 import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
-import { bilingual, isRtl, type EmailLocale } from "../i18n";
-import { color, font, radius } from "../tokens";
+import { bilingual, isRtl, type EmailLocale } from "../core/i18n";
+import { color, font, radius } from "../core/tokens";
 
 /**
  * A scheduled report (Reports & exports → Schedules). The reporting job builds these props

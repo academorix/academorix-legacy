@@ -1,4 +1,4 @@
-import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -606,6 +606,64 @@ export const recordOperatorStepUp = api(
       const roster = await isOperator({ userId: a.userID });
       if (!roster.operator) return { recorded: false };
       await logOperatorAction(a, null, "operator.step_up", `Confirmed it's them with ${way}.`);
+      return { recorded: true };
+    }),
+);
+
+/** A well-formed `usr_…` id as the rows hold it, or null. */
+function userIdOf(raw: string) {
+  try {
+    return toPublicId("user", fromPublicId("user", raw));
+  } catch {
+    return null;
+  }
+}
+
+/** ACA-2772: an operator's own account changes, as the trail words them (identity account-events.ts). */
+export const ACCOUNT_CHANGE_WORDS: Readonly<Record<string, string>> = {
+  "password.changed": "changed their password",
+  "sign_in.new_country": "signed in from a new country",
+  "totp.enabled": "turned on an authenticator app",
+  "totp.disabled": "turned off their authenticator app",
+  "passkey.added": "added a passkey",
+  "passkey.removed": "removed a passkey",
+  "backup_codes.regenerated": "made new backup codes",
+  "email.changed": "changed their email address",
+  "session.revoked": "signed out a session",
+  "recovery.started": "asked for account recovery",
+  "recovery.finished": "finished account recovery",
+};
+
+/**
+ * ACA-2772: a change to an operator's OWN account (a password, a factor, a session, recovery): one
+ * `operator.account_change` row in the operator trail, platform-wide, with the change's words only
+ * (never a factor, a code, an address, a device or a place). Called by identity's account-change
+ * dispatcher, which runs where there is no AuthData (Better Auth's own routes), so like the
+ * scheduled trail above it names the operator and asks the roster: anyone off it, or a change not in
+ * the list, records nothing. It writes a row ABOUT the named operator's own account, never an action
+ * taken on someone else.
+ */
+export const recordOperatorAccountChange = api(
+  { expose: false, method: "POST", path: "/internal/support/trail/account-change" },
+  async (req: { operatorUserId: string; event: string }): Promise<{ recorded: boolean }> =>
+    guard(async () => {
+      const words = Object.hasOwn(ACCOUNT_CHANGE_WORDS, req.event)
+        ? ACCOUNT_CHANGE_WORDS[req.event]
+        : undefined;
+      if (!words) return { recorded: false };
+      const userId = userIdOf(req.operatorUserId);
+      if (!userId) return { recorded: false };
+      const row = await withGlobal(await getOrm(), (em) =>
+        em.findOne(OperatorRosterRow, { userId }),
+      );
+      if (!row) return { recorded: false };
+      await logOperatorAction(
+        { userID: userId, displayName: row.name || "Operator" },
+        null,
+        "operator.account_change",
+        `Their own account: ${words}.`,
+        { key: req.event },
+      );
       return { recorded: true };
     }),
 );

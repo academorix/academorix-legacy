@@ -19,6 +19,10 @@ import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
 import { enabledSocialProviders, getAuth, isTrustedCallbackURL } from "./better-auth";
 import { handleOneTimeLink } from "./one-time-links";
+import { answerTranslated } from "./auth-translate";
+import { translatedSessionOf } from "./refresh-token-store";
+import { JWT_SHAPE } from "./refresh-token-rule";
+import { sessionCredentialGate } from "./session-idle";
 import { linkChecks } from "./one-time-link-browser";
 import { heldByAcademy } from "./academy-removal-rule";
 import { idempotencyStore, signupAttempts } from "./cache";
@@ -79,6 +83,25 @@ export const betterAuth = api.raw(
     // A host-only cookie from before the domain-wide one would be read first (see the file).
     if (isSessionRoute(req.url ?? ""))
       expireLegacySessionCookies(resp, legacyCookieExpiries(envConfig().sessionCookieDomain));
+    // ACA-2783: a bearer app with a refresh family sends its access JWT; Better Auth gets the
+    // session it stands for, server-side (auth-translate.ts). Any other credential naming a
+    // refresh-bound or idle session is refused before Better Auth reads it (session-idle.ts).
+    const authorization = [req.headers.authorization].flat()[0];
+    const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+    if (bearer && JWT_SHAPE.test(bearer)) {
+      const translated = await translatedSessionOf(bearer);
+      if (translated) {
+        await answerTranslated(req, resp, translated);
+        return;
+      }
+    }
+    if ((await sessionCredentialGate({ authorization, cookie: req.headers.cookie })) === "refuse") {
+      resp.writeHead(401, { "content-type": "application/json" });
+      resp.end(
+        JSON.stringify({ code: "unauthenticated", message: "the session ended; sign in again" }),
+      );
+      return;
+    }
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },

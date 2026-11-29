@@ -95,6 +95,7 @@ import {
   signInCodePlugin,
 } from "./sign-in-code";
 import { DISABLED_CODE_PATHS } from "./sign-in-code-rule";
+import { ACCESS_TOKEN_EXPIRATION } from "./refresh-token-rule";
 import {
   claimOwnVerification,
   clearOwnVerification,
@@ -495,6 +496,11 @@ function create(
         providerMfa: { type: "boolean", required: false, input: false },
         // AuthRealmStates F: a single sign-on step-up, set only by sso-step-up.ts, never input.
         ssoStepUpAt: { type: "date", required: false, input: false },
+        // Which of our apps the session is (`mobile` / `desktop`, sign-in-alert.ts and
+        // desktop-sign-in.ts), and ACA-2783: whether its token was traded for a refresh family
+        // (refresh-tokens.ts; then the token itself is refused). Never input.
+        client: { type: "string", required: false, input: false },
+        refreshBound: { type: "boolean", required: false, input: false },
       },
     },
     user: {
@@ -580,6 +586,9 @@ function create(
       ownVerificationPlugin(),
       jwt({
         jwt: {
+          // ACA-2783: ten minutes (refresh-token-rule.ts). A bearer app with a refresh family gets a
+          // new one per refresh; an older app mints one from its session token as before.
+          expirationTime: ACCESS_TOKEN_EXPIRATION,
           definePayload: ({ user, session }) => ({
             name: user.name,
             personId: (user as { personId?: string | null }).personId ?? null,
@@ -592,6 +601,8 @@ function create(
               (session as { impersonationId?: string | null }).impersonationId ?? null,
             // The session's second factor (spec 046, 5.3) travels with the token it mints.
             secondFactor: asSecondFactor((session as { secondFactor?: unknown }).secondFactor),
+            // ACA-2783: minted for a refresh-bound session (auth.ts checks its family is live).
+            rot: "refreshBound" in session && session.refreshBound === true,
           }),
         },
       }),

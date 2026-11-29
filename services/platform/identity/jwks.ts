@@ -8,7 +8,8 @@ import { db } from "./db";
 /*
  * JWT verification for mobile / M2M callers, against the public keys Better Auth's jwt plugin
  * publishes (the `jwks` table, also served at /auth/jwks). Keys are cached in-process for a
- * few minutes, so a request carrying a JWT needs no session lookup.
+ * few minutes, so a request carrying a JWT needs no session lookup (a rotated one, `rot`, has its
+ * family checked at most every 30 seconds: refresh-token-store.ts `familyLiveForSession`).
  */
 
 export interface AccessClaims extends JWTPayload {
@@ -22,6 +23,12 @@ export interface AccessClaims extends JWTPayload {
   impersonationId?: string | null;
   /** The second factor the session's sign-in completed (identity/second-factor.ts). */
   secondFactor?: string | null;
+  /**
+   * ACA-2783: minted for a refresh-bound session (a bearer app's family, refresh-tokens.ts). The
+   * authHandler then checks the family is still live, and /auth/* routes accept it in place of the
+   * session token (api.ts).
+   */
+  rot?: boolean;
 }
 
 let cache: { at: number; keys: Map<string, { key: VerifyKey; alg: string }> } | null = null;

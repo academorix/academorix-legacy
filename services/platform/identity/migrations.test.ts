@@ -71,6 +71,10 @@ describe("identity migrations", () => {
         "signup_nonces",
         "passkey",
         "persons",
+        // ACA-2783: refresh-token families and their hashed tokens, the session's own (global like
+        // "session"), code-enforced by token hash or server-held session id (refresh-token-store.ts).
+        "refresh_families",
+        "refresh_tokens",
         "session",
         "twoFactor",
         "uae_pass_links",

@@ -251,6 +251,10 @@ export const PLATFORM_ERROR_CODES = [
   "identity_preferred_name_is_at_most_characters",
   "identity_second_factor_required",
   "identity_session_ended",
+  // ACA-2783: token rotation refused for this session (the app keeps its session token), and a
+  // refresh that spent nothing (try again).
+  "identity_refresh_not_available",
+  "identity_refresh_try_again",
   "identity_session_has_ended_sign_in_again",
   "identity_sign_in_again_to_add_passkey",
   "identity_sign_in_again_to_confirm",

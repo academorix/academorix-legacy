@@ -753,3 +753,78 @@ same URL. That page posts the token and is design-first (ACA-2786), as is the wa
 outside development until both exist. After completion the member signs in as
 usual (password, sign-in link or code) and lands on set-up. One Playwright run on staging (outside the box) covers the
 console steps and, once its page exists, the cancel link.
+
+## Session tokens hardened (ACA-2783)
+
+The phone app (and the desktop app once its shell adopts it) no longer rides one long-lived session token. After a
+sign-in it trades the session token for a ten-minute access JWT and a single-use refresh token, and rotates the pair
+as it goes. A member's own session also ends when idle. Rules and the threat model: `refresh-token-rule.ts`; the
+store: `refresh-token-store.ts`; the routes: `refresh-tokens.ts`; the idle gate: `session-idle.ts`; the /auth/* stand-in:
+`auth-translate.ts`; the client: `@academorix/identity` `rotatingBearer`. Device-key binding (DPoP-style) is not in this
+piece (the CTO's call).
+
+- **Start.** `POST /identity/tokens/start`, the app's own session token as the bearer. Only a session our app marked
+  as its own (`session.client` = `mobile` / `desktop`), never a browser cookie, a support or realm-host session, an
+  access JWT or an API key. It answers `{ accessToken, accessExpiresAt, refreshToken, refreshExpiresAt }` and makes the
+  session **refresh-bound** (migration 44, `session.refreshBound`): from then on its session token is refused as a
+  bearer, as a cookie (its signed value is a valid cookie) and on every /auth/* route. Behind the platform flag
+  `identity.refreshRotation` (on in development and staging, off in production until the phone app that uses it ships
+  and passes its staging run; a kept kill switch): off or unreadable, the start answers
+  `identity_refresh_not_available` and the app keeps its session token.
+- **Refresh.** `POST /identity/tokens/refresh` `{ refreshToken }` (public: the token is the credential). Single use:
+  the token is spent under the family's row lock and the next one is issued (`generation + 1`). Every refusal is one
+  answer, `identity_session_ended` (unknown, spent, expired, idle, ended). A mint failure spends nothing
+  (`identity_refresh_try_again`, 409). Refresh and revoke never wait for the flag: switching it off signs nobody out.
+- **Reuse.** A spent token presented again (by the thief or the app) ends the whole family and its session at once,
+  records `session.refresh_reused` (client word and generation only) and sends the new-sign-in email. Two refreshes
+  racing with one token are a reuse (fail closed): the client keeps one refresh in flight.
+- **Access JWT.** Better Auth's jwt plugin, ten minutes for everyone (`expirationTime`). One minted for a bound session
+  carries `rot: true`; the authHandler then checks its family is live (cached 30 s per session,
+  `familyLiveForSession`), so a family that ends takes its access tokens with it within 30 s. `/auth/token` is refused
+  for a bound session and for every translated request: an access JWT never mints another.
+- **/auth/* routes.** The app holds no session token, so its access JWT stands in: api.ts finds the live family's
+  session (`translatedSessionOf`) and hands Better Auth the same request with that session's token, server-side
+  (`auth-translate.ts`). The answer's `set-auth-token` and session cookies are stripped. A session Better Auth
+  re-issues (turning a factor on does) carries the family only when it is the same person's and was made by that
+  request; anything else is deleted at once.
+- **Ends.** `POST /identity/tokens/revoke` `{ refreshToken }` (the app's sign-out) ends the family and its session.
+  Every other way a session ends (sign out, "sign out everywhere", a password change that signs other devices out, a
+  recovery or reset, an expired session, an erase) ends its families through migration 44's delete trigger
+  (`session_ended`), so no family outlives its session.
+- **Idle expiry by realm.** Members: 24 hours without a request on the web and in the desktop app, 14 days on the
+  phone, never longer than the strictest academy session lifetime (`security.session.maxAgeHours`), judged at every
+  credential that comes in (the authHandler and the /auth/* mount) and, for a family, at its refresh; an idle session
+  is deleted and `session.ended_by_policy` (`reason: idle`) recorded. Operators keep 30 minutes idle and 12 hours
+  absolute (`operator-session.ts`); officials follow their authority's policy (`realm-policy.ts`); a support session
+  ends with its grant. The web part is behind `identity.sessionIdleExpiry` (on in development and staging, off in
+  production until its staging run); a family's idle window always applies.
+- **Older apps.** An app that only knows the session token never starts a family: its session stays unbound and works
+  exactly as before (raw bearer, `/auth/token` mints, JWTs) until it ends, then the app's next call answers 401 and it
+  signs in again.
+
+### Threat model
+
+In model: a refresh token copied off the device; a stolen access JWT; a copy of a bound session's token (as a bearer
+or a cookie); a browser, support, realm-host session or API key trying to start a family; two refreshes racing; an
+idle device picked up weeks later; an oracle on which refusal it was; a client-supplied tenant; a translated request
+that tries to mint, to read the session token back, or to carry a family onto someone else's session. Accepted: a
+thief with a stolen refresh token can end the family on purpose (that signs the person out). Out of model: a
+compromised device that reads the token as it is written (device-key binding), a hostile database administrator, and
+Oversight mobile (no real sign-in yet, ACA-1325: a realm session can't start a family).
+
+### What each route parses (auth-read rule, 24 Nov)
+
+| Route | Methods | Parsed by | Content types | Counted or refused |
+| --- | --- | --- | --- | --- |
+| `POST /identity/tokens/start` | POST | Encore's typed decoder | no body read | per account (10/min); a bearer app session only |
+| `POST /identity/tokens/refresh` | POST | Encore's typed decoder | JSON; anything else is refused by Encore or decoded into the one field | per network (120/min); value-free refusal |
+| `POST /identity/tokens/revoke` | POST | Encore's typed decoder | JSON, as above | per network (30/min); always ok |
+| `/auth/*` with a rotated access JWT | every method Better Auth serves | Better Auth itself (the request is handed over whole, `auth-translate.ts`) | JSON and `application/x-www-form-urlencoded` exactly as Better Auth parses them (tested through the real `auth.handler`); body capped at 256 KiB | `/token` refused (403); Better Auth's own limits apply as before |
+| `/auth/*` with a session token or cookie | every method | headers only, before Better Auth | the body is not read | a bound or idle session is refused (401) |
+
+### Following the flow to where the user lands
+
+No redirect, no form post, no cookie on a browser host: the routes are JSON calls from the installed app. The refresh
+token lives in the app's secure storage in place of the session token; the access JWT in memory only. A refused
+refresh clears storage and the app shows its sign-in. The older app's flow is unchanged. Mobile releases need an app
+update: until the store build with `rotatingBearer` ships, every phone stays on its session token.

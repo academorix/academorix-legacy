@@ -40,7 +40,9 @@ import {
   realmPolicyOf,
   touchRealmSession,
 } from "./realm-policy";
+import { familyLiveForSession } from "./refresh-token-store";
 import { recordSecurityEvent } from "./security-events-store";
+import { judgeSessionIdle } from "./session-idle";
 import { db } from "./db";
 import {
   academyEntryFor,
@@ -59,7 +61,9 @@ import { coded } from "../../lib/errors";
 
 /*
  * The one authHandler. A session cookie, a bearer session token, a JWKS-verified JWT or an
- * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
+ * academy API key (`Bearer amx_…`, identity/api-keys.ts) becomes AuthData. ACA-2783: a session whose
+ * token was traded for a refresh family (refresh-tokens.ts) answers only to its access JWT, whose
+ * family must still be live; a member's own session ends when idle (session-idle.ts). The tenant is the session's `activeTenantId` (or the JWT's claim) and is
  * re-checked against an active membership; grants come from iam (cached per user × tenant),
  * and whether the academy is read-only (trial ended, no plan) from tenancy.
  * The only client headers read besides credentials are X-Scope-Path, kept only inside a grant,
@@ -141,6 +145,12 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     // Sign-in by realm: a session bound to a realm's host is never carried by a JWT (it would
     // drop the realm and its policy). One minted from such a session is refused.
     if (typeof claims.sid === "string" && (await isRealmSession(claims.sid))) return null;
+    // ACA-2783: a rotated JWT dies with its family (a reuse, sign out, idle), within 30 seconds.
+    if (
+      claims.rot === true &&
+      !(typeof claims.sid === "string" && (await familyLiveForSession(claims.sid)))
+    )
+      return null;
     return {
       method: "jwt",
       userUuid: claims.sub,
@@ -172,11 +182,26 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     lastActiveAt?: Date | string | null;
     signInMethod?: string | null;
     providerMfa?: boolean | null;
+    client?: string | null;
+    refreshBound?: boolean | null;
   };
   // The platform's session lifetime ends every session. An academy's shorter one (spec 044, 5.8)
   // applies only while that academy is the one in use (realm-entry-rule.ts, ACA-2778): it no longer
   // ends the session in the person's other academies.
   if (sessionTooOld(session.createdAt)) return null;
+  // ACA-2783: the token of a refresh-bound session was traded for a family; only the family's
+  // access JWT works now (as a bearer or as a cookie, the token itself is refused).
+  if (session.refreshBound === true) return null;
+  // ACA-2783: a member's own session ends after its idle window (session-idle.ts).
+  const idle = await judgeSessionIdle({
+    id: session.id,
+    userId: user.id,
+    client: session.client ?? null,
+    lastActiveAt: session.lastActiveAt ?? null,
+    realmKind: session.realmKind ?? null,
+    impersonationId: session.impersonationId ?? null,
+  });
+  if (idle === "ended") return null;
   return {
     method: bearer ? "bearer" : "session_cookie",
     userUuid: user.id,

@@ -17,28 +17,6 @@ import type { src } from "./src";
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
-    /**
-     * What a removal did: counts only, never a name, an address or a key.
-     */
-    export interface AcademyAccessEnded {
-        /**
-         * The person whose access ended (`usr_…`).
-         */
-        userId: string
-
-        /**
-         * The membership's status now.
-         */
-        status: "removed" | "left"
-
-        cause: EndCause
-        sessionsEnded: number
-        sessionsMoved: number
-        grantsRevoked: number
-        invitesRevoked: number
-        apiKeysRevoked: number
-    }
-
     export interface AcademySignIn {
         /**
          * The academy turned `security.signIn.*` on; until then its older settings apply.
@@ -188,18 +166,6 @@ export namespace identity {
         code: string
 
         expiresAt: string
-    }
-
-    export interface CancelMemberRecoveryResponse {
-        /**
-         * cancelled: the wait was stopped; closed: the set-up window was closed; ended: it had ended.
-         */
-        outcome: "cancelled" | "closed" | "ended"
-
-        /**
-         * Sessions of the account that were ended now.
-         */
-        sessionsEnded: number
     }
 
     export interface ChangeMemberRequest {
@@ -372,11 +338,6 @@ export namespace identity {
         startUrl: string | null
     }
 
-    /**
-     * Why a membership ended; also the `memberships.end_cause` column (migration 49).
-     */
-    export type EndCause = "removed" | "left" | "deprovisioned"
-
     export interface ExchangeRequest {
         host: string
         code: string
@@ -452,10 +413,6 @@ export namespace identity {
         role: string | null
         emailDomain: string | null
         expiresAt: string | null
-    }
-
-    export interface LeaveAcademyRequest {
-        idempotencyKey: string
     }
 
     export interface LockSessionRequest {
@@ -571,18 +528,6 @@ export namespace identity {
          * A platform operator suspended the active academy: the apps show the "Suspended" screen.
          */
         academySuspended: boolean
-
-        /**
-         * ACA-2778: the realm in use doesn't accept how this session signed in (or it is too old or idle
-         * there): the session has no academy access and the apps send the person to that realm's
-         * sign-in. `slug` is the academy's (its realm sign-in page), null for an organization (its
-         * members reach its single sign-on from the email they sign in with). Null otherwise.
-         */
-        realmSignIn: {
-            kind: string
-            id: string
-            slug: string | null
-        } | null
     }
 
     /**
@@ -605,63 +550,6 @@ export namespace identity {
         expression: string | null
         background: string | null
         extras: string[]
-    }
-
-    /**
-     * Spelled out (Encore's API parser reads this type in the response).
-     */
-    export type MemberRecoveryStatus = "waiting" | "cancelled" | "completed" | "closed" | "refused"
-
-    export interface MemberRecoveryTokenRequest {
-        token: string
-    }
-
-    export interface MemberRecoveryTokenRequest {
-        token: string
-    }
-
-    /**
-     * The view of a request a status read answers with (never a token, a code or an address).
-     */
-    export interface MemberRecoveryView {
-        status: MemberRecoveryStatus
-        /**
-         * Nothing changes before this time (ISO).
-         */
-        waitUntil: string
-
-        /**
-         * After completion: set-up is due until this time (ISO); null before.
-         */
-        enrolUntil: string | null
-
-        /**
-         * The wait was shortened by a verified identity.
-         */
-        shortened: boolean
-    }
-
-    export interface MemberRecoveryWire {
-        /**
-         * Keep it in this browser to read the request again (`/identity/recovery/status`).
-         */
-        statusToken: string
-
-        status: MemberRecoveryStatus
-        /**
-         * Nothing changes before this time (ISO).
-         */
-        waitUntil: string
-
-        /**
-         * After completion: set-up is due until this time (ISO); null before.
-         */
-        enrolUntil: string | null
-
-        /**
-         * The wait was shortened by a verified identity.
-         */
-        shortened: boolean
     }
 
     export interface MyAppearanceResponse {
@@ -745,8 +633,7 @@ export namespace identity {
          * staff-factor-reset.ts) and they have not set up a new one yet: until this time (ISO) set-up is
          * due now (`enrolmentDue`, `requirement: "required"`), with or without an academy policy, so every
          * app sends them to set-up first and the server withholds academy access until they enrol. Null
-         * when there is no open reset window. A completed self-serve recovery (ACA-2768,
-         * member-recovery.ts) opens the same window for 24 hours, account-wide; the later one is shown.
+         * when there is no open reset window.
          */
         resetSetupUntil: string | null
     }
@@ -931,6 +818,20 @@ export namespace identity {
      */
     export type RecoveryStatus = "pending" | "approved" | "declined" | "cancelled" | "used" | "lapsed"
 
+    export interface RefreshTokenRequest {
+        /**
+         * The refresh token (`amr_…`) the last start or refresh answered.
+         */
+        refreshToken: string
+    }
+
+    export interface RefreshTokenRequest {
+        /**
+         * The refresh token (`amr_…`) the last start or refresh answered.
+         */
+        refreshToken: string
+    }
+
     export interface RegisterAccountRequest {
         email: string
         /**
@@ -967,10 +868,6 @@ export namespace identity {
          * response without it. The browser stores it; the client never reads it.
          */
         setCookie: string
-    }
-
-    export interface RemoveFromAcademyRequest {
-        idempotencyKey: string
     }
 
     export interface ResendRequest {
@@ -1228,26 +1125,6 @@ export namespace identity {
         enrolUntil: string
     }
 
-    export interface StartMemberRecoveryRequest {
-        email: string
-        /**
-         * SHA-256 (base64url) of a verifier the asking browser keeps; the code works only with it.
-         */
-        challenge: string
-
-        /**
-         * The language the page is in: the email is written in it.
-         */
-        locale?: string
-    }
-
-    export interface StartMemberRecoveryResponse {
-        /**
-         * Always this, for every address.
-         */
-        status: "code_sent"
-    }
-
     export interface StepUpRequest {
         idempotencyKey: string
         /**
@@ -1287,6 +1164,24 @@ export namespace identity {
         unmapped?: string[]
     }
 
+    /**
+     * What a bearer client holds after a start or a refresh.
+     */
+    export interface TokenPair {
+        /**
+         * The access JWT (ten minutes).
+         */
+        accessToken: string
+
+        accessExpiresAt: string
+        /**
+         * The next refresh token: single use.
+         */
+        refreshToken: string
+
+        refreshExpiresAt: string
+    }
+
     export interface UserAppearanceWire {
         /**
          * light | dark | system
@@ -1304,15 +1199,6 @@ export namespace identity {
         textSize: string
 
         updatedAt: string
-    }
-
-    export interface VerifyMemberRecoveryRequest {
-        email: string
-        code: string
-        /**
-         * The verifier whose SHA-256 was the start step's challenge.
-         */
-        verifier: string
     }
 
     export class ServiceClient {
@@ -1333,7 +1219,6 @@ export namespace identity {
             this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
-            this.cancelMemberRecovery = this.cancelMemberRecovery.bind(this)
             this.cancelMyOperatorRecovery = this.cancelMyOperatorRecovery.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
@@ -1350,13 +1235,11 @@ export namespace identity {
             this.getAuthoritySso = this.getAuthoritySso.bind(this)
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
-            this.leaveAcademy = this.leaveAcademy.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
             this.lockMySession = this.lockMySession.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
-            this.memberRecoveryStatus = this.memberRecoveryStatus.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
             this.myOperatorRecovery = this.myOperatorRecovery.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
@@ -1373,9 +1256,9 @@ export namespace identity {
             this.passkeyStepUpOptions = this.passkeyStepUpOptions.bind(this)
             this.passkeyStepUpVerify = this.passkeyStepUpVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
+            this.refreshTokens = this.refreshTokens.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
-            this.removeFromAcademy = this.removeFromAcademy.bind(this)
             this.reportPasskeyFailure = this.reportPasskeyFailure.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
@@ -1384,6 +1267,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.resetStaffSecondStep = this.resetStaffSecondStep.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
+            this.revokeTokens = this.revokeTokens.bind(this)
             this.rotateApiKey = this.rotateApiKey.bind(this)
             this.saveAcademySso = this.saveAcademySso.bind(this)
             this.saveAuthoritySso = this.saveAuthoritySso.bind(this)
@@ -1403,13 +1287,12 @@ export namespace identity {
             this.ssoSamlAcs = this.ssoSamlAcs.bind(this)
             this.ssoSamlMetadata = this.ssoSamlMetadata.bind(this)
             this.ssoStart = this.ssoStart.bind(this)
-            this.startMemberRecovery = this.startMemberRecovery.bind(this)
+            this.startTokens = this.startTokens.bind(this)
             this.stepUp = this.stepUp.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
             this.testAcademySso = this.testAcademySso.bind(this)
             this.testAuthoritySso = this.testAuthoritySso.bind(this)
             this.testOrganizationSso = this.testOrganizationSso.bind(this)
-            this.verifyMemberRecovery = this.verifyMemberRecovery.bind(this)
         }
 
         /**
@@ -1578,17 +1461,6 @@ export namespace identity {
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
-        }
-
-        /**
-         * `POST /identity/recovery/cancel` — "This wasn't me", from any device and without a session: a
-         * waiting request is cancelled, a completed one's set-up window closes, and every session of the
-         * account ends (each time it is used: the click says someone else may be in).
-         */
-        public async cancelMemberRecovery(params: MemberRecoveryTokenRequest): Promise<CancelMemberRecoveryResponse> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/cancel`, JSON.stringify(params))
-            return await resp.json() as CancelMemberRecoveryResponse
         }
 
         /**
@@ -1813,23 +1685,6 @@ export namespace identity {
         }
 
         /**
-         * "Leave this academy". The member leaves the academy their session is in (never one named in the
-         * request), after a second factor proved in the last few minutes. The academy's only owner can't
-         * leave it: they make someone else an owner first (judged under the academy's lock, so two owners
-         * leaving at once can't both go). The same effects as a removal, the caller's own sessions included.
-         */
-        public async leaveAcademy(params: LeaveAcademyRequest): Promise<AcademyAccessEnded> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/leave`, undefined, {headers})
-            return await resp.json() as AcademyAccessEnded
-        }
-
-        /**
          * `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included).
          */
         public async listApiKeys(): Promise<ApiKeyList> {
@@ -1910,15 +1765,6 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/me`)
             return await resp.json() as MeWire
-        }
-
-        /**
-         * `POST /identity/recovery/status` — the request as the browser holding its status token sees it.
-         */
-        public async memberRecoveryStatus(params: MemberRecoveryTokenRequest): Promise<MemberRecoveryView> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/status`, JSON.stringify(params))
-            return await resp.json() as MemberRecoveryView
         }
 
         /**
@@ -2122,6 +1968,16 @@ export namespace identity {
             return await resp.json() as PasswordPolicyResponse
         }
 
+        /**
+         * `POST /identity/tokens/refresh` — public on purpose: the refresh token is the credential (the
+         * access JWT may have expired). Single use; every refusal is the same `identity_session_ended`.
+         */
+        public async refreshTokens(params: RefreshTokenRequest): Promise<TokenPair> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/tokens/refresh`, JSON.stringify(params))
+            return await resp.json() as TokenPair
+        }
+
         public async registerAccount(params: RegisterAccountRequest): Promise<RegisterAccountResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
@@ -2145,24 +2001,6 @@ export namespace identity {
             return await resp.json() as {
     removed: boolean
 }
-        }
-
-        /**
-         * "Remove from academy". An owner or admin (`iam.grants.manage` on the academy root) with a second
-         * factor proved in the last few minutes ends another person's access to the session's academy.
-         * Only an owner removes an owner; the caller removes themself only by leaving. A person who is not
-         * (and never was) a member of this academy answers not_found, whatever academy they belong to. The
-         * id is compared in its one spelling, and the owner rules are judged under the academy's lock.
-         */
-        public async removeFromAcademy(userId: string, params: RemoveFromAcademyRequest): Promise<AcademyAccessEnded> {
-            // Convert our params into the objects we need for the request
-            const headers = makeRecord<string, string>({
-                "idempotency-key": params.idempotencyKey,
-            })
-
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/academy/members/${encodeURIComponent(userId)}/remove`, undefined, {headers})
-            return await resp.json() as AcademyAccessEnded
         }
 
         /**
@@ -2303,6 +2141,20 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/revoke`, undefined, {headers})
             return await resp.json() as ApiKeyView
+        }
+
+        /**
+         * `POST /identity/tokens/revoke` — the app signs out with its refresh token: the family and its
+         * session end. Always answers ok (nothing about the token is revealed).
+         */
+        public async revokeTokens(params: RefreshTokenRequest): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/tokens/revoke`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         /**
@@ -2643,12 +2495,14 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/recovery/start` — email a code (the same answer for every address).
+         * `POST /identity/tokens/start` — the phone or desktop app trades its own session token (sent as
+         * the bearer) for a refresh family. Only that app's own session (`session.client`), never a
+         * browser cookie, a support or realm-host session, an access JWT or an API key.
          */
-        public async startMemberRecovery(params: StartMemberRecoveryRequest): Promise<StartMemberRecoveryResponse> {
+        public async startTokens(): Promise<TokenPair> {
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/start`, JSON.stringify(params))
-            return await resp.json() as StartMemberRecoveryResponse
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/tokens/start`)
+            return await resp.json() as TokenPair
         }
 
         public async stepUp(params: StepUpRequest): Promise<{
@@ -2719,15 +2573,6 @@ export namespace identity {
             return await resp.json() as {
     startUrl: string
 }
-        }
-
-        /**
-         * `POST /identity/recovery/verify` — the emailed code opens the waiting request.
-         */
-        public async verifyMemberRecovery(params: VerifyMemberRecoveryRequest): Promise<MemberRecoveryWire> {
-            // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/recovery/verify`, JSON.stringify(params))
-            return await resp.json() as MemberRecoveryWire
         }
     }
 }

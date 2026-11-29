@@ -359,6 +359,20 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "member self-serve recovery: on in development only; off in staging and production until the cancel page its links open and the waiting page exist (ACA-2786 item 2), then staging (its Playwright run) and production; then a kept kill switch",
     removal: "services/platform/identity/README.md (Member self-serve recovery)",
   },
+  "identity.refreshRotation": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "rotating refresh tokens for the bearer apps: on in development and staging, off in production until the phone app that uses them ships and passes its staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Session tokens hardened)",
+  },
+  "identity.sessionIdleExpiry": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "members' sessions end when idle (24 h web / desktop, 14 days phone): on in development and staging, off in production until its staging run; then a kept kill switch",
+    removal: "services/platform/identity/README.md (Session tokens hardened)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,

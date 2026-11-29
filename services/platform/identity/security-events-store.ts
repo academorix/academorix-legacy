@@ -28,6 +28,9 @@ export const SECURITY_ACTIONS = [
   "session.ended_by_policy",
   // ACA-2778: the realm in use doesn't accept the session (any host): ids and the reason only.
   "session.realm_sign_in_required",
+  // ACA-2783: a spent refresh token was presented again; its family and session were ended (the
+  // client word and the token's generation only, never a token).
+  "session.refresh_reused",
   // The member session lock (session-lock.ts): ids and the way only.
   "session.locked",
   "session.unlocked",

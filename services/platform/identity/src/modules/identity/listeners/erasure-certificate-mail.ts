@@ -7,7 +7,7 @@ import { notifications, tenancy } from "~encore/clients";
 import {
   erasureCertificateIssued,
   type ErasureCertificateIssuedV1,
-} from "../../../../../tenancy/events";
+} from "../../../../../tenancy/src/infra/topics";
 import type { DeletionContact } from "../../account/services/account-deletion-mail";
 import { db } from "../../../infra/database";
 

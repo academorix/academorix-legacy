@@ -16,7 +16,7 @@ import {
   type HostSet,
 } from "../../../../../../lib/env-config";
 import { guard } from "../../../../../../lib/errors";
-import { operatorFor } from "../../../../operator-console";
+import { operatorFor } from "../../support/actions/operator-console";
 import {
   appStoreConnectKey,
   cloudflareWorkersReadToken,
@@ -27,7 +27,7 @@ import type {
   OperatorLiveReleaseEntryWire,
   OperatorLiveReleaseSourceWire,
   OperatorLiveReleaseSource,
-} from "../../../../wire";
+} from "../../support/functions/wire";
 
 /*
  * Ops → Releases, "Live now" (ACA-2433): what is actually live, read-only, next to the hand-set

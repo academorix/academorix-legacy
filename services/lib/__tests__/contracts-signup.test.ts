@@ -14,10 +14,16 @@ import type {
   RegisterAccountResponse,
   SignupOutboxResponse,
 } from "../../platform/identity/src/modules/signup/actions/signup";
-import type { BuyTopUpResponse } from "../../platform/tenancy/ai-top-ups";
-import type { AcademyBillingWire, SubscribeResponse } from "../../platform/tenancy/billing";
-import type { AcademyPlanWire } from "../../platform/tenancy/plans";
-import type { CreatedAcademyWire, SlugAvailabilityWire } from "../../platform/tenancy/signup";
+import type { BuyTopUpResponse } from "../../platform/tenancy/src/modules/tenancy/actions/ai-top-ups";
+import type {
+  AcademyBillingWire,
+  SubscribeResponse,
+} from "../../platform/tenancy/src/modules/billing/actions/billing";
+import type { AcademyPlanWire } from "../../platform/tenancy/src/modules/tenancy/actions/plans";
+import type {
+  CreatedAcademyWire,
+  SlugAvailabilityWire,
+} from "../../platform/tenancy/src/modules/tenancy/actions/signup";
 
 /*
  * Contract drift check for self-serve sign-up (type level, like contracts.test.ts): every

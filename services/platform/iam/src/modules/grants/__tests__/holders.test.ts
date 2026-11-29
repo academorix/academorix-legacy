@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
-import type { TeamCoachV1 } from "../../../../../tenancy/events";
+import type { TeamCoachV1 } from "../../../../../tenancy/src/infra/topics";
 import { ownTeamRolesWith, roleSeniority } from "../actions/holders";
 import { getOrm as iamOrm } from "../../../database/orm";
 import { onTeamCoachesChanged } from "../services/team-coaches";

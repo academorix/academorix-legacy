@@ -82,7 +82,7 @@ function flagReads(src: string): string[] {
 
 /**
  * `*_FLAG` constants that name something other than a config flag, so the server-read scan skips
- * them: tenancy's per-academy marks in `tenants.flags` (platform/tenancy/dev-seed.ts).
+ * them: tenancy's per-academy marks in `tenants.flags` (platform/tenancy/src/database/seeders/dev-seed.ts).
  */
 const NOT_CONFIG_FLAGS: Record<string, string> = {
   demoWorld: "tenancy dev-seed.ts DEMO_WORLD_FLAG: a mark in the academy's tenants.flags",

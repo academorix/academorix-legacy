@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { iam, tenancy } from "~encore/clients";
 
 import { testSlug } from "../../../../../../lib/testing";
-import type { TeamChangedV1, TeamCoachV1, TeamSnapshotV1 } from "../../../../../tenancy/events";
+import type {
+  TeamChangedV1,
+  TeamCoachV1,
+  TeamSnapshotV1,
+} from "../../../../../tenancy/src/infra/topics";
 import { onTeamCoachesChanged, planCoachGrants, wantedCoaches } from "../services/team-coaches";
 
 const coach = (userId: string | null, role: TeamCoachV1["role"]): TeamCoachV1 => ({

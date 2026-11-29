@@ -4,7 +4,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
 import { opsWorld } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import { tenantErasureHandled, type TenantErasureRequestedV1 } from "../../../../../tenancy/events";
+import {
+  tenantErasureHandled,
+  type TenantErasureRequestedV1,
+} from "../../../../../tenancy/src/infra/topics";
 import { brandAssets, careFiles, variantKey } from "../services/bucket";
 import { SITE_IMAGE_VARIANTS } from "../../images/listeners/derive";
 import { ErasureStorageIncomplete, onTenantErasure } from "../listeners/erasure";

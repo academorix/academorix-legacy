@@ -16,7 +16,7 @@ import { identity, notifications, tenancy } from "~encore/clients";
 
 import { sendIntents } from "../../../../../../lib/notify-intents";
 import { roleChangeIntents } from "../functions/role-notices";
-import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/events";
+import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/src/infra/topics";
 import { recordAudit } from "../../iam/functions/audit-publish";
 import {
   can,

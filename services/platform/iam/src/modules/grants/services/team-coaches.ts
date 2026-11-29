@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import type { TeamChangedV1, TeamSnapshotV1 } from "../../../../../tenancy/events";
+import type { TeamChangedV1, TeamSnapshotV1 } from "../../../../../tenancy/src/infra/topics";
 import { COACH_ROLES } from "../../../../../../lib/coach-scope";
 import { systemAuditMessage } from "../../../../../../lib/system-audit";
 import { GrantRow, type Grant } from "../../../database/entities/entities";

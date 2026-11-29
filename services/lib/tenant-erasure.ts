@@ -2,7 +2,7 @@ import { fromPublicId, RLS_STATE_SQL, withGlobal, withTenant } from "@academorix
 import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 import { info, warn } from "encore.dev/log";
 
-import type { TenantErasureHandledV1 } from "../platform/tenancy/events";
+import type { TenantErasureHandledV1 } from "../platform/tenancy/src/infra/topics";
 
 /*
  * The shared core of every service's tenant-erasure handler (docs/policies/tenant-erasure.md):

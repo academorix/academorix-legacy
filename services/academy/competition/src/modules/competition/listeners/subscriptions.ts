@@ -10,7 +10,7 @@ import {
   scopeChanged,
   teamChanged,
   type TeamChangedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { applyAthlete, applyGuardian, applySquad, applyTeam } from "../actions/internal";
 import type { Em } from "../functions/model";
 import { getOrm } from "../../../database/orm";

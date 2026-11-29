@@ -17,7 +17,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    Exception: Website control (Ops > Website) calls `/website/operator/*` directly, through the
    `@academorix/api/react` hooks (`"website"` in the `services` list of `lib/backend.ts`); those routes gate
    themselves (Operator Flag + second factor + roster capability `website`, step-up on writes, else
-   `not_found`: `services/platform/website/authority.ts`).
+   `not_found`: `services/platform/website/src/modules/site_control/services/authority.ts`).
    Exception: Platform settings (Ops > Platform settings, ACA-1541) calls `/settings/*` directly through the
    `@academorix/api/react` settings hooks (`"settings"` in the `services` list of `lib/backend.ts`), at the
    `platform` scope only. The service gates itself (Operator Flag + second factor; a write also needs the roster
@@ -30,7 +30,7 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    Exception: Notification wording (Ops > Notification wording) uses the hooks over
    `/support/operator/notification-copy*` (`useOperatorNotificationCopy*` in `@academorix/api/react`), which `support`
    gates itself (every operator reads; a write needs roster `platform_config`, a fresh second factor and a reason of
-   10 to 500 characters: `services/platform/support/ops-notification-copy.ts`, owner side
+   10 to 500 characters: `services/platform/support/src/modules/ops/actions/ops-notification-copy.ts`, owner side
    `services/platform/notifications/src/modules/notifications/actions/platform-copy-api.ts`). The platform's default wording sits between an academy's own
    copy (which always wins) and the code's text; a channel the privacy rules fix is shown read-only; the variables and
    the preview come from the server, never from the page (`lib/notification-copy.ts` only shapes the answer).

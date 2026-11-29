@@ -3,7 +3,7 @@
 // Boundary: what cron-catalogue.function declares and nothing the rest of the ops_monitoring module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
-import type { OperatorCronWire } from "../../../../wire";
+import type { OperatorCronWire } from "../../support/functions/wire";
 
 /*
  * Every Encore CronJob in services/ (ACA-505, the ops console’s Technical ops): name, what it

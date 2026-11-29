@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { iam, tenancy } from "~encore/clients";
 
 import { testSlug } from "../../../../../../lib/testing";
-import type { StaffTransferCompletedV1 } from "../../../../../tenancy/events";
+import type { StaffTransferCompletedV1 } from "../../../../../tenancy/src/infra/topics";
 import { GrantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { onStaffTransferCompleted, planTransferGrants } from "../services/staff-transfer-grants";

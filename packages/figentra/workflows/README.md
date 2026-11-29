@@ -42,7 +42,7 @@ await engine.completeStep(stepKey(runId, "whatsapp"), { delivered: true });     
    Background processes lists every service's stuck runs).
 
 Adopters: `services/platform/notifications/src/modules/notifications/services/workflows.ts` (`message-fallback`, the reference) and
-`services/platform/tenancy/workflows.ts` (`provision-scope-node`).
+`services/platform/tenancy/src/modules/tenancy/services/workflows.ts` (`provision-scope-node`).
 
 ## Branches, parallel steps, sub-workflows, hooks
 

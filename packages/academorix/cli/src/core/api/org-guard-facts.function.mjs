@@ -25,7 +25,7 @@ import { dirname, join, resolve } from "node:path";
 /**
  * The organization guards, each named with the files that define it.
  *
- *   requireOrgPermission(id, action)  services/platform/tenancy/org-guard.ts: the caller's
+ *   requireOrgPermission(id, action)  services/platform/tenancy/src/modules/org/services/org-guard.ts: the caller's
  *                                     organization membership (not_found otherwise) and
  *                                     `orgMayTake` for `action` (argument 1, a string literal);
  *                                     services/platform/identity/src/modules/org/functions/org-guard.ts: the same guard,
@@ -35,7 +35,7 @@ import { dirname, join, resolve } from "node:path";
 export const ORG_GUARDS = Object.freeze({
   requireOrgPermission: Object.freeze({
     files: Object.freeze([
-      "services/platform/tenancy/org-guard.ts",
+      "services/platform/tenancy/src/modules/org/services/org-guard.ts",
       "services/platform/identity/src/modules/org/functions/org-guard.ts",
     ]),
     actionArgument: 1,

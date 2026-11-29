@@ -337,7 +337,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
+  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/src/modules/erasure/actions/erasure.ts`
   academyClosure: {
     service: "tenancy",
     endpoint: "GET /tenancy/close",
@@ -590,7 +590,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "DELETE /iam/custom-roles/:id",
     impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
   },
-  // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/src/modules/identity/actions/appearance.ts) -----
+  // --- theming (spec 043: services/platform/tenancy/src/modules/theme/actions/theme.ts, services/platform/identity/src/modules/identity/actions/appearance.ts) -----
   tenantTheme: {
     service: "tenancy",
     endpoint: "GET /tenancy/theme",
@@ -660,7 +660,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /identity/security/sign-ins",
     impl: (c) => (q) => wire(c.enc.identity.academySignIns({ ...q })),
   },
-  // --- account + business entities (services/platform/tenancy/account.ts) ------------------------
+  // --- account + business entities (services/platform/tenancy/src/modules/tenancy/actions/account.ts) ------------------------
   account: {
     service: "tenancy",
     endpoint: "GET /account",
@@ -689,7 +689,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         ).values,
       ),
   },
-  // --- policy texts (services/platform/tenancy/policies.ts) --------------------------------------
+  // --- policy texts (services/platform/tenancy/src/modules/tenancy/actions/policies.ts) --------------------------------------
   policies: {
     service: "tenancy",
     endpoint: "GET /policies",

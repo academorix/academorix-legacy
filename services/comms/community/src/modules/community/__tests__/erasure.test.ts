@@ -6,7 +6,7 @@ import { idem } from "../../../../../../lib/testing";
 import type {
   TenantErasureHandledV1,
   TenantErasureRequestedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { TENANT_TABLES } from "../../../database/entities/entities";
 import { eraseCommunityTenant, onTenantErasure } from "../listeners/erasure";
 import { onAccountErased } from "../../data_lifecycle/actions/lifecycle";

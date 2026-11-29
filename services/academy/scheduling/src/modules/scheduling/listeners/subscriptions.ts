@@ -23,7 +23,7 @@ import {
   teamChanged,
   type StaffChangedV1,
   type TeamChangedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import {
   EventRow,
   PersonLinkRow,

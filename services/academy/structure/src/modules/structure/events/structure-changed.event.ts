@@ -10,7 +10,7 @@ import type { Iso } from "@academorix/domain";
 /**
  * Structure events (published by structure, subscribed by people, scheduling,
  * development, competition, reports, safety, calendar-sync). Season / window / age-rule
- * events belong to tenancy (`services/platform/tenancy/events.ts`), the seasons' owner.
+ * events belong to tenancy (`services/platform/tenancy/src/infra/topics.ts`), the seasons' owner.
  *
  * Every event carries a revision so subscribers can drop out-of-order redeliveries.
  */

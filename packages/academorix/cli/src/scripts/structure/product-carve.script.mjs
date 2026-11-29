@@ -210,11 +210,10 @@ export function carveReport(root, map, unitId, side, { base = "launch-base", ste
     }
   };
   const svcName = unit.name ?? unitId.split("/").at(-1);
-  const erasure = grepLines("services/platform/tenancy/erasure-services.ts", [
-    `"${svcName}"`,
-    `'${svcName}'`,
-    unitId.split("/").at(-1),
-  ]);
+  const erasure = grepLines(
+    "services/platform/tenancy/src/modules/erasure/functions/erasure-services.ts",
+    [`"${svcName}"`, `'${svcName}'`, unitId.split("/").at(-1)],
+  );
   const cronLines = grepLines(
     "services/platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts",
     decl.crons.map((c) => c.name),
@@ -232,7 +231,7 @@ export function carveReport(root, map, unitId, side, { base = "launch-base", ste
       !ownRows.some((o) => o.branch === s.branch) &&
       [...s.files].some((f) =>
         [
-          "services/platform/tenancy/erasure-services.ts",
+          "services/platform/tenancy/src/modules/erasure/functions/erasure-services.ts",
           "services/platform/support/src/modules/ops_monitoring/functions/cron-catalogue.function.ts",
         ].includes(f),
       ),

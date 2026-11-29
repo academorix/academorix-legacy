@@ -13,7 +13,7 @@ import {
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
-import { validReason } from "../../../../policy";
+import { validReason } from "../../support/functions/policy";
 
 /*
  * The `support.*` Effective Values (./settings.ts) for the caller's academy, read from the

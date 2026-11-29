@@ -8,7 +8,10 @@ import {
   settingsChanged,
   type SettingsChangedV1,
 } from "../../../../../../platform/settings/src/infra/topics";
-import { staffChanged, type StaffChangedV1 } from "../../../../../../platform/tenancy/events";
+import {
+  staffChanged,
+  type StaffChangedV1,
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { SHOW_ME_KEY } from "../services/site-coaches";
 import { dropSiteData, siteChose } from "../actions/site-v2";
 

@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import type { TenantErasureRequestedV1 } from "../../../../../tenancy/events";
+import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
 import { onTenantErasure } from "../listeners/erasure";
 import { getOrm } from "../../../database/orm";
 

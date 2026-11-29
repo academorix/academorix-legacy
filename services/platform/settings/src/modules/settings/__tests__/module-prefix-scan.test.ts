@@ -442,7 +442,7 @@ describe("settings prefixes across services/", () => {
     expect(found).toEqual(
       expect.arrayContaining([
         "insights/reports/src/modules/digests/actions/weekly-digest.ts notifications.",
-        "platform/tenancy/add-on-trials.ts billing.",
+        "platform/tenancy/src/modules/add_on/actions/add-on-trials.ts billing.",
         "money/commerce/src/modules/settings/listeners/settings-read.ts recommendations.",
         "money/commerce/src/modules/settings/services/settings-move.ts reporting.",
         "lib/legacy-settings.ts platform.",

@@ -9,7 +9,7 @@ import {
   guardianLinked,
   type GuardianLinkedV1,
 } from "../../../../../../academy/people/src/infra/topics";
-import { staffTransferCompleted, teamChanged } from "../../../../../tenancy/events";
+import { staffTransferCompleted, teamChanged } from "../../../../../tenancy/src/infra/topics";
 import { authAs } from "../../../../../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../../../../../lib/system-audit";
 import { GrantRow } from "../../../database/entities/entities";

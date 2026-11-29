@@ -24,7 +24,10 @@ import {
   trialSessionChanged,
   type TrialSessionChangedV1,
 } from "../../../../../scheduling/src/infra/topics";
-import { scopeChanged, type ScopeChangedV1 } from "../../../../../../platform/tenancy/events";
+import {
+  scopeChanged,
+  type ScopeChangedV1,
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import {
   afterGuardianLinked,
   liveAthlete,

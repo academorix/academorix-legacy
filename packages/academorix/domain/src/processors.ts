@@ -239,7 +239,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     turnedOnBy: "academy",
     note: "An academy sends texts only once its SMS provider is set up and verified; a text names no child.",
     evidence:
-      "services/platform/notifications/src/modules/notifications/services/sms-config.ts, services/platform/website/provider-catalogue.ts",
+      "services/platform/notifications/src/modules/notifications/services/sms-config.ts, services/platform/website/src/modules/providers/functions/provider-catalogue.ts",
   }),
   E({
     key: "whatsapp",
@@ -493,7 +493,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Every web request passes through it.",
-    evidence: "services/platform/tenancy/cloudflare.ts, docs/adr/0044 §4",
+    evidence:
+      "services/platform/tenancy/src/modules/tenancy/services/cloudflare.ts, docs/adr/0044 §4",
   }),
   E({
     key: "cloudflareStream",
@@ -654,7 +655,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Flag off everywhere; it receives only the academy's public website domain.",
-    evidence: "services/platform/tenancy/brand-provider.ts",
+    evidence: "services/platform/tenancy/src/modules/brand/services/brand-provider.ts",
   }),
   E({
     key: "carto",
@@ -696,7 +697,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "No academy data.",
-    evidence: "services/platform/website/content-sanity.ts",
+    evidence: "services/platform/website/src/modules/content/services/content-sanity.ts",
   }),
   // --- support and CRM (self-hosted) -----------------------------------------------------------------------
   E({

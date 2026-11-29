@@ -101,11 +101,11 @@ describe("account mail stays on the root (ACA-2163)", () => {
       "platform/iam/src/modules/staff_invites/actions/invite-reminders.ts",
       "platform/identity/src/modules/identity/services/mailer.ts",
       "platform/support/src/modules/support_access/services/notify.service.ts",
-      "platform/support/help.ts",
-      "platform/support/operator-console.ts",
-      "platform/support/academy-invites.ts",
-      "platform/tenancy/reply-to.ts",
-      "platform/tenancy/signup.ts",
+      "platform/support/src/modules/support/actions/help.ts",
+      "platform/support/src/modules/support/actions/operator-console.ts",
+      "platform/support/src/modules/support/actions/academy-invites.ts",
+      "platform/tenancy/src/modules/reply_to/actions/reply-to.ts",
+      "platform/tenancy/src/modules/tenancy/actions/signup.ts",
       "academy/people/src/modules/family_invites/actions/invites.ts",
     ])
       expect(rels, known).toContain(known);

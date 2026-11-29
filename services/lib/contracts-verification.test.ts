@@ -5,8 +5,11 @@ import {
 } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import type { VerificationBadgeWire, VerificationCaseWire } from "../platform/verification/wire";
-import { REVIEW_REASONS } from "../platform/verification/domain";
+import type {
+  VerificationBadgeWire,
+  VerificationCaseWire,
+} from "../platform/verification/src/modules/verification/services/wire";
+import { REVIEW_REASONS } from "../platform/verification/src/modules/verification/functions/domain";
 
 /*
  * Contract drift check for verification (row 17.6, type level like contracts.test.ts): every

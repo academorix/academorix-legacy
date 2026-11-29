@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 import type { RouteHelp } from "../services/help-topics.service";
-import type { HelpWire } from "../../../../wire";
+import type { HelpWire } from "../../support/functions/wire";
 
 /*
  * The in-app help links (GET /support/help), from the platform setting `support.helpCentre.url`.

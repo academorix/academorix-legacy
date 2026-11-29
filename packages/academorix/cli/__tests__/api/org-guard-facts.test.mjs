@@ -97,11 +97,11 @@ const files = {
   "/repo/services/lib/authz.ts": `export function caller() { return { tenantID: "t" }; }`,
   [`/repo/${ORG_GUARDS.requireOrgPermission.files[0]}`]: GUARD,
   "/repo/services/platform/tenancy/not-the-guard.ts": ELSEWHERE,
-  "/repo/services/platform/tenancy/api.ts": API,
+  "/repo/services/platform/tenancy/src/modules/tenancy/actions/api.ts": API,
   [`/repo/${ORG_ACTIONS_FILE}`]: ACTIONS,
 };
 const read = (p) => files[p];
-const API_FILE = "/repo/services/platform/tenancy/api.ts";
+const API_FILE = "/repo/services/platform/tenancy/src/modules/tenancy/actions/api.ts";
 const lineOf = (needle) => API.split("\n").findIndex((l) => l.includes(needle)) + 1;
 const facts = createFactsReader(ts, { read });
 const factsOf = (name) => facts.factsAt(API_FILE, lineOf(`export const ${name} = api(`));
@@ -184,8 +184,8 @@ test("the reader stands alone over a handler node", () => {
 test("the organization hub writes of this checkout open with the organization guard", () => {
   const disk = createFactsReader(ts);
   const want = {
-    "services/platform/tenancy/org-site-hub.ts": ["saveOrgSiteHub"],
-    "services/platform/tenancy/org-site-hub-domains.ts": [
+    "services/platform/tenancy/src/modules/org/actions/org-site-hub.ts": ["saveOrgSiteHub"],
+    "services/platform/tenancy/src/modules/org/actions/org-site-hub-domains.ts": [
       "addOrgHubDomain",
       "verifyOrgHubDomain",
       "setOrgHubDomainMain",
@@ -209,7 +209,7 @@ test("the organization hub writes of this checkout open with the organization gu
 
 test("an organization's single sign-on opens with identity's organization guard (manage_sso)", () => {
   assert.deepEqual(ORG_GUARDS.requireOrgPermission.files, [
-    "services/platform/tenancy/org-guard.ts",
+    "services/platform/tenancy/src/modules/org/services/org-guard.ts",
     "services/platform/identity/src/modules/org/functions/org-guard.ts",
   ]);
   const disk = createFactsReader(ts);

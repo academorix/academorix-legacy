@@ -12,9 +12,9 @@ import { identity } from "~encore/clients";
 
 import { guard } from "../../../../../../lib/errors";
 import { readAppSecret } from "../../../../../../lib/secrets";
-import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../../entities";
+import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../database/entities/entities";
 import { OPERATOR_ENROL_WINDOW_MS } from "./internal.action";
-import { getOrm } from "../../../../orm";
+import { getOrm } from "../../../database/orm";
 
 /*
  * The first Ops operators (ACA-2142). The roster is empty on a new environment and only an operator with `roster` can add

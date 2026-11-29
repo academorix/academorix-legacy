@@ -6,7 +6,10 @@ import type { CommerceNoticeV1 } from "../../../../../../money/commerce/src/infr
 import type { PrivateBookingChangedV1 } from "../../../../../../academy/scheduling/src/infra/topics";
 import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
 import { recordChanged } from "../../../../../live/src/infra/topics";
-import type { AccountNoticeV1, TenantErasureRequestedV1 } from "../../../../../tenancy/events";
+import type {
+  AccountNoticeV1,
+  TenantErasureRequestedV1,
+} from "../../../../../tenancy/src/infra/topics";
 import { accountNoticeIntents, closureIntents } from "../listeners/account-notices";
 import { eventNoticeOf, deliverIntent } from "../services/core";
 import { commerceNoticeIntents } from "../listeners/money-notices";

@@ -10,7 +10,7 @@ import { tid } from "../../campaigns/services/tenant-sql";
 
 /*
  * The demo marks' write (see ./site-marks-demo.ts for what they are): internal, the demo seed only
- * (services/platform/tenancy/dev-seed-website-marks.ts), refused in production.
+ * (services/platform/tenancy/src/database/seeders/dev-seed-website-marks.ts), refused in production.
  */
 
 const REF = /^stf_[A-Za-z0-9]{6,40}$/;

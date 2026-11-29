@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
 import { idem } from "../../../../../../lib/testing";
-import type { TenantErasureRequestedV1 } from "../../../../../tenancy/events";
+import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
 import { ERASED_TABLES, onTenantErasure } from "../listeners/erasure";
 import { getOrm } from "../../../database/orm";
 import { installTestDefinitions, provisionAcademy } from "../../../__tests__/test-fixtures";

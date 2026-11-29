@@ -98,7 +98,7 @@ the widgets; `SITES_WIDGETS=on` comes from `wrangler.jsonc`.
 
 The demo academies' websites come from our own backend (owner, 15 Nov), never from static files
 or Sanity. The dev seed loads them through the services, like an academy would: the website step
-(`services/platform/tenancy/dev-seed-website.ts`, content and records in
+(`services/platform/tenancy/src/database/seeders/dev-seed-website.ts`, content and records in
 `services/lib/seed/site-world.ts` and `site-content-*.ts`, pictures in
 `services/lib/seed/assets/site/`) adds each academy's website groups, coaches with approved
 official photos and their own "show me" yes, weekly timetable, trial dates, pictures with their
@@ -122,7 +122,7 @@ curl -s -X POST http://localhost:4000/dev/seed -H 'content-type: application/jso
 ```
 
 (`ace` has three letters, under sign-up's four-letter minimum; the resolver still reads it as a slug
-host, `services/platform/tenancy/site-host.ts`.)
+host, `services/platform/tenancy/src/modules/site/services/site-host.ts`.)
 
 The local API serves a site on its slug host under the local apex, `<slug>.sites.academorix.test`
 (`envConfig().sites.apex`), so `GET /sites/resolve?host=elite.sites.academorix.test&accept=v2`
@@ -152,7 +152,7 @@ answers Elite's published site. Two ways to open the sites:
 
   `<slug>.localhost` straight to Encore needs the local resolver to take `localhost` as a local
   slug apex (`services/lib/env-config.ts` `SITES.local`, read by
-  `services/platform/tenancy/site-host.ts`): not wired yet; use the stand-in or the
+  `services/platform/tenancy/src/modules/site/services/site-host.ts`): not wired yet; use the stand-in or the
   `.sites.academorix.test` hosts until then.
 
 On a lane of the build box the ports above are the lane's own range, never the fixed ones:

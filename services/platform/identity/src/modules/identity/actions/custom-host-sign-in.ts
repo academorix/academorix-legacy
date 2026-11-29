@@ -11,7 +11,7 @@ import { caller } from "../../../../../../lib/authz";
 import { hostMap } from "../../../../../../lib/host-map";
 import { coded, guard } from "../../../../../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { customDomainRemoved, realmHostRemoved } from "../../../../../tenancy/events";
+import { customDomainRemoved, realmHostRemoved } from "../../../../../tenancy/src/infra/topics";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { recordSecurityEvent } from "../../security/services/security-events-store";

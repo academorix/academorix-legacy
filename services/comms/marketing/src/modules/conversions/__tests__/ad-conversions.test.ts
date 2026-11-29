@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { signupConversion } from "../../../../../../platform/tenancy/signup-conversion";
+import { signupConversion } from "../../../../../../platform/tenancy/src/modules/tenancy/functions/signup-conversion";
 import {
   adConversionRequests,
   googleAdsConversionRequest,

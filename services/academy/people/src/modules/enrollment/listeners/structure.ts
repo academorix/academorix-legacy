@@ -12,7 +12,7 @@ import {
   type TeamChangedV1,
   type TeamSnapshotV1,
   type WindowChangedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { TeamRefRow, type TeamRef } from "../../../database/entities/entities";
 import { applyTeamRef, type TeamSyncWire } from "../../athletes/actions/internal";
 import { getOrm } from "../../../database/orm";

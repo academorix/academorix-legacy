@@ -12,7 +12,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import type { TenantErasureRequestedV1 } from "../../../../../tenancy/events";
+import type { TenantErasureRequestedV1 } from "../../../../../tenancy/src/infra/topics";
 import { careFiles } from "../../files/services/bucket";
 import { onTenantErasure } from "../../files/listeners/erasure";
 import { FileRow } from "../../../database/entities/entities";

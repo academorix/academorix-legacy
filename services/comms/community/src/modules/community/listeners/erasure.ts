@@ -10,7 +10,7 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { withTenant } from "@academorix/db";
 
 import { LiveRow, PostRow, ClipUploadRow } from "../../../database/entities/entities";

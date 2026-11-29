@@ -8,7 +8,7 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../platform/tenancy/events";
+} from "../../platform/tenancy/src/infra/topics";
 import { getOrm } from "./orm";
 
 /*

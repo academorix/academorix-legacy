@@ -77,12 +77,24 @@ test("leaves public links, field names, tests and docs alone", () => {
   // The landing is a public surface, not transactional.
   assert.deepEqual(rules("apps/landing/lib/a.ts", "?utm_source=x"), []);
   // A field named gclid is not a link parameter.
-  assert.deepEqual(rules("services/platform/tenancy/signup-conversion.ts", "gclid?: string;"), []);
+  assert.deepEqual(
+    rules(
+      "services/platform/tenancy/src/modules/tenancy/functions/signup-conversion.ts",
+      "gclid?: string;",
+    ),
+    [],
+  );
   // Off-by-default is fine.
   assert.deepEqual(rules("services/platform/notifications/e.ts", "click_tracking: false"), []);
   assert.deepEqual(rules("services/a/b.test.ts", `"https://bit.ly/x?utm_source=x"`), []);
   assert.deepEqual(rules("docs/standards/ui.md", "never bit.ly/x"), []);
-  assert.deepEqual(rules("services/platform/tenancy/demo-world-platform.ts", "?utm_source=qr"), []);
+  assert.deepEqual(
+    rules(
+      "services/platform/tenancy/src/database/seeders/demo-world-platform.ts",
+      "?utm_source=qr",
+    ),
+    [],
+  );
 });
 
 test("CLI fails on a finding and passes on a clean tree", () => {

@@ -225,7 +225,7 @@ export function changedFields(a: PlatformTour | null, b: PlatformTour): string[]
   return FIELDS.filter((f) => JSON.stringify(a[f]) !== JSON.stringify(b[f]));
 }
 
-// ── the operator's gate (same rules as the website's: platform/website/authority.ts) ─────────────
+// ── the operator's gate (same rules as the website's: platform/website/src/modules/site_control/services/authority.ts) ─────────────
 
 interface Operator {
   auth: AuthData;

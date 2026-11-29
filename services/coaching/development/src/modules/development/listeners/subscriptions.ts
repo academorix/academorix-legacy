@@ -16,7 +16,7 @@ import {
   teamChanged,
   type SeasonChangedV1,
   type TeamChangedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { wearableSessionImported } from "../../../../../wearables/src/modules/wearables/events/wearable-events.event";
 import {
   applyAthlete,

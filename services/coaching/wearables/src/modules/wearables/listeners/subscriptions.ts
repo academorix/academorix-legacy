@@ -5,7 +5,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { enrollmentChanged } from "../../../../../../academy/people/src/infra/topics";
 import { consentChanged } from "../../../../../../care/safety/src/infra/topics";
-import { scopeChanged } from "../../../../../../platform/tenancy/events";
+import { scopeChanged } from "../../../../../../platform/tenancy/src/infra/topics";
 
 import { handleEptsJob } from "../actions/epts";
 import { handleWebhookDelivery } from "../actions/footbar-webhook.action";

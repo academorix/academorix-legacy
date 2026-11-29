@@ -1,7 +1,10 @@
 import { withTenant } from "@academorix/db";
 import { info } from "encore.dev/log";
 
-import type { SeasonRefV1, SeasonRolloverV1 } from "../../../../../../platform/tenancy/events";
+import type {
+  SeasonRefV1,
+  SeasonRolloverV1,
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { recordSystemAudit, SYSTEM } from "../../people/functions/audit-publish";
 import {
   activeOnTeam,

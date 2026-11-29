@@ -1490,7 +1490,7 @@ export const CAPABILITY_FLAGS = {
   /**
    * Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. On
    * from day 1 (owner decision 2026-11-25): sold on the platform Stripe account, granted only by the
-   * signed webhook for a paid session (services/platform/tenancy/billing.ts). Nothing goes on sale
+   * signed webhook for a paid session (services/platform/tenancy/src/modules/billing/actions/billing.ts). Nothing goes on sale
    * while `ai.credits.tokenPriced` is off (pack-offer.ts reads both; the answer packs stay on sale).
    */
   "billing.packs.sidekick": onFromLaunch("Billing: Sidekick credit packs on sale", true),

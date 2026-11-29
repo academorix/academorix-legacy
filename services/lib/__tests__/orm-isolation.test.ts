@@ -2,8 +2,8 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { getOrm as peopleOrm } from "../../academy/people/src/database/orm";
-import { TenantPlanRow } from "../../platform/tenancy/entities";
-import { getOrm as tenancyOrm } from "../../platform/tenancy/orm";
+import { TenantPlanRow } from "../../platform/tenancy/src/database/entities/entities";
+import { getOrm as tenancyOrm } from "../../platform/tenancy/src/database/orm";
 
 /*
  * Guards for what the per-service isolation tests silently assume about the environment.

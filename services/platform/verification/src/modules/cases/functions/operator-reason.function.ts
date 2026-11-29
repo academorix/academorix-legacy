@@ -16,7 +16,7 @@ import {
   createSettingsClient,
   type SettingsClient,
 } from "../../../../../../lib/settings-client";
-import { reasonCarriesReference } from "../../../../requirement-domain";
+import { reasonCarriesReference } from "../../verification/functions/requirement-domain";
 
 /*
  * The operator's typed reason on the requirement writes (ACA-2444) follows the platform settings

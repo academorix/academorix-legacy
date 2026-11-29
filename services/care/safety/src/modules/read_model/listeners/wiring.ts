@@ -20,7 +20,7 @@ import {
   teamChanged,
   type StaffChangedV1,
   type TeamChangedV1,
-} from "../../../../../../platform/tenancy/events";
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { rememberTenant, type Em } from "../services/core";
 import {
   AthleteRow,

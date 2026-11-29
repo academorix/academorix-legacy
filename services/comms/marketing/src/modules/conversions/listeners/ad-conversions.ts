@@ -5,7 +5,10 @@ import { CacheKeyExists } from "encore.dev/storage/cache";
 
 import { envConfig } from "../../../../../../lib/env-config";
 import { readAppSecret } from "../../../../../../lib/secrets";
-import { academySignedUp, type AcademySignedUpV1 } from "../../../../../../platform/tenancy/events";
+import {
+  academySignedUp,
+  type AcademySignedUpV1,
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { adConversionClaims } from "../../../infra/cache";
 
 /*

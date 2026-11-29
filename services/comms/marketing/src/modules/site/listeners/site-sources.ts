@@ -5,7 +5,7 @@ import {
   trialSessionChanged,
 } from "../../../../../../academy/scheduling/src/infra/topics";
 import { planChanged } from "../../../../../../money/commerce/src/infra/topics";
-import { teamChanged } from "../../../../../../platform/tenancy/events";
+import { teamChanged } from "../../../../../../platform/tenancy/src/infra/topics";
 import { dropSiteData, siteChose, siteShowsPlan } from "../actions/site-v2";
 
 /*

@@ -98,7 +98,7 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       {
         name: "wearables-rewrite-scope-paths",
         export: "_scopeMoves",
-        topic: { file: "../../../platform/tenancy/events", export: "scopeChanged" },
+        topic: { file: "../../../platform/tenancy/src/infra/topics", export: "scopeChanged" },
         handler: {
           file: "./modules/wearables/listeners/placements-read-model.listener",
           export: "rewriteScopePaths",

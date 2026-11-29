@@ -6,7 +6,10 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../../../../../lib/authz";
-import { staffChanged, type StaffChangedV1 } from "../../../../../../platform/tenancy/events";
+import {
+  staffChanged,
+  type StaffChangedV1,
+} from "../../../../../../platform/tenancy/src/infra/topics";
 import { coded, guard } from "../../../../../../lib/errors";
 import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";

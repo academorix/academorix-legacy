@@ -124,7 +124,7 @@ describe("academy website", () => {
     expect(await code(marketing.resolveSite({ host: own }))).toBe("not_found");
 
     // (A verified domain becoming the canonical host is tested where domains live:
-    // services/platform/tenancy/site-host.test.ts, `academySiteHosts`.)
+    // services/platform/tenancy/src/modules/site/__tests__/site-host.test.ts, `academySiteHosts`.)
     // The answer still carries no tenant id and nothing about a person.
     const wire = await marketing.resolveSite({ host: hostA });
     expect(Object.keys(wire).sort()).toEqual([

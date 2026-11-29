@@ -5,7 +5,7 @@
 # not the obvious cost; this job measures instead of guessing, on three runner kinds side by side:
 #   1. apps/e2e/ci/pg-probe.sh: one container, pgbench with one client: write transactions with fsync on and off, and
 #      select-only (CPU + docker network path), the host's CPU model, steal, and the disk's synchronous 4k write latency;
-#   2. the dev-seed test (services/platform/tenancy/dev-seed.test.ts, "loads Elite + Ace") as `encore test` runs it, while
+#   2. the dev-seed test (services/platform/tenancy/src/__tests__/dev-seed.test.ts, "loads Elite + Ace") as `encore test` runs it, while
 #      apps/e2e/ci/sample-host.sh records us / sy / idle / iowait / steal once a second: RUN A, the default;
 #   3. the same test again with apps/e2e/ci/relax-test-pg.sh running (synchronous_commit off on the test cluster, hosted only):
 #      RUN B. A against B says whether the relaxation closes any of the gap.

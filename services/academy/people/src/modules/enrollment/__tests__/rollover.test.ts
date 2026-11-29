@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import type { SeasonRefV1 } from "../../../../../../platform/tenancy/events";
+import type { SeasonRefV1 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { applySeasonRollover, RolloverTargetPending } from "../services/rollover";
 import { onSeasonChanged } from "../listeners/structure";
 import { buildTestWorld, draft, type TestWorld } from "../../../__tests__/testing";

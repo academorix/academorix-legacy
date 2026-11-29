@@ -6,7 +6,7 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/events";
+} from "../../../../../tenancy/src/infra/topics";
 
 /*
  * audit's part of tenant erasure (docs/policies/tenant-erasure.md): the audit log is the one

@@ -10,7 +10,7 @@ import {
   tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
-} from "../../../../../tenancy/events";
+} from "../../../../../tenancy/src/infra/topics";
 import { errorClass, variantKey } from "../services/bucket";
 import {
   SITE_SHARE_IMAGE_PURPOSE,

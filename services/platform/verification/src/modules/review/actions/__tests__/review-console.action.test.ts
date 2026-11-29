@@ -8,8 +8,8 @@ import {
   VerificationAttemptRow,
   VerificationCaseRow,
   VerificationReviewRow,
-} from "../../../../../entities";
-import { getOrm } from "../../../../../orm";
+} from "../../../../database/entities/entities";
+import { getOrm } from "../../../../database/orm";
 
 /*
  * Manual review console (backlog 17.5): least-privilege reviewer gate (Operator Flag + second

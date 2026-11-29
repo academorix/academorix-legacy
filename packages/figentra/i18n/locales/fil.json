@@ -34432,5 +34432,6 @@
   "mobile.safety.consentKind.transport.descriptionSelf": "Maaari kang bumiyahe kasama ang staff ng academy o mga aprubadong driver papunta sa mga laro, torneo at event.",
   "mobile.safety.consentKind.data_sharing.descriptionSelf": "Maaaring ibahagi ang mga resulta at attendance mo sa mga liga at federation na sinasalihan mo.",
   "mobile.safety.consentKind.marketing.descriptionSelf": "Maaaring lumabas ang mga larawan o video mo sa website at mga social channel ng academy.",
-  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "Kapag ipinapakita ng academy ang mga pangalan sa skills challenge leaderboard ng isang team, maaaring lumabas ang pangalan mo sa tabi ng score mo para sa mga kakampi mo at sa kanilang mga pamilya. Kung wala ito, anonymous na ranggo lang ang makikita nila. Laging nakikita ng mga coach ang buong team."
+  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "Kapag ipinapakita ng academy ang mga pangalan sa skills challenge leaderboard ng isang team, maaaring lumabas ang pangalan mo sa tabi ng score mo para sa mga kakampi mo at sa kanilang mga pamilya. Kung wala ito, anonymous na ranggo lang ang makikita nila. Laging nakikita ng mga coach ang buong team.",
+  "auth.signIn.desktopApp": "Kunin ang desktop app"
 }

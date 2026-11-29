@@ -34432,5 +34432,6 @@
   "mobile.safety.consentKind.transport.descriptionSelf": "Maçlara, turnuvalara ve etkinliklere akademi personeli veya onaylı sürücülerle gidebilirsiniz.",
   "mobile.safety.consentKind.data_sharing.descriptionSelf": "Sonuçlarınız ve katılımınız, yarıştığınız lig ve federasyonlarla paylaşılabilir.",
   "mobile.safety.consentKind.marketing.descriptionSelf": "Sizin fotoğraf veya videolarınız akademinin web sitesinde ve sosyal medya kanallarında yer alabilir.",
-  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "Akademi bir takımın beceri sıralamasında isimleri gösterdiğinde, adınız takım arkadaşlarınıza ve ailelerine puanınızın yanında görünebilir. Bu onay olmadan yalnızca anonim bir sıra görürler. Antrenörler her zaman tüm takımı görür."
+  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "Akademi bir takımın beceri sıralamasında isimleri gösterdiğinde, adınız takım arkadaşlarınıza ve ailelerine puanınızın yanında görünebilir. Bu onay olmadan yalnızca anonim bir sıra görürler. Antrenörler her zaman tüm takımı görür.",
+  "auth.signIn.desktopApp": "Masaüstü uygulamasını edinin"
 }

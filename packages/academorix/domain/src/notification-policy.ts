@@ -76,6 +76,7 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.invite_accepted": I,
   "account.invite_expiring": I,
   "account.organization_member_changed": IE,
+  "account.organization_break_glass": I,
   "account.requirement_requested": IE,
 };
 
@@ -286,6 +287,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.invite_accepted": NONE,
   "account.invite_expiring": NONE,
   "account.organization_member_changed": NONE,
+  "account.organization_break_glass": NONE,
   "account.requirement_requested": NONE,
   // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
   "account.ai_credits_low": NONE,
@@ -369,6 +371,7 @@ export const NON_SUPPRESSIBLE_KINDS = [
   "account.role_changed",
   "account.file_quarantined",
   "account.organization_member_changed",
+  "account.organization_break_glass",
   "account.support_access",
 ] as const;
 

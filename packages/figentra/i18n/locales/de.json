@@ -34432,5 +34432,6 @@
   "mobile.safety.consentKind.transport.descriptionSelf": "Sie dürfen mit Mitarbeitenden der Akademie oder zugelassenen Fahrern zu Spielen, Turnieren und Veranstaltungen fahren.",
   "mobile.safety.consentKind.data_sharing.descriptionSelf": "Ihre Ergebnisse und Ihre Anwesenheit dürfen mit Ligen und Verbänden geteilt werden, in denen Sie antreten.",
   "mobile.safety.consentKind.marketing.descriptionSelf": "Fotos oder Videos von Ihnen dürfen auf der Website und in den sozialen Kanälen der Akademie erscheinen.",
-  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "Wenn die Akademie Namen in der Bestenliste einer Skill-Challenge des Teams zeigt, darf Ihr Vorname neben Ihrem Ergebnis für Teamkollegen und ihre Familien erscheinen. Ohne diese Einwilligung sehen sie nur einen anonymen Rang. Trainer sehen immer das ganze Team."
+  "mobile.safety.consentKind.leaderboard_name.descriptionSelf": "Wenn die Akademie Namen in der Bestenliste einer Skill-Challenge des Teams zeigt, darf Ihr Vorname neben Ihrem Ergebnis für Teamkollegen und ihre Familien erscheinen. Ohne diese Einwilligung sehen sie nur einen anonymen Rang. Trainer sehen immer das ganze Team.",
+  "auth.signIn.desktopApp": "Desktop-App holen"
 }

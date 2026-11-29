@@ -52,6 +52,7 @@ import type { SessionUnitsApi } from "../session-units";
 import type { SettingsApi } from "../settings";
 import type { SettingsFrameworkApi } from "../settings-fw";
 import type { SharesApi } from "../shares";
+import type { SignInRealmApi } from "../sign-in-realm";
 import type { SignupApi } from "../signup";
 import type { SiteOffersApi } from "../site-offers";
 import type { SiteRevampApi } from "../site-revamp";
@@ -135,6 +136,7 @@ export interface AcademorixClient
     SettingsApi,
     SettingsFrameworkApi,
     SharesApi,
+    SignInRealmApi,
     SignupApi,
     SiteOffersApi,
     SiteRevampApi,
@@ -179,7 +181,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -628,6 +630,7 @@ export const CONTRACT_METHODS = {
   disconnectCalendar: { part: "CoreApi", service: "calendar-sync", endpoint: "POST /calendar-sync/disconnect", encore: ["calendar_sync.disconnectCalendar"], idempotent: true, resource: null, sensitive: false },
   disconnectFootbar: { part: "WearablesClient", service: "wearables", endpoint: "POST /wearables/footbar/disconnect", encore: ["wearables.disconnectFootbar"], idempotent: true, resource: null, sensitive: false },
   disconnectWidgetConnection: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/widget-connections/:id/disconnect", encore: ["marketing.disconnectWidgetConnection"], idempotent: true, resource: null, sensitive: false },
+  discoverSignIn: { part: "SignInRealmApi", service: "identity", endpoint: "POST /public/sign-in/discover", encore: ["identity.discoverSignIn"], idempotent: false, resource: null, sensitive: false },
   dismissWidgetHost: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/widget-keys/:id/dismiss", encore: ["marketing.dismissWidgetHost"], idempotent: true, resource: null, sensitive: false },
   documentQueue: { part: "DocumentsApi", service: "documents", endpoint: "GET /documents/queue", encore: ["documents.documentQueue"], idempotent: false, resource: null, sensitive: false },
   documentTemplates: { part: "DocumentsApi", service: "documents", endpoint: "GET /documents/templates", encore: ["documents.documentTemplates"], idempotent: false, resource: null, sensitive: false },
@@ -1389,6 +1392,7 @@ export const CONTRACT_METHODS = {
   signatureRequests: { part: "DocumentsApi", service: "documents", endpoint: "GET /documents/signature-requests", encore: ["documents.signatureRequests"], idempotent: false, resource: null, sensitive: false },
   signDocument: { part: "DocumentsApi", service: "documents", endpoint: "PUT /documents/signature-requests/:requestId/sign", encore: ["documents.signDocument"], idempotent: true, resource: null, sensitive: false },
   signIn: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
+  signInContext: { part: "SignInRealmApi", service: "tenancy", endpoint: "GET /public/sign-in/context", encore: ["tenancy.signInContext"], idempotent: false, resource: null, sensitive: false },
   signOffIncident: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/incidents/:incidentId/sign-off", encore: ["safety.signOffIncident"], idempotent: true, resource: null, sensitive: false },
   signOut: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   signupAvailability: { part: "SignupApi", service: "identity", endpoint: "GET /signup/availability", encore: ["identity.signupAvailability"], idempotent: false, resource: null, sensitive: false },

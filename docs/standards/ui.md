@@ -2430,6 +2430,67 @@ resizes it by its inner edge (a separator with its value: drag, the arrow keys, 
 the widest, double-click to reset) between 360 and 720 px, never leaving the page under 600 px, and the width
 is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 
+### Sign-in by realm (ADR 0056, 27 Nov 2026)
+
+The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides which, never what the person types
+(`apps/console/src/lib/sign-in-realm.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
+
+- **Which realm.** The page's own `<slug>.<apex>` or custom domain; on the sign-in host, the `return` host of a realm
+  host's hand-off (`/custom-host?…`, also inside `next`), else `?workspace=`. The public sign-in context of that host
+  draws the page; the academy's bootstrap branding fills a logo or colour the context leaves empty, and stands in
+  while the context loads only on that academy's own `<slug>.<apex>`. While the realm is still unknown no way in is
+  drawn (a spinner line, "Sign in" with no kind, a quiet art panel), so an official never sees a password field first.
+  **MUST** A context that could not be read (offline, rate-limited, a server error, after two retries) is "We couldn't
+  open this sign-in page" with "Try again" (busy while it asks again) and no way in: never the platform's sign-in with
+  every way.
+- **The art panel.** **MUST** The realm's lock-up (logo, name, and "Organization" under it; an authority's short name
+  over its full name, else its name over "Officials"), its own heading and welcome line (else ours for its kind), and
+  "Powered by Academorix" at the foot ("Powered by Academorix Oversight" for an authority, its host beside it). An
+  organization's and an authority's panel is a band of its colour mixed into Night. **MUST** The share is at most 36 %
+  (organization) and 45 % (authority), reduced one point at a time to the largest that keeps the foreground and muted
+  text at 4.5:1 on the band (`realmBandMix` / `realmBandColour` in `@academorix/theming`, gated for light and dark
+  realm colours in both modes); the screen only writes the computed colour inline, and a colour that allows no share
+  keeps the Night stage. A light colour (lime, yellow, white) gets about 28 to 33 %. An academy keeps the Night stage
+  with its colour as the accent bar. An authority's heading is in the endorse face, upright. The form column's top bar
+  shows an academy's logo and name, an organization's "<name> members" and an authority's host, each after a lock
+  (below 1024 px, with no panel, an organization and an authority keep their logo and name there), and "Powered by"
+  stays under the form. Logos are https only; a colour is `#rrggbb` or nothing.
+- **Ways in per realm.** An academy keeps every way. An organization offers what its policy allows and, after the
+  email, its single sign-on when the address's domain has one ("We found your company", the address read-only with
+  "Change", one accent button, then "Can't sign in?", "Use a different email" and "Use another way" only when it is
+  not required; "Change" is named "Change email" for a screen reader). Its email step says "If your company uses single
+  sign-on, we take you to it next." under Continue and whom the passkey is for directly under the passkey button,
+  wherever that button sits. "Get the desktop app" sits beside "Can't sign in?" on the email step. **MUST** An authority's officials get its single sign-on (required when
+  connected) or, for invited reviewers, the invitation's email and a passkey: never a password, a social sign-in or
+  an email link, whatever a context says. "For authorised users only. Every sign-in is recorded." closes the card.
+- **An unknown host.** One plain page, the same for a host that never existed, a paused academy and a removed one:
+  "This address isn't set up", a way to Academorix's own sign-in, and help. Nothing about what exists.
+- **The way back.** A finished sign-in returns to the person's own address only: this console, a `<slug>.<apex>`, or
+  a host the server answered `found` for (a custom domain or realm host goes through its hand-off). Never a host the
+  page did not verify. The emailed link and the providers keep `?workspace=` so the return still knows the realm.
+- **Single sign-on failed.** What went wrong in one sentence, "What to do" in numbered steps (ask the IT
+  administrator; give the reference, which holds the time and the kind of error and no personal details), then
+  "Try again" and "Back to sign-in". A cancelled passkey on any realm page follows 5g.8 (one neutral line).
+- **The hand-off.** On the sign-in host for a custom domain or realm host: "Signing you in through Academorix", where
+  the person returns, the checks (where the sign-in was opened from; that Academorix knows the address, only when the
+  server answered for it; who is being signed in, when known), that nothing is asked here, and "Cancel and go back",
+  which leads only to a host `safeReturnOrigin` accepts.
+- **The return** (board `AuthRealmStates` C). Back on a custom domain after the hand-off (`/auth/return`): a "Signed
+  in" chip (icon and word), "Welcome back, <first name>", "Opening <academy>." with an indeterminate bar, then the
+  address, how the person signed in and when, and "Your session lives on this address only. It does not carry over to
+  <slug>.<apex>." "Not you? Sign out" ends this host's session before anything opens; otherwise the academy opens
+  after a short hold. **MUST** No place or IP is shown or stored: the time stands where the board draws a city.
+- **An organization's academies** (board `AuthRealmSignIn` B). The panel lists the organization's live academies
+  (at most 12: crest or initial, name, the country's flag beside its name in the reader's language, never a flag
+  alone) and its lock-up says "Organization · 3 academies". Academies in set-up, sandboxes and closing ones are never
+  named. Presentation only: signing in still checks every membership.
+- **Single sign-on only** (CTO ruling, 28 Nov, board D). **MUST** When an organization requires its single sign-on the
+  server refuses every other way in for its members (`ORGANIZATION_SSO_REQUIRED`, identity `org-sso-sign-in.ts`); the
+  page says, in the person's language, "<organization> signs in with <label> only. Continue with its single sign-on
+  instead." Its page still offers a passkey, with "Owners keep a passkey for when single sign-on is down." under it:
+  the owners' one break-glass way in, audited and alerted to the organization's admins. Hiding a way in is never the
+  enforcement.
+
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
@@ -3640,6 +3701,10 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |
+| 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
+| 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |
+| 28 Nov 2026 | Sign-in by realm, round 2: an unreadable context is "try again" with no way in (never the platform's page), no kind named while the realm loads, the organization and authority band in the realm's colour, the authority lock-up (short name over full name, endorse face), the single sign-on step's read-only address with "Change", the organization's two hints, "Get the desktop app" and the hand-off's checks (5e "Sign-in by realm") |
+| 27 Nov 2026 | Sign-in by realm: the realm decides the page (academy, organization, authority), the art panel with "Powered by Academorix", officials never get a password, the unknown-host page, the single sign-on failure and the hand-off (5e "Sign-in by realm", ADR 0056) |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |

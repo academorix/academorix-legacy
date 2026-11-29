@@ -10,7 +10,7 @@ import {
 } from "../../confirm-rule";
 import { tenantArgumentPaths } from "../../security/deputy-rules";
 import {
-  channelWriteRefusal,
+  toolInputRefusal,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
@@ -41,8 +41,10 @@ import type { ApprovalPreview } from "../types";
  *   are refused by `toolRowRefusal`, again on every use (`generatedToolRefusal`), whatever the
  *   table says. A tool on by default, an output field that crosses a line (judged by its path:
  *   a bare `name` under `taggedAthletes` or at the top of a visitor's answer is a person's, a
- *   `pickupList` is on a never line), an argument naming a tenant, or a write that reaches people
- *   outside the app with text the model writes (`channelWriteRefusal`) is refused the same way.
+ *   `pickupList` is on a never line), an argument naming a tenant, an argument whose name crosses a line (a consent, a pickup person,
+ *   a medical or custody note, a document: `argument_line`), or a write that reaches people
+ *   outside the app with text the model writes (`channelWriteRefusal`) is refused the same way
+ *   (`toolInputRefusal`).
  * - Never for an athlete under 18 or a role that gets no AI (medical, safeguarding).
  * - Off unless switched on: the flag `ai.tools.generated` (off in production) AND the academy's
  *   own list `ai.tools.generated.on` (empty by default), then the person's iam permissions, the
@@ -185,8 +187,9 @@ function schemaSkeleton(s: JsonSchemaNode | undefined, depth = 0): unknown {
 /**
  * Why this spec can never be a tool, or null. Runs the catalogue's safety lines over the spec as a
  * row, plus what a table entry adds: the kind must be the one the lines give, it must be off by
- * default, no argument may name a tenant or scope, a write that reaches people outside the app
- * may take no free text (`channel_text`), and no allow-listed field may cross a line where it
+ * default, no argument may name a tenant or scope, no argument may cross a line by its name
+ * (`argument_line`: `consents`, `canPickUp`, `medicalNotes`, `custodyNote` …), a write that reaches
+ * people outside the app may take no free text (`channel_text`), and no allow-listed field may cross a line where it
  * sits (`fieldPathRefusal`). The service's special fields (docs/privacy/field-classes.json) and a
  * handler that reaches Messages are applied by the manifest.
  */
@@ -199,12 +202,12 @@ export function generatedToolRefusal(spec: GeneratedToolSpec): GeneratedSpecRefu
   if (kind !== spec.kind) return "kind_mismatch";
   if (spec.default !== false) return "on_by_default";
   if (tenantArgumentPaths(schemaSkeleton(spec.input)).length) return "tenant_argument";
-  const channel = channelWriteRefusal({
+  const input = toolInputRefusal({
     write: spec.write,
     effects: spec.effects,
     input: spec.input,
   });
-  if (channel) return channel;
+  if (input) return input;
   const none = { special: new Set<string>(), personal: new Set<string>() };
   const endpoint = endpointOf(spec.key);
   for (const f of spec.fields) if (fieldPathRefusal(f, none, endpoint)) return "field_refused";

@@ -139,6 +139,27 @@ test("buildTable: any row that would cross a line stops the generation", () => {
       [catalogueRow()],
       "tenant_argument",
     ],
+    [
+      [manifestRow({ input: { type: "object", properties: { consents: { type: "object" } } } })],
+      [catalogueRow()],
+      "denylist",
+    ],
+    [
+      [
+        manifestRow({
+          input: {
+            type: "object",
+            properties: {
+              child: { type: "object", properties: { medicalNotes: { type: "string" } } },
+            },
+          },
+        }),
+      ],
+      [catalogueRow()],
+      "denylist",
+    ],
+    [[manifestRow({ tool: { fields: ["table.rows[][]"] } })], [catalogueRow()], "fields"],
+    [[manifestRow({ tool: { fields: ["groups[].label"] } })], [catalogueRow()], "fields"],
     [[manifestRow({ tool: { fields: undefined } })], [catalogueRow()], "fields"],
     [[manifestRow({ tool: { fields: ["athletes[].firstName"] } })], [catalogueRow()], "fields"],
     [[manifestRow({ tool: { fields: ["guardian.email"] } })], [catalogueRow()], "fields"],

@@ -6,11 +6,15 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import {
+  argumentLineOf,
+  argumentLineRefusal,
+  argumentLines,
   channelWriteRefusal,
   NEVER_TOOL_SERVICES,
   neverLineOf,
   rowService,
   textArgumentPaths,
+  toolInputRefusal,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
@@ -342,6 +346,27 @@ describe("channel writes: message sends and bodies are never tools (ACA-2721 ver
     ).toBe("message_send");
   });
 
+  it("an argument across a line refuses a read or a write before the channel check (D7)", () => {
+    expect(toolInputRefusal({ write: false, effects: [], input: input({ consents: text }) })).toBe(
+      "argument_line",
+    );
+    expect(
+      toolInputRefusal({
+        write: true,
+        effects: ["external_communication"],
+        input: input({ note: text, canPickUp: { type: "boolean" } }),
+      }),
+    ).toBe("argument_line");
+    expect(
+      toolInputRefusal({
+        write: true,
+        effects: ["external_communication"],
+        input: input({ note: text }),
+      }),
+    ).toBe("channel_text");
+    expect(toolInputRefusal({ write: true, effects: [], input: input({ id: text }) })).toBeNull();
+  });
+
   it("an invite with no free text, an internal note and every read stay eligible", () => {
     const ext = ["external_communication"];
     expect(
@@ -358,5 +383,57 @@ describe("channel writes: message sends and bodies are never tools (ACA-2721 ver
         sendsMessages: true,
       }),
     ).toBeNull();
+  });
+});
+
+describe("argument lines: the model never writes a consent, a pickup person or a medical fact (D7)", () => {
+  const text = { type: "string" };
+  const flag = { type: "boolean" };
+  const input = (properties: Record<string, unknown>) => ({ type: "object", properties });
+
+  it("names the line each argument name crosses", () => {
+    expect(argumentLineOf("consents")).toBe("consent");
+    expect(argumentLineOf("marketingConsent")).toBe("consent");
+    expect(argumentLineOf("canPickUp")).toBe("pickup");
+    expect(argumentLineOf("documents")).toBe("document");
+    expect(argumentLineOf("documentFileIds")).toBe("document");
+    expect(argumentLineOf("csv")).toBe("export");
+    expect(argumentLineOf("wpsEmployerRoutingCode")).toBe("payroll_or_bank");
+    for (const k of ["medicalNotes", "custodyNote", "allergies", "emergencyContacts", "injuryId"])
+      expect(argumentLineOf(k), k).toBe("care");
+    for (const k of ["athleteId", "firstName", "teamId", "groupBy", "period", "startsAt"])
+      expect(argumentLineOf(k), k).toBeNull();
+  });
+
+  it("finds them at any depth: objects, list rows and branches", () => {
+    // people.upsertGuardianLink and people.createAthlete, as the manifest writes their inputs.
+    expect(
+      argumentLines(
+        input({
+          athleteId: text,
+          canPickUp: flag,
+          custodyNote: { type: ["string", "null"] },
+          consents: input({ photo: flag, medical: flag, transport: flag }),
+          athlete: input({ firstName: text, medicalNotes: text }),
+          guardians: {
+            type: "array",
+            items: input({ consents: input({ photo: flag }), canPickUp: flag }),
+          },
+          child: { anyOf: [input({ medicalNotes: text }), { type: "null" }] },
+        }),
+      ).map((a) => `${a.path}:${a.line}`),
+    ).toEqual([
+      "canPickUp:pickup",
+      "custodyNote:care",
+      "consents:consent",
+      "consents.medical:care",
+      "athlete.medicalNotes:care",
+      "guardians[].consents:consent",
+      "guardians[].canPickUp:pickup",
+      "child.medicalNotes:care",
+    ]);
+    expect(argumentLineRefusal(input({ marketingConsent: flag }))).toBe("argument_line");
+    expect(argumentLineRefusal(input({ athleteId: text, firstName: text }))).toBeNull();
+    expect(argumentLines(null)).toEqual([]);
   });
 });

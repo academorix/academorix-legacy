@@ -61,6 +61,7 @@ export type ToolRefusal =
   | "consent"
   | "message_send"
   | "channel_text"
+  | "argument_line"
   | "special_field";
 
 /** Services no row of which is ever a tool. */
@@ -227,4 +228,68 @@ export function channelWriteRefusal(t: ChannelWriteFacts): ToolRefusal | null {
   if (t.effects.includes("external_communication") && textArgumentPaths(t.input).length)
     return "channel_text";
   return null;
+}
+
+// --- argument lines (ACA-2721) -------------------------------------------------------------------
+
+/*
+ * Threat SL: what a tool lets the model write is held to the same lines as what the tool is called
+ * and what it answers. An approved act still writes the value the model chose, so a generated tool
+ * is refused (`argument_line`) when any of its input arguments, at any depth, is named for:
+ * - a never line (`neverLineOf`): `consents`, `marketingConsent`, `canPickUp`, `documents`,
+ *   `documentFileIds`, a message, a CSV, WPS routing, frames …;
+ * - a medical, safeguarding or custody fact (`CARE_ARGUMENT`): `medicalNotes`, `custodyNote`,
+ *   `allergies`, an emergency contact … A consent, a pickup person and a medical fact are never
+ *   written by the model, whichever endpoint takes them.
+ */
+
+/** Argument names (any letter case, any part of the name) that carry a medical, safeguarding or custody fact. */
+const CARE_ARGUMENT =
+  /medic|allerg|condition|injur|diagnos|clearance|safeguard|custod|health|disabilit|illness|symptom|treatment|therap|immuni[sz]|vaccin|emergency/i;
+
+/** Which line an argument of this name crosses, or null. */
+export function argumentLineOf(name: string): ToolRefusal | "care" | null {
+  return neverLineOf(name) ?? (CARE_ARGUMENT.test(name) ? "care" : null);
+}
+
+/** One input argument that crosses a line: its path (`guardians[].consents`) and the line. */
+export interface ArgumentLine {
+  path: string;
+  line: ToolRefusal | "care";
+}
+
+/**
+ * Every argument path of an input schema (JSON Schema, as the manifest writes it) whose name crosses
+ * a line (`argumentLineOf`), at any depth: object properties, list rows (`[]`) and the branches of
+ * `anyOf` / `oneOf` / `allOf`. Pure; a schema it can't read gives none (an undeclared argument is
+ * refused at call time).
+ */
+export function argumentLines(schema: unknown, path = "", depth = 0): ArgumentLine[] {
+  if (!isObject(schema) || depth > 8) return [];
+  const out: ArgumentLine[] = [];
+  if (isObject(schema.properties))
+    for (const [k, v] of Object.entries(schema.properties)) {
+      const at = path ? `${path}.${k}` : k;
+      const line = argumentLineOf(k);
+      if (line) out.push({ path: at, line });
+      out.push(...argumentLines(v, at, depth + 1));
+    }
+  if (isObject(schema.items)) out.push(...argumentLines(schema.items, `${path}[]`, depth + 1));
+  for (const alts of [schema.anyOf, schema.oneOf, schema.allOf])
+    if (Array.isArray(alts)) for (const a of alts) out.push(...argumentLines(a, path, depth + 1));
+  return [...new Map(out.map((a) => [a.path, a])).values()];
+}
+
+/** `argument_line` when any input argument crosses a line (`argumentLines`), else null. */
+export function argumentLineRefusal(schema: unknown): ToolRefusal | null {
+  return argumentLines(schema).length ? "argument_line" : null;
+}
+
+/**
+ * Why a tool's input can never be a tool's: an argument across a line (`argument_line`, reads and
+ * writes alike), else a channel write (`channelWriteRefusal`). The manifest, the tool table, the
+ * committed-manifest check and the runtime all call this one function.
+ */
+export function toolInputRefusal(t: ChannelWriteFacts): ToolRefusal | null {
+  return argumentLineRefusal(t.input) ?? channelWriteRefusal(t);
 }

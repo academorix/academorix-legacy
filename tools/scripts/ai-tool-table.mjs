@@ -12,8 +12,9 @@
 // the safety lines allow, each with its output allow-list): what the runtime needs to offer, check
 // and run it (agent/tools/generated.ts). The table is checked again here, row by row, against the
 // action catalogue: the safety lines with the service's special fields, the tool kind, no tenant
-// argument, no channel write (a write that reaches people outside the app with free text the model
-// writes), no allow-listed field that crosses a line where it sits, off by default, a description,
+// argument, no argument whose name crosses a line (a consent, a pickup person, a medical or custody
+// note, a document: `argument_line`), no channel write (a write that reaches people outside the app
+// with free text the model writes), no allow-listed field that crosses a line where it sits, off by default, a description,
 // and an input schema the runtime validator understands. Any failure stops the generation.
 //
 // Each entry also names what it needs beyond the endpoint's own permissions:
@@ -39,8 +40,9 @@ import {
   tenantInputPaths,
 } from "./mcp-manifest.mjs";
 import {
-  channelWriteRefusal,
+  argumentLines,
   rowService,
+  toolInputRefusal,
   toolKind,
   toolRowRefusal,
 } from "../../services/insights/assistant/security/safety-lines.ts";
@@ -175,13 +177,22 @@ export function buildTable({ manifest, catalogue, fieldClasses = {} }) {
       fail(a.key, "tenant_argument", `${a.key}: an argument names a tenant or scope.`);
       continue;
     }
-    const channel = channelWriteRefusal({
+    const inputLine = toolInputRefusal({
       write: row.write,
       effects: a.effects ?? [],
       input: a.input,
     });
-    if (channel) {
-      fail(a.key, "denylist", `${a.key} is a channel write (${channel}): never a tool.`);
+    if (inputLine === "argument_line") {
+      const at = argumentLines(a.input).map((x) => `${x.path} (${x.line})`);
+      fail(
+        a.key,
+        "denylist",
+        `${a.key}: its arguments cross a line (${at.join(", ")}): never a tool.`,
+      );
+      continue;
+    }
+    if (inputLine) {
+      fail(a.key, "denylist", `${a.key} is a channel write (${inputLine}): never a tool.`);
       continue;
     }
     if (!Array.isArray(a.tool?.fields)) {

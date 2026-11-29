@@ -224,6 +224,36 @@ describe("the safety lines over a spec (threat SL)", () => {
     ).toBeNull();
   });
 
+  it("refuses an argument that writes a consent, a pickup person or a medical or custody note", () => {
+    const obj = (properties: Record<string, JsonSchemaNode>): JsonSchemaNode => ({
+      type: "object",
+      properties,
+    });
+    for (const input of [
+      obj({ athleteId: { type: "string" }, consents: obj({ photo: { type: "boolean" } }) }),
+      obj({ guardian: obj({ canPickUp: { type: "boolean" } }) }),
+      obj({ custodyNote: { type: "string" } }),
+      obj({ child: obj({ medicalNotes: { type: "string" } }) }),
+      obj({ marketingConsent: { type: "boolean" } }),
+    ])
+      expect(generatedToolRefusal({ ...write, input }), JSON.stringify(input)).toBe(
+        "argument_line",
+      );
+    expect(
+      generatedToolRefusal({ ...read, input: obj({ consentState: { type: "string" } }) }),
+    ).toBe("argument_line");
+    expect(
+      generatedToolRefusal({ ...write, input: obj({ athleteId: { type: "string" } }) }),
+    ).toBeNull();
+  });
+
+  it("refuses a report table's cells and a report group's label", () => {
+    for (const f of ["table.rows[][]", "groups[].label", "data.attendance.groups[].label"])
+      expect(generatedToolRefusal({ ...read, fields: [...read.fields, f] }), f).toBe(
+        "field_refused",
+      );
+  });
+
   it("an unsafe spec is never offered, even with every switch on", () => {
     const l3 = { ...write, risk: "L3" };
     expect(generatedToolDecision(l3, gateA({ academyOn: new Set([l3.name]) }))).toBe("unsafe");

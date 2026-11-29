@@ -774,6 +774,31 @@ test("refusedRows catches a hand-added channel write (free text to people outsid
   );
 });
 
+test("refusedRows catches a hand-added row whose arguments write a consent, pickup or medical note", () => {
+  const link = row({ name: "upsertLink", write: true, risk: "L2", idempotency: "required" });
+  const catalogue = { actions: [link] };
+  const action = (properties) => ({
+    key: link.key,
+    source: "generated",
+    effects: [],
+    input: { type: "object", properties },
+    tool: { default: false, fields: ["id"] },
+  });
+  for (const properties of [
+    { consents: { type: "object", properties: { photo: { type: "boolean" } } } },
+    { guardian: { type: "object", properties: { canPickUp: { type: "boolean" } } } },
+    { custodyNote: { type: "string" } },
+    { child: { type: "object", properties: { medicalNotes: { type: "string" } } } },
+    { marketingConsent: { type: "boolean" } },
+  ])
+    assert.deepEqual(
+      refusedRows({ actions: [action(properties)] }, catalogue),
+      [{ key: link.key, refusal: "argument_line" }],
+      JSON.stringify(properties),
+    );
+  assert.deepEqual(refusedRows({ actions: [action({ id: { type: "string" } })] }, catalogue), []);
+});
+
 // ---- output allow-lists and tenant arguments (ACA-2721) -------------------------------------
 
 test("tenantInputPaths finds a tenant, academy or scope argument at any depth", () => {

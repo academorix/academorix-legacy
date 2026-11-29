@@ -47,7 +47,8 @@
 //                 special, secret or personal field, no person's name, contact, free text, secret,
 //                 link, picture or health word, nothing on a never line (`pickupList`), and a bare
 //                 `name` / `title` only on a thing staff label (`teams[].name`, never a visitor's
-//                 `name` or `taggedAthletes[].name`), nothing the schema can't show. A
+//                 `name` or `taggedAthletes[].name`; a report's `groups[].label` is left out),
+//                 no cell no key names (`table.rows[][]`), nothing the schema can't show. A
 //                 declaration's own `tool.fields` may only narrow it (`outputSource` says which).
 //
 // A write whose handler reaches the Messages service (lib/messaging-facts.mjs) is refused as
@@ -55,6 +56,11 @@
 // takes free text the model would write (a note, body, subject, message, title …) as
 // `channel_text` (`channelWriteRefusal`, security/safety-lines.ts): message sends and bodies are
 // never tools or channel content.
+//
+// A row with an input argument whose name crosses a line, at any depth (`consents`,
+// `marketingConsent`, `canPickUp`, `medicalNotes`, `custodyNote`, `documents`, a `csv` …:
+// `argumentLines`, security/safety-lines.ts), is refused as `argument_line`: an approved act still
+// writes what the model chose, so consents, pickup people and medical facts are never its to write.
 //
 // A row whose arguments name a tenant, an academy or a scope (`scopeId`, `scopePath`, `academy` …,
 // the deputy rule `tenantArgumentPaths`) is refused as `tenant_argument`: the academy and scope
@@ -65,8 +71,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { tenantArgumentPaths } from "../../services/insights/assistant/security/deputy-rules.ts";
 import {
+  argumentLines,
   channelWriteRefusal,
   rowService,
+  toolInputRefusal,
   toolKind,
   toolRowRefusal,
 } from "../../services/insights/assistant/security/safety-lines.ts";
@@ -700,6 +708,18 @@ export function buildManifest({
       continue;
     }
 
+    const lines = argumentLines(input);
+    if (lines.length) {
+      refused.argument_line = (refused.argument_line ?? 0) + 1;
+      if (declaresTool)
+        fail(
+          row.key,
+          "denylist",
+          `${row.key} declares an AI tool but its arguments cross a line (${lines.map((x) => `${x.path}: ${x.line}`).join(", ")}): consents, pickup, medical facts and documents are never the model's to write.`,
+        );
+      continue;
+    }
+
     const channel = channelWriteRefusal({
       write: row.write,
       effects,
@@ -964,12 +984,18 @@ function handRows({ hand, handSpecs, byKey, fail }) {
   return out;
 }
 
+/** Why a manifest row's input can't be a tool's (`argument_line`, `channel_text`), or null. */
+function inputRefusal(row, a) {
+  return toolInputRefusal({ write: row.write, effects: a.effects ?? [], input: a.input });
+}
+
 /**
  * The rows of a manifest (the committed file, say) that the catalogue and the safety lines would
  * not let be tools: a hand edit that adds a refused row, or a row left behind; a row whose
- * arguments name a tenant or scope; a write that reaches people outside the app with free text
- * (`channel_text`); a row without an output allow-list, or one naming a field that crosses a line
- * where it sits, or (with `inventory`) a field outside the allow-list its answer schema gives.
+ * arguments name a tenant or scope; an argument whose name crosses a line (`argument_line`); a
+ * write that reaches people outside the app with free text (`channel_text`); a row without an
+ * output allow-list, or one naming a field that crosses a line where it sits, or (with
+ * `inventory`) a field outside the allow-list its answer schema gives.
  * Pure. (A write whose handler reaches Messages is caught by the stale check: the rebuilt
  * manifest leaves it out.)
  */
@@ -993,8 +1019,7 @@ export function refusedRows(doc, catalogue, fieldClasses = {}, inventory = null)
     else if (toolKind(row) === null) out.push({ key: a.key, refusal: "not_tool_kind" });
     else if (a.tool?.default !== false) out.push({ key: a.key, refusal: "on_by_default" });
     else if (tenantInputPaths(a.input).length) out.push({ key: a.key, refusal: "tenant_argument" });
-    else if (channelWriteRefusal({ write: row.write, effects: a.effects ?? [], input: a.input }))
-      out.push({ key: a.key, refusal: "channel_text" });
+    else if (inputRefusal(row, a)) out.push({ key: a.key, refusal: inputRefusal(row, a) });
     else if (!Array.isArray(a.tool?.fields)) out.push({ key: a.key, refusal: "fields_missing" });
     else if (refusedFields(a.tool.fields, sets, row.name).length)
       out.push({ key: a.key, refusal: "field_refused" });

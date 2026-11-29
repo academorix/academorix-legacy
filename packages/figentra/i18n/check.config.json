@@ -17,7 +17,7 @@
   "partialTargets": ["locales/bn.json", "locales/ml.json", "locales/zh-Hans.json"],
   "sharedWords": ["locales/fr.json", "locales/es.json", "locales/pt-BR.json"],
   "fallbackToEnglish": {
-    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
+    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages, and in every language with no native review recorded (CTO ruling of 29 Nov 2026), until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
     "targets": [
       "locales/fr.json",
       "locales/es.json",
@@ -27,7 +27,8 @@
       "locales/de.json",
       "locales/tr.json",
       "locales/fa.json",
-      "locales/fil.json"
+      "locales/fil.json",
+      "locales/ru.json"
     ],
     "pattern": "\\bDoha\\b",
     "keys": [
@@ -56,9 +57,23 @@
     ]
   },
   "legalTexts": {
-    "why": "legal text: approved language until counsel/native sign-off. CTO ruling of 29 Nov 2026: a machine-translated catalogue (review \"machine\" in definitions/locales.ts) never carries legal or consent text; each key below shows its approved text, English, until counsel or a native reader signs the translation off. A full target listed here may lack exactly these keys (src/check/legal-texts.test.ts refuses any of them that differs from the approved text).",
+    "why": "legal text: approved language until counsel/native sign-off. CTO rulings of 29 Nov 2026: a catalogue with no native review recorded (review \"machine\" or nothing in definitions/locales.ts; fail closed) never carries legal or consent text; each key below shows its approved text, English, until counsel or a native reader signs the translation off. A target listed here may lack exactly these keys (src/check/legal-texts.test.ts refuses any of them that differs from the approved text).",
     "approvedLanguage": "locales/en.json",
-    "targets": ["locales/de.json", "locales/tr.json", "locales/fa.json", "locales/fil.json"],
+    "targets": [
+      "locales/de.json",
+      "locales/tr.json",
+      "locales/fa.json",
+      "locales/fil.json",
+      "locales/ru.json",
+      "locales/fr.json",
+      "locales/es.json",
+      "locales/pt-BR.json",
+      "locales/hi.json",
+      "locales/ur.json",
+      "locales/bn.json",
+      "locales/ml.json",
+      "locales/zh-Hans.json"
+    ],
     "patterns": [
       {
         "match": "^familyConsent\\.",

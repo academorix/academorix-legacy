@@ -149,11 +149,12 @@ describe("the disclosure's words", () => {
 
   /*
    * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
-   * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
-   * the twelve newer catalogues carry no copy of it and fall back to the English line
+   * languages. A line that names Doha is translated only in en and ar (the catalogues with a native
+   * review recorded; Russian lost its review on the CTO ruling of 29 Nov 2026, fail closed); the
+   * thirteen other catalogues carry no copy of it and fall back to the English line
    * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
    */
-  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
+  const REVIEWED: readonly AcademorixLocale[] = ["ar"];
   const NEWER: readonly AcademorixLocale[] = [
     "bn",
     "de",
@@ -164,6 +165,7 @@ describe("the disclosure's words", () => {
     "hi",
     "ml",
     "pt-BR",
+    "ru",
     "tr",
     "ur",
     "zh-Hans",
@@ -183,7 +185,7 @@ describe("the disclosure's words", () => {
    */
   const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
 
-  it("name Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
+  it("name Qatar (Doha) in en and ar, never a vague region word (CTO 28 Nov)", () => {
     for (const lang of ["en", ...REVIEWED]) {
       const body = catalogue(lang)[BODY] ?? "";
       assert.match(body, /Doha|الدوحة|Доха/, lang);
@@ -191,7 +193,7 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("are translated in ar and ru: the titles, the body and the metering text", () => {
+  it("are translated in ar: the titles, the body and the metering text", () => {
     const en = catalogue("en");
     for (const lang of REVIEWED) {
       const c = catalogue(lang);
@@ -199,14 +201,14 @@ describe("the disclosure's words", () => {
         assert.ok(c[k], `${lang}: ${k}`);
         assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
       }
-      assert.match(c[METERING] ?? "", /الدوحة|Дох/, `${lang}: the metering text names Doha`);
+      assert.match(c[METERING] ?? "", /الدوحة/, `${lang}: the metering text names Doha`);
     }
     assert.match(en[METERING] ?? "", /\bDoha\b/);
   });
 
   it("titles stay translated in the full newer catalogues (they name no place)", () => {
     const en = catalogue("en");
-    for (const lang of ["fr", "es", "pt-BR"]) {
+    for (const lang of ["fr", "es", "pt-BR", "ru"]) {
       const c = catalogue(lang);
       for (const k of ["console.video.processedIn.eu", "console.video.processedIn.us"]) {
         assert.ok(c[k], `${lang}: ${k}`);
@@ -215,7 +217,7 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("the twelve newer catalogues carry no body or metering text: they fall back to English (ACA-2125)", () => {
+  it("the thirteen other catalogues carry no body or metering text: they fall back to English (ACA-2125)", () => {
     const en = catalogue("en");
     for (const lang of NEWER) {
       const c = catalogue(lang);

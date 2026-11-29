@@ -214,11 +214,12 @@ describe("the family consent says where data is stored and processed in one set 
     expect(Object.keys(LANGUAGE).filter((c) => !known.has(c))).toEqual([]);
   });
 
-  it("whose words follow the review mark: approved English while machine-translated, own once read", () => {
+  it("whose words follow the review mark: approved English unless a native review is recorded", () => {
     const of = (review: LocaleReview | null) => legalTextWords({ review });
     expect(of("machine")).toBe("approved");
     expect(of("native")).toBe("own");
-    expect(of(null)).toBe("own");
+    // Fail closed (CTO ruling of 29 Nov 2026): nothing recorded shows the approved English.
+    expect(of(null)).toBe("approved");
   });
 
   it("the locations it names are the ruling's: stored in Qatar, AI in Sweden + US, video in NL", () => {

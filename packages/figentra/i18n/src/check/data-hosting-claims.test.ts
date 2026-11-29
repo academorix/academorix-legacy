@@ -79,6 +79,14 @@ const CATALOGS: Record<Lang, Record<string, unknown>> = {
   ru: catalogue("ru"),
 };
 
+/**
+ * The claims languages whose catalogue keeps its own words (a native review on record): the others
+ * fall back to English for hosting texts (the last block below), so their phrase is the English.
+ */
+const KEEPS_OWN_WORDS = CLAIMS_LANGUAGES.filter(
+  (lang) => legalTextWords(ACADEMORIX_LOCALES.get(lang)) === "own",
+);
+
 /** Prose as a reader sees it: one line, no Markdown emphasis. */
 const prose = (s: string) => s.replace(/\*\*|__/g, "").replace(/\s+/g, " ");
 
@@ -109,7 +117,8 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
 
   it("a hosting text that takes the place as {region} keeps the argument in every language", () => {
     const key = "console.website.widgets.usage.how.hosting";
-    for (const lang of CLAIMS_LANGUAGES)
+    expect(KEEPS_OWN_WORDS).toContain("en");
+    for (const lang of KEEPS_OWN_WORDS)
       expect(CATALOGS[lang][key], `${lang} ${key}`).toContain("{region}");
   });
 
@@ -138,7 +147,7 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
         !k.startsWith("dataRegion.") &&
         !/signup|regionRowBody|chatProvider|usage\.how\.hosting/.test(k),
     ))
-      for (const lang of CLAIMS_LANGUAGES)
+      for (const lang of KEEPS_OWN_WORDS)
         expect(CATALOGS[lang][key], `${lang} ${key}`).toContain(PHRASE[lang]);
   });
 });

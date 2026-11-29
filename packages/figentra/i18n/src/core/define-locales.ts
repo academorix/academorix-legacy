@@ -119,19 +119,23 @@ export function defineLocales<const D extends Readonly<Record<string, LocaleDefi
 }
 
 /**
- * Whose words a catalogue shows for legal and consent text (CTO ruling of 29 Nov 2026):
- * "approved" (the approved language, English) while it is machine-translated, "own" (its own
- * translation) once a native reader signed it off. A catalogue with nothing recorded keeps its own
- * words: those translations predate the review mark (the family consent points, ACA-2523).
+ * Whose words a catalogue shows for legal and consent text (CTO rulings of 29 Nov 2026), failing
+ * closed: "own" (its own translation) only when a native review is recorded (`review: "native"`,
+ * with who signed it off in `reviewNote`); "approved" (the approved language, English) when it is
+ * machine-translated or nothing is recorded. Ordinary UI text is not affected.
  */
 export function legalTextWords(locale: Pick<ResolvedLocale, "review">): "approved" | "own" {
-  return locale.review === "machine" ? "approved" : "own";
+  return locale.review === "native" ? "own" : "approved";
 }
 
-/** The codes whose catalogue is machine-translated and waits for a native review, in list order. */
+/**
+ * The codes whose catalogue shows the approved language for legal and consent text, in list order:
+ * machine-translated, or with no native review recorded (`legalTextWords` "approved"). A QA
+ * pseudo-locale transforms the source catalogue, so it is never listed.
+ */
 export function machineTranslatedLocales<L extends string>(set: LocaleSet<L>): L[] {
   return set
     .list({ includeQa: true })
-    .filter((l) => l.review === "machine")
+    .filter((l) => l.pseudo === null && legalTextWords(l) === "approved")
     .map((l) => l.code);
 }

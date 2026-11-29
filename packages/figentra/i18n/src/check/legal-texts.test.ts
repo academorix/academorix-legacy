@@ -10,8 +10,9 @@ import { machineTranslatedLocales } from "../core/define-locales";
 import { legalTextKeys, translatedLegalTexts, type LegalTexts } from "./check";
 
 /*
- * CTO ruling of 29 Nov 2026: a machine-translated catalogue never carries legal or consent text.
- * In each catalogue marked `review: "machine"` (definitions/locales.ts) every key of
+ * CTO rulings of 29 Nov 2026: a catalogue with no native review recorded never carries legal or
+ * consent text (fail closed). In each catalogue whose review is "machine" or not recorded
+ * (definitions/locales.ts, `legalTextWords` "approved") every key of
  * `check.config.json` `legalTexts` is absent, so the reader sees the approved text (English),
  * or equal to it, until counsel or a native reader signs the translation off. The catalogue check
  * (scripts/check.mjs) lets a full target lack exactly these keys, so coverage stays at 0 errors.
@@ -46,14 +47,22 @@ const en = catalog(config.source);
 const fileOf = (code: string) => `locales/${code}.json`;
 
 describe("legal and consent texts stay in the approved language in machine-translated catalogues", () => {
-  it("covers exactly the catalogues marked machine-translated, all full targets", () => {
+  it("covers exactly the catalogues with no native review recorded", () => {
     const machine = machineTranslatedLocales(ACADEMORIX_LOCALES).map(fileOf);
     expect([...legal.targets].sort()).toEqual([...machine].sort());
-    for (const target of legal.targets) {
-      expect(config.targets, target).toContain(target);
-      expect(config.partialTargets, target).not.toContain(target);
-      expect(config.fallbackToEnglish.targets, target).toContain(target);
-    }
+    for (const target of legal.targets)
+      expect([...config.targets, ...config.partialTargets], target).toContain(target);
+    // A full target falls back to English for the hosting texts too (ACA-2125).
+    const full = legal.targets.filter((t) => config.targets.includes(t));
+    expect(full.filter((t) => !config.fallbackToEnglish.targets.includes(t))).toEqual([]);
+  });
+
+  it("Arabic keeps its own words: recorded native, owner-approved legal bundle v1.0.x", () => {
+    const ar = ACADEMORIX_LOCALES.get("ar");
+    expect(ar.review).toBe("native");
+    expect(ar.reviewNote).toContain("Owner-approved legal bundle v1.0.x");
+    expect(legal.targets).not.toContain(fileOf("ar"));
+    expect(translatedLegalTexts(en, catalog(fileOf("ar")), legal).length).toBeGreaterThan(100);
   });
 
   it("the approved language is the source catalogue, and the reason names the ruling", () => {

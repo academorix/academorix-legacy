@@ -1,5 +1,5 @@
 {
-  "$comment": "The legal-text detector's review file (src/check/legal-detector.test.ts). The detector does not read check.config.json legalTexts: it flags every key whose name or English wording looks like legal or consent text, and fails when a machine-translated catalogue (review \"machine\" in definitions/locales.ts) carries words for it other than English. A flagged key may differ only when it is listed here: reviewed (counsel or a native reader signed that language's translation off), allow (a false positive: not legal or consent text, with the reason) or except (held by a ruling). A real legal text goes to check.config.json legalTexts instead.",
+  "$comment": "The legal-text detector's review file (src/check/legal-detector.test.ts). The detector does not read check.config.json legalTexts: it flags every key whose name or English wording looks like legal or consent text, and fails when a catalogue with no native review recorded (review \"machine\" or nothing in definitions/locales.ts) carries words for it other than English. A flagged key may differ only when it is listed here: reviewed (counsel or a native reader signed that language's translation off), allow (a false positive: not legal or consent text, with the reason) or except (held by a ruling). A real legal text goes to check.config.json legalTexts instead.",
   "reviewed": {},
   "allow": [
     {
@@ -799,7 +799,9 @@
         "mobile.stories.consent.tagged",
         "mobile.stories.consent.title",
         "mobile.video.confirm.noConsent",
-        "mobile.video.review.noConsent"
+        "mobile.video.review.noConsent",
+        "mobile.athleteProfile.consents.stateLabel",
+        "mobile.safety.consents.rowLabel"
       ]
     },
     {

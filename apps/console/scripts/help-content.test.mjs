@@ -23,10 +23,27 @@ const catalog = (l) =>
     readFileSync(new URL(`../../../packages/figentra/i18n/locales/${l}.json`, import.meta.url)),
   );
 
+/*
+ * A catalogue with no native review recorded (Russian; CTO ruling of 29 Nov 2026, fail closed)
+ * leaves its legal and consent texts (check.config.json legalTexts) to English: such a key is
+ * absent there and the drawer shows the English text.
+ */
+const legal = JSON.parse(
+  readFileSync(new URL("../../../packages/figentra/i18n/check.config.json", import.meta.url)),
+).legalTexts;
+const legalPatterns = legal.patterns.map((p) => new RegExp(p.match));
+const leftToEnglish = (locale, c, k) =>
+  legal.targets.includes(`locales/${locale}.json`) &&
+  !(k in c) &&
+  !Object.hasOwn(legal.except, k) &&
+  (Object.hasOwn(legal.keys, k) || legalPatterns.some((re) => re.test(k)));
+
 for (const locale of ["en", "ar", "ru"]) {
   test(`every help key is present in ${locale}.json`, () => {
     const c = catalog(locale);
-    const missing = allHelpKeys().filter((k) => typeof c[k] !== "string" || !c[k].trim());
+    const missing = allHelpKeys().filter(
+      (k) => (typeof c[k] !== "string" || !c[k].trim()) && !leftToEnglish(locale, c, k),
+    );
     assert.deepEqual(missing, []);
     for (const tab of PAGE_HELP_TABS) assert.ok(c[`help.page.tab.${tab}`], `tab ${tab}`);
   });

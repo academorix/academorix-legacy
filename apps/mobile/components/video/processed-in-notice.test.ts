@@ -114,11 +114,12 @@ describe("the disclosure's words", () => {
   ];
   /*
    * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
-   * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
-   * the twelve newer catalogues carry no copy of it and fall back to the English line
+   * languages. A line that names Doha is translated only in en and ar (the catalogues with a native
+   * review recorded; Russian lost its review on the CTO ruling of 29 Nov 2026, fail closed); the
+   * thirteen other catalogues carry no copy of it and fall back to the English line
    * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
    */
-  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
+  const REVIEWED: readonly AcademorixLocale[] = ["ar"];
   const NEWER: readonly AcademorixLocale[] = [
     "bn",
     "de",
@@ -129,6 +130,7 @@ describe("the disclosure's words", () => {
     "hi",
     "ml",
     "pt-BR",
+    "ru",
     "tr",
     "ur",
     "zh-Hans",
@@ -147,7 +149,7 @@ describe("the disclosure's words", () => {
    */
   const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
 
-  it("are in English, and translated in ar and ru (titles and body)", () => {
+  it("are in English, and translated in ar (titles and body)", () => {
     const en = catalogue("en");
     expect(en["mobile.video.processedIn.eu"]).toBe("Analysed on secure servers in the EU");
     expect(en["mobile.video.processedIn.us"]).toBe("Analysed on secure servers in the US");
@@ -162,7 +164,7 @@ describe("the disclosure's words", () => {
 
   it("titles stay translated in the full newer catalogues (they name no place)", () => {
     const en = catalogue("en");
-    for (const lang of ["fr", "es", "pt-BR"]) {
+    for (const lang of ["fr", "es", "pt-BR", "ru"]) {
       const c = catalogue(lang);
       for (const k of ["mobile.video.processedIn.eu", "mobile.video.processedIn.us"]) {
         expect(c[k], `${lang}: ${k}`).toBeTruthy();
@@ -171,7 +173,7 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("say the video stays stored in Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
+  it("say the video stays stored in Qatar (Doha) in en and ar, never a vague region word (CTO 28 Nov)", () => {
     const en = catalogue("en");
     expect(en[BODY]).toMatch(/stays stored in Qatar \(Doha\)/);
     for (const lang of ["en", ...REVIEWED]) {
@@ -181,7 +183,7 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("the twelve newer catalogues carry no body: they fall back to English (ACA-2125)", () => {
+  it("the thirteen other catalogues carry no body: they fall back to English (ACA-2125)", () => {
     const en = catalogue("en");
     for (const lang of NEWER) {
       expect(BODY in catalogue(lang), `${lang}: ${BODY} falls back to English`).toBe(false);

@@ -20,7 +20,7 @@ import {
  * CTO ruling of 29 Nov 2026: a machine-translated catalogue never carries legal or consent text.
  * legal-texts.test.ts checks the keys check.config.json `legalTexts` names; this test does not
  * trust that list. It flags every key whose name or English wording looks legal and fails when a
- * catalogue marked `review: "machine"` carries other words for it, unless legal-detector.json
+ * catalogue with no native review recorded (`review` "machine" or nothing) carries other words for it, unless legal-detector.json
  * clears the key: reviewed (signed off for that language), allow (a false positive, with its
  * reason) or except (held by a ruling). A real legal text goes to `legalTexts` and leaves the
  * catalogue, so the reader sees the approved English.
@@ -54,8 +54,10 @@ const en = catalog("locales/en.json");
 const machine = machineTranslatedLocales(ACADEMORIX_LOCALES);
 
 describe("the legal-text detector finds legal and consent text without the legalTexts list", () => {
-  it("runs on every machine-translated catalogue", () => {
-    expect([...machine].sort()).toEqual(["de", "fa", "fil", "tr"]);
+  it("runs on every catalogue with no native review recorded: all but English and Arabic", () => {
+    const own = ACADEMORIX_LOCALES.list().filter((l) => !machine.includes(l.code));
+    expect(own.map((l) => l.code).sort()).toEqual(["ar", "en"]);
+    expect(machine.length).toBe(13);
   });
 
   for (const code of machine)

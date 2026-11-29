@@ -62,15 +62,38 @@ test("only the editor's route reads the lazy part, and it wraps the whole route"
   assert.match(strings, /<ErrorState error=\{error\.cause\} onRetry=/);
 });
 
-test("every language has the same editor keys", () => {
+test("every language has the same editor keys, but the texts it leaves to English", () => {
+  const catalogue = (l) => JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`));
   const parts = ["en", "ar", "ru"].map((l) =>
-    Object.keys(
-      catalogPart(JSON.parse(read(`../../../packages/figentra/i18n/locales/${l}.json`)), "website"),
-    ).sort(),
+    Object.keys(catalogPart(catalogue(l), "website")).sort(),
   );
   assert.ok(parts[0].length > 100);
   assert.deepEqual(parts[1], parts[0], "ar");
-  assert.deepEqual(parts[2], parts[0], "ru");
+  // Russian has no native review recorded (CTO ruling of 29 Nov 2026, fail closed): its legal,
+  // consent and hosting texts (check.config.json legalTexts and fallbackToEnglish) leave the
+  // catalogue, and WebsiteStrings fills them from the English part.
+  const config = JSON.parse(read("../../../packages/figentra/i18n/check.config.json"));
+  const en = catalogue("en");
+  const patterns = [
+    ...config.legalTexts.patterns.map((p) => p.match),
+    config.fallbackToEnglish.pattern,
+  ];
+  const named = new Set([...Object.keys(config.legalTexts.keys), ...config.fallbackToEnglish.keys]);
+  const leftToEnglish = (k) =>
+    named.has(k) ||
+    patterns.some((re, i) => new RegExp(re).test(i < patterns.length - 1 ? k : en[k]));
+  assert.ok(config.legalTexts.targets.includes("locales/ru.json"));
+  const ru = new Set(parts[2]);
+  assert.deepEqual(
+    parts[2].filter((k) => !parts[0].includes(k)),
+    [],
+    "ru has no extra key",
+  );
+  assert.deepEqual(
+    parts[0].filter((k) => !ru.has(k) && !leftToEnglish(k)),
+    [],
+    "ru",
+  );
 });
 
 test("no screen outside the editor reads a key of the lazy part (it would render as a missing key)", () => {

@@ -203,10 +203,10 @@ rest. Nothing to set for this beyond the secret below.
 3. Sync to Encore (from the repo root):
 
    ```bash
-   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr VideoWorkerCallbackSecret
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging VideoWorkerCallbackSecret
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws VideoWorkerCallbackSecret
-   bash tools/scripts/secrets/sync-to-encore.sh prod prod VideoWorkerCallbackSecret
+   pnpm academorix secrets sync-to-encore dev local,dev,pr VideoWorkerCallbackSecret
+   pnpm academorix secrets sync-to-encore staging env=staging VideoWorkerCallbackSecret
+   pnpm academorix secrets sync-to-encore staging env=staging-aws VideoWorkerCallbackSecret
+   pnpm academorix secrets sync-to-encore prod prod VideoWorkerCallbackSecret
    ```
 
 **Do this before the backend change that declares the secret is deployed**: Encore refuses to

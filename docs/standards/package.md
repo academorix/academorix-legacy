@@ -3,8 +3,8 @@
 Decision: [ADR 0010](../adr/0010-package-and-service-structure.md), decisions 2, 3 and 6 superseded by
 [ADR 0051](../adr/0051-service-and-package-structure.md) (services stay flat; `@academorix/domain` splits by
 folder behind a re-export, not into packages). Scaffold with
-`node tools/scripts/new-package.mjs <dir> <@academorix/name> "<one-line purpose>"`; check with
-`node tools/scripts/check-package-shape.mjs` (warnings today, a CI failure once every package complies).
+`pnpm academorix new package <dir> <@academorix/name> "<one-line purpose>"`; check with
+`pnpm academorix check package-shape` (warnings today, a CI failure once every package complies).
 
 ## Where code goes
 
@@ -85,8 +85,8 @@ Small packages may skip `contracts/` or `testing/`; `src/index.ts` and `src/core
 Every export is hybrid (structure-v2 Wave D): `academorix-source` points at the `.ts` source and `default` at
 `dist/`, built by `tsdown.config.ts` (unbundled ESM + `.d.mts`, one entry per export). The condition is on in
 `tsconfig.base.json`, the app tsconfigs, Vite (console, operator), Metro (mobile), Vitest (each
-`vitest.config.ts`) and `tools/scripts/ts-resolve.mjs` (Node scripts); the Next apps get the same mapping as
-aliases from `tools/scripts/source-aliases.mjs`. A package with tests that import another workspace package
+`vitest.config.ts`) and `packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs` (Node scripts); the Next apps get the same mapping as
+aliases from `packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs`. A package with tests that import another workspace package
 keeps a `vitest.config.ts` with the condition. CSS, JSON and asset exports stay plain file paths.
 
 Dependencies come from the catalog (`"zod": "catalog:"`). A literal product value (a brand name, a

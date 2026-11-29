@@ -76,10 +76,10 @@ Video stays off until a full value replaces `off` (`services/comms/community/vid
 From the repository root, on a Mac (it uses `pbcopy`; on Linux `wl-copy`):
 
 ```bash
-bash tools/scripts/secrets/cloudflare-stream-setup.sh
+pnpm academorix secrets cloudflare-stream-setup
 ```
 
-What it does (`tools/scripts/secrets/cloudflare-stream-setup.sh`):
+What it does (`packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.sh`):
 
 1. Checks that `curl`, `jq` and a clipboard tool are installed.
 2. Asks for the **account id** (checks it is 32 hex characters) and the **customer code** (letters
@@ -100,20 +100,20 @@ Run it once per environment. Each run creates a new signing key at Cloudflare.
 1. Infisical → project Academorix → the environment → `/services/backend`.
 2. Open `CloudflareStream` (it exists from section 0) → replace `off` with the clipboard → Save.
 3. Copy something else straight away, so the value leaves your clipboard.
-4. Sync that one secret to Encore (`tools/scripts/secrets/sync-to-encore.sh`; staging must be
+4. Sync that one secret to Encore (`packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh`; staging must be
    targeted by environment, `docs/runbooks/integrations-and-secrets.md`):
 
    ```bash
    # development (the smoke test in section 6 runs here)
-   bash tools/scripts/secrets/sync-to-encore.sh dev dev CloudflareStream
+   pnpm academorix secrets sync-to-encore dev dev CloudflareStream
    # staging
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging CloudflareStream
+   pnpm academorix secrets sync-to-encore staging env=staging CloudflareStream
    # production
-   bash tools/scripts/secrets/sync-to-encore.sh prod prod CloudflareStream
+   pnpm academorix secrets sync-to-encore prod prod CloudflareStream
    # UAE staging (AWS me-central-1; assumes it reads Infisical staging)
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws CloudflareStream
+   pnpm academorix secrets sync-to-encore staging env=staging-aws CloudflareStream
    # UAE production (AWS me-central-1; assumes it reads Infisical prod)
-   bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws CloudflareStream
+   pnpm academorix secrets sync-to-encore prod env=prod-aws CloudflareStream
    ```
 
    For `staging-aws` and `prod-aws`, keep the value `off` unless Cloudflare has confirmed in
@@ -129,7 +129,7 @@ Run it once per environment. Each run creates a new signing key at Cloudflare.
      `off` for that one environment instead (a separate Infisical value, or by hand in Encore).
 
 5. Check the name is set (names only, never values):
-   `node tools/scripts/secrets/doctor.mjs --type development --env staging`, and the same with
+   `pnpm academorix secrets doctor --type development --env staging`, and the same with
    `--env staging-aws`, and `--type production --env prod-aws`.
 6. A new value reaches running code after the next deploy (CI `backend.yml`).
 

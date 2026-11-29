@@ -44,9 +44,9 @@ The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on p
 
 ## 2. Which Encore tests a pull request into integrate runs
 
-The `changes` job runs `node tools/ci/encore-affected.mjs --github-output` on GitHub's merge commit, so the change
+The `changes` job runs `pnpm academorix ci encore-affected --github-output` on GitHub's merge commit, so the change
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
-`git -c core.quotePath=false diff -z` (`tools/ci/changed-files.mjs`), so a non-ASCII name is not turned into a
+`git -c core.quotePath=false diff -z` (`packages/academorix/cli/src/scripts/ci/changed-files.script.mjs`), so a non-ASCII name is not turned into a
 quoted string that matches nothing; any path outside plain printable ASCII (or with a space, quote or backslash)
 runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI or in a hook calls `planEncoreTests` any more.)
 
@@ -94,7 +94,7 @@ A break that only shows three calls away is caught by the full suite on the push
 cancelled) and again on the pull request into `main`.
 
 **One job per service (ACA-2356 step 3, CI speed).** An affected selection runs as one parallel job per service:
-the planner (`testMatrix` in `tools/ci/encore-affected.mjs`) groups the selected files by the nearest folder holding an
+the planner (`testMatrix` in `packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs`) groups the selected files by the nearest folder holding an
 `encore.service.ts` (a file outside every service, such as `lib/…`, by its top folder), so a new service gets a job of
 its own with nothing to edit. A service past ~5 minutes of measured tests is split into parts (`part` = Vitest
 `--shard=k/m` over that service's files only). Services under a minute of measured tests (`MIN_SERVICE_MS`: the
@@ -112,15 +112,15 @@ number of files. Every shard packs the same list by duration and takes its share
 `encore test affected (n/N)`; full-suite shards `encore test (n/9)`. Runners (ACA-2112): shards 1–7 on
 `vars.CI_TEST_RUNNER` (our machines: 7 runners online, so one wave), shards 8–9 on GitHub-hosted `ubuntu-latest`;
 the planner writes each shard's runner into the matrix (`SELF_HOSTED_SHARDS`, `HOSTED_SHARDS` in
-`tools/ci/encore-affected.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
+`packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
 `name<<delimiter` blocks and a value with a control character is refused.
 
 **Reading a run.** The `backend changes` job's summary shows the mode, the reason and the file list. Reproduce
 locally:
 
 ```bash
-node tools/ci/encore-affected.mjs --base origin/integrate/launch   # this branch vs integrate
-git diff -z --name-only <base> <head> | node tools/ci/encore-affected.mjs --changed-from -
+pnpm academorix ci encore-affected --base origin/integrate/launch   # this branch vs integrate
+git diff -z --name-only <base> <head> | pnpm academorix ci encore-affected --changed-from -
 ```
 
 **"encore tests" is green only when** the `changes` job succeeded and either every planned shard passed (full or
@@ -130,7 +130,7 @@ or cancelled shard, a planned shard that did not run, or a failed `changes` job 
 ## 3. verify on pull requests
 
 `ci.yml` checks out the merge commit with its first parent (`fetch-depth: 2`) and asks
-`node tools/ci/changed-files.mjs verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
+`pnpm academorix ci changed-files verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
 `turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request (into `development`, `staging` or `integrate/**`) whose every
 non-note change sits under `apps/`, `packages/`, `services/` or `tests/`. Turbo maps anything else (`tools/**`, such
 as the backend lint's `guard-queries.mjs` and `event-versions.mjs`; `.github/**`; `ci/**`; root manifests; docs
@@ -141,7 +141,7 @@ the illustration check always run in full. Pushes verify everything, including e
 
 ### The i18n check, and the routine for a reviewer or check lane
 
-`pnpm i18n:check` runs `packages/figentra/i18n/scripts/check.mjs` (the same script the console's `lint`, the i18n
+`pnpm academorix check i18n` runs `packages/figentra/i18n/scripts/check.mjs` (the same script the console's `lint`, the i18n
 package's `lint` and the train precheck run). It fails when a catalogue misses a key, an ICU argument differs, a shell
 file (all of `apps/console/src` and `apps/mobile`) has a hard-coded string, or a literal `t("key")` / `<T k="key">`
 names a key that is not in the catalogue. `packages/figentra/i18n/check.config.json` says what it covers: `shellDirs` /
@@ -151,11 +151,11 @@ catalogue, each with its reason). A new app or package that calls `t()` against 
 the same change.
 
 **Routine, on any piece that touches `apps/*/src`, `apps/mobile` or the locale files (`packages/figentra/i18n/locales`):**
-run `pnpm i18n:check` in an INSTALLED worktree (it needs `@formatjs/icu-messageformat-parser`; in an uninstalled one it
+run `pnpm academorix check i18n` in an INSTALLED worktree (it needs `@formatjs/icu-messageformat-parser`; in an uninstalled one it
 stops with `ERR_MODULE_NOT_FOUND`, which is "not run", not "passed"), and read its exit status directly:
 
 ```bash
-pnpm i18n:check; echo "exit=$?"          # 0 = clean; 1 = errors, listed one per line
+pnpm academorix check i18n; echo "exit=$?"          # 0 = clean; 1 = errors, listed one per line
 # if its output must be piped (tail, tee), keep the status: set -o pipefail first, or read ${PIPESTATUS[0]}
 ```
 
@@ -278,16 +278,16 @@ and then ran for 8–12, and the seven backend rows ran one at a time (`max-para
 machine). Every job of `e2e.yml` (a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) now runs
 on GitHub-hosted `ubuntu-latest`: a fresh VM per job with Docker (Encore's Postgres) and passwordless sudo
 (`playwright install --with-deps chromium`), the Encore CLI from the shared `encore-cli` action, and only the HeroUI /
-Uniwind Pro licence secrets. No deploy credential (`node tools/ci/prod-jobs-hosted.mjs`);
-`tools/ci/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
+Uniwind Pro licence secrets. No deploy credential (`pnpm academorix ci prod-jobs-hosted`);
+`packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
 
 **Hosted minutes of a run or a commit.** GitHub bills each hosted job from its start to its end, rounded up to the
 whole minute (queueing is free), times the OS multiplier (Linux 1, Windows 2, macOS 10); our own runners are free.
 
 ```bash
-node tools/ci/hosted-minutes.mjs --run 45160537033          # one workflow run (every attempt)
-node tools/ci/hosted-minutes.mjs --pr 1009                  # every run of the pull request's head commit
-node tools/ci/hosted-minutes.mjs --sha <commit> --json      # machine-readable
+pnpm academorix ci hosted-minutes --run 45160537033          # one workflow run (every attempt)
+pnpm academorix ci hosted-minutes --pr 1009                  # every run of the pull request's head commit
+pnpm academorix ci hosted-minutes --sha <commit> --json      # machine-readable
 ```
 
 It only reads (`gh api` GETs): locally `gh auth login`; in a workflow, `GH_TOKEN: ${{ github.token }}` with
@@ -302,7 +302,7 @@ machines (a standard runner loaded the demo world in 15–30 minutes).
 ## 7. One automatic retry of a machine fault (owner, 18 Nov 2026: "factory OK")
 
 When a `ci`, `backend` or `e2e` run fails, `machine-fault-retry.yml` (on a GitHub-hosted runner, from `main`) reads
-the failed jobs' logs. If at least one shows a fault listed in `tools/ci/machine-faults.json`, it re-runs the run's failed
+the failed jobs' logs. If at least one shows a fault listed in `packages/academorix/cli/src/config/ci/machine-faults.json`, it re-runs the run's failed
 jobs once, with one "re-run failed jobs" call, so every machine-fault job gets its retry. A real failure in the same
 run runs again with them; the summary names it as real, and its second result is final. A run whose failures match no
 listed fault is never re-run, and a second attempt is never re-run again. A job that failed without a listed fault and passes only on the second attempt is written as flaky, and the retry job ends red, so a second-run pass never hides it. Each decision is in the retry run's summary:
@@ -311,39 +311,39 @@ the lead reads.
 
 ## 8. The check scripts in `tools/ci`
 
-Plain Node scripts (no workspace; their tests run in `ci.yml` "Repository checks" through `pnpm ci:scripts:test`).
+Plain Node scripts (no workspace; their tests run in `ci.yml` "Repository checks" through `pnpm academorix test ci`).
 Each member's `lint` or `build` calls the ones it needs, so the gates above run them without a separate step.
 
 | Script | What it does and where it runs |
 | --- | --- |
-| `console-bundle-budget.mjs` (`pnpm budget:console`) | gzip budget for the console build: initial load, total tripwire, largest chunk; numbers and their history in `console-bundle-budget.json`. Chained onto the console `build` script, so the `verify` build fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked at the current size and ratchets down 5 % per console release: `pnpm version-packages` runs `--ratchet`, so the "Version Packages" pull request carries the lower budget; `--lock` after a build tightens it to the measured size and never raises it; `--report` prints sizes only. |
+| `console-bundle-budget.mjs` (`pnpm academorix check console-budget`) | gzip budget for the console build: initial load, total tripwire, largest chunk; numbers and their history in `console-bundle-budget.json`. Chained onto the console `build` script, so the `verify` build fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked at the current size and ratchets down 5 % per console release: `pnpm academorix release version` runs `--ratchet`, so the "Version Packages" pull request carries the lower budget; `--lock` after a build tightens it to the measured size and never raises it; `--report` prints sizes only. |
 | `oversight-bundle-budget.mjs` | the same budget for `apps/oversight` (`oversight-bundle-budget.json`; same flags, `--dist <dir>` measures another build). Chained onto the Oversight `build` script. |
 | `console-no-fixtures.mjs` | scans `apps/console/dist` for fixture and demo markers; chained onto the console `build` script, so every build fails on a hit. |
 | `check-query-keys.mjs` | ratchet against hand-written query keys (`queryKey: [...]`, `getQueryData([...])` / `setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7). Today's sites are frozen in `query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the `lint` of api, console, mobile, operator, oversight and oversight-api. |
 | `check-rtl.mjs` | fails on physical-direction classes and styles (`ml-4`, `left-0`, `text-left`, `margin-left` …) and on pointing icons that do not mirror; the escape hatch is an `rtl-physical:` comment (`docs/standards/console-conventions.md` "RTL rules"). Part of the `lint` of the console, operator, oversight and web apps and the shared packages (mobile uses `check-rtl-icons.mjs`). |
-| `check-illustrations.mjs` (`pnpm illustrations:check`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`docs/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
-| `check-ai-deps.mjs` (`pnpm ai-deps:check`) | fails when a `package.json` (or a Python manifest under `workers/`) names a dependency the AI and video infrastructure decisions rule out (agent frameworks, Kafka clients, graph databases, vLLM, AGPL detectors). Part of the backend `lint`. |
-| `check-migration-numbers.mjs` (`pnpm migrations:check`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
-| `check-migration-safety.mjs` (`pnpm repo:migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
+| `check-illustrations.mjs` (`pnpm academorix check illustrations`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`docs/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
+| `check-ai-deps.mjs` (`pnpm academorix check ai-deps`) | fails when a `package.json` (or a Python manifest under `workers/`) names a dependency the AI and video infrastructure decisions rule out (agent frameworks, Kafka clients, graph databases, vLLM, AGPL detectors). Part of the backend `lint`. |
+| `check-migration-numbers.mjs` (`pnpm academorix check migrations`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
+| `check-migration-safety.mjs` (`pnpm academorix check migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
 | `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
 `open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The Landing's Lighthouse budgets are data in `apps/landing/lighthouse.config.json`, read by the
-`lighthouse` step of `pnpm ci:local` (the workflows run no Lighthouse job). The console's initial-load budget is
-`tools/ci/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/a11y/console.spec.ts`.
+`lighthouse` step of `pnpm academorix ci local` (the workflows run no Lighthouse job). The console's initial-load budget is
+`packages/academorix/cli/src/config/check/console-bundle-budget.json`, run by `build`; the console a11y routes are in `apps/e2e/a11y/console.spec.ts`.
 
-## 9. Landing a branch: `pnpm regen:landing`
+## 9. Landing a branch: `pnpm academorix gen landing`
 
 A branch's generated files go stale the moment another lane lands first, and merging a generated file by hand is
 how a stale or half-merged one reaches the base. **After you merge the base into a branch, and before its pull
 request, run one command:**
 
 ```bash
-pnpm regen:landing                  # write every generated file, then run each generator's own check
-pnpm regen:landing --check-only     # write nothing: what CI would say
-pnpm regen:landing --list           # the generators, their write and check commands
-pnpm regen:landing --only ids,i18n --skip client --include theming --offline --no-install --no-heavy-wrap --json
+pnpm academorix gen landing                  # write every generated file, then run each generator's own check
+pnpm academorix gen landing --check-only     # write nothing: what CI would say
+pnpm academorix gen landing --list           # the generators, their write and check commands
+pnpm academorix gen landing --only ids,i18n --skip client --include theming --offline --no-install --no-heavy-wrap --json
 ```
 
 What it does, in order: `pnpm install --frozen-lockfile` (verifies the lockfile; it never edits it: a stale lockfile
@@ -369,7 +369,7 @@ commits or pushes:** read the list, then commit the files by path as `chore: reg
 The heavy generators (`client`, `contract`, `hooks`, `inventory`) run through `box-heavy` on the build box (it
 queues; `--no-heavy-wrap` turns that off). The authored locale files (`en.json`, `ar.json`, `ru.json`, the beta
 languages) are not generated: a conflict in them is resolved by a person, then `i18n` checks the result. The
-registry lives in `tools/scripts/regen-landing.mjs`; its test fails when a generator points at a script, a
+registry lives in `packages/academorix/cli/src/scripts/merge/regen-landing.script.mjs`; its test fails when a generator points at a script, a
 package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
 Exit code: 1 when a check fails or the lockfile is stale.
 
@@ -414,14 +414,14 @@ Production never changes without the owner's explicit yes. The repository is pri
 GitHub Environment "required reviewers" (that needs GitHub Enterprise), so a job with
 `environment: production` would otherwise run unattended. Instead, every production deploy job `needs:` a
 job named `approve-production` that calls `.github/workflows/approve-production.yml`. That workflow opens
-an issue and waits for an approver's comment. Its logic and tests are `tools/ci/production-approval.mjs`
-and `tools/ci/production-approval.test.mjs`.
+an issue and waits for an approver's comment. Its logic and tests are `packages/academorix/cli/src/scripts/ci/production-approval.script.mjs`
+and `packages/academorix/cli/__tests__/ci/production-approval.test.mjs`.
 
 ### What is gated
 
 | Workflow | Production path | Gated job(s) |
 | --- | --- | --- |
-| `backend.yml` | Run workflow, `env` = `prod` (also `tools/scripts/rollback-backend.sh prod <sha>`) | `deploy` |
+| `backend.yml` | Run workflow, `env` = `prod` (also `packages/academorix/cli/src/scripts/deploy/rollback-backend.sh prod <sha>`) | `deploy` |
 | `frontends.yml` | Run workflow, `env` = `prod` (any `target`) | `deploy` |
 | `release.yml` | Run workflow on `main` with `mobile` ticked (EAS Build + Submit, production profile) | `mobile-build` |
 | `desktop-release.yml` | Push a `desktop-v*` tag, or Run workflow with `channel` = `production` | `build`, `publish` |

@@ -16,30 +16,30 @@ docs/                 adr/, standards/, plans/
 ```
 
 Until Wave B merges, packages are still flat (`packages/<name>`); the family of each is fixed by
-`tools/scripts/package-families.mjs`.
+`packages/academorix/cli/src/scripts/structure/package-families.script.mjs`.
 
 ## Rules
 
 - `packages/figentra/*` never imports `packages/academorix/*`. They are still named `@academorix/*` and many
   files name the product today, so "no product literal (`academorix`, brand URLs)" is a goal, reported by
-  `pnpm structure:check`, not a rule a change can fail on (ADR 0052).
+  `pnpm academorix check package-shape`, not a rule a change can fail on (ADR 0052).
 - Nothing depends on `@stackra/*` or `@stackra-pro/*` (ADR 0052).
 - Packages never import `services/` or `apps/`; no deep `src/` imports across packages.
 - One `exports` map; runtime subpaths are `./react`, `./native`, `./node`, `./testing`.
 - Packages declare config schema and defaults; apps and services inject values. Packages never read
   `process.env`.
-- Moves are scripted (`tools/scripts/codemods/move.mjs`), never hand edits, and are proven by typecheck, tests,
+- Moves are scripted (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`), never hand edits, and are proven by typecheck, tests,
   an identical generated client and an unchanged API inventory.
 - No structural moves in launch week.
 
 ## Tools
 
-- `pnpm structure:check` - package shape and family rules.
-- `pnpm structure:test` - self-check of the family rules.
-- `pnpm structure:inventory` - regenerates `docs/plans/structure-inventory.md` (read-only scan).
-- `pnpm repo:check` - every repository check in one findings list (`tools/scripts/lib/findings.mjs`);
+- `pnpm academorix check package-shape` - package shape and family rules.
+- `pnpm academorix test structure` - self-check of the family rules.
+- `pnpm academorix structure inventory` - regenerates `docs/plans/structure-inventory.md` (read-only scan).
+- `pnpm academorix check repo` - every repository check in one findings list (`packages/academorix/cli/src/core/check/findings.function.mjs`);
   `--format json` for agents and CI. New checks are report-only until the build lane makes them block.
-- `pnpm api:catalogue` / `api:catalogue:check` - the action catalogue `docs/api/actions.json` (ADR 0050).
-- `pnpm api:compat` - wire differences since `docs/api/baseline/release.json`, or `--base <ref>`.
+- `pnpm academorix api catalogue` / `api:catalogue:check` - the action catalogue `docs/api/actions.json` (ADR 0050).
+- `pnpm academorix api compat` - wire differences since `docs/api/baseline/release.json`, or `--base <ref>`.
 - Every generator is deterministic, writes a "generated, do not edit" header, has `--check` and a test, and
   its output is committed.

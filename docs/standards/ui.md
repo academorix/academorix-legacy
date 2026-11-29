@@ -434,7 +434,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
   KPI, sheet (until stage 2), drop zone, empty state. HeroUI (`@heroui/react`) stays for everything not yet mapped.
 - **The look is ours.** Stackra's components read HeroUI's variables, which the Academorix theme sets, and a few
   Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
-  scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm stackra-ui:test` fails
+  scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm academorix test codemod` fails
   when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
   materials are not used (see "Glass, on the floating tier only").
 - **Same rules as before.** Every rule in this file holds for a Stackra component exactly as for the HeroUI one it
@@ -572,11 +572,11 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   A sport's drawing and the drawing of where it is played come from `sport(key).illustration` in
   `@academorix/domain` (`sport-*`, `surface-*`), never from comparing a sport key. Academorix AI has its
   own subjects (`ai-sidekick`, `ai-credits`, `ai-paused`): the mark is a plain ball with three speed
-  bars, in the brand lime like every drawing. `tools/ci/check-illustrations.mjs` (part of each app's
-  `lint`; `pnpm illustrations:check` for the shared packages' `src`, run by CI with the `tools/ci`
+  bars, in the brand lime like every drawing. `packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs` (part of each app's
+  `lint`; `pnpm academorix check illustrations` for the shared packages' `src`, run by CI with the `tools/ci`
   tests) fails when a file writes its own `<svg>` (or `<svg/>`), makes one with `createElement("svg")`,
   imports a `.svg` file or imports `react-native-svg` (any deep path) unless
-  `tools/ci/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
+  `packages/academorix/cli/src/config/check/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
   renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
   glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
   96 pt), so a hero above a form never crowds it once the keyboard is up.
@@ -914,7 +914,7 @@ flow that replaces its page (paid, booked).
 - **MUST** No new art: only drawings already in the set. Where the set has no subject, the state takes
   the nearest drawing from the table below and the CTO decides before any new subject is drawn
   (section 4, "Illustrations": a new subject goes into the set first, never into a screen).
-- **MUST** `tools/ci/check-state-illustrations.mjs`, part of each app's `lint`, fails when a state
+- **MUST** `packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs`, part of each app's `lint`, fails when a state
   page is used without an illustration, when a state page component can render without one, and when a
   route-level state (a `not-found`, `error` or `global-error` file, an Expo `+not-found` route, an
   exported `ErrorBoundary`, a router `errorElement`) renders neither a state page nor an illustration.
@@ -1485,7 +1485,7 @@ Academorix AI may move around the app for the person only through the catalogued
   `filtersGuideId`), form `Field`, `CoachMark`, or `<GuideAnchor>` (console, `data-guide-id`) /
   `<GuideTarget>` (mobile, `nativeID` + `testID`). Sidebar entries for registered routes are
   `nav.<route id>`. Define each anchor in `guide-anchors.ts` (route, label key, drawer / tab,
-  permission, write) and run `pnpm guides:gen`; the console lint fails on drift or an undefined anchor.
+  permission, write) and run `pnpm academorix gen guides`; the console lint fails on drift or an undefined anchor.
   Playwright and Maestro use the same names.
 - **One guide player** — `walkthroughs/guide-player.tsx` (console) and `components/guides/guide-player.tsx`
   (mobile) for the welcome tour, coach marks (its bubble, inline), the story dialog's dots and arrow
@@ -2313,7 +2313,7 @@ stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
   transparency). A product picture that shows the app's own glass bar draws it with `@apply glass`.
 - **BLOCK** A review blocks glass on any surface outside the MUST list, and any `backdrop-blur` /
   `backdrop-filter` written outside the shared utility, the landing's `glass.css`, the scrim and a phone
-  frame's drawn iOS chrome. `tools/ci/check-glass.mjs` (`pnpm glass:check`) fails the build on one.
+  frame's drawn iOS chrome. `packages/academorix/cli/src/scripts/check/check-glass.script.mjs` (`pnpm academorix check glass`) fails the build on one.
 
 A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
 either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
@@ -3369,7 +3369,7 @@ budget.
 ### 5g.13 Performance that the person feels
 
 - **MUST** The console's first load stays inside its gzip budget (locked at 1341 KiB and lowered 5 % per release;
-  total tripwire and largest chunk in `tools/ci/console-bundle-budget.json`). A heavy part (maps, charts, the
+  total tripwire and largest chunk in `packages/academorix/cli/src/config/check/console-bundle-budget.json`). A heavy part (maps, charts, the
   editor) loads lazily on the screen that uses it.
 - **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
   practices warn under 0.9, `apps/landing/lighthouse.config.json`).
@@ -3458,12 +3458,12 @@ or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-214
 
 **Checks.**
 
-- `tools/ci/check-links.mjs` (`pnpm links:check`, in CI's repository checks): fails on an outside-shortener domain
+- `packages/academorix/cli/src/scripts/check/check-links.script.mjs` (`pnpm academorix check links`, in CI's repository checks): fails on an outside-shortener domain
   in any code or template under `apps/`, `packages/`, `services/` and `workers/`, and on a tracking parameter or
   click / open tracking on a transactional or auth surface (`services/` outside marketing, the emails package, the
   identity package). A real exception goes in its `ALLOW` list with the reason.
 - `services/platform/notifications/short-links.test.ts`: a message link or a secure code redirects and records no scan.
-- `tools/ci/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
+- `packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
 
 ## 5h. Oversight (`apps/oversight`)
 
@@ -3581,12 +3581,12 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
   console, operator and web).
-- Shared lints, part of each app's `lint`: `tools/ci/check-rtl.mjs` (physical classes, unmirrored directional
-  icons; web, console and every package), `tools/ci/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
-  allow-list), `tools/ci/check-state-illustrations.mjs` (every full-page state draws a brand illustration
+- Shared lints, part of each app's `lint`: `packages/academorix/cli/src/scripts/check/check-rtl.script.mjs` (physical classes, unmirrored directional
+  icons; web, console and every package), `packages/academorix/cli/src/scripts/check/check-illustrations.script.mjs` (no hand-drawn `<svg>` outside the
+  allow-list), `packages/academorix/cli/src/scripts/check/check-state-illustrations.script.mjs` (every full-page state draws a brand illustration
   through the app's state page; console, Ops, mobile, landing, academy sites), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
-- Repository check in CI: `tools/ci/check-links.mjs` (`pnpm links:check`; no outside shortener, no tracking on a
+- Repository check in CI: `packages/academorix/cli/src/scripts/check/check-links.script.mjs` (`pnpm academorix check links`; no outside shortener, no tracking on a
   transactional or auth link, 5g.16).
 - Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.
@@ -3603,7 +3603,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
-| 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
+| 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm academorix check glass` (5e) |
 | 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 2: an unreadable context is "try again" with no way in (never the platform's page), no kind named while the realm loads, the organization and authority band in the realm's colour, the authority lock-up (short name over full name, endorse face), the single sign-on step's read-only address with "Change", the organization's two hints, "Get the desktop app" and the hand-off's checks (5e "Sign-in by realm") |

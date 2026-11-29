@@ -166,9 +166,9 @@ the other settings, never in the repository.
    are never printed). From the repository root:
 
    ```bash
-   bash tools/scripts/secrets/sync-to-worker.sh prod "" operator            # ops.academorix.com
-   bash tools/scripts/secrets/sync-to-worker.sh staging staging operator    # staging.ops.academorix.com
-   bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator  # ops.academorix.online
+   pnpm academorix secrets sync-to-worker prod "" operator            # ops.academorix.com
+   pnpm academorix secrets sync-to-worker staging staging operator    # staging.ops.academorix.com
+   pnpm academorix secrets sync-to-worker staging staging-aws operator  # ops.academorix.online
    ```
 
    `OPS_CLAIM_SECRET` (ACA-2141) is the one real secret here: the key the Ops Worker signs the "this request passed

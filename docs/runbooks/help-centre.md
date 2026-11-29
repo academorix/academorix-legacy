@@ -5,7 +5,7 @@ through OpenNext, like the landing). Production is **help.academorix.com**, stag
 **staging.help.academorix.com**. App details: `apps/docs/README.md`.
 
 Agents build, test and open PRs; deploys run from CI (`.github/workflows/frontends.yml` →
-`tools/scripts/deploy-frontends.sh <env> docs`). Production runs only behind the `production`
+`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh <env> docs`). Production runs only behind the `production`
 GitHub Environment approval. Nothing below needs a secret value from an agent.
 
 ## What the Help Centre needs in Cloudflare
@@ -77,8 +77,8 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
 From a clean checkout of the commit to ship, with Infisical signed in:
 
 ```bash
-bash tools/scripts/deploy-frontends.sh staging docs
-bash tools/scripts/deploy-frontends.sh prod docs     # asks you to type the commit
+pnpm academorix deploy frontends staging docs
+pnpm academorix deploy frontends prod docs     # asks you to type the commit
 ```
 
 ## Rollback

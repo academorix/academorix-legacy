@@ -82,7 +82,7 @@ console after a fresh second factor; never paste it into a file or a chat):
 ```bash
 cd ~/Projects/figentra/products/academorix-legacy
 read -rs ACADEMORIX_OPS_TOKEN && export ACADEMORIX_OPS_TOKEN
-ACADEMORIX_API_URL=https://<staging API host> node tools/scripts/ai-tier-smoke.mjs
+ACADEMORIX_API_URL=https://<staging API host> pnpm academorix deploy ai-tier-smoke
 unset ACADEMORIX_OPS_TOKEN
 ```
 

@@ -164,7 +164,7 @@ and the reasoning; `tools/scaffold/templates/packages/ts-domain` generates it.
 - Documentation lives only at `apps/docs/`. No root `docs/` directory — see
   `SETUP-CHECKLIST.md`, "One docs tree."
 - Specs are authored at `.agents/specs/<NNN>-<slug>/`, not a root `specs/` directory.
-  `.claude/specs/` is a projection — one symlink per spec, written by `pnpm agents:sync`
+  `.claude/specs/` is a projection — one symlink per spec, written by `pnpm academorix agents sync`
   — so the path in ADR-0002's title still resolves. See
   `apps/docs/src/adr/0002-specs-live-under-claude.md` and `.claude/README.md`.
 - The skills that _write_ those specs are not in this repository: they ship with the

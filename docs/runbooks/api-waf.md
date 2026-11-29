@@ -2,7 +2,7 @@
 
 `api.academorix.com` and `staging.api.academorix.com` are the Encore gateway (ADR-0014 §1). Cloudflare
 sits in front only as DNS + WAF (the "Cloudflare only for DNS/static/WAF" rule) — no Worker in the API path.
-The rules are code: `tools/scripts/api-waf.mjs` (tests in `api-waf.test.mjs`), reviewed in PRs and
+The rules are code: `packages/academorix/cli/src/scripts/api/api-waf.script.mjs` (tests in `api-waf.test.mjs`), reviewed in PRs and
 applied by a human.
 
 ## What the rules do
@@ -35,9 +35,9 @@ Only rules whose `ref` starts with `academorix-api-waf-<env>-` are touched; ever
 3. **Dry run, then apply** — staging first:
 
    ```bash
-   node tools/scripts/api-waf.mjs staging                       # prints the rules
-   infisical run --env=staging --path=/ci -- node tools/scripts/api-waf.mjs staging --apply
-   infisical run --env=prod --path=/ci -- node tools/scripts/api-waf.mjs prod --apply   # add --plan pro on Pro
+   pnpm academorix api waf staging                       # prints the rules
+   infisical run --env=staging --path=/ci -- pnpm academorix api waf staging --apply
+   infisical run --env=prod --path=/ci -- pnpm academorix api waf prod --apply   # add --plan pro on Pro
    ```
 
 4. **Watch** Security → Events for the API host for a day; a legitimate client blocked by a managed rule

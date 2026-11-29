@@ -152,7 +152,7 @@ service that does not provide it, so a condition on a `run.*` role grants nothin
 bootstrap therefore puts **no condition on any Cloud Run grant**: the scanner's are resource-level bindings on
 the service (above), the ops root's are unconditioned in the ops tools' own projects (§13). Conditions remain
 only on Cloud SQL, Secret Manager and Cloud Storage names, which Google lists; a test
-(`tools/ci/infra-gcp.test.mjs`) refuses any other in every dry run.
+(`packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs`) refuses any other in every dry run.
 
 **Propagation and reruns.** IAM is eventually consistent: right after a create, Google can answer that a new
 service account "does not exist". The script polls each account it creates (every 3 s, up to 60 s) and
@@ -378,7 +378,7 @@ Known limits, accepted (the project boundary is what makes them acceptable):
   holds the ops tools only.
 - Both roots' deploy identities accept the same gate (`apply-production`): GitHub's token names the workflow
   and environment but not the job, so any `infra-gcp.yml` job on `main` in that Environment could take either
-  root's identity. The workflow picks one per job and the test (`tools/ci/infra-gcp.test.mjs`) checks that no
+  root's identity. The workflow picks one per job and the test (`packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs`) checks that no
   job takes the other root's identity.
 - Not granted on purpose: `roles/owner`, `editor`, `secretmanager.admin` / `secretAccessor` / `secretVersionAdder`,
   `storage.admin`, `iam.serviceAccountAdmin`, project IAM admin. The deploy identity never creates a service

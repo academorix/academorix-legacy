@@ -27,7 +27,7 @@ process environment.
 
 **GitHub**
 
-1. In the repo: `tools/bots/register.sh github`. Keep the terminal open.
+1. In the repo: `packages/academorix/cli/src/scripts/bots/register.sh github`. Keep the terminal open.
 2. Open <http://localhost:8787/> and click **Create Academorix Bot**. On GitHub, confirm **Create GitHub App**.
 3. The terminal prints `stored FIGBOT_ACADEMORIX_GH_APP_ID`, `…_GH_PRIVATE_KEY` and an install link. Open it →
    **Only select repositories** → pick the product's repos → **Install**. The terminal prints
@@ -41,27 +41,27 @@ process environment.
    | `retail-os-bot` | `retail-os` |
    | `legal-os-bot` | `legal-os` |
 
-   Installed later or the wait timed out? `tools/bots/register.sh github-install <product>`.
+   Installed later or the wait timed out? `packages/academorix/cli/src/scripts/bots/register.sh github-install <product>`.
 
 **Slack**
 
 1. <https://api.slack.com/apps> → **Create New App** → **From an app manifest** → the workspace → paste
-   `tools/bots/slack-app-manifest.yaml` → **Create**.
+   `packages/academorix/cli/src/config/bots/slack-app-manifest.yaml` → **Create**.
 2. **Install to Workspace** → **Allow**.
 3. **OAuth & Permissions** → copy the **Bot User OAuth Token** (`xoxb-…`) → Infisical → `/agents` →
    add secret `FIGBOT_SLACK_BOT_TOKEN`. Don't paste it anywhere else.
 
 **Linear**
 
-1. Linear → Settings → API → OAuth applications → **New**; fill the fields from `tools/bots/linear-app.md`.
-2. `tools/bots/register.sh linear`; enter the client ID and secret when asked (the secret isn't stored).
+1. Linear → Settings → API → OAuth applications → **New**; fill the fields from `packages/academorix/cli/src/scripts/bots/linear-app.md`.
+2. `packages/academorix/cli/src/scripts/bots/register.sh linear`; enter the client ID and secret when asked (the secret isn't stored).
 3. Open the printed URL → **Authorize**. The terminal prints `stored FIGBOT_LINEAR_TOKEN`.
 
-Check: `tools/bots/figbot status` shows every name as `set`.
+Check: `packages/academorix/cli/src/scripts/bots/figbot status` shows every name as `set`.
 
 ## How agents use figbot
 
-`tools/bots/figbot` (the owner can also copy it to `~/.local/bin/figbot`). Run it from inside an
+`packages/academorix/cli/src/scripts/bots/figbot` (the owner can also copy it to `~/.local/bin/figbot`). Run it from inside an
 academorix checkout or worktree (it finds `.infisical.json` in the main checkout), or set `FIGBOT_ROOT`.
 
 ```sh
@@ -94,11 +94,11 @@ reads them from `process.env` only, so run it under the run-injection wrapper, w
 process environment and nowhere else:
 
 ```sh
-box-secrets -- pnpm bots:linear-bridge poll                    # every bot a lane works
-box-secrets -- pnpm bots:linear-bridge poll --bot salma --dry  # print only, call nothing
-box-secrets -- pnpm bots:linear-bridge progress salma ACA-123 "Tests written, branch pushed."
-box-secrets -- pnpm bots:linear-bridge state salma ACA-123 "In Review"
-box-secrets -- pnpm bots:linear-bridge link salma ACA-123 https://github.com/<org>/<repo>/pull/12 "PR title"
+box-secrets -- pnpm academorix bots linear-bridge poll                    # every bot a lane works
+box-secrets -- pnpm academorix bots linear-bridge poll --bot salma --dry  # print only, call nothing
+box-secrets -- pnpm academorix bots linear-bridge progress salma ACA-123 "Tests written, branch pushed."
+box-secrets -- pnpm academorix bots linear-bridge state salma ACA-123 "In Review"
+box-secrets -- pnpm academorix bots linear-bridge link salma ACA-123 https://github.com/<org>/<repo>/pull/12 "PR title"
 ```
 
 - **Token.** `grant_type=client_credentials` against `https://api.linear.app/oauth/token`, scopes `read`,
@@ -130,13 +130,13 @@ box-secrets -- pnpm bots:linear-bridge link salma ACA-123 https://github.com/<or
   inherit the `LINEAR_BOT_*` variables.
 - It never sends text containing an email address, a phone number or a token-like string (exit 3).
 - It never starts CI, touches GitHub or reads a vault itself; tests use a fake fetch, fake env and a fake
-  dispatcher (`pnpm bots:linear-bridge:test`).
+  dispatcher (`pnpm academorix test bots`).
 
 ## Rule: bots never get Actions
 
 The apps have contents, pull requests, issues (write), metadata and checks (read) — nothing else. No
 `actions`, no `workflows`, no webhook. A bot that can edit `.github/workflows` or trigger runs could reach
-CI secrets; a change to that rule is an owner decision, not a manifest edit. `tools/bots/figbot.test.mjs`
+CI secrets; a change to that rule is an owner decision, not a manifest edit. `packages/academorix/cli/__tests__/bots/figbot.test.mjs`
 fails if a manifest's permissions change. If GitHub ever asks to approve new permissions for a bot app,
 decline unless you changed them yourself.
 
@@ -146,7 +146,7 @@ decline unless you changed them yourself.
    `description` (name must give the slug `<product>-bot`).
 2. Add the product to `icons.json`, the `PRODUCTS` list and `product_info` in `figbot`, `PRODUCTS` in
    `register.mjs`, the `products` array in `create-github-apps.html`, and the test's `PRODUCTS`.
-3. `node --test tools/bots/figbot.test.mjs`, then the owner runs `register.sh github <product>`.
+3. `node --test packages/academorix/cli/__tests__/bots/figbot.test.mjs`, then the owner runs `register.sh github <product>`.
    Slack and Linear need nothing: they reuse Figentra Bot with the new name and icon.
 
 ## Rotate keys

@@ -31,8 +31,8 @@ server. Do not add a test dependency without the Build Box's yes.
 
 ## Lint rules that belong to this package
 
-`tools/ci/check-shared-logic.mjs` (root script `pnpm check:shared-logic`, part of the Ops console's `lint`)
-counts two things per file and freezes today's counts in `tools/ci/shared-logic-baseline.json`, which can
+`packages/academorix/cli/src/scripts/check/check-shared-logic.script.mjs` (root script `pnpm academorix check shared-logic`, part of the Ops console's `lint`)
+counts two things per file and freezes today's counts in `.generated/shared-logic-baseline.json`, which can
 only shrink (`--write` after you remove a site): direct `Intl.*` / `toLocale*String` outside
 `@academorix/i18n` and `@academorix/domain`, and `/ 100` beside minor or major units. Do not raise a
 count; use `createFormatters` / `formatMoney` / `parseMinor`.

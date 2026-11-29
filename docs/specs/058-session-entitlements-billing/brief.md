@@ -144,7 +144,7 @@ dated): the cancellation window (hours), the late-cancel outcome, the no-show ou
 academy-cancel outcome (release / make-up lot; PAYG money always comes back, it is not a policy
 choice), the reservation hold TTL, the funding
 order and `parent_override`, the extra policy, and the unpaid-PAYG rule (block / permit). Defaults
-come from settings keys (`settings.ts` → `pnpm settings:gen`); the versioned row is what a booking
+come from settings keys (`settings.ts` → `pnpm academorix gen settings`); the versioned row is what a booking
 references. Policies live in commerce because a booking must reference an immutable version.
 
 ## 4. Entitlements — the unit ledger

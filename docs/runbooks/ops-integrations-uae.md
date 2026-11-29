@@ -47,7 +47,7 @@ member's identity.
 ## 0. Before this PR's next backend deploy (5 minutes)
 
 Encore will not provision an environment while a declared secret has no value there
-(`tools/scripts/secrets/sync-to-encore.sh` syncs empty values for that reason). So create the three
+(`packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh` syncs empty values for that reason). So create the three
 backend names now, **empty is fine** (empty = that tool stays off):
 
 1. https://eu.infisical.com → project **academorix-legacy** → Secrets → environment **Development** →
@@ -55,12 +55,12 @@ backend names now, **empty is fine** (empty = that tool stays off):
    empty) → repeat for `TwentyApiKey` and `TwentyBaseUrl`. Then the same three in **Staging** and
    **Production**.
 2. From the repository root (values are never printed), every Encore environment:
-   - `bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh prod prod ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-   - `bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
-3. Check (names and formats only): `bash tools/scripts/secrets/check-secrets.sh staging`.
+   - `pnpm academorix secrets sync-to-encore dev local,dev,pr ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+   - `pnpm academorix secrets sync-to-encore staging env=staging ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+   - `pnpm academorix secrets sync-to-encore staging env=staging-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+   - `pnpm academorix secrets sync-to-encore prod prod ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+   - `pnpm academorix secrets sync-to-encore prod env=prod-aws ChatwootIdentityValidationToken TwentyApiKey TwentyBaseUrl`
+3. Check (names and formats only): `pnpm academorix secrets check-secrets staging`.
 
 ## 1. Chatwoot support chat (about 40 minutes, after the cutover)
 
@@ -75,8 +75,8 @@ backend names now, **empty is fine** (empty = that tool stays off):
      OpenAI / Captain, Google Translate, webhooks to outside services, dashboard apps): each would
      send transcripts out of the UAE.
 3. Infisical `/services/backend`, staging: `ChatwootIdentityValidationToken` = the HMAC token.
-   Sync to the AWS environment: `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws ChatwootIdentityValidationToken`.
-   Production later: `bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws ChatwootIdentityValidationToken`.
+   Sync to the AWS environment: `pnpm academorix secrets sync-to-encore staging env=staging-aws ChatwootIdentityValidationToken`.
+   Production later: `pnpm academorix secrets sync-to-encore prod env=prod-aws ChatwootIdentityValidationToken`.
    Takes effect after the next backend deploy.
 4. Console of that AWS environment, signed in as a Platform Operator with your second factor →
    Settings → **Support** → scope **Platform**: `Chatwoot address` = `https://support.academorix.com`,
@@ -134,12 +134,12 @@ Twenty never changes that Person: the new request's details go on the new Opport
    `academorix-staging` → copy it (shown once). A second key `academorix-prod` for production.
 2. Infisical `/services/backend` → **Staging**: `TwentyBaseUrl` = `https://crm.academorix.com`,
    `TwentyApiKey` = the staging key. Sync:
-   `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws TwentyBaseUrl TwentyApiKey`.
+   `pnpm academorix secrets sync-to-encore staging env=staging-aws TwentyBaseUrl TwentyApiKey`.
    Check the key works (one read, value never shown):
-   `bash tools/scripts/secrets/check-secrets.sh staging --live` → `LIVE TwentyApiKey 200`.
+   `pnpm academorix secrets check-secrets staging --live` → `LIVE TwentyApiKey 200`.
 3. The edge proof must be set (it already is if the rate-limit step of the owner checklist is done):
    `EdgeWorkerSharedSecret` in Encore for that environment and the same value as the landing
-   Worker's `EDGE_WORKER_SHARED_SECRET` (`tools/scripts/secrets/sync-edge-secret.sh`).
+   Worker's `EDGE_WORKER_SHARED_SECRET` (`packages/academorix/cli/src/scripts/secrets/sync-edge-secret.sh`).
 4. After the next backend deploy: that environment's operator app → **Flags** →
    `marketing.crm.twenty` → global override **on**, with a reason.
 5. Landing: Infisical `/ci` → that environment → `CRM_HANDOFF` = `on` → deploy the landing

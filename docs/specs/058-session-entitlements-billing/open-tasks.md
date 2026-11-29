@@ -13,7 +13,7 @@ on 27 Nov run on the box-green gate; nothing here was run by hand.
   2. **E.12** the last credit: 50 runs, exactly one of two racing bookings wins each time (`c6dca71ab0`); each run also proves the unit is never
      spent twice (`a516390699`).
   3. **E.30** the CSV: the session report parts (utilisation, roll-forward, sessions) export as CSV (`a6fab99a44`).
-  4. **E.33** `services/inventory.json` no longer exists; its successor is `tests/e2e/api/inventory.json` (`pnpm api:inventory`), regenerated with
+  4. **E.33** `services/inventory.json` no longer exists; its successor is `tests/e2e/api/inventory.json` (`pnpm academorix api inventory`), regenerated with
      the entitlement, report and payout endpoints (`32a5c216a2`).
   5. **E.8 and E.35 to E.39** read against the task text; the missing tests were added in `a516390699` (E.8 defaults, E.37 bookings inside a
      pause, E.38 upgrade now / downgrade next cycle, E.39 the waitlist offer's funding hold). E.35 promotion codes on packs: `79718dc176`.

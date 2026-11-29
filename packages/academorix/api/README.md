@@ -22,7 +22,7 @@ so fixture-only test builds never bundle it.
 
 ### Generated hooks (row 14.1, ADR 0018)
 
-`tools/scripts/hooks-generator.mjs` reads the endpoint registry (`services/endpoints.json`) and the
+`packages/academorix/cli/src/scripts/gen/hooks-generator.script.mjs` reads the endpoint registry (`services/endpoints.json`) and the
 generated Encore client and writes:
 
 | File | Holds |
@@ -49,9 +49,9 @@ cache (`useSwitchTenant`), one that composes another hook or client state (`useE
 `why`. `services/endpoints.json` holds the moved domains' entries until encore-compose emits the whole
 registry (row 14.22).
 
-To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen:hooks`,
+To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm academorix gen hooks`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline
-(`node tools/ci/check-query-keys.mjs packages/academorix/api/src --write`).
+(`pnpm academorix check query-keys packages/academorix/api/src --write`).
 
 ## The contract is generated
 
@@ -79,8 +79,8 @@ pnpm --filter @academorix/api gen:contract:check  # fail if they are stale (no E
 pnpm --filter @academorix/api test          # unit tests (vitest)
 pnpm --filter @academorix/api coverage      # API coverage report (scripts/api-coverage.ts)
 pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http.ts)
-pnpm gen:hooks                              # regenerate hooks, query keys and fixtures (commit them)
-pnpm gen:hooks:check                        # fails when the committed files are stale (part of `lint`)
+pnpm academorix gen hooks                              # regenerate hooks, query keys and fixtures (commit them)
+pnpm academorix gen hooks --check                        # fails when the committed files are stale (part of `lint`)
 ```
 
 ## Test

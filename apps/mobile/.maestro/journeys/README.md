@@ -51,7 +51,7 @@ export ACADEMORIX_DEMO_PASSWORD='…12+ characters…'
 pnpm --filter @academorix/backend seed:dev
 
 # 2. Metro for the dev client (terminal 2) — development points at http://localhost:4000
-pnpm mobile                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=development
+pnpm academorix mobile dev                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=development
 
 # 3. the flows (iPhone 17 Pro simulator only; the Pro Max belongs to another session)
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \

@@ -14,7 +14,7 @@ and account: `docs/standards/DEMO-ACCOUNTS.md`.
 | Console | `:3200` (dev server) | `staging.console.academorix.com` |
 | Landing | `:3000` | Worker preview |
 | Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
-| Demo data | yes, from the seed | **yes — the full demo world** (owner decision 2026-10-04), loaded with `bash tools/scripts/seed-env.sh staging` (same world on dev and previews); password accounts for every persona, password from Infisical `DemoAccountPassword` |
+| Demo data | yes, from the seed | **yes — the full demo world** (owner decision 2026-10-04), loaded with `pnpm academorix deploy seed-env staging` (same world on dev and previews); password accounts for every persona, password from Infisical `DemoAccountPassword` |
 | Dev hooks (`/dev/sign-in`, `/dev/signup-outbox`) | yes, local cloud only | no |
 | Dev tools (`/dev/demo-accounts`, `/auth/dev/seed-sign-in`, seed accounts only) | local, dev, previews, staging behind Cloudflare Access | no |
 | Stripe | test keys | test keys |
@@ -24,7 +24,7 @@ themselves elsewhere. Staging has the same demo world, so every persona can be s
 journeys with `ACADEMORIX_DEMO_PASSWORD` set to the Infisical `DemoAccountPassword` value in your shell — never in a
 file) plus the device-only checklist.
 
-A staging database seeded before a service existed has that service empty: `bash tools/scripts/seed-env.sh staging --top-up`
+A staging database seeded before a service existed has that service empty: `pnpm academorix deploy seed-env staging --top-up`
 (or `staging-aws`) fills the Elite community, one analysed match and the website promotions without a reset or any change to what
 exists (`docs/runbooks/staging.md`, "Top-up"). Run it, not a reset, before testing those areas.
 
@@ -107,7 +107,7 @@ pnpm --filter @academorix/e2e test:journeys -- 06-permissions     # one spec
 pnpm --filter @academorix/e2e typecheck                           # types only
 
 # Other Playwright projects (they build and serve the console / landing themselves)
-pnpm e2e:console    pnpm e2e:landing
+pnpm academorix e2e console    pnpm academorix e2e landing
 
 # Maestro (iPhone 17 Pro simulator, dev client installed, Metro on :8082)
 maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
@@ -204,7 +204,7 @@ Where each environment's Access settings come from (CTO, 27 Nov):
   `services/lib/env-config.ts`) and the console Worker (`CF_ACCESS_TEAM_DOMAIN` in `apps/console/wrangler.jsonc`).
 - **The API's AUD tags** are config in `services/lib/env-config.ts` (`cfAccess.audiences.*`; empty = fails closed).
 - **The staging console Worker's AUD** is never in `wrangler.jsonc`: it lives in Infisical `/ci` as `CF_ACCESS_AUD`,
-  per environment, and `tools/scripts/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
+  per environment, and `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` (run by `frontends.yml`) passes it to the staging deploy as
   `--var CF_ACCESS_AUD:<value>`. `--ensure-keys` creates the key as `__unset__`; missing, empty or `__unset__` means no
   AUD, and the Worker then refuses every Dev tools call. staging-aws shares staging's `/ci` but gets no `--var` (its
   hosts are not in that Access app).

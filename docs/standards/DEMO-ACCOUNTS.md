@@ -5,8 +5,8 @@ testing every role end to end by hand and by E2E agents.
 
 | Where | How it gets there | Password |
 | --- | --- | --- |
-| Local (`encore run`) | `bash tools/scripts/seed-env.sh local` (or `pnpm --filter @academorix/backend seed:dev`; `POST /dev/seed-world`) | `ACADEMORIX_DEMO_PASSWORD` from your shell (12+ characters), or none — then sign in with a magic link or `POST /dev/sign-in` |
-| Dev, preview, staging | `bash tools/scripts/seed-env.sh <dev\|preview\|staging>` (`POST /ops/seed-demo`, see `docs/runbooks/staging.md`) | **from Infisical `DemoAccountPassword`** (that environment's values, `/services/backend`) — the same for every account below |
+| Local (`encore run`) | `pnpm academorix deploy seed-env local` (or `pnpm --filter @academorix/backend seed:dev`; `POST /dev/seed-world`) | `ACADEMORIX_DEMO_PASSWORD` from your shell (12+ characters), or none — then sign in with a magic link or `POST /dev/sign-in` |
+| Dev, preview, staging | `pnpm academorix deploy seed-env <dev\|preview\|staging>` (`POST /ops/seed-demo`, see `docs/runbooks/staging.md`) | **from Infisical `DemoAccountPassword`** (that environment's values, `/services/backend`) — the same for every account below |
 | Production | only the **App Store review academy** below (`POST /ops/seed-demo` with `{ "mode": "review" }`); the demo world is never seeded there, nothing else is wiped — refused in code | **from Infisical `DemoAccountPassword`** (`prod` values) |
 
 Owner decisions 2026-10-04: every non-production environment holds the same full demo world. Every account below is an email + password
@@ -92,10 +92,10 @@ coverage test's `assertPopulated`):
   missing files are skipped. Staff avatars have no write path yet.
 
 Services added after the demo world was first loaded (the Elite community, one analysed match, Academorix's website promotions) are filled
-by the **top-up**, `bash tools/scripts/seed-env.sh <env> --top-up` (`docs/runbooks/staging.md`, "Top-up"): additive, idempotent, never wipes.
+by the **top-up**, `pnpm academorix deploy seed-env <env> --top-up` (`docs/runbooks/staging.md`, "Top-up"): additive, idempotent, never wipes.
 Sign in as Reem to moderate the community and review the match, as Sara or Khalid to read and comment as a family.
 
-Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
+Reset to a clean demo world with `pnpm academorix deploy seed-env <env> --reset` — a FULL wipe of every app table
 in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids
 change on every reset; address records by slug, email or name.
 

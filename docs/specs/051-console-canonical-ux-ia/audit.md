@@ -45,7 +45,7 @@ breadcrumbs, user preferences and the command center are in place. What is left 
 | 91 | Permissions `domain.resource.action` | 🟡 | `packages/figentra/iam/src/academorix/permissions.ts`: `resource.action` (`athletes.view`) | See design decision D2. |
 | 92 | Permission-aware nav; hidden ≠ empty; flags constrain nav | ✅ | `availableIn`, `lib/modules.ts` `pathEnabled`, `route-gate.tsx`, `ComingSoonPage` | — |
 | 95 | UI → domain API → client → backend; no stray fetch | ✅ | `@academorix/api/react` hooks, Refine data provider | — |
-| 97 | Route-level splitting, Studio isolated | 🟡 | Studio routes are lazy | A bundle budget exists (`ci/scripts/console-bundle-budget.mjs`, `pnpm budget:console`). |
+| 97 | Route-level splitting, Studio isolated | 🟡 | Studio routes are lazy | A bundle budget exists (`ci/scripts/console-bundle-budget.mjs`, `pnpm academorix check console-budget`). |
 | 99–100 | Definition of done and review checklist | ✅ | `.claude/agents/*.md` (§98, §99), `docs/standards/console-pr-checklist.md` (§100), `apps/console/scripts/check-platform.mjs` (lint) | The Phase 1 gate sign-off is still open (REMAINING-TASKS 15.40). |
 
 ## Phases 2–6 (status per domain, detail work deferred to the phase)

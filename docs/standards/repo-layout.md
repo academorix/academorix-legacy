@@ -126,7 +126,7 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 
 ## 9. Kept in check
 
-`pnpm structure:check` runs in CI, first as a report only and later blocking (the lead's call). It reports:
+`pnpm academorix check package-shape` runs in CI, first as a report only and later blocking (the lead's call). It reports:
 
 - a banned folder (`lib/`, `utils/`, `helpers/`, a root folder not in section 1);
 - a file whose kind does not match its folder;
@@ -134,7 +134,7 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 - a test outside `__tests__/`.
 
 New units come from a template, never by hand (`tools/scripts/new-service.mjs` and its siblings). Moves are made
-by script (`tools/scripts/codemods/move.mjs`), never by hand, and each move is proven by an unchanged endpoint
+by script (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`), never by hand, and each move is proven by an unchanged endpoint
 inventory, an unchanged generated client and green tests.
 
 ## 10. Open points (for the lead)

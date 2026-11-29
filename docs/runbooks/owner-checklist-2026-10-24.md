@@ -66,7 +66,7 @@ In dependency order. A step only depends on steps above it.
 
 | # | Action | Where | Time | Umbrella / issue |
 | --- | --- | --- | --- | --- |
-| 21 | Review account (after round 4 PR #756 merges and you deploy production): run `tools/scripts/seed-env.sh prod review` (uses `SeedKey`), watch the review-run card on ops Health, then put the `DemoAccountPassword` value in ASC App Review and Play App access | your shell; App Store Connect; Play → App content → App access | 20 min | ACA-519 / ACA-467 + ACA-516 |
+| 21 | Review account (after round 4 PR #756 merges and you deploy production): run `packages/academorix/cli/src/scripts/deploy/seed-env.sh prod review` (uses `SeedKey`), watch the review-run card on ops Health, then put the `DemoAccountPassword` value in ASC App Review and Play App access | your shell; App Store Connect; Play → App content → App access | 20 min | ACA-519 / ACA-467 + ACA-516 |
 | 22 | Store screenshots (after the staging seed is green): export `EMAIL_SARA`, `EMAIL_LINA`, `DEMO_PASSWORD` in your shell only, run `apps/mobile/scripts/store-screenshots-all.sh`, upload the App Store sizes (en-US, ar-SA) | your shell; App Store Connect | 45 min | ACA-519 / ACA-501 |
 
 ### 5. Rebuild, check on device, submit

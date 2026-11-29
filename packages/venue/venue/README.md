@@ -55,4 +55,4 @@ limited to what a kind declares (unknown ones are dropped on read, `validateForW
 
 `@academorix/venue` imports no other workspace package, and no React. Services use the root export only; three.js is
 reached through `./scene` from code loaded when 3D is opened (a build check fails if the console's first load contains
-it, and the 3D chunks have their own limit in `tools/ci/console-bundle-budget.json`).
+it, and the 3D chunks have their own limit in `packages/academorix/cli/src/config/check/console-bundle-budget.json`).

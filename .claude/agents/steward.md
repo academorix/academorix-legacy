@@ -56,7 +56,7 @@ Tier: standard. The model and effort come from the tier map, never from this fil
 
 ## Academorix
 
-Seats of this role: `product-boundaries` (the product map and the move tooling: `tools/scripts/product-*.mjs`, `tools/scripts/data/product-units.json`, the report-only check `product-boundaries`), `repo-tidy` (the repository scan, removals and archives, root files) and `frontend-sweep` (a sweep across the apps, for example adopting the idempotent write).
+Seats of this role: `product-boundaries` (the product map and the move tooling: `tools/scripts/product-*.mjs`, `packages/academorix/cli/src/config/structure/product-units.json`, the report-only check `product-boundaries`), `repo-tidy` (the repository scan, removals and archives, root files) and `frontend-sweep` (a sweep across the apps, for example adopting the idempotent write).
 
 1. **Window rule**: the product move waits for the lead's words "open the window", given after the base's first green run. Until then only maps, reports and dry runs on a local branch.
 2. **Deleting**: only with two verified copies, nothing a tool reads, one list and the owner's word; loose design folders are not in git.

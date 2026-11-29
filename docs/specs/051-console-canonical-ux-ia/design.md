@@ -54,7 +54,7 @@ apps/console/src/components/dashboard/
   refine/notification-provider.tsx           calls notify (D11)
 apps/console/src/styles.css                  density tokens (D14)
 apps/console/scripts/check-platform.mjs      D15 (+ lint script)
-services/platform/identity/settings.ts                new user keys (D4) → pnpm settings:gen
+services/platform/identity/settings.ts                new user keys (D4) → pnpm academorix gen settings
 packages/figentra/i18n/locales/{en,ar,ru}.json        every new string
 tests/e2e/console/platform.spec.ts           Phase 1 e2e (prefs, language, crumbs, ⌘K, table)
 ```

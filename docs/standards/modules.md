@@ -67,7 +67,7 @@ services/<group>/<service>/
 9. **Events are versioned.** The topic and its payload interface with a literal `version` stay in the
    service's `events.ts`; the payload type may be re-exported from the module's contracts. Follow
    [event-versioning.md](event-versioning.md) and add the row to [backend-events.md](backend-events.md).
-10. **Moves are scripted** (`tools/scripts/codemods/move.mjs`) and proven: typecheck, tests, an identical
+10. **Moves are scripted** (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`) and proven: typecheck, tests, an identical
     generated client, an unchanged API inventory.
 11. **`@academorix/domain` keeps re-exporting** what moved out of it. Do not rewrite importers as part of a
     move.
@@ -75,7 +75,7 @@ services/<group>/<service>/
 ## The endpoint declaration (ADR 0050 as amended, ADR 0051 change 2)
 
 The owner chose the Academorix generator (option B, 17 Nov 2026): an exposed endpoint is declared once, in its own
-file, and `tools/scripts/gen-service.mjs` writes the literal Encore code from it, so the steps run in one order
+file, and `packages/academorix/cli/src/scripts/gen/gen-service.script.mjs` writes the literal Encore code from it, so the steps run in one order
 everywhere. One action per `actions/<name>.action.ts`, one query per `queries/<name>.query.ts`, beside the service's
 `service.declaration.ts` (the format: `docs/plans/encore-declaration-format-2026-11.md`, encore-gen lane):
 
@@ -120,15 +120,15 @@ platform foundations tools; do not rely on them until then):
 - (later) `node tools/scripts/new-service.mjs <group>/<name>`: a new service in this format, generated and checked.
 - (later) `node tools/scripts/new-endpoint.mjs <service-dir> <name> --kind action|query ...`: a new declared endpoint
   with a handler stub and a test stub; prints the hooks and i18n entries to add.
-- `node tools/scripts/codemods/to-declaration.mjs <service-dir>`: the dry run (default) of moving a hand-written
+- `pnpm academorix codemod to-declaration <service-dir>`: the dry run (default) of moving a hand-written
   service's standard endpoints to declarations; `--apply` only per service, with its tests.
-- `node tools/scripts/codemods/declaration-to-actions.mjs <service> --write` (encore-gen's): the older single-file
+- `pnpm academorix codemod declaration-to-actions <service> --write` (encore-gen's): the older single-file
   `service.declaration.ts` to per-action files, hash and output unchanged.
-- `node tools/scripts/gen-service.mjs <service>` and `--all --check`; `--surface` prints what Encore reads.
+- `pnpm academorix gen service <service>` and `--all --check`; `--surface` prints what Encore reads.
 - (later) `node tools/scripts/gen-contract-part.mjs <domain>`: the matching contract part of `@academorix/api` from the
   catalogue and a small table in `tools/scripts/data/contract-parts/`.
 
-Every conversion is one service per commit, proven by `node tools/scripts/api-compat.mjs --base HEAD` (zero wire
+Every conversion is one service per commit, proven by `pnpm academorix api compat --base HEAD` (zero wire
 differences), the typed client unchanged (`cd services && node scripts/gen-client.mjs --check`) and the service's
 tests.
 
@@ -137,7 +137,7 @@ for what is outside the service: the publisher, the clock, other services, provi
 
 ## Checklist for a new or converted module
 
-- [ ] Package scaffolded with `tools/scripts/new-package.mjs`; `pnpm structure:check` reports nothing new.
+- [ ] Package scaffolded with `packages/academorix/cli/src/scripts/new/new-package.script.mjs`; `pnpm academorix check package-shape` reports nothing new.
 - [ ] `src/index.ts` holds re-exports only; `./node` and `./testing` are separate exports.
 - [ ] The service resolves the module and its `./node` through `services/tsconfig.json`, and the backend
       starts (`encore run --browser=never`).
@@ -145,7 +145,7 @@ for what is outside the service: the publisher, the clock, other services, provi
 - [ ] No tenant id or scope id is taken from request input (AGENTS.md rule 10).
 - [ ] The PII table in the module's and the service's `AGENTS.md` is current; a new kind of personal data
       also has a row in the root `AGENTS.md`.
-- [ ] Topics follow the versioning rules; `pnpm events:check` passes; `backend-events.md` has the row.
+- [ ] Topics follow the versioning rules; `pnpm academorix events versions` passes; `backend-events.md` has the row.
 - [ ] Writes are audited (ids and counts, never special-category values).
 - [ ] `erasure.ts` handles academy erasure and account erasure for every table the service owns.
 - [ ] Use-cases have Vitest tests on the fakes; the service keeps its database-backed tests.

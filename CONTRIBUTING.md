@@ -47,9 +47,9 @@ folder, and each lefthook hook bakes in the lefthook binary of the checkout it w
 when that checkout is removed and no `lefthook` is on PATH, the hook falls back to `mint run`, which
 on a Mac with the Mintlify CLI refuses the push (ACA-2147). So:
 
-- `pnpm hooks:check` warns about a hook that would not run lefthook (a dead lefthook path, a
+- `pnpm academorix hooks check` warns about a hook that would not run lefthook (a dead lefthook path, a
   foreign `pre-push`, `core.hooksPath` set); `--strict` exits 1.
-- `pnpm hooks:install` (also run by `pnpm install`) reinstalls the hooks and moves aside, as
+- `pnpm academorix hooks install` (also run by `pnpm install`) reinstalls the hooks and moves aside, as
   `<hook>.stale-<date>`, a lefthook hook that `lefthook.yml` no longer declares and whose lefthook
   is gone (an old `pre-push`).
 
@@ -59,7 +59,7 @@ on a Mac with the Mintlify CLI refuses the push (ACA-2147). So:
   typecheck, test and build through turbo.
 - `pnpm --filter <package> typecheck` is the quick check of the one package you touched, for
   example `pnpm --filter @academorix/mobile typecheck`.
-- `pnpm format` formats; `pnpm format:check` and `pnpm lint` check.
+- `pnpm format` formats; `pnpm academorix check format` and `pnpm lint` check.
 
 On the build box, full test suites, browser and end-to-end tests, `pnpm verify` and reviews run
 once, at the end of a workflow, by the `check` lane (`lane check-request <your-lane>`, then wait
@@ -87,7 +87,7 @@ checklist when a screen changed, delegated work).
 
 The root holds configuration and docs only. A root entry that is not part of the neutral
 repository template is declared in `package.json` `stackra.layout.allow` with the reason. Every
-dependency version lives in `pnpm-workspace.yaml` (`pnpm catalog:check`). Tools are pinned in
+dependency version lives in `pnpm-workspace.yaml` (`pnpm academorix check catalog`). Tools are pinned in
 `mise.toml`.
 
 ## Formatting and spelling

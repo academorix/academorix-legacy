@@ -34,7 +34,7 @@ owner?
 | `test-engineer` | Playwright (`tests/e2e`), `encore test`, isolation tests | product code beyond test ids |
 | `platform-reviewer` | the checklist pass on a diff, report only | editing files |
 
-Source files are `.claude/agents/<name>.md`. `pnpm agents:sync` writes the opencode twins, and
+Source files are `.claude/agents/<name>.md`. `pnpm academorix agents sync` writes the opencode twins, and
 `node tools/scripts/agents-sync.mjs --check` fails on drift.
 
 ## Batch runs

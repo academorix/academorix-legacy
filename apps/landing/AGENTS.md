@@ -110,7 +110,7 @@ scripts/                  generators, guards and node tests (see Tests)
    capitals; Latin digits. `check-rtl` is in `lint`.
 10. **Illustrations are the brand set.** No `<svg>` written in a component: icons from `@gravity-ui/icons`,
     pictograms `<Pictogram>`, drawings `SpotIllustration`, AI `<AiMark>` (brand lime and speed bars, never a sparkle or
-    purple). A diagram that is not an illustration is listed with its reason in `tools/ci/illustration-allowlist.json`;
+    purple). A diagram that is not an illustration is listed with its reason in `packages/academorix/cli/src/config/check/illustration-allowlist.json`;
     `check-illustrations` skips `generated` folders. Three files (`kit/motion.tsx`, `sections/addons/e-signatures/sign-mark.tsx`,
     `sections/addons/video-analysis/index.tsx`: a chart, a signature, a tactics board) wait for three owner-approved allowlist
     lines (`.claude/worktrees/LANDING-ILLUSTRATION-ALLOWLIST-LINES.md`); lint is red at that check until they are added.
@@ -418,7 +418,7 @@ pnpm --filter @academorix/landing test        # node:test files in scripts/*.tes
                                           # (plan-facts.test.mjs), pay-route, pay-state, recognition-client,
                                           # land-i18n-assemble, land-form-machine, check-pickers)
 pnpm --filter @academorix/landing build:cf && pnpm --filter @academorix/landing smoke:cf   # OpenNext build + workerd smoke
-pnpm e2e:landing                          # Playwright, apps/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
+pnpm academorix e2e landing                          # Playwright, apps/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
 node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
 ```
 
@@ -435,7 +435,7 @@ written in the file are counted and must fit; or `exception: true`, today the fo
 listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
 a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/category-picker.test.mjs`). The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
 The axe scan (`apps/e2e/landing/a11y.spec.ts`) is report only.
-Budgets: Lighthouse accessibility 95 and SEO 100 (`lighthouse.config.json`; `pnpm ci:local` runs it, no workflow does); there is no per-route CSS or JS budget yet
+Budgets: Lighthouse accessibility 95 and SEO 100 (`lighthouse.config.json`; `pnpm academorix ci local` runs it, no workflow does); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
 
 Every landing form posts through `lib/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.

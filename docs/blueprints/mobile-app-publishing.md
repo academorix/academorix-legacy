@@ -85,7 +85,7 @@ What the repo does show:
 - Decide up front whether releases run in the cloud (needs a paid plan with enough credits) or through a
   scripted local pipeline. Academorix has neither a settled answer nor the script
   (row 4.35 names `scripts/release-mobile.sh`, which does not exist; the guarded local pipeline that does
-  exist is `tools/scripts/mobile-release.sh`, run as `pnpm mobile:build|submit|release`; its Android submit
+  exist is `packages/academorix/cli/src/scripts/mobile/mobile-release.sh`, run as `pnpm academorix mobile build|submit|release`; its Android submit
   needs the Play service account, which is not created yet). Not done in Academorix yet.
 
 ### 1.3 Pitfalls hit

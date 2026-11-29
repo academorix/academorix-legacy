@@ -551,7 +551,7 @@ without a key.)
 ```bash
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudformation describe-stacks --region me-central-1 \
   --stack-name AcademorixUploadScan-production --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output text
-bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey
+pnpm academorix secrets sync-to-encore prod env=prod-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey
 ```
 
 **What you should see**
@@ -1039,8 +1039,8 @@ otherwise); an empty value in Infisical means "provider off" and is synced too.
 not fail on a missing name, so read both outputs; the sync alone stops with an error on a conflict or a refusal.
 
 ```bash
-bash tools/scripts/secrets/check-secrets.sh prod
-bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws
+pnpm academorix secrets check-secrets prod
+pnpm academorix secrets sync-to-encore prod env=prod-aws
 ```
 
 Go on only when `check-secrets.sh` printed no `MISSING` and no `WRONG` line, and the sync's last lines read
@@ -1181,7 +1181,7 @@ Run this once after step 13, to prove every link before the ops tools pause (ste
 - **The smoke suite** (`apps/e2e/smoke`, `docs/standards/release-smoke-checklist.md`) runs from your Mac
   against **Encore Cloud staging**, with demo-world accounts (`docs/standards/DEMO-ACCOUNTS.md`). No workflow runs it
   (Gaps, G16).
-- **Production (`prod-aws`): read-only checks only:** `/health` and `tools/scripts/provider-smoke.mjs` (two
+- **Production (`prod-aws`): read-only checks only:** `/health` and `packages/academorix/cli/src/scripts/deploy/provider-smoke.script.mjs` (two
   requests, no writes, no credentials). No demo data and no smoke tests touch production.
 - **Runway** (`tools/runway`): report only, it deploys nothing. It is on the branch
   `backup/feat--deploy-units-2026-11-16`, not on `main` (Gaps, G15); run its lines once it has landed.
@@ -1195,7 +1195,7 @@ gh workflow run backend.yml --repo academorix/academorix-legacy --ref main -f en
 **B. After the run is green**
 
 ```bash
-bash tools/scripts/seed-env.sh staging
+pnpm academorix deploy seed-env staging
 export SMOKE_WEB_URL=https://staging.academorix.com SMOKE_CONSOLE_URL=https://staging.console.academorix.com SMOKE_API_URL=https://staging.api.academorix.com
 export SMOKE_USER_EMAIL=reem@elite.academy SMOKE_COACH_EMAIL=omar@elite.academy SMOKE_ACADEMY="Elite Sports Academy"
 export SMOKE_USER_PASSWORD="$(infisical secrets get DemoAccountPassword --env staging --path /services/backend --plain --silent)"
@@ -1204,12 +1204,12 @@ pnpm --filter @academorix/e2e exec playwright install chromium
 pnpm --filter @academorix/e2e smoke:staging
 unset SMOKE_USER_PASSWORD SMOKE_COACH_PASSWORD
 curl -fsS https://prod-aws-academorix-xt52.encr.app/health
-API_URL=https://prod-aws-academorix-xt52.encr.app node tools/scripts/provider-smoke.mjs
+API_URL=https://prod-aws-academorix-xt52.encr.app pnpm academorix deploy provider-smoke
 AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudwatch set-alarm-state --region me-central-1 \
   --alarm-name academorix-security-RootUsage --state-value ALARM --state-reason "end-to-end check, not a real event"
-node tools/runway/bin/runway.mjs check
-node tools/runway/bin/runway.mjs explain backend --env production-aws
-node tools/ci/last-deployed-sha.mjs --workflow backend.yml --ref main --head "$(git rev-parse origin/main)" \
+pnpm academorix runway check
+pnpm academorix runway explain backend --env production-aws
+pnpm academorix ci last-deployed-sha --workflow backend.yml --ref main --head "$(git rev-parse origin/main)" \
   --fallback "$(git rev-parse origin/main~1)"
 ```
 
@@ -1244,7 +1244,7 @@ Then, by hand:
   with the equivalence check holding. `last-deployed-sha.mjs` prints one SHA (its stderr says
   `last-deployed` or `fallback`).
 
-**Resetting the runway.** There is no stored state to reset. `tools/ci/last-deployed-sha.mjs` reads GitHub's
+**Resetting the runway.** There is no stored state to reset. `packages/academorix/cli/src/scripts/ci/last-deployed-sha.script.mjs` reads GitHub's
 run history each time: the base is the newest completed push run of the workflow on the branch whose
 `deploy …` jobs all succeeded, and only if that SHA is an ancestor of the head; otherwise it uses `--fallback`.
 So the first fully green push deploy of `backend.yml` on `main` after this proof is the new base. Nothing to
@@ -1263,7 +1263,7 @@ delete, no file to edit.
   `glitchtip-errors.md` step 5), or the ingest Bypass application is missing (step 10).
 - Budget alert: AWS Budgets has no test button, and the amounts can't be lowered without a code change
   (Gaps, G6, G17). It is proven by the first real 50% email; check the budgets exist (step 6).
-- `node tools/runway/bin/runway.mjs` not found: runway has not landed on `main` yet (Gaps, G15).
+- `pnpm academorix runway` not found: runway has not landed on `main` yet (Gaps, G15).
 
 ## Step 15. Pause the ops tools until needed, and resume
 
@@ -1396,7 +1396,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   `backend.yml` uses the GitHub Environment `production` and `PROD_ENCORE_ENV`. GitHub's required reviewers
   are not available on this plan, so the gate is the `approve-production` issue, not an Environment reviewer.
 - **G4. No way to rehearse `prod-aws` without making it production.** `PROD_ENCORE_ENV=prod-aws` makes it the
-  target of every production deploy; `tools/scripts/deploy-backend.sh` accepts only `staging` or `prod` (Encore
+  target of every production deploy; `packages/academorix/cli/src/scripts/deploy/deploy-backend.sh` accepts only `staging` or `prod` (Encore
   Cloud).
 - **G5. The repository does not document what Encore creates in AWS or how big it is.** Cost (b) rests on
   Encore's public documentation and assumptions. Encore's documented cache default, `cache.m6g.large`, has no
@@ -1425,7 +1425,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   month) if Encore keeps one entry per secret; Encore's docs don't say.
 - **G14. Two stacks are outside me-central-1 by design.** The status page is in eu-west-1 and the budgets in
   us-east-1. Neither holds personal data (tested in `infra/platform/test`).
-- **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `tools/ci/last-deployed-sha.mjs`,
+- **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `packages/academorix/cli/src/scripts/ci/last-deployed-sha.script.mjs`,
   `.github/workflows/deploy-plan.yml` and the `runway.yaml` files exist only on
   `backup/feat--deploy-units-2026-11-16`. Runway is report-only (shadow): it plans and explains, it deploys
   nothing, and no workflow uses `last-deployed-sha.mjs` yet.

@@ -1,7 +1,7 @@
 # API e2e helpers
 
 Tests live in `apps/e2e/api/*.spec.ts` (Playwright project `api`, no browser). Run them with
-`pnpm api:e2e` (backend already running and seeded) or `tools/scripts/api-e2e.sh` (starts and seeds
+`pnpm academorix api e2e` (backend already running and seeded) or `packages/academorix/cli/src/scripts/api/api-e2e.sh` (starts and seeds
 it). `API_URL` defaults to `http://localhost:4000`.
 
 ```ts
@@ -31,7 +31,7 @@ test("coach cannot read invoices", async ({ as }) => {
 ## Generated sweeps
 
 `sweep.spec.ts` makes one test per endpoint from `inventory.json` (tag `@sweep`): `[auth]`,
-`[malformed]`, `[valid]`, `[tenant]`. Regenerate the inventory with `pnpm api:inventory` after an
+`[malformed]`, `[valid]`, `[tenant]`. Regenerate the inventory with `pnpm academorix api inventory` after an
 endpoint changes (`--check` fails when stale). Endpoints whose valid call is destructive are in
 `support/denylist.ts` (the `[auth]` sweep still covers them). Narrow a run with
 `API_SWEEP_SERVICE=people,finance` or `API_SWEEP_WRITES=0`.

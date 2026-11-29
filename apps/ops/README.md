@@ -88,6 +88,6 @@ page reads the live Stripe balance and recent payouts on demand through
 **Announcements** (the platform status: a console banner, or maintenance); **Health** (deploy,
 delivery / job failures, backlog, open requests). Every write carries a reason and is audited.
 
-Deploy: `bash tools/scripts/deploy-frontends.sh staging operator` (CI: frontends.yml, target `operator`).
+Deploy: `pnpm academorix deploy frontends staging operator` (CI: frontends.yml, target `operator`).
 The zone's `*/*` console route wins over a Custom Domain, so `ops.` / `staging.ops.` each need a
 no-Worker `<host>/*` route (docs: reference "Cloudflare route exclusions").

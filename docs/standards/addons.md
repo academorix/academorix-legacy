@@ -88,7 +88,7 @@ Everything in the [modules.md](modules.md) checklist, and:
       points show "Coming" or nothing, in English, Arabic and Russian.
 - [ ] **PII row**: every kind of personal data it holds has a row in the service's `AGENTS.md` and in the
       root `AGENTS.md` PII table, matching the manifest's `data`.
-- [ ] **Events versioned**: `events.ts` passes `pnpm events:check`; `backend-events.md` lists each topic,
+- [ ] **Events versioned**: `events.ts` passes `pnpm academorix events versions`; `backend-events.md` lists each topic,
       and each core topic it subscribes to names it as a subscriber.
 - [ ] **Audit**: every write is audited with ids and counts; special-category values never reach the audit.
 - [ ] **Erasure**: academy erasure and account erasure are handled and tested (`erasure.test.ts`); files go

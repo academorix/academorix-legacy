@@ -33,7 +33,7 @@ Owner steps, in this order. Nothing here is done by an agent.
 1. **Key.** console.anthropic.com → API keys → the `academorix-prod` key (one key per environment).
    Put it in Infisical, project `academorix-legacy`, environment `prod`, folder `/services/backend`,
    name `AnthropicApiKey`.
-2. **Sync to Encore.** `bash tools/scripts/secrets/sync-to-encore.sh prod env=production-gcp AnthropicApiKey`
+2. **Sync to Encore.** `pnpm academorix secrets sync-to-encore prod env=production-gcp AnthropicApiKey`
    (argument shapes: `docs/runbooks/cloudflare-stream-setup.md` section 5). Never `encore secret set`
    by hand. An empty value means the provider is off.
 3. **Credit.** console.anthropic.com → Billing → top up credit on the production organisation. With

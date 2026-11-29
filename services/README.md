@@ -42,8 +42,8 @@ pnpm --filter @academorix/backend test           # encore test (all services; ze
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
 pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
 pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
-pnpm gen:hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
-pnpm gen:hooks:check                             # from the repo root: fails when they are stale (part of the api package's lint)
+pnpm academorix gen hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
+pnpm academorix gen hooks --check                             # from the repo root: fails when they are stale (part of the api package's lint)
 ```
 
 ## Frontends against the local backend
@@ -53,7 +53,7 @@ Both apps default to the fixture adapter. The HTTP adapter (`@academorix/api/htt
 (`packages/academorix/api/src/http/routes.ts`) and from the fixture otherwise, signed in as the same person
 (the dev seed loads the fixture world, so the demo accounts exist on both sides). A service's
 mapped methods go over http once it is switched on — by default `tenancy`, `identity`, `audit`,
-`people`, `scheduling`, `attendance`; `pnpm api:coverage` prints what is http, ready (mapped,
+`people`, `scheduling`, `attendance`; `pnpm academorix api coverage` prints what is http, ready (mapped,
 still on the fixture) and fixture-only.
 
 ```bash
@@ -68,7 +68,7 @@ VITE_API_MODE=http VITE_API_URL=http://localhost:4000 pnpm --filter @academorix/
 #    optional: VITE_API_SERVICES=all   (every mapped service over http; see api:coverage)
 
 # 3. mobile (bearer session token in SecureStore → short-lived JWT, refreshed on 401)
-EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_URL=http://<your-LAN-ip>:4000 pnpm mobile
+EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_URL=http://<your-LAN-ip>:4000 pnpm academorix mobile dev
 #    (localhost works in the iOS simulator; EXPO_PUBLIC_API_SERVICES widens like the console's)
 
 # end-to-end check of the adapter: its own `encore run` on a free port in the `smoke-http`
@@ -111,7 +111,7 @@ Tenant and scope come only from AuthData. The one client header read, `X-Scope-P
 only inside a granted path.
 
 **Query guard.** An endpoint file (`**/api*.ts`) never queries through the global `orm.em`;
-`tools/scripts/guard-queries.mjs` (run by the services lint, `pnpm queries:check`) fails on it.
+`packages/academorix/cli/src/scripts/check/guard-queries.script.mjs` (run by the services lint, `pnpm academorix check queries`) fails on it.
 A table that is global by design (`known_tenants`, a cron index) is marked
 `// guard-queries: global <reason>` on the line or up to two lines above.
 
@@ -163,7 +163,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 The names, the service that reads each, when it is needed, and how to generate, set and rotate a value are in
 [`docs/runbooks/integrations-and-secrets.md`](../docs/runbooks/integrations-and-secrets.md) (the wallet, verification,
 ad-conversion and single sign-on secrets are in its "Secrets read by one service" section).
-`node tools/scripts/secrets/doctor.mjs` prints the complete list of declared names from the code (names only).
+`pnpm academorix secrets doctor` prints the complete list of declared names from the code (names only).
 A human sets every value; staging needs `--env staging` (runbook "How to set a secret"). Tests need none.
 
 Also read by the code and not yet listed in that runbook:
@@ -216,7 +216,7 @@ ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
    code and wherever the stored body is sensitive (a replay answers from the store without running
    the callback, so a check inside it is skipped; with per-caller keys the replay is only the
    caller's own earlier answer, so the older callbacks that still authorise inside are a
-   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs [path]` lists them, heuristically,
+   sweep, not an open leak: `pnpm academorix api idem-sweep [path]` lists them, heuristically,
    and the list must only shrink; `services/platform` is clear (ACA-830), and a callback whose
    not-found is only the row's own existence says `idem-sweep: checked`); the key is per caller (`actor` is required, so two members reusing one key never share an
    answer); never store a signed or expiring link in the result — return a stable outcome and sign

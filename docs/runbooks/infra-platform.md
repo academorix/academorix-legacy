@@ -304,7 +304,7 @@ keys).
 1. AWS console → **IAM** → **Users** → `academorix-files-scanner-staging-aws` → **Security credentials** →
    **Create access key** → *Application running outside AWS* → **Create** → copy both values once.
 2. Infisical → environment `staging` → `/services/backend` → `ScanAwsAccessKeyId`, `ScanAwsSecretAccessKey`.
-3. `bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey`
+3. `pnpm academorix secrets sync-to-encore staging env=staging-aws ScanAwsAccessKeyId ScanAwsSecretAccessKey`
 4. Check: in the staging console upload a file containing the EICAR test string → within about two minutes it
    shows "Failed the virus scan" and you get the alert email.
 5. Production: the same with `academorix-files-scanner-prod-aws`, Infisical `prod`, `env=prod-aws`.

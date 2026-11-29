@@ -1,8 +1,8 @@
 # Event versioning — v1 → v2 without breaking a subscriber
 
 Row 14.20. Applies to every cross-service `Topic` in `services/**`. Who publishes and subscribes to
-what: `backend-events.md`. Enforced by `tools/scripts/event-versions.mjs` (runs in the backend's
-`lint`; `pnpm events:check` / `pnpm events:test` at the root).
+what: `backend-events.md`. Enforced by `packages/academorix/cli/src/scripts/events/event-versions.script.mjs` (runs in the backend's
+`lint`; `pnpm academorix events versions` / `pnpm academorix test events` at the root).
 
 ## The rules
 
@@ -39,7 +39,7 @@ subscribers column moves as they cut over).
 
 ## Generated topics (row 14.22)
 
-A topic written by `tools/scripts/gen-service.mjs` (`generated.topics` in a `service.declaration.ts`,
+A topic written by `packages/academorix/cli/src/scripts/gen/gen-service.script.mjs` (`generated.topics` in a `service.declaration.ts`,
 ADR 0050) is checked from the declaration (refusal G22): it declares `version: N`, which must be the
 literal `version: N` of its payload in the service file the payload is imported from; a version ≥ 2 lives
 on `<name>-vN` and names its predecessor with `supersedes: "<topic>"` (or `{ name, removed: true }` once

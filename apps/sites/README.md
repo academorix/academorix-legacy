@@ -69,7 +69,7 @@ pnpm --filter @academorix/sites smoke:cf  # run that bundle under local workerd 
 localhost that serves one made-up academy, then checks: the home page in English and Arabic, a
 missing page (404 with the server-rendered not-found view), `robots.txt`, the sitemap, the CSP
 on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Authorization reaches
-the API. No network, nothing deployed; `tools/scripts/deploy-frontends.sh` runs it between the
+the API. No network, nothing deployed; `packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh` runs it between the
 build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
 A host with no published site (an address that was never an academy's, or an academy that has not
@@ -247,7 +247,7 @@ purge is sent and a publish shows when the 60 s window ends.
 
 ## Deploy
 
-`bash tools/scripts/deploy-frontends.sh <staging|prod> sites`; `frontends.yml` runs it for
+`pnpm academorix deploy frontends <staging|prod> sites`; `frontends.yml` runs it for
 staging on every push to `main`. Before the deploy, `scripts/cache-bindings.mjs` finds or
 creates the environment's KV namespace (`<worker name>-cache`) and D1 database
 (`<worker name>-tags`) in the Cloudflare account and writes their ids into `wrangler.jsonc` of

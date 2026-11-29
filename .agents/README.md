@@ -16,7 +16,7 @@ projection.
 ## What is generated
 
 `academorix agents sync` (packages/academorix/cli) writes everything in `.claude/` from `.agents/`; `academorix agents check`
-(`pnpm agents:check`, inside `pnpm verify` and `repo-check`) fails when a generated file differs, is missing, has no source,
+(`pnpm academorix agents check`, inside `pnpm verify` and `repo-check`) fails when a generated file differs, is missing, has no source,
 or when a hand-made file sits in a generated folder. Never edit `.claude/`.
 
 | Generated | From | Header |
@@ -34,10 +34,10 @@ lane would stall on a prompt. `.agents/rules/*` are not generated yet (neutral f
 ## Commands
 
 ```bash
-pnpm agents:sync                       # generate .claude from .agents
-pnpm agents:check                      # exit 1 when .claude differs from .agents
+pnpm academorix agents sync                       # generate .claude from .agents
+pnpm academorix agents check                      # exit 1 when .claude differs from .agents
 pnpm academorix agents list            # per generated file: same, missing, drift, error; then orphan, unmanaged
-node tools/scripts/repo-check.mjs --only agents-sync   # the same check in the repository check
+pnpm academorix check repo --only agents-sync   # the same check in the repository check
 ```
 
 A role file declares a `tier:` and never a model or an effort ([`models.yaml`](models.yaml) maps the tier). A role in the roster must

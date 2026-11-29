@@ -176,7 +176,7 @@ npx --yes @shopify/cli@latest app config link
 
    ```bash
    cd ~/Projects/figentra/products/academorix-legacy
-   bash tools/scripts/secrets/sync-shopify-app.sh staging
+   pnpm academorix secrets sync-shopify-app staging
    ```
 
    (named in `apps/shopify-app/academorix-app/README.md`, "Names and secrets"). If that script is not in your

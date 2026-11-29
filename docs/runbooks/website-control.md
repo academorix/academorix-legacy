@@ -25,9 +25,9 @@ those screens say "the content engine is not set up"; the public site and the ot
 3. **Infisical first:** <https://eu.infisical.com> -> environment (`staging`, then `prod`) -> path
    `/services/backend` -> add secret `SanityOpsToken`.
 4. Then the repo's sync script, from the repository root (never `encore secret set` by hand):
-   `bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types> SanityOpsToken`
+   `pnpm academorix secrets sync-to-encore <infisical-env> <encore-types> SanityOpsToken`
    (`staging env=staging`, `prod prod`). Check names and format (no values shown):
-   `bash tools/scripts/secrets/check-secrets.sh <env>`.
+   `pnpm academorix secrets check-secrets <env>`.
 5. It reaches running code after the next deploy. Rotate by creating a new token, updating Infisical, syncing,
    then revoking the old one in Sanity.
 

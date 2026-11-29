@@ -36,7 +36,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
 
 - **Settings.** A product registers a setting with a Definitions File in its own service folder
   (`defineSettings(<service>, { … })`), listed once in `definitions.ts` under the product the
-  placement table (`tools/scripts/data/product-units.json`) gives that unit. The file moves with its
+  placement table (`packages/academorix/cli/src/config/structure/product-units.json`) gives that unit. The file moves with its
   unit in the move window; the entry's `product` and `unit` change with it. The platform keeps the
   store, the resolution chain, history, audit and the codegen; a product never runs its own settings
   table or store, and there is no runtime registration (R7).

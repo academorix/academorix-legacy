@@ -6,7 +6,7 @@
   affected queries.
 - Import the Encore binding only through `./http`. Root code stays platform-neutral.
 - Do not hand-edit `src/generated/`. Hooks, query keys and fixtures there come from
-  `pnpm gen:hooks` (endpoint registry + `hooks.config.json`); a generated domain's file in
+  `pnpm academorix gen hooks` (endpoint registry + `hooks.config.json`); a generated domain's file in
   `src/react/` only re-exports them. Never import `./fixtures` from app code.
 - `AcademorixClient` is generated. Declare a method in its domain's `*Api` interface (or `CoreApi`),
   add its route, then run `pnpm --filter @academorix/api gen:contract`. Never list the parts by hand.

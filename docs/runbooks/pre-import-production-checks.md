@@ -73,7 +73,7 @@ Sign-in codes, pickup codes and alerts all rely on SMS.
 
 1. Confirm an SMS provider is configured on production-gcp. The provider secrets are Encore secrets set by a human (for
    example `UnifonicAppSid`, `TwilioAccountSid`; see `services/platform/notifications/sms-config.ts`): check they are **set**
-   with the owner's secrets tooling (`bash tools/scripts/secrets/check-secrets.sh <env>` prints names and format, never
+   with the owner's secrets tooling (`pnpm academorix secrets check-secrets <env>` prints names and format, never
    values). Record "set / not set" only.
 2. Send one real test message to a **staff** number the owner controls (for example the sign-in code).
 3. Open the notification delivery log (console staff read it: recipient name, channel, status, provider error). The row must

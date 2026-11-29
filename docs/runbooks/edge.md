@@ -20,7 +20,7 @@ one table in code.
   original URL, headers and body. The edge reads only the host. It logs and stores nothing.
 - **Owned list:** `apps/edge/src/owned.ts` names the zone routes the edge owns, per environment. A
   host moves to the edge by adding one line there, and moves back by taking the line out.
-- **Routes:** `tools/scripts/cf-edge-routes.mjs` applies the owned list after each edge deploy.
+- **Routes:** `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` applies the owned list after each edge deploy.
   The edge's `wrangler.jsonc` has no routes of its own. Wrangler refuses a pattern that already
   exists for another Worker or for no Worker (the ACA-2032 exclusions), and it never hands a route
   back.
@@ -89,16 +89,16 @@ Every answer the edge hands on carries `X-Academorix-Edge: <app>`. Its own 404s 
 
 1. installs the edge app only, and runs its table tests;
 2. deploys the edge Worker (`wrangler deploy --env staging`, or the top level for production);
-3. `node tools/scripts/cf-edge-routes.mjs <env>`: each owned pattern points at the edge (a missing
+3. `pnpm academorix deploy cf-edge-routes <env>`: each owned pattern points at the edge (a missing
    route is created; an exclusion or app route is pointed at the edge). Each route of the table that
    is not owned but still points at the edge goes back to its fallback;
-4. `node tools/scripts/edge-host-check.mjs <env>`: for each owned host, waits for the edge header,
+4. `pnpm academorix deploy edge-host-check <env>`: for each owned host, waits for the edge header,
    sends one warm-up request that is not judged (a cold isolate or origin connection), then sends
    10 requests. It fails on an answer that is not 2xx or 3xx (404 for reserved hosts; below 500 for
    website slug families), on an answer without the edge header, on a 90th percentile over 1500 ms
    (`--budget-ms`), or on a slowest request over 6000 ms (`--max-ms`). One slow request in ten is
    tolerated by the p90; a hang is still caught by the slowest (ACA-2183);
-5. `node tools/scripts/cf-host-routes.mjs academorix.com --check-only`: the ACA-2032 host check. No
+5. `pnpm academorix deploy cf-host-routes academorix.com --check-only`: the ACA-2032 host check. No
    app host answers with the console.
 
 When it runs:
@@ -200,16 +200,16 @@ zone (ACA-2032). If that precedence ever flipped, traffic would skip the edge, i
 Access check and the edge proof. On 23 Nov the four staging hosts were found attached twice, as
 Custom Domains of their app Workers and as routes of `academorix-edge-staging`.
 
-**The check** (`tools/scripts/edge-domain-check.mjs`) fails when an owned host is also a Custom
+**The check** (`packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`) fails when an owned host is also a Custom
 Domain of another Worker, has a second route on it (any path, including a no-Worker exclusion), or
 has its owned route pointing at another Worker. The catch-alls (`*.academorix.com/*`, `*/*`) are
 never counted: a more specific route always wins over them, and they are the table's fallbacks.
 
-- `node tools/scripts/edge-domain-check.mjs static <staging|production>` reads what the repository
-  declares (every app's `wrangler.jsonc`). It needs no credential and runs in `pnpm ci:scripts:test`
-  (`tools/ci/edge-domain-check.test.mjs`), so a change that owns a host without detaching it fails
+- `pnpm academorix deploy edge-domain-check static <staging|production>` reads what the repository
+  declares (every app's `wrangler.jsonc`). It needs no credential and runs in `pnpm academorix test ci`
+  (`packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs`), so a change that owns a host without detaching it fails
   before review.
-- `box-secrets -- node tools/scripts/edge-domain-check.mjs live <staging|production>` reads what the
+- `box-secrets -- pnpm academorix deploy edge-domain-check live <staging|production>` reads what the
   zone has (Custom Domains and routes, read only). It needs `CLOUDFLARE_API_TOKEN` with Zone read and
   Workers Scripts read, and `CLOUDFLARE_ACCOUNT_ID`; the edge job's token already has both. Run it
   after each owner step below and after every host move.
@@ -238,7 +238,7 @@ For each row: the app Worker, then the DNS name.
 | `staging.academorix.com` | `academorix-web-staging` | `staging` |
 
 1. Open <https://dash.cloudflare.com> and pick the **Academorix** account.
-2. **Before:** run `node tools/scripts/edge-host-check.mjs staging`. It must pass for the host (served
+2. **Before:** run `pnpm academorix deploy edge-host-check staging`. It must pass for the host (served
    by the edge). Note the result.
 3. **Workers & Pages** → click the Worker from the table → **Settings** → **Domains & Routes**.
 4. Find the row of type **Custom domain** for the host. Click **⋯** → **Delete** → confirm.
@@ -249,8 +249,8 @@ For each row: the app Worker, then the DNS name.
    step 4 has not finished: wait a minute and add it again.
 6. Open `https://<host>/` in a private window. It must load as before. For `staging.ops` the
    Cloudflare Access login still comes first: leave the Access application as it is.
-7. Run `node tools/scripts/edge-host-check.mjs staging` again, then
-   `box-secrets -- node tools/scripts/edge-domain-check.mjs live staging`. The host is no longer
+7. Run `pnpm academorix deploy edge-host-check staging` again, then
+   `box-secrets -- pnpm academorix deploy edge-domain-check live staging`. The host is no longer
    listed as pending.
 8. Write down how long the host was unreachable between steps 4 and 5 (it should be seconds) and
    whether any private window showed an error afterwards. This is the rehearsal for production:
@@ -322,16 +322,16 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
 | Table, routes it can own, fallbacks | `apps/edge/src/table.ts` |
 | Owned routes per environment | `apps/edge/src/owned.ts` |
 | Worker | `apps/edge/src/index.ts`, `apps/edge/wrangler.jsonc` |
-| Tests | `apps/edge/src/edge.test.ts`, `tools/ci/edge-scripts.test.mjs` |
-| Route takeover and hand-back | `tools/scripts/cf-edge-routes.mjs` |
-| Latency and error check | `tools/scripts/edge-host-check.mjs` |
-| One host, one owner check (static and live) | `tools/scripts/edge-domain-check.mjs`, `apps/edge/src/detach.ts`, `tools/ci/edge-domain-check.test.mjs` |
-| ACA-2032 host check | `tools/scripts/cf-host-routes.mjs` |
+| Tests | `apps/edge/src/edge.test.ts`, `packages/academorix/cli/__tests__/ci/edge-scripts.test.mjs` |
+| Route takeover and hand-back | `packages/academorix/cli/src/scripts/deploy/cf-edge-routes.script.mjs` |
+| Latency and error check | `packages/academorix/cli/src/scripts/deploy/edge-host-check.script.mjs` |
+| One host, one owner check (static and live) | `packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`, `apps/edge/src/detach.ts`, `packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs` |
+| ACA-2032 host check | `packages/academorix/cli/src/scripts/deploy/cf-host-routes.script.mjs` |
 
 ## The API edge: WebSockets and `/config/bootstrap` caching (row 6.6)
 
 
-Check it any time with `API_URL=https://staging.api.academorix.com node tools/scripts/edge-check.mjs`
+Check it any time with `API_URL=https://staging.api.academorix.com pnpm academorix deploy edge-check`
 (two GETs and one upgrade attempt, no writes). `EDGE_TOKEN` (a session bearer, never printed) turns
 the WebSocket check into a full `101` test; without it a gateway `401` is the pass condition.
 

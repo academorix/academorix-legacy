@@ -124,7 +124,7 @@ not a colour role: `GLASS` in `semantic.ts` gives the six `--glass-*` variables 
 highlight, edge) for light and dark. They are generated into `css/theme.css` and `css/native.css` with the same
 names on both platforms (mobile gets written colours), listed as `GLASS_VARIABLE_NAMES` for the contract test,
 and read only by the `glass` utility (`css/roles.css` on the web, `css/native.css` for Uniwind). No app sets
-them and no screen writes a backdrop blur itself (`pnpm glass:check`).
+them and no screen writes a backdrop blur itself (`pnpm academorix check glass`).
 
 ## 5. Where a change goes
 

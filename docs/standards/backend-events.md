@@ -5,7 +5,7 @@ Reference moved out of the retired TASKS mission log (2026-10-15). Open work liv
 ## Backend events (coordination — every backend agent appends; one row per topic)
 
 The generated list of every topic, subscription and cron job is `docs/api/events.json`
-(`pnpm events:catalogue`); this table holds what code cannot say (who asked, what is wired). Cross-service
+(`pnpm academorix events catalogue`); this table holds what code cannot say (who asked, what is wired). Cross-service
 coordination happens through a `Topic`, a sync call to another service's endpoint, or a settings key in the
 settings registry (`services/scripts/settings-gen.ts`), never through another service's tables.
 

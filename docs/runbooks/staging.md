@@ -17,7 +17,7 @@ workspace and retired hosts, and the Worker names (each app's `wrangler.jsonc`) 
 
 Which workflow runs on which event, and the gates, are in `docs/runbooks/ci.md` section 1 (deploys: the
 paragraph "Deploys"); which push updates which environment, including the Workers
-(`tools/scripts/deploy-frontends.sh`), is `docs/runbooks/review-loop.md` section 3. Production runs wait for the
+(`packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh`), is `docs/runbooks/review-loop.md` section 3. Production runs wait for the
 owner (`docs/runbooks/ci.md` "Production approval").
 
 Staging build values (public, not secrets), for a hand build: landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
@@ -29,11 +29,11 @@ Staging build values (public, not secrets), for a hand build: landing `NEXT_PUBL
 Backend non-secret configuration lives in `services/lib/env-config.ts`, not in Encore:
 `docs/runbooks/review-loop.md` section 1, "Backend configuration is in code".
 
-### Local CI (`pnpm ci:local`, act)
+### Local CI (`pnpm academorix ci local`, act)
 
 When GitHub Actions can't run (minutes, billing), the same checks run on a laptop.
 
-**`pnpm ci:local`** (`tools/ci/ci-local.mjs`) runs the checks of `.github/workflows/*.yml`
+**`pnpm academorix ci local`** (`packages/academorix/cli/src/scripts/ci/ci-local.script.mjs`) runs the checks of `.github/workflows/*.yml`
 natively, in CI's order, printing **PASS / FAIL / SKIP** per step and a summary with timings; it
 exits 1 if any step failed. It needs **no secret**: it assumes `pnpm install` already ran here (the
 paid packages need `HEROUI_AUTH_TOKEN` / `UNIWIND_AUTH_TOKEN` only at install time). The console
@@ -42,27 +42,27 @@ it is never printed or written to a file.
 
 | Step | What runs (same as the workflow) | Needs |
 | --- | --- | --- |
-| `format` | `pnpm format:check` (verify › Lint & Typecheck) | — |
+| `format` | `pnpm academorix check format` (verify › Lint & Typecheck) | — |
 | `lint` | `pnpm lint` | — |
 | `typecheck` | `pnpm typecheck` | Encore CLI (`encore gen wrappers`) |
 | `unit` | `turbo run test --filter=!@academorix/backend` (verify › Unit Tests) | — |
 | `backend` *(heavy)* | `encore test` in `services/`, then `SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts` alone (it resets every table); app unlinked for the step, restored after (backend.yml). `CI_LOCAL_ENCORE_TEST="dir/file.test.ts …"` reruns just those | Encore CLI, Docker (OrbStack) |
 | `build` *(heavy)* | `pnpm build` (verify › Build) | — |
-| `bundle-size` *(heavy)* | console staging build + `pnpm budget:console` (verify › Bundle Size Budgets) | — |
-| `console-size` *(heavy)* | console production build + `pnpm budget:console` (Console Bundle Size Check) | — |
-| `e2e-landing` *(heavy)* | `pnpm e2e:landing` (`next build` + `next start` on **:4100**) | port 4100 free |
+| `bundle-size` *(heavy)* | console staging build + `pnpm academorix check console-budget` (verify › Bundle Size Budgets) | — |
+| `console-size` *(heavy)* | console production build + `pnpm academorix check console-budget` (Console Bundle Size Check) | — |
+| `e2e-landing` *(heavy)* | `pnpm academorix e2e landing` (`next build` + `next start` on **:4100**) | port 4100 free |
 | `lighthouse` *(heavy)* | web build + `lhci autorun` (`next start` :4100); the report stays in `.cache/ci-local/lhci` (CI uploads to temporary public storage) | port 4100 free |
-| `e2e-console` *(heavy)* | `encore run` on **:4000** + `POST /dev/seed`, then `pnpm e2e:console` and the axe scan `--project=console console/a11y.spec.ts` (verify › E2E Console, Accessibility Audit; Console Accessibility Audit) | Encore CLI, Docker, ports 4000 + 4200 free |
-| `api-e2e` *(heavy)* | `api-inventory.mjs --check`, then `tools/scripts/api-e2e.sh` (starts `encore run` on :4000, seeds, runs the generated API sweeps) (api-e2e.yml) | Encore CLI, Docker, port 4000 free |
+| `e2e-console` *(heavy)* | `encore run` on **:4000** + `POST /dev/seed`, then `pnpm academorix e2e console` and the axe scan `--project=console console/a11y.spec.ts` (verify › E2E Console, Accessibility Audit; Console Accessibility Audit) | Encore CLI, Docker, ports 4000 + 4200 free |
+| `api-e2e` *(heavy)* | `api-inventory.mjs --check`, then `packages/academorix/cli/src/scripts/api/api-e2e.sh` (starts `encore run` on :4000, seeds, runs the generated API sweeps) (api-e2e.yml) | Encore CLI, Docker, port 4000 free |
 | `a11y-lint` | `<img>` without `alt` in `apps/console/src` (warns, like the workflow) | — |
 
 ```bash
-pnpm ci:local                         # everything
-pnpm ci:local --fast                  # no heavy steps: format, lint, typecheck, unit, a11y-lint
-pnpm ci:local --only lint,unit        # just these (repeatable or comma-separated)
-pnpm ci:local --skip backend          # all but these
-pnpm ci:local --bail                  # stop at the first failure
-pnpm ci:local --list                  # the steps
+pnpm academorix ci local                         # everything
+pnpm academorix ci local --fast                  # no heavy steps: format, lint, typecheck, unit, a11y-lint
+pnpm academorix ci local --only lint,unit        # just these (repeatable or comma-separated)
+pnpm academorix ci local --skip backend          # all but these
+pnpm academorix ci local --bail                  # stop at the first failure
+pnpm academorix ci local --list                  # the steps
 ```
 
 Servers the script starts are stopped when the step ends (also on Ctrl-C); the dev servers on
@@ -75,7 +75,7 @@ the machine's database cluster: run it alone, and rerun a failing file on its ow
 **Google Fonts offline.** `apps/landing/components/site/fonts.ts` loads nine `next/font/google`
 families at build time, and this machine's route to `fonts.googleapis.com` is flaky (one family
 timing out fails the build). Every web build in `ci:local` therefore runs under
-`node tools/ci/google-fonts-mock.cjs --run -- <command>`: it derives the exact stylesheet URLs from
+`pnpm academorix ci google-fonts-mock --run -- <command>`: it derives the exact stylesheet URLs from
 `fonts.ts` with Next's own helpers, downloads each stylesheet and font file **once** (curl with the
 default family, `-6`, `-4`, then Node's fetch) into `.cache/ci-local/google-fonts/`, serves the font
 files from a loopback port (Turbopack fetches font files over HTTP even when the stylesheets are
@@ -86,10 +86,10 @@ pointing at it. Any local web build can use it, e.g. the staging Worker build:
 ACADEMORIX_APP_ENV=staging ACADEMORIX_API_URL=https://staging.api.academorix.com \
 NEXT_PUBLIC_SITE_URL=https://staging.academorix.com NEXT_PUBLIC_CONSOLE_URL=https://staging.console.academorix.com \
 NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
-node tools/ci/google-fonts-mock.cjs --run -- pnpm --filter @academorix/landing build:cf
+pnpm academorix ci google-fonts-mock --run -- pnpm --filter @academorix/landing build:cf
 ```
 
-`CI_LOCAL_FONTS=live pnpm ci:local …` builds against Google instead; delete the cache folder to
+`CI_LOCAL_FONTS=live pnpm academorix ci local …` builds against Google instead; delete the cache folder to
 refetch; a new family in `fonts.ts` is picked up automatically. Real CI never uses the mock: the
 workflows download the fonts normally.
 
@@ -112,7 +112,7 @@ command only — `infisical run --env staging --path /ci -- act -j <job> -W <wor
 NAME` with no value reads `NAME` from the environment; secrets only reach `${{ secrets.NAME }}`,
 not a step's env). Never create `.secrets`, `.env.act` or any file with a value, and never run a
 deploy or release job without `-n`. The backend suite and the e2e jobs need Docker-in-Docker and
-local ports: run them with `pnpm ci:local`.
+local ports: run them with `pnpm academorix ci local`.
 
 **Not runnable locally:** `Mobile E2E (Maestro)` needs a macOS runner with Xcode and a booted
 simulator plus Metro on :8082 (runs on push to `main` only); the deploy / preview / release jobs
@@ -139,7 +139,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 5. First staging deploy creates the staging Workers; run `frontends.yml` once (`workflow_dispatch`, `env` =
    `staging`) before relying on PR preview versions (`previews.yml`), which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
-   `academorix-web-staging`: `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
+   `academorix-web-staging`: `pnpm academorix secrets sync-to-worker staging staging`.
 7. **Expo** (once per Expo project; `apps/mobile/app.json` already holds `extra.eas.projectId` and `updates.url`, so
    this app is done): `eas init` in `apps/mobile` (adds `extra.eas.projectId`), `eas update:configure` (adds
    `updates.url` and `runtimeVersion`), `eas credentials`; `EXPO_TOKEN` goes into the vault with the other CI names
@@ -165,10 +165,10 @@ A human sets every value; nothing is written into a file, test or chat. Workflow
 otherwise, so a workflow is green before the vault is wired.
 
 - Names come from the `secret("…")` declarations in `services/`. List them with
-  `node tools/scripts/secrets/doctor.mjs` (names only) and copy values
-  from Infisical into Encore with `bash tools/scripts/secrets/sync-to-encore.sh staging <encore-type>`.
+  `pnpm academorix secrets doctor` (names only) and copy values
+  from Infisical into Encore with `pnpm academorix secrets sync-to-encore staging <encore-type>`.
 - Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`):
-  `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
+  `pnpm academorix secrets sync-to-worker staging staging`.
 - Mobile build-time values are non-secret `EXPO_PUBLIC_*` env on the EAS profile.
 
 ## Demo world (every non-production environment)
@@ -206,8 +206,8 @@ service's own seed called through `~encore/clients` (private `expose: false` end
 same events as in production. The run ends with a row count of every tenant-owned table (`demoCoverage` in each
 service); `services/lib/seed/coverage.test.ts` fails if any is empty.
 
-**Run it** (a human): `bash tools/scripts/seed-env.sh <local|dev|preview|staging> [--reset] [--pr <n>]`
-(`tools/scripts/seed-staging.sh` = `seed-env.sh staging`). `local` uses `encore db reset --all` for `--reset` and the
+**Run it** (a human): `pnpm academorix deploy seed-env <local|dev|preview|staging> [--reset] [--pr <n>]`
+(`packages/academorix/cli/src/scripts/deploy/seed-staging.sh` = `seed-env.sh staging`). `local` uses `encore db reset --all` for `--reset` and the
 open `POST /dev/seed-world`; the cloud environments use the ops trigger with that environment's `SeedKey` from
 Infisical (`/services/backend`; dev and previews read the `dev` values, staging `staging`), passed on curl's stdin —
 never echoed, never on a command line. `--reset` asks you to type the environment's name.
@@ -226,7 +226,7 @@ declarations, no change needed; it skips empty values):
 | `DemoAccountPassword` | 12–128 characters | 12–128 characters | 12–128 characters — the two App Store review accounts' password |
 
 Add both to Infisical `/services/backend` (`dev`, `staging`, `prod`) and run
-`bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr`, `… staging <encore-type>` and `… prod prod`
+`pnpm academorix secrets sync-to-encore dev local,dev,pr`, `… staging <encore-type>` and `… prod prod`
 **before** the deploy that introduces them.
 
 **Determinism:** names, structure, amounts and dates come from `services/lib/seed/demo-world.ts` (a fixed-seed
@@ -245,15 +245,15 @@ already exist, without a reset: a mode of the same run (`mode: "top-up"`, `tenan
 **Run it** (the build lane, after the deploy that brings the services; nothing is deployed by it):
 
 ```bash
-bash tools/scripts/seed-env.sh staging --top-up        # Encore `staging`
-bash tools/scripts/seed-env.sh staging-aws --top-up    # Encore `staging-aws` (UAE)
+pnpm academorix deploy seed-env staging --top-up        # Encore `staging`
+pnpm academorix deploy seed-env staging-aws --top-up    # Encore `staging-aws` (UAE)
 ```
 
 The script reads that environment's `SeedKey` from Infisical (`/services/backend`, `staging` values) into a shell
 variable and hands it to curl on stdin: never echoed, never on a command line, never in a file (the same code as the
 seed; do not pass the key yourself). It queues `POST /ops/seed-demo` with `{ "mode": "top-up" }`, follows the run
 (a minute or two) and prints one line per step, then `coverage: N/N top-up tables have rows`. Exit status 0 only when
-every step is `ok` and no top-up table is empty. Locally: `bash tools/scripts/seed-env.sh local --top-up`
+every step is `ok` and no top-up table is empty. Locally: `pnpm academorix deploy seed-env local --top-up`
 (`POST /dev/seed-world` with `{ "topUp": true }`). A top-up cannot be combined with `--reset`.
 
 | Step | What it does | Rows |
@@ -375,7 +375,7 @@ The full procedure (which path, the local gate, the backend click-through in the
 and the deploy log: `docs/runbooks/ci-fallback.md`. This section keeps the frontend half: what the script does and
 the manual console commands.
 
-**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|docs|operator|sites|all]`
+**Console + landing, one script:** `pnpm academorix deploy frontends staging [console|web|docs|operator|sites|all]`
 (`all` does not include `sites`; the script's header lists every target and flag; `prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
 optional public keys from Infisical `/ci`, refuses a dirty tree, and stops the landing when Google Fonts is
 unreachable (fix the machine's DNS — 1.1.1.1 / 8.8.8.8 — rather than building around it). `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
@@ -385,7 +385,7 @@ for a human to fill. The manual equivalent for the console is below.
 **Worker smoke run (landing and academy websites).** Between the build and the deploy the script
 runs `pnpm --filter @academorix/landing smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is
 started under local workerd (`wrangler dev`, no network, nothing deployed), a few pages are
-fetched, and the deploy stops if one does not answer (`tools/scripts/worker-smoke.mjs`). To check
+fetched, and the deploy stops if one does not answer (`packages/academorix/cli/src/scripts/deploy/worker-smoke.script.mjs`). To check
 by hand before a release: `build:cf`, then `smoke:cf`, for each app. `SKIP_WORKER_SMOKE=1` skips
 it when the runner cannot start workerd; then do the hand check on a machine that can.
 
@@ -412,7 +412,7 @@ DNS 1.1.1.1 / 8.8.8.8 fixed it.
 ## Verify
 
 - Backend: health endpoint answers, sign-up creates an academy, `encore test` green on the commit.
-- Demo world: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`; sign in as a few personas from
+- Demo world: `pnpm academorix deploy seed-env staging` ends with `coverage: N/N`; sign in as a few personas from
   `docs/standards/DEMO-ACCOUNTS.md` (owner, coach, guardian) in the console and the app.
 - Console and landing load, no console errors, Arabic and RTL toggles work, no fixture calls in the network log.
 - The console journey in `docs/standards/release-smoke-checklist.md` passes end to end (sign-up to pickup and notification).

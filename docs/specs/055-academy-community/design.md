@@ -181,7 +181,7 @@ Owner steps to switch video on in an environment:
 
 1. Cloudflare dashboard → Stream: subscribe (Stream is billed per minute stored and delivered).
 2. Create an API token with **Stream: Edit** on the account.
-3. Run `bash tools/scripts/secrets/cloudflare-stream-setup.sh`, paste the clipboard into
+3. Run `pnpm academorix secrets cloudflare-stream-setup`, paste the clipboard into
    Infisical as `CloudflareStream`, run the sync it prints.
 4. Before any of that: `CloudflareStream` must exist (empty or `off`) in every environment, or
    the deploy that carries this code fails.

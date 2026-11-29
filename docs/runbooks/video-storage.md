@@ -196,11 +196,11 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
    sync skips empty values on purpose. Run from the repo root:
 
    ```bash
-   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws
-   bash tools/scripts/secrets/sync-to-encore.sh prod prod
-   bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws
+   pnpm academorix secrets sync-to-encore dev local,dev,pr
+   pnpm academorix secrets sync-to-encore staging env=staging
+   pnpm academorix secrets sync-to-encore staging env=staging-aws
+   pnpm academorix secrets sync-to-encore prod prod
+   pnpm academorix secrets sync-to-encore prod env=prod-aws
    ```
 
    The bucket map in step 4 and the AWS accounts in step 1 are keyed by the name the backend runs
@@ -213,8 +213,8 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
    shows OK, EMPTY, WRONG or MISSING), so it cannot show that the sync reached Encore:
 
    ```bash
-   bash tools/scripts/secrets/check-secrets.sh staging
-   bash tools/scripts/secrets/check-secrets.sh prod
+   pnpm academorix secrets check-secrets staging
+   pnpm academorix secrets check-secrets prod
    encore secret list VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
    ```
 

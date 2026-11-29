@@ -14,7 +14,7 @@ a GitHub outage). Values are never written here, only names.
 ## A. Workflow "deploy only" (Actions works)
 
 Actions tab → **backend** → Run workflow → branch `main`, tick **skip-tests**, `env` = `staging`. The run deploys
-that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:local` or a green PR run.
+that branch's HEAD SHA, so first confirm that SHA already passed `pnpm academorix ci local` or a green PR run.
 `env: prod` waits for the owner's `/approve` on the approval issue (`ci.md` "Production approval").
 
 ## B. Actions is down
@@ -23,7 +23,7 @@ that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:local`
    checkout with local edits):
    ```bash
    git fetch origin && git worktree add ../deploy-<sha7> <sha> && cd ../deploy-<sha7>
-   pnpm ci:local           # the checks of .github/workflows, run natively; every step
+   pnpm academorix ci local           # the checks of .github/workflows, run natively; every step
    ```
    Record the full SHA and the result. Do not deploy a commit whose gate you did not see pass.
 2. **Backend (the owner clicks).** Encore Cloud → `academorix-xt52` → Environments → staging → Deploy →
@@ -36,7 +36,7 @@ that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:local`
    Read the result with the Encore MCP `rollout_get` and `rollout_logs` (`build_logs` shows only the install; the
    HeroUI Pro / Uniwind Pro "Sign in to finish installing" lines in it are harmless, those are frontend-only packages).
 3. **Console and landing** from the same clean checkout:
-   `bash tools/scripts/deploy-frontends.sh staging [console|web|docs|operator|sites|all]` (the script's header lists
+   `pnpm academorix deploy frontends staging [console|web|docs|operator|sites|all]` (the script's header lists
    every target and flag; `all` does not include `sites`; the frontend script's behaviour and the manual console
    commands: `docs/runbooks/staging.md` → "Manual deploy (Actions down)"). Production asks you to type the commit and needs
    the owner's approval.
@@ -50,7 +50,7 @@ approval. Never use `--no-verify` or skip the gate to save time.
 1. Backend: `curl -fsS https://staging.api.academorix.com/identity/status` answers 200 (the health path in `services/runway.yaml`). Prod: `https://api.academorix.com/identity/status`.
 2. Rollout shows the new SHA as the serving revision (Encore dashboard → Deploys, or `rollout_get`).
 3. Console and landing load with no console errors; Arabic/RTL toggles; sign-in works against the target API.
-4. Staging only: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`.
+4. Staging only: `pnpm academorix deploy seed-env staging` ends with `coverage: N/N`.
 5. If any step fails: redeploy the previous good SHA the same way (`rollback: redeploy-previous`) and open an issue.
 
 ## Record it

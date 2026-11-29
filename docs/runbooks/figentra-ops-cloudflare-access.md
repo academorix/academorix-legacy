@@ -341,7 +341,7 @@ non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check agai
 - **Cloud Armor's list** is `cloudflare_ip_ranges` in `infra/figentra-ops/envs/production.tfvars`, copied by hand
   from <https://www.cloudflare.com/ips/> (`https://www.cloudflare.com/ips-v4` and `/ips-v6`; 15 IPv4 and 7 IPv6
   ranges, read 27 Nov 2026), never fetched at plan time. When Cloudflare announces a change, a pull request
-  updates the tfvars and the list in `tools/ci/figentra-ops-root.test.mjs` together; CI plans it, the
+  updates the tfvars and the list in `packages/academorix/cli/__tests__/ci/figentra-ops-root.test.mjs` together; CI plans it, the
   production approval applies it. A request from anywhere else (including the `*.run.app` address, which
   ingress closes first) never reaches an app.
 - **Private setup steps (CTO ruling, 27 Nov): the same load balancer, behind their own Access applications.**

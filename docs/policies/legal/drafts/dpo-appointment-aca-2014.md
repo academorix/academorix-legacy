@@ -107,14 +107,14 @@ version, not patched one by one.
 ## 4. Applying it when FIG-84 signs
 
 The v1.0 text is owner-approved and checked byte for byte (`docs/policies/legal/v1.0/SHA256SUMS`,
-`node tools/scripts/legal-v1.mjs --check` in the web tests), so the line is not edited in place.
+`pnpm academorix gen legal --check` in the web tests), so the line is not edited in place.
 
 1. Fill `[DPO service]` and `[role address]` in section 3 from the signed engagement. Confirm the role mailbox
    receives mail before publishing.
 2. Make the change as a new legal version (v1.1): copy `docs/policies/legal/v1.0/` to the new version folder, apply the
    English and Arabic paragraphs of 3.1 and 3.2 to `privacy.*.md` and `dpa.*.md`, update the version line and
    effective date, list the change in that version's `CHANGES.md`, and regenerate `SHA256SUMS`.
-3. Run `node tools/scripts/legal-v1.mjs` (pointed at the new version) to regenerate
+3. Run `pnpm academorix gen legal` (pointed at the new version) to regenerate
    `apps/web/lib/marketing/content/docs/legal-v1.generated.ts` and `ar/legal-v1.generated.ts`; never edit those
    files by hand.
 4. Russian: add the 3.1 and 3.2 Russian sentences when the Russian translation of the legal pages lands

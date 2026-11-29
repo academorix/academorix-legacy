@@ -44,8 +44,8 @@ Setup (**You**, in the Better Stack status-page settings): switch on the automat
 
 | Surface | Action |
 | --- | --- |
-| Console + landing Workers | `bash tools/scripts/rollback-frontends.sh <staging\|prod> [console\|web\|all]` (wraps `wrangler rollback`; prod asks you to type `prod`) |
-| Backend (Encore) | `bash tools/scripts/rollback-backend.sh <staging\|prod> <full-sha>` (starts the `backend` workflow with `sha`: no test run, the SHA must be on main; prod asks you to type `prod` and waits for the owner's `/approve` on the approval issue, `docs/runbooks/ci.md`). Find the previous good SHA with the Encore MCP `rollout_list` or the release notes. Actions down: Encore Cloud dashboard → `academorix-xt52` → Environments → env → redeploy that SHA (`docs/runbooks/ci-fallback.md`) |
+| Console + landing Workers | `pnpm academorix deploy rollback-frontends <staging\|prod> [console\|web\|all]` (wraps `wrangler rollback`; prod asks you to type `prod`) |
+| Backend (Encore) | `pnpm academorix deploy rollback-backend <staging\|prod> <full-sha>` (starts the `backend` workflow with `sha`: no test run, the SHA must be on main; prod asks you to type `prod` and waits for the owner's `/approve` on the approval issue, `docs/runbooks/ci.md`). Find the previous good SHA with the Encore MCP `rollout_list` or the release notes. Actions down: Encore Cloud dashboard → `academorix-xt52` → Environments → env → redeploy that SHA (`docs/runbooks/ci-fallback.md`) |
 | Mobile JS update | `eas update:rollback` from `apps/mobile`; a bad native build is superseded by a new build |
 | Database | Migrations are forward-only. Do not roll the backend back past a migration that already ran without checking backward compatibility; PITR restore is a last resort: `backups-and-restore.md` §5a |
 
@@ -60,11 +60,11 @@ only; never production. Each step is a workflow run, so nothing deploys from a l
    the Encore MCP `rollout_list`) is `GOOD`; the commit before it on main is `PREV`. Note the console and
    landing Worker versions (`wrangler deployments list` per app).
 2. **Green before.** `node infra/platform/scripts/post-deploy-smoke.mjs staging`: every check passes.
-3. **Roll the frontends back.** `bash tools/scripts/rollback-frontends.sh staging all`, then
+3. **Roll the frontends back.** `pnpm academorix deploy rollback-frontends staging all`, then
    `node infra/platform/scripts/post-deploy-smoke.mjs staging --surface web,console,help,ops`.
-4. **Roll the backend back.** `bash tools/scripts/rollback-backend.sh staging <PREV>`; the run waits until
+4. **Roll the backend back.** `pnpm academorix deploy rollback-backend staging <PREV>`; the run waits until
    `/health` reports `PREV` and runs the post-deploy smoke itself. Time it from the command to a green smoke.
-5. **Roll forward.** `bash tools/scripts/rollback-backend.sh staging <GOOD>` and run `frontends` on main
+5. **Roll forward.** `pnpm academorix deploy rollback-backend staging <GOOD>` and run `frontends` on main
    with env `staging` (or push nothing and re-run the last staging `frontends` run). Smoke again: all green.
 6. **Record** the result in the table below (date, who, both SHAs, minutes per surface, anything that did not
    go as written) and fix this section when a step was wrong.

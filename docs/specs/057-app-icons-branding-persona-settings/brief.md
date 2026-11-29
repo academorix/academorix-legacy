@@ -589,7 +589,7 @@ primers in context → profile completion → persona step → home checklist + 
 - Every new pressable has an accessible label. Colour is never the only signal (the selected
   icon variant shows a check plus text).
 - Analytics: catalogued events only, no personal data (`@academorix/analytics`).
-- Settings keys: declare in the owning service's `settings.ts`, run `pnpm settings:gen`, add the
+- Settings keys: declare in the owning service's `settings.ts`, run `pnpm academorix gen settings`, add the
   EN / AR labels. An academy-scope key names its permission. A member key a minor must not
   loosen uses `stricterOnly` or a platform lock.
 - No secrets anywhere. The From address and DNS records are public. A BIMI certificate or

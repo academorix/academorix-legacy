@@ -11,7 +11,7 @@ time; the console keeps a thin re-export at the old path so its folder `index.ts
   layer (ui.md C10): a part never draws its own look for a control that has a library twin.
 - A part that needs routing, a product query or a product overlay stays in the app as a thin
   wrapper over the kit part.
-- Light, dark and right to left (logical sides only; `tools/ci/check-rtl.mjs`).
+- Light, dark and right to left (logical sides only; `packages/academorix/cli/src/scripts/check/check-rtl.script.mjs`).
 - Never import from `apps/` or `services/`.
 
 ## Parts here

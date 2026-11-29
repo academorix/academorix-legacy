@@ -356,6 +356,25 @@ async function storeResults(
   );
 }
 
+/** The own-channel campaign made at approval (or why it could not be), on the boost (inside `withTenant`). */
+export async function attachOwnCampaign(
+  em: EntityManager,
+  id: string,
+  campaignId: string | null,
+  problem: string | null,
+): Promise<void> {
+  await em.execute(
+    `UPDATE boosts SET campaign_id = ?::uuid, failure_reason = ?, updated_at = now(), version = version + 1
+      WHERE tenant_id = ?::uuid AND id = ?::uuid`,
+    [
+      campaignId ? fromPublicId("campaign", campaignId) : null,
+      problem,
+      tid(em),
+      fromPublicId("boost", id),
+    ],
+  );
+}
+
 /**
  * Remember the campaign id and its ad account as soon as Meta made it, so an interrupted launch can
  * still be stopped.

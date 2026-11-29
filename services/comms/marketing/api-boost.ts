@@ -21,6 +21,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { cleanFilters, evaluate } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import {
+  attachOwnCampaign,
   BoostAccountChanged,
   createOwnCampaign,
   insertBoost,
@@ -673,6 +674,32 @@ export const approveBoost = api(
             });
             return { ok: false };
           }
+          // Active first: a disconnect, a switch going off or the hourly check may have stopped the
+          // launch meanwhile (launching → failed). Then the advert just made must not run, and no
+          // message to members is scheduled.
+          const activated = await inTenant(a, (em) =>
+            moveBoost(em, b.id, ["launching"], "active", null, {
+              launched_at: new Date().toISOString(),
+              meta_ad_account_id: launched.meta?.accountId ?? null,
+              meta_campaign_id: launched.meta?.campaignId ?? null,
+              meta_adset_id: launched.meta?.adSetId ?? null,
+              meta_creative_id: launched.meta?.creativeId ?? null,
+              meta_ad_id: launched.meta?.adId ?? null,
+            }),
+          );
+          if (!activated) {
+            const made = {
+              ...b,
+              metaAdAccountId: launched.meta?.accountId ?? null,
+              metaCampaignId: launched.meta?.campaignId ?? null,
+            };
+            await setBoostOnMeta(a.tenantID, made, "PAUSED").catch((e: unknown) =>
+              warn("boost stopped while launching: pause on meta failed", {
+                error: e instanceof Error ? e.name : "unknown",
+              }),
+            );
+            throw reload();
+          }
           let own: { campaignId: string | null; recipients: number } = {
             campaignId: null,
             recipients: 0,
@@ -688,18 +715,8 @@ export const approveBoost = api(
               error: e instanceof Error ? e.name : "unknown",
             });
           }
-          await inTenant(a, (em) =>
-            moveBoost(em, b.id, ["launching"], "active", null, {
-              launched_at: new Date().toISOString(),
-              campaign_id: own.campaignId ? fromPublicId("campaign", own.campaignId) : null,
-              meta_ad_account_id: launched.meta?.accountId ?? null,
-              meta_campaign_id: launched.meta?.campaignId ?? null,
-              meta_adset_id: launched.meta?.adSetId ?? null,
-              meta_creative_id: launched.meta?.creativeId ?? null,
-              meta_ad_id: launched.meta?.adId ?? null,
-              failure_reason: ownProblem,
-            }),
-          );
+          if (own.campaignId || ownProblem)
+            await inTenant(a, (em) => attachOwnCampaign(em, b.id, own.campaignId, ownProblem));
           await recordAudit(a, a.tenantID, {
             action: "boost.launched",
             scopePath: rootOf(a),

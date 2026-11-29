@@ -515,6 +515,53 @@ describe("failures", () => {
     expect(madeOnMeta("adset").at(-1)?.deleted).toBe(true);
   });
 
+  it("a launch stopped while it runs leaves the advert paused and schedules no message", async () => {
+    const w = await waiting();
+    const ownCampaigns = async () =>
+      withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ n: string | number }[]>(
+          "SELECT count(*) AS n FROM campaigns WHERE tenant_id = ?::uuid AND name = ?",
+          [tid(em), "Boost · December trials"],
+        ),
+      );
+    const before = Number((await ownCampaigns())[0]?.n ?? 0);
+    let stopped = false;
+    // The hourly check (or a disconnect) stops the launch half way, while Meta builds the advert.
+    setMetaAdsFetchForTests(async (input, init) => {
+      if (
+        !stopped &&
+        (init?.method ?? "GET") === "POST" &&
+        new URL(input).pathname.endsWith("/ads")
+      ) {
+        stopped = true;
+        await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+          em.execute(
+            "UPDATE boosts SET state = 'failed', failure_reason = 'The launch stopped before it finished' WHERE tenant_id = ?::uuid AND state = 'launching'",
+            [tid(em)],
+          ),
+        );
+      }
+      return fake.fetch(input, init);
+    });
+    try {
+      expect(
+        await outcomeOf(
+          marketing.approveBoost(
+            { idempotencyKey: idem(), boostId: w.id, version: w.version },
+            { authData: A.admin },
+          ),
+        ),
+      ).toBe("marketing_boost_changed_reload");
+    } finally {
+      setMetaAdsFetchForTests(fake.fetch);
+    }
+    expect(stopped).toBe(true);
+    expect(madeOnMeta("campaign").at(-1)?.status).toBe("PAUSED");
+    const after = await marketing.boost({ boostId: w.id }, { authData: A.owner });
+    expect(after).toMatchObject({ state: "failed", campaignId: null });
+    expect(Number((await ownCampaigns())[0]?.n ?? 0)).toBe(before);
+  });
+
   it("a revoked token fails the launch, purges the token and asks for a reconnect", async () => {
     const w = await waiting();
     fake.revokeTokens();

@@ -4,10 +4,10 @@ import { api, type Header } from "encore.dev/api";
 import { error as logError, info } from "encore.dev/log";
 import { commerce, identity, safety, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

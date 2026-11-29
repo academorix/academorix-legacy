@@ -19,10 +19,10 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { warn } from "encore.dev/log";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { readOnlyError } from "../../../../../../lib/read-only";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { readOnlyError } from "#lib/read-only";
 import { recordAudit } from "../../safety/functions/audit-publish";
 import { visibleKindsFor } from "../../safety/listeners/consent-features";
 import { consentChanged } from "../../../infra/topics";

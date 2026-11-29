@@ -1,9 +1,9 @@
 import { facilities } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
 import type { ReadTool } from "../../chat/functions/types";
 import { NO_FACILITIES_ACCESS, bookingFacts, occupancyFacts, windowOf } from "./venue-rule";
 

@@ -18,8 +18,8 @@ import {
 } from "@academorix/api";
 import { warn } from "encore.dev/log";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { envConfig } from "../../../../../../lib/env-config";
+import type { AuthData } from "#lib/auth-data";
+import { envConfig } from "#lib/env-config";
 import {
   resolveHint,
   toBranding,

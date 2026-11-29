@@ -2,7 +2,7 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { withCode } from "../../../../../../lib/errors";
+import { withCode } from "#lib/errors";
 
 /*
  * Billing day 1 (review H1 / M1 / L4, re-review M): who may pay for a child's booking. People

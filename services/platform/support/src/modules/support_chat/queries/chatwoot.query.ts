@@ -10,9 +10,9 @@ import { api, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { consoleRoleOf } from "../../../../../../lib/audit";
-import { caller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { consoleRoleOf } from "#lib/audit";
+import { caller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { chatAudience, guardianConsent, isGuardianRole } from "./intercom.query";
 import { chatwootSecret } from "../services/secrets.service";
 import { supportSettings } from "../services/settings-read.service";

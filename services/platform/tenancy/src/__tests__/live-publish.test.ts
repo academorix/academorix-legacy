@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { recordChanged, type RecordChangedV1 } from "../../../live/src/infra/topics";
 
 /*

@@ -2,7 +2,7 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { CloudflareStreamProvider, parseCloudflareStreamSecret } from "../functions/cloudflare";
 import { FakeVideoProvider } from "../functions/fake";
 import type { VideoProvider } from "../functions/provider";

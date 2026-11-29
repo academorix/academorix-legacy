@@ -2,15 +2,15 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../lib/env-config";
-import { DEMO_ACCOUNTS } from "../../../../lib/seed/demo-accounts";
-import { testSlug } from "../../../../lib/testing";
+import { envConfig } from "#lib/env-config";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
+import { testSlug } from "#lib/testing";
 import {
   testEnvAllowed,
   testEnvOnly,
   type TestEnvAccess,
   type TestEnvDeps,
-} from "../../../../lib/test-env-only";
+} from "#lib/test-env-only";
 import { auditRecorded, type AuditRecordedV1 } from "../../../audit/src/infra/topics";
 import { getAuth } from "../modules/identity/services/better-auth";
 import { db } from "../infra/database";

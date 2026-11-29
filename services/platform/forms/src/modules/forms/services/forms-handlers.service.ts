@@ -7,9 +7,9 @@ import { newPublicId } from "@academorix/db";
 import type { StoredForm } from "@academorix/forms/stored";
 import { APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, withCode } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult, Em } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { coded, withCode } from "#lib/errors";
+import type { ActionContext, ActionResult, Em } from "#lib/kit/action";
 import {
   fieldCount,
   FORM_KEY,

@@ -8,7 +8,7 @@ import {
 import { appMeta } from "encore.dev";
 
 import { DEFINITION_FILES } from "../functions/definitions";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The Registry, built once when the service starts. A duplicate key or an invalid definition

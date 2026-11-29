@@ -15,10 +15,10 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { config, identity, tenancy, verification } from "~encore/clients";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { requireEnrolledSecondFactor } from "../../../../../../lib/step-up";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { envConfig } from "#lib/env-config";
+import { coded, guard, withCode } from "#lib/errors";
+import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { authAs } from "#lib/synthetic-auth";
 import { connectCountries, connectCountryOn } from "../functions/connect-countries";
 import { resolveIssuer } from "../services/issuer";
 import { DERIVED, tenantRoot, userActor, writeOp } from "../services/op";

@@ -5,8 +5,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { community, config, iam, notifications, people, safety, settings } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { ExternalPublicationRow, PostRow } from "../database/entities/entities";
 import { reconcileExternal } from "../modules/external_publishing/services/external-records";

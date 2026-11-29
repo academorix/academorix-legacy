@@ -4,11 +4,11 @@
 import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
-import { principalGuard } from "../../lib/principal-guard";
-import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
-import { readAppSecret } from "../../lib/secrets";
+import { impersonationGuard } from "#lib/impersonation";
+import { principalGuard } from "#lib/principal-guard";
+import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { readAppSecret } from "#lib/secrets";
 
 import { supportRecorder } from "./src/modules/development/functions/support-recorder";
 

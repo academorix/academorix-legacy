@@ -2,7 +2,7 @@ import { importJWK, jwtVerify, type JWTPayload } from "jose";
 
 type VerifyKey = Awaited<ReturnType<typeof importJWK>>;
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { db } from "../../../infra/database";
 
 /*

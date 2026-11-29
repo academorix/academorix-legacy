@@ -3,7 +3,7 @@ import { ACADEMY_PLANS, errorCodeOf, FOUNDING_OFFER_DEFAULTS } from "@academorix
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
 import { fakeStripeBilling } from "../../../__tests__/fake-stripe-billing";
 import {

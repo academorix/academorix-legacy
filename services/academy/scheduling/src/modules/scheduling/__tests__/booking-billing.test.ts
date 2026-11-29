@@ -4,8 +4,8 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people, scheduling, settings, tenancy } from "~encore/clients";
 
-import { forgetIdempotency, idempotencyActor } from "../../../../../../lib/idempotency";
-import { idem } from "../../../../../../lib/testing";
+import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
+import { idem } from "#lib/testing";
 import { onAttendanceRecorded } from "../../../../../../money/commerce/src/modules/entitlements/listeners/consumption";
 import {
   expireHolds,

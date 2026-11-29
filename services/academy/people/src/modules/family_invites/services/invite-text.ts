@@ -1,7 +1,7 @@
 import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import type { FamilyInviteEntity } from "../../../database/entities/entities";
 
 /*

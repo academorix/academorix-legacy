@@ -4,8 +4,8 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 
 import { prepareReportSchedules, reportSchedulesHandler } from "../../digests/actions/endpoints";
 import { getOrm } from "../../../database/orm";

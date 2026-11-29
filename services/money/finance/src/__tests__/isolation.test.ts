@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { finance } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../commerce/src/__tests__/test-world";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   ExpenseRow,
   RecurringRow,

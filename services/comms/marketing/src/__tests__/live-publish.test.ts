@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { marketing, people } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { emptyAudience, type MarketingContent } from "@academorix/domain";
 import { recordChanged } from "../../../../platform/live/src/infra/topics";
 import {

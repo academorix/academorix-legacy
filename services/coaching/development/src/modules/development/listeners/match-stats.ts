@@ -18,8 +18,8 @@ import {
   matchEvents,
   type MatchEventsV1,
 } from "../../../../../../academy/competition/src/infra/topics";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { authAs } from "#lib/synthetic-auth";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { grantMilestoneAward } from "../actions/api-awards";
 import {

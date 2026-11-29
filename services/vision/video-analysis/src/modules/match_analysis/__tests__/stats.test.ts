@@ -8,7 +8,7 @@ import { sportVideo, VIDEO_FAKE_RESULT_V1, type VideoResultV1 } from "@academori
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";

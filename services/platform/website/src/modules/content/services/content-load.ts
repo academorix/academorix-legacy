@@ -1,5 +1,5 @@
 import { withGlobal } from "@academorix/db";
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 
 import {
   analyseRedirect,

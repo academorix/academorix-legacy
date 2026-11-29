@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { confirmations } from "../../../infra/cache";
 import {
   CONFIRM_MS,

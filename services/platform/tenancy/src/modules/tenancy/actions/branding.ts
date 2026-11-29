@@ -10,9 +10,9 @@ import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { config, files, settings } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import type { TenantThemeInputWire } from "../../../../../../lib/contracts/tenancy";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import type { TenantThemeInputWire } from "#lib/contracts/tenancy";
+import { authAs } from "#lib/synthetic-auth";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import {
   plainLine,

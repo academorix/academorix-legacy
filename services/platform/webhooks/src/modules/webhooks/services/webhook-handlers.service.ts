@@ -5,10 +5,10 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult, Caller, Em } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { ActionContext, ActionResult, Caller, Em } from "#lib/kit/action";
 import { fanOut, queue } from "../listeners/dispatch";
 import {
   endpointUrlProblem,

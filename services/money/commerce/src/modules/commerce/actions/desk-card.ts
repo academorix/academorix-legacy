@@ -3,7 +3,7 @@ import { fromPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import {
   invoiceDueMinor,

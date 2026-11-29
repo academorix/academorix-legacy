@@ -5,7 +5,7 @@ import { APIError as AuthAPIError, createEmailVerificationToken } from "better-a
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { idem, testSlug } from "../../../../../../lib/testing";
+import { idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../../identity/services/auth";
 import { getAuth } from "../../identity/services/better-auth";
 import { db } from "../../../infra/database";

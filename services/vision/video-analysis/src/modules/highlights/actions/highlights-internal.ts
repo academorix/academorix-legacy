@@ -4,8 +4,8 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import {
   consentChanged,
   type ConsentChangedV1,

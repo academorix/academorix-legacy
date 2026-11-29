@@ -10,10 +10,10 @@ import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { people, scheduling } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { medicalStatusChanged } from "../../../../../../care/medical/src/infra/topics";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

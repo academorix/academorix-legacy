@@ -15,7 +15,7 @@ import {
 } from "@academorix/pdf";
 import type QRCode from "qrcode";
 
-import { lazyRequire } from "../../../../../../lib/lazy-require";
+import { lazyRequire } from "#lib/lazy-require";
 
 import { FONT_DATA } from "./font-data";
 import { WORDMARKS } from "./logo-data";

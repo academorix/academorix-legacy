@@ -4,10 +4,10 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 import { people, scheduling, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { applyMark, durable, ensureRegister } from "./api";
 import { recordAudit } from "../functions/audit-publish";

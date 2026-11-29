@@ -8,9 +8,9 @@ import {
 } from "@academorix/domain";
 import { api } from "encore.dev/api";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { recordAudit } from "../../facilities/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { HireExtraRow, type HireExtraRecord } from "../../../database/entities/entities";

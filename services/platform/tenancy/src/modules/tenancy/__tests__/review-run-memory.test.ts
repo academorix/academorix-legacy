@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { collectGarbage } from "../../../../../../lib/seed/breathe";
+import { collectGarbage } from "#lib/seed/breathe";
 import type { DemoRunState } from "../../../database/seeders/demo-run-types";
 import { reviewStepNames, runReviewStep } from "../actions/review-run";
 

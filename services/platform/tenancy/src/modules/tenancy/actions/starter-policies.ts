@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { uuidv7, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import {
   PLACEHOLDERS,

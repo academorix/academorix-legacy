@@ -4,7 +4,7 @@ import {
   SUPPORT_GRANT_MAX_HOURS,
 } from "@academorix/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   OPERATOR_FACTOR_REQUIRED,
   OPERATOR_FACTORS,
@@ -13,8 +13,8 @@ import {
   operatorFactorPresent,
   operatorFactorSatisfied,
   operatorSessionBlock,
-} from "../../../../../../lib/support-access";
-import { coded } from "../../../../../../lib/errors";
+} from "#lib/support-access";
+import { coded } from "#lib/errors";
 
 /*
  * Pure rules of Support Access (spec 046) — no database, no Encore runtime beyond APIError, so

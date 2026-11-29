@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { compareBalances, reconcileTenant, unmatchedPayouts } from "../services/reconcile";
 import { fakeStripeState, signStripePayload, type ConnectPayout } from "../services/stripe";

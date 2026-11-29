@@ -8,8 +8,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
 import { VideoBlurRow } from "../modules/blur/functions/blur-entities";

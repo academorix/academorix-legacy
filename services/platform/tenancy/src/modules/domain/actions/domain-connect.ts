@@ -2,9 +2,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
 import {
   isApexHostname,
   normaliseHostname,

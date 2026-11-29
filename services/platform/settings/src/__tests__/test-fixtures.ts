@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { defineSettings } from "@academorix/settings";
 import { support, tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { addTestDefinitions } from "../modules/settings/services/registry";
 
 /*

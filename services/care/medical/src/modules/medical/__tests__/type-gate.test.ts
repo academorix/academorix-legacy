@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { medical, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   authAs,
   endpointsGatedAs,
@@ -11,7 +11,7 @@ import {
   grant,
   moduleFiles,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

@@ -46,22 +46,22 @@ import { assertClaimPayeeAllowed } from "../functions/claim-payees";
 import { attachDocuments, nextDocuments } from "../functions/documents";
 import { expenseOutcomeIntents } from "../functions/expense-notices";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded, withCode } from "../../../../../../lib/errors";
-import { sendIntents } from "../../../../../../lib/notify-intents";
-import { pushToStaff } from "../../../../../../lib/staff-push";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded, withCode } from "#lib/errors";
+import { sendIntents } from "#lib/notify-intents";
+import { pushToStaff } from "#lib/staff-push";
 import {
   contentKey,
   queueJob,
   storeExportFile,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { exportFiles, jobs } from "../../reporting/functions/job-ports";
 import { jobInputs } from "../../reporting/actions/job-inputs";
 import { financeJobRequested } from "../../../infra/topics";
 import { expensesCaller, gate } from "../functions/gate";
-import { requireEnrolledSecondFactor } from "../../../../../../lib/step-up";
+import { requireEnrolledSecondFactor } from "#lib/step-up";
 import {
   CategoryRow,
   ExpenseRow,
@@ -97,7 +97,7 @@ import {
 import { writeSettings } from "./settings";
 import { raiseRecurring } from "../../expense_planning/actions/recurring";
 import { createExpense } from "../functions/records";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import type {
   BulkResultWire,

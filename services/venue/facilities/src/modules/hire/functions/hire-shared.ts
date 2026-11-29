@@ -10,10 +10,10 @@ import {
 } from "@academorix/domain";
 import { config, tenancy } from "~encore/clients";
 
-import { can, requirePermission } from "../../../../../../lib/authz";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
-import { idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, requirePermission } from "#lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
+import { idempotencyActor } from "#lib/idempotency";
 import type { HireQuoteLineRecord, HireQuoteRecord } from "../../../database/entities/entities";
 import {
   checkFreeLines,

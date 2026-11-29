@@ -2,7 +2,7 @@ import { COMMUNITY_RATE_LIMITS } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
-import { hit, type RateLimitKey } from "../../../../../../lib/rate-limit";
+import { hit, type RateLimitKey } from "#lib/rate-limit";
 import { writeCounters } from "../../community/services/cache";
 
 /*

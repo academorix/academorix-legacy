@@ -7,8 +7,8 @@ import {
   resetSiteMarksSource,
   useSiteMarksSource,
   type SiteMarksSource,
-} from "../../../../../../lib/site-marks-source";
-import { testSlug } from "../../../../../../lib/testing";
+} from "#lib/site-marks-source";
+import { testSlug } from "#lib/testing";
 import {
   academyMarkOf,
   coachVerified,

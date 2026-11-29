@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, safety } from "~encore/clients";
 
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { forgetConsentFeatures } from "../modules/safety/listeners/consent-features";
 import { ADULT_DECIDES_AI } from "../modules/read_model/services/core";
 import {

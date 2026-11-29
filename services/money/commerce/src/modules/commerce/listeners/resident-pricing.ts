@@ -10,12 +10,8 @@ import { Subscription } from "encore.dev/pubsub";
 import { people, settings } from "~encore/clients";
 
 import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
+import { authAs } from "#lib/synthetic-auth";
 
 /*
  * Resident pricing for one invoice (owner decision 2026-10-18). The price already comes from the

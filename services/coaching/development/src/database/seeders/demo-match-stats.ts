@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 
-import { assertDemoSeedAllowed } from "../../../../../lib/seed/tenant-data";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { recomputeFixtureStats } from "../../modules/development/listeners/match-stats";
 
 /*

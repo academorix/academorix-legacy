@@ -3,7 +3,7 @@ import { tryFromPublicId } from "@academorix/db";
 import { APIError, ErrCode } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { GoalCheckInRow, type DevAthlete } from "../../../database/entities/entities";
 import type { Em } from "../functions/model";
 import type { GoalCheckInPhotoWire } from "../functions/wire";

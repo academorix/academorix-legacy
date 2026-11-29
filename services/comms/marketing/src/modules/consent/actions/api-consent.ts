@@ -16,11 +16,11 @@ import {
   deliveryUpdated,
   inboundKeyword,
 } from "../../../../../../platform/notifications/src/infra/topics";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hitIp, retryAfterOf } from "../../../../../../lib/rate-limit";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hitIp, retryAfterOf } from "#lib/rate-limit";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import {
   recordAudit,

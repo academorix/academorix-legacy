@@ -7,8 +7,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { config, safety } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { athleteAccess, requireForAthlete } from "../access/athlete-access.policy";
 import { isTest } from "../services/footbar-config.service";
 import { ConsentRow, SessionRow } from "../../../database/entities/entities";

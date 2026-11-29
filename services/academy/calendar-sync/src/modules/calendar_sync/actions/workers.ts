@@ -6,7 +6,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { scheduling } from "~encore/clients";
 
 import { sessionChanged, type SessionChangedV1 } from "../../../../../scheduling/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import type { Provider } from "../services/config";
 import {
   accessToken,

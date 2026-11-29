@@ -5,8 +5,8 @@ import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { warn } from "encore.dev/log";
 import { iam, identity, notifications } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { envConfig } from "#lib/env-config";
+import { authAs } from "#lib/synthetic-auth";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

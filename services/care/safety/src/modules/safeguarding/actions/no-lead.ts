@@ -5,8 +5,8 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { dslRota, emitIntentsOrThrow } from "../../read_model/services/core";
 import { CaseRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal";

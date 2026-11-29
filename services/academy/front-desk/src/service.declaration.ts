@@ -1,4 +1,4 @@
-import { defineService } from "../../../lib/kit/declaration";
+import { defineService } from "#lib/kit/declaration";
 
 /*
  * The declaration of the front-desk service (Encore name `frontdesk`): what

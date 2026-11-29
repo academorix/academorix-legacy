@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { resetConfirmed, type SeedEnvironment } from "../../../../../../lib/seed/policy";
+import { resetConfirmed, type SeedEnvironment } from "#lib/seed/policy";
 import {
   opsAdmitted,
   opsAllowed,

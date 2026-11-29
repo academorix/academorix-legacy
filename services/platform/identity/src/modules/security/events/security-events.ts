@@ -1,8 +1,8 @@
 import { api, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 
-import { authorityCaller, caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { authorityCaller, caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { requireOrgPermission } from "../../org/functions/org-guard";
 

@@ -5,10 +5,10 @@ import {
   expireInSeconds,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
+import { cluster } from "#lib/cache-cluster";
 
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
-import type { RelayEntry, RelayKey, RelayLogKey } from "../../../../lib/realtime/relay";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
+import type { RelayEntry, RelayKey, RelayLogKey } from "#lib/realtime/relay";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "messaging/idem/:tenant/:op/:key",

@@ -3,7 +3,7 @@ import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, files, identity, safety, video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../coaching/development/src/database/orm";
 import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";

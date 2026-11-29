@@ -3,8 +3,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth";
 import { createAuthorityInvitation } from "../actions/authority-members";
 import { getAuth } from "../services/better-auth";

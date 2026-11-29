@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate } from "../../../../../../lib/module-gate";
+import { makeModuleGate } from "#lib/module-gate";
 
 /**
  * Person-registry's module gate (ACA-2583): every exposed endpoint (issue an Academorix ID, look

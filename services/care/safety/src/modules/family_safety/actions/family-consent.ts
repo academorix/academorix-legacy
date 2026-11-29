@@ -17,10 +17,10 @@ import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { assertDemoSeedAllowed } from "../../../../../../lib/seed/tenant-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { recordAudit } from "../../safety/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

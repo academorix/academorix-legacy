@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { FixtureRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { past, world, type World } from "../../../__tests__/test-world";

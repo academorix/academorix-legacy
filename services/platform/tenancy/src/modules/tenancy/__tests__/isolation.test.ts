@@ -3,7 +3,7 @@ import { postgresStore } from "@academorix/workflows";
 import { describe, expect, it, beforeAll } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
 import { AcademyRollupRow, ScopeRow } from "../../../database/entities/entities";

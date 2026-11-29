@@ -24,11 +24,11 @@ import { api, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { envConfig } from "../../../../../../lib/env-config";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { edgeCountryName } from "../../../../../../lib/edge-country";
-import { clientIp, hit, hitIp } from "../../../../../../lib/rate-limit";
+import { coded, guard } from "#lib/errors";
+import { envConfig } from "#lib/env-config";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { edgeCountryName } from "#lib/edge-country";
+import { clientIp, hit, hitIp } from "#lib/rate-limit";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 import { platformInteger } from "../functions/platform-settings";

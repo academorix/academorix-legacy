@@ -4,8 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files, iam, identity, settings, tenancy } from "~encore/clients";
 
 import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";

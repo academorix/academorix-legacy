@@ -9,7 +9,7 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { storeSwitch } from "../../match_analysis/services/access";
 import { failBatchJob, jobSwitches } from "../../match_analysis/services/batch-runner";
 import { deadlineFor } from "../../match_analysis/functions/batch-plan";

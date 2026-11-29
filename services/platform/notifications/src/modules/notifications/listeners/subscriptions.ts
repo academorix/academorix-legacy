@@ -52,7 +52,7 @@ import {
   sessionChanged,
   type SessionChangedV1,
 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core";
 import { getOrm } from "../../../database/orm";
 

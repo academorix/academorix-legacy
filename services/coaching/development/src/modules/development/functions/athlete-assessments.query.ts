@@ -1,4 +1,4 @@
-import { defineQuery } from "../../../../../../lib/kit/declaration";
+import { defineQuery } from "#lib/kit/declaration";
 
 export const athleteAssessments = defineQuery({
   key: "athlete_assessments.get",

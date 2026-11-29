@@ -1,8 +1,8 @@
 import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
-import type { RateLimitKey } from "../../../../lib/rate-limit";
+import { cluster } from "#lib/cache-cluster";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
+import type { RateLimitKey } from "#lib/rate-limit";
 
 /** Replay store for this service's writes (not money — best effort is enough here). */
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {

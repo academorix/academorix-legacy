@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { zatcaProfile, zatcaSeller, type ZatcaProfileJson } from "../../billing/functions/billing";
 import { InvoiceRow, OrderRow } from "../../../database/entities/entities";
 import { resolveIssuer } from "../services/issuer";

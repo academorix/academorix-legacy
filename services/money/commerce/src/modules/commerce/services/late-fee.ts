@@ -2,7 +2,7 @@ import { fromPublicId } from "@academorix/db";
 import { APIError, ErrCode } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { invoiceDueMinor, issueInvoice } from "../../billing/functions/billing";
 import { InvoiceRow } from "../../../database/entities/entities";
 import { resolveIssuer } from "./issuer";

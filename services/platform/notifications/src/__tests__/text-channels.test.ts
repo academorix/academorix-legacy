@@ -3,7 +3,7 @@ import { notificationIntent, type NotificationIntent } from "@academorix/domain"
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people, settings, tenancy } from "~encore/clients";
 
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import {
   buildTestWorld,
   draft,

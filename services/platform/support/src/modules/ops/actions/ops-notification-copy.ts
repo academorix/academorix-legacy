@@ -1,8 +1,8 @@
 import { api, type Header } from "encore.dev/api";
 import { identity, notifications } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { capabilitiesOf, operatorWith } from "../../operator_roster/services/authority.service";
 import { logOperatorAction, operatorFor } from "../../support/actions/operator-console";

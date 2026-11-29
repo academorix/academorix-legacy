@@ -1,6 +1,6 @@
 import type { AcademorixPermission } from "@academorix/iam";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { holds, type Caller } from "../services/shared";
 
 /*

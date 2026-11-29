@@ -3,8 +3,8 @@ import { stableCodeIn } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * `staffCover` (W13, ACA-1358): the Workforce insight board's read of first aid, the safeguarding lead rota and lapsing

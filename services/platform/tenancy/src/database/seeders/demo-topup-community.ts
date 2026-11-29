@@ -8,7 +8,7 @@ import {
   COMMUNITY_POSTS,
   type TopUpCastKey,
   type TopUpScope,
-} from "../../../../../lib/seed/top-up-content";
+} from "#lib/seed/top-up-content";
 import type { DemoSeedContext } from "./demo-world-context";
 
 /*

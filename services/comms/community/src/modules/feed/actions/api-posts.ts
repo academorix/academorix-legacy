@@ -27,9 +27,9 @@ import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academor
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { can } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { can } from "#lib/authz";
+import { guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { recordAudit } from "../../community/functions/audit-publish";
 import { idemScope, idempotencyStore } from "../../community/services/cache";
 import {

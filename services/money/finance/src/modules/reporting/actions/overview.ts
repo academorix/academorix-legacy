@@ -11,8 +11,8 @@ import { withScope } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { BudgetRow, ExpenseRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import type { PnlFiguresWire } from "../../finance/actions/api";

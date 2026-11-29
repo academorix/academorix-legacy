@@ -1,4 +1,4 @@
-import { coded, withCode } from "../../../../../../lib/errors";
+import { coded, withCode } from "#lib/errors";
 import {
   buildZatcaQr,
   checkRefundAmount,

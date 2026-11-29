@@ -4,11 +4,11 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import type { TenantThemeInputWire } from "../../../../../../lib/contracts/tenancy";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import type { TenantThemeInputWire } from "#lib/contracts/tenancy";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import { brandColorOf } from "../../brand/functions/brand-color";
 import { idempotencyStore } from "../../../infra/cache";

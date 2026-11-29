@@ -2,7 +2,7 @@ import { uuidv7, withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { COPY_CHANNELS, COPY_LOCALES, fill, isCatalogueKey, variablesOf } from "../services/copy";
 import { checkSave } from "./copy-api";
 import { NO_EMAIL_OVERRIDE } from "../services/core";

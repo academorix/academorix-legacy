@@ -1,10 +1,10 @@
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 
 /*
  * The module gate (owner decision D2, ACA-2011, 21 Nov 2026, which switched two-way messaging off

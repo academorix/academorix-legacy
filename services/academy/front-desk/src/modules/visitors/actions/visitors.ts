@@ -16,11 +16,11 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../front_desk/functions/audit-publish";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { idempotencyStore } from "../../../infra/cache";

@@ -1,13 +1,13 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import {
   assertDemoSeedAllowed,
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../lib/seed/tenant-data";
+} from "#lib/seed/tenant-data";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { publishBusy, schedulingSink } from "../../modules/calendar_sync/services/core";
 import { BusyItemRow, CalendarConnectionRow, PushedEventRow } from "../entities/entities";

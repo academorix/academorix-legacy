@@ -6,8 +6,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { guard, coded } from "../../../../../../lib/errors";
+import { envConfig } from "#lib/env-config";
+import { guard, coded } from "#lib/errors";
 import { invoiceDueMinor, invoiceWire, PAYABLE } from "../../billing/functions/billing";
 import { methodBlocker } from "../functions/refund-cancel-rules";
 import { refundCancelPolicyAt } from "../../tax/services/tax-policy";

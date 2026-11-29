@@ -22,11 +22,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { commerce } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {
   afterCancel,

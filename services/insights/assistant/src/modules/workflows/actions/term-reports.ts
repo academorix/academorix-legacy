@@ -3,8 +3,8 @@ import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, config, development, identity, notifications, people, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import { logAiAccess } from "../../assistant/services/ai-access-log";
 import { profileOf } from "../../chat/functions/profile";
@@ -35,7 +35,7 @@ import {
   termIntents,
   termPeriod,
 } from "../functions/term-reports-rule";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Term report drafts (plan ai-full-scope §11, phases plan item 9; pure rules in

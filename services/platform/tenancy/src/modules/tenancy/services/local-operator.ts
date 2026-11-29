@@ -1,9 +1,9 @@
 import { appMeta } from "encore.dev";
 import { identity, support } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
-import { openDevSeedAllowed } from "../../../../../../lib/seed/policy";
-import { PREVIEW_OPERATOR } from "../../../../../../lib/seed/preview-operator";
+import { coded } from "#lib/errors";
+import { openDevSeedAllowed } from "#lib/seed/policy";
+import { PREVIEW_OPERATOR } from "#lib/seed/preview-operator";
 
 /*
  * The local operator: with the open dev seed (`POST /dev/seed`, local `encore run` only) the same

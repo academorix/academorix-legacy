@@ -9,9 +9,9 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { makeWorld, type World } from "../../../../money/commerce/src/__tests__/test-world";
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { BackgroundJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

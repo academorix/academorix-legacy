@@ -15,8 +15,8 @@ import {
   rateLimitKey,
   WORKER_EGRESS_FACTOR,
   type RateLimitKey,
-} from "../../../../../../lib/rate-limit";
-import { testSlug } from "../../../../../../lib/testing";
+} from "#lib/rate-limit";
+import { testSlug } from "#lib/testing";
 import {
   AUTH_EMAIL_LIMITS,
   authRateLimitStorage,

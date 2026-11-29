@@ -1,8 +1,8 @@
 import { SITE_POLICY_RECORD_KINDS } from "@academorix/domain";
 import { commerce, marketing } from "~encore/clients";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import type { SiteAcademySpec } from "../../../../../lib/seed/site-world";
+import type { AuthData } from "#lib/auth-data";
+import type { SiteAcademySpec } from "#lib/seed/site-world";
 
 /*
  * The website step's legal words (sites revamp wave 3h, ./dev-seed-website.ts): the three policies

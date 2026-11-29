@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { consoleRoleOf, domainRole, meConsoleRole, staffPersona } from "../actions/me";
 
 describe("GET /identity/me", () => {

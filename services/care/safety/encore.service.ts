@@ -1,14 +1,14 @@
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
+import { impersonationGuard } from "#lib/impersonation";
 import {
   humanOnly,
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   readOnlyGuard,
-} from "../../lib/read-only";
+} from "#lib/read-only";
 import { supportRecorder } from "./src/modules/safety/functions/support-recorder";
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * safety — Guardian safety & compliance (M11 special category):

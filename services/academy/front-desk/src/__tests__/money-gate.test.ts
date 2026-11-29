@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, frontdesk, tenancy } from "~encore/clients";
 
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { moneyGate } from "../../../../money/commerce/src/modules/commerce/functions/gate";
 import { dayFromNow, opsWorld, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 

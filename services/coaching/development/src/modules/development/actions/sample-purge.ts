@@ -2,7 +2,7 @@ import { isSkillChallengeKind, VIDEO_METRICS } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { MetricReadingRow, SuggestionRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { SKILLS_SOURCE, skillMetricKey } from "./skills";

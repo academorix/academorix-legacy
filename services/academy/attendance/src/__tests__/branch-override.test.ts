@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, settings } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 
 /*

@@ -2,8 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, reports } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*

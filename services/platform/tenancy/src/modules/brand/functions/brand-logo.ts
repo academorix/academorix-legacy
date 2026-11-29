@@ -1,6 +1,6 @@
 import { previewableUrl } from "@academorix/domain";
 
-import { guardedGet, GuardedFetchTooLarge, type Hop } from "../../../../../../lib/guarded-fetch";
+import { guardedGet, GuardedFetchTooLarge, type Hop } from "#lib/guarded-fetch";
 
 /*
  * Brand import's logo copy, the pure part (safety finding #26). The provider answers a logo

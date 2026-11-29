@@ -3,7 +3,7 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { support, website } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { purgeCounts } from "../actions/content-activity";
 import { publishPage, runDuePages } from "../actions/content-pages";
 import { LOCALES } from "../functions/content-rule";

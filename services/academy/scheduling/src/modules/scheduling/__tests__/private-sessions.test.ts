@@ -2,9 +2,9 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people, scheduling, settings } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   buildTestWorld,
   letters,

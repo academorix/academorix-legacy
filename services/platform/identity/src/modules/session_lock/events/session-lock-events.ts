@@ -1,4 +1,4 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { recordAudit } from "../../identity/functions/audit-publish";
 import { recordSecurityEvent } from "../../security/services/security-events-store";
 

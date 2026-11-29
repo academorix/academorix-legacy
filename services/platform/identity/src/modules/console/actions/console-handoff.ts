@@ -2,8 +2,8 @@ import { randomBytes } from "node:crypto";
 
 import { api } from "encore.dev/api";
 
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { handoffHash } from "../services/console-handoff-redeem";
 import { db } from "../../../infra/database";
 

@@ -47,7 +47,7 @@ import {
 } from "../actions/internal";
 import { getOrm } from "../../../database/orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /*
  * reports builds its read models from the owners' events — never by reading their

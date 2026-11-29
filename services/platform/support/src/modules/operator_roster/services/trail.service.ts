@@ -7,7 +7,7 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { error as logError } from "encore.dev/log";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { OperatorTenantLogRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

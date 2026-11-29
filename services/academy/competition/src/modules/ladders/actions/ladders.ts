@@ -18,11 +18,11 @@ import { resolvePermissions } from "@academorix/iam";
 import { LockMode } from "@mikro-orm/core";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller, toIamGrants } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller, toIamGrants } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { recordAudit } from "../../competition/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
@@ -53,7 +53,7 @@ import type {
   LadderRowWire,
   LadderRulesWire,
 } from "../../competition/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../competition/functions/gate";
 
 /*

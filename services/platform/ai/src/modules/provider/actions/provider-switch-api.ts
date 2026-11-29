@@ -3,7 +3,7 @@ import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import {
   BEDROCK_OFFERS,
   BEDROCK_REGION,

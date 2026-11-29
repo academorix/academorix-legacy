@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { medical } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { careWorld, code, type CareWorld } from "../../../safety/src/__tests__/test-world";
 

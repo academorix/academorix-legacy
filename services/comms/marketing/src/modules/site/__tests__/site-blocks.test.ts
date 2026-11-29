@@ -9,8 +9,8 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { files, iam, marketing, scheduling, settings, tenancy } from "~encore/clients";
 
-import type { HopAnswer } from "../../../../../../lib/guarded-fetch";
-import { idem } from "../../../../../../lib/testing";
+import type { HopAnswer } from "#lib/guarded-fetch";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

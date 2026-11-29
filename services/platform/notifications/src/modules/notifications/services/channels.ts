@@ -2,19 +2,19 @@ import { createHash } from "node:crypto";
 
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { error, info } from "encore.dev/log";
 
-import { envConfig, type EnvConfig } from "../../../../../../lib/env-config";
-import { assertFakesAllowed, fakeProviders } from "../../../../../../lib/provider-mode";
+import { envConfig, type EnvConfig } from "#lib/env-config";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import { fromWithName, type EmailInput, type SendOutcome } from "../../providers/functions/email";
 import { resendEmail } from "../../providers/functions/resend";
 import { sesEmail } from "../../providers/services/ses";
 import { pushRecipient } from "../../providers/functions/preview";
 import { outboxTenant, recordOutbox } from "./test-outbox";
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "../functions/web-push";
-import { isDemoWorldAddress } from "../../../../../../lib/seed/demo-accounts";
-import { demoAddressesSuppressed } from "../../../../../../lib/seed/policy";
+import { isDemoWorldAddress } from "#lib/seed/demo-accounts";
+import { demoAddressesSuppressed } from "#lib/seed/policy";
 
 /*
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider

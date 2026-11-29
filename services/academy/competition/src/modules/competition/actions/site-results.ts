@@ -12,11 +12,11 @@ import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { can, toIamGrants, tenantCaller } from "../../../../../../lib/authz";
-import { cluster } from "../../../../../../lib/cache-cluster";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, type RateLimitKey } from "../../../../../../lib/rate-limit";
+import { can, toIamGrants, tenantCaller } from "#lib/authz";
+import { cluster } from "#lib/cache-cluster";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, type RateLimitKey } from "#lib/rate-limit";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

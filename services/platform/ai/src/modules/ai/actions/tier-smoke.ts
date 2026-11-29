@@ -2,13 +2,10 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import { hit } from "../../../../../../lib/rate-limit";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { hit } from "#lib/rate-limit";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { AI_PLATFORM_OFF, inferenceGeo, platformAiOn, rememberModel } from "./api";
 import {
   MODEL_TIER_ALLOW,

@@ -11,7 +11,7 @@ import { withGlobal } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { flagEnvForTest, globalOverrides } from "../services/store";
 import {

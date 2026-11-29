@@ -2,7 +2,7 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { athletesOwingFacts, publishAthleteUpdated, tenantsOwingFacts } from "../services/core";
 
 /*

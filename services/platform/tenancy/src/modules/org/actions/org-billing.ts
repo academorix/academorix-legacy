@@ -15,8 +15,8 @@ import {
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { AccountMemberRow, ScopeRow, TenantRow } from "../../../database/entities/entities";
 import { foundingTerms } from "../../founding/services/founding-terms";
 import { getOrm } from "../../../database/orm";

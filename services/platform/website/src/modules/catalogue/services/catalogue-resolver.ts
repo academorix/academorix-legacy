@@ -8,7 +8,7 @@ import {
 import { error as logError, warn as logWarn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { CatalogueVersionRow } from "../../../database/entities/entities";
 import { structureProblems, versionInForce } from "../functions/catalogue-rule";
 import { type CatalogueMeta } from "../functions/catalogue-wire";

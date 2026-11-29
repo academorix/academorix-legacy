@@ -4,9 +4,9 @@
 import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
-import { idempotencyActor, idempotent } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
 
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

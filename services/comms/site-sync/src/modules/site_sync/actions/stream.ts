@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { parseDocClientMessage, type CursorWire } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { safeSend } from "../../../../../../lib/realtime/relay";
+import { tenantCaller } from "#lib/authz";
+import { safeSend } from "#lib/realtime/relay";
 import { hub } from "../listeners/fanout";
 import type { SiteOutFrame } from "../services/hub";
 

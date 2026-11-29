@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { ScopeRow } from "../../../database/entities/entities";
 import {
   ageRuleChanged,

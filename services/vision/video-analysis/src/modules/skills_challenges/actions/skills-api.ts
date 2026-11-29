@@ -8,9 +8,9 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { development, files } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { NOT_FOUND, runnerChoice } from "../../match_analysis/services/access";
 import { recordAudit } from "../../video_analysis/functions/audit-publish";
 import { purgeBlursOf } from "../../blur/services/blur";

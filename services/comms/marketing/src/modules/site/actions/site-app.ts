@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import { purgeSiteCache } from "../services/site-purge";
 import { tid } from "../../campaigns/services/tenant-sql";

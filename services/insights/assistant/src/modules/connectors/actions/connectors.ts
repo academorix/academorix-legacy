@@ -15,10 +15,10 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { profileOf } from "../../chat/functions/profile";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

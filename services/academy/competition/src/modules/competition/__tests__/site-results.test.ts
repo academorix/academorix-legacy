@@ -3,7 +3,7 @@ import { rlsState } from "@academorix/backend-kit/schema-checks";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { code, draftFor, world, type World } from "../../../__tests__/test-world";
 

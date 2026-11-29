@@ -7,7 +7,7 @@ import {
   accountErased,
   type AccountErasedV1,
 } from "../../../../../../platform/identity/src/infra/topics";
-import type { AuditInput } from "../../../../../../lib/audit";
+import type { AuditInput } from "#lib/audit";
 import { recordSystemAudit } from "../../people/functions/audit-publish";
 import { getOrm } from "../../../database/orm";
 

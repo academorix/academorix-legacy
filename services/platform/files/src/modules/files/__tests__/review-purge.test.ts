@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { REVIEW_TENANT } from "../../../../../../lib/seed/review-world";
+import { REVIEW_TENANT } from "#lib/seed/review-world";
 import { brandAssets, careFiles, variantKey } from "../services/bucket";
 import { purgeReviewTenantWithCleanup } from "../../../database/seeders/demo-purge";
 import { sweepObjectCleanup } from "../actions/object-cleanup";

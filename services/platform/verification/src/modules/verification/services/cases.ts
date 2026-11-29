@@ -1,9 +1,9 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { ActionContext, ActionResult } from "#lib/kit/action";
 import { appealRefusal, isTerminal, type CaseStatus, type Reason } from "../functions/domain";
 import {
   VerificationAttemptRow,

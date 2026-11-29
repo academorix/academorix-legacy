@@ -2,9 +2,9 @@ import { checkVenue, parseVenueModel, type CheckResult } from "@academorix/venue
 import { api } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotencyActor, idempotent } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
 import { recordAudit } from "../../facilities/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

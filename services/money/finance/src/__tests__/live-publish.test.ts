@@ -5,7 +5,7 @@ import { files, finance } from "~encore/clients";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan";
 import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";
 import { makeWorld, type World } from "../../../commerce/src/__tests__/test-world";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
 
 /*

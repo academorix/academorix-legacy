@@ -2,7 +2,7 @@ import { academorixIam, grantStatus, type AcademorixGrant } from "@academorix/ia
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { GrantData } from "../../../../../../lib/auth-data";
+import type { GrantData } from "#lib/auth-data";
 import { grantsCache } from "../../../infra/cache";
 import {
   customRoleIdOf,

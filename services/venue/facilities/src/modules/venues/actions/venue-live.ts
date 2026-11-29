@@ -3,8 +3,8 @@ import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { attendance, scheduling } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { blockOf, bookingOf } from "../../facilities/actions/endpoints";
 import { BlockRow, BookingRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

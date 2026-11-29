@@ -6,8 +6,8 @@ import { ACADEMORIX_SCOPE_PRESETS } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { purgeReviewTenantRows } from "../../../../../../lib/seed/purge-all";
-import { REVIEW_TENANT } from "../../../../../../lib/seed/review-world";
+import { purgeReviewTenantRows } from "#lib/seed/purge-all";
+import { REVIEW_TENANT } from "#lib/seed/review-world";
 import { DEMO_SEEDED_FLAG } from "../../../database/seeders/dev-seed";
 import { ScopeConfigRow, ScopeRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

@@ -5,10 +5,10 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { tenantCaller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { academySwitchesFrom, channelAvailability, deliverIntent } from "../services/core";
 import { getOrm } from "../../../database/orm";
 import { shorten } from "./short-links";

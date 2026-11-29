@@ -3,8 +3,8 @@ import { stableCodeIn } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ai, support, tenancy } from "~encore/clients";
 
-import type { ActingFor, AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { ActingFor, AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { ImpersonationRequestRow } from "../../../../../support/src/database/entities/entities";
 import { getOrm as supportOrm } from "../../../../../support/src/database/orm";
 import {

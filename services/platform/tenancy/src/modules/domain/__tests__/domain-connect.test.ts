@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import {
   allowListOf,
   applyUrlFor,

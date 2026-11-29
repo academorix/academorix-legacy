@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { dayFromNow, opsWorld, weekdayOf, type OpsWorld } from "../../../__tests__/test-world";
 import { weeklySlots } from "../actions/site-data";
 

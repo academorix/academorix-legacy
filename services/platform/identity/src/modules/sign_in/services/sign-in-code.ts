@@ -7,7 +7,7 @@ import { emailOTP } from "better-auth/plugins";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
-import { consume, type RateLimitKey } from "../../../../../../lib/rate-limit";
+import { consume, type RateLimitKey } from "#lib/rate-limit";
 import { tooManyBody } from "../../identity/services/auth-rate-limit";
 import { db } from "../../../infra/database";
 import { authSecret } from "../../identity/services/secrets";

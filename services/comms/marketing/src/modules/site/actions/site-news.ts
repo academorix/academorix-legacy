@@ -34,10 +34,10 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { config, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, hitIp } from "../../../../../../lib/rate-limit";
+import { requirePermission } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, hitIp } from "#lib/rate-limit";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";

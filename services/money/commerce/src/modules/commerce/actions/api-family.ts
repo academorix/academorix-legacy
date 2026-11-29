@@ -18,7 +18,7 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import {
   applyPayment,
   invoiceDueMinor,

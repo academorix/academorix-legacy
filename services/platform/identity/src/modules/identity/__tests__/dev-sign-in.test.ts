@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { DEMO_ACCOUNTS } from "../../../../../../lib/seed/demo-accounts";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
 import {
   hasFreshSecondFactor,
   requireEnrolledSecondFactor,
   SECOND_FACTOR_ENROLMENT_REQUIRED,
-} from "../../../../../../lib/step-up";
-import { testSlug } from "../../../../../../lib/testing";
+} from "#lib/step-up";
+import { testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth";
 import { getAuth } from "../services/better-auth";
 import { devSessionFactor, devSessionFreshFactor, devSignInAllowed } from "../actions/dev-sign-in";

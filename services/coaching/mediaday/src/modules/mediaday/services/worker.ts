@@ -9,7 +9,7 @@ import {
 import { LockMode } from "@mikro-orm/core";
 import { warn } from "encore.dev/log";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../functions/audit-publish";
 import {
   PortraitEventRow,

@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { StringKeyspace, expireInSeconds } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../../../lib/cache-cluster";
+import { cluster } from "#lib/cache-cluster";
 
 /** Repeat-tap debounce: one check-in per credential per minute (a reader fires several reads). */
 export const tapDebounce = new StringKeyspace<{ tenant: string; credential: string }>(cluster, {

@@ -3,8 +3,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { AnnouncementRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

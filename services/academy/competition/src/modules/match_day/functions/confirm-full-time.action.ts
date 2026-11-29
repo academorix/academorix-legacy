@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "#lib/kit/declaration";
 
 export const confirmFullTime = defineAction({
   key: "full_time.confirm",

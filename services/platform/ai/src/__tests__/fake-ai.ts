@@ -1,6 +1,6 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
-import type { MantleScript, MantleSeen } from "../../../../lib/ai/bedrock-mantle-fake";
+import type { MantleScript, MantleSeen } from "#lib/ai/bedrock-mantle-fake";
 import {
   ModelRefusedError,
   fakeEngine,

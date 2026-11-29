@@ -2,8 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, onboarding, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { canStartLoad, isStaleLoad } from "../modules/onboarding/actions/sample";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

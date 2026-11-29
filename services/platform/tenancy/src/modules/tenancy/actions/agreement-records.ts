@@ -1,9 +1,9 @@
 import { fromPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import {
   agreementArchive,
   agreementProof,

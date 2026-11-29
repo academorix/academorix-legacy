@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";

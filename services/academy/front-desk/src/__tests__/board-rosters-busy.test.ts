@@ -2,7 +2,7 @@ import { localDateOf, zonedWallToUtc } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { frontdesk, safety, scheduling } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { TZ, copySessions, sessionLaterToday } from "../../../scheduling/src/__tests__/test-world";
 import { careWorld, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
 

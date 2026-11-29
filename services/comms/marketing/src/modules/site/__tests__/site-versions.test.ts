@@ -8,7 +8,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

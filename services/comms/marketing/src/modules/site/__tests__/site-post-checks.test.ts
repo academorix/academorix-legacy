@@ -2,8 +2,8 @@ import type { PublicSiteDocument, PublicSocialSection, SiteDocumentV2 } from "@a
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import type { Hop, HopAnswer } from "../../../../../../lib/guarded-fetch";
-import { idem } from "../../../../../../lib/testing";
+import type { Hop, HopAnswer } from "#lib/guarded-fetch";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

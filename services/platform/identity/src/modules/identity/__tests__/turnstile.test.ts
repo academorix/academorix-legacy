@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { identity } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { testSlug } from "../../../../../../lib/testing";
+import { envConfig } from "#lib/env-config";
+import { testSlug } from "#lib/testing";
 import { getAuth, isTrustedHostname } from "../services/better-auth";
 import { settings } from "~encore/clients";
 import { db } from "../../../infra/database";

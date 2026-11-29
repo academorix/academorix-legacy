@@ -18,7 +18,7 @@ import type {
   SessionChangedV1,
   SessionHistoryImportedV1,
 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import {
   RptAthleteRow,
   RptCollectionRow,

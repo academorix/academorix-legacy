@@ -1,7 +1,7 @@
 import { ASK_MAX_OPTIONS, type AskRecordKind } from "@academorix/domain";
 import { people, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { aiAllowedAthletes, splitByConsent } from "../../ai_consent/functions/ai-consent";
 import { coachDayContext, familyWeekContext, type RowRef } from "../../assistant/functions/context";
 import type { Handles } from "../../chat/functions/handles";

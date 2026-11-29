@@ -1,8 +1,8 @@
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { DevAthleteRow, DevEnrollmentRow, DevTeamRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

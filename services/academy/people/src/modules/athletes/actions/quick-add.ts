@@ -1,9 +1,9 @@
 import { isEmail } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "../../../infra/cache";
 import type { CreateAthleteResultWire } from "../../people/functions/wire";

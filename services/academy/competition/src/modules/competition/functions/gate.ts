@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate } from "../../../../../../lib/module-gate";
+import { makeModuleGate } from "#lib/module-gate";
 
 /**
  * Competition's module gate (ACA-2583): competitions, entries, results, ladders, the match-day log

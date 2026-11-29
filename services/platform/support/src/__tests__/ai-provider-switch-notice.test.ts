@@ -2,8 +2,8 @@ import { AI_NOTICE_VERSION, errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { support } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { operatorWithCapabilities } from "../contracts/testing/test-world";
 
 /*

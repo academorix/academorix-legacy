@@ -8,7 +8,7 @@
  * existing account, the code, and ONE email carries both (better-auth.ts `sendMagicLink`).
  */
 
-import type { RateLimitRule } from "../../../../../../lib/rate-limit";
+import type { RateLimitRule } from "#lib/rate-limit";
 
 /** Digits in the code. */
 export const SIGN_IN_CODE_LENGTH = 6;

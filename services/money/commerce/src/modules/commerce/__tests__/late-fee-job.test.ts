@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { runLateFeesFor } from "../services/late-fee";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 

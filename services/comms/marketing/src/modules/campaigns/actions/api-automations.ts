@@ -10,10 +10,10 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
-import { can, requirePermission } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { can, requirePermission } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { resultsFor } from "../services/campaigns";

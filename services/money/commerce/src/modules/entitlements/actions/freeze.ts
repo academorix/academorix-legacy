@@ -12,7 +12,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { medical, scheduling } from "~encore/clients";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { MembershipRow } from "../../../database/entities/entities";
 import { me, readScoped, staff, today } from "../../commerce/services/shared";
 

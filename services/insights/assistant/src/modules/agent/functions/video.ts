@@ -1,13 +1,13 @@
 import { config, video_analysis } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import type { BuiltContext } from "../../assistant/functions/context";
 import type { ReadTool } from "../../chat/functions/types";
 import { placedToolResult } from "./processed-in-facts";
 import { videoStatsFacts } from "./video-stats-facts";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { videoRegionAllows, type VideoAskDeps } from "./video-ask";
 
 /*

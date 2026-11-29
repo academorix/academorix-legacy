@@ -3,8 +3,8 @@ import { fromPublicId, newPublicId, withScope } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { BudgetRow, CategoryRow, type Budget } from "../../../database/entities/entities";
 import { gate } from "../../finance/functions/gate";
 import { writeOp } from "../../finance/actions/op";

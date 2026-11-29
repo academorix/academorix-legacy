@@ -2,11 +2,7 @@ import { communitySettings, type CommunitySettings } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import definitions, { EXTERNAL_TOKEN_KEY } from "../../community/functions/settings-definitions";
 

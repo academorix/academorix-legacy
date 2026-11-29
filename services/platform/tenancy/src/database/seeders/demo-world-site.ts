@@ -3,14 +3,9 @@ import { createHash } from "node:crypto";
 import { appMeta } from "encore.dev";
 import { marketing } from "~encore/clients";
 
-import { envConfig } from "../../../../../lib/env-config";
-import {
-  canonical,
-  eliteSiteDocument,
-  onlyLocale,
-  sameDoc,
-} from "../../../../../lib/seed/demo-site";
-import { demoSiteSeedAllowed, type SeedEnvironment } from "../../../../../lib/seed/policy";
+import { envConfig } from "#lib/env-config";
+import { canonical, eliteSiteDocument, onlyLocale, sameDoc } from "#lib/seed/demo-site";
+import { demoSiteSeedAllowed, type SeedEnvironment } from "#lib/seed/policy";
 import type { DemoSeedContext } from "./demo-world-context";
 
 /*

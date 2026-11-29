@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { provisionAcademy } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
 import { DEFAULT_DIGEST_SCHEDULE, scheduleFor } from "../actions/weekly-digest";
 import { DIGEST_SETTING_KEYS, DIGEST_SETTINGS_PREFIX } from "../functions/weekly-digest-settings";

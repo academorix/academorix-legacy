@@ -9,8 +9,8 @@ import {
   type World,
 } from "../../../../../../academy/competition/src/__tests__/test-world";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { MatchReportRow } from "../../../database/entities/entities";
 import { reportRetainUntil } from "../../data_lifecycle/actions/match-report-retention";
 import { getOrm } from "../../../database/orm";

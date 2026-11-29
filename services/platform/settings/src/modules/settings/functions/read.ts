@@ -9,9 +9,9 @@ import {
   type WritableScope,
 } from "@academorix/settings";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { toIamGrants } from "../../../../../../lib/grants";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { toIamGrants } from "#lib/grants";
 import { recordAudit } from "./audit-publish";
 import { buildChain, type Chain, type Selector } from "../services/chain";
 import { isOperator } from "./operator";

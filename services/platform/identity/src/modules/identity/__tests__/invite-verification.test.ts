@@ -2,8 +2,8 @@ import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { testSlug } from "../../../../../../lib/testing";
+import { authAs } from "#lib/synthetic-auth";
+import { testSlug } from "#lib/testing";
 import { getAuth } from "../services/better-auth";
 import { db } from "../../../infra/database";
 import { reconcilePendingMemberships } from "../actions/pending-reconcile";

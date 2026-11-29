@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { authAs, grant } from "../../../../../../lib/testing";
+import { authAs, grant } from "#lib/testing";
 import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
 
 /*

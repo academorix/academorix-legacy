@@ -10,7 +10,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { handleBillingWebhook } from "../modules/billing/actions/billing";
 import { customerIdempotencyKey } from "../modules/billing/services/billing-provider";
 import { db } from "../infra/database";

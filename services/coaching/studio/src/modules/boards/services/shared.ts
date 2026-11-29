@@ -1,4 +1,4 @@
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   BoardParseError,
   parseBoardContent,
@@ -13,9 +13,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { development, scheduling } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { allowedOn } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { allowedOn } from "#lib/relations";
 import {
   MedicalRow,
   type Board,

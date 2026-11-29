@@ -1,7 +1,7 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { deliveryPathHealthy } from "../../../../../../lib/heartbeat";
+import { deliveryPathHealthy } from "#lib/heartbeat";
 import { notificationsBacklog, notificationsHeartbeat } from "../actions/betterstack-heartbeat";
 import { getOrm } from "../../../database/orm";
 

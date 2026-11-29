@@ -5,9 +5,9 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ai, config, files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
-import { bufferedStepSocket } from "../../../../../../lib/ai/remote-model";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
+import { bufferedStepSocket } from "#lib/ai/remote-model";
 import {
   opsWorld,
   type OpsWorld,

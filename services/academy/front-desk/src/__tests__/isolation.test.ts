@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk, scheduling, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   laterToday,
   oneOff,

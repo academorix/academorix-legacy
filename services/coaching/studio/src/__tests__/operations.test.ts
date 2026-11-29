@@ -2,7 +2,7 @@ import { applyFormation, emptyBoardContent, type BoardContent } from "@academori
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { studio } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 

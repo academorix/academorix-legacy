@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { community, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { staffPathsOf } from "../modules/access/services/context";
 import { hub as realHub } from "../modules/realtime/listeners/fanout";
 import type { CommunityEvent, CommunityFrame } from "../modules/realtime/functions/hub";

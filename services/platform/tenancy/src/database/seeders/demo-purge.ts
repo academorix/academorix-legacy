@@ -6,12 +6,12 @@ import {
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../../../../lib/seed/purge-all";
+} from "#lib/seed/purge-all";
 import {
   purgeSampleRows,
   type PurgeSampleRequest,
   type PurgeSampleResponse,
-} from "../../../../../lib/seed/sample-data";
+} from "#lib/seed/sample-data";
 import { DEMO_RUN_TABLE } from "./demo-run-store";
 import { getOrm } from "../orm";
 

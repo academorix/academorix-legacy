@@ -4,9 +4,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { assertStorageRoom } from "../../../../../../lib/plan-limits";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { assertStorageRoom } from "#lib/plan-limits";
 import { fileWire, type StoredFileWire } from "../../files/actions/api";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

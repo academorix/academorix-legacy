@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { EditRow, MemberRow, MessageRow, ThreadRow } from "../../../database/entities/entities";
 import { myMembers } from "../functions/own-member";
 import { getOrm } from "../../../database/orm";

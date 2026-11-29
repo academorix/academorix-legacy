@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { fakeStripeBilling } from "../../../__tests__/fake-stripe-billing";
 import { getOrm } from "../../../database/orm";
 import { overridePriceClock } from "../actions/plans";

@@ -7,7 +7,7 @@ import { withTenant } from "@academorix/db";
 import { UniqueConstraintViolationException } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { announce, recordChange } from "#lib/realtime/changes";
 import {
   documentChanged,
   type DocumentChangedV1,

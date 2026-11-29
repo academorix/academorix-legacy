@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { legacySettingsDeleteOn } from "../../../../../../lib/legacy-settings";
+import type { AuthData } from "#lib/auth-data";
+import { legacySettingsDeleteOn } from "#lib/legacy-settings";
 import { getOrm } from "../../../database/orm";
 
 /*

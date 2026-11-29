@@ -2,7 +2,7 @@ import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { ai } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { assistOn } from "../../support/actions/ai-assist";
 import { capabilitiesOf } from "../../operator_roster/services/authority.service";
 import { academyOf, operatorFor } from "../../support/actions/operator-console";

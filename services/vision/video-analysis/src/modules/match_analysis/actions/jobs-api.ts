@@ -2,9 +2,9 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { requireVideoOn } from "../services/access";
 import { VideoJobRow, VideoMatchRow } from "../../../database/entities/entities";
 import { HighlightReelRow } from "../../highlights/functions/highlight-entities";

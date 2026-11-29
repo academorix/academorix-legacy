@@ -6,12 +6,8 @@
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
-import { reasonRule, type ReasonRule } from "../../../../../../lib/operator-authority";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+import { reasonRule, type ReasonRule } from "#lib/operator-authority";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import { validReason } from "../../support/functions/policy";
 

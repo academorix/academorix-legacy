@@ -7,7 +7,7 @@ import {
   type PlanPlot,
 } from "@academorix/venue";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { holdsAPerson } from "./text-guard";
 
 /*

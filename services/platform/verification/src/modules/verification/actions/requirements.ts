@@ -6,12 +6,12 @@ import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { files, iam, notifications, support, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { requireOperatorStepUp } from "../../../../../../lib/operator-authority";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireOperatorStepUp } from "#lib/operator-authority";
+import { authAs } from "#lib/synthetic-auth";
 import { rootPathOf, seesAll } from "../services/cases";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

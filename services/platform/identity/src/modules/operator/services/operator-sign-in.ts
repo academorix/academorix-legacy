@@ -15,15 +15,15 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 import { config, support } from "~encore/clients";
 import * as z from "zod";
 
-import { OPERATOR_SIGN_IN_FLAG } from "../../../../../../lib/operator-sign-in-flag";
-import { OPERATOR_FACTORS } from "../../../../../../lib/support-access";
+import { OPERATOR_SIGN_IN_FLAG } from "#lib/operator-sign-in-flag";
+import { OPERATOR_FACTORS } from "#lib/support-access";
 import {
   consume,
   limitNetworkOf,
   RATE_LIMITED,
   type RateLimitKey,
   type RateLimitRule,
-} from "../../../../../../lib/rate-limit";
+} from "#lib/rate-limit";
 import { db } from "../../../infra/database";
 import { failureCode, holdToFloor, raceToFloor } from "../../identity/functions/equal-timing";
 import { sendAuthEmail } from "../../identity/services/mailer";

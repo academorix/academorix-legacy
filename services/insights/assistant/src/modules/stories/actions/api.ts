@@ -17,11 +17,11 @@ import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { competition, development, files, safety, studio } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { COACH_ROLES } from "../../../../../../lib/coach-scope";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { COACH_ROLES } from "#lib/coach-scope";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { StoryDraftRow, type StoryDraft } from "../../../database/entities/entities";

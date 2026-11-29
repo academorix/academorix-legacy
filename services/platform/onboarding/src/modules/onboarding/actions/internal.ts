@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { journeySummary, type JourneySummaryWire } from "./summary";
 
 /*

@@ -2,8 +2,8 @@ import { staffTransferClashes, type TransferClashSession } from "@academorix/dom
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 
 /*

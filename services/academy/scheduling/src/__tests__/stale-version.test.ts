@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { sessionChanged } from "../infra/topics";
 import { at, oneOff, opsWorld, type OpsWorld } from "./test-world";
 

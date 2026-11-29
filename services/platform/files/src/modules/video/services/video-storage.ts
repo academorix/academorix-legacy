@@ -11,7 +11,7 @@ import { config } from "~encore/clients";
 
 import { careFiles } from "../../files/services/bucket";
 import { uploadSlots } from "../../../infra/cache";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   GcsResumableVideoStorage,
   metadataIdentity,

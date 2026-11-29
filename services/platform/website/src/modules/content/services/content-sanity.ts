@@ -1,6 +1,6 @@
 import { secret } from "encore.dev/config";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import {
   topField,
   type ContentDoc,

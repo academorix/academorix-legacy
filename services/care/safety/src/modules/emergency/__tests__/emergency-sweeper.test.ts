@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { soonSession } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm as notificationsOrm } from "../../../../../../platform/notifications/src/database/orm";
 import { emitIntentsOrThrow, intentsPort } from "../../read_model/services/core";

@@ -3,9 +3,9 @@ import { downtown, marina, type VenueModel } from "@academorix/venue";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { facilities, scheduling } from "~encore/clients";
 
-import { auditMessage } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import { auditMessage } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import {
   opsWorld,

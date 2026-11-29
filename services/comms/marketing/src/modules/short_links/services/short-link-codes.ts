@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Short-link codes (backlog 11.7): `<8 random base62 chars><6-char HMAC of them, base64url>`.

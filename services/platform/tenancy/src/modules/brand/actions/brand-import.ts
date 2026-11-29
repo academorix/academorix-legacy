@@ -2,11 +2,11 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, type RateLimitRule } from "#lib/rate-limit";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import {
   brandDomain,

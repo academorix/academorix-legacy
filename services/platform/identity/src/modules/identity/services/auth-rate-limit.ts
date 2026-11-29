@@ -16,7 +16,7 @@ import {
   rateLimitNow,
   secondsLeft,
   type RateLimitRule,
-} from "../../../../../../lib/rate-limit";
+} from "#lib/rate-limit";
 import { isE164 } from "./phone-verify";
 
 /*

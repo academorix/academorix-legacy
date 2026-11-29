@@ -2,8 +2,8 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import { dropSiteData } from "./site-v2";
 import { tid } from "../../campaigns/services/tenant-sql";

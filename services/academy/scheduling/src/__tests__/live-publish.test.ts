@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { people, scheduling } from "~encore/clients";
 
 import { clearStaff } from "../../../../care/safety/src/__tests__/testing";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { recordChanged, type RecordChangedV1 } from "../../../../platform/live/src/infra/topics";
 import { buildTestWorld, letters, type TestWorld } from "../../../people/src/__tests__/testing";
 import { at } from "./test-world";

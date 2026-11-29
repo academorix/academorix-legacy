@@ -4,8 +4,8 @@ import { identity, tenancy } from "~encore/clients";
 
 import { toPublicId } from "@academorix/db";
 
-import { hostMap } from "../../../../../../lib/host-map";
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { hostMap } from "#lib/host-map";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
 import { scimForTests } from "../../identity/actions/scim";
 import {

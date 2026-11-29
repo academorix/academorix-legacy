@@ -1,4 +1,4 @@
-import type { AuditInput } from "../../../../../../lib/audit";
+import type { AuditInput } from "#lib/audit";
 
 /*
  * The academy requirement register (ACA-2444, board OpsRequirements), pure: the kinds of document an

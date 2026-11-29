@@ -3,13 +3,9 @@ import { AI_NOTICE_VERSION, errorCodeOf } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import {
-  bufferedStepSocket,
-  remoteModel,
-  type RemoteStepDone,
-} from "../../../../lib/ai/remote-model";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { bufferedStepSocket, remoteModel, type RemoteStepDone } from "#lib/ai/remote-model";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm as configOrm } from "../../../config/src/database/orm";
 import { AI_PLATFORM_OFF, BEDROCK_OFF } from "../modules/ai/actions/api";
 import { AiUsageRow } from "../database/entities/entities";

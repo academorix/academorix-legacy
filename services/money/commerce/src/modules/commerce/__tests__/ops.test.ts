@@ -3,8 +3,8 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
 import { fakeStripeState, signStripePayload } from "../services/stripe";

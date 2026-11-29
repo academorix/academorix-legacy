@@ -9,8 +9,8 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { flagEnvForTest } from "../../../config/src/modules/flags/services/store";
 import {
   AI_MONTHLY_BUDGET_REACHED,

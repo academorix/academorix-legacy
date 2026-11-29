@@ -2,8 +2,8 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import { loadSettings } from "../../settings/functions/settings";
 import { maySiteFees } from "../functions/site-fees-rule";

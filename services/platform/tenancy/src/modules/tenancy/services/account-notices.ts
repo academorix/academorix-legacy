@@ -1,7 +1,7 @@
 import { warn } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { accountNotice, type AccountNoticeV1 } from "../../../infra/topics";
 
 /*

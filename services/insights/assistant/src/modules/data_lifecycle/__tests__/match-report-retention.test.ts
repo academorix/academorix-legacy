@@ -5,8 +5,8 @@ import { ai, assistant, competition, config, people, tenancy } from "~encore/cli
 
 import { applySquad } from "../../../../../../academy/competition/src/modules/competition/actions/internal";
 import { getOrm as competitionOrm } from "../../../../../../academy/competition/src/database/orm";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { MatchReportRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

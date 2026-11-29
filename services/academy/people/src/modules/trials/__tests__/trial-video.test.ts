@@ -3,8 +3,8 @@ import { TRIAL_VIDEO_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/testing";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";
 
 /*

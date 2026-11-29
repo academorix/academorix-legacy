@@ -2,7 +2,7 @@ import { roleMayHave } from "@academorix/iam";
 import { warn } from "encore.dev/log";
 import { iam, identity, notifications, studio } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
+import { tenantCaller } from "#lib/authz";
 
 /*
  * Who can be mentioned, and the in-app notice a mention sends.

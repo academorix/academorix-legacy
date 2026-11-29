@@ -2,8 +2,8 @@ import { parseSignInPolicy, type SignInPolicy } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import {
   academySignInPolicy,
   forgetSignInPolicies,

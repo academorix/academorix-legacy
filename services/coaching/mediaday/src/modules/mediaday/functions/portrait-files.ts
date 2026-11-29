@@ -1,8 +1,8 @@
 import { PORTRAIT_IMAGE_MIME } from "@academorix/domain";
 import { files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
 
 /*
  * Every call this service makes to platform/files, in one place. No bytes are kept here: a file

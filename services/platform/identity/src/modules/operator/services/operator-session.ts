@@ -2,7 +2,7 @@ import { appMeta } from "encore.dev";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
-import type { OperatorSessionInfo } from "../../../../../../lib/auth-data";
+import type { OperatorSessionInfo } from "#lib/auth-data";
 import { operatorSessionLocks, operatorSessionMarks } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import {

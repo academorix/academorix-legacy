@@ -10,8 +10,8 @@ import {
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, facilities, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import {
   at,

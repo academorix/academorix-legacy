@@ -2,8 +2,8 @@ import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import type { OpsProviderSwitch } from "../../../ai/src/modules/provider/functions/provider-switch";
 import {
   operatorWithCapabilities,

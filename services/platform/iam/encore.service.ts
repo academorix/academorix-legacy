@@ -1,12 +1,12 @@
 import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
-import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
-import { readAppSecret } from "../../lib/secrets";
+import { impersonationGuard } from "#lib/impersonation";
+import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { readAppSecret } from "#lib/secrets";
 import { supportRecorder } from "./src/modules/iam/functions/support-recorder";
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 
 /*
  * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`), for the invite-link

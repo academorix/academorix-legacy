@@ -1,8 +1,8 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { InvoiceRefRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { buildBoard } from "../../front_desk/actions/reception";

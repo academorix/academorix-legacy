@@ -1,5 +1,5 @@
 import { db } from "../../../infra/database";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Sign-in refusal for deleted accounts.

@@ -10,8 +10,8 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
-import { ownLoginOf } from "../../../../../../lib/own-login";
+import { guard, coded } from "#lib/errors";
+import { ownLoginOf } from "#lib/own-login";
 import {
   CardAvatarRow,
   AssessmentRow,

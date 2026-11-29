@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling, settings } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { grantUnits } from "../../../../money/commerce/src/modules/entitlements/services/units";
 import { systemActor, writeOp } from "../../../../money/commerce/src/modules/commerce/services/op";
 import { getOrm as commerceOrm } from "../../../../money/commerce/src/database/orm";

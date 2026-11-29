@@ -17,10 +17,10 @@ import {
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
-import type { ActionContext, ActionResult } from "../../../../../../lib/kit/action";
+import type { ActionContext, ActionResult } from "#lib/kit/action";
 import { gate } from "../functions/gate";
 import {
   allowedForAthlete,

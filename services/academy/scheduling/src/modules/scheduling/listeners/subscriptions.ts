@@ -5,7 +5,7 @@ import { warn } from "encore.dev/log";
 import { competition } from "~encore/clients";
 
 import { fixtureChanged, type FixtureChangedV1 } from "../../../../../competition/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import {
   medicalStatusChanged,
   type MedicalStatusChangedV1,
@@ -37,7 +37,7 @@ import { getOrm } from "../../../database/orm";
 import { publishSessionChanges } from "../services/publish";
 import { addEvent, followTeamCoaches } from "../functions/sessions";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 
 /*

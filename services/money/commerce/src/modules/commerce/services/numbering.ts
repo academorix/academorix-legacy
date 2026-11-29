@@ -2,7 +2,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError, ErrCode } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import type { Actor } from "./op";
 import { nextNumber, settingsRows, type Settings } from "../../settings/functions/settings";
 import type { SettingsInput } from "../../settings/functions/settings-keys";

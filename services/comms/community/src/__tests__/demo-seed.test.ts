@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { community } from "~encore/clients";
 
-import { COVERAGE_EXEMPT } from "../../../../lib/seed/coverage-exempt";
-import { TOP_UP_FILLED_TABLES } from "../../../../lib/seed/top-up";
+import { COVERAGE_EXEMPT } from "#lib/seed/coverage-exempt";
+import { TOP_UP_FILLED_TABLES } from "#lib/seed/top-up";
 import { communityWorld, post, type CommunityWorld } from "./test-world";
 
 /*

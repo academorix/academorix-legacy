@@ -1,4 +1,4 @@
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   isPolicyKind,
   MAX_POLICY_LENGTH,

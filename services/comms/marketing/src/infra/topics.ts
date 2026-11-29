@@ -1,6 +1,6 @@
 import { Topic } from "encore.dev/pubsub";
 
-import type { JobRequestedV1 } from "../../../../lib/queued-jobs";
+import type { JobRequestedV1 } from "#lib/queued-jobs";
 
 /*
  * marketing's events (spec 048).

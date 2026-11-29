@@ -14,17 +14,17 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "../../../database/entities/entities";
 import { OCR_NOT_AVAILABLE, textractAllowed } from "../services/ocr-providers.service";
 import { ocrExtractionConfirmed, ocrJobQueued } from "../events/ocr-events.event";
 import { getOrm } from "../../../database/orm";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 
 /*
  * OCR, the submitter's side (row 12.13, ADR 0024). Tenant and submitter come from AuthData only:

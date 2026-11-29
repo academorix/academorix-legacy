@@ -2,7 +2,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, support } from "~encore/clients";
 
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import {
   asOperator,
   installTestDefinitions,

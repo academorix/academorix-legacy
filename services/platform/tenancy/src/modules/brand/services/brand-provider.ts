@@ -1,8 +1,8 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { httpsHop, type Hop } from "../../../../../../lib/guarded-fetch";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { httpsHop, type Hop } from "#lib/guarded-fetch";
+import { readAppSecret } from "#lib/secrets";
 import { contextDevProvider, type BrandProvider } from "../functions/brand-context-dev";
 import { fakeBrandProvider } from "../../../__tests__/fake-brand";
 

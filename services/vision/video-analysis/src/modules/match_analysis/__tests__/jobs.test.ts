@@ -1,8 +1,8 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { coachedFixture } from "../services/access";
 import { startWorkflow } from "../services/pipeline";
 import { LocalFakeRunner } from "../services/runner";

@@ -5,15 +5,15 @@ import { api, type Header } from "encore.dev/api";
 import { error, info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import { idempotent } from "../../../../../lib/idempotency";
-import { hitIp, type RateLimitRule } from "../../../../../lib/rate-limit";
+import { idempotent } from "#lib/idempotency";
+import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import {
   resetAllowed,
   resetConfirmed,
   reviewSeedAllowed,
   seedAllowed,
   type SeedEnvironment,
-} from "../../../../../lib/seed/policy";
+} from "#lib/seed/policy";
 import { idempotencyStore, opsSeedCounters } from "../../infra/cache";
 import {
   beginStep,
@@ -48,7 +48,7 @@ import {
   TRANSIENT,
 } from "../../modules/tenancy/actions/review-run";
 import { seedKey } from "../../modules/tenancy/services/secrets";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The demo-world trigger for every non-production cloud environment — dev, preview, staging

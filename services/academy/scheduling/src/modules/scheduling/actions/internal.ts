@@ -16,9 +16,9 @@ import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 
 import { facilityOccupancyChanged } from "../../../../../../venue/facilities/src/infra/topics";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { scopeChanged } from "../../../../../../platform/tenancy/src/infra/topics";
 import {
@@ -38,7 +38,7 @@ import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "../se
 import { getOrm } from "../../../database/orm";
 import { followTeamCoaches } from "../functions/sessions";
 import type { ResourceWire, ScheduledEventWire } from "../functions/wire";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /*
  * Internal endpoints (expose: false) — the read-model feeds owners call (structure, enrollment,

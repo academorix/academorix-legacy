@@ -1,6 +1,6 @@
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import { auditMessage, type AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
 
 /** The audit line for a write no person made (the scheduled sweep, a public-link request). */
 export async function recordSystemAudit(

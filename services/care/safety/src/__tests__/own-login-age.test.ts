@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { careWorld, code, type CareWorld } from "./test-world";
 
 /*

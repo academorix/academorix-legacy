@@ -7,7 +7,7 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 
 /*
  * Backlog 13.7 — monthly limits on the managed senders (Academorix's own SMS / WhatsApp accounts).

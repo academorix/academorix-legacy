@@ -8,8 +8,8 @@ import {
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { intentsPort } from "../../read_model/services/core";
 import { ConsentRow } from "../../../database/entities/entities";

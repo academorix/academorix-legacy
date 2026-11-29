@@ -1,6 +1,6 @@
 import { StructKeyspace, expireInMinutes } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../../../lib/cache-cluster";
+import { cluster } from "#lib/cache-cluster";
 
 /*
  * Single-use reel approvals (video.highlights): the coach's review issues a token bound to the

@@ -3,7 +3,7 @@ import { toPublicId } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { scheduling, tenancy } from "~encore/clients";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { me, read, staff } from "../../commerce/services/shared";
 import { recordAudit } from "../../commerce/functions/report-audit";
 import { REPORT_PARTS, sessionReportCsv, type SessionReportPart } from "../functions/report-csv";

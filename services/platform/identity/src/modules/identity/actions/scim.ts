@@ -8,9 +8,9 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
-import { authorityCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { authorityCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { requireOrgPermission } from "../../org/functions/org-guard";

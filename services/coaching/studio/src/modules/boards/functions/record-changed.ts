@@ -1,4 +1,4 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { recordChanged, type RecordChangedV1 } from "../../../infra/topics";
 
 /**

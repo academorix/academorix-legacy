@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { competition, config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   declaredEndpoints,
   endpointsGatedAs,
@@ -14,7 +14,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { gate } from "../functions/gate";
 import { world, type World } from "../../../__tests__/test-world";
 

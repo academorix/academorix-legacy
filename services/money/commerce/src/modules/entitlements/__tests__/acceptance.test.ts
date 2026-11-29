@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
 import type { AttendanceRecordedV1 } from "../../../../../../academy/attendance/src/infra/topics";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { systemActor, writeOp } from "../../commerce/services/op";
 import { getOrm } from "../../../database/orm";
 import { signStripePayload } from "../../commerce/services/stripe";

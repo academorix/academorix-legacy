@@ -15,7 +15,7 @@ import {
   attendanceSubmitted,
   type AttendanceSubmittedV1,
 } from "../../../../../../academy/attendance/src/infra/topics";
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { MembershipRow, PlanRow, ProductRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { loadSettings } from "../../settings/functions/settings";

@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { secret } from "encore.dev/config";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * The SMS / WhatsApp suppression list (privacy ruling ACA-2203, the follow-up of ACA-1681).

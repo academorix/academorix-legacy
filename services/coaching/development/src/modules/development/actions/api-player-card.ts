@@ -11,10 +11,10 @@ import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

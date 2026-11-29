@@ -3,13 +3,13 @@
 
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 import {
   humanOnly,
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   suspendedGuard,
-} from "../../lib/read-only";
+} from "#lib/read-only";
 
 /**
  * wallet — Apple Wallet and Google Wallet passes (row 2.21, ADR 0023). The QR on a pass is an

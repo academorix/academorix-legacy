@@ -4,11 +4,11 @@ import type { Layer, LayerValue, ScopeRef } from "@academorix/settings";
 import type { Transaction } from "encore.dev/storage/sqldb";
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { tenancyDb } from "./db";
 import { getOrm } from "../../../database/orm";
 import { hasPlanGates, REGISTRY } from "./registry";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The Scope Chain (spec 049): platform → plan → tenant → node ancestors (root → leaf) → user,

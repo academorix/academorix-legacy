@@ -8,8 +8,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { careFiles } from "../services/bucket";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

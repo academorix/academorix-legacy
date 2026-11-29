@@ -5,8 +5,8 @@ import {
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   suspendedGuard,
-} from "../../lib/read-only";
-import { principalGuard } from "../../lib/principal-guard";
+} from "#lib/read-only";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * live — "this list changed, refetch it" for the apps' tables. Owners publish `record-changed`

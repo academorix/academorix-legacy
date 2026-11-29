@@ -15,9 +15,9 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, marketing } from "~encore/clients";
 
-import { can, requirePermission } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, requirePermission } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   contentKey,
   queueJob,
@@ -26,12 +26,12 @@ import {
   storeExportFile,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { gate } from "../../marketing/functions/gate";
 import { exportFiles, jobs } from "../functions/job-ports";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { requireEnrolledSecondFactor } from "../../../../../../lib/step-up";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { requireEnrolledSecondFactor } from "#lib/step-up";
 import {
   audienceNames,
   cleanFilters,

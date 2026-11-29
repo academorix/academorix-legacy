@@ -7,10 +7,10 @@ import {
 } from "encore.dev/storage/cache";
 import type { SiteLiveData } from "@academorix/domain";
 
-import { cluster } from "../../../../lib/cache-cluster";
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
-import type { JobInputKey, JobInputRecord } from "../../../../lib/queued-jobs";
-import type { RateLimitKey } from "../../../../lib/rate-limit";
+import { cluster } from "#lib/cache-cluster";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
+import type { JobInputKey, JobInputRecord } from "#lib/queued-jobs";
+import type { RateLimitKey } from "#lib/rate-limit";
 
 /** Replay store for this service's writes (24 h per tenant). */
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {

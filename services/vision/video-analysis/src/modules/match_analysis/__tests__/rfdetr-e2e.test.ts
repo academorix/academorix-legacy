@@ -7,7 +7,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { config, development, video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   DevEnrollmentRow,
   MetricReadingRow,

@@ -3,8 +3,8 @@ import { FAMILY_CONSENT_VERSION } from "@academorix/domain";
 import { expect, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 import { clearStaff } from "./testing";
 

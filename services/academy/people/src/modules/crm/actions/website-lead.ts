@@ -6,9 +6,9 @@ import { CronJob } from "encore.dev/cron";
 import { error, info } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../../people/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { platformInteger } from "../functions/platform-settings";

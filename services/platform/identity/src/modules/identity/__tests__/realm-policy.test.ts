@@ -1,8 +1,8 @@
 import { defaultSignInPolicy } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { refusedForRealmFactor } from "../../../../../../lib/principal-guard";
-import { hasFreshSecondFactor } from "../../../../../../lib/step-up";
+import { refusedForRealmFactor } from "#lib/principal-guard";
+import { hasFreshSecondFactor } from "#lib/step-up";
 import { signInMethodForPath } from "../../sign_in/functions/sign-in-method";
 import { judgeRealmSession, realmFactorProved } from "../services/realm-policy";
 

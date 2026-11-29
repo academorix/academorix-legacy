@@ -1,6 +1,6 @@
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import { auditMessage, type AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
 
 /**
  * Publish `audit.recorded` v1 for one of this service's writes. Inside an Impersonation Session

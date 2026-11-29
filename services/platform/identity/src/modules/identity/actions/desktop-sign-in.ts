@@ -7,12 +7,12 @@ import { api, type APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { support, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { hit, hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { STEP_UP_REQUIRED } from "../../../../../../lib/step-up";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { hit, hitIp, type RateLimitRule } from "#lib/rate-limit";
+import { STEP_UP_REQUIRED } from "#lib/step-up";
 import { recordAudit } from "../functions/audit-publish";
 import { authDataFor } from "../services/auth";
 import { getAuth } from "../services/better-auth";

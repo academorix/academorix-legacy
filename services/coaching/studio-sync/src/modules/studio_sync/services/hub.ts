@@ -18,7 +18,7 @@ import {
 } from "@academorix/collaboration";
 import { warn } from "encore.dev/log";
 
-import type { RoomRelay } from "../../../../../../lib/realtime/relay";
+import type { RoomRelay } from "#lib/realtime/relay";
 
 /*
  * Live Boards on one instance: the open Yjs documents, their connections, and the rules.

@@ -8,8 +8,8 @@ import { tryFromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { video_analysis } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { VideoOperatorRunsWire } from "../../../../../../vision/video-analysis/src/modules/match_analysis/functions/operator-runs-wire";
 import type { VideoSamplePurgeWire } from "../../../../../../vision/video-analysis/src/modules/sample_purge/functions/sample-purge-wire";
 import { operatorWith } from "../../operator_roster/services/authority.service";

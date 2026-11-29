@@ -3,8 +3,8 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError, warn as logWarn } from "encore.dev/log";
 import { support } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { operatorToRead, operatorToWrite, reasonOf } from "../../site_control/services/authority";
 import { idempotencyStore } from "../../../infra/cache";
 import { addContentChange, contentTrail } from "../services/content-authority";

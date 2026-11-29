@@ -6,8 +6,8 @@ import {
 } from "@academorix/domain";
 import { settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
 
 /*
  * Venue income, slice 3: a quote's VAT rate is the academy's own, never the manager's. Tenancy answers which

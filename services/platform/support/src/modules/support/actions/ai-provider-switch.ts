@@ -2,9 +2,9 @@ import { api, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type {
   ProviderSwitchEffective,
   ProviderSwitchPlan,

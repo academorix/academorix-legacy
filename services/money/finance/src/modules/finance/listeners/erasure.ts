@@ -1,10 +1,6 @@
 import { Subscription } from "encore.dev/pubsub";
 
-import {
-  handleTenantErasure,
-  TOMBSTONE_UUID,
-  type TenantErasureResult,
-} from "../../../../../../lib/tenant-erasure";
+import { handleTenantErasure, TOMBSTONE_UUID, type TenantErasureResult } from "#lib/tenant-erasure";
 import {
   tenantErasureHandled,
   tenantErasureRequested,

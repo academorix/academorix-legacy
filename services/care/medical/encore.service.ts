@@ -1,14 +1,14 @@
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
+import { impersonationGuard } from "#lib/impersonation";
 import {
   humanOnly,
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   readOnlyGuard,
-} from "../../lib/read-only";
+} from "#lib/read-only";
 import { supportRecorder } from "./src/modules/medical/functions/support-recorder";
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * medical — special-category data in its own database: the medical card, the profile extension

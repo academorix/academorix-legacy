@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { connectRow, statusWire } from "./api-connect";
 import { getOrm } from "../../../database/orm";
 import { paymentProviderFor } from "../services/stripe";

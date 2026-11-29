@@ -2,8 +2,8 @@ import { withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, competition, config, development, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   draftFor,
   world,

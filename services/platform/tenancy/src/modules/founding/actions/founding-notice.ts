@@ -11,7 +11,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { publishAccountNotice } from "../../tenancy/services/account-notices";
 import { billingCatalogue } from "../../billing/services/billing-catalogue";
 import { TenantPlanRow, TenantRow } from "../../../database/entities/entities";

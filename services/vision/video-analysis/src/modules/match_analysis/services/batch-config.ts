@@ -1,8 +1,8 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { envConfig, selectEnvName, type EnvName } from "../../../../../../lib/env-config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { envConfig, selectEnvName, type EnvName } from "#lib/env-config";
+import { readAppSecret } from "#lib/secrets";
 import {
   runtimeCredentials,
   SigV4BatchClient,

@@ -3,7 +3,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { OperatorTenantLogRow } from "../../../../database/entities/entities";
 import { cancelRefusalOf, exitDeadlineOf } from "../../../support/actions/erasure-ops";
 import { getOrm } from "../../../../database/orm";

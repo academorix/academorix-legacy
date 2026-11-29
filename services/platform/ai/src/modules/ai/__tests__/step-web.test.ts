@@ -3,9 +3,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { bufferedStepSocket, remoteModel } from "../../../../../../lib/ai/remote-model";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { bufferedStepSocket, remoteModel } from "#lib/ai/remote-model";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { flagStoreUnreachableForTest } from "../../../../../config/src/modules/flags/services/store";
 import { AI_PLATFORM_OFF } from "../actions/api";
 import { AiUsageRow } from "../../../database/entities/entities";

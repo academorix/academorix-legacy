@@ -2,8 +2,8 @@ import { withTenant } from "@academorix/db";
 import { aiCreditMonth, aiCreditResetsAt, VIDEO_MINUTES_PER_UNIT } from "@academorix/domain";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { academyRemaining, canSeeAcademy, limitsOf } from "../../credits/actions/credits-api";
 import { creditsThisMonth } from "../listeners/ledger";
 import { getOrm } from "../../../database/orm";

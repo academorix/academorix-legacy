@@ -1,8 +1,8 @@
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { WEBSITE_PROMOTIONS } from "../../../../../lib/seed/top-up-content";
-import { assertDemoSeedAllowed } from "../../../../../lib/seed/tenant-data";
+import { WEBSITE_PROMOTIONS } from "#lib/seed/top-up-content";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { getOrm } from "../orm";
 
 /*

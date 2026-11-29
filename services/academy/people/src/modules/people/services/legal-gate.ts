@@ -2,8 +2,8 @@ import { appMeta } from "encore.dev";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
-import { legalGateReader } from "../../../../../../lib/legal-gate";
+import { coded } from "#lib/errors";
+import { legalGateReader } from "#lib/legal-gate";
 
 /*
  * Legal v2.2 L03 (`legal.gates.under13Accounts`, `@academorix/domain` legal-gates.ts): new athlete

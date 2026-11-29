@@ -4,7 +4,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { InvoiceRow, MembershipRow } from "../../../database/entities/entities";
 import { billMemberships } from "../actions/internal";
 import { getOrm } from "../../../database/orm";

@@ -1,8 +1,8 @@
 import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
+import { cluster } from "#lib/cache-cluster";
 
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
 
 /**
  * Safety service idempotency store. Short-lived (operations on safety data should

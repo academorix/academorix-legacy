@@ -11,12 +11,12 @@ import { raw } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 
-import type { GrantData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { COACH_ROLES } from "../../../../../../lib/coach-scope";
-import { coded, guard } from "../../../../../../lib/errors";
-import { toIamGrants } from "../../../../../../lib/grants";
-import { isFamilyRole } from "../../../../../../lib/staff-role";
+import type { GrantData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { COACH_ROLES } from "#lib/coach-scope";
+import { coded, guard } from "#lib/errors";
+import { toIamGrants } from "#lib/grants";
+import { isFamilyRole } from "#lib/staff-role";
 import {
   CUSTOM_ROLE_PREFIX,
   customRoleIdOf,

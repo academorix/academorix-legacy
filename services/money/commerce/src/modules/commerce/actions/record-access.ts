@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { InvoiceRow } from "../../../database/entities/entities";
 import { holds, me, read } from "../services/shared";
 

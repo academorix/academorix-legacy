@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate } from "../../../../../../lib/module-gate";
+import { makeModuleGate } from "#lib/module-gate";
 
 /**
  * Facilities' module gate (ACA-2583): facility bookings refuse with `module_off` while the

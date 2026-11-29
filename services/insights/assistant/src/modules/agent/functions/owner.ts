@@ -1,7 +1,7 @@
 import { reports } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import type { ReadTool } from "../../chat/functions/types";
 import { trendFacts, WRITEUP_GUIDE, WRITEUP_PERIODS } from "./owner-rule";
 

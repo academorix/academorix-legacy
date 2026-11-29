@@ -9,10 +9,10 @@ import { api, type Query } from "encore.dev/api";
 import type { MaxLen } from "encore.dev/validate";
 import { scheduling } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotencyActor, idempotent } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

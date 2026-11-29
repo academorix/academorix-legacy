@@ -2,7 +2,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, people, scheduling } from "~encore/clients";
 
-import { idem } from "../../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { draft } from "../../../../../../people/src/__tests__/testing";
 import {
   opsWorld,

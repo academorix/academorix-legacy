@@ -5,7 +5,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import { gateTestOperator, moduleOverride } from "../../../../../../lib/testing";
+import { gateTestOperator, moduleOverride } from "#lib/testing";
 import { gate } from "../functions/gate";
 
 /*

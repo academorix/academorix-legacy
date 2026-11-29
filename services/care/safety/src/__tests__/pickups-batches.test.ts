@@ -4,7 +4,7 @@ import { safety } from "~encore/clients";
 
 import { getOrm } from "../database/orm";
 import { PickupEventRow } from "../database/entities/entities";
-import { authAs, grant } from "../../../../lib/testing";
+import { authAs, grant } from "#lib/testing";
 import { careWorld, type CareWorld } from "./test-world";
 
 let W: CareWorld;

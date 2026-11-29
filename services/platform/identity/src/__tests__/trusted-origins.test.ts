@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { configFor } from "../../../../lib/env-config";
+import { configFor } from "#lib/env-config";
 import { isTrustedUrlFor, trustedOriginsFor } from "../modules/identity/services/better-auth";
 import { isAcademyLabel } from "../modules/sign_in/functions/sign-in-hosts";
 import {

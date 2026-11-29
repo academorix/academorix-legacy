@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { tellReviewers } from "../services/suggestion-hand-off";
 import { devWorld, type DevWorld } from "../../../__tests__/test-world";
 

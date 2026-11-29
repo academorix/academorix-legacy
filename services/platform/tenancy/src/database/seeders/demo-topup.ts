@@ -1,17 +1,17 @@
 import { appMeta } from "encore.dev";
 import { community, identity, tenancy, video_analysis, website } from "~encore/clients";
 
-import { DEMO_ACCOUNTS } from "../../../../../lib/seed/demo-accounts";
-import { buildDemoWorld } from "../../../../../lib/seed/demo-world";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
+import { buildDemoWorld } from "#lib/seed/demo-world";
 import {
   parseTopUpStep,
   TOP_UP_FILLED_TABLES,
   topUpAllowed,
   topUpStepNames,
-} from "../../../../../lib/seed/top-up";
-import { TOP_UP_OWNERS } from "../../../../../lib/seed/top-up-content";
-import { coded } from "../../../../../lib/errors";
-import { authAs } from "../../../../../lib/synthetic-auth";
+} from "#lib/seed/top-up";
+import { TOP_UP_OWNERS } from "#lib/seed/top-up-content";
+import { coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import type { DemoCoverageSummary, DemoRunState, DemoRunStep } from "./demo-run-types";
 import { demoSeedContext } from "./demo-world-context";
 import { seedCommunityTopUp } from "./demo-topup-community";

@@ -5,11 +5,11 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { community, development, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { readOnlyError } from "../../../../../../lib/read-only";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { readOnlyError } from "#lib/read-only";
 import { assertRoomFor, fileObjectKeys, fileWire, storedBytes, type StoredFileWire } from "./api";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish";
 import { careFiles, errorClass, variantKey, variantMime } from "../services/bucket";

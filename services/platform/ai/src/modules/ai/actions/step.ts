@@ -2,9 +2,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import { parseAllowedDomains } from "../../../../../../lib/ai/web-domains";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { parseAllowedDomains } from "#lib/ai/web-domains";
 import {
   admit,
   fallbackFor,

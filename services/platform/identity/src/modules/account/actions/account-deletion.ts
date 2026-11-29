@@ -1,9 +1,9 @@
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { iam, support } from "~encore/clients";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { db } from "../../../infra/database";
 import { idempotencyStore } from "../../../infra/cache";
 import { accountDeletionRequested } from "../../../infra/topics";

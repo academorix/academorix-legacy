@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import {
   checkBreached,
   runBreachRechecks,

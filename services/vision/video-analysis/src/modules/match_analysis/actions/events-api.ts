@@ -8,7 +8,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { consentedAthletes } from "../services/access";
 import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "../../video_analysis/functions/audit-publish";

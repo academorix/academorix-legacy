@@ -14,12 +14,12 @@ import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { people, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { allowedOn, type Relations } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { allowedOn, type Relations } from "#lib/relations";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

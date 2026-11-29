@@ -7,9 +7,9 @@ import {
 } from "@academorix/emails";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { sendEmail } from "../services/channels";
 import { academyOf, emailAcademy, emailRecipient } from "../services/core";

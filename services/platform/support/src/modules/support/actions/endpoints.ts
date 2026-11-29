@@ -3,11 +3,11 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
-import { caller, can } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hasFreshSecondFactor } from "../../../../../../lib/step-up";
-import { operatorFactorPresent, operatorSessionBlock } from "../../../../../../lib/support-access";
+import { caller, can } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hasFreshSecondFactor } from "#lib/step-up";
+import { operatorFactorPresent, operatorSessionBlock } from "#lib/support-access";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

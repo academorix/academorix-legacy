@@ -2,8 +2,8 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { person_registry } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { expireLinks, setRegistryRelationsForTests } from "../actions/registry";
 

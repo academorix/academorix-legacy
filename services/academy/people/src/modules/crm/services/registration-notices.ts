@@ -3,8 +3,8 @@ import { renderEmail } from "@academorix/emails";
 import { warn } from "encore.dev/log";
 import { iam, notifications, tenancy } from "~encore/clients";
 
-import { academyFrame } from "../../../../../../lib/academy-mail";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { academyFrame } from "#lib/academy-mail";
+import { authAs } from "#lib/synthetic-auth";
 import { publicEmailAllowed } from "./rate-limit";
 
 /*

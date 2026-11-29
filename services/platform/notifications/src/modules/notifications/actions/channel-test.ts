@@ -2,9 +2,9 @@ import { NOTIFICATION_CHANNELS } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { linkContact } from "../services/contact-members";
 import { academyOf, phoneOf } from "../services/core";

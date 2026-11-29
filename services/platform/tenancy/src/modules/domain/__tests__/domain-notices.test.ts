@@ -30,7 +30,7 @@ vi.mock("@academorix/emails", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@academorix/emails")),
   renderEmail: async () => ({ subject: "s", html: "<p>h</p>", text: "t" }),
 }));
-vi.mock("../../../../../../lib/env-config", () => ({
+vi.mock("#lib/env-config", () => ({
   envConfig: () => ({ consoleUrl: "https://console.test" }),
 }));
 

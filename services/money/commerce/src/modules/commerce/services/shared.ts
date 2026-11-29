@@ -2,8 +2,8 @@ import type { AcademorixPermission } from "@academorix/iam";
 import { withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import type { AuthData } from "#lib/auth-data";
 import { moneyGate } from "../functions/gate";
 import { getOrm } from "../../../database/orm";
 

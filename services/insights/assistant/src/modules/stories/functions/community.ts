@@ -1,4 +1,4 @@
-import type { CommunityStoriesClient } from "../../../../../../lib/contracts/community";
+import type { CommunityStoriesClient } from "#lib/contracts/community";
 
 /*
  * The community stories client auto stories hand approved drafts to (services/lib/contracts/

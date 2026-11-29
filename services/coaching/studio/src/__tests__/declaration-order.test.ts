@@ -3,8 +3,8 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { files, studio } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { careFiles } from "../../../../platform/files/src/modules/files/services/bucket";

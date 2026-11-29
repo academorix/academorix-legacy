@@ -3,7 +3,7 @@ import type { SiteDocumentV2, SiteLiveData, SiteSectionV2 } from "@academorix/do
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, scheduling, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   dayFromNow,
   opsWorld,

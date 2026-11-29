@@ -4,12 +4,9 @@ import { error as logError } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { ai } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { guard, coded } from "../../../../../../lib/errors";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
+import type { AuthData } from "#lib/auth-data";
+import { guard, coded } from "#lib/errors";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import type { FeedbackGroupWire, OperatorFeedbackWire } from "../functions/operator-feedback-wire";
 import { AiDraftRow, AiFeedbackRow } from "../../../database/entities/entities";

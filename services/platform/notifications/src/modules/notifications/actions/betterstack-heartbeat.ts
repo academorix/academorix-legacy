@@ -10,8 +10,8 @@ import {
   pingHeartbeat,
   type DeliveryBacklog,
   type HeartbeatResult,
-} from "../../../../../../lib/heartbeat";
-import { readAppSecret } from "../../../../../../lib/secrets";
+} from "#lib/heartbeat";
+import { readAppSecret } from "#lib/secrets";
 import { getOrm } from "../../../database/orm";
 
 /*

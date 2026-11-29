@@ -2,8 +2,8 @@ import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { envConfig } from "#lib/env-config";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Publish → purge (ADR-0021, row 15.22). `apps/sites` caches each host's `GET /sites/resolve`

@@ -2,9 +2,9 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { gate } from "../../marketing/functions/gate";

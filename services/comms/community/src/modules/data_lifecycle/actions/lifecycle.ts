@@ -17,7 +17,7 @@ import {
   type AthleteUpdatedV1,
   type EnrollmentChangedV1,
 } from "../../../../../../academy/people/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import {
   grantChanged,
   type GrantChangedV1,

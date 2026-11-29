@@ -3,12 +3,12 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { people, scheduling, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { billingPausedNow } from "../../../../../../lib/billing-pause";
-import { allowedOn, hasRoleOn } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { billingPausedNow } from "#lib/billing-pause";
+import { allowedOn, hasRoleOn } from "#lib/relations";
 import { recordAudit } from "../functions/audit-publish";
 import {
   IdempotencyRow,

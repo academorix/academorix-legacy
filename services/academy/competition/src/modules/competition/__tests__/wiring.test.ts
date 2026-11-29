@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it, vi } from "vitest";
 import { competition } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import * as events from "../../../infra/topics";
 import { draftFor, past, world } from "../../../__tests__/test-world";
 import {

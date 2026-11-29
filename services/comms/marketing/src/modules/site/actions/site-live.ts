@@ -26,10 +26,10 @@ import { api, APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, iam, tenancy } from "~encore/clients";
 
-import { can } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { readOnlyError } from "../../../../../../lib/read-only";
-import { holdsStaffRole } from "../../../../../../lib/staff-role";
+import { can } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { readOnlyError } from "#lib/read-only";
+import { holdsStaffRole } from "#lib/staff-role";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { inTenant, me, rootOf, type Caller } from "../../campaigns/services/shared";
 import { noteDownloadUse } from "./site-downloads";

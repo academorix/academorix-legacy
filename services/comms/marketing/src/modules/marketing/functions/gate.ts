@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate } from "../../../../../../lib/module-gate";
+import { makeModuleGate } from "#lib/module-gate";
 
 /**
  * Marketing's module gate (ACA-2583): campaigns, automations, audiences, templates, reports,

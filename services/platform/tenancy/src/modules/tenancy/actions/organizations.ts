@@ -16,12 +16,12 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { sendIntents } from "../../../../../../lib/notify-intents";
-import { hit } from "../../../../../../lib/rate-limit";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { sendIntents } from "#lib/notify-intents";
+import { hit } from "#lib/rate-limit";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore, signupCounters } from "../../../infra/cache";
 import {
@@ -53,7 +53,7 @@ import type {
   OrganizationMemberWire,
   OrganizationWire,
   OrgRoleWire,
-} from "../../../../../../lib/contracts/tenancy";
+} from "#lib/contracts/tenancy";
 
 /*
  * Organizations above academies, Stripe-style (BL 2.12; LAUNCH-PLAN "Organizations and

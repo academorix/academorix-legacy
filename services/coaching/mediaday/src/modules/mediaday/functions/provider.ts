@@ -4,7 +4,7 @@ import {
   type PortraitProvider,
 } from "@academorix/domain";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The provider registry. The allow-list is a code constant in `@academorix/domain`

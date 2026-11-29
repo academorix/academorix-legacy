@@ -2,10 +2,10 @@ import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { currentRegion } from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
-import { requireEnrolledSecondFactor } from "../../../../../../lib/step-up";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { currentRegion } from "#lib/env-config";
+import { guard } from "#lib/errors";
+import { requireEnrolledSecondFactor } from "#lib/step-up";
 import { loadViewer, visibleAthlete, type Viewer, type ViewerKind } from "../services/access";
 import { recordAudit } from "../../people/functions/audit-publish";
 import { getOrm } from "../../../database/orm";

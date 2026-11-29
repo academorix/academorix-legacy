@@ -21,10 +21,10 @@ import {
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   clientIp,
   countMiss,
@@ -33,7 +33,7 @@ import {
   skipIp,
   spent,
   type RateLimitRule,
-} from "../../../../../../lib/rate-limit";
+} from "#lib/rate-limit";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore, publicShareMisses } from "../../../infra/cache";

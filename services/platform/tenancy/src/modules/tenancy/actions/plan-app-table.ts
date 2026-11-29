@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { storedCatalogueVersions } from "../../billing/services/billing-catalogue";
 import { planAppTableFrom, type PlanAppTable } from "../functions/plan-app-table-rule";
 

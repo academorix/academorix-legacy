@@ -5,8 +5,8 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { getOrm } from "../../../database/orm";

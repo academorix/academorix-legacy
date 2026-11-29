@@ -5,11 +5,11 @@ import { api, APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
 import { getAuth } from "../services/better-auth";
-import { DEMO_ACCOUNTS } from "../../../../../../lib/seed/demo-accounts";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
 import { db } from "../../../infra/database";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { requestAccessJwt, testEnvOnly } from "../../../../../../lib/test-env-only";
-import { coded } from "../../../../../../lib/errors";
+import { requestAccessJwt, testEnvOnly } from "#lib/test-env-only";
+import { coded } from "#lib/errors";
 
 /*
  * `POST /dev/sign-in` — a Better Auth session for a seeded account without its password, for

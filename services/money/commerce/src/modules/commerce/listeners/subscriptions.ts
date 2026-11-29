@@ -9,7 +9,7 @@ import {
   type BookingCancelledV1,
   type BookingCreatedV1,
 } from "../../../../../../venue/facilities/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import {
   athleteRegistered,
   type AthleteRegisteredV1,

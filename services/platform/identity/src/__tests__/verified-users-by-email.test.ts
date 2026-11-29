@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { testSlug } from "../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 
 /*
  * ACA-2142: support's one-time operator bootstrap asks identity which of up to ten addresses are VERIFIED accounts.

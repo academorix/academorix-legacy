@@ -4,12 +4,9 @@ import { fromPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, support } from "~encore/clients";
 
-import { consume } from "../../../../../../lib/rate-limit";
-import {
-  operatorFactorPresent,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { consume } from "#lib/rate-limit";
+import { operatorFactorPresent, operatorFactorSatisfied } from "#lib/support-access";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../../identity/services/auth";
 import { getAuth } from "../../identity/services/better-auth";
 import { signupAttempts } from "../../../infra/cache";

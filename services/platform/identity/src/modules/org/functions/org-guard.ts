@@ -1,8 +1,8 @@
 import type { OrgAction, OrgReach } from "@academorix/domain";
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
 
 /*
  * The organization guard on identity's side (BL 2.12, ADR 0030; CTO ruling 28 Nov 2026, FIG-88):

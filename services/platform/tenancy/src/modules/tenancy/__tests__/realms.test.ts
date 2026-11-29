@@ -3,7 +3,7 @@ import { fromPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { DnsLookupUnknown, type Resolver } from "../actions/domains";
 import { getOrm } from "../../../database/orm";
 import {

@@ -3,7 +3,7 @@ import { ERROR_CODE_FIELD, toIsoDate } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { people } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { AthleteRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

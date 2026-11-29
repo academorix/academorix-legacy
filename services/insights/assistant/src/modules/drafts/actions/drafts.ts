@@ -3,11 +3,11 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { assertDemoSeedAllowed } from "../../../../../../lib/seed/tenant-data";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { idempotencyStore } from "../../../infra/cache";
 import { retentionWindowDays } from "../../data_lifecycle/services/retention-window";
 import { checkDraft, type DraftChecks } from "../../capabilities/functions/checks";

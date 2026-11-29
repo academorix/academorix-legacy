@@ -9,7 +9,7 @@ import {
   WEBHOOK_DEAUTHORIZED,
   WEBHOOK_SESSION_CREATE,
 } from "../../../../../packages/academorix/footbar/src/__recorded__/recorded";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import { handleFootbarCallback } from "../modules/wearables/actions/connect";
 import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "../database/entities/entities";

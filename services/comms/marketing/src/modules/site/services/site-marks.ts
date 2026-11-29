@@ -7,12 +7,8 @@ import {
 } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import {
-  NO_MARKS_SOURCE,
-  siteMarksSource,
-  type SiteMarksSource,
-} from "../../../../../../lib/site-marks-source";
+import { envConfig } from "#lib/env-config";
+import { NO_MARKS_SOURCE, siteMarksSource, type SiteMarksSource } from "#lib/site-marks-source";
 import { demoMarksSource } from "./site-marks-demo";
 
 /*

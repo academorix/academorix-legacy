@@ -2,8 +2,8 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { onRefundChanged } from "../actions/approvals";
 import { ApprovalRow } from "../../../database/entities/entities";

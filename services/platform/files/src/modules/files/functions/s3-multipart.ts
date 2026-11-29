@@ -4,14 +4,7 @@
 // Runtime: encore service (files)
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
-import {
-  amzDate,
-  canonicalQuery,
-  encodeRfc3986,
-  presignV4,
-  sha256Hex,
-  signV4,
-} from "../../../../../../lib/sigv4";
+import { amzDate, canonicalQuery, encodeRfc3986, presignV4, sha256Hex, signV4 } from "#lib/sigv4";
 import { s3Host, type S3Target } from "./s3";
 
 /*

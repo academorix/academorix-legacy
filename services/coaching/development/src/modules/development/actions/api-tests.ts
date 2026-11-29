@@ -20,9 +20,9 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { settleAfterWrite } from "./api-goals";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "../functions/audit-publish";
@@ -80,7 +80,7 @@ import type {
   TestSessionDetailWire,
   TestSessionRowWire,
 } from "../functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../functions/gate";
 
 // --- helpers ----------------------------------------------------------------------------------

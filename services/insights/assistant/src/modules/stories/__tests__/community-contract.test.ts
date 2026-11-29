@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  createStoryDraftProblem,
-  type CreateStoryDraftRequest,
-} from "../../../../../../lib/contracts/community";
-import { communityFake } from "../../../../../../lib/contracts/community-fake";
-import { authAs } from "../../../../../../lib/testing";
+import { createStoryDraftProblem, type CreateStoryDraftRequest } from "#lib/contracts/community";
+import { communityFake } from "#lib/contracts/community-fake";
+import { authAs } from "#lib/testing";
 
 /*
  * The typed community contract (services/lib/contracts/community.ts) against its local fake: the

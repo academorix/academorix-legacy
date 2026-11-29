@@ -1,8 +1,8 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import { MemberRow, type Member } from "../../../database/entities/entities";
 
 /*

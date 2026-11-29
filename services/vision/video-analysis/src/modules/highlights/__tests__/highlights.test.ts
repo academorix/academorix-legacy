@@ -3,7 +3,7 @@ import type { HighlightJobSpecV1 } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { files, notifications, safety, video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { fakeScan } from "../../../../../../platform/files/src/__tests__/fake-scan";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";

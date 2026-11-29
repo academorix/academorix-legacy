@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import {
   AI_PROVIDER_IDS,

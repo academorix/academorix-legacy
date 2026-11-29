@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { resolveIssuer } from "../../commerce/services/issuer";
 import { tenantRoot } from "../../commerce/services/op";
 import { getOrm } from "../../../database/orm";

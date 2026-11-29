@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { coachedFixture, NOT_FOUND } from "../../match_analysis/services/access";
 import { VideoMatchRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

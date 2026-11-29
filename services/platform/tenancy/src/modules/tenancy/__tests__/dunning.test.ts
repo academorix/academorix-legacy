@@ -5,8 +5,8 @@ import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { holdsStaffRole } from "../../../../../../lib/staff-role";
-import { testSlug } from "../../../../../../lib/testing";
+import { holdsStaffRole } from "#lib/staff-role";
+import { testSlug } from "#lib/testing";
 import {
   dunningCopy,
   onDunningStage,

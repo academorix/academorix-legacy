@@ -12,16 +12,16 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import { breathe } from "../../../../../lib/seed/breathe";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { breathe } from "#lib/seed/breathe";
+import { authAs, grant } from "#lib/synthetic-auth";
 import { getOrm } from "../orm";
 import {
   DEMO_RESOURCES,
   DEMO_TEAM_RESOURCE,
   demoEventTitle,
   type DemoWorld,
-} from "../../../../../lib/seed/demo-world";
+} from "#lib/seed/demo-world";
 
 /*
  * The demo world beyond the tree / accounts / grants (dev seed only — local / development,

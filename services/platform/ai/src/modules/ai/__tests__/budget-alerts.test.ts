@@ -3,8 +3,8 @@ import { AI_NOTICE_VERSION, aiCreditMonth } from "@academorix/domain";
 import { afterEach, describe, expect, it } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AI_MONTHLY_BUDGET_REACHED } from "../services/budget";
 import {
   budgetAlertCopy,

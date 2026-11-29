@@ -1,5 +1,5 @@
-import { coded } from "../../../../../../lib/errors";
-import { edgeClient, skipIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { coded } from "#lib/errors";
+import { edgeClient, skipIp, type RateLimitRule } from "#lib/rate-limit";
 import { publicLimits } from "../../../infra/cache";
 import { beaconRefusal, limitedAt } from "./limit-rule";
 

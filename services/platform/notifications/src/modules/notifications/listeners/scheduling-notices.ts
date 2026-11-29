@@ -9,7 +9,7 @@ import {
   type PrivateBookingChangedV1,
   type SessionBookingChangedV1,
 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";
 

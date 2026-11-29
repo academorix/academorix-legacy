@@ -1,6 +1,6 @@
 import { Topic } from "encore.dev/pubsub";
 
-import type { JobRequestedV1 } from "../../../../lib/queued-jobs";
+import type { JobRequestedV1 } from "#lib/queued-jobs";
 
 /**
  * `finance-job-requested` v1 (row 20.14) — a member asked for an export (the ledger journal, a

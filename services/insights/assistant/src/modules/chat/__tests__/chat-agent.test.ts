@@ -3,9 +3,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION, UI_ACTION_NAMES } from "@academorix/domain";
 import { ai, assistant, config, people, safety, scheduling, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { bufferedStepSocket } from "../../../../../../lib/ai/remote-model";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
+import { bufferedStepSocket } from "#lib/ai/remote-model";
 import { claimFamilyInvites, draft } from "../../../../../../academy/people/src/__tests__/testing";
 import {
   joinU10,

@@ -1,9 +1,9 @@
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+import { impersonationGuard } from "#lib/impersonation";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/activity/functions/support-recorder";
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * activity — record identity and collaboration (spec 056 §14, §16; D8, D10), product-agnostic:

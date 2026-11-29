@@ -2,8 +2,8 @@ import { fromPublicId, withGlobal } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem, outcomeOf } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem, outcomeOf } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
 import { getOrm } from "../database/orm";
 import {

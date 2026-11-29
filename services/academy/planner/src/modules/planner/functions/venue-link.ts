@@ -1,8 +1,8 @@
 import { scheduling } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
 
 /*
  * The live venue a plan changes. A venue is a scheduling resource of kind `venue` (ADR 0058); a plan names it by id,

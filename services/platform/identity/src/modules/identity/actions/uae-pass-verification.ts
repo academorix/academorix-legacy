@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { MembershipRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

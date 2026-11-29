@@ -30,13 +30,13 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { files, notifications, safety, scheduling } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, holdsAsStaff, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { sendIntents } from "../../../../../../lib/notify-intents";
-import { allowedOn } from "../../../../../../lib/relations";
-import { latestDayAnywhere } from "../../../../../../lib/latest-day";
+import type { AuthData } from "#lib/auth-data";
+import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { sendIntents } from "#lib/notify-intents";
+import { allowedOn } from "#lib/relations";
+import { latestDayAnywhere } from "#lib/latest-day";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

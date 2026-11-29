@@ -5,7 +5,7 @@ import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { announce, memberChange, recordChange } from "../../../../../../lib/realtime/changes";
+import { announce, memberChange, recordChange } from "#lib/realtime/changes";
 import {
   auditRecorded,
   type AuditRecordedV1,

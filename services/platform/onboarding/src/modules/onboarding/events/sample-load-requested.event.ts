@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 
 /*
  * onboarding's events.

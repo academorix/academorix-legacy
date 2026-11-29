@@ -7,9 +7,9 @@ import {
 } from "@academorix/domain";
 import { withGlobal } from "@academorix/db";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded } from "#lib/errors";
 import {
   AccountMemberRow,
   AccountRow,

@@ -1,5 +1,5 @@
-import { billingPausedBy } from "../../../../../../lib/billing-pause";
-import { refusedForReadKey } from "../../../../../../lib/read-only";
+import { billingPausedBy } from "#lib/billing-pause";
+import { refusedForReadKey } from "#lib/read-only";
 import { holds, type Caller } from "../services/shared";
 
 /*

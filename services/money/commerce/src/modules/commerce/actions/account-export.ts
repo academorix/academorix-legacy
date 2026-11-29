@@ -1,8 +1,8 @@
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { InvoiceRow, PaymentIntentRow, RefundRow } from "../../../database/entities/entities";
 import { read, type Caller } from "../services/shared";
 

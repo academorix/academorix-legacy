@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-import { amzDate, sha256Hex, signV4 } from "../../../../../../lib/sigv4";
+import { amzDate, sha256Hex, signV4 } from "#lib/sigv4";
 
 /*
  * AWS Batch from the video service (ADR 0045): JSON over SigV4 `fetch`, no SDK (ADR 0004 / 0024

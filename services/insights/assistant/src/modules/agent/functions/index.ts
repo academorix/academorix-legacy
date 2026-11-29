@@ -1,4 +1,4 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import type { AiPermissionId } from "@academorix/domain";
 
 import { permittedTools, type AgentProfile } from "../../chat/functions/profile";

@@ -3,8 +3,8 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam, scheduling, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import { BroadcastRow, type Broadcast } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import type { SessionNotCancelledWire } from "../../safety/functions/wire";

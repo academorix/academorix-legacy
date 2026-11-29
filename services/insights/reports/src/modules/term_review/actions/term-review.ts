@@ -11,9 +11,9 @@ import { withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { development } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { needView, rootOf, storeFor, type Caller } from "../../digests/actions/endpoints";
 import { recordAudit } from "../../reports/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

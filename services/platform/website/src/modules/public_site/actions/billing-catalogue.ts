@@ -7,7 +7,7 @@ import {
 import { error as logError } from "encore.dev/log";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { CatalogueVersionRow } from "../../../database/entities/entities";
 import { fromRecordOn } from "../../catalogue/services/catalogue-resolver";
 import { structureProblems } from "../../catalogue/functions/catalogue-rule";

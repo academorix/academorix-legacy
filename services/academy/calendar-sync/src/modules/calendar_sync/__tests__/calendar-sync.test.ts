@@ -2,8 +2,8 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { calendar_sync } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { disconnectCore, handleCalendarCallback, onStaffChanged } from "../actions/api";
 import { setCalendarFetchForTests } from "../services/config";
 import {

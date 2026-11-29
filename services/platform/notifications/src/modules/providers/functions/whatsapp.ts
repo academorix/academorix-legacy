@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
-import { assertFakesAllowed, fakeProviders } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import { previewWhatsApp } from "./preview";
 import { header, ProviderError, providerFetch, type WebhookRequest } from "../services/sms";
 

@@ -1,8 +1,8 @@
 import { careWorld, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { community, safety, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   onAthleteUpdated,
   onConsentChanged,

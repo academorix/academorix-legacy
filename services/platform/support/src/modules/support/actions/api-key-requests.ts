@@ -2,8 +2,8 @@ import { toPublicId, tryFromPublicId, uuidv7, withTenant } from "@academorix/db"
 import { api, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
-import { caller, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { caller, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import { withPrivileged } from "../services/store";
 

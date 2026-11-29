@@ -6,10 +6,10 @@ import {
 import { error, warn } from "encore.dev/log";
 import { iam, notifications, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import type { Em } from "../../access/services/context";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { ownLoginOf } from "../../../../../../lib/own-login";
+import { authAs } from "#lib/synthetic-auth";
+import { ownLoginOf } from "#lib/own-login";
 import { AthleteFactRow, FollowRow } from "../../../database/entities/entities";
 
 /*

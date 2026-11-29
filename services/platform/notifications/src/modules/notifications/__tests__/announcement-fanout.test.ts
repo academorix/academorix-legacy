@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { iam, identity, notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
-import { idem, testSlug } from "../../../../../../lib/testing";
+import { idem, testSlug } from "#lib/testing";
 import { getOrm as iamOrm } from "../../../../../iam/src/database/orm";
 import {
   fanOutBatch,

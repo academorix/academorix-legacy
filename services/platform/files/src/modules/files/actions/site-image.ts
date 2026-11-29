@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { deriveFile, SITE_IMAGE_VARIANTS } from "../../images/listeners/derive";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

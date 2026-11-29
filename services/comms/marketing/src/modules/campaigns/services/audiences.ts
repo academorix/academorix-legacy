@@ -1,4 +1,4 @@
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   audienceBucket,
   MAX_SINGLE_SEND_RECIPIENTS,
@@ -17,7 +17,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { effectiveFor } from "../../consent/services/consent";
 
 /*

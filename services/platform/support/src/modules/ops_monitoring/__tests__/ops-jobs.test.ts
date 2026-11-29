@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { CRON_CATALOGUE } from "../functions/cron-catalogue.function";
 import { supportWorld, type SupportWorld } from "../../../contracts/testing/test-world";
 

@@ -2,11 +2,11 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { isFamilyRole } from "../../../../../../lib/staff-role";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { isFamilyRole } from "#lib/staff-role";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { rootPathOf, roleKeys, wire } from "../services/cases";

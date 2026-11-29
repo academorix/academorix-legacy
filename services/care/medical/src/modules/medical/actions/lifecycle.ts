@@ -10,7 +10,7 @@ import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { iam, notifications, safety } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { load, publishStatus } from "./api";
 import { ClearanceReminderRow, ClearanceRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

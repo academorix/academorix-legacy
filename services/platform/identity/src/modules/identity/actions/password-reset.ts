@@ -3,8 +3,8 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { clientIp, hit, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { coded, guard, withCode } from "#lib/errors";
+import { clientIp, hit, type RateLimitRule } from "#lib/rate-limit";
 import { getAuth, resetPageURLFor } from "../services/better-auth";
 import { signupAttempts } from "../../../infra/cache";
 import { failureCode, raceToFloor } from "../functions/equal-timing";

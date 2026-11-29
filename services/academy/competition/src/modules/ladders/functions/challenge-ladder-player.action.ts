@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "#lib/kit/declaration";
 
 export const challengeLadderPlayer = defineAction({
   key: "challenge_ladder_player.run",

@@ -6,7 +6,7 @@ import {
   transferChanged,
   type TransferChangedV1,
 } from "../../../../../../academy/people/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core";
 import { guardiansOf } from "./subscriptions";
 import { transferAudience, transferNoticeIntents } from "../functions/transfer-notices";

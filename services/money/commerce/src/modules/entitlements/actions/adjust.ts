@@ -9,7 +9,7 @@ import {
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { InvoiceRow } from "../../../database/entities/entities";
 import { tenantRoot, userActor, writeOp, type Tx } from "../../commerce/services/op";
 import { bookingPolicySettings } from "../../settings/listeners/settings-read";

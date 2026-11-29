@@ -6,7 +6,7 @@ import { withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { testSlug } from "../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { TenantRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

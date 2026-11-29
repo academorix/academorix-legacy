@@ -1,6 +1,6 @@
 import { support } from "~encore/clients";
 
-import type { ImpersonationRecorder } from "../../../../../../lib/impersonation";
+import type { ImpersonationRecorder } from "#lib/impersonation";
 
 /**
  * Records every request this service serves inside an Impersonation Session (spec 046) through

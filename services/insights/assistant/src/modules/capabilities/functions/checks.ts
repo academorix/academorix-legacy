@@ -9,7 +9,7 @@
  * rubric need structured (JSON) drafts (REMAINING-TASKS 2.22); add each to `checkDraft`.
  */
 
-import { specialTermSet } from "../../../../../../lib/special-terms";
+import { specialTermSet } from "#lib/special-terms";
 
 /**
  * The special-category stems in a text (health, injury, safeguarding; EN / AR / RU). The server's

@@ -10,7 +10,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { betterAuth } from "../actions/api";
 import { getAuth } from "../services/better-auth";
 import { db } from "../../../infra/database";

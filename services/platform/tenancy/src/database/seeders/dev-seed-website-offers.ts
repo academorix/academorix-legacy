@@ -1,9 +1,9 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { commerce } from "~encore/clients";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import { dubaiDate } from "../../../../../lib/seed/site-seed";
-import type { SiteAcademySpec } from "../../../../../lib/seed/site-world";
+import type { AuthData } from "#lib/auth-data";
+import { dubaiDate } from "#lib/seed/site-seed";
+import type { SiteAcademySpec } from "#lib/seed/site-world";
 import { ScopeRow } from "../entities/entities";
 import { getOrm } from "../orm";
 

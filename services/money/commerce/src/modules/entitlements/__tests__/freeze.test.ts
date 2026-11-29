@@ -5,7 +5,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, scheduling } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { systemActor, writeOp } from "../../commerce/services/op";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";

@@ -6,8 +6,8 @@ import { error as logError } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { development, files } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import {
   consentChanged,
   type ConsentChangedV1,

@@ -3,8 +3,8 @@ import { warn } from "encore.dev/log";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import type { StaffTransferCompletedV1 } from "../../../../../tenancy/src/infra/topics";
-import { COACH_ROLES } from "../../../../../../lib/coach-scope";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { COACH_ROLES } from "#lib/coach-scope";
+import { systemAuditMessage } from "#lib/system-audit";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
 import { publishGrant } from "../events/events";
 import { bumpVersion } from "./grants";

@@ -1,10 +1,10 @@
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { currentRegion } from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
-import { enforceResidency, residencyDecision } from "../../../../../../lib/region-cell";
+import { tenantCaller } from "#lib/authz";
+import { currentRegion } from "#lib/env-config";
+import { guard } from "#lib/errors";
+import { enforceResidency, residencyDecision } from "#lib/region-cell";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

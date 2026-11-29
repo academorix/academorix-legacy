@@ -2,9 +2,9 @@ import { fromPublicId, withGlobal } from "@academorix/db";
 import { info, warn } from "encore.dev/log";
 import { marketing, tenancy } from "~encore/clients";
 
-import { DEMO_ORGANIZATION } from "../../../../../lib/seed/demo-accounts";
-import type { DemoWorld } from "../../../../../lib/seed/demo-world";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+import { DEMO_ORGANIZATION } from "#lib/seed/demo-accounts";
+import type { DemoWorld } from "#lib/seed/demo-world";
+import { authAs, grant } from "#lib/synthetic-auth";
 import { AccountRow, TenantRow } from "../entities/entities";
 import { getOrm } from "../orm";
 

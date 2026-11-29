@@ -3,9 +3,9 @@ import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { assertPlanRoom } from "../../../../../../lib/plan-limits";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { assertPlanRoom } from "#lib/plan-limits";
 import { recordAudit } from "../../iam/functions/audit-publish";
 import { GrantRow } from "../../../database/entities/entities";
 import { publishGrant } from "../events/events";

@@ -1,6 +1,6 @@
 import type { withTenant } from "@academorix/db";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   AssignmentRow,
   AvailabilityRow,

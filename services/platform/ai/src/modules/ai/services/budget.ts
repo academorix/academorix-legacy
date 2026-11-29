@@ -3,7 +3,7 @@ import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { config } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { notifyBudgetAlert } from "./budget-alerts";
 import { getOrm } from "../../../database/orm";
 

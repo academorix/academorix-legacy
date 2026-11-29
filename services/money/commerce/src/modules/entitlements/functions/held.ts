@@ -1,7 +1,7 @@
 import { entitlementExceptionKeys } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { tenantRoot, type Tx } from "../../commerce/services/op";
 import { livePaygOrder, raisePaygInvoice } from "./payg";
 

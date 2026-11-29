@@ -5,9 +5,9 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { notifications, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, withCode } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { coded, withCode } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { recordAudit } from "../../safety/functions/audit-publish";
 import {
   emitIntentsOrThrow,

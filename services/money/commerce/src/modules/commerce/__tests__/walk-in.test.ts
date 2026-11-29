@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { commerce, identity } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { makeWorld } from "../../../__tests__/test-world";
 
 /*

@@ -11,9 +11,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { guard, coded, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { Caller } from "../../athletes/services/access";
 import { recordAudit } from "../../people/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

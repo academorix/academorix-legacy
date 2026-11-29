@@ -4,7 +4,7 @@ import { withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { hashPayToken, linkLive, newPayToken, payLinkUrl } from "../actions/pay-links";
 import { signStripePayload } from "../services/stripe";

@@ -6,11 +6,11 @@ import {
 } from "@simplewebauthn/server";
 import { api, type Header } from "encore.dev/api";
 
-import { caller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit } from "../../../../../../lib/rate-limit";
+import { caller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit } from "#lib/rate-limit";
 import { isTrustedHostname } from "../../identity/services/better-auth";
 import { idempotencyStore, passkeyStepUpChallenges, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";

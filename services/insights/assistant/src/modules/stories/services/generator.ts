@@ -34,12 +34,12 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { COACH_ROLES } from "../../../../../../lib/coach-scope";
-import type { CreateStoryDraftRequest } from "../../../../../../lib/contracts/community";
-import { hasRoleOn } from "../../../../../../lib/relations";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { COACH_ROLES } from "#lib/coach-scope";
+import type { CreateStoryDraftRequest } from "#lib/contracts/community";
+import { hasRoleOn } from "#lib/relations";
+import { authAs } from "#lib/synthetic-auth";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import { systemPrompt, userPrompt } from "../../capabilities/functions/capabilities";
@@ -52,7 +52,7 @@ import {
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { COMMUNITY_UNAVAILABLE, communityStories } from "../functions/community";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Auto stories (plan ai-full-scope §17): one moment → one branded story draft.

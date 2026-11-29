@@ -13,14 +13,10 @@ import { APIError } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { config, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission } from "../../../../../../lib/authz";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import {
-  reasonRule,
-  requireOperatorStepUp,
-  validOperatorReason,
-} from "../../../../../../lib/operator-authority";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission } from "#lib/authz";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { reasonRule, requireOperatorStepUp, validOperatorReason } from "#lib/operator-authority";
 import { publishChanged, recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { buildChain, parseSelector, type Chain } from "./chain";
@@ -30,7 +26,7 @@ import { effectiveSet, selectorString } from "../functions/read";
 import { definitionOf } from "./registry";
 import { sealSecret } from "./secrets";
 import type { EffectiveEntryWire } from "../functions/wire";
-import { coded, withCode } from "../../../../../../lib/errors";
+import { coded, withCode } from "#lib/errors";
 
 /*
  * Writes and resets (spec 049, Requirements 2.3, 3.1, 4, 6). Order of checks — each refusal

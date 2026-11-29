@@ -2,8 +2,8 @@ import { credentialStatus, latestCredentials, type CredentialStatus } from "@aca
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { dslRota, today } from "../services/core";
 import { StaffRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

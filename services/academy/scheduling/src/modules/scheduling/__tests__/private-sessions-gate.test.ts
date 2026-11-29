@@ -5,7 +5,7 @@ import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, scheduling } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   endpointsGatedAs,
   exposedEndpoints,
@@ -15,7 +15,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { gate } from "../functions/gate";
 import { at, opsWorld, type OpsWorld } from "../../../__tests__/test-world";
 

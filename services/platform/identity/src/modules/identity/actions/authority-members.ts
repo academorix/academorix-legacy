@@ -14,12 +14,12 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
-import type { AuthorityPrincipal } from "../../../../../../lib/auth-data";
-import { authorityCaller, caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthorityPrincipal } from "#lib/auth-data";
+import { authorityCaller, caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 
-import { hit, hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { hit, hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { idempotencyStore, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { authorityFacts } from "../services/authority-principal-store";

@@ -1,7 +1,7 @@
 import { fromPublicId, withGlobal } from "@academorix/db";
 import { settings } from "~encore/clients";
 
-import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../../../../../lib/legacy-settings";
+import { legacySettingsDeleteOn, unsavedLegacyRows } from "#lib/legacy-settings";
 import { getOrm } from "../../../database/orm";
 
 /*

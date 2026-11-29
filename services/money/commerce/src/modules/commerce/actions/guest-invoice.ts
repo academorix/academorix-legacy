@@ -3,8 +3,8 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { InvoiceRow, OrderRow } from "../../../database/entities/entities";
 import { voidExternalOrder } from "./external-orders";
 import { resolveIssuer } from "../services/issuer";
@@ -12,7 +12,7 @@ import { DERIVED, systemActor, userActor, writeOp, type Actor } from "../service
 import { createOrder } from "../functions/orders";
 import { insertPayLink } from "./pay-links";
 import { loadSettings } from "../../settings/functions/settings";
-import { withoutDemoTenants } from "../../../../../../lib/demo-tenants";
+import { withoutDemoTenants } from "#lib/demo-tenants";
 import { tenancy } from "~encore/clients";
 import { withTenant } from "@academorix/db";
 import { getOrm } from "../../../database/orm";

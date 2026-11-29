@@ -10,11 +10,11 @@ import { info, warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
 
-import { ALL_SITE_APEXES, envConfig } from "../../../../../../lib/env-config";
-import { lazyRequire } from "../../../../../../lib/lazy-require";
-import type { RateLimitKey, RateLimitRule } from "../../../../../../lib/rate-limit";
-import { isSiteHost } from "../../../../../../lib/site-hosts";
-import { fakeProviders } from "../../../../../../lib/provider-mode";
+import { ALL_SITE_APEXES, envConfig } from "#lib/env-config";
+import { lazyRequire } from "#lib/lazy-require";
+import type { RateLimitKey, RateLimitRule } from "#lib/rate-limit";
+import { isSiteHost } from "#lib/site-hosts";
+import { fakeProviders } from "#lib/provider-mode";
 import {
   authRateLimitStorage,
   CLIENT_IP_HEADER,
@@ -71,7 +71,7 @@ import {
 } from "../../sign_in/functions/sign-in-hosts";
 import { consoleHandoffPlugin } from "../../console/services/console-handoff-redeem";
 import { devSeedSignInPlugin } from "../../../database/seeders/dev-seed-sign-in";
-import { testEnvAllowed } from "../../../../../../lib/test-env-only";
+import { testEnvAllowed } from "#lib/test-env-only";
 import { operatorSignInPlugin } from "../../operator/services/operator-sign-in";
 import { ssoRedeemPlugin } from "../../sso/functions/sso-redeem";
 import { securityHooksPlugin } from "../../security/functions/security-hooks";

@@ -8,10 +8,10 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit } from "../../../../../../lib/rate-limit";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit } from "#lib/rate-limit";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { inTenant, me, namesOf, rootOf, type Caller } from "../../campaigns/services/shared";

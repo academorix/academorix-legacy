@@ -16,16 +16,13 @@ import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { community, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { typeGateSink } from "../../../../../../lib/module-gate";
-import { reasonRule, validOperatorReason } from "../../../../../../lib/operator-authority";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
-import { readType, typeVerdict } from "../../../../../../lib/type-gate";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { typeGateSink } from "#lib/module-gate";
+import { reasonRule, validOperatorReason } from "#lib/operator-authority";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
+import { readType, typeVerdict } from "#lib/type-gate";
 import { publishOverrideChanged, recordAudit } from "../../config/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

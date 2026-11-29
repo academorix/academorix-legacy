@@ -7,7 +7,7 @@ import {
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { resolveIssuer } from "../services/issuer";
 import { userActor } from "../services/op";
 import { me, read, staff } from "../services/shared";

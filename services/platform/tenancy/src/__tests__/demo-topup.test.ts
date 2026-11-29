@@ -19,9 +19,9 @@ import {
   website,
 } from "~encore/clients";
 
-import { isDemoWorldAddress } from "../../../../lib/seed/demo-accounts";
-import { buildDemoWorld } from "../../../../lib/seed/demo-world";
-import type { SeedEnvironment } from "../../../../lib/seed/policy";
+import { isDemoWorldAddress } from "#lib/seed/demo-accounts";
+import { buildDemoWorld } from "#lib/seed/demo-world";
+import type { SeedEnvironment } from "#lib/seed/policy";
 import {
   TOP_UP_FILLED_TABLES,
   TOP_UP_MODE,
@@ -29,7 +29,7 @@ import {
   parseTopUpStep,
   topUpAllowed,
   topUpStepNames,
-} from "../../../../lib/seed/top-up";
+} from "#lib/seed/top-up";
 import {
   COMMUNITY_CAST,
   COMMUNITY_FOLLOWS,
@@ -39,8 +39,8 @@ import {
   HELD_COMMENT_BODY,
   TOP_UP_OWNERS,
   WEBSITE_PROMOTIONS,
-} from "../../../../lib/seed/top-up-content";
-import { authAs, grant, idem } from "../../../../lib/testing";
+} from "#lib/seed/top-up-content";
+import { authAs, grant, idem } from "#lib/testing";
 import { opsAdmitted, opsAllowed, seedModeOf } from "../database/seeders/demo-ops";
 import { demoStepNames, demoTenants } from "../database/seeders/demo-run";
 import { runTopUpStep } from "../database/seeders/demo-topup";

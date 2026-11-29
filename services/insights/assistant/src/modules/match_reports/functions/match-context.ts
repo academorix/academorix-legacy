@@ -1,10 +1,10 @@
 import { halftimeFacts, type MatchLogKind, type MatchReportInput } from "@academorix/domain";
 import { competition } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
+import { tenantCaller } from "#lib/authz";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import type { BuiltContext } from "../../assistant/functions/context";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Match Day (plan ai-full-scope §16): what the assistant may read about a match, from

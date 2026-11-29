@@ -16,12 +16,12 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, identity, reports } from "~encore/clients";
 
-import { consoleRoleOf } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller, toIamGrants } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { consoleRoleOf } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller, toIamGrants } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   contentKey,
   queueJob,
@@ -30,11 +30,11 @@ import {
   storeExportFile,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { exportFiles, jobs } from "../../reports/functions/job-ports";
-import { coversPath } from "../../../../../../lib/relations";
-import { requireEnrolledSecondFactor } from "../../../../../../lib/step-up";
+import { coversPath } from "#lib/relations";
+import { requireEnrolledSecondFactor } from "#lib/step-up";
 import { recordAudit } from "../../reports/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs";
@@ -71,7 +71,7 @@ import type {
   ReportScheduleViewWire,
   SavedReportViewWire,
 } from "../../reports/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need

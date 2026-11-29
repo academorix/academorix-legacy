@@ -2,7 +2,7 @@ import { HandlerResponse } from "encore.dev/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, outcomeOf } from "../../../../../../lib/testing";
+import { authAs, grant, idem, outcomeOf } from "#lib/testing";
 import settingsService from "../../../../encore.service";
 import { noStore } from "../services/no-store";
 import { etagOf } from "../functions/read";

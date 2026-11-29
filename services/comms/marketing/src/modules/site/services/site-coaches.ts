@@ -13,8 +13,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { iam, scheduling, settings, tenancy } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { getOrm } from "../../../database/orm";
 import { liveTeamSwitches, storedSwitches } from "./site-team-switches";
 import { tid } from "../../campaigns/services/tenant-sql";

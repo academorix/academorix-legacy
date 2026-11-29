@@ -4,7 +4,7 @@ import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, idem, testSlug } from "#lib/testing";
 import {
   accountExports,
   nextAllowed,

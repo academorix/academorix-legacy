@@ -1,8 +1,8 @@
 import { appMeta } from "encore.dev";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
 
 /*
  * First-use family consent (owner decision of 27 Nov 2026, FIG-88; round-1 review D4a): a stylised

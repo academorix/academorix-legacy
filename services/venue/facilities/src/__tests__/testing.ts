@@ -1,6 +1,6 @@
 import { tenancy } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import type { OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 
 /*

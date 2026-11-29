@@ -13,7 +13,7 @@ import {
   letters,
   type TestWorld,
 } from "../../../../../../academy/people/src/__tests__/testing";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload";

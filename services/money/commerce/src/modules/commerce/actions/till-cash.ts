@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { loadNames } from "../services/names";
 import { holds, me, read } from "../services/shared";
 

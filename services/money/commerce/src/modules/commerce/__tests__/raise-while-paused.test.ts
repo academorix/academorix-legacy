@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, settings } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { raiseRefusal, RAISE_WHILE_PAUSED_KEY } from "../functions/raise-while-paused";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 

@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, scheduling } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   dayFromNow,
   oneOff,

@@ -2,9 +2,9 @@ import { withScope } from "@academorix/db";
 import { likePattern, parseSearchRequest } from "@academorix/domain";
 import { api, type Query } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { staffReadScope } from "../../../../../../lib/coach-scope";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { staffReadScope } from "#lib/coach-scope";
+import { coded, guard } from "#lib/errors";
 import { EventRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

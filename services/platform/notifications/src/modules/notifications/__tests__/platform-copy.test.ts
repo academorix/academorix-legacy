@@ -2,7 +2,7 @@ import { uuidv7, withGlobal, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../../../../money/commerce/src/__tests__/test-world";
 import { renderCopy } from "../services/copy";
 import { getOrm } from "../../../database/orm";

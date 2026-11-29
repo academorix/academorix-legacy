@@ -2,7 +2,7 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { SkillChallengeRow } from "../functions/skills-entities";
 import { setTenantFlag, skillsWorld, type SkillsWorld } from "../../../__tests__/test-world";

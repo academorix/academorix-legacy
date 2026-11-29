@@ -19,9 +19,9 @@ import {
 
 import { normaliseWidgetSite } from "@academorix/domain";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
-import type { SeedNewsPost } from "../../../../../lib/seed/site-content-elite";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant } from "#lib/synthetic-auth";
+import type { SeedNewsPost } from "#lib/seed/site-content-elite";
 import { seedLegal } from "./dev-seed-website-legal";
 import { seedMarks } from "./dev-seed-website-marks";
 import { seedOffers } from "./dev-seed-website-offers";
@@ -44,14 +44,14 @@ import {
   type SiteIds,
   type WebsiteSeedInput,
   type WebsiteSeedResult,
-} from "../../../../../lib/seed/site-seed";
+} from "#lib/seed/site-seed";
 import {
   SITE_REGIONS,
   siteAcademy,
   type SiteAcademySpec,
   type SiteTeamSpec,
   type SiteTrialSpec,
-} from "../../../../../lib/seed/site-world";
+} from "#lib/seed/site-world";
 
 /*
  * The website step of the demo world (owner, 15 Nov: the demo academies' websites come from our

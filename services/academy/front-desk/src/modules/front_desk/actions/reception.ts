@@ -14,11 +14,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { people, safety, scheduling, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { pendingApprovalCount } from "../../approvals/actions/approvals";
 import { checkInNeedsCode } from "../../reception/listeners/settings-read";
 import { idempotencyStore } from "../../../infra/cache";

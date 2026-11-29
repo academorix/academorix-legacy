@@ -7,7 +7,7 @@ import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { verificationPolicy } from "../../cases/services/policy-read.service";
 import {

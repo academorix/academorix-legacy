@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createAmazonBedrock } from "@ai-sdk/amazon-bedrock";
 import { describe, expect, it } from "vitest";
 
-import { converseFetch, type ConverseScript } from "../../../../../../lib/ai/bedrock-converse-fake";
+import { converseFetch, type ConverseScript } from "#lib/ai/bedrock-converse-fake";
 import type { AgentModel } from "../../chat/functions/types";
 
 import { wantsHelp } from "../../help/functions/help";

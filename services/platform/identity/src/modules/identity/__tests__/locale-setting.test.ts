@@ -2,7 +2,7 @@ import { checkValue } from "@academorix/settings";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import identitySettings from "../functions/settings";
 
 /*

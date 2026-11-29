@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { getAuth } from "../services/better-auth";
 import { ANSWER_FLOOR_MS, failureCode, holdToFloor, raceToFloor } from "../functions/equal-timing";
 import { devOutboxEntry } from "../services/mailer";

@@ -4,8 +4,8 @@
 import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 
 import {
   bookableFacilitiesHandler,

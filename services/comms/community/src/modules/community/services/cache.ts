@@ -5,15 +5,11 @@ import {
   expireInSeconds,
 } from "encore.dev/storage/cache";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { cluster } from "../../../../../../lib/cache-cluster";
-import {
-  idempotencyActor,
-  type IdempotencyKey,
-  type IdempotencyRecord,
-} from "../../../../../../lib/idempotency";
-import type { RateLimitKey } from "../../../../../../lib/rate-limit";
-import type { RelayEntry, RelayKey, RelayLogKey } from "../../../../../../lib/realtime/relay";
+import type { AuthData } from "#lib/auth-data";
+import { cluster } from "#lib/cache-cluster";
+import { idempotencyActor, type IdempotencyKey, type IdempotencyRecord } from "#lib/idempotency";
+import type { RateLimitKey } from "#lib/rate-limit";
+import type { RelayEntry, RelayKey, RelayLogKey } from "#lib/realtime/relay";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "community/idem/:tenant/:op/:key",

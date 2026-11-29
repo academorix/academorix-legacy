@@ -4,9 +4,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { assertStorageRoom } from "../../../../../../lib/plan-limits";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { assertStorageRoom } from "#lib/plan-limits";
 import { removeStrictFile } from "./api";
 import { recordAudit } from "../functions/audit-publish";
 import { careFiles, isObjectNotFound } from "../services/bucket";

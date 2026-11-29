@@ -4,10 +4,10 @@ import { AI_CONNECTOR_TOOL_SCOPE, type AiPermissionId } from "@academorix/domain
 import { api } from "encore.dev/api";
 import { ai, commerce, people } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { getAuthData } from "~encore/auth";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../ai_consent/functions/minors";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent";
 import {

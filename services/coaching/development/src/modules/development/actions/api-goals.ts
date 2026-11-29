@@ -27,12 +27,12 @@ import { appMeta } from "encore.dev";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { openDevSeedAllowed } from "../../../../../../lib/seed/policy";
-import { assertDemoSeedAllowed } from "../../../../../../lib/seed/tenant-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { openDevSeedAllowed } from "#lib/seed/policy";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
@@ -97,7 +97,7 @@ import type {
   GoalTargetWire,
   TeamGoalsOverviewWire,
 } from "../functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../functions/gate";
 
 /*

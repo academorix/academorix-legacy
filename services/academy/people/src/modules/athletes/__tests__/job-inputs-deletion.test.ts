@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { JobInputStoreError } from "../../../../../../lib/job-inputs";
+import { JobInputStoreError } from "#lib/job-inputs";
 import {
   errorShape,
   JobFailure,
@@ -11,7 +11,7 @@ import {
   runQueuedJob,
   type JobHandler,
   type JobsPort,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { jobInputs } from "../actions/job-inputs";
 import { getOrm as peopleOrm } from "../../../database/orm";
 import { buildTestWorld, letters, type TestWorld } from "../../../__tests__/testing";

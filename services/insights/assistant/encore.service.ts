@@ -1,9 +1,9 @@
 import { Service } from "encore.dev/service";
 
-import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
+import { impersonationGuard } from "#lib/impersonation";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/assistant/functions/support-recorder";
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * assistant — the Academorix Assistant's capabilities (product tier of the AI engine,

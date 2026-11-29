@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { unitMoves } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
@@ -10,7 +10,7 @@ import {
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../lib/seed/tenant-data";
+} from "#lib/seed/tenant-data";
 import { applyPayment, PAYABLE } from "../../modules/billing/functions/billing";
 import { onAttendanceConflict } from "../../modules/entitlements/actions/exceptions";
 import { lockAthleteUnits } from "../../modules/entitlements/listeners/consumption";

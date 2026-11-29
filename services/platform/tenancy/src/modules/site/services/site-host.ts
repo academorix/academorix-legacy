@@ -1,8 +1,8 @@
 import { WORKSPACE_SLUG_MIN, workspaceSlugProblem } from "@academorix/domain";
 import { withGlobal } from "@academorix/db";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { siteHostPrefix, siteSlugHost } from "../../../../../../lib/site-hosts";
+import { envConfig } from "#lib/env-config";
+import { siteHostPrefix, siteSlugHost } from "#lib/site-hosts";
 import { verifiedDomainsOf, verifiedDomainTenant } from "../../domain/services/domain-lookup";
 import { normaliseHostname } from "../../tenancy/actions/domains";
 import { TenantRow } from "../../../database/entities/entities";

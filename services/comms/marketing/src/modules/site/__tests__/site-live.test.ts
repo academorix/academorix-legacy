@@ -10,8 +10,8 @@ import type { SiteDocumentV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, iam, identity, marketing, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import {
   opsWorld,

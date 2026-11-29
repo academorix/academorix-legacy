@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, settings } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { AthleteRow } from "../../../database/entities/entities";
 import { ownLoginMinAge } from "../actions/internal";
 import { getOrm } from "../../../database/orm";

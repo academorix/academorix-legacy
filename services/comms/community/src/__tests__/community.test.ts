@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, people, safety, tenancy } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { PostRow } from "../database/entities/entities";
 import { GuardianLinkRow } from "../../../../academy/people/src/database/entities/entities";
 import { getOrm as peopleOrm } from "../../../../academy/people/src/database/orm";

@@ -1,7 +1,7 @@
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { auditMessage, type AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { systemAuditMessage } from "#lib/system-audit";
 
 /** Publish `audit.recorded` v1 for one of this service's facts (ids + counts, never text). */
 export async function recordAudit(a: AuthData, tenantId: string, input: AuditInput): Promise<void> {

@@ -1,4 +1,4 @@
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   AGEING_BUCKETS,
   ATTENDANCE_DIMENSIONS,

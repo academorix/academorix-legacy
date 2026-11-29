@@ -15,12 +15,12 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { assertStorageRoom } from "../../../../../../lib/plan-limits";
-import { readOnlyError, suspendedError } from "../../../../../../lib/read-only";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { assertStorageRoom } from "#lib/plan-limits";
+import { readOnlyError, suspendedError } from "#lib/read-only";
 import { attachmentMimeAllowed, isAssistantAttachment } from "./assistant-attachment";
 import { recordAudit } from "../functions/audit-publish";
 import {

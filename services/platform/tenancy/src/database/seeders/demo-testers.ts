@@ -3,10 +3,10 @@ import { withGlobal } from "@academorix/db";
 import { info } from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
-import { coded } from "../../../../../lib/errors";
-import { DEMO_ACCOUNTS } from "../../../../../lib/seed/demo-accounts";
-import { buildDemoWorld } from "../../../../../lib/seed/demo-world";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+import { coded } from "#lib/errors";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
+import { buildDemoWorld } from "#lib/seed/demo-world";
+import { authAs, grant } from "#lib/synthetic-auth";
 import { isDemoTenantRow } from "./dev-seed";
 import { TenantRow } from "../entities/entities";
 import { getOrm } from "../orm";

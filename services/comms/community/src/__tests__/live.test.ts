@@ -4,7 +4,7 @@ import { community } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { LiveRow } from "../database/entities/entities";
 import { purgeTenant } from "../modules/data_lifecycle/actions/lifecycle";
 import { getOrm } from "../database/orm";

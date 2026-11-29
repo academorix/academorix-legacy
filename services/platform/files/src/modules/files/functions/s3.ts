@@ -1,4 +1,4 @@
-import { amzDate, sha256Hex as sha256, signV4 } from "../../../../../../lib/sigv4";
+import { amzDate, sha256Hex as sha256, signV4 } from "#lib/sigv4";
 
 export { signV4 };
 

@@ -24,11 +24,11 @@ import { error as logError } from "encore.dev/log";
 import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 import { commerce, tenancy } from "~encore/clients";
 
-import { cluster } from "../../../../../../lib/cache-cluster";
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hitIp } from "../../../../../../lib/rate-limit";
+import { cluster } from "#lib/cache-cluster";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hitIp } from "#lib/rate-limit";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";

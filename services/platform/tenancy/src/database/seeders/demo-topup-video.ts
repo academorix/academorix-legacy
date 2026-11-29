@@ -1,6 +1,6 @@
 import { ai, competition, config, files, tenancy, video_analysis } from "~encore/clients";
 
-import { TOP_UP_OWNERS } from "../../../../../lib/seed/top-up-content";
+import { TOP_UP_OWNERS } from "#lib/seed/top-up-content";
 import type { DemoSeedContext } from "./demo-world-context";
 
 /*

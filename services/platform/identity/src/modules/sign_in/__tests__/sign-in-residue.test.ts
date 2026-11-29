@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
 import { codeBrowserIdentifier, codeIdentifier } from "../functions/sign-in-code-rule";
 import { eraseSignInResidue, purgeSignInResidue } from "../actions/sign-in-residue";

@@ -8,11 +8,7 @@ import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 
 /*

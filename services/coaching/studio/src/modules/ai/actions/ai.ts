@@ -8,9 +8,9 @@ import {
 import { api, type Header } from "encore.dev/api";
 import { ai, safety } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { boardFacts, linkedAthleteIds } from "../functions/ai-facts";
 import { idempotencyStore } from "../../../infra/cache";
 import { requireStaff, validContent } from "../../boards/services/shared";

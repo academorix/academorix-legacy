@@ -2,7 +2,7 @@ import { createHash, randomInt } from "node:crypto";
 
 import { notifications } from "~encore/clients";
 
-import { fakeProviders } from "../../../../../../lib/provider-mode";
+import { fakeProviders } from "#lib/provider-mode";
 import { previewPhoneCodes } from "../../../infra/cache";
 import { twilioVerify } from "./secrets";
 

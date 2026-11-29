@@ -16,8 +16,8 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
-import { envConfig, type EnvName } from "../../../../../../lib/env-config";
-import { assertFakesAllowed } from "../../../../../../lib/provider-mode";
+import { envConfig, type EnvName } from "#lib/env-config";
+import { assertFakesAllowed } from "#lib/provider-mode";
 import { getOrm } from "../../../database/orm";
 
 /*

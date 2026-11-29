@@ -10,7 +10,7 @@ import {
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../../lib/seed/tenant-data";
+} from "#lib/seed/tenant-data";
 import { getOrm } from "../../../database/orm";
 
 /*

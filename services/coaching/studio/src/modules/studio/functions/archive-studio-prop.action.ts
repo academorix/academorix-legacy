@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "#lib/kit/declaration";
 
 export const archiveStudioProp = defineAction({
   key: "studio_prop.archive",

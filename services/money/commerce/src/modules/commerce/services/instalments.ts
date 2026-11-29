@@ -1,7 +1,7 @@
 import { APIError } from "encore.dev/api";
-import { withCode } from "../../../../../../lib/errors";
+import { withCode } from "#lib/errors";
 
-import { assertFakesAllowed } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed } from "#lib/provider-mode";
 
 /*
  * Instalment plans are a SCHEDULE RECORD only (money audit J-L4): nothing charges an instalment on

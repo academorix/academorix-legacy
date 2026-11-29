@@ -1,6 +1,6 @@
 import { Topic } from "encore.dev/pubsub";
 
-import type { JobRequestedV1 } from "../../../../lib/queued-jobs";
+import type { JobRequestedV1 } from "#lib/queued-jobs";
 
 /*
  * commerce's domain events (v1). Staged in the write's transaction (outbox.ts) and published

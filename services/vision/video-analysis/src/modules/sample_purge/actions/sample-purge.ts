@@ -10,9 +10,9 @@ import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { audit, development, studio } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import { isProduction } from "../../../../../../lib/seed/policy";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { isProduction } from "#lib/seed/policy";
 import { recordAudit } from "../../video_analysis/functions/audit-publish";
 import {
   VideoJobRow,

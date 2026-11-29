@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * Where a team runs, for an academy website's sport and branch filters (sites revamp, content

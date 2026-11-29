@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, frontdesk, notifications } from "~encore/clients";
 
 import { onRefundChanged } from "../../../../../../academy/front-desk/src/modules/approvals/actions/approvals";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { onRefunds } from "../../../../../../platform/notifications/src/modules/notifications/listeners/subscriptions";
 import type { RefundChangedV1 } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";

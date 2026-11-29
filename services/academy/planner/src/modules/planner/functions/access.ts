@@ -1,6 +1,6 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
 
 /*
  * Who may plan, decided on the server only, in one function (`canPlan`). The client hides what a person cannot do and

@@ -12,11 +12,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { MaxLen, MinLen } from "encore.dev/validate";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { envConfig, shortLinkUrl } from "../../../../../../lib/env-config";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hitIp } from "../../../../../../lib/rate-limit";
+import { requirePermission } from "#lib/authz";
+import { envConfig, shortLinkUrl } from "#lib/env-config";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hitIp } from "#lib/rate-limit";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { gate } from "../../marketing/functions/gate";

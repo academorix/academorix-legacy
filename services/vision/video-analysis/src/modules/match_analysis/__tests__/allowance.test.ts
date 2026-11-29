@@ -2,8 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import {
   AiVideoAllowance,
   allowanceFor,

@@ -5,8 +5,8 @@ import {
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   suspendedGuard,
-} from "../../lib/read-only";
-import { principalGuard } from "../../lib/principal-guard";
+} from "#lib/read-only";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs

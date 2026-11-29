@@ -1,7 +1,7 @@
 import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { addMembership } from "../actions/api";
 import { db } from "../../../infra/database";
 import {

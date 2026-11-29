@@ -2,7 +2,7 @@ import { communityMediaConsent } from "@academorix/domain";
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { AthleteFactRow, PostRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

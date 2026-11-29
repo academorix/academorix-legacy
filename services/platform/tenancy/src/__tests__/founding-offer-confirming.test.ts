@@ -3,7 +3,7 @@ import { FOUNDING_OFFER_DEFAULTS, priceQuote, quotedPeriodMinor } from "@academo
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../audit/src/infra/topics";
 import { redeemAcademyInvite } from "../modules/tenancy/actions/academy-invites";
 import { db } from "../infra/database";

@@ -11,7 +11,7 @@ import {
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { CAPABILITIES } from "../../capabilities/functions/capabilities";
 import { CAPABILITY as CHAT_CAPABILITY } from "../../chat/services/chat-agent";
 import { MCP_TOOLS } from "../../connectors/actions/mcp";

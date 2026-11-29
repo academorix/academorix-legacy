@@ -9,8 +9,8 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, people, settings } from "~encore/clients";
 
-import { announce, memberChange } from "../../../../../../lib/realtime/changes";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { announce, memberChange } from "#lib/realtime/changes";
+import { authAs } from "#lib/synthetic-auth";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { batchScope, mapLimit, withBatchScope } from "../functions/batch-reads";
 import {

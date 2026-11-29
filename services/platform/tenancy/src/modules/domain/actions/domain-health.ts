@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import {
   certificateOf,
   DnsLookupUnknown,

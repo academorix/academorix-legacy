@@ -4,7 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   buildTestWorld,
   draft,

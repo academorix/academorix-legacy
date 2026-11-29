@@ -6,9 +6,9 @@ import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { error } from "encore.dev/log";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { hitIp, retryAfterOf } from "../../../../../../lib/rate-limit";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { envConfig } from "#lib/env-config";
+import { hitIp, retryAfterOf } from "#lib/rate-limit";
+import { readAppSecret } from "#lib/secrets";
 import { recordSystemAudit } from "../../people/functions/audit-publish";
 import { LeadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

@@ -1,9 +1,9 @@
 import { isWithin } from "@academorix/domain";
 import { iam } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
 
 /*
  * MS-3 (ACA-814): who may name a payee on an expense claim when the setting

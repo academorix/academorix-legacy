@@ -3,8 +3,8 @@ import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety, scheduling, studio, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { coachedFixture } from "../services/access";
 import { VideoTrackIdentityRow, VideoTrackPathRow } from "../../../database/entities/entities";
 import { onConsentChanged } from "../actions/internal";

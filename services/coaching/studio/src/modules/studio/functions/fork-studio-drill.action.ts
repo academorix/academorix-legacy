@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "#lib/kit/declaration";
 
 export const forkStudioDrill = defineAction({
   key: "fork_studio_drill.run",

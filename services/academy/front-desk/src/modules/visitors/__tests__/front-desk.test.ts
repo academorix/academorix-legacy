@@ -4,7 +4,7 @@ import { commerce, frontdesk, people, safety, scheduling, tenancy } from "~encor
 import { onGuardianLinked as onSafetyGuardianLinked } from "../../../../../../care/safety/src/modules/read_model/actions/internal";
 import { onRosterChanged } from "../../../../../../care/safety/src/modules/read_model/listeners/wiring";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../../../../people/src/__tests__/testing";
 import {
   dayFromNow,

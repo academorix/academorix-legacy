@@ -2,8 +2,8 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
-import { envConfig } from "../../../../lib/env-config";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { envConfig } from "#lib/env-config";
+import { authAs, grant, idem } from "#lib/testing";
 import { ShareTokenRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { code, devWorld, type DevWorld, seedEnrollment } from "./test-world";

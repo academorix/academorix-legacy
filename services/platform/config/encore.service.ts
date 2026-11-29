@@ -1,7 +1,7 @@
 import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
-import { registerEdgeProof } from "../../lib/rate-limit";
-import { readAppSecret } from "../../lib/secrets";
+import { registerEdgeProof } from "#lib/rate-limit";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
@@ -10,8 +10,8 @@ import { readAppSecret } from "../../lib/secrets";
 const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 
-import { readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
-import { principalGuard } from "../../lib/principal-guard";
+import { readOnlyAuthExposed, readOnlyAuthInternal } from "#lib/read-only";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * config — remote configuration (spec 042). Owns release policy, platform status and feature-flag

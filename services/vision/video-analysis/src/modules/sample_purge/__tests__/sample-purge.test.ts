@@ -2,9 +2,9 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { development, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { auditMessage } from "../../../../../../lib/audit";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { auditMessage } from "#lib/audit";
+import { idem } from "#lib/testing";
 import {
   MetricReadingRow,
   SuggestionRow,

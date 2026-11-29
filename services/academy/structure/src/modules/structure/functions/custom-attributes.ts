@@ -12,10 +12,10 @@ import {
   type SportKey,
 } from "@academorix/domain";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { ActionContext, ActionResult } from "#lib/kit/action";
 import { CustomAttributeRow, type CustomAttribute } from "../../../database/entities/entities";
 
 /*

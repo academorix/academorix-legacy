@@ -4,13 +4,13 @@ import type * as AnthropicSdk from "@ai-sdk/anthropic";
 import type * as AiSdk from "ai";
 import type { LanguageModel, ToolSet } from "ai";
 
-import { converseFetch, echoConverse } from "../../../../../../lib/ai/bedrock-converse-fake";
+import { converseFetch, echoConverse } from "#lib/ai/bedrock-converse-fake";
 import {
   echoMantle,
   mantleFetch,
   type MantleScript,
   type MantleSeen,
-} from "../../../../../../lib/ai/bedrock-mantle-fake";
+} from "#lib/ai/bedrock-mantle-fake";
 import { BEDROCK_REGION, bedrockAdapterOf, type BedrockAdapter } from "./bedrock-policy";
 import { liveLegalVersion, routeOf, routeRefusalOf } from "./bedrock-route-gate";
 import {
@@ -24,9 +24,9 @@ import {
 import { IMAGE_TEXT_ONLY_REFUSED, imagesFitModel, type EngineImage } from "./image-input";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
-import { coded } from "../../../../../../lib/errors";
-import { lazyRequire } from "../../../../../../lib/lazy-require";
-import { assertFakesAllowed } from "../../../../../../lib/provider-mode";
+import { coded } from "#lib/errors";
+import { lazyRequire } from "#lib/lazy-require";
+import { assertFakesAllowed } from "#lib/provider-mode";
 import {
   supportsFallbacks,
   type StepCallOptions,

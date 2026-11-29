@@ -1,7 +1,7 @@
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { liveBranchCount, planOf, planUsageCounts } from "./plans";

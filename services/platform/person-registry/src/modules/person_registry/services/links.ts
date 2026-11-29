@@ -3,10 +3,10 @@ import { randomBytes } from "node:crypto";
 import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { decideLink, endLink, type PersonLink } from "@academorix/domain";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext, ActionResult } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { ActionContext, ActionResult } from "#lib/kit/action";
 import {
   dobHash,
   ISO_DATE,

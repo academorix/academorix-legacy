@@ -1,5 +1,5 @@
 import { APIError } from "encore.dev/api";
-import { withCode } from "../../../../../../lib/errors";
+import { withCode } from "#lib/errors";
 import {
   ageOn,
   cardProposalForPb,

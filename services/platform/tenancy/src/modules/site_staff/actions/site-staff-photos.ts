@@ -2,8 +2,8 @@ import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academor
 import { api } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { getOrm } from "../../../database/orm";
 
 /*

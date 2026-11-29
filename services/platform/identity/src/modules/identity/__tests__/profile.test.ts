@@ -2,7 +2,7 @@ import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { db } from "../../../infra/database";
 
 import { cleanAvatar, cleanPreferredName } from "../actions/profile";

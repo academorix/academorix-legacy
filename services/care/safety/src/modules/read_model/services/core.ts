@@ -10,17 +10,17 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
-import { coded } from "../../../../../../lib/errors";
-import { ownLoginOf } from "../../../../../../lib/own-login";
+import { coded } from "#lib/errors";
+import { ownLoginOf } from "#lib/own-login";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { allowedOn } from "../../../../../../lib/relations";
-import { pushToStaff } from "../../../../../../lib/staff-push";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { allowedOn } from "#lib/relations";
+import { pushToStaff } from "#lib/staff-push";
 import { recordAudit } from "../../safety/functions/audit-publish";
 import { getOrm } from "../../../database/orm";
 import {

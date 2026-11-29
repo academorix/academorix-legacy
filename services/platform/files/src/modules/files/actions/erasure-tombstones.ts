@@ -6,8 +6,8 @@ import {
   TOMBSTONE_DIR,
   tombstoneKey,
   type ErasureTombstone,
-} from "../../../../../../lib/erasure-tombstones";
-import { coded, guard } from "../../../../../../lib/errors";
+} from "#lib/erasure-tombstones";
+import { coded, guard } from "#lib/errors";
 import { careFiles } from "../services/bucket";
 import { withStorageRetry } from "../services/storage-retry";
 

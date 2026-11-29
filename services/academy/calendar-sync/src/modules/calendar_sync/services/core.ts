@@ -3,7 +3,7 @@ import { Topic } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 import { scheduling } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { tokenKeyring, type Provider } from "./config";

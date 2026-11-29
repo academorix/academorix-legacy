@@ -7,9 +7,9 @@ import {
   accountErased,
   type AccountErasedV1,
 } from "../../../../../../platform/identity/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../../safety/functions/audit-publish";
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { ageOf, ERASED_NAME } from "../services/core";
 import { knownTenants } from "./internal";
 import { getOrm } from "../../../database/orm";

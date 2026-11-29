@@ -15,8 +15,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
+import { envConfig } from "#lib/env-config";
+import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import type { PublicSiteWire } from "./site";
 import { platformExtras } from "./site-words";

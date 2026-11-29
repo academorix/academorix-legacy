@@ -2,10 +2,10 @@ import { avatarConfigWire, parseAvatarConfig } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { visibleAthlete, loadViewer, type Viewer } from "../services/access";
 import { recordAudit } from "../../people/functions/audit-publish";

@@ -3,9 +3,9 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { noticeCoach } from "./analysis-notice.function";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { videoAllowance, type VideoReleaseReason } from "./allowance";
 import type { BatchClient, BatchJobView } from "../functions/batch-client";
 import { batchRuntime, type BatchRuntime } from "./batch-config";

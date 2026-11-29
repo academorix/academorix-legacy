@@ -5,11 +5,11 @@ import { secret } from "encore.dev/config";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
-import { consume, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { guard } from "#lib/errors";
+import { consume, type RateLimitRule } from "#lib/rate-limit";
+import { readAppSecret } from "#lib/secrets";
 import {
   CUSTOM_HOST_HEADER,
   ESRI_ATTRIBUTION,

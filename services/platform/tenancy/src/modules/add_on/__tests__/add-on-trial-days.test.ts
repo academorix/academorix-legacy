@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import {
   asOperator,
   OPERATOR_REASON,

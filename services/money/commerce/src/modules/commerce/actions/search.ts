@@ -1,7 +1,7 @@
 import { likePattern, parseSearchRequest } from "@academorix/domain";
 import { api, type Query } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { InvoiceRow, OrderRow } from "../../../database/entities/entities";
 import { holds, me, readScoped } from "../services/shared";
 

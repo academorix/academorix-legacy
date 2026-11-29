@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, uuidv7, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { cleanRecord } from "../modules/support/actions/api-key-requests";
 import { getOrm } from "../database/orm";
 import { supportWorld, type SupportWorld } from "../contracts/testing/test-world";

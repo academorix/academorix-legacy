@@ -32,10 +32,10 @@ import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academo
 import { files } from "~encore/clients";
 import { api, type APIError, type Header } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, holdsAsStaff, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "../../safeguarding/actions/no-lead";
 import { recordAudit, recordSystemAudit } from "../../safety/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

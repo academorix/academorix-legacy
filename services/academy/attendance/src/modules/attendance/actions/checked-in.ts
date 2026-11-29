@@ -1,9 +1,9 @@
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { allowedOn } from "../../../../../../lib/relations";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { allowedOn } from "#lib/relations";
 import { checkedInCounts } from "../functions/checked-in-rule.function";
 import { MarkRow, RegisterRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

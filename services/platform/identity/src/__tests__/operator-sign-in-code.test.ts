@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, support } from "~encore/clients";
 
-import { testSlug } from "../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { getAuth } from "../modules/identity/services/better-auth";
 import { db } from "../infra/database";
 import {

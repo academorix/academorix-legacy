@@ -1,8 +1,8 @@
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { iam, identity, reports, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * Test world for reports' `encore test` suites (never called by service code): an academy

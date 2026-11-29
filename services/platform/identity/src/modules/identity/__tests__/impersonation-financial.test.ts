@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, support, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import {
   supportWorld,
   type SupportWorld,

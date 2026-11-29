@@ -1,4 +1,4 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import type { ConfirmChannel } from "../../chat/services/confirmations";
 

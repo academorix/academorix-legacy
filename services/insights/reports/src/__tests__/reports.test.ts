@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";
 

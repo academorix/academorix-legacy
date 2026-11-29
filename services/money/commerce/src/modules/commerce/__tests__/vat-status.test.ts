@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { thresholdNear } from "../actions/vat-status";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 

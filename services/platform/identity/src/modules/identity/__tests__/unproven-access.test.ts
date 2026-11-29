@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { toPublicId } from "@academorix/db";
 import { identity } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { testSlug } from "../../../../../../lib/testing";
+import { envConfig } from "#lib/env-config";
+import { testSlug } from "#lib/testing";
 import { getAuth } from "../services/better-auth";
 import { db } from "../../../infra/database";
 import { devOutboxEntry } from "../services/mailer";

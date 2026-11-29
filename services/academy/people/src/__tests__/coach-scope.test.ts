@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant } from "#lib/testing";
 import { buildTestWorld, draft, letters, type TestWorld } from "./testing";
 
 /*

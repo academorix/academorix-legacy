@@ -2,10 +2,10 @@ import { checkLineup, sport, surface, type LineupContent } from "@academorix/dom
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { publishRecordChanged } from "../../boards/functions/record-changed";
 import { idempotencyStore } from "../../../infra/cache";
@@ -31,7 +31,7 @@ import type {
   StudioLineupSummaryWire,
   StudioLineupViewWire,
 } from "../../studio/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /** A lineup's academy formation at its pinned version (null for a built-in or none). */

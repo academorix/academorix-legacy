@@ -1,6 +1,6 @@
 import { formatMoney } from "@academorix/domain";
 
-import { specialTerms } from "../../../../../../lib/special-terms";
+import { specialTerms } from "#lib/special-terms";
 
 /*
  * Operator assist (plan ai-full-scope §2 "Operator (Figentra)", flag `ai.operator.assist`, off),

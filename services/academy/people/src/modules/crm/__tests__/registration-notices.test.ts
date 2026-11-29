@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, notifications, people } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { fakeEmail } from "../../../../../../platform/notifications/src/modules/providers/functions/fake-email";
 import { emailGuardian, notifyDeclined } from "../services/registration-notices";
 import { buildTestWorld, idem, letters, type TestWorld } from "../../../__tests__/testing";

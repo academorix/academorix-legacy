@@ -13,8 +13,8 @@ import { api, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { coded, guard } from "../../../../../../lib/errors";
+import { authAs } from "#lib/synthetic-auth";
+import { coded, guard } from "#lib/errors";
 import { PlanRow } from "../../../database/entities/entities";
 import { familyPricerAt } from "../../commerce/functions/family-price";
 import { loadNames } from "../../commerce/services/names";

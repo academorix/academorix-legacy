@@ -3,10 +3,10 @@ import { api } from "encore.dev/api";
 import { error, info, warn } from "encore.dev/log";
 import { identity, support } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { fakeProviders } from "../../../../../../lib/provider-mode";
-import { isPreview } from "../../../../../../lib/seed/policy";
-import { PREVIEW_OPERATOR } from "../../../../../../lib/seed/preview-operator";
+import { coded, guard } from "#lib/errors";
+import { fakeProviders } from "#lib/provider-mode";
+import { isPreview } from "#lib/seed/policy";
+import { PREVIEW_OPERATOR } from "#lib/seed/preview-operator";
 import { enqueue } from "../../../database/seeders/demo-ops";
 import { latestRun } from "../../../database/seeders/demo-run-store";
 

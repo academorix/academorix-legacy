@@ -12,7 +12,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import { envConfig } from "../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 import { SITE_TERMS_TEXT, seedWebsite } from "./demo-world-site";
 

@@ -3,10 +3,10 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
-import { caller, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { caller, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { idempotencyStore } from "../../../infra/cache";
 import { SupportTicketRow } from "../../../database/entities/entities";

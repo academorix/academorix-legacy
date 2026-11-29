@@ -4,7 +4,7 @@ import { CronJob } from "encore.dev/cron";
 import { error, info, warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { getOrm } from "../../../database/orm";
 import { retentionWindowDays } from "../services/retention-window";
 

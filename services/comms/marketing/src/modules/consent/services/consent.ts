@@ -12,8 +12,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import { marketingConsentChanged } from "../../../infra/topics";
 import { tid } from "../../campaigns/services/tenant-sql";
 

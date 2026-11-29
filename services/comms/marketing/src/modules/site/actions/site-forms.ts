@@ -64,10 +64,10 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { clientIp, hit, retryAfterOf, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { clientIp, hit, retryAfterOf, type RateLimitRule } from "#lib/rate-limit";
+import { readAppSecret } from "#lib/secrets";
 import {
   recordAudit,
   recordSystemAudit,

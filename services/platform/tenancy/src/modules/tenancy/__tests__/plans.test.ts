@@ -11,8 +11,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { refusedWhileReadOnly } from "../../../../../../lib/read-only";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { refusedWhileReadOnly } from "#lib/read-only";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import {
   onTrialReminder,
   trialReminderCopy,
@@ -20,7 +20,7 @@ import {
 import { ScopeRow, TenantPlanRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { planOf, planRecordOf, planStatusWire, trialKindOf } from "../actions/plans";
-import { UNKNOWN_PLAN_STATUS } from "../../../../../../lib/app-gate";
+import { UNKNOWN_PLAN_STATUS } from "#lib/app-gate";
 
 /*
  * The 15-day trial (owner decision 2026-10-03): the trial record, the clock turning it

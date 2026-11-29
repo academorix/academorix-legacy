@@ -70,17 +70,14 @@ import {
   statusAfter,
   type ModelStatus,
 } from "../../provider/functions/provider-status";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { getAuthData } from "~encore/auth";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit } from "../../../../../../lib/rate-limit";
+import { can, tenantCaller } from "#lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit } from "#lib/rate-limit";
 import {
   ACADEMY_KEY_SOURCE,
   academyKeysOf,

@@ -4,9 +4,9 @@ import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import type { OrganizationSkipWire } from "../../../../../../lib/contracts/tenancy";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
+import type { OrganizationSkipWire } from "#lib/contracts/tenancy";
 import {
   AccountMemberRow,
   ScopeRow,

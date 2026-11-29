@@ -4,9 +4,9 @@ import { notifications, tenancy } from "~encore/clients";
 import { FOUNDING_OFFER_KEY } from "@academorix/domain";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
 import { operatorWith } from "../../operator_roster/services/authority.service";
 import { operatorReason } from "../../support_chat/services/settings-read.service";
 import {

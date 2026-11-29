@@ -1,8 +1,8 @@
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 
-import { guard } from "../../../../../../lib/errors";
-import { durableJobInputs, purgeExpiredJobInputs } from "../../../../../../lib/job-inputs";
+import { guard } from "#lib/errors";
+import { durableJobInputs, purgeExpiredJobInputs } from "#lib/job-inputs";
 import { legacyJobInputs } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 

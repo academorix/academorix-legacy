@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { notePreview, validateNote } from "../actions/api-notes";
 import { CoachNoteRow } from "../../../database/entities/entities";
 import { assessmentsDueByTeam, noteCountsByUser } from "../actions/internal";

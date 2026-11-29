@@ -3,9 +3,9 @@ import { withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { currentRegion } from "../../../../lib/env-config";
-import { residencyDecision, resolveRegionCell } from "../../../../lib/region-cell";
-import { authAs, testSlug } from "../../../../lib/testing";
+import { currentRegion } from "#lib/env-config";
+import { residencyDecision, resolveRegionCell } from "#lib/region-cell";
+import { authAs, testSlug } from "#lib/testing";
 import { TenantRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

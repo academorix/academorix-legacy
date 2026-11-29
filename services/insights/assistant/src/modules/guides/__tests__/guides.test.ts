@@ -3,8 +3,8 @@ import { GUIDE_MANIFEST, missingAnchors, type GuideManifestEntry } from "@academ
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assistant, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AssistantSavedGuideRow } from "../../../database/entities/entities";
 import { checkSavedGuide, guideFor } from "../actions/guides";
 import { getOrm } from "../../../database/orm";

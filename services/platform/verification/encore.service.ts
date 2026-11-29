@@ -3,13 +3,13 @@
 
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "../../lib/principal-guard";
+import { principalGuard } from "#lib/principal-guard";
 import {
   humanOnly,
   readOnlyAuthExposed,
   readOnlyAuthInternal,
   suspendedGuard,
-} from "../../lib/read-only";
+} from "#lib/read-only";
 
 /**
  * verification — provider-neutral identity verification orchestration (backlog 17, KYC first):

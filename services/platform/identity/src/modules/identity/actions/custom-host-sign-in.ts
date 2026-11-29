@@ -6,11 +6,11 @@ import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { hostMap } from "../../../../../../lib/host-map";
-import { coded, guard } from "../../../../../../lib/errors";
-import { hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { hostMap } from "#lib/host-map";
+import { coded, guard } from "#lib/errors";
+import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { customDomainRemoved, realmHostRemoved } from "../../../../../tenancy/src/infra/topics";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";

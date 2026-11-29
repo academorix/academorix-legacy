@@ -1,7 +1,7 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
 import type { IncomingMessage } from "node:http";
 import { api } from "encore.dev/api";
-import { checkEventLivemode, logLivemodeRefusal } from "../../../../../../lib/stripe-mode";
+import { checkEventLivemode, logLivemodeRefusal } from "#lib/stripe-mode";
 import { error } from "encore.dev/log";
 
 import {

@@ -33,22 +33,18 @@ import {
   wearables,
 } from "~encore/clients";
 
-import { COVERAGE_EXEMPT } from "../../../../../lib/seed/coverage-exempt";
-import { DEMO_RPC_LIMIT, mapLimit } from "../../../../../lib/seed/map-limit";
-import { openDevSeedAllowed, resetConfirmed } from "../../../../../lib/seed/policy";
-import {
-  purgeAllRows,
-  type PurgeAllRequest,
-  type PurgeAllResponse,
-} from "../../../../../lib/seed/purge-all";
-import { buildDemoWorld } from "../../../../../lib/seed/demo-world";
-import type { PurgeSampleRequest, PurgeSampleResponse } from "../../../../../lib/seed/sample-data";
+import { COVERAGE_EXEMPT } from "#lib/seed/coverage-exempt";
+import { DEMO_RPC_LIMIT, mapLimit } from "#lib/seed/map-limit";
+import { openDevSeedAllowed, resetConfirmed } from "#lib/seed/policy";
+import { purgeAllRows, type PurgeAllRequest, type PurgeAllResponse } from "#lib/seed/purge-all";
+import { buildDemoWorld } from "#lib/seed/demo-world";
+import type { PurgeSampleRequest, PurgeSampleResponse } from "#lib/seed/sample-data";
 import {
   assertDemoSeedAllowed,
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../lib/seed/tenant-data";
+} from "#lib/seed/tenant-data";
 import type {
   DemoCoverageSummary,
   DemoPurgeSummary,
@@ -69,7 +65,7 @@ import { seedRecords } from "./demo-world-records";
 import { runTopUpStep, topUpSteps } from "./demo-topup";
 import { TenantRow } from "../entities/entities";
 import { getOrm } from "../orm";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The demo-world run: the whole demo world, every service, in one call — used by

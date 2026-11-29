@@ -3,7 +3,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Query } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { money } from "../../billing/functions/billing";
 import { gate } from "../functions/gate";
 import { grantsRemaining } from "../services/ledger";

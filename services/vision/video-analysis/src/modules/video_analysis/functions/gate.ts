@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate } from "../../../../../../lib/module-gate";
+import { makeModuleGate } from "#lib/module-gate";
 
 /**
  * Video analysis' module gate (ACA-2583): trial-day video belongs to the `trials` module and

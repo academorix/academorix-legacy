@@ -4,7 +4,7 @@ import { fakeClock, type FakeClock } from "@academorix/workflows/testing";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { ScopeRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { saveNode } from "../services/tree";

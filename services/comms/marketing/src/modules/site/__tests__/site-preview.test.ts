@@ -5,9 +5,9 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, iam, identity, marketing, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { rateLimitKey } from "../../../../../../lib/rate-limit";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { rateLimitKey } from "#lib/rate-limit";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import {
   opsWorld,

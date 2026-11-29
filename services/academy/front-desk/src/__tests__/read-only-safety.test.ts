@@ -2,8 +2,8 @@ import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk, notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { careWorld, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * The scope tree against the real handlers (ported from the retired fixture suite): what a

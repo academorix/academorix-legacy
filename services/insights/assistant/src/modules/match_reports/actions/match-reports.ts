@@ -4,10 +4,10 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, competition, config, notifications, people } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { can, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

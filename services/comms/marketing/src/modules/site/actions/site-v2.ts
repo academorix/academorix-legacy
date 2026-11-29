@@ -32,11 +32,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
 
-import { can, requirePermission } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, hitIp } from "../../../../../../lib/rate-limit";
-import { requireFreshSecondFactor } from "../../../../../../lib/step-up";
+import { can, requirePermission } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, hitIp } from "#lib/rate-limit";
+import { requireFreshSecondFactor } from "#lib/step-up";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore, sendLimits, siteDataCache } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
@@ -68,7 +68,7 @@ import {
 import { purgeSiteCache } from "../services/site-purge";
 import { siteOpenTo } from "./site-visibility";
 import { recordSiteVersion } from "../functions/site-version-store";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { tid } from "../../campaigns/services/tenant-sql";
 
 /*

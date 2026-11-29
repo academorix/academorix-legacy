@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { OWNER_DELETION_REFUSED } from "../actions/account-deletion";
 
 /*

@@ -1,6 +1,6 @@
 import type { SmsProviderId } from "@academorix/domain";
 
-import { assertFakesAllowed, fakeProviders } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import { previewSms } from "./preview";
 import type { SmsProvider } from "../services/sms";
 import { twilio } from "./twilio";

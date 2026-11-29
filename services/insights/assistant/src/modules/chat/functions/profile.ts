@@ -1,7 +1,7 @@
 import { AI_TOOL_PERMISSION, aiAllows, type AiPermissionId } from "@academorix/domain";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { holdsStaffRole } from "../../../../../../lib/staff-role";
+import type { AuthData } from "#lib/auth-data";
+import { holdsStaffRole } from "#lib/staff-role";
 
 /*
  * Which tools the agent offers this caller (docs/plans/ai-assistant-phases-2026-11-11.md item 1).

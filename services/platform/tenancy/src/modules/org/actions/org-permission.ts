@@ -1,7 +1,7 @@
 import { isOrgAction } from "@academorix/domain";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { requireOrgPermission } from "../services/org-guard";
 
 /** What the organization guard admitted, for a service that has no organization table. */

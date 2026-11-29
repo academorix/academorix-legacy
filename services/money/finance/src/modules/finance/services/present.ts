@@ -19,7 +19,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
-import { can } from "../../../../../../lib/authz";
+import { can } from "#lib/authz";
 import {
   CategoryRow,
   PayProfileRow,

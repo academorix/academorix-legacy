@@ -1,7 +1,7 @@
 import { warn } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 
 /*
  * The family access-log line (plan ai-full-scope §11): every tool and card that reads a child's

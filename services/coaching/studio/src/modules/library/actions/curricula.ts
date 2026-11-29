@@ -15,11 +15,11 @@ import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged as liveChanged } from "../../../../../../platform/live/src/infra/topics";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
@@ -45,7 +45,7 @@ import type {
   CurriculumViewWire,
   StudioPlanViewWire,
 } from "../../studio/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /*

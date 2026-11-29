@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { identity, tenancy, wallet } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * FA-9a (ACA-1283): POST /wallet/passes/own. A staff ID is for staff only; a loyalty card for any

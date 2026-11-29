@@ -4,7 +4,7 @@ import type { SiteDocumentV2 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { commerce, marketing, scheduling, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   dayFromNow,
   opsWorld,

@@ -3,8 +3,8 @@ import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import { PortraitJobRow } from "../../../database/entities/entities";
 import type { PortraitFailureCode } from "../functions/failure";
 import { getOrm } from "../../../database/orm";

@@ -1,24 +1,20 @@
 import { createHash } from "node:crypto";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { providerAmountProblem } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { tenancy } from "~encore/clients";
-import { envConfig } from "../../../../../../lib/env-config";
-import {
-  assertFakesAllowed,
-  fakeProviders,
-  PREVIEW_SIGNING,
-} from "../../../../../../lib/provider-mode";
+import { envConfig } from "#lib/env-config";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
 import {
   assertResponseLivemode,
   checkStripeKey,
   isProductionEnv,
   stripeKeyKind,
-} from "../../../../../../lib/stripe-mode";
-import { readAppSecret } from "../../../../../../lib/secrets";
+} from "#lib/stripe-mode";
+import { readAppSecret } from "#lib/secrets";
 import { figentraPayProvider } from "../functions/figentra-pay";
 import { adapterFor } from "../../payment/functions/payment-processor";
 import { paymentProcessor } from "../functions/processor-switch";

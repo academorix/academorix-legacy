@@ -3,7 +3,7 @@ import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { foundingOffer } from "@academorix/domain";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { offersHeld, setDevFoundingChoice } from "../services/founding-grants";
 import { foundingTerms } from "../services/founding-terms";

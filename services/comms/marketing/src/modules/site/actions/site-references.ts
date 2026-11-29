@@ -8,8 +8,8 @@ import {
 import { api, type Query } from "encore.dev/api";
 import { commerce, config, iam, scheduling, tenancy } from "~encore/clients";
 
-import { can } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { can } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { inTenant, me } from "../../campaigns/services/shared";
 import { tid } from "../../campaigns/services/tenant-sql";
 

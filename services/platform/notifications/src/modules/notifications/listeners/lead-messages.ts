@@ -6,7 +6,7 @@ import { info } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { identity } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import {
   leadMessageRequested,
   type LeadMessageRequestedV1,

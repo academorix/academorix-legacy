@@ -1,4 +1,4 @@
-import { fakeProviders } from "../../../../../../lib/provider-mode";
+import { fakeProviders } from "#lib/provider-mode";
 import { calendarFetch, providerConfig, type Provider } from "../services/config";
 
 /*

@@ -3,7 +3,7 @@ import type { TenantThemeInput } from "@academorix/theming";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { sandboxSlug, themeForLive } from "../actions/sandbox";

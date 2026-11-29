@@ -35,13 +35,13 @@ import {
   type RefundChangedV1,
   type InvoiceChangedV1,
 } from "../../../../../../money/commerce/src/infra/topics";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, holdsAsStaff, tenantCaller } from "../../../../../../lib/authz";
-import { allowedOn, requireOn, type CheckedObject } from "../../../../../../lib/relations";
-import type { ActionContext } from "../../../../../../lib/kit/action";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
+import { allowedOn, requireOn, type CheckedObject } from "#lib/relations";
+import type { ActionContext } from "#lib/kit/action";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   documentChanged,
   transferChanged,

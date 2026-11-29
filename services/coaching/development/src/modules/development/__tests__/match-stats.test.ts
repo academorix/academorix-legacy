@@ -7,8 +7,8 @@ import {
   type World,
 } from "../../../../../../academy/competition/src/__tests__/test-world";
 import type { MatchEventsV1 } from "../../../../../../academy/competition/src/infra/topics";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { onMatchEvents } from "../listeners/match-stats";
 
 /*

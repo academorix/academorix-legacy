@@ -4,7 +4,7 @@ import type { ModuleKey } from "@academorix/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, development } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   declaredEndpoints,
   endpointsGatedAs,
@@ -14,7 +14,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { gate } from "../functions/gate";
 import { daysAgo, devWorld, type DevWorld } from "../../../__tests__/test-world";
 

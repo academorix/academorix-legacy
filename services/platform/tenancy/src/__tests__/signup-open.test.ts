@@ -2,8 +2,8 @@ import { FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import type * as EnvConfigModule from "../../../../lib/env-config";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type * as EnvConfigModule from "#lib/env-config";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { db } from "../infra/database";
 import { overrideOfferClock } from "../modules/founding/services/founding-grants";
 import { overrideFoundingTerms } from "../modules/founding/services/founding-terms";
@@ -45,7 +45,7 @@ afterAll(freeAllOfferPlaces);
 
 const env = vi.hoisted(() => ({ name: "staging" as "staging" | "production" }));
 
-vi.mock("../../../../lib/env-config", async (importOriginal) => {
+vi.mock("#lib/env-config", async (importOriginal) => {
   const real = await importOriginal<typeof EnvConfigModule>();
   return {
     ...real,

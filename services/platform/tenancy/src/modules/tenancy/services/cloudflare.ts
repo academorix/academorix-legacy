@@ -1,7 +1,7 @@
 import { secret } from "encore.dev/config";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { envConfig } from "#lib/env-config";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Cloudflare for SaaS custom hostnames (ADR 0014 §7): once an academy's domain is DNS-verified,

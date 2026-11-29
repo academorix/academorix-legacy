@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { rateLimitKey, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { idem, testSlug } from "../../../../../../lib/testing";
+import { rateLimitKey, type RateLimitRule } from "#lib/rate-limit";
+import { idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../../identity/services/auth";
 import { getAuth } from "../../identity/services/better-auth";
 import { signupAttempts } from "../../../infra/cache";

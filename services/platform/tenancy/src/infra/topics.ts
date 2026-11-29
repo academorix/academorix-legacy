@@ -1,6 +1,6 @@
 import { Topic } from "encore.dev/pubsub";
 
-import type { JobRequestedV1 } from "../../../../lib/queued-jobs";
+import type { JobRequestedV1 } from "#lib/queued-jobs";
 
 /*
  * `tenancy.scope-changed` v1. Services that denormalise `scope_path` (iam grants, and every

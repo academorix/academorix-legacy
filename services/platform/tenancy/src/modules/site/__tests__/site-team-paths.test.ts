@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * Where each chosen team sits (wave 3g, the website's offers): paths only, for the academy a host

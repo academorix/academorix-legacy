@@ -1,7 +1,7 @@
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { billingPausedBy } from "../../../../../../lib/billing-pause";
+import { billingPausedBy } from "#lib/billing-pause";
 
 /**
  * May commerce issue NEW invoices or charges for this academy? Not while it is suspended,

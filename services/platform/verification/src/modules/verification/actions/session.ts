@@ -3,9 +3,9 @@ import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { asSubject, LOCALES, loadCase } from "../services/cases";
 import { isTerminal, returnUrlAllowed, type CaseStatus } from "../functions/domain";

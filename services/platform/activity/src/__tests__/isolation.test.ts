@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { activity } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { CommentRow, ReactionRow, RecordQrRow, RecordRefRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { activityWorld, type ActivityWorld } from "./test-world";

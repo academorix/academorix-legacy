@@ -11,11 +11,11 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { guardedGet, GuardedFetchTooLarge, type Hop } from "../../../../../../lib/guarded-fetch";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit } from "../../../../../../lib/rate-limit";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { guardedGet, GuardedFetchTooLarge, type Hop } from "#lib/guarded-fetch";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit } from "#lib/rate-limit";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { me, type Caller } from "../../campaigns/services/shared";
 import {

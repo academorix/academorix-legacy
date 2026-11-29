@@ -3,9 +3,9 @@ import { CronJob } from "encore.dev/cron";
 import { info, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { purgeTenantTables, total } from "../../../../../../lib/retention-sweep";
-import { parseVatPeriod, vatRetentionCutoff } from "../../../../../../lib/vat-period";
+import { guard } from "#lib/errors";
+import { purgeTenantTables, total } from "#lib/retention-sweep";
+import { parseVatPeriod, vatRetentionCutoff } from "#lib/vat-period";
 import { ANONYMISED_TABLES } from "../listeners/erasure";
 import { getOrm } from "../../../database/orm";
 

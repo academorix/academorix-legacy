@@ -8,7 +8,7 @@ import {
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { assertFakesAllowed } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed } from "#lib/provider-mode";
 import { getOrm } from "../../../database/orm";
 
 /*

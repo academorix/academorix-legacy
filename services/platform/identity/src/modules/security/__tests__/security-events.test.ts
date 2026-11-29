@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { authAs, testSlug } from "../../../../../../lib/testing";
+import { authAs, testSlug } from "#lib/testing";
 import { cleanDetails, recordSecurityEvent } from "../services/security-events-store";
 
 /*

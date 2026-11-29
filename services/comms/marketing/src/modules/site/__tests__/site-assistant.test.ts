@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION, type SiteDocumentV2, type SiteSectionV2 } from "@aca
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ai, marketing } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

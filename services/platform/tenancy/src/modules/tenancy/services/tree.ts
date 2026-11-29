@@ -16,9 +16,9 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { consoleRoleOf } from "../../../../../../lib/audit";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { consoleRoleOf } from "#lib/audit";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import {
   AccountRow,
@@ -38,8 +38,8 @@ import type {
   TenantMembershipWire,
   TenantScopeConfigWire,
   TenantWire,
-} from "../../../../../../lib/contracts/tenancy";
-import { coded } from "../../../../../../lib/errors";
+} from "#lib/contracts/tenancy";
+import { coded } from "#lib/errors";
 
 /*
  * Tenancy's persistence + orchestration. The rules (placement, level migrations, labels)

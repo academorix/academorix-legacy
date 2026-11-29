@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { coded, guard, withCode } from "../../../../../../lib/errors";
+import { coded, guard, withCode } from "#lib/errors";
 import { money, syncInvoiceUnderLock } from "../../billing/functions/billing";
 import { InvoiceRow, OrderRow } from "../../../database/entities/entities";
 import { invoicePayments, post } from "../../commerce/services/ledger";

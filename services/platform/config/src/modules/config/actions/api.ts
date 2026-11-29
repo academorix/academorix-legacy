@@ -6,8 +6,8 @@ import { error } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { commerce, iam, identity, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { clientIpFrom, RATE_LIMITED } from "../../../../../../lib/rate-limit";
+import type { AuthData } from "#lib/auth-data";
+import { clientIpFrom, RATE_LIMITED } from "#lib/rate-limit";
 import { hintCounters } from "../../../infra/cache";
 import {
   composeBootstrap,

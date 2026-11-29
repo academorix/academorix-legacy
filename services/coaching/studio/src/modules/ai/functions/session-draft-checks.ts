@@ -4,7 +4,7 @@ import {
   checkDraft,
   ratingPhrases,
 } from "../../../../../../insights/assistant/src/modules/capabilities/functions/checks";
-import { specialTerms } from "../../../../../../lib/special-terms";
+import { specialTerms } from "#lib/special-terms";
 
 /*
  * The session draft's output checks (POST /studio/ai/session-draft), the pure part: the model's

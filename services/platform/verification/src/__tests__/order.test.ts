@@ -3,9 +3,9 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
-import type { Em } from "../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
+import type { Em } from "#lib/kit/action";
 import { auditRecorded } from "../../../audit/src/infra/topics";
 import { POLICY_VERSION, type CaseStatus } from "../modules/verification/functions/domain";
 import {

@@ -5,15 +5,12 @@ import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { support } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { requireOperatorStepUp } from "../../../../../../lib/operator-authority";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireOperatorStepUp } from "#lib/operator-authority";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

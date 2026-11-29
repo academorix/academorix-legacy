@@ -2,9 +2,9 @@ import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { makeWorld, type World } from "../../../../money/commerce/src/__tests__/test-world";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 
 /*
  * Owner rule (November 2026): emergency alerts are child safety. While the academy is read-only a

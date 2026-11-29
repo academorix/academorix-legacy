@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * Test fixtures for config: a small academy (tenant + root, a Pro trial plan) with an owner and a

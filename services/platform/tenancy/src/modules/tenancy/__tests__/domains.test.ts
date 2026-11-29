@@ -3,7 +3,7 @@ import { isAuditAction } from "@academorix/audit";
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { identity, notifications, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import type { CustomHostnames } from "../services/cloudflare";
 import {
   checkLiveDomain,

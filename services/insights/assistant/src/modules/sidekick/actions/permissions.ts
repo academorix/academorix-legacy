@@ -20,10 +20,10 @@ import {
 import { api, type Header } from "encore.dev/api";
 import { ai, config, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { profileOf, type AgentProfile } from "../../chat/functions/profile";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

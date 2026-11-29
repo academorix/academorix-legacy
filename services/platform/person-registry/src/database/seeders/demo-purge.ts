@@ -6,7 +6,7 @@ import {
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../../../../lib/seed/purge-all";
+} from "#lib/seed/purge-all";
 import { getOrm } from "../orm";
 
 /*

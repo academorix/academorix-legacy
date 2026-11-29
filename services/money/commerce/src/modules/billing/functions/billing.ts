@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import {
   buildZatcaInvoice,

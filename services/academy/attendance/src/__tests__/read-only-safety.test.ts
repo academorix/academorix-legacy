@@ -2,9 +2,9 @@ import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance, notifications, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { onGuardianLinks } from "../../../../platform/notifications/src/modules/notifications/listeners/subscriptions";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { draft } from "../../../people/src/__tests__/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { AthleteRow, CaseRow, IncidentRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { careWorld, code, type CareWorld } from "./test-world";

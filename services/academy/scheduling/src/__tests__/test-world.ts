@@ -3,8 +3,8 @@ import { newPublicId, toPublicId, fromPublicId, withTenant } from "@academorix/d
 import { scheduling, tenancy } from "~encore/clients";
 
 import { clearStaff } from "../../../../care/safety/src/__tests__/testing";
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { linkFamily } from "../../../people/src/__tests__/testing";
 import { getOrm } from "../database/orm";
 

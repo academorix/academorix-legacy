@@ -2,7 +2,7 @@ import { eligibilityOf, type Eligibility } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { resolveIssuer } from "../../commerce/services/issuer";
 import { tenantRoot, userActor, writeOp } from "../../commerce/services/op";
 import { createOrder } from "../../commerce/functions/orders";

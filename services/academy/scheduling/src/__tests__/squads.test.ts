@@ -3,7 +3,7 @@ import { computeStandings, type CompetitionConfig, type Id } from "@academorix/d
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { EventRow, RosterRow, TeamRow, type Roster } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "./test-world";

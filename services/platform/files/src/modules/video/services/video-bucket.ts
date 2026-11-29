@@ -7,7 +7,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { checkGcsVideoBuckets, type GcsVideoBucket } from "../../files/functions/gcs-video";
 import type { S3Target } from "../../files/functions/s3";
 

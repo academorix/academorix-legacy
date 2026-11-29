@@ -2,7 +2,7 @@ import { SIGNUP_INVITE_ONLY_SETTING_KEY } from "@academorix/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { settings } from "~encore/clients";
 
-import type * as EnvConfigModule from "../../../../../../lib/env-config";
+import type * as EnvConfigModule from "#lib/env-config";
 import { SIGNUP_LIMITS, SIGNUP_STATUS_LIMITS } from "../actions/signup";
 import { signupAllowed, withSignupAllowed } from "../services/signup-gate";
 import { forgetSignupPolicy } from "../actions/signup-policy";
@@ -24,7 +24,7 @@ const env = vi.hoisted(() => ({
   inviteOnly: false,
 }));
 
-vi.mock("../../../../../../lib/env-config", async (importOriginal) => {
+vi.mock("#lib/env-config", async (importOriginal) => {
   const real = await importOriginal<typeof EnvConfigModule>();
   return {
     ...real,

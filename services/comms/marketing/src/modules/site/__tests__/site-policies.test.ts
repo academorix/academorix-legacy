@@ -7,8 +7,8 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { asOperator } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
 import { getOrm } from "../../../database/orm";
 import {

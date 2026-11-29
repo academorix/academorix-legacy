@@ -1,6 +1,6 @@
 import { config } from "~encore/clients";
 
-import { makeModuleGate, makeMoneyGate } from "../../../../../../lib/module-gate";
+import { makeModuleGate, makeMoneyGate } from "#lib/module-gate";
 
 /** Commerce's money gate (ACA-2235): orders, refunds and returns need the `payments` module. */
 export const moneyGate = makeMoneyGate((kind, key) =>

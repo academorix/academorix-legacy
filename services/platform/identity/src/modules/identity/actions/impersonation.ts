@@ -5,8 +5,8 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { support } from "~encore/clients";
 
-import type { ActingFor } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
+import type { ActingFor } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { membershipOf } from "../services/membership-store";
 

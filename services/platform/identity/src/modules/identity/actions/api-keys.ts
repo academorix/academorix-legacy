@@ -9,15 +9,9 @@ import {
 } from "@academorix/iam";
 import { api, type Header } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import {
-  can,
-  requirePermission,
-  scopeWithinGrants,
-  tenantCaller,
-  toIamGrants,
-} from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "../services/api-key-lookup";
 import { recordAudit } from "../functions/audit-publish";
 import { getOrm } from "../../../database/orm";

@@ -11,8 +11,8 @@ import {
 } from "../../../../../../academy/people/src/infra/topics";
 import { safetyAlert, type SafetyAlertV1 } from "../../../../../../care/safety/src/infra/topics";
 import { invoiceChanged } from "../../../../../../money/commerce/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { guard } from "../../../../../../lib/errors";
+import { authAs } from "#lib/synthetic-auth";
+import { guard } from "#lib/errors";
 import {
   AcademyRollupRow,
   type AcademyRollupRecord,

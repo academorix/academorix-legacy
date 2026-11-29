@@ -2,7 +2,7 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

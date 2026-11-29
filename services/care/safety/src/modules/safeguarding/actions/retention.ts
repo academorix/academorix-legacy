@@ -4,8 +4,8 @@ import { CronJob } from "encore.dev/cron";
 import { info } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { addYears, erasureStart } from "../../../../../../lib/retention-sweep";
+import { guard } from "#lib/errors";
+import { addYears, erasureStart } from "#lib/retention-sweep";
 import { getOrm } from "../../../database/orm";
 
 /*

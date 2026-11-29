@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk, settings } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   laterToday,
   oneOff,

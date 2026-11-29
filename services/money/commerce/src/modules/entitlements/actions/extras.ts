@@ -21,7 +21,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { resolveIssuer } from "../../commerce/services/issuer";
 import { loadNames } from "../../commerce/services/names";
 import { actorUserId, tenantRoot, userActor, writeOp, type Tx } from "../../commerce/services/op";

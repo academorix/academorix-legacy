@@ -1,7 +1,7 @@
 import { APIError, ErrCode } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import type { Actor } from "../../commerce/services/op";
 import { pdfTextFrom, type PdfText } from "../../commerce/functions/pdf-text";
 import {

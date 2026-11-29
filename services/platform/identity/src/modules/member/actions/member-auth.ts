@@ -2,9 +2,9 @@ import { fromPublicId, tryFromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { systemAuditMessage } from "#lib/system-audit";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { authDataFor } from "../../identity/services/auth";
 import { db } from "../../../infra/database";

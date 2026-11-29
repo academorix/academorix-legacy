@@ -8,7 +8,7 @@ import { withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety, video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
 import { MetricReadingRow } from "../../../../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";

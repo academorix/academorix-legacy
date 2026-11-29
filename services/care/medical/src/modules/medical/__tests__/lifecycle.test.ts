@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { medical } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { careWorld, type CareWorld } from "../../../../../safety/src/__tests__/test-world";
 import { ClearanceReminderRow } from "../../../database/entities/entities";
 import { runClearancesFor } from "../actions/lifecycle";

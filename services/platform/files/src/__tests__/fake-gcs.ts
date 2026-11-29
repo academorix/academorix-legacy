@@ -6,7 +6,7 @@
 
 import { createHash } from "node:crypto";
 
-import { encodeRfc3986 } from "../../../../lib/sigv4";
+import { encodeRfc3986 } from "#lib/sigv4";
 import type { FetchLike, GcsIdentity } from "../modules/files/functions/gcs-video";
 
 export const FAKE_GCS_TOKEN = "fake-gcs-token-never-real";

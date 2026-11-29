@@ -8,7 +8,7 @@ vi.mock("encore.dev/log", () => ({
   debug: (...a: unknown[]) => void logged.push(a),
 }));
 
-import { configFor, emailEnvKey } from "../../../../../../lib/env-config";
+import { configFor, emailEnvKey } from "#lib/env-config";
 import { emailRoute, sendEmail } from "../../notifications/services/channels";
 import type { EmailInput } from "../functions/email";
 import { fakeSes, FAKE_SES_CONFIG } from "../functions/fake-ses";

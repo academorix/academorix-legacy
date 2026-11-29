@@ -4,7 +4,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { planner } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 import { PlanOptionRow, PlanRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

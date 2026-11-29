@@ -4,10 +4,10 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam, settings } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { caller, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { envConfig } from "#lib/env-config";
+import { caller, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { getAuth } from "../../identity/services/better-auth";
 import { idempotencyStore } from "../../../infra/cache";
 import { db } from "../../../infra/database";

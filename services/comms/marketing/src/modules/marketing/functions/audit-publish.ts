@@ -1,9 +1,9 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { auditMessage, type AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { systemAuditMessage } from "#lib/system-audit";
 import { tid } from "../../campaigns/services/tenant-sql";
 
 /*

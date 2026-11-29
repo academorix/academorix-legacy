@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { withGlobal } from "@academorix/db";
-import { currentRegion } from "../../../../../../lib/env-config";
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { currentRegion } from "#lib/env-config";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { TenantRow } from "../../../database/entities/entities";
 import { DATA_REGIONS, dataRegionProblem } from "../actions/internal";
 import { getOrm } from "../../../database/orm";

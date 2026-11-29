@@ -2,7 +2,7 @@ import { responseEpisodes, type MessageReadFact, type ResponseEpisode } from "@a
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 
 /*

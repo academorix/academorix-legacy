@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 
 import { apiKeyGrants, type ApiKeyPermissions } from "@academorix/iam";
 
-import type { GrantData } from "../../../../../../lib/auth-data";
-import { toIamGrants } from "../../../../../../lib/grants";
+import type { GrantData } from "#lib/auth-data";
+import { toIamGrants } from "#lib/grants";
 
 import { getOrm } from "../../../database/orm";
 

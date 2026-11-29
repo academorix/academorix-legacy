@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { clientIpFrom, hit, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { clientIpFrom, hit, type RateLimitRule } from "#lib/rate-limit";
 import { signupAttempts } from "../../../infra/cache";
 import { limitSignup, SIGNUP_LIMITS } from "../actions/signup";
 

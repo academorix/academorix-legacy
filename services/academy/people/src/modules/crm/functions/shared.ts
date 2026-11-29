@@ -23,9 +23,9 @@ import {
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
+import type { AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
 import { recordAudit, recordSystemAudit } from "../../people/functions/audit-publish";
 import type { Actor } from "../../athletes/services/core";
 import {

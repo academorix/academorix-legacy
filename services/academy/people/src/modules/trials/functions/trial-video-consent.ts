@@ -5,7 +5,7 @@ import {
   type TrialVideoConsentState,
 } from "@academorix/domain";
 
-import { can } from "../../../../../../lib/authz";
+import { can } from "#lib/authz";
 import type { Caller } from "../../athletes/services/access";
 import type { TeamRef, TrialCandidateEntity } from "../../../database/entities/entities";
 import type { TrialVideoConsentWire } from "../../people/functions/wire";

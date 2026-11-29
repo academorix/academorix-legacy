@@ -16,16 +16,11 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { raw } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { actorOf } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import {
-  can,
-  requirePermission,
-  scopeWithinGrants,
-  tenantCaller,
-} from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { actorOf } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, scopeWithinGrants, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { chainStatus, verifyTenantChain } from "../services/chain";
 import { AuditEventRow } from "../../../database/entities/entities";

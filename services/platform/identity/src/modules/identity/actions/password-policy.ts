@@ -3,8 +3,8 @@ import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { api, APIError as EncoreError } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
-import { hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { guard } from "#lib/errors";
+import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { checkBreached } from "./breach-check";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";

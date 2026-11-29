@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { AI_TOOL_PERMISSION } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { Handles } from "../../chat/functions/handles";
 import { AGENT_TOOL_NAMES } from "../functions/names";
 import { venueTools } from "../functions/venue";

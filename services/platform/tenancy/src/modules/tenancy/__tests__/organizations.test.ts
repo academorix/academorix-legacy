@@ -2,7 +2,7 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, idem, testSlug } from "#lib/testing";
 import {
   AcademyRollupRow,
   AccountMemberRow,

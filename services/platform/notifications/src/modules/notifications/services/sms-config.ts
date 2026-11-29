@@ -9,8 +9,8 @@ import {
   fakeProviders,
   PREVIEW_ACCOUNTS,
   PREVIEW_SIGNING,
-} from "../../../../../../lib/provider-mode";
-import { readAppSecret } from "../../../../../../lib/secrets";
+} from "#lib/provider-mode";
+import { readAppSecret } from "#lib/secrets";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import type { SmsCredentials } from "../../providers/services/sms";

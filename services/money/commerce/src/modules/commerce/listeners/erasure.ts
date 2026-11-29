@@ -5,7 +5,7 @@ import {
   handleTenantErasure,
   TOMBSTONE_UUID,
   type TenantErasureResult,
-} from "../../../../../../lib/tenant-erasure";
+} from "#lib/tenant-erasure";
 import {
   tenantErasureHandled,
   tenantErasureRequested,

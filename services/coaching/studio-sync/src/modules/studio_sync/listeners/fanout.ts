@@ -1,7 +1,7 @@
 import { Subscription } from "encore.dev/pubsub";
 import { config, studio } from "~encore/clients";
 
-import { RoomRelay } from "../../../../../../lib/realtime/relay";
+import { RoomRelay } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import { boardFanout } from "../../../infra/topics";
 import { BoardHub, type BoardEvent } from "../services/hub";

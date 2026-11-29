@@ -1,7 +1,7 @@
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import { tenancy } from "~encore/clients";
 
-import type { AuthorityPrincipal } from "../../../../../../lib/auth-data";
+import type { AuthorityPrincipal } from "#lib/auth-data";
 import { db } from "../../../infra/database";
 
 /*

@@ -1,7 +1,7 @@
 import type { SmsProviderId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
-import { assertFakesAllowed } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed } from "#lib/provider-mode";
 
 /*
  * The SMS port (spec 048, design "ChannelProvider" narrowed to SMS for Phase 1). One interface,

@@ -13,7 +13,7 @@ import { codeLengthStatus } from "../actions/verify-code-length";
 vi.mock("../services/secrets", () => ({
   twilioVerify: () => ({ accountSid: "AC_test", authToken: "tok_test", serviceSid: "VA_test" }),
 }));
-vi.mock("../../../../../../lib/provider-mode", () => ({ fakeProviders: () => false }));
+vi.mock("#lib/provider-mode", () => ({ fakeProviders: () => false }));
 
 const reply = (ok: boolean, body: unknown = {}) =>
   ({ ok, json: async () => body }) as unknown as Response;

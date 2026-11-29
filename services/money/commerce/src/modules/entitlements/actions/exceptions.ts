@@ -17,7 +17,7 @@ import {
   attendanceConflictDetected,
   type AttendanceConflictDetectedV1,
 } from "../../../../../../academy/attendance/src/infra/topics";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
+import { coded, guard, withCode } from "#lib/errors";
 import { billingState } from "../../billing/services/billing-pause";
 import { loadNames } from "../../commerce/services/names";
 import {

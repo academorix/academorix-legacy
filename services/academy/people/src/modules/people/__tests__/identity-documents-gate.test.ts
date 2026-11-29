@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   endpointsGatedAs,
   gateTestOperator,
@@ -10,7 +10,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { gate } from "../functions/gate";
 import { buildTestWorld, draft, idem, type TestWorld } from "../../../__tests__/testing";
 

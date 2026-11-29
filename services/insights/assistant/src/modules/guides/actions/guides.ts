@@ -10,10 +10,10 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { InferEntity } from "@mikro-orm/core";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import type { GuideWire } from "../../chat/functions/blocks";
 import { idempotencyStore } from "../../../infra/cache";

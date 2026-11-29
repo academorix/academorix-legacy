@@ -1,7 +1,7 @@
 import { tryFromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { readRollup } from "./rollups";

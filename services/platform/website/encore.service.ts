@@ -1,10 +1,10 @@
 import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
-import { principalGuard } from "../../lib/principal-guard";
-import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
-import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
-import { readAppSecret } from "../../lib/secrets";
+import { principalGuard } from "#lib/principal-guard";
+import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
+import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "#lib/read-only";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,

@@ -1,6 +1,6 @@
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { connectRow, statusWire } from "../../commerce/actions/api-connect";
 import { resolveIssuer } from "../../commerce/services/issuer";
 import { tenantRoot, userActor } from "../../commerce/services/op";

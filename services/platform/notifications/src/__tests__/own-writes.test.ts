@@ -3,7 +3,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { notifications } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * ACA-2006: the inbox, push-device, preference and job-retry writes are listed under "own" in

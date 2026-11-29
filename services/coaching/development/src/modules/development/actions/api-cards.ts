@@ -11,12 +11,12 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { ownLoginOf } from "../../../../../../lib/own-login";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { coversPath } from "../../../../../../lib/relations";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { ownLoginOf } from "#lib/own-login";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { coversPath } from "#lib/relations";
 import { settleAfterWrite } from "./api-goals";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
@@ -62,7 +62,7 @@ import type {
   RecordedPersonalBestWire,
   SaveAssessmentOutcomeWire,
 } from "../functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 
 async function enrollmentOr404(em: Em, id: string) {
   const e = await em.findOne(DevEnrollmentRow, { id: id as never }, { filters: { scope: false } });

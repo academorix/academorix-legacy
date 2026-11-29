@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import type { RecordChangedV1 } from "../../../infra/topics";
 import { recordChanged } from "../../../infra/topics";

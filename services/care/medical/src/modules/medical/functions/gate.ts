@@ -1,6 +1,6 @@
 import { tenancy } from "~encore/clients";
 
-import { makeTypeGate } from "../../../../../../lib/module-gate";
+import { makeTypeGate } from "#lib/module-gate";
 
 /*
  * The medical service's business-type gate (CTO ruling 2, ACA-2583): `medical` (the card, team

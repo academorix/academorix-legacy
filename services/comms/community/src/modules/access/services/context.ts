@@ -14,9 +14,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { people, safety, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { allowedOn } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { allowedOn } from "#lib/relations";
 import { factsMode } from "../../data_lifecycle/functions/athlete-order";
 import {
   AthleteFactRow,

@@ -4,7 +4,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 
 import { attendanceSubmitted } from "../../../../../../academy/attendance/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import {
   wearableCostIncurred,
   type WearableCostIncurredV1,

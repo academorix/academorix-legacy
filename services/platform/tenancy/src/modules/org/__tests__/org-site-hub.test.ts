@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, marketing, tenancy } from "~encore/clients";
 
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { getOrm as marketingOrm } from "../../../../../../comms/marketing/src/database/orm";
 import { getOrm } from "../../../database/orm";
 

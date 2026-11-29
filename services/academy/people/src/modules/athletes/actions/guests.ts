@@ -2,9 +2,9 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { addDaysIso, isEmail } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "../../../infra/cache";
 import { quickAddGuardian } from "./quick-add";

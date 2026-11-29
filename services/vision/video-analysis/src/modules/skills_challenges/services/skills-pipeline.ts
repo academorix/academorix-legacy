@@ -15,7 +15,7 @@ import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, development, files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { purgeBlursOf } from "../../blur/services/blur";
 import { getOrm } from "../../../database/orm";
 import { placesOf } from "../../video_analysis/functions/processed-in-reads";

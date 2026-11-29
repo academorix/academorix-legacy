@@ -5,8 +5,8 @@ import {
   expireInSeconds,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
-import type { RelayEntry, RelayKey, RelayLogKey } from "../../../../lib/realtime/relay";
+import { cluster } from "#lib/cache-cluster";
+import type { RelayEntry, RelayKey, RelayLogKey } from "#lib/realtime/relay";
 
 /** Board Sequence (fan-out relay). `room` = `<tenant>/<boardId>`. */
 export const relaySeq = new IntKeyspace<RelayKey>(cluster, {

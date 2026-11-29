@@ -1,8 +1,8 @@
 import { api, type Query } from "encore.dev/api";
 import { config, settings, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { me } from "../../campaigns/services/shared";
 import { MAX_COACHES, SHOW_ME_KEY } from "../services/site-coaches";
 

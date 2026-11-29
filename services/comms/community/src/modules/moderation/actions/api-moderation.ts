@@ -15,8 +15,8 @@ import type { AuditAction } from "@academorix/audit";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { removeComment } from "../../feed/actions/api-social";
 import { removePost } from "../../feed/actions/api-posts";
 import { recordAudit } from "../../community/functions/audit-publish";

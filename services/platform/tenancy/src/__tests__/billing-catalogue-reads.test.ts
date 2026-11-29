@@ -3,7 +3,7 @@ import { withTenant } from "@academorix/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { overrideStoredCatalogue } from "../modules/billing/services/billing-catalogue";
 import { getOrm } from "../database/orm";
 import { overridePriceClock } from "../modules/tenancy/actions/plans";

@@ -10,8 +10,8 @@ import {
   emergencyPathReady,
   pingHeartbeat,
   type HeartbeatResult,
-} from "../../../../../../lib/heartbeat";
-import { readAppSecret } from "../../../../../../lib/secrets";
+} from "#lib/heartbeat";
+import { readAppSecret } from "#lib/secrets";
 import { undeliveredUnacknowledged } from "../../safety/listeners/emergency-delivery";
 import { STALE_ATTEMPT_MS } from "../listeners/emergency-handoff";
 import { getOrm } from "../../../database/orm";

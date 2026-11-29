@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SITE_ACCESS_HOURS, type SiteVisibilityMode } from "@academorix/domain";
 
 import type { AuditFieldChangeV1 } from "../../../../../../platform/audit/src/infra/topics";
-import type { RateLimitRule } from "../../../../../../lib/rate-limit";
+import type { RateLimitRule } from "#lib/rate-limit";
 
 /*
  * The pure half of website visibility (site-visibility.ts holds the store and the endpoints): the

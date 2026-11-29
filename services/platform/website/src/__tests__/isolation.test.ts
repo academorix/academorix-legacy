@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { website } from "~encore/clients";
 
-import { authAs } from "../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { outcome } from "./test-world";
 
 /*

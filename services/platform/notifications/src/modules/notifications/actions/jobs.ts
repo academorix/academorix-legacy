@@ -19,11 +19,11 @@ import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { jobConflictError } from "../../../../../../lib/queued-jobs";
-import { announce, memberChange } from "../../../../../../lib/realtime/changes";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { jobConflictError } from "#lib/queued-jobs";
+import { announce, memberChange } from "#lib/realtime/changes";
 import {
   cancelAudit,
   cancelWorkflowRunIn,
@@ -32,7 +32,7 @@ import {
   workflowScope,
   type WorkflowRunDetailWire,
   type WorkflowRunsWire,
-} from "../../../../../../lib/workflow-runs";
+} from "#lib/workflow-runs";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

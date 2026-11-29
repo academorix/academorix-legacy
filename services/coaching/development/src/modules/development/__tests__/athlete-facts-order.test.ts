@@ -1,7 +1,7 @@
 import { withTenant, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { DevAthleteRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { onAthleteUpdated } from "../listeners/subscriptions";

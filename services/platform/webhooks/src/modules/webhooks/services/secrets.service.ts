@@ -7,7 +7,7 @@ import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto"
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Application secret — name only. A human sets the value per environment:

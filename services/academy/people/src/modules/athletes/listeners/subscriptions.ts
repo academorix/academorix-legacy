@@ -34,7 +34,7 @@ import {
   publishAthleteUpdated,
   rememberRoot,
 } from "../services/core";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {
   AthleteRow,
@@ -46,7 +46,7 @@ import {
 } from "../../../database/entities/entities";
 import { applyTrialSession } from "../actions/internal";
 import { getOrm } from "../../../database/orm";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /** Every table of this service that carries a denormalised scope_path. */
 const SCOPED_TABLES = [

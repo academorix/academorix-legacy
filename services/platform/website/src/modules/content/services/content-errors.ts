@@ -1,6 +1,6 @@
 import { APIError } from "encore.dev/api";
 
-import { coded, guard, withCode } from "../../../../../../lib/errors";
+import { coded, guard, withCode } from "#lib/errors";
 import { ContentUnavailable } from "../functions/content-store";
 
 /* Stable codes of the content bridge: they are in the shared catalogue (`error-codes-platform.ts`, `// website`). */

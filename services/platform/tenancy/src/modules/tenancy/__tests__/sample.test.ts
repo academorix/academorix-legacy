@@ -2,8 +2,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
-import { countTenantRows } from "../../../../../../lib/seed/tenant-data";
+import { authAs, grant, idem } from "#lib/testing";
+import { countTenantRows } from "#lib/seed/tenant-data";
 import { SERVICES } from "../../../database/seeders/demo-run";
 import { sampleRecordTotal } from "../actions/sample";
 import { getOrm } from "../../../database/orm";

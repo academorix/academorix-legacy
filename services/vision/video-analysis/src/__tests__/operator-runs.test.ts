@@ -8,7 +8,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

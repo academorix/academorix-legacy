@@ -3,7 +3,7 @@ import { API_KEY_GROUPS, ACADEMORIX_PERMISSIONS } from "@academorix/iam";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 async function member(tenantId: string): Promise<string> {
   const userId = newPublicId("user");

@@ -20,9 +20,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import type { Query } from "encore.dev/api";
 import { people, scheduling } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext } from "../../../../../../lib/kit/action";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { coded } from "#lib/errors";
+import type { ActionContext } from "#lib/kit/action";
+import { authAs } from "#lib/synthetic-auth";
 import {
   allowedForAthlete,
   allowedForTeam,

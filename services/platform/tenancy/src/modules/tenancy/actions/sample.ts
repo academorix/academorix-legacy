@@ -3,10 +3,10 @@ import { api, APIError } from "encore.dev/api";
 import { error as logError, info, warn } from "encore.dev/log";
 import { attendance, commerce, notifications, people, scheduling, tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { purgeSampleRows } from "../../../../../../lib/seed/sample-data";
-import { mapLimit, DEMO_RPC_LIMIT } from "../../../../../../lib/seed/map-limit";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { purgeSampleRows } from "#lib/seed/sample-data";
+import { mapLimit, DEMO_RPC_LIMIT } from "#lib/seed/map-limit";
 import { SERVICES } from "../../../database/seeders/demo-run";
 import { TenantRow } from "../../../database/entities/entities";
 import { loadConfig } from "../services/tree";

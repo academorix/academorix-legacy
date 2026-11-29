@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { RptInvoiceRow, RptMarkRow, SavedReportRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";

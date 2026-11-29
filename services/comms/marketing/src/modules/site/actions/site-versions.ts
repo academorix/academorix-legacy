@@ -14,8 +14,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { commerce, config, scheduling, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { inTenant, me, namesOf, rootOf, type Caller } from "../../campaigns/services/shared";
 import { siteImageLookup } from "./site-images";

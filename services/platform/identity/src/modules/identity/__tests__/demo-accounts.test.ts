@@ -4,9 +4,9 @@ import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 
-import { PREVIEW_OPERATOR } from "../../../../../../lib/seed/preview-operator";
+import { PREVIEW_OPERATOR } from "#lib/seed/preview-operator";
 import { getAuth } from "../services/better-auth";
 import { demoAccountAllowed } from "../../../database/seeders/demo-accounts";
 import { db } from "../../../infra/database";

@@ -1,7 +1,7 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
 import { attendance, commerce, people, scheduling, wearables } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import type { ProcessedAbroad } from "../../agent/functions/processed-in-facts";
 import {
   aiAllowedAthletes,

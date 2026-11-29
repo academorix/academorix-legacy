@@ -1,7 +1,7 @@
 import { forecastCreditBurn } from "@academorix/domain";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { me, read, staff } from "../../commerce/services/shared";
 
 /*

@@ -1,9 +1,9 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { assertFakesAllowed, fakeProviders } from "../../../../../../lib/provider-mode";
+import { envConfig } from "#lib/env-config";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import { recordedProviders } from "../functions/recorded-calendar";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 

@@ -1,8 +1,8 @@
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { fakesAllowed } from "../../../../../../lib/provider-mode";
+import { coded, guard } from "#lib/errors";
+import { fakesAllowed } from "#lib/provider-mode";
 import {
   clearOutbox,
   listOutbox,

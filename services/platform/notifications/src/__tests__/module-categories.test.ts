@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, notifications } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../../../academy/people/src/__tests__/testing";
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 
 /*
  * Review 2026-11-12, F5 (server side): a category whose module is off for the caller's academy

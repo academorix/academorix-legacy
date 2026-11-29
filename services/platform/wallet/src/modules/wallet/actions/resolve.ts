@@ -1,8 +1,8 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { hashToken, TOKEN_SHAPE, type PassKind } from "../functions/domain";
 import { WalletPassRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

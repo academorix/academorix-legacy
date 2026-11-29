@@ -16,7 +16,7 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   BusyRow,
   EventRow,

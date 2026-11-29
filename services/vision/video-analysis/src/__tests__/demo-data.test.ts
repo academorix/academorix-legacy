@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { video_analysis } from "~encore/clients";
 
-import { COVERAGE_EXEMPT } from "../../../../lib/seed/coverage-exempt";
-import { TOP_UP_FILLED_TABLES } from "../../../../lib/seed/top-up";
-import { idem } from "../../../../lib/testing";
+import { COVERAGE_EXEMPT } from "#lib/seed/coverage-exempt";
+import { TOP_UP_FILLED_TABLES } from "#lib/seed/top-up";
+import { idem } from "#lib/testing";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*

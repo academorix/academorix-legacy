@@ -9,7 +9,7 @@ import { fromPublicId, newPublicId, toPublicId, tryFromPublicId } from "@academo
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { actorUserId, tenantRoot, userActor, writeOp, type Tx } from "../../commerce/services/op";
 import { me, read, staff, today, type Caller } from "../../commerce/services/shared";
 

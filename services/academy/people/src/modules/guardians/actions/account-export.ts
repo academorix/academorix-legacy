@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import type { Caller, Viewer } from "../../athletes/services/access";
 import { recordAudit } from "../../people/functions/audit-publish";
 import { athleteExportOf, type AthleteDataExportWire } from "../../athletes/actions/data-export";

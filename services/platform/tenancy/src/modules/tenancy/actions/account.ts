@@ -16,9 +16,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { files, settings } from "~encore/clients";
 
 import { recordAudit } from "../functions/audit-publish";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   AccountRow,
@@ -26,7 +26,7 @@ import {
   TenantRow,
   type BusinessEntity,
 } from "../../../database/entities/entities";
-import { legacySettingsDeleteOn } from "../../../../../../lib/legacy-settings";
+import { legacySettingsDeleteOn } from "#lib/legacy-settings";
 import { getOrm } from "../../../database/orm";
 import { pageSettingKey, SETTINGS_PAGES, type SettingsPage } from "../functions/settings";
 import { academyWire, tenantById } from "../services/tree";
@@ -35,7 +35,7 @@ import type {
   AccountWire,
   BusinessEntityWire,
   EntityDocumentWire,
-} from "../../../../../../lib/contracts/tenancy";
+} from "#lib/contracts/tenancy";
 
 /*
  * The account above the active academy and its business entities (Settings → Organization).

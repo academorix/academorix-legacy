@@ -4,7 +4,7 @@ import { MODULE_SERVER_GATES } from "@academorix/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, finance } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   authAs,
   endpointsGatedAs,
@@ -14,7 +14,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { gate as financeGate } from "../../../../../finance/src/modules/finance/functions/gate";
 import { gate } from "../functions/gate";
 import { makeWorld, type World } from "../../../__tests__/test-world";

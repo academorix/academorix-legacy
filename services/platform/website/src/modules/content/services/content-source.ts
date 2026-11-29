@@ -1,10 +1,6 @@
 import { appMeta } from "encore.dev";
 
-import {
-  assertFakesAllowed,
-  fakeProviders,
-  providerEnvKind,
-} from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed, fakeProviders, providerEnvKind } from "#lib/provider-mode";
 import { SanityContentStore } from "./content-sanity";
 import { fakeContent, type ContentStore } from "../functions/content-store";
 

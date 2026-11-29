@@ -1,8 +1,8 @@
 import { api, APIError } from "encore.dev/api";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { getAuth } from "../services/better-auth";
 import { signupAttempts } from "../../../infra/cache";
 import { CHALLENGE, challengeCookie, nativeOriginOf } from "../../security/actions/security";

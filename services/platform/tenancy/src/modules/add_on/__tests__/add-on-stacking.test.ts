@@ -2,7 +2,7 @@ import { ACADEMY_PLANS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 
 /*
  * Stacking governance (P23, ACA-769): the console's comparison of the academy's add-ons with the

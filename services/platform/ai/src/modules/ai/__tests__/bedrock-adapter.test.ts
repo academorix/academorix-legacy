@@ -1,8 +1,8 @@
 import { generateText } from "ai";
 import { describe, expect, it } from "vitest";
 
-import { converseFetch, type ConverseSeen } from "../../../../../../lib/ai/bedrock-converse-fake";
-import { mantleFetch, type MantleSeen } from "../../../../../../lib/ai/bedrock-mantle-fake";
+import { converseFetch, type ConverseSeen } from "#lib/ai/bedrock-converse-fake";
+import { mantleFetch, type MantleSeen } from "#lib/ai/bedrock-mantle-fake";
 import { MODEL_TIER_ALLOW, MODEL_TIER_PARKED, bedrockAdapterOf } from "../functions/bedrock-policy";
 import { bedrockModel } from "../functions/engine";
 

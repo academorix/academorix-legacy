@@ -22,9 +22,9 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { withoutDemoTenants } from "../../../../../../lib/demo-tenants";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { withoutDemoTenants } from "#lib/demo-tenants";
+import { guard, coded } from "#lib/errors";
 import {
   invoiceEvent,
   invoiceDueMinor,

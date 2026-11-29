@@ -9,7 +9,7 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
 import { BatchRunner } from "./batch-runner";
 import { cloudRunSelection, type CloudRunRuntime } from "../../cloudrun/services/cloudrun-config";

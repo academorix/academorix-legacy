@@ -3,8 +3,8 @@
 
 import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
+import { cluster } from "#lib/cache-cluster";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
 
 /**
  * Idempotency keyspace for structure writes (24h deduplication per tenant).

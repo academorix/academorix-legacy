@@ -3,7 +3,7 @@ import { downtown, type VenueModel } from "@academorix/venue";
 import { beforeAll, describe, expect, it } from "vitest";
 import { facilities } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   at,
   oneOff,

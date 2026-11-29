@@ -4,7 +4,7 @@ import { fromPublicId } from "@academorix/db";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { iam, identity, settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth";
 import { getAuth } from "../services/better-auth";
 import { db } from "../../../infra/database";

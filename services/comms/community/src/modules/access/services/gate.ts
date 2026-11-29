@@ -2,9 +2,9 @@ import { APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { authAs } from "#lib/synthetic-auth";
 
 /*
  * The release gate (spec 055 CD-9): every exposed endpoint refuses while the `community` module

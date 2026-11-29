@@ -9,10 +9,10 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { notifications, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import { forgetBranding } from "../../tenancy/actions/branding";

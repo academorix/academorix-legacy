@@ -10,8 +10,8 @@ import {
   code,
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { AthleteFactRow, LiveRow, PostRow } from "../../../database/entities/entities";
 import { hub } from "../../realtime/listeners/fanout";

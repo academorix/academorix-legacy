@@ -6,8 +6,8 @@
 import { withGlobal } from "@academorix/db";
 import { iam, identity, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { OperatorRosterRow } from "../../database/entities/entities";
 import { getOrm } from "../../database/orm";
 

@@ -10,7 +10,7 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { files, iam, marketing, people, safety, settings, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

@@ -2,8 +2,8 @@ import { withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { iam, notifications } from "~encore/clients";
 
-import { sendIntents } from "../../../../../../lib/notify-intents";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { sendIntents } from "#lib/notify-intents";
+import { authAs } from "#lib/synthetic-auth";
 import { DevTeamRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { suggestionNotices, type NewSuggestion } from "../functions/suggestion-notices";

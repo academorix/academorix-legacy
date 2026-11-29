@@ -26,14 +26,14 @@ import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import type { AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
-import { checkEventLivemode, logLivemodeRefusal } from "../../../../../../lib/stripe-mode";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { checkEventLivemode, logLivemodeRefusal } from "#lib/stripe-mode";
+import { systemAuditMessage } from "#lib/system-audit";
 import {
   aiTopUpsView,
   grantTopUp,

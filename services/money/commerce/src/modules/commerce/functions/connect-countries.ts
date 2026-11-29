@@ -1,7 +1,7 @@
 import { CONNECT_COUNTRIES, connectCountriesOf } from "@academorix/domain";
 import { settings } from "~encore/clients";
 
-import { createPlatformValue } from "../../../../../../lib/platform-value";
+import { createPlatformValue } from "#lib/platform-value";
 
 /*
  * The countries where an academy may connect Stripe (`markets.connect.countries`, Ops > Platform

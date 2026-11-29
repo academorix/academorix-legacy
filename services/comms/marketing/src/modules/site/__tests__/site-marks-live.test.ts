@@ -3,8 +3,8 @@ import { siteMarksProblems, type SiteDocumentV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, marketing, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { SHOW_ME_KEY } from "../services/site-coaches";
 import { declareStaff } from "../../../__tests__/test-fixtures";
 import { academyMarkOf, coachVerified } from "../services/site-marks";

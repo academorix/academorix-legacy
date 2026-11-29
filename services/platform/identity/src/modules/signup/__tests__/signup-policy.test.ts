@@ -2,8 +2,8 @@ import { SIGNUP_INVITE_ONLY_SETTING_KEY } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, settings, website } from "~encore/clients";
 
-import type * as EnvConfigModule from "../../../../../../lib/env-config";
-import { authAs, idem, testSlug } from "../../../../../../lib/testing";
+import type * as EnvConfigModule from "#lib/env-config";
+import { authAs, idem, testSlug } from "#lib/testing";
 import {
   asOperator,
   OPERATOR_REASON,
@@ -23,7 +23,7 @@ import { forgetSignupPolicy } from "../actions/signup-policy";
  */
 
 const env = vi.hoisted(() => ({ sandbox: false }));
-vi.mock("../../../../../../lib/env-config", async (importOriginal) => {
+vi.mock("#lib/env-config", async (importOriginal) => {
   const real = await importOriginal<typeof EnvConfigModule>();
   return { ...real, envConfig: () => ({ ...real.envConfig(), signupOpen: env.sandbox }) };
 });

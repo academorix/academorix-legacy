@@ -9,9 +9,9 @@ import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { api } from "encore.dev/api";
 import { people } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { sendEmail, sendPush } from "../services/channels";
 import {
   academyOf,

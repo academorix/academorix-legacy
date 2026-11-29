@@ -3,7 +3,7 @@ import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { ai, config, tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import {
   HEALTH_SYSTEM,
   healthFacts,

@@ -4,7 +4,7 @@
 // Runtime: encore service (video-analysis), also plain node for tests
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), docs/runbooks/vision-pilot.md
 
-import type { AuditInput } from "../../../../../../lib/audit";
+import type { AuditInput } from "#lib/audit";
 
 /*
  * A withdrawal of `video_analysis` or `video` (or, for skills, `skills_challenges`) must reach every

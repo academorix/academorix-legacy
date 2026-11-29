@@ -12,9 +12,9 @@ import { isoCBOR } from "@simplewebauthn/server/helpers";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { envConfig } from "../../../../lib/env-config";
-import { grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { envConfig } from "#lib/env-config";
+import { grant, idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../modules/identity/services/auth";
 import { getAuth } from "../modules/identity/services/better-auth";
 import { db } from "../infra/database";

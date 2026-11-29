@@ -28,10 +28,10 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { publishAccountNotice } from "../../tenancy/services/account-notices";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import { TenantRow } from "../../../database/entities/entities";

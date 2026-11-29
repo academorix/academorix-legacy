@@ -6,7 +6,7 @@ import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { getOrm } from "../../../database/orm";
 

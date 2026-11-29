@@ -2,9 +2,9 @@ import { decodeCursor, encodeCursor, fromPublicId, pageLimit } from "@academorix
 import type { IdKind } from "@academorix/domain";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
 import { computeVenueReach, inReach, type ReachVenue, type VenueReach } from "./rules-reach";
 import { workforceSettings, type WorkforceSettings } from "../listeners/settings-read";
 import { readAcademy } from "./venues";

@@ -2,8 +2,8 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, config, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import {
   careWorld,
   giveFamilyConsent,

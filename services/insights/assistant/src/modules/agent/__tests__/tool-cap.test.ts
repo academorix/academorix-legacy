@@ -6,7 +6,7 @@ import { RECORD_TYPES, UI_ACTION_NAMES, UI_ROUTE_IDS } from "@academorix/domain"
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { profileOf } from "../../chat/functions/profile";
 import { toolsFor } from "../functions";
 import { guideTool } from "../functions/guide";

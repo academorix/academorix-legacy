@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, safety } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import type { Em } from "../../read_model/services/core";
 import { incidentStaffRecipients } from "../services/incident-staff";
 import { getOrm } from "../../../database/orm";

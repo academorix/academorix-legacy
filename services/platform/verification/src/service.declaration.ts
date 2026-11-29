@@ -1,4 +1,4 @@
-import { defineService } from "../../../lib/kit/declaration";
+import { defineService } from "#lib/kit/declaration";
 
 /*
  * The declaration of the verification service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never

@@ -7,7 +7,7 @@ import {
 } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { ensureTenantSettingsMoved } from "../services/settings-move";
 import { dropTenantValues, tenantValues } from "../listeners/settings-read";

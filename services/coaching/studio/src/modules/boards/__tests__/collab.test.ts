@@ -10,7 +10,7 @@ import { emptyBoardContent, type BoardContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { studio } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

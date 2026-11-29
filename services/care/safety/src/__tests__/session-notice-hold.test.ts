@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, safety } from "~encore/clients";
 
 import { soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { careWorld, inYears, type CareWorld } from "./test-world";
 
 /* Re-review P5: an arrival typed in at the check-in station is held back from guardians until staff check in. */

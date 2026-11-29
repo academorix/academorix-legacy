@@ -3,7 +3,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { notifications, tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { getOrm } from "../database/orm";
 
 /*

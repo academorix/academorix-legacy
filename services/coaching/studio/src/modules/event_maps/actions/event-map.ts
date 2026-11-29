@@ -11,13 +11,13 @@ import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { MapEventRow, type MapEventEntity } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { canEditTeam, isStaff, requireStaff, teamOr404 } from "../../boards/services/shared";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /*

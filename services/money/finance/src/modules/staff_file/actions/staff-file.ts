@@ -3,8 +3,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { presentExpenses } from "../../finance/actions/api";
 import {
   ExpenseRow,

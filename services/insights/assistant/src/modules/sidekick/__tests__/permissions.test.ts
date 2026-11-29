@@ -8,8 +8,8 @@ import {
   buildTestWorld,
   type TestWorld,
 } from "../../../../../../academy/people/src/__tests__/testing";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { profileOf } from "../../chat/functions/profile";
 import { toolsFor } from "../../agent/functions";
 import { aiPermissionsFor, assertCapabilityPermitted, NOT_PERMITTED } from "../actions/permissions";

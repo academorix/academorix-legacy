@@ -10,8 +10,8 @@ import {
   SESSION_DETAIL,
   TOKEN_RESPONSE,
 } from "../../../../../../packages/academorix/footbar/src/__recorded__/recorded";
-import type { AuthData } from "../../../../../lib/auth-data";
-import { authAs, grant, testSlug } from "../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { setFamilyConsentForTests } from "../../modules/wearables/services/family-consent.service";
 import { applyEnrollment } from "../../modules/wearables/listeners/placements-read-model.listener";
 import {

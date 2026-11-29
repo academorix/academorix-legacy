@@ -1,8 +1,8 @@
 import { getAuthData } from "~encore/auth";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { isMinorAthlete, MINOR_AI_OFF } from "./minors-rule";
 import { aiRoleExcluded, ROLE_AI_OFF } from "./role-rule";
 

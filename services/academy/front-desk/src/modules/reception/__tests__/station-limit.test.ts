@@ -1,7 +1,7 @@
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 
-import { consume, hit, RATE_LIMITED, type RateLimitKey } from "../../../../../../lib/rate-limit";
+import { consume, hit, RATE_LIMITED, type RateLimitKey } from "#lib/rate-limit";
 import {
   STATION_LOOKUP_HOURLY_RULE,
   STATION_LOOKUP_RULE,

@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, config, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent-rule";
 import { onConsentChanged } from "../../ai_consent/listeners/consent-withdrawal";
 import { letters } from "../../../../../../academy/people/src/__tests__/testing";

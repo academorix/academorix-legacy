@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * The website's VAT facts come from the academy's root scope as tenancy knows it, not from

@@ -11,7 +11,7 @@ import {
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { publishAccountNotice } from "../services/account-notices";
 import { billingProvider, customerIdempotencyKey } from "../../billing/services/billing-provider";
 import { TenantPlanRow, TenantRow } from "../../../database/entities/entities";

@@ -15,11 +15,11 @@ import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 import { flags } from "../functions/flag-reads";
 
-import type { AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish";
 import { resetDay } from "../../credits/functions/credits";
 import { AiVideoUsageRow } from "../../../database/entities/entities";

@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { finance, scheduling } from "~encore/clients";
 
-import { coded } from "../../../../lib/errors";
-import { idem } from "../../../../lib/testing";
+import { coded } from "#lib/errors";
+import { idem } from "#lib/testing";
 import { makeWorld, type World } from "../../../commerce/src/__tests__/test-world";
 
 /*

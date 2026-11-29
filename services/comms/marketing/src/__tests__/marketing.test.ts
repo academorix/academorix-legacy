@@ -4,7 +4,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import {

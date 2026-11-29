@@ -10,8 +10,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import type { TrialVideoConsentChangedV1 } from "../../../../../../academy/people/src/infra/topics";
 import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/topics";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";

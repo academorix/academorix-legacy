@@ -12,10 +12,10 @@ import { newPublicId, uuidv7, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { people } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -51,7 +51,7 @@ import type {
   PathwayViewWire,
   PromotionCandidateWire,
 } from "../functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../functions/gate";
 
 const canManage = (a: Caller) => mayHave(a, "development.pathways.manage");

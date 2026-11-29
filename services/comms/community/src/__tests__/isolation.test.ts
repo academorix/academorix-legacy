@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { community, files } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { CommentRow, PostRow, TENANT_TABLES } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { setup, viewerOf } from "./realtime-testing";

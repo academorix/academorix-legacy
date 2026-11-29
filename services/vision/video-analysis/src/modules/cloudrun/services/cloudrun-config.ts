@@ -6,11 +6,7 @@
 
 import { appMeta } from "encore.dev";
 
-import {
-  envConfig,
-  VIDEO_GPU_JOBS_BY_ENV_NAME,
-  type VideoGpuJobIds,
-} from "../../../../../../lib/env-config";
+import { envConfig, VIDEO_GPU_JOBS_BY_ENV_NAME, type VideoGpuJobIds } from "#lib/env-config";
 import {
   readCallbackSecret,
   WORKER_CALLBACK_PATH,

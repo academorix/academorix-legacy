@@ -3,8 +3,8 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files, iam, identity, safety, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../platform/files/src/database/orm";
 import { clearStaff } from "./testing";

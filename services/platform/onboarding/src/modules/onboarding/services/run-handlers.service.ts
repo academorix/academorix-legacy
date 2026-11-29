@@ -5,9 +5,9 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { isJourneyId, journeyFunnel, type JourneyId, type StepAnswers } from "@academorix/domain";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import { can, tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { ActionContext } from "#lib/kit/action";
 import { JourneyRunRow } from "../../../database/entities/entities";
 import {
   applyAction,

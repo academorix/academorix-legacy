@@ -6,15 +6,10 @@ import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
-import type {
-  ActingFor,
-  AuthData,
-  AuthMethod,
-  SecondFactor,
-} from "../../../../../../lib/auth-data";
-import { toIamGrants } from "../../../../../../lib/grants";
-import { holdsStaffRole } from "../../../../../../lib/staff-role";
-import { SESSION_ENDED } from "../../../../../../lib/support-access";
+import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "#lib/auth-data";
+import { toIamGrants } from "#lib/grants";
+import { holdsStaffRole } from "#lib/staff-role";
+import { SESSION_ENDED } from "#lib/support-access";
 import {
   API_KEY_PREFIX,
   grantsForKey,
@@ -46,7 +41,7 @@ import { db } from "../../../infra/database";
 import { asSecondFactor } from "../functions/second-factor";
 import { apiOriginRule, SITE_ORIGIN_REFUSAL } from "../functions/site-origin-guard";
 import { sessionMaxAgeHoursFor } from "../../security/services/security-settings";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The one authHandler. A session cookie, a bearer session token, a JWKS-verified JWT or an

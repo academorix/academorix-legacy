@@ -2,8 +2,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { badgeOf } from "../functions/domain";
 import { VerificationCaseRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

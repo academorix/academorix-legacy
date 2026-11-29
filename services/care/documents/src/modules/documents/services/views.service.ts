@@ -16,10 +16,10 @@ import log from "encore.dev/log";
 import { createHash } from "node:crypto";
 import { files, notifications, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import type { Caller, Em } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
+import type { Caller, Em } from "#lib/kit/action";
 import {
   RequestRow,
   SignatureRow,

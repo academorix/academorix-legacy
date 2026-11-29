@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { checkCanConnect, WEARABLE_PROVIDERS, type SportKey } from "@academorix/domain";
 import { sessionDetailSchema, type FootbarSessionDetail } from "@academorix/footbar";
 import { api } from "encore.dev/api";
@@ -15,7 +15,7 @@ import {
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../lib/seed/tenant-data";
+} from "#lib/seed/tenant-data";
 import { athleteAccess } from "../../modules/wearables/access/athlete-access.policy";
 import { ConnectionRow, ConsentRow, SessionRow } from "../entities/entities";
 import { getOrm } from "../orm";

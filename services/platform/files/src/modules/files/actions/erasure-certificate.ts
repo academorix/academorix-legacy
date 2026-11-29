@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { careFiles } from "../services/bucket";
 import { getOrm } from "../../../database/orm";
 import { withStorageRetry } from "../services/storage-retry";

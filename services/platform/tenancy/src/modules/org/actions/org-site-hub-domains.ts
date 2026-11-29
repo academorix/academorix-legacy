@@ -2,12 +2,12 @@ import { orgCan, type OrgRole } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { assertPlanFeature } from "../../../../../../lib/plan-limits";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { assertPlanFeature } from "#lib/plan-limits";
 import { academyAddOnList, hasAddOn } from "../../add/actions/add-ons";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

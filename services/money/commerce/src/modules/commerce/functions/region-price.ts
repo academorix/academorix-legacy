@@ -1,5 +1,5 @@
 import { parseId } from "@academorix/domain";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Academy regional pricing (row 20.17/20.18, owner asks 2026-10-17 §3): a membership plan may

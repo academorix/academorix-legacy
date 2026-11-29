@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { testSlug } from "../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { signupPostRefusal } from "../modules/signup/actions/signup";
 import { cookiePair } from "./testing";
 import {

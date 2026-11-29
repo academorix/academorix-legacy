@@ -4,13 +4,13 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { documents, notifications, people, safety, tenancy } from "~encore/clients";
 
-import { openDevSeedAllowed } from "../../../../../lib/seed/policy";
-import { assertDemoSeedAllowed } from "../../../../../lib/seed/tenant-data";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+import { openDevSeedAllowed } from "#lib/seed/policy";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
+import { authAs, grant } from "#lib/synthetic-auth";
 import { knownTenants } from "../../modules/notifications/services/core";
 import { AnnouncementRow } from "../entities/entities";
 import { getOrm } from "../orm";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * `POST /dev/seed-ops` — open, local / development only (not_found elsewhere, staging included);

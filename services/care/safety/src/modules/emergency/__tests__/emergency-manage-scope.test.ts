@@ -2,8 +2,8 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { EventRow } from "../../../../../../academy/scheduling/src/database/entities/entities";
 import { getOrm as schedulingOrm } from "../../../../../../academy/scheduling/src/database/orm";
 import { soonSession } from "../../../../../../academy/scheduling/src/__tests__/test-world";

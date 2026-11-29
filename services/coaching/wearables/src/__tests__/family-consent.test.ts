@@ -6,7 +6,7 @@ import { wearables } from "~encore/clients";
 
 import type { ConsentChangedV1 } from "../../../../care/safety/src/infra/topics";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import {
   FAMILY_CONSENT_CALLBACK_ERROR,

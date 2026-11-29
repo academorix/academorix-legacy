@@ -11,13 +11,9 @@ import { info } from "encore.dev/log";
 import * as z from "zod";
 import { tenancy } from "~encore/clients";
 
-import { DEMO_ACCOUNTS } from "../../../../../lib/seed/demo-accounts";
-import { systemAuditMessage } from "../../../../../lib/system-audit";
-import {
-  CF_ACCESS_JWT_HEADER,
-  testEnvOnly,
-  type TestEnvAccess,
-} from "../../../../../lib/test-env-only";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
+import { systemAuditMessage } from "#lib/system-audit";
+import { CF_ACCESS_JWT_HEADER, testEnvOnly, type TestEnvAccess } from "#lib/test-env-only";
 import { auditRecorded, type AuditRecordedV1 } from "../../../../audit/src/infra/topics";
 import { handoffHash } from "../../modules/console/services/console-handoff-redeem";
 import { db } from "../../infra/database";

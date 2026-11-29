@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition, config } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { FixtureRow, LadderRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { code, draftFor, past, world, type World } from "./test-world";

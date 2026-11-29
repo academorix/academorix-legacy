@@ -2,10 +2,7 @@ import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
-import {
-  handleTenantErasure,
-  type TenantErasureResult,
-} from "../../../../../../lib/tenant-erasure";
+import { handleTenantErasure, type TenantErasureResult } from "#lib/tenant-erasure";
 import {
   tenantErasureHandled,
   tenantErasureRequested,

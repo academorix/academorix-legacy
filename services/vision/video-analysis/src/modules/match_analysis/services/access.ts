@@ -1,10 +1,10 @@
 import { APIError } from "encore.dev/api";
 import { competition, config, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { holdsAsStaff } from "../../../../../../lib/authz";
-import { coachPaths } from "../../../../../../lib/coach-scope";
-import { isOwnerOrAdmin } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { holdsAsStaff } from "#lib/authz";
+import { coachPaths } from "#lib/coach-scope";
+import { isOwnerOrAdmin } from "#lib/relations";
 import { recordAudit } from "../../video_analysis/functions/audit-publish";
 import {
   CLOUDRUN_GPU,

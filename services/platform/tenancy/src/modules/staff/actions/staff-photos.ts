@@ -15,13 +15,13 @@ import { Subscription } from "encore.dev/pubsub";
 import { getAuthData } from "~encore/auth";
 import { files, iam, identity, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { memberAvatarMap, type MemberAvatar } from "../../../../../../lib/member-avatars";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { memberAvatarMap, type MemberAvatar } from "#lib/member-avatars";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { authAs } from "#lib/synthetic-auth";
 import { accountErased, type AccountErasedV1 } from "../../../../../identity/src/infra/topics";
 import {
   grantChanged,

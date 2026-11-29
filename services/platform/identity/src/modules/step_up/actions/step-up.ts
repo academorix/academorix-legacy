@@ -3,11 +3,11 @@ import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { STEP_UP_AUTHENTICATOR_REQUIRED } from "../../../../../../lib/step-up";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, type RateLimitRule } from "#lib/rate-limit";
+import { STEP_UP_AUTHENTICATOR_REQUIRED } from "#lib/step-up";
 import { getAuth } from "../../identity/services/better-auth";
 import { recordAudit } from "../../identity/functions/audit-publish";
 import { idempotencyStore, signupAttempts, stepUpCodes } from "../../../infra/cache";

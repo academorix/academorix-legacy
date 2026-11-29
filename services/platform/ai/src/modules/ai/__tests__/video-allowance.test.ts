@@ -3,8 +3,8 @@ import { aiCreditResetsAt } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, config, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { resetDay } from "../../credits/functions/credits";
 import { AiCreditAlertRow, AiVideoUsageRow } from "../../../database/entities/entities";
 import { ERASED_USER, onAccountErased } from "../listeners/member-erasure";

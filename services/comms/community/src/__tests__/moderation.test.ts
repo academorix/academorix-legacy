@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, files, iam, identity, notifications, safety } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { FileRow } from "../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../platform/files/src/database/orm";

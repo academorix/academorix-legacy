@@ -1,7 +1,7 @@
 import { Service } from "encore.dev/service";
 
-import { humanOnly, suspendedGuard } from "../../lib/read-only";
-import { principalGuard } from "../../lib/principal-guard";
+import { humanOnly, suspendedGuard } from "#lib/read-only";
+import { principalGuard } from "#lib/principal-guard";
 
 /**
  * site-sync — the academy website's shared live draft (plan sites-builder-2026-11-12 §18, Stage

@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { catalogueWire, type CatalogueWire } from "../../catalogue/functions/catalogue-wire";
 import { billingCatalogueAt } from "./billing-catalogue";
 import { catalogueInForce } from "../../catalogue/services/catalogue-resolver";

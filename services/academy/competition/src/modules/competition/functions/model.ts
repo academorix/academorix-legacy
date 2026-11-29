@@ -12,11 +12,11 @@ import {
 } from "@academorix/domain";
 import { resolvePermissions } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { toIamGrants } from "../../../../../../lib/authz";
-import { allowedOn } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { toIamGrants } from "#lib/authz";
+import { allowedOn } from "#lib/relations";
 import {
   CompAthleteRow,
   CompetitionRow,

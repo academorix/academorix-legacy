@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { recordAudit } from "../../iam/functions/audit-publish";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
 import { publishGrant } from "../events/events";

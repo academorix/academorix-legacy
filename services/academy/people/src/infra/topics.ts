@@ -1,6 +1,6 @@
 import { Topic } from "encore.dev/pubsub";
 
-import type { JobRequestedV1 } from "../../../../lib/queued-jobs";
+import type { JobRequestedV1 } from "#lib/queued-jobs";
 
 /*
  * Events people publishes. Subscribers import only the Topic from here (the one allowed

@@ -31,7 +31,7 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { can } from "../../../../../../lib/authz";
+import { can } from "#lib/authz";
 import type { Viewer, ViewerKind } from "./access";
 import {
   AthleteRow,

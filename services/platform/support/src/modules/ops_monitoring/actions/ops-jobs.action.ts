@@ -7,8 +7,8 @@ import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../support/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { CRON_CATALOGUE } from "../functions/cron-catalogue.function";

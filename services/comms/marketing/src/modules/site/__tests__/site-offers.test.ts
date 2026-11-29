@@ -3,7 +3,7 @@ import type { PublicSiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academo
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, marketing, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   dayFromNow,
   opsWorld,

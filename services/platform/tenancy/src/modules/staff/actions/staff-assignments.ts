@@ -16,9 +16,9 @@ import { APIError, api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { scheduling } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit, recordSystemAudit } from "../../tenancy/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

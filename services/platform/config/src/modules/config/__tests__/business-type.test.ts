@@ -11,7 +11,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, tenancy } from "~encore/clients";
 
-import { gateTestOperator, outcomeOf } from "../../../../../../lib/testing";
+import { gateTestOperator, outcomeOf } from "#lib/testing";
 import { serveMember } from "../actions/api";
 import { getOrm } from "../../../database/orm";
 import { configAcademy, operatorAuth, type ConfigAcademy } from "../../../__tests__/test-world";

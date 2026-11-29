@@ -2,7 +2,7 @@ import { withGlobal } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { website } from "~encore/clients";
 
-import { WEBSITE_PROMOTIONS } from "../../../../../../lib/seed/top-up-content";
+import { WEBSITE_PROMOTIONS } from "#lib/seed/top-up-content";
 import { getOrm } from "../../../database/orm";
 import {
   cleanTargets,

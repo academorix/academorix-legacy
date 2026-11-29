@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 
-import type { SiteMarksReading, SiteMarksSource } from "../../../../../../lib/site-marks-source";
+import type { SiteMarksReading, SiteMarksSource } from "#lib/site-marks-source";
 import { getOrm } from "../../../database/orm";
 import { tid } from "../../campaigns/services/tenant-sql";
 

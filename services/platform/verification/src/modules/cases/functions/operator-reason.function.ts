@@ -5,17 +5,9 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { settings } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
-import {
-  reasonRule,
-  validOperatorReason,
-  type ReasonRule,
-} from "../../../../../../lib/operator-authority";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+import { coded } from "#lib/errors";
+import { reasonRule, validOperatorReason, type ReasonRule } from "#lib/operator-authority";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { reasonCarriesReference } from "../../verification/functions/requirement-domain";
 
 /*

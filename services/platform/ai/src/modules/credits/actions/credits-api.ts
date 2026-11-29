@@ -14,14 +14,11 @@ import { randomUUID } from "node:crypto";
 import { getAuthData } from "~encore/auth";
 import { identity, tenancy } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
+import { can, tenantCaller } from "#lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { legacyOf } from "../../ai/actions/api";
 import { recordAudit } from "../../ai/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

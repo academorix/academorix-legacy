@@ -17,9 +17,9 @@ import { UniqueConstraintViolationException } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { can } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { can } from "#lib/authz";
+import { guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { requireReady } from "../../feed/actions/api-posts";
 import { recordAudit } from "../../community/functions/audit-publish";
 import { idemScope, idempotencyStore } from "../../community/services/cache";

@@ -11,7 +11,7 @@ import type {
   AttendanceRecordedV1,
 } from "../../../../../../academy/attendance/src/infra/topics";
 import type { SessionBookingChangedV1 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { GuardianLinkRow } from "../../../../../../academy/people/src/database/entities/entities";
 import { getOrm as peopleOrm } from "../../../../../../academy/people/src/database/orm";
 import { applyPayment, syncInvoiceUnderLock } from "../../billing/functions/billing";

@@ -3,13 +3,13 @@ import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import type { TenancySnapshotWire } from "../../../../../../lib/contracts/tenancy";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
-import { envConfig } from "../../../../../../lib/env-config";
+import type { AuthData } from "#lib/auth-data";
+import type { TenancySnapshotWire } from "#lib/contracts/tenancy";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, hitIp, type RateLimitRule } from "#lib/rate-limit";
+import { envConfig } from "#lib/env-config";
 import {
   expireLegacySessionCookies,
   isSessionRoute,

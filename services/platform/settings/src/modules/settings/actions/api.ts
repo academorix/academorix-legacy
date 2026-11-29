@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { caller, can, requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { caller, can, requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { buildChain, nodesUnder, parseSelector } from "../services/chain";
 import { isOperator } from "../functions/operator";
 import { platformHistory } from "../services/history";

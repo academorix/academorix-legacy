@@ -8,9 +8,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import type { RateLimitKey } from "../../../../../../lib/rate-limit";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { envConfig } from "#lib/env-config";
+import type { RateLimitKey } from "#lib/rate-limit";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { FileRow } from "../../../../../files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../files/src/database/orm";
 import { fakeEmail } from "../../../../../notifications/src/modules/providers/functions/fake-email";

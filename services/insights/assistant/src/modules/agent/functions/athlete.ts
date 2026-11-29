@@ -2,7 +2,7 @@ import { RecordHandle } from "@academorix/domain";
 import { development, people, scheduling } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { assertAiConsent } from "../../ai_consent/functions/ai-consent";
 import { assertConfirmed, writeKey } from "../../chat/services/confirmations";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../ai_consent/functions/minors";
@@ -17,7 +17,7 @@ import {
 } from "./athlete-rule";
 import { record } from "./read";
 import { auditToolWrite } from "./write-audit";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The adult athlete's phase 4 tools (plan ai-full-scope §2, flag `ai.personas.athlete`, off

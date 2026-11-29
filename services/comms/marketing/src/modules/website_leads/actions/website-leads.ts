@@ -7,7 +7,7 @@ import { error, warn, info } from "encore.dev/log";
 import type { IsEmail, MaxLen, MinLen } from "encore.dev/validate";
 import { notifications } from "~encore/clients";
 
-import { edgeClient, hit, skipIp } from "../../../../../../lib/rate-limit";
+import { edgeClient, hit, skipIp } from "#lib/rate-limit";
 import { sendLimits } from "../../../infra/cache";
 import { queueCrmLead } from "./crm-twenty";
 import { retentionWindowDays } from "../services/retention-window";

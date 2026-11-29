@@ -5,7 +5,7 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { notifications, scheduling, settings } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { dslRota, loadSettings } from "../../read_model/services/core";
 import { MarkRow } from "../../../database/entities/entities";
 import { knownTenants } from "../../read_model/actions/internal";

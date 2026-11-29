@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 
-import { defineService } from "../../../lib/kit/declaration";
+import { defineService } from "#lib/kit/declaration";
 
 /*
  * The declaration of the wearables service: what packages/academorix/cli/src/scripts/gen/gen-service.script.mjs reads (it never

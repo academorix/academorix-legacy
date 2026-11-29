@@ -2,7 +2,7 @@ import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
+import { tenantCaller } from "#lib/authz";
 import { agentFlag, agentSession } from "../services/chat-agent";
 import {
   CHAT_HELD,
@@ -13,7 +13,7 @@ import {
 import { checkDraft } from "../../capabilities/functions/checks";
 import { assertNotMinorAthlete } from "../../ai_consent/functions/minors";
 import { assertCapabilityPermitted } from "../../sidekick/actions/permissions";
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import {
   ASK_TASK,
   ASSISTANT_LOCALES,

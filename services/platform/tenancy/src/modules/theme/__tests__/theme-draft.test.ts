@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { config, files, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { operatorAuth } from "../../../../../config/src/__tests__/test-world";
 import { canonicalJson, readDraft, startsStagingSession } from "../actions/theme-draft";

@@ -16,7 +16,7 @@ import {
   commerceNotice,
   type CommerceNoticeV1,
 } from "../../../../../../money/commerce/src/infra/topics";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { deliverIntent } from "../services/core";
 
 /*

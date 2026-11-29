@@ -1,7 +1,7 @@
 import { currentRequest } from "encore.dev";
 import { files } from "~encore/clients";
 
-import type { tenantCaller } from "../../../../../../lib/authz";
+import type { tenantCaller } from "#lib/authz";
 
 /** What the upload endpoints store in the idempotency body: ids only, never a signed link. */
 export interface StoredUploadStart {

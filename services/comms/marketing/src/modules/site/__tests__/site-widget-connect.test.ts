@@ -3,14 +3,14 @@ import { WIDGET_CONNECT_SECRET_PATTERN, WIDGET_KEY_PATTERN } from "@academorix/d
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, marketing, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import { getOrm } from "../../../database/orm";
-import { hit } from "../../../../../../lib/rate-limit";
+import { hit } from "#lib/rate-limit";
 import { sendLimits } from "../../../infra/cache";
 import { START_ALL, sweepConnectRequests } from "../actions/site-widget-connect";
 import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "../services/site-worker-auth";

@@ -8,9 +8,9 @@ import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, rowFailureReason } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard, rowFailureReason } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   contentKey,
   failOnRunProblems,
@@ -20,7 +20,7 @@ import {
   runInline,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { jobs } from "../../athletes/functions/job-ports";
 import { athleteReach, visibleAthletes } from "../../athletes/services/access";
 import { idempotencyStore } from "../../../infra/cache";

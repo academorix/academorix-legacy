@@ -4,7 +4,7 @@ import { staffIntents, type NotificationPayloads } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 import { iam, notifications } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 
 /*
  * Who is told about a staff official photo (ACA-1470), through notifications.emitIntents (the

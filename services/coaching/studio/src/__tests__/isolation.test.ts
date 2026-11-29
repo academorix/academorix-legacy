@@ -2,7 +2,7 @@ import { emptyBoardContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { studio } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 import {
   BoardDocumentRow,

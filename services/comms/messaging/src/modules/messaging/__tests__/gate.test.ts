@@ -10,8 +10,8 @@ import {
   code,
   type CareWorld,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import {
   flagEnvForTest,
   flagStoreUnreachableForTest,

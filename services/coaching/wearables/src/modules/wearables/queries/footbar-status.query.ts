@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 
-import { defineQuery } from "../../../../../../lib/kit/declaration";
+import { defineQuery } from "#lib/kit/declaration";
 
 /** One athlete's Footbar link as the family / athlete / coach sees it. */
 export const footbarStatus = defineQuery({

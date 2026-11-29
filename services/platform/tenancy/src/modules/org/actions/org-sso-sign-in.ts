@@ -4,8 +4,8 @@ import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { sendIntents } from "../../../../../../lib/notify-intents";
+import { coded, guard } from "#lib/errors";
+import { sendIntents } from "#lib/notify-intents";
 import { publishAuditMessage } from "../../tenancy/functions/audit-publish";
 import { AccountMemberRow, AccountRow } from "../../../database/entities/entities";
 import { organizationAcademyIds, organizationMembers, rootPathOf } from "../services/org-access";

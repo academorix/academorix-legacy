@@ -3,7 +3,7 @@ import { sessionDetailSchema } from "@academorix/footbar";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { setAssistantFactsGatesForTests } from "../modules/wearables/actions/assistant-facts";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import { ConnectionRow, ConsentRow } from "../database/entities/entities";

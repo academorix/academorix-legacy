@@ -38,7 +38,7 @@ import { goalAchieved } from "../../../infra/topics";
 import { DevAthleteRow, DevEnrollmentRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /*
  * development follows its owners' events into its read models. Every handler is an upsert

@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
+import { tenantCaller } from "#lib/authz";
 import { hub } from "../listeners/fanout";
 import { hasFamilyGrant, medicalOnly, staffPaths, type LiveFrame } from "../functions/filter";
 

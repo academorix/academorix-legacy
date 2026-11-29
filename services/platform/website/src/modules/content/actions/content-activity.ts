@@ -1,7 +1,7 @@
 import { withGlobal } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { operatorToRead } from "../../site_control/services/authority";
 import {
   asDate,

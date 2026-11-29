@@ -4,9 +4,9 @@ import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
-import type { AuditInput } from "../../../../../../lib/audit";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuditInput } from "#lib/audit";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../functions/audit-publish";
 import {
   assertModuleOn,

@@ -10,12 +10,9 @@ import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import {
-  OPERATOR_FACTOR_REQUIRED,
-  operatorFactorSatisfied,
-} from "../../../../../../lib/support-access";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "#lib/support-access";
 import { VideoJobRow } from "../../../database/entities/entities";
 import {
   VIDEO_GPU_MICROS_PER_HOUR,

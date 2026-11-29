@@ -9,18 +9,10 @@ import {
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
-import {
-  assertFakesAllowed,
-  fakeProviders,
-  PREVIEW_SIGNING,
-} from "../../../../../../lib/provider-mode";
-import { readAppSecret } from "../../../../../../lib/secrets";
-import {
-  assertResponseLivemode,
-  checkStripeKey,
-  stripeKeyKind,
-} from "../../../../../../lib/stripe-mode";
-import { coded } from "../../../../../../lib/errors";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
+import { readAppSecret } from "#lib/secrets";
+import { assertResponseLivemode, checkStripeKey, stripeKeyKind } from "#lib/stripe-mode";
+import { coded } from "#lib/errors";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the

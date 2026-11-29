@@ -3,13 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { secret } from "encore.dev/config";
 import { appMeta } from "encore.dev";
 
-import {
-  isPreview,
-  isProduction,
-  isStagingFamily,
-  type SeedEnvironment,
-} from "../../../../../../lib/seed/policy";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { isPreview, isProduction, isStagingFamily, type SeedEnvironment } from "#lib/seed/policy";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * The Ops claim (ACA-2141, ADR 0056 decision 4: the ops host is a realm). The Ops Worker (apps/ops/worker) verifies

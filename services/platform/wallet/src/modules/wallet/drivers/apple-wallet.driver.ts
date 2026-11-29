@@ -5,7 +5,7 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import type forgeType from "node-forge";
 
-import { lazyRequire } from "../../../../../../lib/lazy-require";
+import { lazyRequire } from "#lib/lazy-require";
 import { applePassFiles, manifestOf, zipStore, type PassFace } from "../functions/domain";
 import type { AppleWalletConfig } from "../services/secrets.service";
 

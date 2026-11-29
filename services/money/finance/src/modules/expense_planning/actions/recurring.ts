@@ -4,9 +4,9 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { can, requirePermission } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { can, requirePermission } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {
   CategoryRow,

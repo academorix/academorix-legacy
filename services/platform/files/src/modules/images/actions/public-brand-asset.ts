@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { brandAssetUrl } from "../functions/brand-assets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

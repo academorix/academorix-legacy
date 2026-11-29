@@ -1,4 +1,4 @@
-import { assertFakesAllowed, fakeProviders } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 
 /*
  * The visitor check on the website's forms (Cloudflare Turnstile, plan sites-builder R6) behind one

@@ -2,7 +2,7 @@ import { formatMoney, RecordHandle, type Money } from "@academorix/domain";
 import { commerce } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { logAiAccess } from "../../assistant/services/ai-access-log";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import { assertConfirmed, writeKey } from "../../chat/services/confirmations";

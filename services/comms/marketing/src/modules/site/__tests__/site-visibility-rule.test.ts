@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { limitNetworkOf } from "../../../../../../lib/ip-network";
-import { attemptOnce, type AttemptStore } from "../../../../../../lib/rate-attempt";
+import { limitNetworkOf } from "#lib/ip-network";
+import { attemptOnce, type AttemptStore } from "#lib/rate-attempt";
 import {
   SITE_ACCESS_IP,
   SITE_ACCESS_IP_SITE,

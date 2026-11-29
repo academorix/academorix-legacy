@@ -2,7 +2,7 @@ import type { SiteDocument } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files, marketing, tenancy } from "~encore/clients";
 
-import { idem, testSlug } from "../../../../../../lib/testing";
+import { idem, testSlug } from "#lib/testing";
 import { publicFavicon } from "../actions/site";
 import {
   buildTestWorld,

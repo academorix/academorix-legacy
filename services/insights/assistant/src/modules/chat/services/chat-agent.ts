@@ -7,11 +7,11 @@ import { APIError } from "encore.dev/api";
 import { info as logInfo, warn as logWarn } from "encore.dev/log";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { remoteModel, type RemoteStepSocket } from "../../../../../../lib/ai/remote-model";
-import { parseAllowedDomains } from "../../../../../../lib/ai/web-domains";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { remoteModel, type RemoteStepSocket } from "#lib/ai/remote-model";
+import { parseAllowedDomains } from "#lib/ai/web-domains";
 import { askOptionsFor } from "../../agent/functions/ask-options";
 import { CANT_HELP } from "../functions/local-answers";
 import { Handles, type HandleRecord } from "../functions/handles";

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, files, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * Spec 043: the academy theme (GET/PATCH /tenancy/theme) — validated with @academorix/theming,

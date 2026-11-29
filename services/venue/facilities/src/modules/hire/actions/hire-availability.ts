@@ -12,8 +12,8 @@ import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { config, scheduling } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { blockOf, bookingOf, profileOf } from "../../facilities/actions/endpoints";
 import {
   BlockRow,

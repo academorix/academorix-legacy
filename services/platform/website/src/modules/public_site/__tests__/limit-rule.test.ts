@@ -1,12 +1,7 @@
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 
-import {
-  RATE_LIMITED,
-  edgeClientFrom,
-  retryAfterOf,
-  type RateLimitKey,
-} from "../../../../../../lib/rate-limit";
+import { RATE_LIMITED, edgeClientFrom, retryAfterOf, type RateLimitKey } from "#lib/rate-limit";
 import {
   BEACON_NEEDS_EDGE_PROOF,
   BEACON_RULE,

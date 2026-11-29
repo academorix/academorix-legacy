@@ -4,11 +4,11 @@ import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 
-import { openDevSeedAllowed } from "../../../../../lib/seed/policy";
+import { openDevSeedAllowed } from "#lib/seed/policy";
 import { runDemoWorld, devSeedWorldRequest, type SeedWorldRequest } from "./demo-run";
 import type { DemoPasswordSource } from "./dev-seed";
 import type { DemoRunMode, DemoRunStep, DemoSeedRunRecord } from "./demo-run-types";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * `POST /dev/seed-world/start` and `GET /dev/seed-world/runs/:runId` — the demo world for a

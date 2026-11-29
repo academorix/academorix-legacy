@@ -3,7 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 
 import { CloudflareStreamProvider } from "../../live/functions/cloudflare";
 import { chooseVideoProvider, fakeVideo, videoAvailable } from "../../live/services/registry";

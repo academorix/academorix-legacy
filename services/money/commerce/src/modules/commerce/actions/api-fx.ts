@@ -5,7 +5,7 @@ import { isIsoDate } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { backfillFxFor, unconvertedByCurrency } from "../functions/fx-backfill";
 import { reportingCurrencyOf } from "../services/fx";
 import { tenantRoot, userActor, writeOp } from "../services/op";

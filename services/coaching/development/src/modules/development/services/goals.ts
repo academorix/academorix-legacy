@@ -1,5 +1,5 @@
-import { coded } from "../../../../../../lib/errors";
-import { ownLoginOf } from "../../../../../../lib/own-login";
+import { coded } from "#lib/errors";
+import { ownLoginOf } from "#lib/own-login";
 import {
   ageOn,
   autoAchieves,
@@ -20,9 +20,9 @@ import {
 } from "@academorix/domain";
 import { newPublicId, toPublicId } from "@academorix/db";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { developmentConfig, resolveDevelopmentConfig } from "../actions/settings-read";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { systemAuditMessage } from "#lib/system-audit";
 import {
   AssessmentRow,
   AwardRow,

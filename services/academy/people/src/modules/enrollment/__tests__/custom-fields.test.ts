@@ -2,7 +2,7 @@ import { sport } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, structure } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { onCardUpdated } from "../../athletes/listeners/subscriptions";
 import { buildTestWorld, draft, type TestWorld } from "../../../__tests__/testing";
 

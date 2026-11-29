@@ -16,11 +16,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { envConfig, shortLinkUrl } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hitIp } from "../../../../../../lib/rate-limit";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { envConfig, shortLinkUrl } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hitIp } from "#lib/rate-limit";
 import { goLimits, idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 

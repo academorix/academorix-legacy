@@ -5,7 +5,7 @@ import {
   handleTenantErasure,
   type ErasureHandledPublisher,
   type TenantErasureResult,
-} from "../../../../../../lib/tenant-erasure";
+} from "#lib/tenant-erasure";
 import {
   tenantErasureHandled,
   tenantErasureRequested,

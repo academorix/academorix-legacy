@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/d
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { files } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { idem } from "#lib/testing";
+import { authAs } from "#lib/synthetic-auth";
 import {
   opsWorld,
   type OpsWorld,

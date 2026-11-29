@@ -11,8 +11,8 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { activity, messaging, notifications, people } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import type {
   ChannelDeliveryWire,
   EngagementStatsWire,

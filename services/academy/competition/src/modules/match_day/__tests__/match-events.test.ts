@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { competition, config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import type { MatchEventsV1 } from "../../../infra/topics";
 import { setMatchLiveSpyForTests, setMatchPublishSpyForTests } from "../events/match-events";
 import { code, draftFor, world, type World } from "../../../__tests__/test-world";

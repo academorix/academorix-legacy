@@ -49,13 +49,13 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { memberAvatarMap, type MemberAvatar } from "../../../../../../lib/member-avatars";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { allowedOn } from "../../../../../../lib/relations";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { memberAvatarMap, type MemberAvatar } from "#lib/member-avatars";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { allowedOn } from "#lib/relations";
+import { authAs } from "#lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { messagingUnfurl } from "../../../infra/topics";
@@ -86,7 +86,7 @@ import {
   reachedMembers,
 } from "../functions/own-member";
 import { reportNotices } from "../functions/report-notices";
-import { sendIntents } from "../../../../../../lib/notify-intents";
+import { sendIntents } from "#lib/notify-intents";
 import { editWindowMinutes, linkPreviews, pushPreviews } from "../listeners/settings-read";
 
 /*

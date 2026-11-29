@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   buildTestWorld,
   type TestWorld,

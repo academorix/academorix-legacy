@@ -18,9 +18,9 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { ownLoginOf } from "../../../../../../lib/own-login";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { ownLoginOf } from "#lib/own-login";
 import {
   medicalAccessed,
   medicalStatusChanged,
@@ -91,7 +91,7 @@ import {
 } from "../functions/views";
 import { unversionedPhotoPolicy } from "../../safety_admin/services/consent-policy";
 import { notifications, tenancy } from "~encore/clients";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 
 /*
  * Internal endpoints (expose: false) and event handlers.

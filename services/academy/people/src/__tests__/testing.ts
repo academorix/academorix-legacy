@@ -2,8 +2,8 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 import { people, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { GuardianLinkRow } from "../database/entities/entities";
 import type { TeamSyncWire } from "../modules/athletes/actions/internal";
 import { getOrm as peopleOrm } from "../database/orm";

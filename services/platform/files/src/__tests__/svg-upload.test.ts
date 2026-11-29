@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { config, files } from "~encore/clients";
 
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
-import { authAs, idem } from "../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { brandAssets, careFiles, variantKey } from "../modules/files/services/bucket";
 import { deriveFile, removeVariants } from "../modules/images/listeners/derive";
 import { FileRow } from "../database/entities/entities";

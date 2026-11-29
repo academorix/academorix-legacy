@@ -12,8 +12,8 @@ import {
 import { withGlobal } from "@academorix/db";
 import { APIError, api, type Header } from "encore.dev/api";
 
-import { coded, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { coded, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 import { opsGuard, trailWebsiteAction, websiteOperator } from "../services/site-ops-auth";

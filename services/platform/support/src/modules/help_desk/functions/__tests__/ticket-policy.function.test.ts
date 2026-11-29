@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { grant } from "../../../../../../../lib/testing";
+import { grant } from "#lib/testing";
 import {
   replyNotice,
   seesTicket,

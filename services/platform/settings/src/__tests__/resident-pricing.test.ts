@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { installTestDefinitions, provisionAcademy } from "./test-fixtures";
 
 /* Resident pricing keys (owner decision 2026-10-18): off by default, validated, per academy. */

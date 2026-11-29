@@ -4,8 +4,8 @@
 import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 
 import { getOrm } from "../../../database/orm";
 import { myDocumentsHandler, prepareFamily } from "./family.action";

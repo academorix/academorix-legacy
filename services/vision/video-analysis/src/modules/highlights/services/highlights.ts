@@ -14,8 +14,8 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, competition, config, files, notifications, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import {
   coachedFixture,
   consentedAthletes,

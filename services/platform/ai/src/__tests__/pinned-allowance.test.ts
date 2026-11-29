@@ -2,8 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { overridePriceClock } from "../../../tenancy/src/modules/tenancy/actions/plans";
 
 /*

@@ -19,20 +19,16 @@ import { randomUUID } from "node:crypto";
 import { iam, settings, tenancy } from "~encore/clients";
 import { flags } from "../functions/flag-reads";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../settings/src/infra/topics";
 import { creditGate, pauseMessage, type CreditStop } from "../../credits/functions/credits";
 import { AiCreditAlertRow, AiMemberCapRow } from "../../../database/entities/entities";
 import { aiCreditAlert } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";
 import { MEMBER_CAP_KEY, memberCapError } from "../functions/settings-definitions";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The credits ledger's Encore side (ADR 0038): the flags, the member cap, the gate under the

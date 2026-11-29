@@ -1,7 +1,7 @@
 import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { DEMO_WORLD_FLAG } from "./dev-seed";
 import { TenantRow } from "../entities/entities";
 import { getOrm } from "../orm";

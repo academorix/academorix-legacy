@@ -11,7 +11,7 @@ import {
   spent,
   type RateLimitKey,
   type RateLimitRule,
-} from "../../../../../../lib/rate-limit";
+} from "#lib/rate-limit";
 import { db } from "../../../infra/database";
 import { failureCode, raceToFloor } from "../../identity/functions/equal-timing";
 import { sendAuthEmail } from "../../identity/services/mailer";

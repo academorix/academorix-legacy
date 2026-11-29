@@ -1,4 +1,4 @@
-import { isPublicHostname } from "../../../../../../lib/ai/web-domains";
+import { isPublicHostname } from "#lib/ai/web-domains";
 
 /*
  * Brand import, the pure part (docs/plans/ai-assistant-phases-2026-11-11.md item 12). An owner

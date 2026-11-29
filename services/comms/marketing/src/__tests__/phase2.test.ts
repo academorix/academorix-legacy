@@ -9,7 +9,7 @@ import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, people } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   buildTestWorld,
   draft,

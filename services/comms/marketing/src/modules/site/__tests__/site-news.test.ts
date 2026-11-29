@@ -3,8 +3,8 @@ import type { SiteDocumentV2, SiteNewsPostInput } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files, iam, identity, marketing, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

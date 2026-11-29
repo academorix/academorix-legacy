@@ -12,7 +12,7 @@ import { api } from "encore.dev/api";
 
 import { identity } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import {
   assertGrantable,

@@ -1,7 +1,7 @@
 import { Subscription } from "encore.dev/pubsub";
 import { marketing } from "~encore/clients";
 
-import { RoomRelay } from "../../../../../../lib/realtime/relay";
+import { RoomRelay } from "#lib/realtime/relay";
 import { liveMarks, relayLog, relaySeq } from "../../../infra/cache";
 import { siteFanout } from "../../../infra/topics";
 import { SiteHub, type SiteEvent } from "../services/hub";

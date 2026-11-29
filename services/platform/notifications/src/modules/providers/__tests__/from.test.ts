@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { configFor, envConfig } from "../../../../../../lib/env-config";
+import { configFor, envConfig } from "#lib/env-config";
 import { displayName, fromFor, fromPlain, fromWithName, replyToFor } from "../functions/email";
 import { resendEmail } from "../functions/resend";
 

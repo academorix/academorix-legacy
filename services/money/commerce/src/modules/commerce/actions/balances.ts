@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { PAYABLE } from "../../billing/functions/billing";
 import { InvoiceRow } from "../../../database/entities/entities";
 import { invoicePayments } from "../services/ledger";

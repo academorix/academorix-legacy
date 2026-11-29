@@ -1,7 +1,7 @@
 import { api, type Header } from "encore.dev/api";
 
-import { caller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { caller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { idleLockMinutesFor, lockMemberSession } from "../services/session-lock";
 import { recordLockEvent } from "../events/session-lock-events";
 import { lockReasonOf } from "../functions/session-lock-rule";

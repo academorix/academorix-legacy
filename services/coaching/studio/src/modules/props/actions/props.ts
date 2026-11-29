@@ -9,17 +9,17 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { StudioPropRow, type StudioPropEntity } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { isAcademyEditor, requireStaff } from "../../boards/services/shared";
 import type { StudioPropWire } from "../../studio/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /*

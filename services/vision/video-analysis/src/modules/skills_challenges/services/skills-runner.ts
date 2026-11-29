@@ -1,7 +1,7 @@
 import { fakeSkillResult, type SkillChallengeDef } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   VIDEO_ALLOWANCE_MISSING,
   videoAllowanceRegistered,

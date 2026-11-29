@@ -7,10 +7,10 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { commerce, notifications, people, settings } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { recordAudit } from "../functions/audit-publish";
 import {
   fundingSession,

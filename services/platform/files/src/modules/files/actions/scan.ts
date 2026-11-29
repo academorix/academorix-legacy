@@ -3,15 +3,15 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { envConfig } from "#lib/env-config";
+import { coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../functions/audit-publish";
 import { publishBrandAsset } from "../../images/functions/brand-assets";
 import { isDerivable } from "../../images/listeners/derive";
@@ -28,7 +28,7 @@ import {
 import { cleanupRows, recordCleanup, tryRemoveObjects } from "./object-cleanup";
 import { getOrm } from "../../../database/orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "../functions/s3";
-import { assertFakesAllowed, fakeProviders } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed, fakeProviders } from "#lib/provider-mode";
 import {
   GCP_OVERDUE_CHECK,
   GCP_SCANNER_BY_ENV_NAME,

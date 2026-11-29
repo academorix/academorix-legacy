@@ -4,8 +4,8 @@ import { CronJob } from "encore.dev/cron";
 import { error, info } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { AccountMemberRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { refreshStaleRollups } from "../../tenancy/actions/rollups";

@@ -1,11 +1,11 @@
 import { localDateOf, zonedWallToUtc, addDays } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { scheduling } from "~encore/clients";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { hasRoleOn } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { hasRoleOn } from "#lib/relations";
 
 /** Desk roles work every door; head coaches their own teams' (`reception.checkin`, iam). */
 export function canCheckInAt(a: AuthData, scopePath: string): boolean {

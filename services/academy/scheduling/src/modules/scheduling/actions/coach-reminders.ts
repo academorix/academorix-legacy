@@ -5,7 +5,7 @@ import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { notifications, settings } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { EventRow, RsvpRow, TeamRow } from "../../../database/entities/entities";
 import { loadCalendar } from "../services/model";
 import { getOrm } from "../../../database/orm";

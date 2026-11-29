@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
 import { soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
-import { authAs, grant, idem } from "../../../../lib/testing";
-import type { AuthData } from "../../../../lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
+import type { AuthData } from "#lib/auth-data";
 import { careWorld, type CareWorld } from "./test-world";
 
 /*

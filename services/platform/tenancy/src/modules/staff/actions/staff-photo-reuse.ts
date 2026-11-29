@@ -6,10 +6,10 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { files, identity } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import type { Caller, Idem } from "../../tenancy/actions/console";

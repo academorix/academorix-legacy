@@ -7,13 +7,13 @@ import {
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../../../../lib/seed/purge-all";
+} from "#lib/seed/purge-all";
 import {
   purgeSampleRows,
   type PurgeSampleRequest,
   type PurgeSampleResponse,
-} from "../../../../../lib/seed/sample-data";
-import { fakesAllowed } from "../../../../../lib/provider-mode";
+} from "#lib/seed/sample-data";
+import { fakesAllowed } from "#lib/provider-mode";
 import { getOrm } from "../orm";
 import { clearOutbox } from "../../modules/notifications/services/test-outbox";
 

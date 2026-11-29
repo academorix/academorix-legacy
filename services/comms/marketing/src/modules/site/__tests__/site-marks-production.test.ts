@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 import { marksSourceInUse, siteMarksOf } from "../services/site-marks";
-import { NO_MARKS_SOURCE } from "../../../../../../lib/site-marks-source";
+import { NO_MARKS_SOURCE } from "#lib/site-marks-source";
 
 /*
  * The production guard of the demo verification marks (SI30), under a production environment: the write
@@ -11,8 +11,8 @@ import { NO_MARKS_SOURCE } from "../../../../../../lib/site-marks-source";
  * environment is faked here only (the shared config says "production" for this file's calls); the
  * other marks tests run under the test environment.
  */
-vi.mock("../../../../../../lib/env-config", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../../../../../lib/env-config")>();
+vi.mock("#lib/env-config", async (importOriginal) => {
+  const real = await importOriginal<typeof import("#lib/env-config")>();
   return { ...real, envConfig: () => ({ ...real.envConfig(), name: "production" as const }) };
 });
 

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { handleBillingWebhook } from "../../billing/actions/billing";
 import { topUpSessionForm } from "../../billing/services/billing-provider";
 import { getOrm } from "../../../database/orm";

@@ -11,9 +11,9 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { assertStorageRoom } from "../../../../../../lib/plan-limits";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { assertStorageRoom } from "#lib/plan-limits";
 import { fileWire, type StoredFileWire } from "../../files/actions/api";
 import { FileRow, type FileEntity } from "../../../database/entities/entities";
 import {

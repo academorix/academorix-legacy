@@ -1,7 +1,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
-import { fakeProviders } from "../../../../../../lib/provider-mode";
+import { readAppSecret } from "#lib/secrets";
+import { fakeProviders } from "#lib/provider-mode";
 import { BEDROCK_MODEL } from "../functions/bedrock-policy";
 
 /*

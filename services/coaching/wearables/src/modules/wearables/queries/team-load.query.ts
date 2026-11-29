@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
 
-import { defineQuery } from "../../../../../../lib/kit/declaration";
+import { defineQuery } from "#lib/kit/declaration";
 
 /** Weekly load per rostered athlete of a team (the coach's load report). */
 export const teamLoad = defineQuery({

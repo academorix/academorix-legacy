@@ -5,7 +5,7 @@ import { promises as dns } from "node:dns";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm as marketingOrm } from "../../../../../../comms/marketing/src/database/orm";
 import { rootPathOf } from "../services/org-access";
 import { getOrm } from "../../../database/orm";

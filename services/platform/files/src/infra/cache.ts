@@ -1,8 +1,8 @@
 import { StructKeyspace, expireInHours, expireInMinutes } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
+import { cluster } from "#lib/cache-cluster";
 
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "files/idem/:tenant/:op/:key",

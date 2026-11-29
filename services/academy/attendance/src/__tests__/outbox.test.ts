@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { attendance } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../../scheduling/src/__tests__/test-world";
 import { attendanceCorrected, attendanceRecorded } from "../infra/topics";
 import { getOrm } from "../database/orm";

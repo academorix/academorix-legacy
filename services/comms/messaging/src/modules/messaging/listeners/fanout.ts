@@ -1,7 +1,7 @@
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
 
-import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import { messagingFanout } from "../../../infra/topics";
 import { ThreadHub, type ThreadEvent } from "../functions/hub";

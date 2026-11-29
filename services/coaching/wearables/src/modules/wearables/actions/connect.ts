@@ -20,11 +20,11 @@ import {
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import type { ActionContext, ActionResult, Em } from "../../../../../../lib/kit/action";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import type { ActionContext, ActionResult, Em } from "#lib/kit/action";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { gate } from "../functions/gate";
 import {
@@ -33,9 +33,9 @@ import {
   requireForAthlete,
 } from "../access/athlete-access.policy";
 import { recordAudit, recordSystemAudit } from "../functions/audit-publish";
-import { refusedRaw, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { refusedRaw, type RateLimitRule } from "#lib/rate-limit";
 import { idempotencyStore } from "../../../infra/cache";
-import { fakeProviders } from "../../../../../../lib/provider-mode";
+import { fakeProviders } from "#lib/provider-mode";
 import {
   footbarClientSecret,
   footbarConfig,

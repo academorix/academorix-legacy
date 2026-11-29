@@ -9,7 +9,7 @@ import type {
   SessionChangedV1,
 } from "../../../../../../academy/scheduling/src/infra/topics";
 import { linkedAthletes } from "../../../../../../academy/people/src/__tests__/testing";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { systemActor, writeOp } from "../../commerce/services/op";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";

@@ -1,4 +1,4 @@
-import { hit, type RateLimitKey, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { hit, type RateLimitKey, type RateLimitRule } from "#lib/rate-limit";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 /*

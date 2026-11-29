@@ -9,7 +9,7 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
-import { guard, coded } from "../../../../../../lib/errors";
+import { guard, coded } from "#lib/errors";
 import { actorUserId, tenantRoot, userActor, writeOp } from "../../commerce/services/op";
 import { bookingPolicySettings } from "../../settings/listeners/settings-read";
 import { holds, me, read, staff, today, type Caller } from "../../commerce/services/shared";

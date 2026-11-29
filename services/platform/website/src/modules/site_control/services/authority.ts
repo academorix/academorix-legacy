@@ -3,27 +3,23 @@ import { newPublicId, tryFromPublicId } from "@academorix/db";
 import { error as logError } from "encore.dev/log";
 import { settings, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded } from "#lib/errors";
 import {
   reasonRule,
   requireOperatorStepUp,
   validOperatorReason,
   type ReasonRule,
-} from "../../../../../../lib/operator-authority";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+} from "#lib/operator-authority";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import {
   OPERATOR_FACTOR_REQUIRED,
   OPERATOR_SESSION_EXPIRED,
   OPERATOR_SESSION_LOCKED,
   operatorFactorPresent,
   operatorSessionBlock,
-} from "../../../../../../lib/support-access";
+} from "#lib/support-access";
 import { ChangeRow } from "../../../database/entities/entities";
 
 /*

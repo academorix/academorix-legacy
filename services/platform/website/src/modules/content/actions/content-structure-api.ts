@@ -1,7 +1,7 @@
 import { withGlobal } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { idempotent } from "../../../../../../lib/idempotency";
+import { idempotent } from "#lib/idempotency";
 import { operatorToRead, operatorToWrite, reasonOf } from "../../site_control/services/authority";
 import { idempotencyStore } from "../../../infra/cache";
 import { addContentChange, contentTrail } from "../services/content-authority";

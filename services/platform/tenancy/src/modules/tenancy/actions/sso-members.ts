@@ -3,8 +3,8 @@ import { tryFromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { AccountMemberRow, TenantRow } from "../../../database/entities/entities";
 import { applyMemberAccess } from "../../org/services/org-access";
 import { getOrm } from "../../../database/orm";

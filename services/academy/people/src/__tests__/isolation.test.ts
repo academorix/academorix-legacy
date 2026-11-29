@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { AthleteRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";

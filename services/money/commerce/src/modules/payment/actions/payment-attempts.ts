@@ -1,8 +1,8 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { PaymentAttemptRow, type PaymentIntentE } from "../../../database/entities/entities";
 import type { PaymentAttemptRecordedV1 } from "../../../infra/topics";
 import type { Tx } from "../../commerce/services/op";

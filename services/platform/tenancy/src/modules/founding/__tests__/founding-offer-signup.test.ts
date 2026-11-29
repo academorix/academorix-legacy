@@ -8,8 +8,8 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import type * as EnvConfigModule from "../../../../../../lib/env-config";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type * as EnvConfigModule from "#lib/env-config";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { SIGNUP_CLOSED_MESSAGE } from "../../../../../identity/src/modules/signup/services/signup-gate";
 import { overrideSignupInviteOnly } from "../../../../../identity/src/modules/signup/actions/signup-policy";
@@ -49,7 +49,7 @@ afterAll(() => {
  * Needs the Encore runtime (`encore test`).
  */
 
-vi.mock("../../../../../../lib/env-config", async (importOriginal) => {
+vi.mock("#lib/env-config", async (importOriginal) => {
   const real = await importOriginal<typeof EnvConfigModule>();
   return { ...real, envConfig: () => ({ ...real.envConfig(), signupOpen: false }) };
 });

@@ -14,8 +14,8 @@ import {
 } from "../../../../../../coaching/development/src/modules/development/listeners/subscriptions";
 import { DevTeamRow } from "../../../../../../coaching/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../coaching/development/src/database/orm";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { TeamRefRow } from "../../../../../../academy/people/src/database/entities/entities";
 import { getOrm as peopleOrm } from "../../../../../../academy/people/src/database/orm";
 import {

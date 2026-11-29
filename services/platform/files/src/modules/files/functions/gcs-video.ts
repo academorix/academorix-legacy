@@ -4,7 +4,7 @@
 // Runtime: encore service (files); pure (no Encore import), so its tests run under plain vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
 
-import { encodeRfc3986, sha256Hex } from "../../../../../../lib/sigv4";
+import { encodeRfc3986, sha256Hex } from "#lib/sigv4";
 import type { MatchVideoStorage, VideoUploadPart } from "../../video/services/video-storage";
 
 /*

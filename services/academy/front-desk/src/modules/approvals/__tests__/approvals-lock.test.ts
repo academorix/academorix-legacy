@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { ApprovalRow } from "../../../database/entities/entities";
 import { lockApproval, onRefundChanged } from "../actions/approvals";

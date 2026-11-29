@@ -1,5 +1,5 @@
-import { coded } from "../../../../../../lib/errors";
-import { ownLoginOf } from "../../../../../../lib/own-login";
+import { coded } from "#lib/errors";
+import { ownLoginOf } from "#lib/own-login";
 import {
   ageOn,
   buildPlayerCard,
@@ -19,9 +19,9 @@ import {
 import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { toIamGrants } from "../../../../../../lib/authz";
-import { allowedOn, coversPath } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { toIamGrants } from "#lib/authz";
+import { allowedOn, coversPath } from "#lib/relations";
 import {
   CardRow,
   DevAthleteRow,

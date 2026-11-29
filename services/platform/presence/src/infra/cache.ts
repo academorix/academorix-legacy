@@ -6,8 +6,8 @@ import {
   expireInSeconds,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
-import type { RelayEntry, RelayKey, RelayLogKey } from "../../../../lib/realtime/relay";
+import { cluster } from "#lib/cache-cluster";
+import type { RelayEntry, RelayKey, RelayLogKey } from "#lib/realtime/relay";
 
 /** A Participant's identity + state; gone 30 s after the last heartbeat (1.5, 3.3). */
 export interface ParticipantKey {

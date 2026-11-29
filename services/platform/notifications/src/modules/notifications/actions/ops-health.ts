@@ -2,7 +2,7 @@ import { JOB_STALE_MS } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { heartbeats } from "../../../infra/cache";
 import { dispatchDue } from "../services/core";
 import { getOrm } from "../../../database/orm";

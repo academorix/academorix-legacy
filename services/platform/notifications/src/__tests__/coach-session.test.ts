@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, scheduling } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../../../academy/people/src/__tests__/testing";
-import { authAs } from "../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { fakeEmail } from "../modules/providers/functions/fake-email";
 import { onGuardianLinks, onSessions } from "../modules/notifications/listeners/subscriptions";
 

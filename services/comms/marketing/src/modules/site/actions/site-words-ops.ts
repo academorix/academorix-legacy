@@ -18,8 +18,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { purgeWordsCache } from "../services/site-purge";
 import { wordsMemo } from "../functions/site-words-cache";

@@ -12,8 +12,8 @@ import {
   requireFreshStrongSecondFactor,
   SECOND_FACTOR_ENROLMENT_REQUIRED,
   STEP_UP_AUTHENTICATOR_REQUIRED,
-} from "../../../../../../lib/step-up";
-import { idem, testSlug } from "../../../../../../lib/testing";
+} from "#lib/step-up";
+import { idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../../identity/services/auth";
 import { getAuth } from "../../identity/services/better-auth";
 import { stepUpCodes } from "../../../infra/cache";

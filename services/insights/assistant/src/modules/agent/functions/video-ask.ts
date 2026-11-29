@@ -1,12 +1,12 @@
 import { ai, config, tenancy, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../ai_consent/functions/minors";
 import type { ReadTool } from "../../chat/functions/types";
 import { placedToolResult } from "./processed-in-facts";
 import { videoAskFacts, videoAskInput } from "../../chat/functions/video-ask-facts";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import {
   VIDEO_AI_HOME_REGION,
   videoAiRegionKind,

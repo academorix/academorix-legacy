@@ -19,10 +19,10 @@ import { fromPublicId } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { config, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   clientIp,
   hitIp,
@@ -30,8 +30,8 @@ import {
   skipIp,
   takeAttempt,
   takeNetworkAttempt,
-} from "../../../../../../lib/rate-limit";
-import { isFormerSiteHost } from "../../../../../../lib/site-hosts";
+} from "#lib/rate-limit";
+import { isFormerSiteHost } from "#lib/site-hosts";
 import { recordAudit } from "../../marketing/functions/audit-publish";
 import { idempotencyStore, sendLimits } from "../../../infra/cache";
 import { inTenant, me, rootOf, type Caller } from "../../campaigns/services/shared";

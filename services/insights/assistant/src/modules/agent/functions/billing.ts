@@ -2,7 +2,7 @@ import { RecordHandle, type Money } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent";
 import { recordAudit } from "../../assistant/functions/audit-publish";
 import type { AgentTool, ToolContext } from "../../chat/functions/types";

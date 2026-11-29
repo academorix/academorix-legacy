@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, config, support, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { bufferedStepSocket, remoteModel } from "../../../../lib/ai/remote-model";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { bufferedStepSocket, remoteModel } from "#lib/ai/remote-model";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AI_CAP_REACHED, AI_PLATFORM_OFF } from "../modules/ai/actions/api";
 import { resetDay } from "../modules/credits/functions/credits";
 import { AiCreditAlertRow, AiUsageRow } from "../database/entities/entities";

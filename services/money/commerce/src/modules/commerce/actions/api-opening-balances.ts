@@ -3,7 +3,7 @@ import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { activity, commerce } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import {
   contentKey,
   JobFailure,
@@ -13,7 +13,7 @@ import {
   runQueuedJob,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { jobs } from "../functions/job-ports";
 import { jobInputs } from "./job-inputs";

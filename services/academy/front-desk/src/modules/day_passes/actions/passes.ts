@@ -9,11 +9,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import type { ActionContext, Caller } from "../../../../../../lib/kit/action";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import type { ActionContext, Caller } from "#lib/kit/action";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../front_desk/functions/audit-publish";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { idempotencyStore } from "../../../infra/cache";

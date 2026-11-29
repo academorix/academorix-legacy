@@ -1,7 +1,7 @@
 import { FLAG_CATALOGUE, layerFlags } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { selectEnvName } from "../../../../../../lib/env-config";
+import { selectEnvName } from "#lib/env-config";
 import { flagEnvFor } from "../services/store";
 
 /*

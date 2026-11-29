@@ -4,8 +4,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../../../../../lib/legacy-settings";
+import { guard } from "#lib/errors";
+import { legacySettingsDeleteOn, unsavedLegacyRows } from "#lib/legacy-settings";
 import { getOrm } from "../../../database/orm";
 import type { FinanceSettings } from "../services/present";
 

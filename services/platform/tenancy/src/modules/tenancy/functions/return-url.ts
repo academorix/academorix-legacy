@@ -1,4 +1,4 @@
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /** Only our own app origins (https, or http on localhost) — never an open redirect. */
 export function checkUrl(u: string, field: string): string {

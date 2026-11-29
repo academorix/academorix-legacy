@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
 import { handleFootbarCallback } from "../modules/wearables/actions/connect";
 import { ConnectionRow, SessionRow } from "../database/entities/entities";

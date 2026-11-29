@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { syncReplyTo } from "../actions/reply-to";
 import { CODE_TTL_MINUTES, MAX_ATTEMPTS, MAX_SENDS_PER_HOUR } from "../functions/reply-to-rules";

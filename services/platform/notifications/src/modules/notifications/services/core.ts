@@ -44,9 +44,9 @@ import { APIError } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { assistant, commerce, iam, identity, people, settings, tenancy } from "~encore/clients";
 
-import { consoleRoleOf } from "../../../../../../lib/audit";
-import { envConfig } from "../../../../../../lib/env-config";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { consoleRoleOf } from "#lib/audit";
+import { envConfig } from "#lib/env-config";
+import { authAs } from "#lib/synthetic-auth";
 import type { DispatchLane } from "./dispatch-request";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { NO_PUSH_DEVICE, sendEmail, sendPush, type SendOutcome } from "./channels";
@@ -91,7 +91,7 @@ import {
   type DeliveryE,
   type NotificationE,
 } from "../../../database/entities/entities";
-import { announce, memberChange } from "../../../../../../lib/realtime/changes";
+import { announce, memberChange } from "#lib/realtime/changes";
 import { batchScope, mapLimit } from "../functions/batch-reads";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { getOrm, ORM_POOL_MAX } from "../../../database/orm";

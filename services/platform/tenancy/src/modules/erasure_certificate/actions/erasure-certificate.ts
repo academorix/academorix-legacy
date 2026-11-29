@@ -4,9 +4,9 @@ import { api } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { systemAuditMessage } from "#lib/system-audit";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { TenantRow, type Tenant } from "../../../database/entities/entities";
 import {

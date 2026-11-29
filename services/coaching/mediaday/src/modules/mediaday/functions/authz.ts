@@ -2,9 +2,9 @@ import { decodeCursor, encodeCursor, fromPublicId, pageLimit } from "@academorix
 import type { IdKind } from "@academorix/domain";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded } from "#lib/errors";
 
 /*
  * mediaday's shared endpoint helpers. Every endpoint uses these for authorisation, the module

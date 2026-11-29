@@ -31,9 +31,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { envConfig } from "../../../../../../lib/env-config";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { envConfig } from "#lib/env-config";
+import { authAs } from "#lib/synthetic-auth";
 import { randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { evaluate, resolveRecipients, type Recipient } from "./audiences";
 import { recordSystemAudit, rootPathOf } from "../../marketing/functions/audit-publish";

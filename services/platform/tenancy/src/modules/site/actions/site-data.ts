@@ -2,9 +2,9 @@ import { SITE_GROUP_FLOOR } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { ScopeRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

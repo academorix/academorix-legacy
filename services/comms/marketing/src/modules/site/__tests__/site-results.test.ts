@@ -2,7 +2,7 @@ import type { SiteResultsSection } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { competition } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   draftFor,
   world,

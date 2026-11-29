@@ -27,11 +27,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
 import { config, iam, identity, people, scheduling, settings, tenancy } from "~encore/clients";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { readOnlyError, suspendedError } from "../../../../../../lib/read-only";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { readOnlyError, suspendedError } from "#lib/read-only";
 import { recordAudit } from "../functions/audit-publish";
 import { heartbeats, idempotencyStore } from "../../../infra/cache";
 import {
@@ -69,7 +69,7 @@ import {
 } from "../../../database/entities/entities";
 import { deliverIntents } from "../services/fanout";
 import { getOrm } from "../../../database/orm";
-import { announce, memberChange } from "../../../../../../lib/realtime/changes";
+import { announce, memberChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "../functions/templates";
 import { templateStatus, type TemplateReadiness } from "../../whatsapp/actions/whatsapp-templates";

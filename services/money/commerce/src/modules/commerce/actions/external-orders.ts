@@ -1,8 +1,8 @@
 import { fromPublicId } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { applyTransition, syncInvoiceUnderLock } from "../../billing/functions/billing";
 import { InvoiceRow, OrderRow, type Order } from "../../../database/entities/entities";
 import { resolveIssuer } from "../services/issuer";

@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { gate } from "../functions/gate";
 import { tenantRoot, userActor, writeOp } from "../services/op";
 import { me, read, staff } from "../services/shared";

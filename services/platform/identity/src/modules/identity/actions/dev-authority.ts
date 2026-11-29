@@ -3,7 +3,7 @@ import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { identity, tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { devSignInAllowed } from "./dev-sign-in";
 

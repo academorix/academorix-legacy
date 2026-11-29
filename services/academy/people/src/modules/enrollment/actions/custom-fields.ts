@@ -11,9 +11,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { structure } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { teamOr404 } from "../../athletes/actions/athletes";
 import { recordAudit } from "../../people/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

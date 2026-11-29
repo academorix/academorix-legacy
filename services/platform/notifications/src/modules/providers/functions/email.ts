@@ -1,4 +1,4 @@
-import { envConfig, type EmailProviderId, type EnvConfig } from "../../../../../../lib/env-config";
+import { envConfig, type EmailProviderId, type EnvConfig } from "#lib/env-config";
 
 /*
  * The email port. One input, one outcome, two adapters — Resend (`resend.ts`) and Amazon SES

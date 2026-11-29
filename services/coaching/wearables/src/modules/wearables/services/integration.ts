@@ -8,7 +8,7 @@ import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { EPTS_PRICE_MINOR, WEARABLE_PROVIDERS } from "@academorix/domain";
 import { scheduling } from "~encore/clients";
 
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { footbarConfig, footbarWebhookToken, type FootbarConfig } from "./footbar-config.service";
 import { PlacementRow, type Placement } from "../../../database/entities/entities";
 import { budgetNow } from "./footbar-client.service";

@@ -12,7 +12,7 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 
-import { httpsHop, type GuardedGetOptions, type Hop } from "../../../../../../lib/guarded-fetch";
+import { httpsHop, type GuardedGetOptions, type Hop } from "#lib/guarded-fetch";
 import { knownTenants } from "../../campaigns/services/campaigns";
 import { getOrm } from "../../../database/orm";
 import { purgeSiteCache } from "../services/site-purge";

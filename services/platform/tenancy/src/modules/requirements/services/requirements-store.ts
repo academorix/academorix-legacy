@@ -13,8 +13,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { commerce, safety, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
 import { ScopeRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { planOf } from "../../tenancy/actions/plans";

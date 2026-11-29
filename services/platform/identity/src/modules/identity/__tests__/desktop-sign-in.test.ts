@@ -4,10 +4,10 @@ import { fromPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { envConfig } from "../../../../../../lib/env-config";
-import { consume } from "../../../../../../lib/rate-limit";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { envConfig } from "#lib/env-config";
+import { consume } from "#lib/rate-limit";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { resolveAuth, sessionTooOld } from "../services/auth";
 import { getAuth } from "../services/better-auth";

@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { ai, config, files, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { aiAllowedAthletes } from "../../ai_consent/functions/ai-consent";
 import type { AgentProfile } from "../../chat/functions/profile";
 

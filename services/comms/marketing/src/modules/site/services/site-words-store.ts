@@ -19,7 +19,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { error as logError } from "encore.dev/log";
 
-import { isProduction, isStagingFamily } from "../../../../../../lib/seed/policy";
+import { isProduction, isStagingFamily } from "#lib/seed/policy";
 
 import SEED from "../../../database/seeders/site-words.json";
 import { EXTRA_WORDS } from "../functions/site-words-extra";

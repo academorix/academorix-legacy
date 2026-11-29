@@ -2,8 +2,8 @@ import { FORECAST_WINDOW, forecastSessionFill } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { can, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { EventRow, SessionBookingRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { competition } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { draftFor, past, world, type World } from "./test-world";
 import * as events from "../../../../platform/live/src/infra/topics";
 

@@ -4,14 +4,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, finance } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import {
-  authAs,
-  endpointsGatedAs,
-  idem,
-  moduleEndpoints,
-  moduleFiles,
-} from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, endpointsGatedAs, idem, moduleEndpoints, moduleFiles } from "#lib/testing";
 import { flagEnvForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
 import { moneyGate } from "../functions/gate";

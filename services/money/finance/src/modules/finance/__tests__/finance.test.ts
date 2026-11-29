@@ -4,9 +4,9 @@ import { commerce, files, finance, tenancy } from "~encore/clients";
 
 import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan";
 import { careFiles } from "../../../../../../platform/files/src/modules/files/services/bucket";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { runExportJob } from "../../../../../../platform/files/src/__tests__/export-testing";
 import { ExpenseRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

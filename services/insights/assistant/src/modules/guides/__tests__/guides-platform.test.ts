@@ -12,8 +12,8 @@ import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import { beforeAll, describe, expect, it } from "vitest";
 import { assistant } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

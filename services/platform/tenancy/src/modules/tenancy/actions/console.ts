@@ -29,14 +29,14 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { iam, identity, people, safety, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { memberAvatarMap, type MemberAvatar } from "../../../../../../lib/member-avatars";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { blockedAudit, requireStaffCleared } from "../../../../../../lib/staff-clearance";
-import { holdsStaffRole } from "../../../../../../lib/staff-role";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { memberAvatarMap, type MemberAvatar } from "#lib/member-avatars";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { blockedAudit, requireStaffCleared } from "#lib/staff-clearance";
+import { holdsStaffRole } from "#lib/staff-role";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
@@ -46,7 +46,7 @@ import {
   TenantRow,
   type Scope,
 } from "../../../database/entities/entities";
-import type { ScopeNodeWire } from "../../../../../../lib/contracts/tenancy";
+import type { ScopeNodeWire } from "#lib/contracts/tenancy";
 import { getOrm } from "../../../database/orm";
 import {
   loadSeasonRules,

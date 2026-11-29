@@ -3,7 +3,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
-import { TOMBSTONE_UUID } from "../../../../../../lib/tenant-erasure";
+import { TOMBSTONE_UUID } from "#lib/tenant-erasure";
 import {
   accountErased,
   type AccountErasedV1,

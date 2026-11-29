@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { frontdesk, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   endpointsGatedAs,
   exposedEndpoints,
   gateTestOperator,
   moduleFiles,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { flagStoreUnreachableForTest } from "../../../../../../platform/config/src/modules/flags/services/store";
 import { opsWorld, type OpsWorld } from "../../../../../scheduling/src/__tests__/test-world";
 import { gate } from "../functions/gate";

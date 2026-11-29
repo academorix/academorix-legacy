@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { ERROR_CODES } from "@academorix/domain";
 import { commerce, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { endedRecently, offerStatus, offerTypeOf } from "../actions/site-offers";
 
 /*

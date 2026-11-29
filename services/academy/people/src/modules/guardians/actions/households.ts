@@ -4,8 +4,8 @@ import { api, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { householdReach, visibleAthletes } from "../../athletes/services/access";
 import {
   buildHouseholds,

@@ -39,11 +39,11 @@ import {
   consentChanged,
   type ConsentChangedV1,
 } from "../../../../../../care/safety/src/infra/topics";
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { consume, refusedRaw, writeRateLimited } from "../../../../../../lib/rate-limit";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { consume, refusedRaw, writeRateLimited } from "#lib/rate-limit";
+import { authAs } from "#lib/synthetic-auth";
 import {
   recordAudit,
   recordSystemAudit,

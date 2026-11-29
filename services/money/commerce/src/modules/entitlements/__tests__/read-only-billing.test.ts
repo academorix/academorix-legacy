@@ -9,7 +9,7 @@ import type {
   AttendanceRecordedV1,
 } from "../../../../../../academy/attendance/src/infra/topics";
 import type { SessionBookingChangedV1 } from "../../../../../../academy/scheduling/src/infra/topics";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";
 import { paygOrderRef } from "../functions/payg";

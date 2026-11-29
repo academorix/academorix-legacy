@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { planner } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { PlanOptionRow, PlanRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { plannerWorld, SAMPLE, type PlannerWorld } from "./test-world";

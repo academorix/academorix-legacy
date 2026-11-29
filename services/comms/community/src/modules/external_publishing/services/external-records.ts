@@ -7,7 +7,7 @@ import { withTenant } from "@academorix/db";
 import { error } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../../community/functions/audit-publish";
 import type { Em } from "../../access/services/context";
 import {

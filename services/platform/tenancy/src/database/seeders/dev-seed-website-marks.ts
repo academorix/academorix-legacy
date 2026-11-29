@@ -1,6 +1,6 @@
 import { marketing } from "~encore/clients";
 
-import type { SiteAcademySpec } from "../../../../../lib/seed/site-world";
+import type { SiteAcademySpec } from "#lib/seed/site-world";
 
 /*
  * The website step's verification marks (sites revamp wave 10, ./dev-seed-website.ts): the demo

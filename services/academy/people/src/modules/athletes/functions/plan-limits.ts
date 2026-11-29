@@ -1,8 +1,8 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
-import { assertPlanRoom } from "../../../../../../lib/plan-limits";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { assertPlanRoom } from "#lib/plan-limits";
+import { authAs } from "#lib/synthetic-auth";
 import { AthleteRow } from "../../../database/entities/entities";
 
 /*

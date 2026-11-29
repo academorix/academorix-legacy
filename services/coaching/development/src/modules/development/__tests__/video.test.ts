@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { MetricReadingRow, SuggestionRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { devWorld, type DevWorld } from "../../../__tests__/test-world";

@@ -2,9 +2,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, notifications, safety, scheduling } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { forgetIdempotency, idempotencyActor } from "../../../../lib/idempotency";
-import { authAs, grant, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
+import { authAs, grant, idem } from "#lib/testing";
 import { soonSession } from "../../../../academy/scheduling/src/__tests__/test-world";
 import { idempotencyStore } from "../infra/cache";
 import { emitIntentsOrThrow, intentsPort } from "../modules/read_model/services/core";

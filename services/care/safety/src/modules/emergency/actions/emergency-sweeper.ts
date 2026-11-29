@@ -3,8 +3,8 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../../safety/functions/audit-publish";
 import { STALE_ATTEMPT_MS, stageHandOff } from "../listeners/emergency-handoff";
 import { knownTenants } from "../../read_model/actions/internal";

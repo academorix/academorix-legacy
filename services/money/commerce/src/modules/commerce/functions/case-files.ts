@@ -1,5 +1,5 @@
 import { fromPublicId } from "@academorix/db";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { files } from "~encore/clients";
 

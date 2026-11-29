@@ -20,11 +20,11 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { config, files, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { consume, refusedRaw, writeRateLimited } from "../../../../../../lib/rate-limit";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { consume, refusedRaw, writeRateLimited } from "#lib/rate-limit";
+import { authAs } from "#lib/synthetic-auth";
 import {
   recordAudit,
   recordSystemAudit,

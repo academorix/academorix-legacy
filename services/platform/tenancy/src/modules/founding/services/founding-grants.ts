@@ -7,7 +7,7 @@ import {
   type FoundingOfferKey,
   type OfferGrantRefusal,
 } from "@academorix/domain";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { billingCatalogue } from "../../billing/services/billing-catalogue";
 import { db } from "../../../infra/database";

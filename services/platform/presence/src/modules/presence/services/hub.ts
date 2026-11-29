@@ -16,7 +16,7 @@ import {
 import { error, warn } from "encore.dev/log";
 import type { StringSetKeyspace, StructKeyspace } from "encore.dev/storage/cache";
 
-import type { RoomRelay } from "../../../../../../lib/realtime/relay";
+import type { RoomRelay } from "#lib/realtime/relay";
 import type { ParticipantKey, ParticipantValue } from "../../../infra/cache";
 
 /*

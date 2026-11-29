@@ -3,8 +3,8 @@ import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { envConfig } from "#lib/env-config";
+import { readAppSecret } from "#lib/secrets";
 import {
   academySignedUp,
   type AcademySignedUpV1,

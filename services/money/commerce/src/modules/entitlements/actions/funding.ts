@@ -35,8 +35,8 @@ import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { mayIssueNewInvoices } from "../../billing/services/billing-pause";
 import { isPayingGuardian, mayPayFor } from "../../commerce/services/guardians";
 import { familyPriceAt } from "../../commerce/functions/family-price";

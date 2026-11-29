@@ -7,7 +7,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, safety, studio } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import type { OpsWorld } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import {
   careWorld,

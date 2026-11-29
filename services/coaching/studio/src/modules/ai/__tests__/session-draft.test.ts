@@ -7,8 +7,8 @@ import {
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, config, safety, studio } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import {
   opsWorld,

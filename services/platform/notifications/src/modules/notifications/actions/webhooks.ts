@@ -5,7 +5,7 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { academyOf, publishDelivery } from "../services/core";
 import { applyProviderStatus } from "../functions/delivery-status";

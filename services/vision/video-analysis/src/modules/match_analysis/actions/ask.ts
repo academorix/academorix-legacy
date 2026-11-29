@@ -3,8 +3,8 @@ import { VIDEO_PLAYER_STATS_METRICS } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import {
   coachedFixture,
   consentedAthletes,

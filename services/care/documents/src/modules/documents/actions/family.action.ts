@@ -8,8 +8,8 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { safety } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import type { ActionContext, Caller } from "../../../../../../lib/kit/action";
+import { guard } from "#lib/errors";
+import type { ActionContext, Caller } from "#lib/kit/action";
 import { DocRow, RequestRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import type { QueueDocumentWire, SignatureRequestWire } from "../functions/wire";

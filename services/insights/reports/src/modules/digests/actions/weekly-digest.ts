@@ -5,7 +5,7 @@ import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { development, documents, messaging, people, settings } from "~encore/clients";
 
-import { coversPath } from "../../../../../../lib/relations";
+import { coversPath } from "#lib/relations";
 import { CONSOLE, recipientAccess } from "./endpoints";
 import { loadStore, ownerSnapshot, type Store } from "../../reports/services/engine";
 import { RptPersonRow, RptSettingsRow } from "../../../database/entities/entities";

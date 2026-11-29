@@ -1,13 +1,13 @@
 import { withTenant } from "@academorix/db";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
-import { openDevSeedAllowed } from "../../../../../lib/seed/policy";
-import { assertDemoSeedAllowed } from "../../../../../lib/seed/tenant-data";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+import { openDevSeedAllowed } from "#lib/seed/policy";
+import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
+import { authAs, grant } from "#lib/synthetic-auth";
 import { InvoiceRow, ProductRow } from "../entities/entities";
 import { getOrm } from "../orm";
 import { knownTenants } from "../../modules/commerce/actions/outbox";

@@ -4,7 +4,7 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
-import { hit, type RateLimitKey, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { hit, type RateLimitKey, type RateLimitRule } from "#lib/rate-limit";
 
 /*
  * Branding Hints (Requirement 3). Before sign-in a client may name an academy by an invite token

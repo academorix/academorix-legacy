@@ -8,7 +8,7 @@ import { newPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   allowanceFor,
   allowanceMinutes,

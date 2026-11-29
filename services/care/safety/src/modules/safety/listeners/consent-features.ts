@@ -6,12 +6,8 @@ import {
 import { Subscription } from "encore.dev/pubsub";
 import { ai, config, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import {
-  consumerRegistry,
-  createSettingsClient,
-  type SettingsClient,
-} from "../../../../../../lib/settings-client";
+import type { AuthData } from "#lib/auth-data";
+import { consumerRegistry, createSettingsClient, type SettingsClient } from "#lib/settings-client";
 import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import { consentFeatureAnswersFrom } from "../functions/consent-features-rule";
 

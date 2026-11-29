@@ -3,8 +3,8 @@ import { secret } from "encore.dev/config";
 import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
-import { pingHeartbeat, type HeartbeatResult } from "../../../../../../lib/heartbeat";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { pingHeartbeat, type HeartbeatResult } from "#lib/heartbeat";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * Better Stack heartbeat for the cron scheduler itself (launch item): hourly, it just pings. If

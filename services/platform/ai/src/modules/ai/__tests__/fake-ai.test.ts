@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { assertRouteApproved, engineFor, FAKE_PREFIX } from "../functions/engine";
-import { FAKE_BEDROCK_PREFIX } from "../../../../../../lib/ai/bedrock-mantle-fake";
+import { FAKE_BEDROCK_PREFIX } from "#lib/ai/bedrock-mantle-fake";
 import { fakeAi } from "../../../__tests__/fake-ai";
 
 /* Row 14.25 (provider-fakes brief, step 2): the AI fake behind `engineFor()`. */

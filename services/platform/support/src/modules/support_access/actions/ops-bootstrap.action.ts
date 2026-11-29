@@ -10,8 +10,8 @@ import { secret } from "encore.dev/config";
 import { info } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { guard } from "#lib/errors";
+import { readAppSecret } from "#lib/secrets";
 import { OperatorRosterChangeRow, OperatorRosterRow } from "../../../database/entities/entities";
 import { OPERATOR_ENROL_WINDOW_MS } from "./internal.action";
 import { getOrm } from "../../../database/orm";

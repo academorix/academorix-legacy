@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { code, devWorld, type DevWorld } from "./test-world";
 
 /* Tenant-editable norm tables (row 2.34): owners / admins replace coded rows; other tenants

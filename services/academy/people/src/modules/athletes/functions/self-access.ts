@@ -1,4 +1,4 @@
-import { ownLoginAgeReached } from "../../../../../../lib/own-login";
+import { ownLoginAgeReached } from "#lib/own-login";
 
 /*
  * When an athlete's own login stops reaching their record: an archived athlete keeps the login
@@ -9,7 +9,7 @@ import { ownLoginAgeReached } from "../../../../../../lib/own-login";
 export const NO_SELF_ACCESS = ["archived", "left"] as const;
 
 // The floor and the age rule are shared with the services that keep a copy of the login.
-export { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached } from "../../../../../../lib/own-login";
+export { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached } from "#lib/own-login";
 
 /** The athlete's own login as other services should see it: null once the athlete has left, or under 13. */
 export const selfLoginOf = (

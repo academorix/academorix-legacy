@@ -2,8 +2,8 @@ import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { facilities } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import {
   at,
   dayFromNow,

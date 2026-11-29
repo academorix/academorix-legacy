@@ -3,7 +3,7 @@ import type { CalendarBreak } from "@academorix/domain";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
-import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../../../../../lib/legacy-settings";
+import { legacySettingsDeleteOn, unsavedLegacyRows } from "#lib/legacy-settings";
 import { settingsChanged } from "../../../../../../platform/settings/src/infra/topics";
 import type { SeasonWindow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

@@ -2,7 +2,7 @@ import type { SiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academorix/do
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, marketing, scheduling, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { operatorAuth } from "../../../../../../platform/config/src/__tests__/test-world";
 import {
   dayFromNow,

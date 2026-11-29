@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { facilities, scheduling } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   at,
   dayFromNow,

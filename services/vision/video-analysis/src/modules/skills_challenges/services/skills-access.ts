@@ -1,7 +1,7 @@
 import { APIError } from "encore.dev/api";
 import { config, development, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { NOT_FOUND } from "../../match_analysis/services/access";
 
 /*

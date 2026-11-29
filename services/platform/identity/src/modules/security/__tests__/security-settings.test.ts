@@ -2,7 +2,7 @@ import { effectivePasswordPolicy, effectiveSessionMaxAgeHours } from "@academori
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { academySecurityValues } from "../services/security-settings";
 
 /*

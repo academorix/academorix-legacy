@@ -6,7 +6,7 @@
 
 import { APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import type { VideoBlur } from "../functions/blur-entities";
 import type { KindInput } from "../../kind/services/kind-input";
 

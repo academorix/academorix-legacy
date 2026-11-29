@@ -26,12 +26,12 @@ import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/core";
 import { LockMode } from "@mikro-orm/core";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { JourneyRunRow, type JourneyRun } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import type { AnswersWire, DraftWire, JourneyRunWire } from "./wire";
 
 /*

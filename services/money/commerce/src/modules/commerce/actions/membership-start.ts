@@ -1,7 +1,7 @@
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { MembershipRow, PlanRow } from "../../../database/entities/entities";
 import { startMembershipCore } from "./internal";
 import { resolveIssuer } from "../services/issuer";

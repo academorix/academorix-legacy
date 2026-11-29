@@ -2,8 +2,8 @@ import { withGlobal } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { getOrm } from "../database/orm";
 import { LOCATION_FROM_SOURCE } from "../modules/providers/functions/provider-locations";
 import { operatorWithCapabilities } from "../../../support/src/contracts/testing/test-world";

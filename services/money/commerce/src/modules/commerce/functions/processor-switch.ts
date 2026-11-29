@@ -1,6 +1,6 @@
 import { settings } from "~encore/clients";
 
-import { createPlatformValue } from "../../../../../../lib/platform-value";
+import { createPlatformValue } from "#lib/platform-value";
 import {
   DEFAULT_PAYMENT_PROCESSOR,
   effectivePaymentProcessor,

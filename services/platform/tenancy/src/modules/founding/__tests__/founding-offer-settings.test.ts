@@ -2,7 +2,7 @@ import { FOUNDING_OFFER_SETTING_KEYS, foundingOfferFromSettings } from "@academo
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { settings, tenancy } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import {
   asOperator,
   OPERATOR_REASON,

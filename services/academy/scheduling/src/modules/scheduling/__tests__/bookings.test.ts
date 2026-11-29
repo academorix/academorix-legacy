@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { SessionBookingRow } from "../../../database/entities/entities";
 import { sessionBookingChanged } from "../../../infra/topics";
 import { getOrm } from "../../../database/orm";

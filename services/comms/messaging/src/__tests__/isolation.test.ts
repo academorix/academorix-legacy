@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { careWorld, code, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
 import { MessageRow, ThreadRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

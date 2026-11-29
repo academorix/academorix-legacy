@@ -9,8 +9,8 @@ import {
   giveFamilyConsent,
 } from "../../../../../../care/safety/src/__tests__/test-world";
 import type { OpsWorld } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { hashConnectorToken, purgeConnectorGrants } from "../actions/connectors";
 import { AssistantConnectorGrantRow } from "../../../database/entities/entities";
 import { handleMcp, MCP_CONSENT_REQUIRED, SCOPE_MISSING } from "../actions/mcp";

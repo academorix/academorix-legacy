@@ -3,7 +3,7 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { outcomeOf } from "../../../../../../lib/testing";
+import { outcomeOf } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { effectiveFlags } from "../services/store";
 import {

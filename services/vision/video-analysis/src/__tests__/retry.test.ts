@@ -8,7 +8,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications, settings, video_analysis } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
 import { MAX_ANALYSIS_ATTEMPTS } from "../modules/match_analysis/actions/api";
 import { setVideoAllowanceForTests } from "../modules/match_analysis/services/allowance";

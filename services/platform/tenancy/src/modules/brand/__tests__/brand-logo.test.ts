@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { config, files, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { allPublic, type Hop, type HopAnswer } from "../../../../../../lib/guarded-fetch";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { allPublic, type Hop, type HopAnswer } from "#lib/guarded-fetch";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { BRAND_IMPORT_FLAG, BRAND_IMPORT_LOGO_REFUSED } from "../actions/brand-import";
 import { BRAND_LOGO_MAX_BYTES, fetchBrandLogo } from "../functions/brand-logo";
 import { overrideBrandLogoHop, overrideBrandProvider } from "../services/brand-provider";

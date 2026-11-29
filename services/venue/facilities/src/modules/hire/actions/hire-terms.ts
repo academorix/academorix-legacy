@@ -3,9 +3,9 @@ import { validateTerms, type HireTerms } from "@academorix/domain";
 import { UniqueConstraintViolationException } from "@mikro-orm/core";
 import { api } from "encore.dev/api";
 
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { recordAudit } from "../../facilities/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { HireTermsRow, type HireTermsRecord } from "../../../database/entities/entities";

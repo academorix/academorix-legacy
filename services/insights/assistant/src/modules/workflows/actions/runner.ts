@@ -1,11 +1,11 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { error as logError, warn } from "encore.dev/log";
 import { ai, config, identity, notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { authAs } from "#lib/synthetic-auth";
 import { profileOf } from "../../chat/functions/profile";
 import {
   capabilityDef,

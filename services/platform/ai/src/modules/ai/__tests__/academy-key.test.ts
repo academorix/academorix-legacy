@@ -4,8 +4,8 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { ACADEMY_KEY_SOURCE, academyKeyShapeError, callKeyOf } from "../functions/academy-keys";
 import { AiUsageRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

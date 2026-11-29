@@ -1,6 +1,6 @@
 import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../../../lib/cache-cluster";
+import { cluster } from "#lib/cache-cluster";
 import { warn } from "encore.dev/log";
 
 import {
@@ -10,7 +10,7 @@ import {
   skipIp,
   type RateLimitKey,
   type RateLimitRule,
-} from "../../../../../../lib/rate-limit";
+} from "#lib/rate-limit";
 
 /*
  * Rate limits for the public (no sign-in) registration link, on the shared limiter

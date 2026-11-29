@@ -3,8 +3,8 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ai, settings, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { AI_VIDEO_WORDING_REQUIRED } from "../actions/api";
 import {
   resolveAiConfig,

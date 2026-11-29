@@ -4,7 +4,7 @@ import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { applyEmailEvent, type Kind } from "./email-webhooks";
 import type { WebhookRequest } from "../../providers/services/sms";
 import { json, readBody, type WebhookResult } from "./webhooks";

@@ -2,7 +2,7 @@ import type { BookingPolicy, EntitlementTxnKind, GrantSource } from "@academorix
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { loadNames } from "../../commerce/services/names";
 import { me, read, staff, today } from "../../commerce/services/shared";
 import { childEntitlements, type ChildEntitlementsWire } from "./family";

@@ -2,7 +2,7 @@ import { fromPublicId, withTenant, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, people, safety } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { ConsentRow } from "../../../../../../care/safety/src/database/entities/entities";
 import { getOrm as safetyOrm } from "../../../../../../care/safety/src/database/orm";
 import { AthleteFactRow, PostRow } from "../../../database/entities/entities";

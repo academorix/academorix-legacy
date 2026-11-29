@@ -1,13 +1,13 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
-import { ALL_SITE_APEXES, envConfig } from "../../../../../../lib/env-config";
+import { ALL_SITE_APEXES, envConfig } from "#lib/env-config";
 import {
   hasSessionCookie,
   isOpaqueOriginWithSession,
   isSiteUrl,
   siteRedirectIn,
-} from "../../../../../../lib/site-hosts";
+} from "#lib/site-hosts";
 import {
   authTrustedOrigins,
   isUnlistedSignInUrl,

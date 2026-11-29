@@ -3,7 +3,7 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { TransferRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { afterTransferCompleted, completeTransferIn } from "../../enrollment/actions/placements";

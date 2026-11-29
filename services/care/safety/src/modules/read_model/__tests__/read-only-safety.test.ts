@@ -10,9 +10,9 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   sessionLaterToday,
   soonSession,

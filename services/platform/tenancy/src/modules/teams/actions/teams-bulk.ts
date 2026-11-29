@@ -2,11 +2,11 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { safety, tenancy } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { blockedAudit, blockedStaff } from "../../../../../../lib/staff-clearance";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { blockedAudit, blockedStaff } from "#lib/staff-clearance";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { recordAudit } from "../../tenancy/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

@@ -8,9 +8,9 @@ import { logAiAccess } from "../../assistant/services/ai-access-log";
 import { api, type Header } from "encore.dev/api";
 import { ai, config } from "~encore/clients";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { assertNotMinorAthlete } from "../../ai_consent/functions/minors";
 import { assertCapabilityPermitted } from "../../sidekick/actions/permissions";

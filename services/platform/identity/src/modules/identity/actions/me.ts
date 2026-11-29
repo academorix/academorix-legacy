@@ -5,8 +5,8 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
 
-import { caller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { caller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { consoleRoleOf, domainRole, type DomainRole } from "../../console/functions/console-role";
 import { db } from "../../../infra/database";
 import { activeMembershipsOf } from "../services/membership-store";

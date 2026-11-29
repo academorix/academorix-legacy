@@ -3,8 +3,8 @@ import { foundingOffer } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { sameJson } from "../../site_control/functions/canonical";
 import {
   addChange,

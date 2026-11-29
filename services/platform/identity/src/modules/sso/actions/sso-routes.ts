@@ -4,7 +4,7 @@ import { tryFromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { hitIp, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { recordSecurityEvent } from "../../security/services/security-events-store";

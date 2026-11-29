@@ -2,8 +2,8 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { documents, files, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../../lib/auth-data";
-import { idem } from "../../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { careFiles } from "../../../../../../../platform/files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../../../../../platform/files/src/modules/files/actions/scan";
 import {
@@ -12,7 +12,7 @@ import {
   type TestWorld,
 } from "../../../../../../../academy/people/src/__tests__/testing";
 import { onDocumentChanged } from "../../listeners/records.listener";
-import { forgetIdempotency, idempotencyActor } from "../../../../../../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../../infra/cache";
 import { DocRow, SignatureRow } from "../../../../database/entities/entities";
 import { getOrm } from "../../../../database/orm";

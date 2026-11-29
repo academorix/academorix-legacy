@@ -3,10 +3,10 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coachesAt, staffReadScope, type StaffReadScope } from "../../../../../../lib/coach-scope";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, tenantCaller } from "#lib/authz";
+import { coachesAt, staffReadScope, type StaffReadScope } from "#lib/coach-scope";
+import { coded, guard, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import type { Caller } from "../../athletes/services/access";
 import { recordAudit } from "../../people/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";

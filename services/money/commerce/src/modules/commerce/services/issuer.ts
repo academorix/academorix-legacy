@@ -9,10 +9,10 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";
-import { withCode } from "../../../../../../lib/errors";
+import { withCode } from "#lib/errors";
 import { tenancy } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { raiseFinanceAlert } from "../actions/alerts";
 import type { Actor } from "./op";
 import { getOrm } from "../../../database/orm";

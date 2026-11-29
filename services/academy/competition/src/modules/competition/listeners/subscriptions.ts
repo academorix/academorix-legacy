@@ -15,7 +15,7 @@ import { applyAthlete, applyGuardian, applySquad, applyTeam } from "../actions/i
 import type { Em } from "../functions/model";
 import { getOrm } from "../../../database/orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /* competition follows people's events into its squads read model (upserts: redelivery-safe). */
 

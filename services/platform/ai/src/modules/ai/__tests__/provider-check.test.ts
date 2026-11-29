@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ai, config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { opsWorld } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import { AI_PLATFORM_OFF } from "../actions/api";
 

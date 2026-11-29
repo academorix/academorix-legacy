@@ -2,7 +2,7 @@ import { addDaysIso, trialSessionsFor } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { tenantRoot, userActor, writeOp } from "../../commerce/services/op";
 import { bookingPolicySettings, tenantValues } from "../../settings/listeners/settings-read";
 import { isPayingGuardian } from "../../commerce/services/guardians";

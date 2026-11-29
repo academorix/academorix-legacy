@@ -1,6 +1,6 @@
 import { files, notifications } from "~encore/clients";
 
-import type { ExportFilesPort, JobsPort } from "../../../../../../lib/queued-jobs";
+import type { ExportFilesPort, JobsPort } from "#lib/queued-jobs";
 
 /*
  * The clients `lib/queued-jobs.ts` needs (row 20.14), as plain functions. Encore only accepts a

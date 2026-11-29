@@ -1,7 +1,7 @@
 import { info, warn } from "encore.dev/log";
 import { identity, notifications, support } from "~encore/clients";
 
-import { assertFakesAllowed } from "../../../../../../lib/provider-mode";
+import { assertFakesAllowed } from "#lib/provider-mode";
 
 /*
  * The platform spend ceiling's operator alert (CTO 2026-11-25, option A): at 80% and 100% of

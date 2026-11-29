@@ -6,11 +6,11 @@ import {
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../lib/seed/tenant-data";
+} from "#lib/seed/tenant-data";
 import { isAcademyPlanId, parseId } from "@academorix/domain";
 import { TenantPlanRow } from "../entities/entities";
 import { getOrm } from "../orm";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):

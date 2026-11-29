@@ -10,7 +10,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config } from "~encore/clients";
 
-import { isPublicHostname, parseAllowedDomains } from "../../../../lib/ai/web-domains";
+import { isPublicHostname, parseAllowedDomains } from "#lib/ai/web-domains";
 import { configAcademy, idem, operatorAuth, type ConfigAcademy } from "./test-world";
 
 /*

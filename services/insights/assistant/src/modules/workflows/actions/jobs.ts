@@ -2,9 +2,9 @@ import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { AssistantWorkflowRunRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { OPT_IN_FLAG, OPT_IN_KINDS, type OptInKind } from "../functions/rules";

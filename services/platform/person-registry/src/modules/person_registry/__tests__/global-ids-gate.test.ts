@@ -8,7 +8,7 @@ import {
   buildTestWorld,
   type TestWorld,
 } from "../../../../../../academy/people/src/__tests__/testing";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   declaredEndpoints,
   endpointsGatedAs,
@@ -19,7 +19,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { gate } from "../functions/gate";
 
 /*

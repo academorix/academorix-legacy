@@ -6,10 +6,10 @@ import { appMeta, currentRequest } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { caller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
-import { clientIp, hit, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { caller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard, withCode } from "#lib/errors";
+import { clientIp, hit, type RateLimitRule } from "#lib/rate-limit";
 import {
   authTrustedOrigins,
   getAuth,

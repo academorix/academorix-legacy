@@ -7,7 +7,7 @@ import {
   buildTestWorld,
   type TestWorld,
 } from "../../../../../../academy/people/src/__tests__/testing";
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { onFixtures } from "../listeners/subscriptions";
 
 /*

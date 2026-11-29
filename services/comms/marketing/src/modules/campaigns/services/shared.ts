@@ -2,8 +2,8 @@ import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
 import { rememberTenant } from "./campaigns";
 import { getOrm } from "../../../database/orm";
 

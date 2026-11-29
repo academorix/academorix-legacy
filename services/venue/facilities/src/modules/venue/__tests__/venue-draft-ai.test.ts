@@ -4,7 +4,7 @@ import { parseVenueModel, type VenueModel } from "@academorix/venue";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { ai, facilities } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   fakeEngine,
   overrideEngine,

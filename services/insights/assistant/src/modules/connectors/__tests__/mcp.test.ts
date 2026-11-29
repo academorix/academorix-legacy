@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, safety, scheduling } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   oneOff,
   type OpsWorld,
@@ -11,7 +11,7 @@ import {
   careWorld,
   giveFamilyConsent,
 } from "../../../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "../../agent/functions/billing";
 import { canonicalArgs } from "../../chat/functions/confirm-rule";
 import { consumeConfirmation, issueConfirmation } from "../../chat/services/confirmations";

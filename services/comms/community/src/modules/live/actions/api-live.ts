@@ -9,8 +9,8 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import { recordAudit } from "../../community/functions/audit-publish";
 import { idemScope, idempotencyStore } from "../../community/services/cache";
 import {

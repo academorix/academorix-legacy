@@ -7,8 +7,8 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam, identity, scheduling, tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { sendEmail } from "../services/channels";
 import { academyOf, APP_URL, emailAcademy, smsCallbackUrl } from "../services/core";
 import { getOrm } from "../../../database/orm";

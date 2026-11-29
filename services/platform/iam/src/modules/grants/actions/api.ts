@@ -14,20 +14,14 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { identity, notifications, tenancy } from "~encore/clients";
 
-import { sendIntents } from "../../../../../../lib/notify-intents";
+import { sendIntents } from "#lib/notify-intents";
 import { roleChangeIntents } from "../functions/role-notices";
 import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/src/infra/topics";
 import { recordAudit } from "../../iam/functions/audit-publish";
-import {
-  can,
-  requirePermission,
-  scopeWithinGrants,
-  tenantCaller,
-  toIamGrants,
-} from "../../../../../../lib/authz";
+import { can, requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "#lib/authz";
 import { raw } from "@mikro-orm/core";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { GrantRow } from "../../../database/entities/entities";
 import {
@@ -44,7 +38,7 @@ import { customRoleIdOf, isCustomRole } from "../../custom_roles/functions/custo
 import { loadCustomRole, refuseAbove } from "../../custom_roles/actions/custom-roles";
 import { assertStaffLoginRoom } from "./founder";
 import { getOrm } from "../../../database/orm";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 interface ListGrantsRequest {
   subjectUserId?: Query<"subjectUserId">;

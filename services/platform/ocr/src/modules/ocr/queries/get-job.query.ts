@@ -3,7 +3,7 @@
 // Boundary: what get-job.query declares and nothing the rest of the ocr module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
-import { defineQuery } from "../../../../../../lib/kit/declaration";
+import { defineQuery } from "#lib/kit/declaration";
 
 export const getJob = defineQuery({
   key: "job.get",

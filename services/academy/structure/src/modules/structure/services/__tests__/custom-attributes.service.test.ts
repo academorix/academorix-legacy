@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { structure, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * Custom attributes (row 2.52b): validation, the fixed key, version bumps on a breaking change,

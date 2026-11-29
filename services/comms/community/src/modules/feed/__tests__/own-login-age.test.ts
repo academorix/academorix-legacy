@@ -2,7 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { authAs, grant } from "../../../../../../lib/testing";
+import { authAs, grant } from "#lib/testing";
 import { FollowRow } from "../../../database/entities/entities";
 import { followersOf } from "../services/notify";
 import { getOrm } from "../../../database/orm";

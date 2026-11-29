@@ -3,11 +3,11 @@ import { APIError } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { identity, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { requireOperatorStepUp } from "../../../../../../lib/operator-authority";
-import { operatorFactorSatisfied } from "../../../../../../lib/support-access";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { requireOperatorStepUp } from "#lib/operator-authority";
+import { operatorFactorSatisfied } from "#lib/support-access";
 
 /*
  * Who may edit the platform's website content in Ops (sites revamp wave 3g: the word catalogue, the

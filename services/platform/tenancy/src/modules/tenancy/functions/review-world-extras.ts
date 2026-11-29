@@ -8,9 +8,9 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import { breathe } from "../../../../../../lib/seed/breathe";
-import { DEMO_RPC_LIMIT, mapLimit } from "../../../../../../lib/seed/map-limit";
-import { REVIEW_ACCOUNTS } from "../../../../../../lib/seed/review-world";
+import { breathe } from "#lib/seed/breathe";
+import { DEMO_RPC_LIMIT, mapLimit } from "#lib/seed/map-limit";
+import { REVIEW_ACCOUNTS } from "#lib/seed/review-world";
 import type { DemoSeedContext } from "../../../database/seeders/demo-world-context";
 import type { TeamSnapshotV1 } from "../../../infra/topics";
 

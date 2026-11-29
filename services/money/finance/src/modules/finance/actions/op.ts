@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { createOutbox } from "@academorix/workflows";
@@ -13,10 +13,10 @@ import {
   auditRecorded,
   type AuditRecordedV1,
 } from "../../../../../../platform/audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idempotencyActor } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { auditMessage, type AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { idempotencyActor } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { getOrm } from "../../../database/orm";
 
 /*

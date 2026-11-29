@@ -15,9 +15,9 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, scheduling, tenancy } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { publishRecordChanged } from "../../boards/functions/record-changed";
 import { idempotencyStore } from "../../../infra/cache";
@@ -42,7 +42,7 @@ import type {
   StudioPlanSummaryWire,
   StudioPlanViewWire,
 } from "../../studio/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /** Input checks of `studioPlans`: the generated wrapper runs them after the permission check. */

@@ -4,7 +4,7 @@ import { iam, safety } from "~encore/clients";
 
 import { newPublicId } from "@academorix/db";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import * as core from "../../read_model/services/core";
 import * as internal from "../../read_model/actions/internal";
 import {

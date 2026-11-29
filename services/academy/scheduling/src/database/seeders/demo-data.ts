@@ -1,15 +1,15 @@
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import {
   assertDemoSeedAllowed,
   countTenantRows,
   type DemoCoverageRequest,
   type DemoCoverageResponse,
-} from "../../../../../lib/seed/tenant-data";
-import { assertDemoSeedAllowedFor } from "../../../../../lib/seed/review-guard";
+} from "#lib/seed/tenant-data";
+import { assertDemoSeedAllowedFor } from "#lib/seed/review-guard";
 import { EventRow, TeamRow, type Event, type Team } from "../entities/entities";
 import { getOrm } from "../orm";
 import { publishSessionChanges } from "../../modules/scheduling/services/publish";

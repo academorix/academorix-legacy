@@ -3,8 +3,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
-import { coded } from "../../../../../../lib/errors";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { coded } from "#lib/errors";
+import { readAppSecret } from "#lib/secrets";
 
 /*
  * The two protections every public academy-website write shares (CTO ruling 28 Nov, ACA-2451):

@@ -3,7 +3,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 
 /*
  * ACA-2006: identity's self-service writes are listed under "own" in

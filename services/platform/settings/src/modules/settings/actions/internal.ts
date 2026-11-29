@@ -9,10 +9,10 @@ import {
 import { checkValue, resolveKey } from "@academorix/settings";
 import { api, APIError } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { caller, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { publishChanged } from "../functions/audit-publish";
 import { buildChain, parseSelector } from "../services/chain";
 import { platformHistory } from "../services/history";

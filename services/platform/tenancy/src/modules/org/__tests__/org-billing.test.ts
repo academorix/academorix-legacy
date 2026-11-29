@@ -2,7 +2,7 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import { AccountMemberRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

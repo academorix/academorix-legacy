@@ -1,15 +1,15 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { secret } from "encore.dev/config";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { error } from "encore.dev/log";
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import {
   fakeProviders,
   PREVIEW_ACCOUNTS,
   PREVIEW_SIGNING,
   assertFakesAllowed,
-} from "../../../../../../lib/provider-mode";
+} from "#lib/provider-mode";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { SendOutcome } from "../../notifications/services/channels";
 import { ProviderError } from "../../providers/services/sms";

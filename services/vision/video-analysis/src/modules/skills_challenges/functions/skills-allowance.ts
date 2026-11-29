@@ -1,4 +1,4 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 
 /*
  * VIDEO ANALYTICS ALLOWANCE HOOK (skills challenges, AI scope wave 2).

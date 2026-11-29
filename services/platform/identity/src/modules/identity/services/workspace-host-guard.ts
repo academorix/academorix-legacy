@@ -4,9 +4,9 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { hostMap } from "../../../../../../lib/host-map";
-import { REDIRECT_FIELDS } from "../../../../../../lib/site-hosts";
+import { envConfig } from "#lib/env-config";
+import { hostMap } from "#lib/host-map";
+import { REDIRECT_FIELDS } from "#lib/site-hosts";
 import { SITE_CALLBACK_REFUSAL, SITE_ORIGIN_REFUSAL } from "../functions/site-origin-guard";
 
 /*

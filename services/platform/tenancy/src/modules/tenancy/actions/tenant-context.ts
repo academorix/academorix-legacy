@@ -12,10 +12,10 @@ import { api, APIError, type Header } from "encore.dev/api";
 
 import { resolvePermissions } from "@academorix/iam";
 
-import { can, tenantCaller, toIamGrants } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import type { TenantWire } from "../../../../../../lib/contracts/tenancy";
+import { can, tenantCaller, toIamGrants } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import type { TenantWire } from "#lib/contracts/tenancy";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import {

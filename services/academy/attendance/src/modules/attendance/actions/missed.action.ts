@@ -6,9 +6,9 @@
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { allowedOn } from "../../../../../../lib/relations";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { allowedOn } from "#lib/relations";
 import { missedOf, type MissedAthleteWire } from "../functions/missed-rule.function";
 import { MarkRow, RegisterRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

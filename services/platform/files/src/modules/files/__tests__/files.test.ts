@@ -2,13 +2,13 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { files } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
 import { brandAssets, careFiles } from "../services/bucket";
-import { forgetIdempotency, idempotencyActor } from "../../../../../../lib/idempotency";
+import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { FileRow } from "../../../database/entities/entities";
 import { onFileUploaded } from "../actions/scan";

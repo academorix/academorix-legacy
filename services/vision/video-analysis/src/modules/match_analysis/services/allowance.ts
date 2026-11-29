@@ -2,7 +2,7 @@ import { appMeta } from "encore.dev";
 import { APIError, ErrCode } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 
 /*
  * The Video Analytics allowance (AI-OWNER-DECISIONS item 7; ADR 0045).

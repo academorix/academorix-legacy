@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { identity, settings, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { challengeCookie, nativeOriginOf } from "../actions/security";
 import { securityStatusFrom } from "../functions/security-status";
 

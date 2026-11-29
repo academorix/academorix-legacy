@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import type { TeamChangedV1 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { EventRow, SeriesRow } from "../../../database/entities/entities";

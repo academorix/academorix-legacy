@@ -1,5 +1,5 @@
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { operatorFactorSatisfied } from "../../../../../../lib/support-access";
+import type { AuthData } from "#lib/auth-data";
+import { operatorFactorSatisfied } from "#lib/support-access";
 
 /*
  * The Operator Flag (spec 046): `AuthData.operator` is true only for a user on the support

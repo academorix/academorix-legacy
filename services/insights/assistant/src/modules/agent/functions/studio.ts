@@ -1,7 +1,7 @@
 import { studio } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { boardFacts } from "../../chat/functions/studio-boards";
 import type { ReadTool } from "../../chat/functions/types";
 

@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { onAccountErased } from "../listeners/member-erasure";
 import { getOrm } from "../../../database/orm";
 

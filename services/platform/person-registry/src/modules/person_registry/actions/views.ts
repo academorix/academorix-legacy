@@ -10,9 +10,9 @@ import {
 import { api } from "encore.dev/api";
 import { identity, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { recordAudit } from "../functions/audit-publish";
 import { gate } from "../functions/gate";
 import { getOrm } from "../../../database/orm";

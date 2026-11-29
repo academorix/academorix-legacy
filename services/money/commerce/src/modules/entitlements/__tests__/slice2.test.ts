@@ -26,7 +26,7 @@ import {
   linkFamily,
   linkedAthletes,
 } from "../../../../../../academy/people/src/__tests__/testing";
-import { authAs, grant as grantOf, idem } from "../../../../../../lib/testing";
+import { authAs, grant as grantOf, idem } from "#lib/testing";
 import { billMemberships, runDunningFor } from "../../commerce/actions/internal";
 import { ScopeValueRow } from "../../../../../../platform/settings/src/database/entities/entities";
 import { getOrm as settingsOrm } from "../../../../../../platform/settings/src/database/orm";

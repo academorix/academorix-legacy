@@ -4,13 +4,13 @@ import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { recordAudit } from "../functions/audit-publish";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
-import { assertPlanRoom } from "../../../../../../lib/plan-limits";
+import { assertPlanRoom } from "#lib/plan-limits";
 import { ScopeRow } from "../../../database/entities/entities";
 import { buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "../services/tree";
 import { driveProvision, startProvisionIn } from "../services/workflows";
@@ -19,7 +19,7 @@ import type {
   ScopeNodeWire,
   TenancySnapshotWire,
   TenantScopeConfigWire,
-} from "../../../../../../lib/contracts/tenancy";
+} from "#lib/contracts/tenancy";
 
 async function snapshotForCaller(): Promise<TenancySnapshotWire> {
   const a = tenantCaller();

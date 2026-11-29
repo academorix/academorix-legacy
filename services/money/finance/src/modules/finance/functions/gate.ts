@@ -1,7 +1,7 @@
 import { config } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { makeModuleGate, makeMoneyGate } from "../../../../../../lib/module-gate";
+import { tenantCaller } from "#lib/authz";
+import { makeModuleGate, makeMoneyGate } from "#lib/module-gate";
 import type { Caller } from "../actions/op";
 
 /** Finance's money gate (ACA-2235): expenses need the `expenses` module. */

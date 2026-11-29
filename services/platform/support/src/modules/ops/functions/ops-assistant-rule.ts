@@ -1,6 +1,6 @@
 import { ACADEMY_PLAN_IDS, isAcademyPlanId } from "@academorix/domain";
 
-import { specialTerms } from "../../../../../../lib/special-terms";
+import { specialTerms } from "#lib/special-terms";
 
 /*
  * The Ops assistant (R1-108b, ACA-1048), the pure part. No Encore.

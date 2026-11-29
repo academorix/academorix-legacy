@@ -3,8 +3,8 @@ import { frontdesk } from "~encore/clients";
 
 import { withTenant } from "@academorix/db";
 
-import { overrideRateLimitClock, type RateLimitKey } from "../../../../../../lib/rate-limit";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { overrideRateLimitClock, type RateLimitKey } from "#lib/rate-limit";
+import { authAs, grant, idem } from "#lib/testing";
 import {
   dayFromNow,
   laterToday,

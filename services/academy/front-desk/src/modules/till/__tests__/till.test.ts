@@ -2,7 +2,7 @@ import { roundCash } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, frontdesk, settings, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import {
   dayFromNow,
   opsWorld,

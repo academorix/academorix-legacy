@@ -4,8 +4,8 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { config, identity, settings, tenancy } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   OperatorRosterChangeRow,

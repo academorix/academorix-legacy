@@ -3,8 +3,8 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { settings } from "~encore/clients";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
+import { envConfig } from "#lib/env-config";
+import { guard } from "#lib/errors";
 
 /*
  * Is self-serve sign-up by invitation only? (ACA-2135, owner scope of 23 Nov 2026.)

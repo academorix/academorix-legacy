@@ -8,7 +8,7 @@ import type { EnrollmentChangedV1 } from "../../../../../../academy/people/src/i
 import type { ScopeChangedV1 } from "../../../../../../platform/tenancy/src/infra/topics";
 import { PlacementRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
-import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
+import { rebaseParams, rebaseSql } from "#lib/ltree";
 
 /*
  * The placements read model: which teams (scope nodes) an athlete is on, and in which sport.

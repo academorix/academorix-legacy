@@ -6,8 +6,8 @@ import { APIError as AuthAPIError, createAuthMiddleware } from "better-auth/api"
 import type { BetterAuthPlugin } from "better-auth";
 import { settings } from "~encore/clients";
 
-import { coded, withCode } from "../../../../../../lib/errors";
-import { consume, hit, type RateLimitRule } from "../../../../../../lib/rate-limit";
+import { coded, withCode } from "#lib/errors";
+import { consume, hit, type RateLimitRule } from "#lib/rate-limit";
 import { signupAttempts } from "../../../infra/cache";
 import { CLIENT_IP_HEADER } from "./auth-rate-limit";
 import { turnstileSecret } from "./secrets";

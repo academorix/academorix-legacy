@@ -6,9 +6,9 @@
 import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { guard } from "../../../../../../lib/errors";
-import { idempotencyActor, idempotent } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { guard } from "#lib/errors";
+import { idempotencyActor, idempotent } from "#lib/idempotency";
 import type {
   OpsRequirementDetailWire,
   OpsRequirementRowWire,

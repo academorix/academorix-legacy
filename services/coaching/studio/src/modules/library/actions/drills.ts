@@ -10,9 +10,9 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { BoardRow, DrillRow, PlanRow } from "../../../database/entities/entities";
@@ -26,7 +26,7 @@ import {
   requireStaff,
 } from "../../boards/services/shared";
 import type { DrillDraftWire, StudioDrillViewWire } from "../../studio/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /** Input checks of `studioDrills`: the generated wrapper runs them after the permission check. */

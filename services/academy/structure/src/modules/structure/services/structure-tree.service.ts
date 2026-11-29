@@ -3,8 +3,8 @@
 // Boundary: what structure-tree.service declares and nothing the rest of the structure module owns.
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md
-import type { ActionContext } from "../../../../../../lib/kit/action";
-import { can } from "../../../../../../lib/authz";
+import type { ActionContext } from "#lib/kit/action";
+import { can } from "#lib/authz";
 import { OrganizationRow, RegionRow } from "../../../database/entities/entities";
 import type { OrganizationWire, RegionWire } from "../functions/wire";
 

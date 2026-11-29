@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { testSlug } from "../../../../../../lib/testing";
+import { testSlug } from "#lib/testing";
 
 /*
  * Operator academy invites with invite-only sign-up: an invite bound to an address creates the

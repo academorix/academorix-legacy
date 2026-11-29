@@ -2,8 +2,8 @@ import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ai, assistant, safety, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { fakeAi } from "../../../../../../platform/ai/src/__tests__/fake-ai";
 import { coachedFixture } from "../../../../../../vision/video-analysis/src/modules/match_analysis/services/access";
 import { startWorkflow } from "../../../../../../vision/video-analysis/src/modules/match_analysis/services/pipeline";

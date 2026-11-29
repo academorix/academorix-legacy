@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { parsePresenceClientMessage } from "@academorix/collaboration";
 import { api } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { safeSend } from "../../../../../../lib/realtime/relay";
+import { tenantCaller } from "#lib/authz";
+import { safeSend } from "#lib/realtime/relay";
 import { hub } from "../listeners/fanout";
 import type { PresenceOutFrame } from "../services/hub";
 

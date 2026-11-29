@@ -3,8 +3,8 @@ import { WIDGET_KEY_PATTERN, type WidgetKeyWire } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import {
   opsWorld,
   type OpsWorld,

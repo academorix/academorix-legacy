@@ -3,9 +3,9 @@ import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { documents, people, safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { forgetIdempotency, idempotencyActor } from "../../../../lib/idempotency";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { forgetIdempotency, idempotencyActor } from "#lib/idempotency";
+import { idem } from "#lib/testing";
 import {
   buildTestWorld,
   draft,

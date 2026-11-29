@@ -8,8 +8,8 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { forms, marketing, notifications, people, scheduling, tenancy } from "~encore/clients";
 
-import { hit } from "../../../../../../lib/rate-limit";
-import { idem } from "../../../../../../lib/testing";
+import { hit } from "#lib/rate-limit";
+import { idem } from "#lib/testing";
 import { sendLimits } from "../../../infra/cache";
 import {
   dayFromNow,

@@ -1,8 +1,8 @@
 import { api } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 
-import { guard, coded } from "../../../../../../lib/errors";
-import { hit } from "../../../../../../lib/rate-limit";
+import { guard, coded } from "#lib/errors";
+import { hit } from "#lib/rate-limit";
 import {
   AI_PLATFORM_OFF,
   inferenceGeo,

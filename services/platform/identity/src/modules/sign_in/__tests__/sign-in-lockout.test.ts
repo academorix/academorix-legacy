@@ -1,7 +1,7 @@
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 
-import { hashed, type RateLimitKey } from "../../../../../../lib/rate-limit";
+import { hashed, type RateLimitKey } from "#lib/rate-limit";
 import {
   isLockedOut,
   recordFailedSignIn,

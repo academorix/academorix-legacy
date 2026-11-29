@@ -5,8 +5,8 @@ import {
   expireInSeconds,
 } from "encore.dev/storage/cache";
 
-import { cluster } from "../../../../lib/cache-cluster";
-import type { RelayEntry, RelayKey, RelayLogKey } from "../../../../lib/realtime/relay";
+import { cluster } from "#lib/cache-cluster";
+import type { RelayEntry, RelayKey, RelayLogKey } from "#lib/realtime/relay";
 
 /**
  * Change sequence per tenant (fan-out relay). `room` = the tenant id. Long-lived because a

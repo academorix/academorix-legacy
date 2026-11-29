@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { tenancy } from "~encore/clients";
 
 import type { AuditRecordedV1 } from "../../../../../../platform/audit/src/infra/topics";
-import { auditMessage, type AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { idempotencyActor } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { auditMessage, type AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { idempotencyActor } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { getOrm } from "../../../database/orm";
 import { flushSoon, rememberTenant, stage, type OutboxMessage } from "../actions/outbox";
 

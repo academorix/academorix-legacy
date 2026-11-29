@@ -15,9 +15,9 @@ import {
 import { api, type Header } from "encore.dev/api";
 import { ai, config, iam, safety, settings } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import { profileOf } from "../../chat/functions/profile";
 import { callerIsMinorAthlete } from "../../ai_consent/functions/minors";
 import { aiRoleExcluded } from "../../ai_consent/functions/role-rule";

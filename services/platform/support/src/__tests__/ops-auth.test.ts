@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { config, identity, support } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem, testSlug } from "#lib/testing";
 import { getOrm } from "../database/orm";
 import { keyMatches } from "../modules/ops/actions/ops-platform";
 import { requireOperatorFlag } from "../modules/support/functions/policy";

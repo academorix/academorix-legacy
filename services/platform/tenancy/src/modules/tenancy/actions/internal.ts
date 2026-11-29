@@ -11,9 +11,9 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { currentRegion } from "../../../../../../lib/env-config";
-import { coded, guard, withCode } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { currentRegion } from "#lib/env-config";
+import { coded, guard, withCode } from "#lib/errors";
 import { brandColorOf } from "../../brand/functions/brand-color";
 import {
   AccountRow,
@@ -32,7 +32,7 @@ import {
 } from "../../site/services/site-host";
 import { themeWire } from "../../theme/actions/theme";
 import { readStoredTheme, readStoredThemes } from "../../theme/services/theme-store";
-import type { TenantThemeInputWire } from "../../../../../../lib/contracts/tenancy";
+import type { TenantThemeInputWire } from "#lib/contracts/tenancy";
 import { publishScope } from "../services/tree";
 import { slugHeld } from "./workspace-slug";
 

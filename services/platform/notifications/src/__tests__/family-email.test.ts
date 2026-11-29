@@ -3,12 +3,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, settings, tenancy } from "~encore/clients";
 
 import { makeWorld, type World } from "../../../../money/commerce/src/__tests__/test-world";
-import { verifyReplyTo } from "../../../../lib/reply-to-testing";
-import { testSlug } from "../../../../lib/testing";
+import { verifyReplyTo } from "#lib/reply-to-testing";
+import { testSlug } from "#lib/testing";
 import { getOrm } from "../database/orm";
 import { fakeEmail } from "../modules/providers/functions/fake-email";
 import { replyToFor } from "../modules/providers/functions/email";
-import { envConfig } from "../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { emailHash } from "../modules/notifications/services/suppressions";
 
 /*

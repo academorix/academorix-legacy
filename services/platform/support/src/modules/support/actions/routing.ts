@@ -1,9 +1,9 @@
 import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
-import { appGate, sourcesFromHoldings, type AppGateAnswer } from "../../../../../../lib/app-gate";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { appGate, sourcesFromHoldings, type AppGateAnswer } from "#lib/app-gate";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 
 /*
  * Premium support routing (ACA-949). The entitlement is the `premium_support` add-on of the

@@ -2,8 +2,8 @@ import { PRIVACY_LEAD_KEYS, privacyLeadContact } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { createPlatformValue } from "../../../../../../lib/platform-value";
+import { guard } from "#lib/errors";
+import { createPlatformValue } from "#lib/platform-value";
 import { limited } from "../../public_site/services/limit";
 import { PUBLIC_RULE } from "../../public_site/services/limit-rule";
 

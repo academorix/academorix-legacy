@@ -7,8 +7,8 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { systemAuditMessage } from "#lib/system-audit";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {

@@ -4,12 +4,12 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { caller, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { authAs } from "#lib/synthetic-auth";
 import { recordChanged } from "../../../../../live/src/infra/topics";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
@@ -44,7 +44,7 @@ import type {
   SupportTicketMessageWire,
   SupportTicketSummaryWire,
 } from "../functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 
 /*
  * Support Ticket lifecycle (row 2.50 / gap audit G.14).

@@ -2,9 +2,9 @@ import { withTenant } from "@academorix/db";
 import { api, APIError, ErrCode } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { BusinessEntityRow, TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { tenantById } from "../services/tree";

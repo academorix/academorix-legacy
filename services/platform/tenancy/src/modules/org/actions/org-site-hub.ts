@@ -15,11 +15,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { marketing } from "~encore/clients";
 
-import { caller } from "../../../../../../lib/authz";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit } from "../../../../../../lib/rate-limit";
+import { caller } from "#lib/authz";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit } from "#lib/rate-limit";
 import { hubAccountByHost, liveHubHost } from "../../domain/services/domain-lookup";
 import { parseSiteHost, primarySiteHost, siteHostsDetail } from "../../site/services/site-host";
 import { recordAudit } from "../../tenancy/functions/audit-publish";

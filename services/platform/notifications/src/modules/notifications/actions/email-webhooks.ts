@@ -3,8 +3,8 @@ import { createHmac } from "node:crypto";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
-import { fakeProviders, PREVIEW_SIGNING } from "../../../../../../lib/provider-mode";
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { fakeProviders, PREVIEW_SIGNING } from "#lib/provider-mode";
+import { readAppSecret } from "#lib/secrets";
 import { error } from "encore.dev/log";
 
 import { safeEqual } from "@academorix/backend-kit/token-crypto";

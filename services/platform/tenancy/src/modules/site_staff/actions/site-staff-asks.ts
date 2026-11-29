@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import { firstNameOf } from "./site-staff";
 

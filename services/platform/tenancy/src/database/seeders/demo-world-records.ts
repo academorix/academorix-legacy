@@ -20,15 +20,10 @@ import {
   demoDocumentFileName,
   renderDemoDocumentPdf,
   type DemoDocumentKind,
-} from "../../../../../lib/seed/demo-pdf";
-import { DEMO_ELIGIBILITY_GAPS } from "../../../../../lib/seed/demo-world";
-import { DEMO_RPC_LIMIT, mapLimit } from "../../../../../lib/seed/map-limit";
-import {
-  castOf,
-  portraitSlug,
-  readBrandPlaceholder,
-  readPortrait,
-} from "../../../../../lib/seed/portraits";
+} from "#lib/seed/demo-pdf";
+import { DEMO_ELIGIBILITY_GAPS } from "#lib/seed/demo-world";
+import { DEMO_RPC_LIMIT, mapLimit } from "#lib/seed/map-limit";
+import { castOf, portraitSlug, readBrandPlaceholder, readPortrait } from "#lib/seed/portraits";
 import type { AdminAthleteRowWire } from "../../../../../academy/people/src/modules/people/functions/wire";
 import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 

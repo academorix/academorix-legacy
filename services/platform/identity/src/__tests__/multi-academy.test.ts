@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
-import { authAs, grant, testSlug } from "../../../../lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 
 /*
  * Spec 057 V.18 `multiAcademyMembers`: an academy learns only whether ITS member belongs to two

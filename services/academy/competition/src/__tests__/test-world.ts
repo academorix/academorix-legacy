@@ -1,9 +1,9 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { competition, development, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { seedEnrollment } from "../../../../coaching/development/src/__tests__/test-world";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { applyAthlete, applyGuardian, applySquad } from "../modules/competition/actions/internal";
 import type { Em } from "../modules/competition/functions/model";
 import { getOrm } from "../database/orm";

@@ -2,7 +2,7 @@ import { CODE_CATALOGUE_BOOK, offerPriceFor } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { support, tenancy, website } from "~encore/clients";
 
-import { authAs, idem, testSlug } from "../../../../lib/testing";
+import { authAs, idem, testSlug } from "#lib/testing";
 import { formatFixed } from "../modules/catalogue/functions/catalogue-wire";
 import { LOCATION_FROM_SOURCE } from "../modules/providers/functions/provider-locations";
 import {

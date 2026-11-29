@@ -2,7 +2,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { development, people, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { buildTestWorld, draft } from "../../../../academy/people/src/__tests__/testing";
 import { code, daysAgo, devWorld, type DevWorld, seedEnrollment } from "./test-world";
 

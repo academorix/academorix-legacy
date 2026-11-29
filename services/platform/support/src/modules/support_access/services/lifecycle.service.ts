@@ -6,7 +6,7 @@
 import { error, warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { recordAudit, recordSystemAudit } from "../../support/functions/audit-publish";
 import { notifyGrantor } from "./notify.service";
 import {

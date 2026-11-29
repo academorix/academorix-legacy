@@ -9,7 +9,7 @@ import {
   buildTestWorld,
   type TestWorld,
 } from "../../../../../../academy/people/src/__tests__/testing";
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   declaredEndpoints,
   endpointsGatedAs,
@@ -20,7 +20,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../../../lib/testing";
+} from "#lib/testing";
 import { handleFootbarCallback } from "../actions/connect";
 import { gate } from "../functions/gate";
 import type { EventSource } from "../services/sessions";

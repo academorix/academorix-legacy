@@ -3,7 +3,7 @@ import { PHOTO_CONSENT_TEXT_VERSION, PHOTO_REASK_SETTING } from "@academorix/dom
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety, settings } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { dropConsentPolicy, photoPolicyFrom } from "../services/consent-policy";
 import { ConsentRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

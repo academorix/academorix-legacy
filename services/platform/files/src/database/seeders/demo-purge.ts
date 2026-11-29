@@ -3,21 +3,21 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 
-import { coded } from "../../../../../lib/errors";
-import { reviewSeedAllowed, type SeedEnvironment } from "../../../../../lib/seed/policy";
-import { REVIEW_TENANT } from "../../../../../lib/seed/review-world";
+import { coded } from "#lib/errors";
+import { reviewSeedAllowed, type SeedEnvironment } from "#lib/seed/policy";
+import { REVIEW_TENANT } from "#lib/seed/review-world";
 import {
   purgeAllRows,
   purgeReviewTenantRows,
   type PurgeAllRequest,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../../../../lib/seed/purge-all";
+} from "#lib/seed/purge-all";
 import {
   purgeSampleRows,
   type PurgeSampleRequest,
   type PurgeSampleResponse,
-} from "../../../../../lib/seed/sample-data";
+} from "#lib/seed/sample-data";
 import { fileObjectKeys } from "../../modules/files/actions/api";
 import {
   attemptCleanup,

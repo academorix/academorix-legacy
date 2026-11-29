@@ -3,8 +3,8 @@ import type { InferEntity } from "@mikro-orm/core";
 import { api } from "encore.dev/api";
 import { safety } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { recordAudit } from "../functions/audit-publish";
 import { CardRow, ProfileRow, type Card } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

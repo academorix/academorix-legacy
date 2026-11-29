@@ -3,7 +3,7 @@ import { localDateOf, parseIsoDate, zonedWallToUtc } from "@academorix/domain";
 import { api, type Query } from "encore.dev/api";
 import { safety } from "~encore/clients";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import {
   assertModuleOn,
   inReach,

@@ -1,8 +1,8 @@
 import { REQUIRED_CREDENTIALS } from "@academorix/domain";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 
 /**
  * Test helper for other services' tests: record verified, in-date required credentials so the

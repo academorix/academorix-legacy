@@ -14,7 +14,7 @@ import {
   findSecret,
 } from "../services/sentinel";
 import { servicesDir } from "../../../__tests__/test-world";
-import { authAs } from "../../../../../../lib/testing";
+import { authAs } from "#lib/testing";
 import { newPublicId } from "@academorix/db";
 
 /* Property 6: no secret-shaped value is ever served (Requirements 3.6, 7.1, 7.2, 7.3). */

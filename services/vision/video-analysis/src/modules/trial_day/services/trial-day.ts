@@ -19,9 +19,9 @@ import { APIError, ErrCode } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { ai, config, files, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { authAs } from "#lib/synthetic-auth";
 import { runnerChoice, NOT_FOUND } from "../../match_analysis/services/access";
 import { recordAudit, recordSystemAudit } from "../../video_analysis/functions/audit-publish";
 import { workerSpecOf } from "../../match_analysis/functions/batch-plan";

@@ -10,12 +10,12 @@ import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
 
-import type { ActingFor } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
+import type { ActingFor } from "#lib/auth-data";
+import { caller } from "#lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { coded, guard } from "../../../../../../lib/errors";
-import { OPERATOR_SIGN_IN_FLAG } from "../../../../../../lib/operator-sign-in-flag";
-import { OPERATOR_REASON_MAX_BOUNDS } from "../../../../../../lib/operator-authority";
+import { coded, guard } from "#lib/errors";
+import { OPERATOR_SIGN_IN_FLAG } from "#lib/operator-sign-in-flag";
+import { OPERATOR_REASON_MAX_BOUNDS } from "#lib/operator-authority";
 import { recordAudit } from "../../support/functions/audit-publish";
 import {
   AccountGrantRow,

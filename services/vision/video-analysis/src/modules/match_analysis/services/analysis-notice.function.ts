@@ -9,7 +9,7 @@ import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 
 /*
  * The coach hears when a video analysis settles: "ready for review" or "could not finish". Only the

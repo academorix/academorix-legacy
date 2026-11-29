@@ -11,7 +11,7 @@ import {
   opsWorld,
   type OpsWorld,
 } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { onSessionBookingChanged } from "../../../../../../money/commerce/src/modules/entitlements/listeners/consumption";
 import { grantUnits } from "../../../../../../money/commerce/src/modules/entitlements/services/units";
 import {

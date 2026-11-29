@@ -13,11 +13,11 @@ import { toPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { authAs } from "#lib/synthetic-auth";
 import { idempotencyStore } from "../../../infra/cache";
 import { DocRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

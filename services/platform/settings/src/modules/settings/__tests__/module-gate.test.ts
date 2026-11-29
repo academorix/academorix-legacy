@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, settings } from "~encore/clients";
 
-import { authAs, idem } from "../../../../../../lib/testing";
+import { authAs, idem } from "#lib/testing";
 import { asOperator, provisionAcademy } from "../../../__tests__/test-fixtures";
 import { EXTERNAL_PUBLISHING_OFF, MODULE_OFF_SETTING, settingModule } from "../services/write";
 

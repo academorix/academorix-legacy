@@ -6,17 +6,17 @@ import { api, APIError } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { iam, identity, people } from "~encore/clients";
 
-import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../../../../../lib/seed/demo-accounts";
-import { buildDemoWorld, type DemoWorld } from "../../../../../lib/seed/demo-world";
-import type { WebsiteSeedResult } from "../../../../../lib/seed/site-seed";
+import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "#lib/seed/demo-accounts";
+import { buildDemoWorld, type DemoWorld } from "#lib/seed/demo-world";
+import type { WebsiteSeedResult } from "#lib/seed/site-seed";
 import {
   openDevSeedAllowed,
   reviewSeedAllowed,
   seedAllowed,
   type SeedKind,
-} from "../../../../../lib/seed/policy";
-import type { AuthData } from "../../../../../lib/auth-data";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+} from "#lib/seed/policy";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant } from "#lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "../entities/entities";
 import { provisionTenant } from "../../modules/tenancy/actions/internal";
 import { getOrm } from "../orm";
@@ -31,7 +31,7 @@ import { seedDemoOrganization, type OrganizationSeedResult } from "./dev-seed-or
 import { seedDemoWebsite } from "./dev-seed-website";
 import { seedLocalOperator } from "../../modules/tenancy/services/local-operator";
 import { publishScope } from "../../modules/tenancy/services/tree";
-import { coded } from "../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * Seed data, gated by the seed policy (services/lib/seed/policy.ts) against Encore's environment:

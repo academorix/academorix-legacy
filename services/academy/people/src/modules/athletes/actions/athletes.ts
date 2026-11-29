@@ -29,15 +29,9 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
 import { medicalAccessed } from "../../../../../../care/medical/src/infra/topics";
-import { can, requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import {
-  coded,
-  guard,
-  logInternal,
-  rowFailureReason,
-  withCode,
-} from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { can, requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard, logInternal, rowFailureReason, withCode } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   contentKey,
   failOnRunProblems,
@@ -48,10 +42,10 @@ import {
   runInline,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { legalGate } from "../../people/services/legal-gate";
 import { jobs } from "../functions/job-ports";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {
   athleteReach,

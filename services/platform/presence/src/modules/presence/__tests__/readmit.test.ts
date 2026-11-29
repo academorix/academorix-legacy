@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { HEARTBEAT_MS, isContentFree, parseRoom, type RoomId } from "@academorix/collaboration";
 import { describe, expect, it } from "vitest";
 
-import { RoomRelay } from "../../../../../../lib/realtime/relay";
+import { RoomRelay } from "#lib/realtime/relay";
 import { admitter } from "../functions/admission";
 import { participants, relayLog, relaySeq, roomMembers } from "../../../infra/cache";
 import {

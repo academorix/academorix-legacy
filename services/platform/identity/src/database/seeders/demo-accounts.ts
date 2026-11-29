@@ -5,17 +5,17 @@ import { warn } from "encore.dev/log";
 
 import { appMeta } from "encore.dev";
 
-import { fakesAllowed } from "../../../../../lib/provider-mode";
-import { DEMO_ACCOUNTS } from "../../../../../lib/seed/demo-accounts";
-import { PREVIEW_OPERATOR } from "../../../../../lib/seed/preview-operator";
+import { fakesAllowed } from "#lib/provider-mode";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
+import { PREVIEW_OPERATOR } from "#lib/seed/preview-operator";
 import {
   openDevSeedAllowed,
   reviewSeedAllowed,
   seedAllowed,
   type SeedEnvironment,
-} from "../../../../../lib/seed/policy";
-import { isReviewAccountEmail } from "../../../../../lib/seed/review-world";
-import { coded, guard } from "../../../../../lib/errors";
+} from "#lib/seed/policy";
+import { isReviewAccountEmail } from "#lib/seed/review-world";
+import { coded, guard } from "#lib/errors";
 import { getAuth } from "../../modules/identity/services/better-auth";
 import { db } from "../../infra/database";
 import { PersonRow } from "../entities/entities";

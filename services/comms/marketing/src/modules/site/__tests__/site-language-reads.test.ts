@@ -3,8 +3,8 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, support, tenancy } from "~encore/clients";
 
 import { opsWorld } from "../../../../../../academy/scheduling/src/__tests__/test-world";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, idem } from "#lib/testing";
 import { asOperator } from "../../../../../../platform/settings/src/__tests__/test-fixtures";
 import { resetNativeReads } from "../actions/site-language-reads";
 import { publishSiteV2 } from "../../../__tests__/test-fixtures";

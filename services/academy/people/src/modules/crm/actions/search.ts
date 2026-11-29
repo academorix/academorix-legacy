@@ -3,8 +3,8 @@ import { likePattern, parseSearchRequest } from "@academorix/domain";
 import { raw } from "@mikro-orm/core";
 import { api, type Query } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { can, tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { LeadRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { gate } from "../../people/functions/gate";

@@ -15,11 +15,11 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, tenancy } from "~encore/clients";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import {
   AthleteRow,

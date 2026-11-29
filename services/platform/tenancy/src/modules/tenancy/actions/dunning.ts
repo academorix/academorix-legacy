@@ -3,10 +3,10 @@ import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, settings } from "~encore/clients";
 
-import type { AuditInput } from "../../../../../../lib/audit";
-import { coded, guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import type { AuditInput } from "#lib/audit";
+import { coded, guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
+import { systemAuditMessage } from "#lib/system-audit";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { dunningStage, dunningThresholds, DUNNING_DEFAULTS } from "../functions/dunning-rules";
 import { TenantRow } from "../../../database/entities/entities";

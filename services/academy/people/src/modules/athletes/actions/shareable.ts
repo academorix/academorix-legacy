@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { AthleteRow, EnrollmentRow, TeamRefRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

@@ -6,7 +6,7 @@ import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
-import { sendIntents } from "../../../../../../lib/notify-intents";
+import { sendIntents } from "#lib/notify-intents";
 import { academyFor } from "./invites";
 import { getOrm } from "../../../database/orm";
 

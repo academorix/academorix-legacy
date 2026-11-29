@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { isAllowedPortraitProvider } from "@academorix/domain";
 import { warn } from "encore.dev/log";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { PortraitJobRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import {

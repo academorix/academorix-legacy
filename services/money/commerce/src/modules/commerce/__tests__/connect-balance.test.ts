@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
-import { guardDecision } from "../../../../../../lib/support-access";
+import { idem } from "#lib/testing";
+import { guardDecision } from "#lib/support-access";
 import { fakeStripe } from "../../../__tests__/fake-stripe";
 import {
   monthBoundsIn,

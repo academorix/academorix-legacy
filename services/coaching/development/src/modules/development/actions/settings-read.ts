@@ -2,7 +2,7 @@ import { toPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 import {
   GOAL_LIMIT_FALLBACK,

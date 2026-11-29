@@ -1,7 +1,7 @@
 import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { EventRow, ResourceRow, RosterRow } from "../../../database/entities/entities";
 import { loadCalendar, resourceOf } from "../../scheduling/services/model";
 import { getOrm } from "../../../database/orm";

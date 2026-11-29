@@ -17,11 +17,11 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { config } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
-import { allowedOn } from "../../../../../../lib/relations";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { announce, recordChange } from "#lib/realtime/changes";
+import { allowedOn } from "#lib/relations";
+import { authAs } from "#lib/synthetic-auth";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { advanceKnockout } from "../../competition/actions/endpoints";
 import { recordAudit } from "../../competition/functions/audit-publish";
@@ -61,7 +61,7 @@ import type {
   MatchLogWire,
   MatchSyncWire,
 } from "../../competition/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../competition/functions/gate";
 
 /*

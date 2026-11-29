@@ -18,30 +18,18 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, notifications, onboarding, settings, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
-import type { AuditInput } from "../../../../../../lib/audit";
-import type { AuthData } from "../../../../../../lib/auth-data";
-import {
-  can,
-  caller,
-  requirePermission,
-  scopeWithinGrants,
-  tenantCaller,
-} from "../../../../../../lib/authz";
-import { emailFrameOf } from "../../../../../../lib/email-frame";
-import { envConfig } from "../../../../../../lib/env-config";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { sendIntents } from "../../../../../../lib/notify-intents";
-import { assertPlanRoom } from "../../../../../../lib/plan-limits";
-import {
-  clientIp,
-  hit,
-  rateLimitNow,
-  skipIp,
-  type RateLimitRule,
-} from "../../../../../../lib/rate-limit";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { systemAuditMessage } from "../../../../../../lib/system-audit";
+import type { AuditInput } from "#lib/audit";
+import type { AuthData } from "#lib/auth-data";
+import { can, caller, requirePermission, scopeWithinGrants, tenantCaller } from "#lib/authz";
+import { emailFrameOf } from "#lib/email-frame";
+import { envConfig } from "#lib/env-config";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { sendIntents } from "#lib/notify-intents";
+import { assertPlanRoom } from "#lib/plan-limits";
+import { clientIp, hit, rateLimitNow, skipIp, type RateLimitRule } from "#lib/rate-limit";
+import { authAs } from "#lib/synthetic-auth";
+import { systemAuditMessage } from "#lib/system-audit";
 import { recordAudit } from "../../iam/functions/audit-publish";
 import { idempotencyStore, inviteOpenHits } from "../../../infra/cache";
 import {

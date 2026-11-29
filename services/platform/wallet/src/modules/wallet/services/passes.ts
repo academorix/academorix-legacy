@@ -1,11 +1,11 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { iam, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can } from "../../../../../../lib/authz";
-import { coded } from "../../../../../../lib/errors";
-import { isFamilyRole } from "../../../../../../lib/staff-role";
-import type { ActionContext, ActionResult } from "../../../../../../lib/kit/action";
+import type { AuthData } from "#lib/auth-data";
+import { can } from "#lib/authz";
+import { coded } from "#lib/errors";
+import { isFamilyRole } from "#lib/staff-role";
+import type { ActionContext, ActionResult } from "#lib/kit/action";
 import type { PassKind, PassStatus } from "../functions/domain";
 import { WalletPassRow, type WalletPassEntity } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

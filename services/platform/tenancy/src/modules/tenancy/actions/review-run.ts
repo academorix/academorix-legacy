@@ -32,19 +32,15 @@ import {
   wearables,
 } from "~encore/clients";
 
-import { collectGarbage } from "../../../../../../lib/seed/breathe";
-import { reviewSeedAllowed, seedAllowed } from "../../../../../../lib/seed/policy";
+import { collectGarbage } from "#lib/seed/breathe";
+import { reviewSeedAllowed, seedAllowed } from "#lib/seed/policy";
 import {
   purgeReviewTenantRows,
   type PurgeAllResponse,
   type PurgeReviewTenantRequest,
-} from "../../../../../../lib/seed/purge-all";
-import type { DemoWorld } from "../../../../../../lib/seed/demo-world";
-import {
-  buildReviewWorld,
-  REVIEW_ACCOUNTS,
-  REVIEW_TENANT,
-} from "../../../../../../lib/seed/review-world";
+} from "#lib/seed/purge-all";
+import type { DemoWorld } from "#lib/seed/demo-world";
+import { buildReviewWorld, REVIEW_ACCOUNTS, REVIEW_TENANT } from "#lib/seed/review-world";
 import { recordAudit } from "../functions/audit-publish";
 import { demoCoverage } from "../../../database/seeders/demo-run";
 import type {
@@ -59,7 +55,7 @@ import { seedDemoTenancy, type DemoPasswordSource } from "../../../database/seed
 import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { seedReviewExtras } from "../functions/review-world-extras";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 /*
  * The App Store review academy run — `POST /ops/seed-demo` with `{ "mode": "review" }`

@@ -14,10 +14,10 @@ import {
 } from "@academorix/domain";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import type { AuthData } from "#lib/auth-data";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../studio/functions/audit-publish";
 import { publishRecordChanged } from "../functions/record-changed";
 import { idempotencyStore } from "../../../infra/cache";
@@ -52,7 +52,7 @@ import type {
   StudioSquadWire,
   StudioTeamWire,
 } from "../../studio/functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../../studio/functions/gate";
 
 /** A stored origin as the domain's word (anything unexpected reads as a Studio board). */

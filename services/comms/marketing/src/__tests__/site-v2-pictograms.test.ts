@@ -2,7 +2,7 @@ import type { SiteDocumentV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import { idem } from "../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { opsWorld, type OpsWorld } from "../../../../academy/scheduling/src/__tests__/test-world";
 import { publishSiteV2 } from "./test-fixtures";
 

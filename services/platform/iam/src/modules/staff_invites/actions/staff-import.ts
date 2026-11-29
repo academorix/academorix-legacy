@@ -9,9 +9,9 @@ import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, tenancy } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard, rowFailureReason } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { requirePermission, tenantCaller } from "#lib/authz";
+import { coded, guard, rowFailureReason } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   contentKey,
   failOnRunProblems,
@@ -23,7 +23,7 @@ import {
   runQueuedJob,
   type JobOutcome,
   type JobProgress,
-} from "../../../../../../lib/queued-jobs";
+} from "#lib/queued-jobs";
 import { backgroundJobResume } from "../../../../../notifications/src/infra/topics";
 import { jobs } from "../functions/job-ports";
 import { idempotencyStore } from "../../../infra/cache";

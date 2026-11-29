@@ -2,7 +2,7 @@ import { newPublicId } from "@academorix/db";
 import { formatMoney } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import {
   applyDigits,
   APP_URL,

@@ -10,10 +10,10 @@ import { withTenant } from "@academorix/db";
 import { isTeamScopedConsoleRole } from "@academorix/iam";
 import { api, APIError, type Query } from "encore.dev/api";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { coversPath } from "../../../../../../lib/relations";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { coversPath } from "#lib/relations";
 import {
   facts,
   funnel,

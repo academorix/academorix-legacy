@@ -10,7 +10,7 @@ import {
   studio,
 } from "~encore/clients";
 
-import { RoomRelay } from "../../../../../../lib/realtime/relay";
+import { RoomRelay } from "#lib/realtime/relay";
 import { recordChanged } from "../../../../../../coaching/studio/src/infra/topics";
 import { participants, relayLog, relaySeq, roomMembers } from "../../../infra/cache";
 import { admitter } from "../functions/admission";

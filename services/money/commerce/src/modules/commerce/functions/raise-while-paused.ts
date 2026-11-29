@@ -1,6 +1,6 @@
 import { settings, tenancy } from "~encore/clients";
 
-import { readOnlyError, suspendedError } from "../../../../../../lib/read-only";
+import { readOnlyError, suspendedError } from "#lib/read-only";
 import type { Caller } from "../services/shared";
 
 /*

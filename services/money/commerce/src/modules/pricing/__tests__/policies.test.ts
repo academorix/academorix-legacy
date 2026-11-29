@@ -3,7 +3,7 @@ import { DEFAULT_BOOKING_POLICY } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { policyInEffect } from "../../entitlements/services/units";
 import { getOrm } from "../../../database/orm";
 import { makeWorld, type World } from "../../../__tests__/test-world";

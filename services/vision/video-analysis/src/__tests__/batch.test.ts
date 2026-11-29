@@ -9,8 +9,8 @@ import { APIError } from "encore.dev/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, video_analysis } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload";
 import {
   setVideoAllowanceForTests,

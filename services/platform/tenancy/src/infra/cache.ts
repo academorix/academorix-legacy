@@ -5,11 +5,11 @@ import {
   expireInMinutes,
 } from "encore.dev/storage/cache";
 
-import { cluster, strictCluster } from "../../../../lib/cache-cluster";
+import { cluster, strictCluster } from "#lib/cache-cluster";
 
-import type { IdempotencyKey, IdempotencyRecord } from "../../../../lib/idempotency";
-import type { JobInputKey, JobInputRecord } from "../../../../lib/queued-jobs";
-import type { RateLimitKey } from "../../../../lib/rate-limit";
+import type { IdempotencyKey, IdempotencyRecord } from "#lib/idempotency";
+import type { JobInputKey, JobInputRecord } from "#lib/queued-jobs";
+import type { RateLimitKey } from "#lib/rate-limit";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "tenancy/idem/:tenant/:op/:key",

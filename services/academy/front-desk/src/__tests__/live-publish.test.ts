@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { frontdesk, people } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../../../lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { buildTestWorld, draft } from "../../../people/src/__tests__/testing";
 import {
   dayFromNow,

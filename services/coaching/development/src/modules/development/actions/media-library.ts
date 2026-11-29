@@ -2,8 +2,8 @@ import { tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { guard } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { DevAthleteRow, GoalCheckInRow } from "../../../database/entities/entities";
 import { checkInPhotosAllowed, GOAL_PHOTO_PURPOSE } from "../services/goal-photos";
 import type { Em } from "../functions/model";

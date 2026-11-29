@@ -14,21 +14,18 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { support } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { caller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
-import {
-  requireOperatorStepUp,
-  validOperatorReason,
-} from "../../../../../../lib/operator-authority";
+import type { AuthData } from "#lib/auth-data";
+import { caller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
+import { requireOperatorStepUp, validOperatorReason } from "#lib/operator-authority";
 import {
   OPERATOR_FACTOR_REQUIRED,
   OPERATOR_SESSION_EXPIRED,
   OPERATOR_SESSION_LOCKED,
   operatorFactorPresent,
   operatorSessionBlock,
-} from "../../../../../../lib/support-access";
+} from "#lib/support-access";
 import { idempotencyStore } from "../../../infra/cache";
 import { AssistantPlatformGuideRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";

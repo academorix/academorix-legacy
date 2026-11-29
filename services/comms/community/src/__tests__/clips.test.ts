@@ -3,8 +3,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { community } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
-import type { AuthData } from "../../../../lib/auth-data";
-import { idem } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem } from "#lib/testing";
 import { ClipUploadRow } from "../database/entities/entities";
 import { onTenantErasure } from "../modules/community/listeners/erasure";
 import { onAccountErased, purgeTenant } from "../modules/data_lifecycle/actions/lifecycle";

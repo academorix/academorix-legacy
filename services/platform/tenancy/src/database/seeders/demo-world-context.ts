@@ -1,12 +1,12 @@
 import { ACADEMORIX_ROLES } from "@academorix/iam";
 import { info, warn } from "encore.dev/log";
 
-import type { AuthData } from "../../../../../lib/auth-data";
-import { DEMO_ACCOUNTS } from "../../../../../lib/seed/demo-accounts";
-import { breathe } from "../../../../../lib/seed/breathe";
-import { buildDemoWorld, type DemoWorld } from "../../../../../lib/seed/demo-world";
-import { REVIEW_ACCOUNTS, REVIEW_MAIL_DOMAIN } from "../../../../../lib/seed/review-world";
-import { authAs, grant } from "../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { DEMO_ACCOUNTS } from "#lib/seed/demo-accounts";
+import { breathe } from "#lib/seed/breathe";
+import { buildDemoWorld, type DemoWorld } from "#lib/seed/demo-world";
+import { REVIEW_ACCOUNTS, REVIEW_MAIL_DOMAIN } from "#lib/seed/review-world";
+import { authAs, grant } from "#lib/synthetic-auth";
 
 /*
  * What each demo-world area seed (tenancy/demo-world-*.ts) gets from the run

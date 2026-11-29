@@ -1,4 +1,4 @@
-import type { SecondFactor } from "../../../../../../lib/auth-data";
+import type { SecondFactor } from "#lib/auth-data";
 
 /*
  * Which second factor a sign-in completed (spec 044; the Operator Console needs one, spec 046

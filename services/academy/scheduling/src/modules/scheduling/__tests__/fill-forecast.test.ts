@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { dayFromNow, opsWorld, weekdayOf, type OpsWorld } from "../../../__tests__/test-world";
 

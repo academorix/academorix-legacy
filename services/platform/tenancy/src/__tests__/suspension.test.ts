@@ -3,8 +3,8 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy, wallet } from "~encore/clients";
 
-import { refusedWhileSuspended } from "../../../../lib/read-only";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { refusedWhileSuspended } from "#lib/read-only";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { TenantRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 

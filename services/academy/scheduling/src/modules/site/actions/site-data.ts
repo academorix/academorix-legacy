@@ -2,8 +2,8 @@ import { recurrenceUntil, SITE_GROUP_FLOOR } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import { can, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { getOrm } from "../../../database/orm";
 
 /** A uuid list as one Postgres array literal for `= ANY(?::uuid[])` (the ORM would expand an array). */

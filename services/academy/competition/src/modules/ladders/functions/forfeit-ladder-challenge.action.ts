@@ -1,4 +1,4 @@
-import { defineAction } from "../../../../../../lib/kit/declaration";
+import { defineAction } from "#lib/kit/declaration";
 
 export const forfeitLadderChallenge = defineAction({
   key: "forfeit_ladder_challenge.run",

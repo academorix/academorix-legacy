@@ -2,8 +2,8 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { Subscription } from "encore.dev/pubsub";
 
-import { guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
+import { guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
   cancelAudit,
   cancelWorkflowRunIn,
@@ -12,7 +12,7 @@ import {
   workflowScope,
   type WorkflowRunDetailWire,
   type WorkflowRunsWire,
-} from "../../../../../../lib/workflow-runs";
+} from "#lib/workflow-runs";
 import { recordAudit } from "../functions/audit-publish";
 import { idempotencyStore } from "../../../infra/cache";
 import { domainHealthSweep } from "../../domain/actions/domain-health";

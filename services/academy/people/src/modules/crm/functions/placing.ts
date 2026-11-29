@@ -1,5 +1,5 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
 import type { Caller } from "../../athletes/services/access";
 import { afterCreate, placeChild } from "../../athletes/actions/athletes";

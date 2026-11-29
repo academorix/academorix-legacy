@@ -2,7 +2,7 @@ import { toPublicId, withTenant } from "@academorix/db";
 import { error } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import { CommentRow, PostRow, ReportRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 

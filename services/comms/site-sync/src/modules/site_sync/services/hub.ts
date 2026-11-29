@@ -18,7 +18,7 @@ import {
 } from "@academorix/collaboration";
 import { warn } from "encore.dev/log";
 
-import type { RoomRelay } from "../../../../../../lib/realtime/relay";
+import type { RoomRelay } from "#lib/realtime/relay";
 
 /*
  * The website's shared live draft on one instance (plan sites-builder-2026-11-12 §18): the open

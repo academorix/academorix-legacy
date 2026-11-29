@@ -2,7 +2,7 @@ import { RecordHandle } from "@academorix/domain";
 import { attendance, development, messaging, people, studio, tenancy } from "~encore/clients";
 import { z } from "zod";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "../../ai_consent/functions/ai-consent";
 import { logAiAccess } from "../../assistant/services/ai-access-log";
 import { assertConfirmed, writeKey } from "../../chat/services/confirmations";

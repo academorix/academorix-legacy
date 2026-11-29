@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { info, warn } from "encore.dev/log";
 
-import { reportErasureHandled } from "../../../../../../lib/tenant-erasure";
+import { reportErasureHandled } from "#lib/tenant-erasure";
 import {
   tenantErasureHandled,
   tenantErasureRequested,

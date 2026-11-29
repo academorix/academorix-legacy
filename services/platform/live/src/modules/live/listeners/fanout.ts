@@ -1,6 +1,6 @@
 import { Subscription } from "encore.dev/pubsub";
 
-import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import { recordChanged, type RecordChangedV1 } from "../../../infra/topics";
 import { ChangeHub } from "../functions/hub";

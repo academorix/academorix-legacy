@@ -1,6 +1,6 @@
 import { formationsFor, surface, type BoardContent } from "@academorix/domain";
 
-import { specialTerms } from "../../../../../../lib/special-terms";
+import { specialTerms } from "#lib/special-terms";
 
 /*
  * The board as Academorix AI sees it (Studio AI, plan §77): ids, kinds, roles, shirt numbers (with

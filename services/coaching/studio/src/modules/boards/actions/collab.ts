@@ -19,8 +19,8 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
 import {
   BoardDocumentRow,
   BoardRow,

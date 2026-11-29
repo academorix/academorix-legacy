@@ -6,9 +6,9 @@ import {
 import { api, APIError } from "encore.dev/api";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
+import type { AuthData } from "#lib/auth-data";
+import { can, tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
 import { moderatorIds, sendNotices } from "../../feed/services/notify";
 import { settingsFor } from "../listeners/settings-read";
 

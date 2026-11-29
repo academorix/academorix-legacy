@@ -2,8 +2,8 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy, wallet } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { hashToken, newPassToken } from "../modules/wallet/functions/domain";
 import { WalletPassRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";

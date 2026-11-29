@@ -1,8 +1,8 @@
 import { workspaceSlugProblem } from "@academorix/domain";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 
-import { envConfig } from "../../../../../../lib/env-config";
-import { REDIRECT_FIELDS } from "../../../../../../lib/site-hosts";
+import { envConfig } from "#lib/env-config";
+import { REDIRECT_FIELDS } from "#lib/site-hosts";
 import { isLocal } from "../../identity/services/secrets";
 
 /*

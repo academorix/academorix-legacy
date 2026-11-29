@@ -2,7 +2,7 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import {
   HEALTH_KEEP_DAYS,
   historyDays,

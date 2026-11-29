@@ -9,7 +9,7 @@ import {
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { studio } from "~encore/clients";
 
-import { guard } from "../../../../../../lib/errors";
+import { guard } from "#lib/errors";
 import { consentedAthletes, studioMomentOn, NOT_FOUND } from "../services/access";
 import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "../../video_analysis/functions/audit-publish";

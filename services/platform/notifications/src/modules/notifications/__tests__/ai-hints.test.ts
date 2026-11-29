@@ -16,8 +16,8 @@ import {
   settings,
 } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem } from "#lib/testing";
 import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/test-world";
 import {
   buildTestWorld,

@@ -1,7 +1,7 @@
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { db } from "../../../infra/database";
 import { sendAuthEmail } from "../../identity/services/mailer";
 

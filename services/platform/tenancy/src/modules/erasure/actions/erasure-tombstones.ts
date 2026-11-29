@@ -2,8 +2,8 @@ import { withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { tombstoneAction } from "../../../../../../lib/erasure-tombstones";
-import { guard } from "../../../../../../lib/errors";
+import { tombstoneAction } from "#lib/erasure-tombstones";
+import { guard } from "#lib/errors";
 import { TenantRow } from "../../../database/entities/entities";
 import { replayErasure } from "./erasure";
 import { getOrm } from "../../../database/orm";

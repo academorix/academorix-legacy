@@ -7,7 +7,7 @@ import { tryFromPublicId, withGlobal } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { ImpersonationRequestRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { isSpecialRoute } from "../../support/functions/policy";

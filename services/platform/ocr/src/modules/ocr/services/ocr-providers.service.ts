@@ -7,7 +7,7 @@ import type { DocumentExtractionProvider } from "@academorix/domain";
 import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
-import { readAppSecret } from "../../../../../../lib/secrets";
+import { readAppSecret } from "#lib/secrets";
 import { textractProvider } from "../drivers/textract.driver";
 
 /*

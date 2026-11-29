@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { toPublicId } from "@academorix/db";
 import { identity, support } from "~encore/clients";
 
-import { idem, testSlug } from "../../../../../../lib/testing";
+import { idem, testSlug } from "#lib/testing";
 import { supportWorld } from "../../../../../support/src/contracts/testing/test-world";
 import { getAuth, opsOrigin, resetPageURLFor } from "../services/better-auth";
 import { db } from "../../../infra/database";

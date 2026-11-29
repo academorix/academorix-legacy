@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, marketing, tenancy } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../../../academy/people/src/__tests__/testing";
-import type { AuthData } from "../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import {
   endpointsGatedAs,
   exposedEndpoints,
@@ -14,7 +14,7 @@ import {
   moduleFiles,
   moduleOverride,
   outcomeOf,
-} from "../../../../lib/testing";
+} from "#lib/testing";
 import { gate } from "../modules/marketing/functions/gate";
 import { resolveShortCode, shortLinkHttpStatus } from "../modules/short_links/actions/short-links";
 

@@ -1,10 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard, coded } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { announce, recordChange } from "../../../../../../lib/realtime/changes";
+import { tenantCaller } from "#lib/authz";
+import { guard, coded } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "../functions/audit-publish";
@@ -32,7 +32,7 @@ import {
 } from "../functions/model";
 import { getOrm } from "../../../database/orm";
 import type { CoachNoteListWire, CoachNoteWire } from "../functions/wire";
-import type { ActionContext } from "../../../../../../lib/kit/action";
+import type { ActionContext } from "#lib/kit/action";
 
 /*
  * Coach notes (§14.1): free-text observations a coach writes on an athlete, on one of the

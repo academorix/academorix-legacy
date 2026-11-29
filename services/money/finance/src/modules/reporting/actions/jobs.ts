@@ -2,9 +2,9 @@ import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { finance } from "~encore/clients";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { guard } from "../../../../../../lib/errors";
-import { resumeQueuedJob, runQueuedJob } from "../../../../../../lib/queued-jobs";
+import { tenantCaller } from "#lib/authz";
+import { guard } from "#lib/errors";
+import { resumeQueuedJob, runQueuedJob } from "#lib/queued-jobs";
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { jobs } from "../functions/job-ports";
 import { runPayRunExport } from "../../finance/actions/api";

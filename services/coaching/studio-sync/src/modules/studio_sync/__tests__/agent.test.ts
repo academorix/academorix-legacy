@@ -11,7 +11,7 @@ import {
 } from "@academorix/collaboration";
 import { describe, expect, it } from "vitest";
 
-import { RoomRelay, type RelayMessage } from "../../../../../../lib/realtime/relay";
+import { RoomRelay, type RelayMessage } from "#lib/realtime/relay";
 import { relayLog, relaySeq } from "../../../infra/cache";
 import { BoardHub, type BoardEvent, type DocOutFrame } from "../services/hub";
 

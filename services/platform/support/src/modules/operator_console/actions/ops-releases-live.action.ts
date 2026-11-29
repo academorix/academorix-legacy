@@ -9,13 +9,8 @@ import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import {
-  envConfig,
-  hostSetFor,
-  previewNumber,
-  type HostSet,
-} from "../../../../../../lib/env-config";
-import { guard } from "../../../../../../lib/errors";
+import { envConfig, hostSetFor, previewNumber, type HostSet } from "#lib/env-config";
+import { guard } from "#lib/errors";
 import { operatorFor } from "../../support/actions/operator-console";
 import {
   appStoreConnectKey,

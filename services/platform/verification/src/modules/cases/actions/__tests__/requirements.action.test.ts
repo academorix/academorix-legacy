@@ -11,8 +11,8 @@ import {
   verification,
 } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../../audit/src/infra/topics";
 import { careFiles } from "../../../../../../files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../../../../files/src/modules/files/actions/scan";

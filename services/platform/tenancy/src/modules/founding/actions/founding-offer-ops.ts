@@ -3,7 +3,7 @@ import { foundingOffer, isFoundingOfferKey, offerLockedUntil } from "@academorix
 import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { coded, guard } from "../../../../../../lib/errors";
+import { coded, guard } from "#lib/errors";
 import { billingCatalogue } from "../../billing/services/billing-catalogue";
 import {
   assertGrantable,

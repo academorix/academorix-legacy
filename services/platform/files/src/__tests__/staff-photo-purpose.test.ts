@@ -2,8 +2,8 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { files, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { careFiles } from "../modules/files/services/bucket";
 import { isDerivable } from "../modules/images/listeners/derive";
 import { FileRow } from "../database/entities/entities";

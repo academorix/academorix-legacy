@@ -8,8 +8,8 @@ import {
 import { raw } from "@mikro-orm/core";
 import { api, type Query } from "encore.dev/api";
 
-import { tenantCaller } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
+import { tenantCaller } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
 import { athleteReach, visibleAthletes } from "../services/access";
 import {
   DocumentRow,

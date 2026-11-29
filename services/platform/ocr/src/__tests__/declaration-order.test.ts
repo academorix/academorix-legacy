@@ -3,8 +3,8 @@ import { fromPublicId, newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, files, ocr, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { careFiles } from "../../../files/src/modules/files/services/bucket";
 import { onFileUploaded } from "../../../files/src/modules/files/actions/scan";
 import { ocrJobQueued } from "../modules/ocr/events/ocr-events.event";

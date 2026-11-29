@@ -3,7 +3,7 @@ import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { envConfig } from "../../../../../../lib/env-config";
+import { envConfig } from "#lib/env-config";
 import { getOrm } from "../../../database/orm";
 import { listTemplates, type RemoteTemplate } from "../../providers/functions/whatsapp";
 import { whatsappCredentials } from "../services/whatsapp-send";

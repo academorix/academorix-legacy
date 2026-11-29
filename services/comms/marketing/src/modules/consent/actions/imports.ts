@@ -11,13 +11,13 @@ import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { identity, notifications, people } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { envConfig } from "../../../../../../lib/env-config";
-import { requirePermission } from "../../../../../../lib/authz";
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent, idempotencyActor } from "../../../../../../lib/idempotency";
-import { hit, hitIp, retryAfterOf } from "../../../../../../lib/rate-limit";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { envConfig } from "#lib/env-config";
+import { requirePermission } from "#lib/authz";
+import { coded, guard } from "#lib/errors";
+import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { hit, hitIp, retryAfterOf } from "#lib/rate-limit";
+import { authAs } from "#lib/synthetic-auth";
 import {
   recordAudit,
   recordSystemAudit,

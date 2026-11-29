@@ -3,8 +3,8 @@ import { stableCodeIn } from "@academorix/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { config, iam, scheduling, tenancy, workforce } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import * as clockApi from "../actions/api-clock";
 import { _resetModuleCache } from "../functions/authz";
 import { AssignmentRow, ClockEventRow, ShiftRow } from "../../../database/entities/entities";

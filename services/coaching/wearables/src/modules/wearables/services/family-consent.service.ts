@@ -5,9 +5,9 @@
 // Governing contract: docs/plans/member-standard-2026-11.md
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { coded } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import type { AuthData } from "#lib/auth-data";
+import { coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
 import { isTest } from "./footbar-config.service";
 
 /*

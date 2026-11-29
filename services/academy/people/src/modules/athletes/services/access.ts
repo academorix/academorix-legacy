@@ -2,11 +2,11 @@ import { isWithin } from "@academorix/domain";
 import { fromPublicId, scopeCondition, scopePredicate, toPublicId } from "@academorix/db";
 import { check, type AcademorixGrant, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { can, toIamGrants } from "../../../../../../lib/authz";
-import { staffReadScope, type StaffReadScope } from "../../../../../../lib/coach-scope";
+import type { AuthData } from "#lib/auth-data";
+import { can, toIamGrants } from "#lib/authz";
+import { staffReadScope, type StaffReadScope } from "#lib/coach-scope";
 import { AthleteRow, GuardianLinkRow, type Athlete } from "../../../database/entities/entities";
 import { NO_SELF_ACCESS, ownLoginAgeReached } from "../functions/self-access";
 

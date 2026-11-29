@@ -1,7 +1,7 @@
 import { newPublicId } from "@academorix/db";
 
-import type { AuthData } from "../../../../lib/auth-data";
-import { authAs, grant, testSlug } from "../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, testSlug } from "#lib/testing";
 
 /*
  * Test world for planner: one academy with an owner, an admin, a branch manager (reads only), a coach (cannot even

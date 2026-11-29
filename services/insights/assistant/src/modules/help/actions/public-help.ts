@@ -1,9 +1,9 @@
 import { api } from "encore.dev/api";
 import { ai, config } from "~encore/clients";
 
-import { guard, coded } from "../../../../../../lib/errors";
-import { authAs } from "../../../../../../lib/synthetic-auth";
-import { clientIp, hit } from "../../../../../../lib/rate-limit";
+import { guard, coded } from "#lib/errors";
+import { authAs } from "#lib/synthetic-auth";
+import { clientIp, hit } from "#lib/rate-limit";
 import { publicHelpCounter } from "../../../infra/cache";
 import { specialTerms } from "../../capabilities/functions/checks";
 import { PUBLIC_HELP_CORPUS } from "../../assistant/generated/public-help-corpus";

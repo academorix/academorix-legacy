@@ -1,7 +1,7 @@
-import { coded } from "../../../../../../lib/errors";
+import { coded } from "#lib/errors";
 import { safety } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
+import type { AuthData } from "#lib/auth-data";
 import { AI_CONSENT_MISSING, FAMILY_CONSENT_MISSING } from "./ai-consent-rule";
 
 export {

@@ -3,8 +3,8 @@ import type { CatalogueBook } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 
-import { coded, guard } from "../../../../../../lib/errors";
-import { idempotent } from "../../../../../../lib/idempotency";
+import { coded, guard } from "#lib/errors";
+import { idempotent } from "#lib/idempotency";
 import {
   addChange,
   operatorToRead,

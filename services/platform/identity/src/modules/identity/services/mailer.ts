@@ -12,8 +12,8 @@ import { normalizeEmail } from "@academorix/identity";
 import { warn } from "encore.dev/log";
 import { iam, notifications, tenancy } from "~encore/clients";
 
-import { emailFrameOf } from "../../../../../../lib/email-frame";
-import { envConfig } from "../../../../../../lib/env-config";
+import { emailFrameOf } from "#lib/email-frame";
+import { envConfig } from "#lib/env-config";
 import { db } from "../../../infra/database";
 import { activeMembershipsOf } from "./membership-store";
 import { isLocal } from "./secrets";

@@ -6,7 +6,7 @@
 import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
-import { authAs } from "../../../../../../lib/synthetic-auth";
+import { authAs } from "#lib/synthetic-auth";
 import type { AnyGrant } from "../../support/services/store";
 
 /*

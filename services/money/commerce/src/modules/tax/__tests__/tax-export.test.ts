@@ -3,7 +3,7 @@ import { localDateIn, timezoneForCountry } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
 
-import { idem } from "../../../../../../lib/testing";
+import { idem } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
 import { csvCell, decimalOf, taxDocumentsCsv } from "../actions/tax-export";
 import { makeWorld, type World } from "../../../__tests__/test-world";

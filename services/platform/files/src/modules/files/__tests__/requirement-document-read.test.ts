@@ -3,8 +3,8 @@ import { fromPublicId } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
 import { files, identity, support, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../lib/auth-data";
-import { authAs, grant, idem, testSlug } from "../../../../../../lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { careFiles } from "../services/bucket";
 import { onFileUploaded } from "../actions/scan";

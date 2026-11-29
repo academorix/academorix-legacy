@@ -4,8 +4,9 @@
 // by stubs that only log their arguments: nothing is built, uploaded or fetched. Proves each Worker
 // step runs on its own: one step's failure stops that step only, every other step still runs and
 // reports its rc, and the script exits non-zero once all have run. It also proves the edge target
-// (ACA-2088): staging only, bindings check -> deploy -> route check-only -> route apply, in that order,
-// and nothing after a failed step; every other environment runs no command at all. ACA-2864: Oversight is
+// (ACA-2088): staging runs bindings check -> deploy -> route check-only -> route apply, in that order,
+// and nothing after a failed step; production (CTO 29 Nov, ACA-2864 r2) runs the bindings check and the
+// deploy only, with zero route commands; every other environment runs no command at all. ACA-2864: Oversight is
 // a staging-only target, `--plan` lists the steps a run would take without running any, and
 // DEPLOY_SECRETS_IN_ENV (box 1's wrapper, tools/box/academorix-deploy-frontends) takes the keys from the
 // environment: no Infisical call, no typed-commit prompt.
@@ -105,21 +106,24 @@ let runs = 0;
 function deploy(args, fail = "", env = {}) {
   const log = join(tmp, `calls-${++runs}.log`);
   writeFileSync(log, "");
+  // A name given as `undefined` is left out of the environment altogether.
   const r = spawnSync("bash", ["tools/scripts/deploy-frontends.sh", ...args], {
     cwd: repo,
     encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: `${bin}:${process.env.PATH}`,
-      // vault() then takes the environment as already injected (no Infisical call).
-      GITHUB_ACTIONS: "1",
-      CLOUDFLARE_API_TOKEN: "stub-not-a-token",
-      GIT_CONFIG_NOSYSTEM: "1",
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      STUB_LOG: log,
-      STUB_FAIL: fail,
-      ...env,
-    },
+    env: Object.fromEntries(
+      Object.entries({
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        // vault() then takes the environment as already injected (no Infisical call).
+        GITHUB_ACTIONS: "1",
+        CLOUDFLARE_API_TOKEN: "stub-not-a-token",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        STUB_LOG: log,
+        STUB_FAIL: fail,
+        ...env,
+      }).filter(([, v]) => v !== undefined),
+    ),
   });
   const envLog = `${log}.env`;
   return {
@@ -400,7 +404,6 @@ test("edge, staging: a failed bindings check stops before the deploy and the rou
 });
 
 for (const [envName, extra] of [
-  ["prod", []],
   ["staging-aws", []],
   ["dev", []],
   ["preview", ["--pr", "7"]],
@@ -412,6 +415,84 @@ for (const [envName, extra] of [
     assert.doesNotMatch(out, /== edge: /);
   });
 }
+
+// --- the production edge (CTO 29 Nov, ACA-2864 r2): deploy only, never a route command ---------------
+
+const PROD_EDGE = {
+  bindings: /^repo node tools\/scripts\/cf-edge-bindings\.mjs production$/m,
+  deploy: /^edge pnpm exec wrangler deploy --env $/m,
+};
+
+test("edge, prod: bindings check and the top-level deploy, then it stops: zero route commands", () => {
+  const { rc, out, calls } = deploy(["prod", "edge"]);
+  assert.equal(rc, 0, out);
+  const order = [PROD_EDGE.bindings, PROD_EDGE.deploy].map((re) => at(calls, re));
+  assert.ok(
+    order.every((i) => i >= 0),
+    `both commands ran:\n${calls}`,
+  );
+  assert.ok(order[0] < order[1], `bindings check before the deploy:\n${calls}`);
+  // Zero route commands of any kind: no edge route step (check-only or real), no host or sites routes.
+  assert.doesNotMatch(calls, /cf-edge-routes|cf-host-routes|--check-only/);
+  // Exactly one wrangler command, the production one: never the staging Worker, never a declared block.
+  assert.equal(calls.match(/wrangler/g).length, 1, calls);
+  assert.doesNotMatch(calls, /--env (staging|declared)/);
+  assert.match(out, /== edge: production is deploy only: no route step here/);
+  assert.ok(summary(out, "edge", 0), out);
+  assert.doesNotMatch(out, /stub-not-a-token/);
+  // Nothing else of the frontends ran: the edge needs no build.
+  assert.doesNotMatch(calls, /build|opennextjs-cloudflare/);
+});
+
+test("edge, prod: the bindings check reads the production block, with the account id from the file or /ci", () => {
+  const log = join(tmp, "prod-edge-env.log");
+  writeFileSync(log, "");
+  assert.equal(
+    deploy(["prod", "edge"], "", { STUB_ENV_LOG: log, CLOUDFLARE_ACCOUNT_ID: "" }).rc,
+    0,
+  );
+  const lines = readFileSync(log, "utf8")
+    .split("\n")
+    .filter((l) => l.includes("cf-edge-"));
+  assert.deepEqual(lines, [`tools/scripts/cf-edge-bindings.mjs production ${FILE_ACCOUNT}`]);
+});
+
+test("edge, prod: a failed bindings check stops before the deploy; a failed deploy fails the step", () => {
+  const bindings = deploy(["prod", "edge"], "cf-edge-bindings\\.mjs production$");
+  assert.equal(bindings.rc, 1, bindings.out);
+  assert.doesNotMatch(bindings.calls, /wrangler|cf-edge-routes|cf-host-routes/);
+  assert.ok(summary(bindings.out, "edge", 1), bindings.out);
+  const deployed = deploy(["prod", "edge"], "wrangler deploy --env $");
+  assert.equal(deployed.rc, 1, deployed.out);
+  assert.match(deployed.calls, PROD_EDGE.deploy);
+  assert.doesNotMatch(deployed.calls, /cf-edge-routes|cf-host-routes/);
+  assert.ok(summary(deployed.out, "edge", 1), deployed.out);
+});
+
+test("edge, prod: the route step is unreachable in the script: it returns before it and refuses anything but staging", () => {
+  const src = readFileSync(script, "utf8");
+  const body = (name) => {
+    const m = new RegExp(`^${name}\\(\\) \\{\\n([\\s\\S]*?)^\\}`, "m").exec(src);
+    assert.ok(m, `${name} is defined`);
+    return m[1];
+  };
+  // edge_routes opens with the staging guard, before anything else.
+  assert.match(
+    body("edge_routes").split("\n")[0],
+    /^\s*\[\[ \$env_name == staging \]\] \|\| \{.*return 1; \}$/,
+  );
+  // deploy_edge returns on prod before its only call of edge_routes.
+  const edge = body("deploy_edge");
+  const stop = edge.indexOf("if [[ $env_name == prod ]]; then");
+  assert.ok(stop >= 0, edge);
+  assert.ok(edge.indexOf("return 0", stop) < edge.indexOf("edge_routes"), edge);
+  assert.equal(src.match(/^\s*edge_routes "\$account"$/gm).length, 1);
+  // The only cf-edge-routes commands name staging.
+  for (const line of src
+    .split("\n")
+    .filter((l) => /cf-edge-routes\.mjs /.test(l) && !l.trimStart().startsWith("#")))
+    assert.match(line, /cf-edge-routes\.mjs staging/, line);
+});
 
 test("production and every other environment never run the route step from an `all` deploy", () => {
   for (const envName of ["prod", "staging-aws", "dev"]) {
@@ -452,19 +533,24 @@ test("--plan: sites, edge and oversight on staging list their own steps, the edg
   assert.deepEqual(plan(["staging", "oversight"]).steps, ["oversight", "host routes"]);
 });
 
-test("--plan: production lists no oversight and no edge route step, and refuses both when asked", () => {
+test("--plan: production lists no oversight and no edge route step, and refuses oversight when asked", () => {
   for (const target of ["all", "sites"]) {
     const { rc, out, calls, steps } = plan(["prod", target]);
     assert.equal(rc, 0, out);
     assert.doesNotMatch(steps.join("\n"), /oversight|edge/);
     assert.equal(calls, "");
   }
-  for (const target of ["oversight", "edge"]) {
-    const asked = deploy(["prod", target, "--plan"], "", NO_SECRETS);
-    assert.equal(asked.rc, 1, asked.out);
-    assert.equal(asked.calls, "");
-    assert.doesNotMatch(asked.out, /^plan: /m);
-  }
+  const asked = deploy(["prod", "oversight", "--plan"], "", NO_SECRETS);
+  assert.equal(asked.rc, 1, asked.out);
+  assert.equal(asked.calls, "");
+  assert.doesNotMatch(asked.out, /^plan: /m);
+});
+
+test("--plan: production edge lists the deploy alone, with no route step", () => {
+  const { rc, out, calls, steps } = plan(["prod", "edge"]);
+  assert.equal(rc, 0, out);
+  assert.deepEqual(steps, ["edge"]);
+  assert.equal(calls, "");
 });
 
 test("--plan lists exactly the steps a real run reports, in the same order", () => {
@@ -476,6 +562,7 @@ test("--plan lists exactly the steps a real run reports, in the same order", () 
     ["staging", "web"],
     ["prod", "all"],
     ["prod", "sites"],
+    ["prod", "edge"],
     ["dev", "all"],
     ["staging-aws", "all"],
   ];
@@ -501,6 +588,20 @@ test("DEPLOY_SECRETS_IN_ENV: the keys are taken from the environment, with no In
     assert.doesNotMatch(out, /Type the commit|aborted/);
     assert.doesNotMatch(out, /stub-not-a-token/);
   }
+});
+
+test("DEPLOY_SECRETS_IN_ENV without the token: refused before any build, naming the box's own vault", () => {
+  const { rc, out, calls } = deploy(["staging", "all"], "", {
+    GITHUB_ACTIONS: "",
+    DEPLOY_SECRETS_IN_ENV: "1",
+    CLOUDFLARE_API_TOKEN: undefined,
+  });
+  assert.equal(rc, 1, out);
+  assert.match(
+    out,
+    /CLOUDFLARE_API_TOKEN missing in the environment \(box wrapper: Infisical staging:\/box\/deploy\)/,
+  );
+  assert.doesNotMatch(calls, /infisical|build|wrangler/);
 });
 
 test("without CI and without DEPLOY_SECRETS_IN_ENV the keys still come from Infisical", () => {

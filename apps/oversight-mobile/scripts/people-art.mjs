@@ -2,10 +2,10 @@
 /*
  * The drawn characters of the Oversight people set (`apps/oversight/public/people/drawn-*.svg`, the
  * brand set the web app serves) as one generated module for the phone, which has no public folder:
- * `components/person-avatar.tsx` draws them with react-native-svg.
+ * `src/components/person-avatar/person-avatar.tsx` draws them with react-native-svg.
  *
- *   node scripts/people-art.mjs           write lib/people-art.ts
- *   node scripts/people-art.mjs --check   exit 1 when lib/people-art.ts is stale
+ *   node scripts/people-art.mjs           write src/functions/people-art.ts
+ *   node scripts/people-art.mjs --check   exit 1 when src/functions/people-art.ts is stale
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const app = fileURLToPath(new URL("..", import.meta.url));
 const source = join(app, "..", "oversight", "public", "people");
-const target = join(app, "lib", "people-art.ts");
+const target = join(app, "src", "functions", "people-art.ts");
 
 const entries = readdirSync(source)
   .filter((f) => /^drawn-[a-z]+\.svg$/.test(f))
@@ -39,7 +39,7 @@ if (process.argv.includes("--check")) {
     current = readFileSync(target, "utf8");
   } catch {}
   if (current !== body) {
-    console.error("lib/people-art.ts is stale: run node scripts/people-art.mjs");
+    console.error("src/functions/people-art.ts is stale: run node scripts/people-art.mjs");
     process.exit(1);
   }
   console.log(`people-art: ${entries.length} characters, up to date.`);

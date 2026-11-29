@@ -5,18 +5,18 @@ import { Button, ListGroup, useThemeColor, useToast } from "heroui-native";
 import { Globe } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
-import { ForwardChevron } from "@/components/icons";
-import { PersonAvatar } from "@/components/person-avatar";
-import { Screen, SectionLabel } from "@/components/screen";
-import { useSignOutAndForget } from "@/lib/data/provider";
-import { useI18n } from "@/lib/i18n";
-import { LOCALE_INFO } from "@/lib/locales";
-import { MAP_ATTRIBUTION } from "@/lib/map-view";
+import { ForwardChevron } from "@/src/components/icons/icons";
+import { PersonAvatar } from "@/src/components/person-avatar/person-avatar";
+import { Screen, SectionLabel } from "@/src/components/screen/screen";
+import { useSignOutAndForget } from "@/src/components/data/provider";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { LOCALE_INFO } from "@/src/functions/locales";
+import { MAP_ATTRIBUTION } from "@/src/functions/map-view";
 
 /*
  * Settings: who is signed in, the language (the one switcher, as a sheet), what the map is drawn
  * from, and signing out. The appearance follows the phone (light and dark). Signing out is held
- * while the outbox holds anything, then deletes everything the phone kept (`lib/data/layer.ts`).
+ * while the outbox holds anything, then deletes everything the phone kept (`src/functions/data/layer.ts`).
  */
 export default function Settings() {
   const { t, td, text, locale } = useI18n();

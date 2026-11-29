@@ -7,12 +7,12 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { EmptyState } from "@/components/empty-state";
-import { ForwardChevron } from "@/components/icons";
-import { PersonAvatar } from "@/components/person-avatar";
-import { SectionLabel } from "@/components/screen";
-import { useI18n } from "@/lib/i18n";
-import { LOCALE_INFO } from "@/lib/locales";
+import { EmptyState } from "@/src/components/empty-state/empty-state";
+import { ForwardChevron } from "@/src/components/icons/icons";
+import { PersonAvatar } from "@/src/components/person-avatar/person-avatar";
+import { SectionLabel } from "@/src/components/screen/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { LOCALE_INFO } from "@/src/functions/locales";
 
 /*
  * Sign-in (M0, the minimum M4 needs). On the sample world the app signs in as one of the sample

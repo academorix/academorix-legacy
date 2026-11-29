@@ -1,15 +1,15 @@
 import { CalendarCheck, CalendarX } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
-import { EmptyState } from "@/components/empty-state";
-import { VisitRecord } from "@/components/records";
-import { Loading, Screen, SectionLabel } from "@/components/screen";
-import { SplitView, usePaneSelection } from "@/components/split-view";
-import { MarkGlyph, VisitStatusChip } from "@/components/status-chips";
-import { useDayVisits } from "@/lib/boards";
-import { isolate, useI18n } from "@/lib/i18n";
-import { VISIT_MARK } from "@/lib/map-view";
-import { daySummary, type VisitItem } from "@/lib/visits";
+import { EmptyState } from "@/src/components/empty-state/empty-state";
+import { VisitRecord } from "@/src/components/records/records";
+import { Loading, Screen, SectionLabel } from "@/src/components/screen/screen";
+import { SplitView, usePaneSelection } from "@/src/components/split-view/split-view";
+import { MarkGlyph, VisitStatusChip } from "@/src/components/status-chips/status-chips";
+import { useDayVisits } from "@/src/functions/boards";
+import { isolate, useI18n } from "@/src/components/i18n/i18n";
+import { VISIT_MARK } from "@/src/functions/map-view";
+import { daySummary, type VisitItem } from "@/src/functions/visits";
 
 /*
  * Today: the day's visits. An inspector's own route in the order of the day; an official's visits

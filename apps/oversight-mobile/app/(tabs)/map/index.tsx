@@ -6,15 +6,27 @@ import { useMemo, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { EmptyState } from "@/components/empty-state";
-import { ForwardChevron } from "@/components/icons";
-import { OversightMap, usePinLabel } from "@/components/oversight-map";
-import { Loading, SectionLabel } from "@/components/screen";
-import { useWidthClass } from "@/components/split-view";
-import { BandChip, LicenceChip, MarkGlyph, VisitStatusChip } from "@/components/status-chips";
-import { isolate, useI18n } from "@/lib/i18n";
-import { mapPanelWidth } from "@/lib/layout";
-import { BAND_MARK, bandCounts, markOf, pinsOf, type MapLayer, type MapPin } from "@/lib/map-view";
+import { EmptyState } from "@/src/components/empty-state/empty-state";
+import { ForwardChevron } from "@/src/components/icons/icons";
+import { OversightMap, usePinLabel } from "@/src/components/oversight-map/oversight-map";
+import { Loading, SectionLabel } from "@/src/components/screen/screen";
+import { useWidthClass } from "@/src/components/split-view/split-view";
+import {
+  BandChip,
+  LicenceChip,
+  MarkGlyph,
+  VisitStatusChip,
+} from "@/src/components/status-chips/status-chips";
+import { isolate, useI18n } from "@/src/components/i18n/i18n";
+import { mapPanelWidth } from "@/src/functions/layout";
+import {
+  BAND_MARK,
+  bandCounts,
+  markOf,
+  pinsOf,
+  type MapLayer,
+  type MapPin,
+} from "@/src/functions/map-view";
 
 /*
  * The map board (OM-M4). Two layers, one at a time: the academies' published branches (by band)

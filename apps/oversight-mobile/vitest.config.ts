@@ -10,7 +10,7 @@ export default defineConfig({
   // Workspace packages resolve to src/ through the `academorix-source` export condition.
   ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
   test: {
-    include: ["lib/**/*.test.ts", "scripts/**/*.test.mjs"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
     environment: "node",
   },
 });

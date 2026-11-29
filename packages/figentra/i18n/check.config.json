@@ -289,10 +289,10 @@
     {
       "dir": "apps/oversight-mobile/app",
       "source": "locales/en/oversight.json",
-      "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against locales/en/oversight.json; lib/catalogue-keys.test.ts there checks en, ar and ru."
+      "why": "the Oversight mobile app (OM-M4) reads the Oversight catalogue: its t() keys are checked against locales/en/oversight.json; src/functions/__tests__/catalogue-keys.test.ts there checks en, ar and ru."
     },
     {
-      "dir": "apps/oversight-mobile/components",
+      "dir": "apps/oversight-mobile/src/components",
       "source": "locales/en/oversight.json",
       "why": "the Oversight mobile app's shared parts, as above."
     },

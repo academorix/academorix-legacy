@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Only lib/api.ts may import an adapter of @academorix/oversight-api (the fixture, the HTTP client or
+ * Only src/functions/api.ts may import an adapter of @academorix/oversight-api (the fixture, the HTTP client or
  * the mock server). Screens read the hooks of `@academorix/oversight-api/react` and never know which
  * adapter answers: the same rule as the web app's `scripts/check-no-fixtures.mjs`.
  */
@@ -9,7 +9,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const ALLOWED = new Set(["lib/api.ts"]);
+const ALLOWED = new Set(["src/functions/api.ts"]);
 const ADAPTER =
   /["']@academorix\/oversight-api\/(fixture|http)(\/[^"']*)?["']|oversight-api\/src\/(fixture|http)\//;
 const problems = [];
@@ -26,10 +26,10 @@ function walk(dir) {
   }
 }
 
-for (const dir of ["app", "components", "lib"]) walk(join(root, dir));
+for (const dir of ["app", "src"]) walk(join(root, dir));
 if (problems.length) {
-  console.error("These files import an adapter (only lib/api.ts may):");
+  console.error("These files import an adapter (only src/functions/api.ts may):");
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log("check-no-fixtures: only lib/api.ts builds the client.");
+console.log("check-no-fixtures: only src/functions/api.ts builds the client.");

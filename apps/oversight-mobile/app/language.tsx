@@ -12,9 +12,9 @@ import { Check } from "lucide-react-native";
 import { Fragment, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { SectionLabel } from "@/components/screen";
-import { useI18n } from "@/lib/i18n";
-import { LOCALE_INFO, isAppLocale, type AppLocale } from "@/lib/locales";
+import { SectionLabel } from "@/src/components/screen/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { LOCALE_INFO, isAppLocale, type AppLocale } from "@/src/functions/locales";
 
 /*
  * The language switcher, the phone's form of the one switcher (docs/standards/ui.md "Language
@@ -24,7 +24,7 @@ import { LOCALE_INFO, isAppLocale, type AppLocale } from "@/lib/locales";
  * muted. The current row has the lime bar at its start and the lime check at its end: the only
  * lime in the list. No flags, no "Beta".
  *
- * Choosing a language of the other direction mirrors the app: `lib/i18n.tsx` covers the screen and
+ * Choosing a language of the other direction mirrors the app: `src/components/i18n/i18n.tsx` covers the screen and
  * reloads it laid out the new way.
  */
 

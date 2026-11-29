@@ -31,7 +31,7 @@
   --font-body-bold: "Barlow_700Bold";
   /* C-list item 29: the four weights HeroUI's own labels use (`font-normal`, `font-medium`,
      `font-semibold`, `font-bold`), so a library label is Barlow without a class override. The
-     Arabic and Russian swap in lib/typography.ts maps them like the body roles. */
+     Arabic and Russian swap in src/functions/typography.ts maps them like the body roles. */
   --font-normal: "Barlow_400Regular";
   --font-medium: "Barlow_500Medium";
   --font-semibold: "Barlow_600SemiBold";
@@ -46,7 +46,7 @@
   --font-display-upright: "BarlowCondensed_900Black";
   /*
    * Arabic swaps every --font-* above for Tajawal / Changa and sets --tracking-* to 0 at
-   * runtime (lib/typography.ts). Tailwind's tracking scale is restated here so Uniwind
+   * runtime (src/functions/typography.ts). Tailwind's tracking scale is restated here so Uniwind
    * registers the variables and the runtime update reaches `tracking-*` classes.
    */
   --tracking-tighter: -0.05em;

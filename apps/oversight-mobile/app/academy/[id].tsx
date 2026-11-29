@@ -1,11 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import { Building2 } from "lucide-react-native";
 
-import { EmptyState } from "@/components/empty-state";
-import { AcademyRecord } from "@/components/records";
-import { Loading } from "@/components/screen";
-import { useAcademyItems } from "@/lib/boards";
-import { useI18n } from "@/lib/i18n";
+import { EmptyState } from "@/src/components/empty-state/empty-state";
+import { AcademyRecord } from "@/src/components/records/records";
+import { Loading } from "@/src/components/screen/screen";
+import { useAcademyItems } from "@/src/functions/boards";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /** An academy pushed as its own screen (a phone; a tablet shows it in the pane beside the list). */
 export default function AcademyScreen() {

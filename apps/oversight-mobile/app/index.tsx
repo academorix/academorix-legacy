@@ -1,8 +1,8 @@
 import { useSession } from "@academorix/oversight-api/react";
 import { Redirect } from "expo-router";
 
-import { Loading } from "@/components/screen";
-import { useI18n } from "@/lib/i18n";
+import { Loading } from "@/src/components/screen/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
 
 /**
  * The session gate (M0, the minimum M4 needs): signed in, the app opens on Today; signed out, on

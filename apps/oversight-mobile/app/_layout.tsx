@@ -11,12 +11,12 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { I18nManager, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { api } from "@/lib/api";
-import { DataLayerProvider } from "@/lib/data/provider";
-import { AppI18n, applyStoredDirection, useI18n } from "@/lib/i18n";
-import { queryClient } from "@/lib/query";
-import { APP_FONTS, scriptFonts } from "@/lib/typography";
-import { scriptOf } from "@/lib/locales";
+import { api } from "@/src/functions/api";
+import { DataLayerProvider } from "@/src/components/data/provider";
+import { AppI18n, applyStoredDirection, useI18n } from "@/src/components/i18n/i18n";
+import { queryClient } from "@/src/functions/query";
+import { APP_FONTS, scriptFonts } from "@/src/functions/typography";
+import { scriptOf } from "@/src/functions/locales";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -103,7 +103,7 @@ function PhoneData({ children }: { children: ReactNode }) {
 }
 
 export default function RootLayout() {
-  // Barlow for Latin, Tajawal and Changa for Arabic, Roboto for Cyrillic (lib/typography.ts).
+  // Barlow for Latin, Tajawal and Changa for Arabic, Roboto for Cyrillic (src/functions/typography.ts).
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
   const ready = fontsLoaded || Boolean(fontError);
   useEffect(() => {

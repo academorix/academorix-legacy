@@ -3,15 +3,15 @@ import { Building2, SearchX, ServerCrash } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { EmptyState } from "@/components/empty-state";
-import { AcademyRecord } from "@/components/records";
-import { Loading, Screen } from "@/components/screen";
-import { SplitView, usePaneSelection } from "@/components/split-view";
-import { LicenceChip, MarkGlyph } from "@/components/status-chips";
-import { filterAcademies, type AcademyItem } from "@/lib/academies";
-import { useAcademyItems } from "@/lib/boards";
-import { useI18n } from "@/lib/i18n";
-import { BAND_MARK } from "@/lib/map-view";
+import { EmptyState } from "@/src/components/empty-state/empty-state";
+import { AcademyRecord } from "@/src/components/records/records";
+import { Loading, Screen } from "@/src/components/screen/screen";
+import { SplitView, usePaneSelection } from "@/src/components/split-view/split-view";
+import { LicenceChip, MarkGlyph } from "@/src/components/status-chips/status-chips";
+import { filterAcademies, type AcademyItem } from "@/src/functions/academies";
+import { useAcademyItems } from "@/src/functions/boards";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { BAND_MARK } from "@/src/functions/map-view";
 
 /*
  * Academies: the academies in reach the official may open by name, each with its band (by shape,

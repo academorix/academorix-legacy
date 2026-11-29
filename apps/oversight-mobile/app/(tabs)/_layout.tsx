@@ -4,10 +4,10 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 import { I18nManager } from "react-native";
 
-import { Loading } from "@/components/screen";
-import { useI18n } from "@/lib/i18n";
-import { scriptOf } from "@/lib/locales";
-import { tabLabelStyle } from "@/lib/typography";
+import { Loading } from "@/src/components/screen/screen";
+import { useI18n } from "@/src/components/i18n/i18n";
+import { scriptOf } from "@/src/functions/locales";
+import { tabLabelStyle } from "@/src/functions/typography";
 
 /**
  * The tab bar's order follows the app's language, not the phone's: the native bar reads the

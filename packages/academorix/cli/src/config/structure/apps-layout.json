@@ -190,7 +190,54 @@
           "root": "."
         }
       ],
-      "testsInto": ["scripts/"]
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/oversight-mobile/package.json",
+          "from": "check rtl app components lib",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/oversight-mobile/vitest.config.ts",
+          "from": "include: [\"lib/**/*.test.ts\",",
+          "to": "include: [\"src/**/*.test.ts\","
+        },
+        {
+          "file": "apps/oversight-mobile/scripts/check-no-fixtures.mjs",
+          "from": "for (const dir of [\"app\", \"components\", \"lib\"])",
+          "to": "for (const dir of [\"app\", \"src\"])"
+        },
+        {
+          "file": "apps/oversight-mobile/scripts/people-art.mjs",
+          "from": "join(app, \"lib\", \"people-art.ts\")",
+          "to": "join(app, \"src\", \"functions\", \"people-art.ts\")"
+        },
+        {
+          "file": "apps/oversight-mobile/src/functions/__tests__/catalogue-keys.test.ts",
+          "from": "new URL(\"..\", import.meta.url)",
+          "to": "new URL(\"../../..\", import.meta.url)"
+        },
+        {
+          "file": "apps/oversight-mobile/src/functions/__tests__/catalogue-keys.test.ts",
+          "from": "const code = [\"app\", \"components\", \"lib\"]",
+          "to": "const code = [\"app\", \"src\"]"
+        },
+        {
+          "file": "packages/figentra/i18n/check.config.json",
+          "from": "\"dir\": \"apps/oversight-mobile/components\"",
+          "to": "\"dir\": \"apps/oversight-mobile/src/components\""
+        },
+        {
+          "file": "packages/figentra/i18n/check.config.json",
+          "from": "lib/catalogue-keys.test.ts there checks",
+          "to": "src/functions/__tests__/catalogue-keys.test.ts there checks"
+        },
+        {
+          "file": "apps/landing/scripts/data-location-copy.test.mjs",
+          "from": "  \"apps/oversight-mobile/components\",\n  \"apps/oversight-mobile/lib\",\n",
+          "to": "  \"apps/oversight-mobile/src\",\n"
+        }
+      ]
     },
     "docs": {
       "rules": [

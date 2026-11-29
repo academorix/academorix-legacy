@@ -142,3 +142,8 @@ export interface SkillsApi {
   ): Promise<SkillAttemptView>;
   deleteSkillAttempt(input: Idempotent & { id: Id<"skillAttempt"> }): Promise<{ ok: boolean }>;
 }
+
+/** An attempt is still being scored: poll the challenge until it settles. */
+export const skillChallengeSettling = (
+  detail: Pick<SkillChallengeDetail, "attempts"> | undefined,
+): boolean => !!detail?.attempts.some((attempt) => attempt.status === "processing");

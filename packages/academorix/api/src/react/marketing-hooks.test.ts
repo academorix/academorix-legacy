@@ -16,7 +16,8 @@ const src = readFileSync(new URL("./marketing.tsx", import.meta.url), "utf8");
 describe("generated marketing hooks", () => {
   it("every read sits under the marketing root, each under its own name", () => {
     const reads = Object.values(E).filter((s) => s.method === "GET");
-    expect(reads.length).toBe(20);
+    // 20 campaign and consent reads + the website's offer choices and teams page (site-offers.tsx, site-teams.tsx)
+    expect(reads.length).toBe(22);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("marketing");

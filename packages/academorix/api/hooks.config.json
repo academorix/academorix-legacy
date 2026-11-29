@@ -3346,6 +3346,233 @@
           "hooks": [{ "name": "useLockSessionMutation", "call": "lockSession" }]
         }
       }
+    },
+    "skills": {
+      "resources": ["skills"],
+      "endpoints": {
+        "video_analysis.skillTeams": {
+          "hooks": [{ "name": "useSkillTeams", "gate": true, "key": ["skills", "teams"] }]
+        },
+        "video_analysis.teamSkillChallenges": {
+          "hooks": [
+            {
+              "name": "useTeamSkillChallenges",
+              "nullable": true,
+              "gate": true,
+              "key": ["skills", "team"]
+            }
+          ]
+        },
+        "video_analysis.skillChallenge": {
+          "hooks": [
+            {
+              "name": "useSkillChallenge",
+              "nullable": true,
+              "gate": true,
+              "key": ["skills", "challenge"],
+              "pollWhile": {
+                "module": "src/skills.ts",
+                "name": "skillChallengeSettling",
+                "ms": 3000
+              }
+            }
+          ]
+        },
+        "video_analysis.createSkillChallenge": {
+          "hooks": [{ "name": "useCreateSkillChallengeMutation" }]
+        },
+        "video_analysis.closeSkillChallenge": {
+          "hooks": [{ "name": "useCloseSkillChallengeMutation" }]
+        },
+        "video_analysis.startSkillAttempt": {
+          "hooks": [{ "name": "useStartSkillAttemptMutation" }]
+        },
+        "video_analysis.reviewSkillAttempt": {
+          "hooks": [
+            {
+              "name": "useReviewSkillAttemptMutation",
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        },
+        "video_analysis.deleteSkillAttempt": {
+          "hooks": [
+            {
+              "name": "useDeleteSkillAttemptMutation",
+              "legacyInvalidates": ["athlete", "development"]
+            }
+          ]
+        }
+      }
+    },
+    "trial-video": {
+      "resources": ["trial-video"],
+      "endpoints": {
+        "video_analysis.trialVideoSlot": {
+          "hooks": [
+            {
+              "name": "useTrialVideoSlot",
+              "nullable": true,
+              "gate": true,
+              "retry": false,
+              "key": ["trial-video", "slot"],
+              "pollWhile": {
+                "module": "src/trial-video.ts",
+                "name": "trialVideoSettling",
+                "ms": 4000
+              }
+            }
+          ]
+        },
+        "video_analysis.trialistVideo": {
+          "hooks": [
+            {
+              "name": "useTrialistVideo",
+              "nullable": true,
+              "gate": true,
+              "retry": false,
+              "key": ["trial-video", "trialist"]
+            }
+          ]
+        },
+        "video_analysis.trialVideoSettings": {
+          "hooks": [
+            {
+              "name": "useTrialVideoSettings",
+              "gate": true,
+              "retry": false,
+              "key": ["trial-video", "settings"]
+            }
+          ]
+        },
+        "video_analysis.createTrialVideo": { "hooks": [{ "name": "useCreateTrialVideoMutation" }] },
+        "video_analysis.setTrialTrack": { "hooks": [{ "name": "useSetTrialTrackMutation" }] },
+        "video_analysis.assessTrialVideo": { "hooks": [{ "name": "useAssessTrialVideoMutation" }] },
+        "video_analysis.deleteTrialVideo": { "hooks": [{ "name": "useDeleteTrialVideoMutation" }] },
+        "video_analysis.saveTrialVideoSettings": {
+          "hooks": [{ "name": "useSaveTrialVideoSettingsMutation" }]
+        }
+      }
+    },
+    "video": {
+      "resources": ["video"],
+      "endpoints": {
+        "video_analysis.myVideoJobs": {
+          "hooks": [
+            { "name": "useMyVideoJobs", "gate": true, "retry": false, "key": ["video", "jobs"] }
+          ]
+        },
+        "video_analysis.videoMatches": {
+          "hooks": [
+            {
+              "name": "useVideoMatches",
+              "nullable": true,
+              "gate": true,
+              "arg": { "kind": "scalar", "name": "fixtureId" },
+              "key": ["video", "matches"]
+            }
+          ]
+        },
+        "video_analysis.videoMatch": {
+          "hooks": [
+            {
+              "name": "useVideoMatch",
+              "nullable": true,
+              "key": ["video", "match"],
+              "pollWhile": { "module": "src/video.ts", "name": "videoMatchProcessing", "ms": 3000 }
+            }
+          ]
+        },
+        "video_analysis.matchIdentities": {
+          "hooks": [
+            {
+              "name": "useMatchIdentities",
+              "nullable": true,
+              "gate": true,
+              "key": ["video", "identities"]
+            }
+          ]
+        },
+        "support.operatorVideoRuns": {
+          "hooks": [
+            {
+              "name": "useVideoOperatorRunsFor",
+              "call": "videoOperatorRuns",
+              "gate": true,
+              "refetchInterval": 60000,
+              "key": ["video", "operator-runs"]
+            }
+          ]
+        },
+        "video_analysis.videoEvents": {
+          "hooks": [
+            {
+              "name": "useVideoEvents",
+              "nullable": true,
+              "gate": true,
+              "key": ["video", "events"]
+            }
+          ]
+        },
+        "video_analysis.videoSummary": {
+          "hooks": [
+            {
+              "name": "useVideoSummary",
+              "nullable": true,
+              "gate": true,
+              "arg": { "kind": "scalar", "name": "fixtureId" },
+              "key": ["video", "summary"]
+            }
+          ]
+        },
+        "video_analysis.matchCalibration": {
+          "hooks": [
+            {
+              "name": "useMatchCalibration",
+              "nullable": true,
+              "gate": true,
+              "key": ["video", "calibration"]
+            }
+          ]
+        },
+        "video_analysis.matchMoment": {
+          "hooks": [
+            {
+              "name": "useMatchMomentAt",
+              "nullable": true,
+              "gate": true,
+              "keepPrevious": true,
+              "key": ["video", "moment"]
+            }
+          ]
+        },
+        "video_analysis.createVideoMatch": { "hooks": [{ "name": "useCreateVideoMatchMutation" }] },
+        "video_analysis.setTrackIdentity": { "hooks": [{ "name": "useSetTrackIdentityMutation" }] },
+        "video_analysis.approveMatch": {
+          "hooks": [
+            { "name": "useApproveMatchMutation", "legacyInvalidates": ["athlete", "development"] }
+          ]
+        },
+        "video_analysis.retryMatchAnalysis": {
+          "hooks": [{ "name": "useRetryMatchAnalysisMutation" }]
+        },
+        "video_analysis.cancelMatchAnalysis": {
+          "hooks": [{ "name": "useCancelMatchAnalysisMutation" }]
+        },
+        "video_analysis.addVideoEvent": { "hooks": [{ "name": "useAddVideoEventMutation" }] },
+        "video_analysis.updateVideoEvent": { "hooks": [{ "name": "useUpdateVideoEventMutation" }] },
+        "video_analysis.removeVideoEvent": { "hooks": [{ "name": "useRemoveVideoEventMutation" }] },
+        "video_analysis.restoreVideoEvent": {
+          "hooks": [{ "name": "useRestoreVideoEventMutation" }]
+        },
+        "video_analysis.deleteVideoMatch": { "hooks": [{ "name": "useDeleteVideoMatchMutation" }] },
+        "video_analysis.setMatchCalibration": {
+          "hooks": [{ "name": "useSetMatchCalibrationMutation" }]
+        },
+        "video_analysis.openMomentInStudio": {
+          "hooks": [{ "name": "useOpenMomentInStudioMutation", "legacyInvalidates": ["studio"] }]
+        }
+      }
     }
   }
 }

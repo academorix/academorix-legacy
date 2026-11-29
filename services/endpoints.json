@@ -5326,5 +5326,308 @@
     "resource": "me",
     "invalidates": ["me"],
     "idempotent": true
+  },
+  "video_analysis.skillTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/teams",
+    "resource": "skills"
+  },
+  "video_analysis.teamSkillChallenges": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/teams/:teamId/challenges",
+    "resource": "skills"
+  },
+  "video_analysis.skillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/skills/challenges/:id",
+    "resource": "skills"
+  },
+  "video_analysis.createSkillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.closeSkillChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges/:id/close",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.startSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/challenges/:id/attempts",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.reviewSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/skills/attempts/:id/review",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.deleteSkillAttempt": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/skills/attempts/:id",
+    "resource": "skills",
+    "invalidates": ["skills"],
+    "idempotent": true
+  },
+  "video_analysis.trialVideoSlot": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/slots/:slotId",
+    "resource": "trial-video"
+  },
+  "video_analysis.trialistVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/trialist",
+    "resource": "trial-video"
+  },
+  "video_analysis.trialVideoSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/trials/settings",
+    "resource": "trial-video"
+  },
+  "video_analysis.createTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/trials/slots/:slotId/session",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.setTrialTrack": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/trials/sessions/:id/tracks/:trackId",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.assessTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/trials/sessions/:id/assess",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.deleteTrialVideo": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/trials/sessions/:id",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.saveTrialVideoSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/trials/settings",
+    "resource": "trial-video",
+    "invalidates": ["trial-video", "trials", "audit"],
+    "idempotent": true
+  },
+  "video_analysis.myVideoJobs": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/jobs",
+    "resource": "video"
+  },
+  "video_analysis.videoMatches": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches",
+    "resource": "video"
+  },
+  "video_analysis.videoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id",
+    "resource": "video"
+  },
+  "video_analysis.matchIdentities": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/identities",
+    "resource": "video"
+  },
+  "support.operatorVideoRuns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/video/runs",
+    "resource": "video"
+  },
+  "video_analysis.videoEvents": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/events",
+    "resource": "video"
+  },
+  "video_analysis.videoSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/fixtures/:fixtureId/summary",
+    "resource": "video"
+  },
+  "video_analysis.matchCalibration": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/calibration",
+    "resource": "video"
+  },
+  "video_analysis.matchMoment": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/matches/:id/moment",
+    "resource": "video"
+  },
+  "video_analysis.createVideoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.setTrackIdentity": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/matches/:id/identities/:trackId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.approveMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/approve",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.retryMatchAnalysis": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/retry",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.cancelMatchAnalysis": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/cancel",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.addVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/events",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.updateVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/video/matches/:id/events/:eventId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.removeVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/matches/:id/events/:eventId",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.restoreVideoEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/events/:eventId/restore",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.deleteVideoMatch": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/video/matches/:id",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.setMatchCalibration": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/video/matches/:id/calibration",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
+  },
+  "video_analysis.openMomentInStudio": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/moment/board",
+    "resource": "video",
+    "invalidates": ["video"],
+    "idempotent": true
   }
 }

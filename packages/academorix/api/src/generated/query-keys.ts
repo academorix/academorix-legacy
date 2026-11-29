@@ -4795,6 +4795,76 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  skills: {
+    /** `POST /video/skills/challenges/:id/close` (video_analysis.closeSkillChallenge) */
+    closeSkillChallenge: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `POST /video/skills/challenges` (video_analysis.createSkillChallenge) */
+    createSkillChallenge: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["closesAt", "kind", "note", "teamId"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `DELETE /video/skills/attempts/:id` (video_analysis.deleteSkillAttempt) */
+    deleteSkillAttempt: {
+      resource: "skills",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["skills", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `POST /video/skills/attempts/:id/review` (video_analysis.reviewSkillAttempt) */
+    reviewSkillAttempt: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id", "decision"],
+      invalidates: ["skills", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `GET /video/skills/challenges/:id` (video_analysis.skillChallenge) */
+    skillChallenge: {
+      resource: "skills",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["skills", "challenge"],
+    },
+    /** `GET /video/skills/teams` (video_analysis.skillTeams) */
+    skillTeams: {
+      resource: "skills",
+      op: "list",
+      method: "GET",
+      key: ["skills", "teams"],
+    },
+    /** `POST /video/skills/challenges/:id/attempts` (video_analysis.startSkillAttempt) */
+    startSkillAttempt: {
+      resource: "skills",
+      op: "action",
+      method: "POST",
+      params: ["id", "athleteId"],
+      invalidates: ["skills"],
+      idempotent: true,
+    },
+    /** `GET /video/skills/teams/:teamId/challenges` (video_analysis.teamSkillChallenges) */
+    teamSkillChallenges: {
+      resource: "skills",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["skills", "team"],
+    },
+  },
   support: {
     /** `GET /support/api-keys/:keyId/requests` (support.apiKeyRequests) */
     apiKeyRequestList: {
@@ -5156,6 +5226,76 @@ export const endpointSpecs = {
       key: ["staffAssignments", "inbox"],
     },
   },
+  trialVideo: {
+    /** `POST /video/trials/sessions/:id/assess` (video_analysis.assessTrialVideo) */
+    assessTrialVideo: {
+      resource: "trial-video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `POST /video/trials/slots/:slotId/session` (video_analysis.createTrialVideo) */
+    createTrialVideo: {
+      resource: "trial-video",
+      op: "action",
+      method: "POST",
+      params: ["slotId"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `DELETE /video/trials/sessions/:id` (video_analysis.deleteTrialVideo) */
+    deleteTrialVideo: {
+      resource: "trial-video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /video/trials/settings` (video_analysis.saveTrialVideoSettings) */
+    saveTrialVideoSettings: {
+      resource: "trial-video",
+      op: "action",
+      method: "PUT",
+      params: ["retentionDays"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /video/trials/sessions/:id/tracks/:trackId` (video_analysis.setTrialTrack) */
+    setTrialTrack: {
+      resource: "trial-video",
+      op: "update",
+      method: "PUT",
+      params: ["id", "trackId", "candidateId"],
+      invalidates: ["trial-video", "trials", "audit"],
+      idempotent: true,
+    },
+    /** `GET /video/trials/settings` (video_analysis.trialVideoSettings) */
+    trialVideoSettings: {
+      resource: "trial-video",
+      op: "list",
+      method: "GET",
+      key: ["trial-video", "settings"],
+    },
+    /** `GET /video/trials/slots/:slotId` (video_analysis.trialVideoSlot) */
+    trialVideoSlot: {
+      resource: "trial-video",
+      op: "get",
+      method: "GET",
+      params: ["slotId"],
+      key: ["trial-video", "slot"],
+    },
+    /** `GET /video/trials/trialist` (video_analysis.trialistVideo) */
+    trialistVideo: {
+      resource: "trial-video",
+      op: "list",
+      method: "GET",
+      params: ["candidateId", "registrationId"],
+      key: ["trial-video", "trialist"],
+    },
+  },
   trials: {
     /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
     convertTrialCandidate: {
@@ -5389,6 +5529,187 @@ export const endpointSpecs = {
       params: ["caseId", "fileId", "kind", "reference", "requester"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+  },
+  video: {
+    /** `GET /support/operator/video/runs` (support.operatorVideoRuns) */
+    videoOperatorRunsFor: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["video", "operator-runs"],
+    },
+    /** `POST /video/matches/:id/events` (video_analysis.addVideoEvent) */
+    addVideoEvent: {
+      resource: "video",
+      op: "create",
+      method: "POST",
+      params: ["id", "kind", "tMs", "trackId", "xM", "yM"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/approve` (video_analysis.approveMatch) */
+    approveMatch: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video", "athlete", "development"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/cancel` (video_analysis.cancelMatchAnalysis) */
+    cancelMatchAnalysis: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches` (video_analysis.createVideoMatch) */
+    createVideoMatch: {
+      resource: "video",
+      op: "create",
+      method: "POST",
+      params: ["fixtureId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `DELETE /video/matches/:id` (video_analysis.deleteVideoMatch) */
+    deleteVideoMatch: {
+      resource: "video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `GET /video/matches/:id/calibration` (video_analysis.matchCalibration) */
+    matchCalibration: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "calibration"],
+    },
+    /** `GET /video/matches/:id/identities` (video_analysis.matchIdentities) */
+    matchIdentities: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "identities"],
+    },
+    /** `GET /video/matches/:id/moment` (video_analysis.matchMoment) */
+    matchMomentAt: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id", "tMs"],
+      key: ["video", "moment"],
+    },
+    /** `GET /video/jobs` (video_analysis.myVideoJobs) */
+    myVideoJobs: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      key: ["video", "jobs"],
+    },
+    /** `POST /video/matches/:id/moment/board` (video_analysis.openMomentInStudio) */
+    openMomentInStudio: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id", "tMs", "title"],
+      invalidates: ["video", "studio"],
+      idempotent: true,
+    },
+    /** `DELETE /video/matches/:id/events/:eventId` (video_analysis.removeVideoEvent) */
+    removeVideoEvent: {
+      resource: "video",
+      op: "delete",
+      method: "DELETE",
+      params: ["id", "eventId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/events/:eventId/restore` (video_analysis.restoreVideoEvent) */
+    restoreVideoEvent: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id", "eventId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/retry` (video_analysis.retryMatchAnalysis) */
+    retryMatchAnalysis: {
+      resource: "video",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PUT /video/matches/:id/calibration` (video_analysis.setMatchCalibration) */
+    setMatchCalibration: {
+      resource: "video",
+      op: "action",
+      method: "PUT",
+      params: ["id", "pitch", "points"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PUT /video/matches/:id/identities/:trackId` (video_analysis.setTrackIdentity) */
+    setTrackIdentity: {
+      resource: "video",
+      op: "update",
+      method: "PUT",
+      params: ["id", "trackId", "athleteId"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `PATCH /video/matches/:id/events/:eventId` (video_analysis.updateVideoEvent) */
+    updateVideoEvent: {
+      resource: "video",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "eventId", "kind", "tMs", "trackId", "xM", "yM"],
+      invalidates: ["video"],
+      idempotent: true,
+    },
+    /** `GET /video/matches/:id/events` (video_analysis.videoEvents) */
+    videoEvents: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "events"],
+    },
+    /** `GET /video/matches/:id` (video_analysis.videoMatch) */
+    videoMatch: {
+      resource: "video",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["video", "match"],
+    },
+    /** `GET /video/matches` (video_analysis.videoMatches) */
+    videoMatches: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["fixtureId"],
+      key: ["video", "matches"],
+    },
+    /** `GET /video/fixtures/:fixtureId/summary` (video_analysis.videoSummary) */
+    videoSummary: {
+      resource: "video",
+      op: "list",
+      method: "GET",
+      params: ["fixtureId"],
+      key: ["video", "summary"],
     },
   },
   walletPasses: {
@@ -6534,6 +6855,11 @@ export const endpointKeys = {
   shares: {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
+  skills: {
+    skillChallenge: (id: unknown) => endpointKey(endpointSpecs.skills.skillChallenge, { id }),
+    skillTeams: () => endpointKey(endpointSpecs.skills.skillTeams),
+    teamSkillChallenges: (teamId: unknown) => endpointKey(endpointSpecs.skills.teamSkillChallenges, { teamId }),
+  },
   support: {
     apiKeyRequestList: (params: object = {}) => endpointKey(endpointSpecs.support.apiKeyRequestList, params),
     infiniteApiKeyRequestList: (params: object = {}) => infiniteKey(endpointSpecs.support.apiKeyRequestList, params),
@@ -6568,6 +6894,11 @@ export const endpointKeys = {
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
     staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
+  trialVideo: {
+    trialVideoSettings: () => endpointKey(endpointSpecs.trialVideo.trialVideoSettings),
+    trialVideoSlot: (slotId: unknown) => endpointKey(endpointSpecs.trialVideo.trialVideoSlot, { slotId }),
+    trialistVideo: (params: object = {}) => endpointKey(endpointSpecs.trialVideo.trialistVideo, params),
+  },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
@@ -6585,6 +6916,17 @@ export const endpointKeys = {
     verificationReviewQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
     infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
     verificationUsage: () => endpointKey(endpointSpecs.verification.verificationUsage),
+  },
+  video: {
+    videoOperatorRunsFor: (params: object = {}) => endpointKey(endpointSpecs.video.videoOperatorRunsFor, params),
+    matchCalibration: (id: unknown) => endpointKey(endpointSpecs.video.matchCalibration, { id }),
+    matchIdentities: (id: unknown) => endpointKey(endpointSpecs.video.matchIdentities, { id }),
+    matchMomentAt: (params: object = {}) => endpointKey(endpointSpecs.video.matchMomentAt, params),
+    myVideoJobs: () => endpointKey(endpointSpecs.video.myVideoJobs),
+    videoEvents: (id: unknown) => endpointKey(endpointSpecs.video.videoEvents, { id }),
+    videoMatch: (id: unknown) => endpointKey(endpointSpecs.video.videoMatch, { id }),
+    videoMatches: (fixtureId: unknown) => endpointKey(endpointSpecs.video.videoMatches, { fixtureId }),
+    videoSummary: (fixtureId: unknown) => endpointKey(endpointSpecs.video.videoSummary, { fixtureId }),
   },
   walletPasses: {
     walletPasses: () => endpointKey(endpointSpecs.walletPasses.walletPasses),
@@ -6699,12 +7041,15 @@ export const resourceRoots = {
   "session-lock": ["session-lock"],
   "settings-fw": ["settings-fw"],
   shares: ["shares"],
+  skills: ["skills"],
   staffAssignments: ["staffAssignments"],
   staffPhoto: ["staffPhoto"],
   support: ["support"],
   tenancy: ["tenancy"],
+  "trial-video": ["trial-video"],
   trials: ["trials"],
   verification: ["verification"],
+  video: ["video"],
   walletPasses: ["walletPasses"],
   wearables: ["wearables"],
   webhooks: ["webhooks"],

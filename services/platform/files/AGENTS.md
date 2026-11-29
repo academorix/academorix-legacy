@@ -1,6 +1,10 @@
 # files — agent notes
 
 - Never return a `care-files` URL other than a freshly signed one; never make `care-files` public.
+- `visit_video` / `visit_voice_note` (A13, ACA-878, `visit-answer-purpose.ts`) are an Oversight
+  authority's, not a tenant's: never add them to `PURPOSES` (a member's upload). Their limits (30 s
+  each), privacy (never public, never a variant, never `downloadUrl`, scanned) and the Oversight copy of
+  the limits are pinned by tests; the bytes wait for an owner that is not a tenant.
 - Safety records (`SAFETY_UPLOAD_PURPOSES` in `api.ts`: `pickup_photo`, `incident_attachment`,
   `safeguarding_evidence`, `medical_media`; owner rule: child safety is never metered or locked by
   billing) may go past a full storage allowance by at most `SAFETY_STORAGE_MARGIN_BYTES` (1 GB per

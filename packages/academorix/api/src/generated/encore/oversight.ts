@@ -25,6 +25,42 @@ import { makeRecord, BaseClient } from "./base";
  * `impersonationGuard` (nobody impersonates an official).
  */
 export namespace oversight {
+    export interface AnswerMediaLimits {
+        maxDurationMs: number
+        maxBytes: number
+        mimes: string[]
+    }
+
+    /**
+     * A literal union (the Encore parser reads it on the wire), the same words as the list below.
+     */
+    export type AnswerMediaPurpose = "visit_video" | "visit_voice_note"
+
+    export interface AnswerMediaSettingsResponse {
+        videoAnswers: boolean
+        voiceAnswers: boolean
+        /**
+         * How long a recording is kept, 1 to 12 months (12 by default).
+         */
+        retentionMonths: number
+
+        /**
+         * The notice version a recorder must have shown (`oversight.answerMedia.notice.*`).
+         */
+        noticeVersion: string
+
+        limits: {
+            "visit_video": AnswerMediaLimits
+            "visit_voice_note": AnswerMediaLimits
+        }
+        /**
+         * When the head of licensing last changed it, and who (a user id); null while it is the default.
+         */
+        updatedAt: string | null
+
+        updatedBy: string | null
+    }
+
     export interface AuditEntriesRequest {
         /**
          * Words of a catalogue key, a reference or an academy reference.
@@ -165,13 +201,72 @@ export namespace oversight {
         figures: FigureCounts
     }
 
+    export interface PermitAnswerRecordingRequest {
+        purpose: string
+        /**
+         * The academy's register reference, inside the caller's reach.
+         */
+        academyRef: string
+
+        visitRef: string
+        itemKey: string
+        /**
+         * The notice the recorder showed before recording, and that the people present were told.
+         */
+        notice: {
+            version: string
+            shownAt: string
+            toldPresent: boolean
+        }
+
+        /**
+         * The phone's hint that this is a mystery visit: it can only refuse, never allow.
+         */
+        mystery?: boolean
+    }
+
+    export interface PermitAnswerRecordingResponse {
+        recordingId: string
+        purpose: AnswerMediaPurpose
+        maxDurationMs: number
+        maxBytes: number
+        mimes: string[]
+        /**
+         * Start recording before this, or ask again.
+         */
+        expiresAt: string
+
+        /**
+         * When the recording and its record are deleted.
+         */
+        retainUntil: string
+    }
+
+    export interface SetAnswerMediaSettingsRequest {
+        videoAnswers: boolean
+        voiceAnswers: boolean
+        retentionMonths: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.getAnswerMediaSettings = this.getAnswerMediaSettings.bind(this)
             this.getOversightFigures = this.getOversightFigures.bind(this)
             this.listAuditEntries = this.listAuditEntries.bind(this)
+            this.permitAnswerRecording = this.permitAnswerRecording.bind(this)
+            this.setAnswerMediaSettings = this.setAnswerMediaSettings.bind(this)
+        }
+
+        /**
+         * `GET /oversight/answer-media/settings` — whether video and voice answers are on, and their rules.
+         */
+        public async getAnswerMediaSettings(): Promise<AnswerMediaSettingsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/oversight/answer-media/settings`)
+            return await resp.json() as AnswerMediaSettingsResponse
         }
 
         /**
@@ -207,6 +302,28 @@ export namespace oversight {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/oversight/audit/entries`, undefined, {query})
             return await resp.json() as AuditEntriesResponse
+        }
+
+        /**
+         * `POST /oversight/answer-media/permits` — an inspector asks to record a video or voice-note answer
+         * after showing the notice. Refused while the authority's setting is off (`unsupported_type`), on a
+         * mystery visit (`wrong_kind`), without this version of the notice shown in the last 15 minutes and
+         * the people present told (`precondition_failed`), or for an academy outside reach (`not_found`).
+         */
+        public async permitAnswerRecording(params: PermitAnswerRecordingRequest): Promise<PermitAnswerRecordingResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/oversight/answer-media/permits`, JSON.stringify(params))
+            return await resp.json() as PermitAnswerRecordingResponse
+        }
+
+        /**
+         * `PUT /oversight/answer-media/settings` — the head of licensing turns video or voice answers on or off and sets
+         * how long they are kept (1 to 12 months). Audited; a shorter retention shortens what is already kept.
+         */
+        public async setAnswerMediaSettings(params: SetAnswerMediaSettingsRequest): Promise<AnswerMediaSettingsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/oversight/answer-media/settings`, JSON.stringify(params))
+            return await resp.json() as AnswerMediaSettingsResponse
         }
     }
 }

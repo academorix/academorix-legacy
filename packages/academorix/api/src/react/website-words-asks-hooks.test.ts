@@ -28,10 +28,11 @@ describe("generated website words and asks hooks", () => {
   });
 
   it("every write refreshes its resource and the roots its reads keep", () => {
-    for (const [resource, roots] of [
+    const cases: ReadonlyArray<readonly ["websiteWords" | "websiteAsks", string[][]]> = [
       ["websiteWords", [["websiteWords"], ["marketing"]]],
       ["websiteAsks", [["websiteAsks"], ["marketing"], ["tenancy"]]],
-    ] as const) {
+    ];
+    for (const [resource, roots] of cases) {
       const writes = Object.values(endpointSpecs[resource]).filter((s) => s.method !== "GET");
       expect(writes.length).toBeGreaterThan(8);
       for (const w of writes) expect(invalidationKeys(w)).toEqual(expect.arrayContaining(roots));

@@ -178,6 +178,117 @@ test("gate true stays a trailing enabled = true", () => {
   assert.doesNotMatch(text, /opts/);
 });
 
+// --- callbacks (ACA-183): a write whose hook takes the screen's own typed `onSuccess` ---
+
+const writeClient = {
+  services: {
+    things: {
+      methods: {
+        saveThing: {
+          method: "PUT",
+          path: "/things",
+          pathParams: [],
+          params: ["idempotencyKey", "name"],
+          paramsArg: "input",
+          paramsType: "{ idempotencyKey: string; name: string }",
+          returns: "Thing",
+          stream: null,
+        },
+        dropThing: {
+          method: "DELETE",
+          path: "/things",
+          pathParams: [],
+          params: ["idempotencyKey"],
+          paramsArg: "input",
+          paramsType: "{ idempotencyKey: string }",
+          returns: "Thing",
+          stream: null,
+        },
+      },
+      types: { Thing: "{ id: string }" },
+    },
+  },
+};
+const writeRegistry = {
+  "things.saveThing": {
+    method: "PUT",
+    path: "/things",
+    resource: "things",
+    invalidates: ["things"],
+    idempotent: true,
+  },
+  "things.dropThing": {
+    method: "DELETE",
+    path: "/things",
+    resource: "things",
+    invalidates: ["things"],
+    idempotent: true,
+  },
+};
+const emitWrites = (callbacks) => {
+  const config = {
+    domains: {
+      things: {
+        resources: ["things"],
+        endpoints: {
+          "things.saveThing": { hooks: [{ name: "useSaveThingMutation", callbacks }] },
+          "things.dropThing": { hooks: [{ name: "useDropThingMutation" }] },
+        },
+      },
+    },
+  };
+  const model = buildModel({ registry: writeRegistry, client: writeClient, config });
+  const paths = {
+    outDir: "/out",
+    configDir: "/out",
+    client: "/out/client.ts",
+    clientModule: "/out/client.ts",
+    clientType: "AcademorixClient",
+    hooks: "/out/hooks.ts",
+    rules: "/out/rules.ts",
+    registryLabel: "registry",
+    clientLabel: "client",
+    configLabel: "config",
+  };
+  return emitHooks(model.domains[0], paths).text;
+};
+
+test("callbacks types the options with the answer and the input, and only for that hook", () => {
+  const text = emitWrites(true);
+  assert.match(
+    text,
+    /export const useSaveThingMutation = \(options\?: EndpointMutationOptions<Out<"saveThing">, WriteVariables<In<"saveThing">>>\) =>/,
+  );
+  assert.match(
+    text,
+    /export const useDropThingMutation = \(options\?: EndpointMutationOptions\) =>/,
+  );
+  assert.match(text, /type WriteVariables/);
+  assert.match(text, /Takes the screen's own `onSuccess`/);
+});
+
+test("without callbacks no hook imports WriteVariables", () => {
+  assert.doesNotMatch(emitWrites(false), /WriteVariables/);
+});
+
+test("callbacks is refused on a read", () => {
+  const config = {
+    domains: {
+      things: {
+        resources: ["things"],
+        endpoints: {
+          "things.status": { hooks: [{ name: "useStatus", callbacks: true }] },
+          "things.thing": { hooks: [{ name: "useThing" }] },
+        },
+      },
+    },
+  };
+  assert.throws(
+    () => buildModel({ registry: readRegistry, client: readClient, config }),
+    /"callbacks" is for writes/,
+  );
+});
+
 // --- a union alias whose members close on the alias's own indent (ACA-183: EmailBlock) ---
 
 test("a union of object types keeps every member, however the braces are indented", () => {

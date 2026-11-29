@@ -40,6 +40,8 @@ export interface EndpointQueryOptions<O = unknown> {
   keepPrevious?: boolean;
   /** Milliseconds a result stays fresh; the query client's default when unset. */
   staleTime?: number;
+  /** Milliseconds an unused result is kept; `0` for an answer that must not be shown again stale. */
+  gcTime?: number;
   /** `false` for a read whose failure is an answer (a preview, a check), not a blip. */
   retry?: boolean;
   /** `false` for an audited read: opening it again is a new access, never a background refetch. */
@@ -62,6 +64,7 @@ export function useEndpointQuery<P extends object, O>(
     enabled: opts.enabled,
     ...(opts.keepPrevious ? { placeholderData: keepPreviousData } : {}),
     ...(opts.staleTime !== undefined ? { staleTime: opts.staleTime } : {}),
+    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
     ...(opts.retry !== undefined ? { retry: opts.retry } : {}),
     ...(opts.refetchOnWindowFocus === undefined
       ? {}
@@ -101,31 +104,53 @@ export function useEndpointInfiniteQuery<P extends object, O extends { nextCurso
 }
 
 /** The input without its idempotency key; distributes over a union, so a `kind` still narrows. */
-type WithoutKey<T> = T extends unknown
+export type WithoutKey<T> = T extends unknown
   ? Omit<T, "idempotencyKey"> & { idempotencyKey?: string }
   : never;
 
-/** What a screen may set on a generated write (ACA-722). */
-export interface EndpointMutationOptions {
+/**
+ * What `mutate` takes: the input without its key, and nothing at all when no field is required
+ * (a write that only carries its key: `mutate()` as the hand-written hooks allowed).
+ */
+export type WriteVariables<I> =
+  Record<never, never> extends WithoutKey<I> ? WithoutKey<I> | void : WithoutKey<I>;
+
+/** The object `mutate` was given, or an empty one when it was given nothing. */
+function bodyOf(input: unknown): object {
+  return typeof input === "object" && input !== null ? input : {};
+}
+
+/** What a screen may set on a generated write (ACA-722, ACA-183). */
+export interface EndpointMutationOptions<O = unknown, I = unknown> {
   /**
    * TanStack's `networkMode`. The default ("online") PAUSES a write while the device thinks it is
    * offline; "always" tries it at once and shows the error (a quick-add at a desk on a flaky
    * connection), with no library retry, so one press is one write. Omitted = the library's default.
    */
   networkMode?: NetworkMode;
+  /**
+   * The screen's own cache work once the write answered: an answer put into a list or a view, so
+   * it shows before the refresh the write declares brings the same thing. Runs first. Only the
+   * hooks the config marks `callbacks` type the answer and the input; the others take none.
+   */
+  onSuccess?: (data: O, input: I) => void;
+  /** `0` for a write whose answer is a bearer secret (a card sheet's client secret): not kept. */
+  gcTime?: number;
 }
 
 export function useEndpointMutation<I extends { idempotencyKey: string }, O>(
   spec: EndpointSpec,
   call: (api: AcademorixClient, input: I) => Promise<O>,
-  options: EndpointMutationOptions = {},
+  options: EndpointMutationOptions<O, WriteVariables<I>> = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
-  const { networkMode } = options;
-  return useMutation<O, Error, WithoutKey<I>>({
+  const { networkMode, onSuccess, gcTime } = options;
+  return useMutation<O, Error, WriteVariables<I>>({
     ...(networkMode ? { networkMode, retry: false } : {}),
-    mutationFn: (input) => call(api, withIdempotencyKey(input) as unknown as I),
+    ...(gcTime !== undefined ? { gcTime } : {}),
+    mutationFn: (input) => call(api, withIdempotencyKey(bodyOf(input)) as unknown as I),
+    ...(onSuccess ? { onSuccess: (data, input) => onSuccess(data, input) } : {}),
     // settled, not success: an `aborted` write may still have landed, so refresh either way
     onSettled: () =>
       Promise.all(invalidationKeys(spec).map((queryKey) => qc.invalidateQueries({ queryKey }))),

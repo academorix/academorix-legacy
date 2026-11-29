@@ -639,6 +639,7 @@ export function buildModel({ registry, client, config }) {
           );
         if (h.staleTime !== undefined && h.staleTime !== "Infinity" && !(h.staleTime >= 0))
           fail(`${name}: "staleTime" is milliseconds or "Infinity"`);
+        if (h.gcTime !== undefined && !(h.gcTime >= 0)) fail(`${name}: "gcTime" is milliseconds`);
       } else if (
         h.gate ||
         h.pollWhile ||
@@ -650,6 +651,7 @@ export function buildModel({ registry, client, config }) {
       if (h.refreshAll && kind !== "mutation") {
         fail(`${name}: "refreshAll" is for writes`);
       }
+      if (h.callbacks && kind !== "mutation") fail(`${name}: "callbacks" is for writes`);
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
       if (kind === "stream" && !(h.open?.module && h.open?.name))
@@ -666,10 +668,12 @@ export function buildModel({ registry, client, config }) {
         keepPrevious: Boolean(h.keepPrevious),
         gate: h.gate === "opts" ? "opts" : Boolean(h.gate),
         refreshAll: Boolean(h.refreshAll),
+        callbacks: Boolean(h.callbacks),
         refetchInterval: h.refetchInterval,
         refetchOnFocus: h.refetchOnFocus,
         pollWhile: h.pollWhile ?? null,
         staleTime: h.staleTime,
+        gcTime: h.gcTime,
         retry: h.retry,
         infinite: kind === "query" && paginated && h.infinite !== false && arg?.kind === "object",
         open: h.open ?? null,
@@ -878,9 +882,13 @@ export function emitHooks(d, paths) {
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
       used.add("type EndpointMutationOptions");
+      if (h.callbacks) used.add("type WriteVariables");
+      const optionsType = h.callbacks
+        ? `EndpointMutationOptions<${Out}, WriteVariables<${In}>>`
+        : "EndpointMutationOptions";
       body.push(
-        `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}. */`,
-        `export const ${h.hookName} = (options?: EndpointMutationOptions) =>`,
+        `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}.${h.callbacks ? " Takes the screen's own `onSuccess`." : ""} */`,
+        `export const ${h.hookName} = (options?: ${optionsType}) =>`,
         `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options);`,
         "",
       );
@@ -913,6 +921,7 @@ export function emitHooks(d, paths) {
       );
     if (h.keepPrevious) opts.push("keepPrevious: true");
     if (h.staleTime !== undefined) opts.push(`staleTime: ${staleTimeOf(h)}`);
+    if (h.gcTime !== undefined) opts.push(`gcTime: ${JSON.stringify(h.gcTime)}`);
     if (h.retry !== undefined) opts.push(`retry: ${JSON.stringify(h.retry)}`);
     if (h.refetchOnFocus === false) opts.push("refetchOnWindowFocus: false");
     if (h.refetchInterval !== undefined)

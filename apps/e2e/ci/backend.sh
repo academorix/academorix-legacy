@@ -139,7 +139,7 @@ cmd_start() {
   echo "$encore_pid" > "$TMP/encore-run.pid"
 
   # Ready = GET /health answers 200: the app is compiled and running, and a service reads
-  # its database (platform/config/health.ts). Not "any answer below 500": that also takes
+  # its database (platform/config/src/modules/health/actions/health.ts). Not "any answer below 500": that also takes
   # an answer that comes before the app is up.
   local deadline=$((SECONDS + 600))
   until [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$API_URL/health" || true)" = 200 ]; do

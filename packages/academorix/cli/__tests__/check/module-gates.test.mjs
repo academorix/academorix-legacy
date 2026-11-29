@@ -92,35 +92,41 @@ const PAYMENTS_CALLER = `export async function paymentsCaller(): Promise<Caller>
 `;
 
 const FILES = {
-  "venue/facilities/endpoints.ts":
+  "venue/facilities/src/modules/facilities/actions/endpoints.ts":
     GATED + endpoint("facilitiesList", "") + internal("bookingSweep"),
-  "academy/people/trials/trials.ts": endpoint("trialList", gateLine("trials")),
-  "coaching/studio/boards.ts":
+  "academy/people/src/modules/trials/actions/trials.ts": endpoint("trialList", gateLine("trials")),
+  "coaching/studio/src/modules/boards/actions/boards.ts":
     endpoint("boards", gateLine("studio")) + endpoint("studioLineups", ""),
-  "platform/person-registry/api.ts": endpoint("links", gateLine("globalIds")),
+  "platform/person-registry/src/modules/person_registry/actions/api.ts": endpoint(
+    "links",
+    gateLine("globalIds"),
+  ),
   // `paymentsCaller` is defined outside the payments paths: its gate call is mapped by `calls`
-  "money/commerce/shared.ts": PAYMENTS_CALLER,
+  "money/commerce/src/modules/commerce/services/shared.ts": PAYMENTS_CALLER,
   // one file, two modules: each endpoint is the module's that gates it
-  "money/commerce/api-admin.ts":
+  "money/commerce/src/modules/commerce/actions/api-admin.ts":
     'import { paymentsCaller } from "./shared";\n\n' +
     endpoint("orders", "      await paymentsCaller();") +
     endpoint("pnl", gateLine("financeOps")),
-  "comms/messaging/gate.ts": `export async function gatedCaller() {
+  "comms/messaging/src/modules/messaging/functions/gate.ts": `export async function gatedCaller() {
   const r = await config.moduleFlag({ key: "messages" }, undefined);
   return r;
 }
 `,
-  "comms/messaging/api.ts": endpoint("inbox", "      await gatedCaller();"),
+  "comms/messaging/src/modules/messaging/actions/api.ts": endpoint(
+    "inbox",
+    "      await gatedCaller();",
+  ),
   "academy/staff/coaches.ts": internal("coachSync"),
   // a file outside every gated path whose one endpoint stays open on purpose (financeOps' openPaths)
-  "money/finance/overview.ts": endpoint("overview", ""),
+  "money/finance/src/modules/reporting/actions/overview.ts": endpoint("overview", ""),
 };
 
 const GATES = {
   structure: { gate: "on-everywhere" },
   bookings: {
     gate: "server",
-    paths: ["venue/facilities/endpoints.ts"],
+    paths: ["venue/facilities/src/modules/facilities/actions/endpoints.ts"],
     open: { facilitiesList: "Spaces: the facilities module." },
   },
   globalIds: { gate: "server", paths: ["platform/person-registry"] },
@@ -133,19 +139,19 @@ const GATES = {
   },
   payments: {
     gate: "server",
-    paths: ["money/commerce/api-admin.ts"],
+    paths: ["money/commerce/src/modules/commerce/actions/api-admin.ts"],
     calls: ["paymentsCaller"],
   },
   financeOps: {
     gate: "server",
-    paths: ["money/commerce/api-admin.ts"],
-    openPaths: ["money/finance/overview.ts"],
+    paths: ["money/commerce/src/modules/commerce/actions/api-admin.ts"],
+    openPaths: ["money/finance/src/modules/reporting/actions/overview.ts"],
     open: { overview: "The Reports page reads it." },
   },
   messages: {
     gate: "own",
     paths: ["comms/messaging"],
-    reads: "comms/messaging/gate.ts",
+    reads: "comms/messaging/src/modules/messaging/functions/gate.ts",
     calls: ["gatedCaller"],
   },
 };
@@ -337,7 +343,9 @@ test("gateCalls counts the money gate's desk variant as payments, with true line
 
 test("exposedEndpoints skips internal endpoints; gateCalls skips comments", () => {
   assert.deepEqual(
-    exposedEndpoints(FILES["venue/facilities/endpoints.ts"]).map((e) => e.name),
+    exposedEndpoints(FILES["venue/facilities/src/modules/facilities/actions/endpoints.ts"]).map(
+      (e) => e.name,
+    ),
     ["bookingList", "facilitiesList"],
   );
   assert.deepEqual(
@@ -354,8 +362,14 @@ test("exposedEndpoints skips internal endpoints; gateCalls skips comments", () =
 test("callsFunction counts a call, not the function's own declaration; readsFlag needs the key", () => {
   assert.equal(callsFunction("export async function gatedCaller() {}", "gatedCaller"), false);
   assert.equal(callsFunction("const a = await gatedCaller();", "gatedCaller"), true);
-  assert.equal(readsFlag(FILES["comms/messaging/gate.ts"], "messages"), true);
-  assert.equal(readsFlag(FILES["comms/messaging/gate.ts"], "community"), false);
+  assert.equal(
+    readsFlag(FILES["comms/messaging/src/modules/messaging/functions/gate.ts"], "messages"),
+    true,
+  );
+  assert.equal(
+    readsFlag(FILES["comms/messaging/src/modules/messaging/functions/gate.ts"], "community"),
+    false,
+  );
 });
 
 // ---- the check ---------------------------------------------------------------------------------
@@ -366,7 +380,8 @@ test("a complete, gated map has no finding", () => {
 test("must fail: a module flag whose service has no server gate call (a client-only gate)", () => {
   const files = {
     ...FILES,
-    "venue/facilities/endpoints.ts": UNGATED + endpoint("facilitiesList", ""),
+    "venue/facilities/src/modules/facilities/actions/endpoints.ts":
+      UNGATED + endpoint("facilitiesList", ""),
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
@@ -374,10 +389,11 @@ test("must fail: a module flag whose service has no server gate call (a client-o
 });
 
 test("must fail: an ungated endpoint appended next to gated ones in facilities/endpoints.ts", () => {
-  const before = FILES["venue/facilities/endpoints.ts"];
+  const before = FILES["venue/facilities/src/modules/facilities/actions/endpoints.ts"];
   const files = {
     ...FILES,
-    "venue/facilities/endpoints.ts": before + endpoint("bookingExport", ""),
+    "venue/facilities/src/modules/facilities/actions/endpoints.ts":
+      before + endpoint("bookingExport", ""),
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
@@ -445,7 +461,10 @@ test("a declared helper gates the endpoints that call it; a helper without the g
   // the helper loses its gate call
   const files = {
     ...FILES,
-    "money/commerce/shared.ts": PAYMENTS_CALLER.replace(/ {2}await moneyGate[^\n]*\n/, ""),
+    "money/commerce/src/modules/commerce/services/shared.ts": PAYMENTS_CALLER.replace(
+      / {2}await moneyGate[^\n]*\n/,
+      "",
+    ),
   };
   assert.deepEqual(rules(run({ files })), [
     "endpoint-not-gated",
@@ -455,7 +474,7 @@ test("a declared helper gates the endpoints that call it; a helper without the g
   // a local function of the same name, without the gate, in a file that does not import it
   const local = {
     ...FILES,
-    "money/commerce/api-admin.ts":
+    "money/commerce/src/modules/commerce/actions/api-admin.ts":
       "async function paymentsCaller() {\n  return tenantCaller();\n}\n\n" +
       endpoint("orders", "      await paymentsCaller();") +
       endpoint("pnl", gateLine("financeOps")),
@@ -474,7 +493,9 @@ test("one file, two modules: an endpoint another row gates is that module's", ()
   // `pnl` (financeOps) is not ungated for payments, nor `orders` (payments) for financeOps
   assert.deepEqual(run(), []);
   // ...unless the other row no longer lists the file
-  const gates = withRow("financeOps", { paths: ["money/commerce/shared.ts"] });
+  const gates = withRow("financeOps", {
+    paths: ["money/commerce/src/modules/commerce/services/shared.ts"],
+  });
   assert.deepEqual(
     rules(run({ gates })).filter((r) => r === "endpoint-not-gated"),
     ["endpoint-not-gated"],
@@ -484,7 +505,10 @@ test("one file, two modules: an endpoint another row gates is that module's", ()
 test("must fail: a server path where every endpoint is open or another module's (stale)", () => {
   const files = { ...FILES, "venue/facilities/spaces.ts": endpoint("spaces", "") };
   const gates = withRow("bookings", {
-    paths: ["venue/facilities/endpoints.ts", "venue/facilities/spaces.ts"],
+    paths: [
+      "venue/facilities/src/modules/facilities/actions/endpoints.ts",
+      "venue/facilities/spaces.ts",
+    ],
     open: { facilitiesList: "Spaces.", spaces: "Spaces: the facilities module." },
   });
   assert.deepEqual(rules(run({ files, gates })), ["path-not-gated"]);
@@ -540,7 +564,8 @@ test("openPaths: every endpoint there is named open; a new one fails until it is
   assert.deepEqual(run(), []);
   const files = {
     ...FILES,
-    "money/finance/overview.ts": endpoint("overview", "") + endpoint("overviewExport", ""),
+    "money/finance/src/modules/reporting/actions/overview.ts":
+      endpoint("overview", "") + endpoint("overviewExport", ""),
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
@@ -553,7 +578,10 @@ test("openPaths: every endpoint there is named open; a new one fails until it is
   // gating it means moving the file to `paths` (and dropping the entry)
   const gated = {
     ...FILES,
-    "money/finance/overview.ts": endpoint("overview", gateLine("financeOps")),
+    "money/finance/src/modules/reporting/actions/overview.ts": endpoint(
+      "overview",
+      gateLine("financeOps"),
+    ),
   };
   assert.deepEqual(rules(run({ files: gated })), ["gate-call-unmapped", "open-but-gated"]);
 });
@@ -581,7 +609,10 @@ test("must fail: an openPaths entry that is missing, stale, malformed or also a 
     rules(
       run({
         gates: withRow("financeOps", {
-          openPaths: ["money/finance/overview.ts", "money/commerce/api-admin.ts"],
+          openPaths: [
+            "money/finance/src/modules/reporting/actions/overview.ts",
+            "money/commerce/src/modules/commerce/actions/api-admin.ts",
+          ],
         }),
       }),
     ),
@@ -605,7 +636,10 @@ test("must fail: a row for no module, a missing path, a stale path", () => {
     rules(
       run({
         gates: withRow("bookings", {
-          paths: ["venue/facilities/endpoints.ts", "academy/staff/coaches.ts"],
+          paths: [
+            "venue/facilities/src/modules/facilities/actions/endpoints.ts",
+            "academy/staff/coaches.ts",
+          ],
         }),
       }),
     ),
@@ -625,10 +659,14 @@ test("must fail: a module declared without endpoints that has some", () => {
 test("must fail: an own gate whose flag read or calls are gone", () => {
   const noRead = {
     ...FILES,
-    "comms/messaging/gate.ts": "export async function gatedCaller() {}\n",
+    "comms/messaging/src/modules/messaging/functions/gate.ts":
+      "export async function gatedCaller() {}\n",
   };
   assert.deepEqual(rules(run({ files: noRead })), ["flag-not-read"]);
-  const noCall = { ...FILES, "comms/messaging/api.ts": endpoint("inbox", "") };
+  const noCall = {
+    ...FILES,
+    "comms/messaging/src/modules/messaging/actions/api.ts": endpoint("inbox", ""),
+  };
   assert.deepEqual(rules(run({ files: noCall })), ["path-not-gated"]);
 });
 
@@ -647,13 +685,14 @@ test("must fail: a gate call in a path its module's row does not list", () => {
 /** FILES plus money files outside every row, and the baseline that lists them. */
 const MONEY_FILES = {
   ...FILES,
-  "money/commerce/api-billing.ts": endpoint("adminInvoices", "") + internal("invoiceSweep"),
-  "money/finance/staff-file.ts": endpoint("staffFile", ""),
+  "money/commerce/src/modules/billing/actions/api-billing.ts":
+    endpoint("adminInvoices", "") + internal("invoiceSweep"),
+  "money/finance/src/modules/staff_file/actions/staff-file.ts": endpoint("staffFile", ""),
 };
 const MONEY_BASELINE = {
   endpoints: [
-    "money/commerce/api-billing.ts#adminInvoices",
-    "money/finance/staff-file.ts#staffFile",
+    "money/commerce/src/modules/billing/actions/api-billing.ts#adminInvoices",
+    "money/finance/src/modules/staff_file/actions/staff-file.ts#staffFile",
   ],
 };
 
@@ -678,8 +717,9 @@ test("must fail: a new exposed money endpoint in a new file under money/commerce
   // ...and next to a baseline endpoint in an existing file (the baseline names endpoints, not files)
   const files = {
     ...MONEY_FILES,
-    "money/commerce/api-billing.ts":
-      MONEY_FILES["money/commerce/api-billing.ts"] + endpoint("adminInvoicesExport", ""),
+    "money/commerce/src/modules/billing/actions/api-billing.ts":
+      MONEY_FILES["money/commerce/src/modules/billing/actions/api-billing.ts"] +
+      endpoint("adminInvoicesExport", ""),
   };
   assert.deepEqual(rules(run({ files, baseline: MONEY_BASELINE })), ["money-endpoint-unlisted"]);
   // an internal endpoint is not exposed, so it needs no entry
@@ -689,7 +729,10 @@ test("must fail: a new exposed money endpoint in a new file under money/commerce
 
 test("must fail: a stale, missing or malformed money baseline", () => {
   // an endpoint removed (or gated in a row's file) leaves its entry stale: the list only shrinks
-  const removed = { ...MONEY_FILES, "money/finance/staff-file.ts": internal("staffSync") };
+  const removed = {
+    ...MONEY_FILES,
+    "money/finance/src/modules/staff_file/actions/staff-file.ts": internal("staffSync"),
+  };
   const f = run({ files: removed, baseline: MONEY_BASELINE });
   assert.deepEqual(rules(f), ["money-baseline-stale"]);
   assert.equal(f[0].path, BASELINE_PATH);
@@ -700,7 +743,9 @@ test("must fail: a stale, missing or malformed money baseline", () => {
       JSON.stringify(baseline),
     );
   assert.equal(
-    baselineEntries({ endpoints: ["money/finance/journal.ts#exportLedgerJournal"] }).length,
+    baselineEntries({
+      endpoints: ["money/finance/src/modules/reporting/actions/journal.ts#exportLedgerJournal"],
+    }).length,
     1,
   );
 });

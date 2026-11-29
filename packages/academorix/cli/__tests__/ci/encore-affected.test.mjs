@@ -151,12 +151,12 @@ const select = (changed, opts) => selectEncoreTests(changed, repo, opts);
 test("the fixture's graph: tests, services, endpoints, callers, subscribers", () => {
   assert.equal(repo.tests.length, 10);
   assert.equal(repo.nameOfService.get("money/commerce"), "commerce");
-  assert.deepEqual(repo.endpoints.get("academy/people/athletes.ts"), [
+  assert.deepEqual(repo.endpoints.get("academy/people/src/modules/athletes/actions/athletes.ts"), [
     "getAthlete",
     "listAthletes",
   ]);
   assert.deepEqual([...repo.callers.get("people.getAthlete")].sort(), [
-    "academy/people/athletes.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
     "money/commerce/cart.ts",
   ]);
   assert.deepEqual(
@@ -213,7 +213,7 @@ test("a changed service runs its own tests, its importers and its callers up to 
   assert.deepEqual(s.services, ["academy/people"]);
   assert.deepEqual(s.files, [
     // the changed service's own tests
-    "academy/people/athletes.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
     // imports cart.ts, which calls people.getAthlete (core.ts → athletes.ts → getAthlete): 1 call
     "money/commerce/cart-unit.test.ts",
     // calls commerce.checkout, whose code calls people.getAthlete: 2 calls
@@ -237,7 +237,7 @@ test("a changed migration affects every endpoint of its service", () => {
   const s = select(["services/academy/people/migrations/1_init.up.sql"]);
   // listAthletes isn't called by anyone and getAthlete is: the callers of either run.
   assert.ok(s.files.includes("money/commerce/cart-unit.test.ts"));
-  assert.ok(s.files.includes("academy/people/athletes.test.ts"));
+  assert.ok(s.files.includes("academy/people/src/modules/athletes/__tests__/athletes.test.ts"));
 });
 
 test("a changed test file runs alone; a deleted one runs nothing", () => {
@@ -354,7 +354,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
       files: {
         "money/commerce/cart-unit.test.ts": 90_000,
         "money/commerce/cart.test.ts": 90_000,
-        "academy/people/athletes.test.ts": 120_000,
+        "academy/people/src/modules/athletes/__tests__/athletes.test.ts": 120_000,
       },
     }),
   );
@@ -364,7 +364,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
   assert.equal(outputs.mode, "affected");
   assert.equal(
     outputs.files,
-    "academy/people/athletes.test.ts money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
   );
   // ACA-2356 step 3: one job per service the selection reaches (two here), heaviest first.
   assert.equal(outputs.shards, "2");
@@ -384,7 +384,7 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t)
         service: "academy/people",
         label: "academy/people",
         part: "1/1",
-        files: "academy/people/athletes.test.ts",
+        files: "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
       },
     ],
   });
@@ -455,7 +455,7 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
   );
 
   const files = [
-    "academy/people/athletes.test.ts",
+    "academy/people/src/modules/athletes/__tests__/athletes.test.ts",
     "care/safety/login.test.ts",
     "lib/errors.test.ts",
     "money/commerce/cart-unit.test.ts",
@@ -469,7 +469,7 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
     {
       "money/commerce/cart.test.ts": 7 * min,
       "money/commerce/cart-unit.test.ts": 4 * min,
-      "academy/people/athletes.test.ts": 2 * min,
+      "academy/people/src/modules/athletes/__tests__/athletes.test.ts": 2 * min,
       "lib/errors.test.ts": 1 * min,
       // Two services under a minute each (the code-base scans): one shared row.
       "care/safety/login.test.ts": 12_000,
@@ -484,7 +484,7 @@ test("ACA-2356: an affected selection runs one job per service, read from the se
     [
       ["money/commerce", "1/2", "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts"],
       ["money/commerce", "2/2", "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts"],
-      ["academy/people", "1/1", "academy/people/athletes.test.ts"],
+      ["academy/people", "1/1", "academy/people/src/modules/athletes/__tests__/athletes.test.ts"],
       ["lib", "1/1", "lib/errors.test.ts"],
       [SMALL_SERVICES, "1/1", "care/safety/login.test.ts platform/audit/trail.test.ts"],
     ],
@@ -653,13 +653,13 @@ test("tests that read the repository run on every backend change and on the data
   // Any backend change: the ALWAYS tests run with the rest.
   assert.ok(
     selectEncoreTests(["services/platform/quiet/api.ts"], repo2).files.includes(
-      "care/safety/consent-text.test.ts",
+      "care/safety/src/__tests__/consent-text.test.ts",
     ),
   );
   // A locale file is no backend package, but consent-text reads it.
   const s = selectEncoreTests(["packages/figentra/i18n/locales/en.json"], repo2);
   assert.equal(s.mode, "affected");
-  assert.deepEqual(s.files, ["care/safety/consent-text.test.ts"]);
+  assert.deepEqual(s.files, ["care/safety/src/__tests__/consent-text.test.ts"]);
   assert.equal(selectEncoreTests(["apps/admin/x.css"], repo2).mode, "none");
 });
 
@@ -694,7 +694,7 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
 
 test("a change under the marketing pages runs the public help corpus test", () => {
   const d = fixtureRepo();
-  const t = "insights/assistant/public-help-corpus.test.ts";
+  const t = "insights/assistant/src/__tests__/public-help-corpus.test.ts";
   mkdirSync(join(d, "services/insights/assistant"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
@@ -715,18 +715,18 @@ test("a change under the marketing pages runs the public help corpus test", () =
 
 test("the three repository readers of the launch branch are listed where their data is", () => {
   for (const t of [
-    "care/safety/video-consent-text.test.ts",
+    "care/safety/src/__tests__/video-consent-text.test.ts",
     "lib/env-config.test.ts",
-    "platform/tenancy/erasure-services.test.ts",
+    "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",
   ])
     assert.ok(ALWAYS.includes(t), t);
-  assert.deepEqual(READS["care/safety/video-consent-text.test.ts"], [
+  assert.deepEqual(READS["care/safety/src/__tests__/video-consent-text.test.ts"], [
     "packages/figentra/i18n/locales/",
   ]);
 });
 
 test("the tool cap test reruns when the engine step call it reads changes (ACA-2131)", () => {
-  assert.deepEqual(READS["insights/assistant/agent/tool-cap.test.ts"], [
+  assert.deepEqual(READS["insights/assistant/src/modules/agent/__tests__/tool-cap.test.ts"], [
     "services/platform/ai/src/modules/ai/functions/step-call.ts",
   ]);
 });

@@ -65,7 +65,7 @@ jobs:
           bash ../apps/e2e/ci/sample-host.sh start runA
           start=$SECONDS
           rc=0
-          encore test platform/tenancy/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runA.log" || rc=$?
+          encore test platform/tenancy/src/__tests__/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runA.log" || rc=$?
           echo "proof: RUN A (default) ${{ matrix.name }}: $((SECONDS - start)) s wall, exit $rc"
           bash ../apps/e2e/ci/sample-host.sh stop runA
           grep -E "loads Elite|Duration|Tests |Test Files" "$RUNNER_TEMP/runA.log" | sed 's/^/proof: RUN A log: /' | head -8
@@ -81,7 +81,7 @@ jobs:
           bash ../apps/e2e/ci/sample-host.sh start runB
           start=$SECONDS
           rc=0
-          encore test platform/tenancy/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runB.log" || rc=$?
+          encore test platform/tenancy/src/__tests__/dev-seed.test.ts 2>&1 | tee "$RUNNER_TEMP/runB.log" || rc=$?
           echo "proof: RUN B (relaxed) ${{ matrix.name }}: $((SECONDS - start)) s wall, exit $rc"
           bash ../apps/e2e/ci/sample-host.sh stop runB
           kill "$relax_pid" 2> /dev/null || true

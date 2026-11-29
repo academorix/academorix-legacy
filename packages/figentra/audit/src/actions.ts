@@ -478,7 +478,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "user",
     "delete",
   ),
-  // The member's website asks, quotes and documents erased (comms/marketing/site-asks-erasure.ts):
+  // The member's website asks, quotes and documents erased (comms/marketing/src/modules/site/listeners/site-asks-erasure.ts):
   // counts only
   "site_asks.account_erased": a("Member's website asks erased", "settings", "user", "delete"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
@@ -1391,7 +1391,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lead.moved": a("Lead moved", "enrollment", "lead", "transition"),
   "lead.messaged": a("Leads messaged", "enrollment", "lead", "create"),
   // Unconverted website leads past the retention period deleted by the daily purge
-  // (academy/people/crm/website-lead.ts, follow-up 38): the count and the months only
+  // (academy/people/src/modules/crm/actions/website-lead.ts, follow-up 38): the count and the months only
   "website_lead.purged": a("Website leads purged (retention)", "enrollment", "lead", "delete"),
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),

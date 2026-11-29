@@ -39,8 +39,11 @@ assert.deepEqual(directQueries(`// guard-queries: global\nconst r = orm.em.fork(
 assert.deepEqual(directQueries(`// never use orm.em here\n * orm.em is global`), []);
 
 // Endpoint files only, never tests.
-assert.equal(isEndpointFile("care/documents/api.ts"), true);
-assert.equal(isEndpointFile("coaching/development/api-goals.ts"), true);
+assert.equal(isEndpointFile("care/documents/src/modules/documents/actions/api.ts"), true);
+assert.equal(
+  isEndpointFile("coaching/development/src/modules/development/actions/api-goals.ts"),
+  true,
+);
 assert.equal(isEndpointFile("care/documents/api.test.ts"), false);
 // After the unit-standard move an endpoint lives in <verb>-<noun>.action.ts or <noun>.query.ts.
 assert.equal(isEndpointFile("care/documents/src/modules/forms/actions/sign-form.action.ts"), true);
@@ -51,7 +54,7 @@ assert.equal(
 );
 assert.equal(isEndpointFile("care/documents/src/modules/forms/models/form.model.ts"), false);
 assert.equal(isEndpointFile("care/documents/internal.ts"), false);
-assert.equal(isEndpointFile("platform/identity/api-keys.ts"), true);
+assert.equal(isEndpointFile("platform/identity/src/modules/identity/actions/api-keys.ts"), true);
 
 console.log("guard-queries self-test passed");
 

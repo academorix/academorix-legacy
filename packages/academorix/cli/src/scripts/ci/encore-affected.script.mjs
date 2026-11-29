@@ -114,13 +114,13 @@ export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
  * fail on any backend change, whatever imports it, so they run on every one.
  */
 export const ALWAYS = [
-  "care/safety/consent-text.test.ts",
-  "care/safety/video-consent-text.test.ts",
+  "care/safety/src/__tests__/consent-text.test.ts",
+  "care/safety/src/__tests__/video-consent-text.test.ts",
   // Scans every service's sources for who calls safety's memberErasureLinks (ACA-2020).
-  "care/safety/member-erasure-callers.test.ts",
+  "care/safety/src/__tests__/member-erasure-callers.test.ts",
   // Reads the endpoint files of video-analysis and platform/files: a link to a child's video must stay sensitive.
-  "vision/video-analysis/sensitive-links.test.ts",
-  "insights/assistant/help-corpus.test.ts",
+  "vision/video-analysis/src/__tests__/sensitive-links.test.ts",
+  "insights/assistant/src/__tests__/help-corpus.test.ts",
   // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
   // entry only keeps the test with every other selection.
   "lib/env-config.test.ts",
@@ -133,20 +133,20 @@ export const ALWAYS = [
   "lib/provider-mode.test.ts",
   "lib/read-only.test.ts",
   "lib/secrets.test.ts",
-  "money/commerce/financial-tags.test.ts",
-  "platform/ai/sensitive-endpoints.test.ts",
-  "platform/audit/catalog-coverage.test.ts",
-  "platform/config/catalog-coverage.test.ts",
-  "platform/config/__tests__/sentinel.test.ts",
-  "platform/iam/catalog-coverage.test.ts",
+  "money/commerce/src/__tests__/financial-tags.test.ts",
+  "platform/ai/src/__tests__/sensitive-endpoints.test.ts",
+  "platform/audit/src/__tests__/catalog-coverage.test.ts",
+  "platform/config/src/__tests__/catalog-coverage.test.ts",
+  "platform/config/src/modules/bootstrap/__tests__/sentinel.test.ts",
+  "platform/iam/src/__tests__/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.
-  "platform/notifications/sender-class.test.ts",
-  "platform/support/ops-jobs.test.ts",
-  "platform/tenancy/domain-connect.test.ts",
+  "platform/notifications/src/__tests__/sender-class.test.ts",
+  "platform/support/src/modules/ops_monitoring/__tests__/ops-jobs.test.ts",
+  "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts",
   // Scans every service's sources for tenant-erasure receipts.
-  "platform/tenancy/erasure-services.test.ts",
-  "platform/tenancy/review-run-memory.test.ts",
-  "platform/tenancy/review-run.test.ts",
+  "platform/tenancy/src/modules/erasure/__tests__/erasure-services.test.ts",
+  "platform/tenancy/src/modules/tenancy/__tests__/review-run-memory.test.ts",
+  "platform/tenancy/src/modules/tenancy/__tests__/review-run.test.ts",
 ];
 
 /**
@@ -155,24 +155,28 @@ export const ALWAYS = [
  * runs the test even when nothing under services/ changed.
  */
 export const READS = {
-  "care/safety/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
-  "care/safety/video-consent-text.test.ts": ["packages/figentra/i18n/locales/"],
-  "insights/assistant/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
+  "care/safety/src/__tests__/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
+  "care/safety/src/__tests__/video-consent-text.test.ts": ["packages/figentra/i18n/locales/"],
+  "insights/assistant/src/__tests__/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
   // Pins the request tool cap below the engine guard: it reads MAX_TOOLS from the source of the
   // platform/ai step call (another service), so a change to that one file runs it.
-  "insights/assistant/agent/tool-cap.test.ts": [
+  "insights/assistant/src/modules/agent/__tests__/tool-cap.test.ts": [
     "services/platform/ai/src/modules/ai/functions/step-call.ts",
   ],
   // It imports the marketing pages, whose own imports (facts, copy …) the scan of services/ never
   // follows: any change under the folder runs it.
-  "insights/assistant/public-help-corpus.test.ts": ["apps/landing/lib/marketing/"],
+  "insights/assistant/src/__tests__/public-help-corpus.test.ts": ["apps/landing/lib/marketing/"],
   "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
   "lib/mail-sender-guard.test.ts": ["apps/", "workers/", "packages/academorix/emails/"],
   "lib/provider-mode.test.ts": ["apps/e2e/preview/support/"],
-  "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
-  "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],
-  "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
-  "platform/website/locales.test.ts": [
+  "platform/config/src/__tests__/catalog-coverage.test.ts": ["apps/", "packages/"],
+  "platform/iam/src/__tests__/catalog-coverage.test.ts": [
+    "apps/console/src/",
+    "apps/mobile/",
+    "packages/",
+  ],
+  "platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts": ["docs/domain-connect/"],
+  "platform/website/src/modules/site_control/__tests__/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
     "apps/landing/lib/i18n/locale.ts",
   ],
@@ -180,10 +184,10 @@ export const READS = {
 
 /** Tests that read files of their own service only (covered as tests of a changed service). */
 export const OWN_SERVICE_READERS = [
-  "insights/assistant/agent/studio.test.ts",
-  "insights/assistant/agent/tools.test.ts",
-  "platform/config/__tests__/api.test.ts",
-  "platform/config/__tests__/migrations.test.ts",
+  "insights/assistant/src/modules/agent/__tests__/studio.test.ts",
+  "insights/assistant/src/modules/agent/__tests__/tools.test.ts",
+  "platform/config/src/modules/config/__tests__/api.test.ts",
+  "platform/config/src/modules/config/__tests__/migrations.test.ts",
 ];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;

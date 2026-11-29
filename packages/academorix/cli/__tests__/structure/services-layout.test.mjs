@@ -319,7 +319,10 @@ test("infra: a database declared in a file with other code is extracted and re-e
   assert.deepEqual(applyDatabaseSplit(root).sort(), ["care/demo", "platform/other"]);
   const decl = readFileSync(join(root, "services/platform/other/src/database/database.ts"), "utf8");
   assert.match(decl, /new SQLDatabase\("other", \{ migrations: "\.\/migrations" \}\)/);
-  const infra = readFileSync(join(root, "services/platform/other/src/infra/database.ts"), "utf8");
-  assert.match(infra, /export \{ db \} from "\.\.\/database\/database"/);
+  const infra = readFileSync(
+    join(root, "services/platform/other/src/modules/other/services/db.ts"),
+    "utf8",
+  );
+  assert.match(infra, /export \{ db \} from "\.\.\/\.\.\/\.\.\/database\/database"/);
   assert.match(infra, /SQLDatabase\.named\("tenancy"\)/);
 });

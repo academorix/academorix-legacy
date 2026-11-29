@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { codeFiles } from "./move-engine.function.mjs";
 import { listServices } from "./services-plan.function.mjs";
@@ -101,7 +101,9 @@ export function applyDatabaseSplit(repo, { dryRun = false } = {}) {
   for (const svc of listServices(repo)) {
     const decl = join(repo, svc.dir, "src/database/database.ts");
     const migrations = join(repo, svc.dir, "src/database/migrations");
-    if (existsSync(decl) || !existsSync(migrations)) continue;
+    if (existsSync(decl) || !existsSync(migrations) || !readdirSync(migrations).length) continue;
+    // generator-managed services keep db.ts at the root: `gen service` writes it
+    if (existsSync(join(repo, svc.dir, "service.declaration.ts"))) continue;
     for (const file of codeFiles(join(repo, svc.dir))) {
       const text = readFileSync(file, "utf8");
       if (!text.includes("new SQLDatabase(")) continue;

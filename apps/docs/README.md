@@ -86,7 +86,7 @@ docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
   Authorization (the console's session cookie is `Domain=academorix.com`), removes any Set-Cookie,
   and sets CSP, HSTS and `X-Robots-Tag: noindex` outside production (`lib/edge.mjs`). Theme and
   language choices stay in the browser.
-- **In-app links**: `/<lang>/articles/<id>` (the ids in `services/platform/support/src/modules/support/functions/help-articles.ts`)
+- **In-app links**: `/<lang>/articles/<id>` (the ids in `services/platform/support/help-articles.ts`)
   redirect to the matching article (`lib/article-ids.mjs`).
 
 ## Environment

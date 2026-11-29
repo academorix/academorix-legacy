@@ -65,7 +65,7 @@ const everywhere = { gate: "on-everywhere" } as const;
 
 // Open endpoints that sit in files several rows list (each of those rows names them).
 
-/** coaching/development/src/modules/development/actions/api.ts: the player card, assessments, gradings and coach notes. */
+/** coaching/development/api.ts: the player card, assessments, gradings and coach notes. */
 const developmentCore = {
   playerCard: "The player card: the pilot's athlete profile reads it; no development module's.",
   athleteAssessments: "Assessments feed the player card; no development module's.",
@@ -120,7 +120,7 @@ export const MODULE_SERVER_GATES = {
   // The staff bookings endpoints; the family self-booking is `facilities`, hire series `schedule`.
   bookings: {
     gate: "server",
-    paths: ["venue/facilities/src/modules/facilities/actions/endpoints.ts"],
+    paths: ["venue/facilities/endpoints.ts"],
     open: {
       facilities: "Spaces: the `facilities` module (the schedule reads them).",
       updateFacility: "Spaces: the `facilities` module.",
@@ -188,10 +188,7 @@ export const MODULE_SERVER_GATES = {
   // gradings and coach notes are none of these four modules and stay open (pilot screens read them).
   goals: {
     gate: "server",
-    paths: [
-      "coaching/development/src/modules/development/actions/api-goals.ts",
-      "coaching/development/src/modules/development/actions/api.ts",
-    ],
+    paths: ["coaching/development/api-goals.ts", "coaching/development/api.ts"],
     open: {
       ...developmentCore,
       seedGoals: "The open dev seed: local and development only (a 404 elsewhere), no session.",
@@ -199,10 +196,7 @@ export const MODULE_SERVER_GATES = {
   },
   performance: {
     gate: "server",
-    paths: [
-      "coaching/development/src/modules/development/actions/api-tests.ts",
-      "coaching/development/src/modules/development/actions/api.ts",
-    ],
+    paths: ["coaching/development/api-tests.ts", "coaching/development/api.ts"],
     open: {
       ...developmentCore,
       pbSuggestions: "The card-suggestion queue: assessments and wearables feed it.",
@@ -213,18 +207,15 @@ export const MODULE_SERVER_GATES = {
   pathways: {
     gate: "server",
     paths: [
-      "coaching/development/src/modules/development/actions/api-pathways.ts",
-      "coaching/development/src/modules/development/actions/api-scouting.ts",
-      "coaching/development/src/modules/development/actions/api.ts",
+      "coaching/development/api-pathways.ts",
+      "coaching/development/api-scouting.ts",
+      "coaching/development/api.ts",
     ],
     open: developmentCore,
   },
   awards: {
     gate: "server",
-    paths: [
-      "coaching/development/src/modules/development/actions/api-awards.ts",
-      "coaching/development/src/modules/development/actions/api.ts",
-    ],
+    paths: ["coaching/development/api-awards.ts", "coaching/development/api.ts"],
     open: developmentCore,
   },
   wearables: {

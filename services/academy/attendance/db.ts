@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Attendance's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export { db } from "./src/database/database";
+export const db = new SQLDatabase("attendance", { migrations: "./migrations" });

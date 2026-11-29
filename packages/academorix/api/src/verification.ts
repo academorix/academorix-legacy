@@ -123,7 +123,7 @@ export type ReviewReason =
 
 /**
  * The reason codes each action accepts — mirrors `REVIEW_REASONS` in
- * services/platform/verification/src/modules/verification/functions/domain.ts, which re-validates every decision (a drift answers
+ * services/platform/verification/domain.ts, which re-validates every decision (a drift answers
  * `invalid_argument`, never a wrong decision; review-domain.test.ts there fails on a drift).
  */
 export const REVIEW_REASONS: Readonly<Record<ReviewAction, readonly ReviewReason[]>> = {

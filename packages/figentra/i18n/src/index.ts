@@ -6,7 +6,9 @@
  */
 export {
   defineLocales,
+  machineTranslatedLocales,
   type LocaleDefinition,
+  type LocaleReview,
   type LocaleSet,
   type ResolvedLocale,
 } from "./core/define-locales";

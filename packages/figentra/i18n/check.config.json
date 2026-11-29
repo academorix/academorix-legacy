@@ -8,17 +8,13 @@
     "locales/es.json",
     "locales/pt-BR.json",
     "locales/ur.json",
-    "locales/hi.json"
-  ],
-  "partialTargets": [
-    "locales/bn.json",
-    "locales/ml.json",
-    "locales/fil.json",
-    "locales/fa.json",
-    "locales/zh-Hans.json",
+    "locales/hi.json",
     "locales/de.json",
-    "locales/tr.json"
+    "locales/tr.json",
+    "locales/fa.json",
+    "locales/fil.json"
   ],
+  "partialTargets": ["locales/bn.json", "locales/ml.json", "locales/zh-Hans.json"],
   "sharedWords": ["locales/fr.json", "locales/es.json", "locales/pt-BR.json"],
   "fallbackToEnglish": {
     "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
@@ -27,7 +23,11 @@
       "locales/es.json",
       "locales/pt-BR.json",
       "locales/ur.json",
-      "locales/hi.json"
+      "locales/hi.json",
+      "locales/de.json",
+      "locales/tr.json",
+      "locales/fa.json",
+      "locales/fil.json"
     ],
     "pattern": "\\bDoha\\b",
     "keys": [
@@ -54,6 +54,87 @@
       "console.signup.academy.regionHint",
       "console.website.widgets.usage.how.hosting"
     ]
+  },
+  "legalTexts": {
+    "why": "legal text: approved language until counsel/native sign-off. CTO ruling of 29 Nov 2026: a machine-translated catalogue (review \"machine\" in definitions/locales.ts) never carries legal or consent text; each key below shows its approved text, English, until counsel or a native reader signs the translation off. A full target listed here may lack exactly these keys (src/check/legal-texts.test.ts refuses any of them that differs from the approved text).",
+    "approvedLanguage": "locales/en.json",
+    "targets": ["locales/de.json", "locales/tr.json", "locales/fa.json", "locales/fil.json"],
+    "patterns": [
+      {
+        "match": "^familyConsent\\.",
+        "why": "consent: the first-use family consent a guardian reads and agrees to (ACA-2705, docs/policies/ai-consent-texts.md)"
+      },
+      {
+        "match": "^consent\\.",
+        "why": "consent: the cookie and analytics consent banner, the privacy choices a visitor agrees to"
+      },
+      {
+        "match": "^mobile\\.safety\\.consentKind\\.",
+        "why": "consent: the name and wording of each Consent Centre consent a guardian or adult athlete gives (docs/policies/ai-consent-texts.md A2, B1, B11)"
+      },
+      {
+        "match": "^console\\.care\\.safety\\.kit\\.consentKind(Description)?\\.",
+        "why": "consent: the console's copy of each Consent Centre consent's name and wording"
+      },
+      {
+        "match": "^console\\.trialVideo\\.consent\\.(text|instruction)\\.",
+        "why": "consent: the trial-day video consent read to a guardian or trialist (docs/policies/ai-consent-texts.md B10)"
+      },
+      {
+        "match": "^console\\.assistant\\.notice\\.",
+        "why": "legal notice: the Academorix AI notice an owner or admin accepts for the academy (docs/policies/ai-consent-texts.md A1)"
+      },
+      {
+        "match": "^mobile\\.footbar\\.connect\\.(agree|point|consentSwitch$|whatShared$|with$)",
+        "why": "consent: the guardian consent recorded before Footbar data is shared (AGENTS.md PII, Footbar connection)"
+      },
+      {
+        "match": "^setting\\.legal\\.|^settingGroup\\.legal$",
+        "why": "legal settings: the founding agreement, the Privacy Lead and the legal gates (named in the ruling)"
+      }
+    ],
+    "keys": {
+      "console.signup.terms": "acceptance statement: the terms and privacy policy accepted when an account is created",
+      "console.signup.academy.dpa": "acceptance statement: the data processing agreement accepted for the academy",
+      "console.staffPhoto.reuse.consentBody": "consent statement: a staff member agrees to a copy of their photo",
+      "console.staffPhoto.reuse.confirm": "consent statement: a staff member agrees to a copy of their photo",
+      "mobile.extras.agree": "payment authorisation: the payer agrees to pay for an extra session",
+      "mobile.extras.consentSession": "payment authorisation: the payer agrees to pay for an extra session",
+      "mobile.extras.consentStanding": "payment authorisation: the payer agrees to a standing charge within a limit",
+      "mobile.desk.payment.cardOnFile.consent": "payment authorisation: the payer agreed to a charge on a stored card",
+      "console.commerce.takePayment.cardOnFile.consent": "payment authorisation: the payer agreed to a charge on a stored card",
+      "mobile.safety.incident.confirmBody": "sign-off statement: a guardian confirms an incident report",
+      "mobile.safety.incident.signOffLabel": "sign-off statement: a guardian confirms an incident report",
+      "console.verification.business.notice": "consent notice: what the verification provider checks, agreed by starting",
+      "console.verification.mine.notice": "consent notice: the ID document and live photo shared with the verification provider, agreed by starting",
+      "marketing.preview.emailFooter": "legal footer: why a person receives a marketing message",
+      "ai.attach.notice.consent": "consent notice: an attachment needs the AI consent of every child it is about",
+      "console.settings.privacy.privacyLeadBody": "privacy notice: who answers for personal data and what the academy stays responsible for",
+      "console.video.privacyNote": "privacy notice: how long raw video is kept",
+      "console.trialVideo.privacyNote": "privacy notice: whose trial video is clipped or measured",
+      "console.facilities.globalIdLinks.privacyBody": "privacy notice: what a global ID lookup reveals",
+      "console.website.coaches.adult.confirm": "attestation: the academy confirms everyone shown is 18 or over",
+      "console.website.picture.confirmNone": "attestation: the academy confirms no person is shown",
+      "console.website.picture.confirmStaff": "attestation: the academy confirms only its staff are shown",
+      "console.community.external.textConfirm": "attestation: the academy confirms the post names no untagged athlete",
+      "console.assistant.error.noConsent": "AI consent text listed in docs/policies/ai-consent-texts.md",
+      "console.assistant.freeTextGuard": "AI notice text listed in docs/policies/ai-consent-texts.md (A3)",
+      "console.trialVideo.consent.textVersion": "consent text label listed in docs/policies/ai-consent-texts.md (B10)",
+      "mobile.ai.error.denied": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "mobile.ai.error.noConsent": "AI consent text listed in docs/policies/ai-consent-texts.md (A4)",
+      "mobile.ai.freeTextGuard": "AI notice text listed in docs/policies/ai-consent-texts.md (A3)",
+      "mobile.ai.sheet.privateScreen": "AI notice text listed in docs/policies/ai-consent-texts.md (A7)",
+      "mobile.ai.steps.label": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "mobile.safety.consents.followBodySelf": "AI consent text listed in docs/policies/ai-consent-texts.md (A2a)",
+      "mobile.safety.consents.introSelf": "AI consent text listed in docs/policies/ai-consent-texts.md (A2a)",
+      "mobile.wallet.ai.description": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "setting.ai.noticeAccepted.description": "AI notice text listed in docs/policies/ai-consent-texts.md",
+      "settings.item.ai.description": "AI notice text listed in docs/policies/ai-consent-texts.md"
+    },
+    "except": {
+      "familyConsent.point.storage.body": "CTO ruling of 28 Nov 2026 (ACA-2523): written in every app language; family-consent-wording.test.ts holds each language to the line docs/policies/ai-consent-texts.md copies, and data-hosting-claims.test.ts names exactly these two keys",
+      "familyConsent.point.processing.body": "CTO ruling of 28 Nov 2026 (ACA-2523): written in every app language; family-consent-wording.test.ts holds each language to the line docs/policies/ai-consent-texts.md copies, and data-hosting-claims.test.ts names exactly these two keys"
+    }
   },
   "allowIdentical": [
     "console.care.safety.kit.consentKind.ai",

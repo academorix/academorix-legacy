@@ -20,6 +20,7 @@ import {
   compareCatalogs,
   duplicateKeys,
   findHardcodedStrings,
+  legalTextKeys,
   usedKeys,
 } from "../src/check/check.ts";
 
@@ -47,9 +48,14 @@ const partialTargets = config.partialTargets ?? [];
 // Keys a full target may leave to English on purpose (ACA-2125 hosting texts wait for a native reader).
 const fallback = config.fallbackToEnglish ?? { targets: [], keys: [] };
 const fallbackPattern = fallback.pattern ? new RegExp(fallback.pattern) : null;
-const fallsBack = (target, key) =>
+const hostingText = (target, key) =>
   (fallback.targets ?? []).includes(target) &&
   ((fallback.keys ?? []).includes(key) || (fallbackPattern?.test(source[key]) ?? false));
+// Legal and consent texts a machine-translated catalogue leaves to the approved language (CTO ruling 29 Nov 2026).
+const legal = config.legalTexts ?? { targets: [], patterns: [], keys: {}, except: {} };
+const legalKeys = new Set(legalTextKeys(source, legal));
+const legalText = (target, key) => (legal.targets ?? []).includes(target) && legalKeys.has(key);
+const fallsBack = (target, key) => hostingText(target, key) || legalText(target, key);
 for (const file of [config.source, ...config.targets, ...partialTargets])
   for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
     error(`${file}: duplicate key "${k}" (only the last value is kept)`);
@@ -68,8 +74,14 @@ for (const target of [...config.targets, ...partialTargets]) {
   } else {
     const kept = r.missing.filter((k) => fallsBack(target, k));
     for (const k of r.missing) if (!kept.includes(k)) error(`${target}: missing "${k}"`);
-    if (kept.length)
-      console.log(`  ${target}: ${kept.length} hosting text(s) fall back to English (ACA-2125)`);
+    const hosting = kept.filter((k) => hostingText(target, k)).length;
+    const legalKept = kept.length - hosting;
+    if (hosting)
+      console.log(`  ${target}: ${hosting} hosting text(s) fall back to English (ACA-2125)`);
+    if (legalKept)
+      console.log(
+        `  ${target}: ${legalKept} legal or consent text(s) show the approved language until sign-off`,
+      );
   }
   for (const i of r.invalid)
     error(

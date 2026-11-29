@@ -412,7 +412,7 @@ export const RecordingRow = defineEntity({
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 /*
- * The coach live view (ACA-2833, Cameras 4; migration 7, behind `venue.cameras.available` + `venue.cameras` +
+ * The coach live view (ACA-2833, Cameras 4; migration 8, behind `venue.cameras.available` + `venue.cameras` +
  * `venue.cameras.liveView`). Ids, times, the ways and a ticket hash only: never a picture, a name, a check-in or a
  * consent answer.
  */

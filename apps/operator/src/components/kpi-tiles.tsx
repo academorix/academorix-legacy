@@ -1,6 +1,6 @@
 import { KPI } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
-import { Skeleton } from "@heroui/react";
+import { Button, Skeleton } from "@heroui/react";
 import { Children, type ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -35,20 +35,26 @@ export function KpiTiles({ label, children }: { label?: string; children: ReactN
 
 /**
  * One figure: a label, the formatted value and an optional short line under it. `to` makes the
- * whole tile a link to the page behind the figure. `state` covers a figure whose own read is still
- * loading or failed (the dashboard loads each block on its own).
+ * whole tile a link to the page behind the figure; `onPress` makes it a toggle button that filters
+ * the list under it (board OpsAcademies: "figure tiles that filter"), pressed while `isSelected`.
+ * `state` covers a figure whose own read is still loading or failed (the dashboard loads each block
+ * on its own).
  */
 export function KpiTile({
   label,
   value,
   hint,
   to,
+  onPress,
+  isSelected = false,
   state = "ready",
 }: {
   label: string;
   value: string;
   hint?: string;
   to?: string;
+  onPress?: () => void;
+  isSelected?: boolean;
   state?: "loading" | "error" | "ready";
 }) {
   const t = useT();
@@ -78,6 +84,23 @@ export function KpiTile({
       </KPI.Content>
     </>
   );
+  if (onPress)
+    // A toggle: pressed reads as the accent tint with a stronger edge, and `aria-pressed` says it,
+    // so the state is never colour alone (ui.md 5g.3 "Current place").
+    return (
+      <KPI className={["min-w-0 p-0", isSelected ? "bg-accent-soft" : "bg-surface"].join(" ")}>
+        <Button
+          fullWidth
+          aria-pressed={isSelected}
+          className="h-full min-w-0 flex-col items-stretch justify-start p-4 text-start font-normal"
+          isDisabled={state !== "ready"}
+          variant="ghost"
+          onPress={onPress}
+        >
+          {body}
+        </Button>
+      </KPI>
+    );
   if (!to) return <KPI className="min-w-0 bg-surface">{body}</KPI>;
   // The link fills the tile, so its name is the tile's text, as before.
   return (

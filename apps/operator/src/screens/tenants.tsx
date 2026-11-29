@@ -8,15 +8,19 @@ import {
   useOperatorSubscriptions,
   useOperatorTenants,
   useSetAcademySuspended,
+  useSupportSession,
 } from "@academorix/api/react";
 import { ACADEMY_PLANS, dataRegion, dataRegionName, isAcademyPlanId } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { ArrowDownToLine, Plus } from "@gravity-ui/icons";
 import {
   Button,
   buttonVariants,
   Description,
   FieldError,
   Label,
+  Link as HeroLink,
+  Pagination,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -26,7 +30,22 @@ import { Link } from "react-router";
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
 import { DetailDrawer } from "@/components/detail-drawer";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { Picker } from "@/components/picker";
+import {
+  ACADEMIES_PAGE_SIZE,
+  academiesCsv,
+  academyFigures,
+  clampPage,
+  pageCount,
+  pageRange,
+  pageSlice,
+  pageWindow,
+  QUICK_VIEWS,
+  selectedQuickView,
+  toggleQuickView,
+  type QuickView,
+} from "@/lib/academies-view";
 import {
   distinctSorted,
   matchesAcademy,
@@ -53,11 +72,32 @@ import { Choice, Facts } from "@/ui";
  * Live → Suspended / Closing) and, separately, its billing state (Trial / Active / Past due /
  * Read-only / Cancelling), plan, usage against the plan's limits, country and age — counts only,
  * never a person. A row opens the academy's page; suspend / reinstate stay one click away here.
+ * Board OpsAcademies adds the figures under the title, the tiles that filter (Live, On trial, Past
+ * due), Export (the academies shown, every page) and "Invite an academy" (roster `support`, the
+ * same as the Invites page), and pages of 25 rows.
  */
+
+const QUICK_LABEL = {
+  live: "ops.lifecycle.live",
+  trial: "ops.billing.trial",
+  pastDue: "ops.billing.pastDue",
+} as const satisfies Record<QuickView, string>;
+
+/** The academies shown as a CSV file in this browser (names, addresses, states and counts; no person). */
+function exportAcademies(csv: string) {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "academies.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
 export function TenantsScreen() {
   const { t, format, locale } = useI18n();
   const q = useOperatorTenants();
   const subs = useOperatorSubscriptions();
+  const canInvite = useSupportSession().data?.capabilities.includes("support") ?? false;
   const [search, setSearch] = useState("");
   const [lifecycle, setLifecycle] = useState<Lifecycle | "all">("all");
   const [billing, setBilling] = useState<Billing | "all">("all");
@@ -84,6 +124,25 @@ export function TenantsScreen() {
   );
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
+  const figures = useMemo(() => academyFigures(q.data ?? [], byTenant), [q.data, byTenant]);
+  const quick = selectedQuickView({ lifecycle, billing });
+  const pressQuick = (view: QuickView) => {
+    const next = toggleQuickView({ lifecycle, billing }, view);
+    setLifecycle(next.lifecycle);
+    setBilling(next.billing);
+  };
+  // Pages: a changed filter starts again at page 1 (React's "adjust state when a prop changes").
+  const [page, setPage] = useState(1);
+  const filterKey = [search, lifecycle, billing, plan, region].join("\u0000");
+  const [pagedFor, setPagedFor] = useState(filterKey);
+  if (pagedFor !== filterKey) {
+    setPagedFor(filterKey);
+    setPage(1);
+  }
+  const current = clampPage(page, rows.length, ACADEMIES_PAGE_SIZE);
+  const pages = pageCount(rows.length, ACADEMIES_PAGE_SIZE);
+  const shown = pageSlice(rows, current, ACADEMIES_PAGE_SIZE);
+  const range = pageRange(current, rows.length, ACADEMIES_PAGE_SIZE);
 
   const columns = tenantColumns({
     t,
@@ -96,6 +155,30 @@ export function TenantsScreen() {
 
   return (
     <ListScreen
+      actions={
+        <>
+          <Button
+            aria-label={t("ops.tenants.exportLabel")}
+            isDisabled={rows.length === 0}
+            size="sm"
+            variant="secondary"
+            onPress={() => exportAcademies(academiesCsv(rows, byTenant))}
+          >
+            <ArrowDownToLine aria-hidden className="size-4" />
+            {t("ops.tenants.export")}
+          </Button>
+          {/* Opens the Invites page, where the invitation is written (the same roster capability). */}
+          {canInvite ? (
+            <HeroLink
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              href="/invites"
+            >
+              <Plus aria-hidden className="size-4" />
+              {t("ops.tenants.invite")}
+            </HeroLink>
+          ) : null}
+        </>
+      }
       after={
         <>
           <DetailDrawer
@@ -158,7 +241,20 @@ export function TenantsScreen() {
           <SuspendDialog academy={target} onClose={() => setTarget(null)} />
         </>
       }
-      description={t("ops.desc.tenants")}
+      description={
+        q.data
+          ? figures.athletes === null
+            ? t("ops.tenants.summaryNoAthletes", {
+                total: format.number(figures.total),
+                regions: format.number(figures.liveRegions),
+              })
+            : t("ops.tenants.summary", {
+                total: format.number(figures.total),
+                regions: format.number(figures.liveRegions),
+                athletes: format.number(figures.athletes),
+              })
+          : t("ops.desc.tenants")
+      }
       emptyText={t("ops.tenants.empty")}
       filters={
         <>
@@ -207,6 +303,23 @@ export function TenantsScreen() {
         </>
       }
       isEmpty={rows.length === 0}
+      kpis={
+        q.data ? (
+          <KpiTiles label={t("ops.tenants.tiles")}>
+            {QUICK_VIEWS.map((view) => (
+              <KpiTile
+                key={view}
+                hint={quick === view ? t("ops.tenants.tileHintOn") : t("ops.tenants.tileHint")}
+                isSelected={quick === view}
+                label={t(QUICK_LABEL[view])}
+                state={view === "live" || !subs.isPending ? "ready" : "loading"}
+                value={format.number(figures[view])}
+                onPress={() => pressQuick(view)}
+              />
+            ))}
+          </KpiTiles>
+        ) : null
+      }
       notice={
         subs.isError ? (
           <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
@@ -216,13 +329,67 @@ export function TenantsScreen() {
       search={{ label: t("ops.tenants.search"), value: search, onChange: setSearch }}
       title={t("ops.tenants.title")}
     >
-      <OpsGrid<OperatorTenant>
-        aria-label={t("ops.tenants.title")}
-        columns={columns}
-        contentClassName="min-w-[1340px]"
-        data={rows}
-        getRowId={(a) => a.id}
-      />
+      <div className="space-y-3">
+        <OpsGrid<OperatorTenant>
+          aria-label={t("ops.tenants.title")}
+          columns={columns}
+          contentClassName="min-w-[1340px]"
+          data={shown}
+          getRowId={(a) => a.id}
+        />
+        <Pagination
+          aria-label={t("ops.list.pages")}
+          className="w-full flex-wrap justify-between gap-x-4 gap-y-2"
+          size="sm"
+        >
+          <Pagination.Summary className="text-xs text-muted tabular-nums">
+            {t("ops.list.showing", {
+              from: format.number(range.from),
+              to: format.number(range.to),
+              total: format.number(range.total),
+            })}
+          </Pagination.Summary>
+          {pages > 1 ? (
+            <Pagination.Content>
+              <Pagination.Item>
+                <Pagination.Previous
+                  aria-label={t("ops.list.previous")}
+                  isDisabled={current === 1}
+                  onPress={() => setPage(current - 1)}
+                >
+                  <Pagination.PreviousIcon />
+                </Pagination.Previous>
+              </Pagination.Item>
+              {pageWindow(current, pages).map((n, i) =>
+                n === "gap" ? (
+                  <Pagination.Item key={`gap-${i}`}>
+                    <Pagination.Ellipsis />
+                  </Pagination.Item>
+                ) : (
+                  <Pagination.Item key={n}>
+                    <Pagination.Link
+                      aria-label={t("ops.list.page", { page: format.number(n) })}
+                      isActive={n === current}
+                      onPress={() => setPage(n)}
+                    >
+                      {format.number(n)}
+                    </Pagination.Link>
+                  </Pagination.Item>
+                ),
+              )}
+              <Pagination.Item>
+                <Pagination.Next
+                  aria-label={t("ops.list.next")}
+                  isDisabled={current === pages}
+                  onPress={() => setPage(current + 1)}
+                >
+                  <Pagination.NextIcon />
+                </Pagination.Next>
+              </Pagination.Item>
+            </Pagination.Content>
+          ) : null}
+        </Pagination>
+      </div>
     </ListScreen>
   );
 }

@@ -173,6 +173,8 @@ export function createFixtureClient(
     applyReferralReward: (...args) => run("applyReferralReward", args),
     applyWorkforceTaskTemplate: (...args) => run("applyWorkforceTaskTemplate", args),
     appPing: (...args) => run("appPing", args),
+    approvalLinkPress: (...args) => run("approvalLinkPress", args),
+    approvalLinkView: (...args) => run("approvalLinkView", args),
     approvals: (...args) => run("approvals", args),
     approveBoost: (...args) => run("approveBoost", args),
     approveCampaign: (...args) => run("approveCampaign", args),

@@ -152,9 +152,9 @@ export default defineCommand({
 
 function write(root, rel, text) {
   const abs = join(root, rel);
-  // a file already formatted by oxfmt counts as unchanged: only whitespace differs
-  if (existsSync(abs) && readFileSync(abs, "utf8").replace(/\s+/g, "") === text.replace(/\s+/g, ""))
-    return false;
+  // a file already formatted by oxfmt counts as unchanged: only whitespace, quotes and trailing commas differ
+  const bare = (t) => t.replace(/[\s"',]/g, "");
+  if (existsSync(abs) && bare(readFileSync(abs, "utf8")) === bare(text)) return false;
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, text);
   return true;

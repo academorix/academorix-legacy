@@ -14,6 +14,9 @@ import { burstSeenKey, confettiPieces, shouldBurst, SPEED_BAR_CLIP } from "./cel
  * academy's logo and name), the brand kit's pennant, a summary of what was set and the way on. One
  * confetti burst when the run completed in this session (`burst`), never on a revisit; reduced
  * motion shows the pennant still with a static tick. Focus lands on the title, like every step.
+ *
+ * `compact` (the personal finish page, ACA-2627, ui.md 5c): one centred column, the one primary
+ * right under the title, then the compact "What's ready" list and the rest, all centred.
  */
 
 const TONE: Record<string, string> = {
@@ -85,6 +88,7 @@ export function Celebration({
   primary,
   secondary,
   burst,
+  compact = false,
 }: {
   title: string;
   subtitle?: string;
@@ -98,6 +102,8 @@ export function Celebration({
    * revisit: nothing is thrown.
    */
   burst?: { fresh: boolean; runId: string | null };
+  /** One narrow centred column with the primary under the title. */
+  compact?: boolean;
 }) {
   const { t } = useI18n();
   const reduce = useReducedMotion() ?? false;
@@ -115,49 +121,61 @@ export function Celebration({
   useEffect(() => {
     if (play && key) markSeen(key);
   }, [play, key]);
-  return (
-    <Card
-      className="relative space-y-6 overflow-hidden p-6 text-center sm:p-8"
-      data-testid="onboarding-celebration"
-    >
-      {play ? <Confetti onDone={() => setPlay(false)} /> : null}
-      {lead ? <div className="flex justify-center">{lead}</div> : null}
-      <motion.div
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="mx-auto max-w-[200px]"
-        initial={reduce ? false : { opacity: 0, scale: 0.9, y: 8 }}
-        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 22 }}
-      >
-        <SpotIllustration name="pennant-win" />
-      </motion.div>
-      <div className="space-y-2">
-        <h1
-          ref={titleRef}
-          className="type-h2 inline-flex items-center justify-center gap-2 outline-none"
-          tabIndex={-1}
-        >
-          {reduce ? (
-            <CircleCheckFill
-              aria-label={t("console.onb.finish.doneMark")}
-              className="size-6 shrink-0 text-success"
-              role="img"
-            />
-          ) : null}
-          {title}
-        </h1>
-        {subtitle ? <p className="type-small mx-auto max-w-md text-muted">{subtitle}</p> : null}
+  const actions =
+    primary || secondary ? (
+      <div className="flex flex-wrap justify-center gap-2">
+        {secondary ? (
+          <Button variant="secondary" onPress={secondary.onPress}>
+            {secondary.label}
+          </Button>
+        ) : null}
+        {primary ? <Button onPress={primary.onPress}>{primary.label}</Button> : null}
       </div>
-      {children ? <div className="mx-auto max-w-2xl text-start">{children}</div> : null}
-      {primary || secondary ? (
-        <div className="flex flex-wrap justify-center gap-2">
-          {secondary ? (
-            <Button variant="secondary" onPress={secondary.onPress}>
-              {secondary.label}
-            </Button>
-          ) : null}
-          {primary ? <Button onPress={primary.onPress}>{primary.label}</Button> : null}
+    ) : null;
+  return (
+    <div className="w-full px-4 py-8 sm:py-12">
+      <Card
+        className={clsx(
+          "relative mx-auto space-y-6 overflow-hidden p-6 text-center sm:p-8",
+          compact ? "max-w-xl" : "max-w-5xl",
+        )}
+        data-testid="onboarding-celebration"
+      >
+        {play ? <Confetti onDone={() => setPlay(false)} /> : null}
+        {lead ? <div className="flex justify-center">{lead}</div> : null}
+        <motion.div
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          className={clsx("mx-auto", compact ? "max-w-[160px]" : "max-w-[200px]")}
+          initial={reduce ? false : { opacity: 0, scale: 0.9, y: 8 }}
+          transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 22 }}
+        >
+          <SpotIllustration name="pennant-win" />
+        </motion.div>
+        <div className="space-y-2">
+          <h1
+            ref={titleRef}
+            className="type-h2 inline-flex items-center justify-center gap-2 outline-none"
+            tabIndex={-1}
+          >
+            {reduce ? (
+              <CircleCheckFill
+                aria-label={t("console.onb.finish.doneMark")}
+                className="size-6 shrink-0 text-success"
+                role="img"
+              />
+            ) : null}
+            {title}
+          </h1>
+          {subtitle ? <p className="type-small mx-auto max-w-md text-muted">{subtitle}</p> : null}
         </div>
-      ) : null}
-    </Card>
+        {compact ? actions : null}
+        {children ? (
+          <div className={clsx("mx-auto", compact ? "max-w-md" : "max-w-2xl text-start")}>
+            {children}
+          </div>
+        ) : null}
+        {compact ? null : actions}
+      </Card>
+    </div>
   );
 }

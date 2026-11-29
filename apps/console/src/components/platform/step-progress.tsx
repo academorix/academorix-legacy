@@ -10,7 +10,8 @@ import { clsx } from "clsx";
  * the caller's `status` (from `stepState` in the domain) decides every indicator, never the
  * position, so a step put off before the current one still shows "to finish". Colour is never
  * the only signal: each state has its own glyph, and a screen reader hears the name plus the
- * state. Names show from `sm` up; on a phone the indicators stay.
+ * state. Names show from `sm` up; on a phone the indicators stay. `readable` sets the names in the
+ * small text style (14 px; the set-up top bar, ACA-2627: never below 13 px).
  */
 export type StepProgressStatus = "done" | "to_finish" | "current" | "upcoming";
 
@@ -40,6 +41,7 @@ export function StepProgress({
   labels,
   ariaLabel,
   className,
+  readable = false,
 }: {
   steps: readonly StepProgressStep[];
   /** Translated state words: said after the name, and "to finish" also shown under it. */
@@ -47,6 +49,8 @@ export function StepProgress({
   /** Leave out when a labelled landmark (`<nav aria-label>`) already names the list. */
   ariaLabel?: string;
   className?: string;
+  /** Names in the small text style (14 px) instead of the Stepper's 11 px. */
+  readable?: boolean;
 }) {
   const current = steps.findIndex((s) => s.status === "current");
   return (
@@ -65,11 +69,23 @@ export function StepProgress({
               )}
             </Stepper.Indicator>
             <Stepper.Content aria-hidden className="hidden max-w-full min-w-0 sm:flex">
-              <Stepper.Title className={clsx("max-w-full truncate", TITLE[step.status])}>
+              <Stepper.Title
+                className={clsx(
+                  "max-w-full truncate",
+                  readable && "type-small",
+                  readable && step.status === "current" && "font-semibold!",
+                  TITLE[step.status],
+                )}
+              >
                 {step.label}
               </Stepper.Title>
               {step.status === "to_finish" ? (
-                <Stepper.Description className="max-w-full truncate text-warning-text opacity-100">
+                <Stepper.Description
+                  className={clsx(
+                    "max-w-full truncate text-warning-text opacity-100",
+                    readable && "type-caption",
+                  )}
+                >
                   {labels.toFinish}
                 </Stepper.Description>
               ) : null}

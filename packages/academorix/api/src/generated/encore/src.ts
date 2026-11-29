@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { attendance } from "./attendance";
+import type { people } from "./people";
 import type { studio } from "./studio";
 import type { reports } from "./reports";
 import type { finance } from "./finance";
@@ -104,9 +106,29 @@ export namespace src {
     }
 
     /**
-     * What an outside assistant may be granted. Paying is never a scope.
+     * The area scopes (v2): what a new grant may hold.
      */
-    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
+    export type AiConnectorAreaScope = "family.read" | "family.book" | "schedule.read" | "attendance.write" | "people.read" | "finance.read" | "finance.remind" | "reports.read" | "drafts.write" | "help.read"
+
+    /**
+     * Which catalogue a consent screen offers: v1 (guardians, pasted token) or the area scopes.
+     */
+    export type AiConnectorCatalogue = "legacy" | "area"
+
+    /**
+     * The v1 billing scopes: still valid on the guardian grants that hold them, never offered by v2.
+     */
+    export type AiConnectorLegacyScope = "billing.read" | "bookings.with_confirmation"
+
+    /**
+     * Any scope a stored grant may hold.
+     */
+    export type AiConnectorScope = AiConnectorAreaScope | AiConnectorLegacyScope
+
+    /**
+     * The switch a scope comes through: families and adult athletes, or staff.
+     */
+    export type AiConnectorSide = "family" | "staff"
 
     /**
      * Never on any setting: the AI points to the control and the person presses it.
@@ -118,7 +140,7 @@ export namespace src {
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "attendance.mark" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
 
     /**
      * read = answers from records; draft = text the person reviews; act = an action (approval card).

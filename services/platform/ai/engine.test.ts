@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { BEDROCK_MODEL, BEDROCK_REGION } from "./bedrock-policy";
 import { MODEL_ID } from "./config";
-import { providerFailure } from "./engine";
+import { bedrockExceptionName, providerFailure } from "./engine";
 
 /*
  * The owner's provider set (2026-11-12): the Claude API through `@ai-sdk/anthropic`, and Z.ai
@@ -56,5 +56,43 @@ describe("providerFailure", () => {
 
   it("handles a non-Error throw", () => {
     expect(providerFailure("boom")).toEqual({ status: 0, type: null, message: "boom" });
+  });
+});
+
+describe("bedrockExceptionName", () => {
+  // Bedrock Mantle answers in OpenAI's body shape; the AWS exception is in the header.
+  const denied = () =>
+    Object.assign(new Error("fake AccessDeniedException"), {
+      name: "AI_APICallError",
+      statusCode: 403,
+      responseBody: JSON.stringify({ error: { type: "permission_error", message: "x" } }),
+      responseHeaders: {
+        "x-amzn-errortype":
+          "AccessDeniedException:http://internal.amazon.com/coral/com.amazon.bedrock/",
+      },
+    });
+
+  it("reads the x-amzn-errortype name, cut at the first ':', while providerFailure keeps the body type", () => {
+    expect(bedrockExceptionName(denied())).toBe("AccessDeniedException");
+    expect(providerFailure(denied()).type).toBe("permission_error");
+  });
+
+  it("finds it on a retry error's last error or on a cause", () => {
+    expect(bedrockExceptionName({ name: "AI_RetryError", lastError: denied() })).toBe(
+      "AccessDeniedException",
+    );
+    expect(bedrockExceptionName(new Error("wrapped", { cause: denied() }))).toBe(
+      "AccessDeniedException",
+    );
+  });
+
+  it("is null without the header, for a header that isn't a plain name, or for a non-object", () => {
+    expect(bedrockExceptionName(new Error("fetch failed"))).toBeNull();
+    expect(bedrockExceptionName("boom")).toBeNull();
+    expect(bedrockExceptionName(null)).toBeNull();
+    expect(
+      bedrockExceptionName({ responseHeaders: { "x-amzn-errortype": "not a name; x=1" } }),
+    ).toBeNull();
+    expect(bedrockExceptionName({ responseHeaders: { "x-amzn-errortype": 7 } })).toBeNull();
   });
 });

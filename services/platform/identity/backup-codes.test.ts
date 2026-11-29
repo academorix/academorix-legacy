@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
@@ -17,6 +17,8 @@ import {
 } from "./backup-codes";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { devSentKinds } from "./mailer";
+import { settleFactorOn } from "./operator-recovery-store";
 
 /*
  * ACA-2707: identity's own backup codes (backup-codes.ts, backup-codes-plugin.ts, step-up.ts).
@@ -382,6 +384,157 @@ describe("the factor list (GET /identity/me/security)", () => {
     const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
     const me = await identity.mySecurity({ authData: a });
     expect(me).toMatchObject({ passkeys: 1, totp: false, backupCodesRemaining: 10 });
+  });
+});
+
+/* ACA-2764: backup codes for every account with a second step. */
+
+describe("backup codes for every account (ACA-2764)", () => {
+  it("a passkey-only account gets ten codes when its passkey is turned on; mySecurity counts them", async () => {
+    const who = await account("bcpkonly");
+    await addPasskey(who.uuid);
+    // What `/passkey/verify-registration`'s after-hook runs (backup-codes-plugin.ts).
+    const settled = await settleFactorOn(who.uuid, "passkey");
+    expect(settled?.codes).toHaveLength(10);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    const s = await plainSession(who.uuid);
+    const me = await identity.mySecurity({
+      authData: await resolveAuth({ authorization: `Bearer ${s.token}` }),
+    });
+    expect(me).toMatchObject({
+      passkeys: 1,
+      totp: false,
+      backupCodesRemaining: 10,
+      backupCodesNeeded: false,
+    });
+    // A second passkey keeps the saved codes (it makes none while unused ones are left).
+    await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+      VALUES (${`pk2-${who.uuid}`}, ${"test-public-key"}, ${who.uuid}, ${`cred2-${who.uuid}`}, 0, 'multiDevice', true)`;
+    expect((await settleFactorOn(who.uuid, "passkey"))?.codes ?? null).toBeNull();
+    for (const c of settled?.codes ?? []) expect(await consumeBackupCode(who.uuid, c)).toBe(true);
+  });
+
+  it("an account with a factor and no codes left is told to make new ones", async () => {
+    const who = await account("bcneeded");
+    await addPasskey(who.uuid);
+    const s = await plainSession(who.uuid);
+    const me = await identity.mySecurity({
+      authData: await resolveAuth({ authorization: `Bearer ${s.token}` }),
+    });
+    expect(me).toMatchObject({ backupCodesRemaining: 0, backupCodesNeeded: true });
+  });
+
+  it("a reused code gets the same single refusal as a wrong one (step-up)", async () => {
+    const who = await account("bcreuse");
+    await addPasskey(who.uuid);
+    const [code = ""] = await issueBackupCodes(who.uuid);
+    const s = await plainSession(who.uuid);
+    const a = await resolveAuth({ authorization: `Bearer ${s.token}` });
+    await identity.stepUp({ idempotencyKey: idem(), code }, { authData: a });
+    const reused = await refusal(
+      identity.stepUp({ idempotencyKey: idem(), code }, { authData: a }),
+    );
+    const wrong = await refusal(
+      identity.stepUp({ idempotencyKey: idem(), code: "zzzzz-zzzzz" }, { authData: a }),
+    );
+    expect(reused).toEqual(wrong);
+    expect(reused.code).toBe("permission_denied");
+  });
+
+  it("a reused code gets the same single refusal as a wrong one (sign-in's second step)", async () => {
+    const who = await account("bcreusesignin", true);
+    const token = (await getAuth().api.signInEmail({ body: { email: who.email, password } })).token;
+    const headers = new Headers({ authorization: `Bearer ${token}` });
+    const enabled: unknown = await (await call("enableTwoFactor", { password }, headers)).json();
+    const codes = stringsOf(fieldOf(enabled, "backupCodes"));
+    const secret = new URL(String(fieldOf(enabled, "totpURI"))).searchParams.get("secret") ?? "";
+    expect((await call("verifyTOTP", { code: totpNow(secret) }, headers)).status).toBe(200);
+    const challenge = async () => {
+      const step1 = await call("signInEmail", { email: who.email, password });
+      const cookie = step1.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0])
+        .join("; ");
+      return new Headers({ cookie });
+    };
+    expect((await call("verifyBackupCode", { code: codes[0] }, await challenge())).status).toBe(
+      200,
+    );
+    const reused = await call("verifyBackupCode", { code: codes[0] }, await challenge());
+    const wrong = await call("verifyBackupCode", { code: "zzzzz-zzzzz" }, await challenge());
+    expect(reused.status).toBe(wrong.status);
+    expect(await reused.json()).toEqual(await wrong.json());
+  });
+
+  it("making new codes without a fresh factor is refused and keeps the old set", async () => {
+    const who = await account("bcregenno");
+    await addPasskey(who.uuid);
+    const old = await issueBackupCodes(who.uuid);
+    const s = await plainSession(who.uuid);
+    const r = await call("generateBackupCodes", {}, s.headers);
+    expect(r.status).toBe(403);
+    expect(await errorCode(r)).toBe("SECOND_FACTOR_REQUIRED");
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(await consumeBackupCode(who.uuid, old[0] ?? "")).toBe(true);
+    expect(devSentKinds(who.email)).not.toContain("backup_codes_regenerated");
+  });
+
+  it("with a fresh factor the old set is void, the person is emailed and it is a security event", async () => {
+    const who = await account("bcregenyes");
+    await addPasskey(who.uuid);
+    const old = await issueBackupCodes(who.uuid);
+    const s = await plainSession(who.uuid);
+    await db.exec`UPDATE session SET "secondFactor" = 'passkey', "secondFactorAt" = now()
+      WHERE token = ${s.token}`;
+    const made = await call("generateBackupCodes", {}, s.headers);
+    expect(made.status).toBe(200);
+    const fresh = stringsOf(fieldOf(await made.json(), "backupCodes"));
+    expect(fresh).toHaveLength(10);
+    for (const c of old) expect(await consumeBackupCode(who.uuid, c)).toBe(false);
+    expect(await unusedBackupCodes(who.uuid)).toBe(10);
+    expect(devSentKinds(who.email)).toContain("backup_codes_regenerated");
+    const events = await db.queryAll<{ details: Record<string, unknown> }>`
+      SELECT details FROM security_events
+      WHERE actor_id = ${who.userId} AND action = 'backup_codes.regenerated'`;
+    expect(events).toHaveLength(1);
+    // Ids and a count only: never a code.
+    const recorded = JSON.stringify(events[0]?.details ?? {});
+    for (const c of fresh) expect(recorded).not.toContain(normalizeBackupCode(c) ?? c);
+  });
+});
+
+describe("no backup code is stored in the clear (schema, ACA-2764)", () => {
+  it("the table has only an id, the account, a keyed hash and bookkeeping columns", async () => {
+    const cols = await db.queryAll<{ column_name: string; data_type: string }>`
+      SELECT column_name, data_type FROM information_schema.columns
+      WHERE table_name = 'backup_codes' ORDER BY column_name`;
+    expect(cols.map((c) => c.column_name).sort()).toEqual(
+      ["batch_id", "code_hash", "created_at", "id", "pending", "used_at", "user_id"].sort(),
+    );
+  });
+
+  it("every stored value is a 64-hex keyed hash: not the code, not an unkeyed hash of it", async () => {
+    const who = await account("bcschema");
+    const codes = await issueBackupCodes(who.uuid);
+    const rows = await db.queryAll<{ code_hash: string; batch_id: string; id: string }>`
+      SELECT code_hash, batch_id::text, id::text FROM backup_codes WHERE user_id = ${who.uuid}`;
+    expect(rows).toHaveLength(10);
+    for (const r of rows) {
+      expect(r.code_hash).toMatch(/^[0-9a-f]{64}$/);
+      for (const c of codes) {
+        const canonical = normalizeBackupCode(c) ?? "";
+        for (const v of [r.code_hash, r.batch_id, r.id]) {
+          expect(v).not.toContain(canonical);
+          expect(v).not.toContain(c);
+        }
+        expect(r.code_hash).not.toBe(createHash("sha256").update(canonical).digest("hex"));
+        expect(r.code_hash).not.toBe(createHash("sha256").update(c).digest("hex"));
+      }
+    }
+    // Better Auth's own (reversible) store keeps none of ours.
+    const ba = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
+    expect(ba?.n ?? 0).toBe(0);
   });
 });
 

@@ -23,7 +23,7 @@ import { consoleRoleOf } from "./console-role";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
-import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
+import { operatorEnrolmentOf, operatorSessionInfo } from "./operator-session";
 import { memberSessionLocked } from "./session-lock";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
@@ -307,6 +307,10 @@ export async function authDataFor(
   // operator authority only inside the operator maximum age and idle timeout, and only while
   // the account still has a second factor. Never computed for an API key or an Impersonation
   // Session (neither carries operator authority).
+  // ACA-2764: and only once enrolment is complete (two factors plus unused backup codes). An
+  // operator with one factor keeps the factor stamp (so this session can add the second one) but
+  // the state reads `enrol`, which lib/support-access.ts refuses for every operator surface. An
+  // idle or expired session says so first: unlock or sign in, then finish enrolment.
   const operatorPolicy =
     operator && !actingFor
       ? await Promise.all([
@@ -315,7 +319,7 @@ export async function authDataFor(
             createdAt: id.sessionCreatedAt,
             secondFactorAt: id.secondFactorAt,
           }),
-          operatorFactorEnrolled(id.userUuid),
+          operatorEnrolmentOf(id.userUuid),
         ])
       : null;
   // A per-tab hint never moves an API key or a support session off its pinned academy.
@@ -352,12 +356,23 @@ export async function authDataFor(
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
     // An operator whose account no longer has a factor loses the stamp (≤ 60 s, see above).
     secondFactor:
-      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactor ?? null),
+      actingFor || (operatorPolicy && !operatorPolicy[1].factor) ? null : (id.secondFactor ?? null),
     secondFactorAt:
-      actingFor || (operatorPolicy && !operatorPolicy[1]) ? null : (id.secondFactorAt ?? null),
+      actingFor || (operatorPolicy && !operatorPolicy[1].factor)
+        ? null
+        : (id.secondFactorAt ?? null),
     // An organization realm's single sign-on step-up; never inside an Impersonation Session.
     ssoStepUpAt: actingFor ? null : (id.ssoStepUpAt ?? null),
-    ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
+    ...(operatorPolicy
+      ? {
+          operatorSession:
+            operatorPolicy[0].state === "active" &&
+            operatorPolicy[1].factor &&
+            !operatorPolicy[1].complete
+              ? { ...operatorPolicy[0], state: "enrol" }
+              : operatorPolicy[0],
+        }
+      : {}),
     ...(sessionLocked ? { sessionLocked: true } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),

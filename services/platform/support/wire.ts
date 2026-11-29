@@ -109,11 +109,13 @@ export interface SupportSessionWire {
   /**
    * The operator session policy for this session (null when not an operator): `idle` = locked
    * until a second factor is proved again (the Ops app shows its lock screen), `expired` = past
-   * the operator maximum age (it signs out). The server refuses every operator route in both
-   * states; this only tells the app which screen to show and when to lock itself.
+   * the operator maximum age (it signs out), `enrol` = the operator has one second factor or no
+   * unused backup codes (ACA-2764: Ops opens with two factors plus codes; the app asks for what is
+   * missing). The server refuses every operator route in these states; this only tells the app
+   * which screen to show and when to lock itself.
    */
   operatorSession: {
-    state: "active" | "idle" | "expired";
+    state: "active" | "idle" | "expired" | "enrol";
     /** When the session passes the operator maximum age, ISO 8601. */
     expiresAt: string;
     /** The idle timeout in minutes (the app's own lock timer). */

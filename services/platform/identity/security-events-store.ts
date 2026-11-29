@@ -38,6 +38,8 @@ export const SECURITY_ACTIONS = [
   "passkey.ceremony_failed",
   "backup_codes.issued",
   "backup_code.used",
+  // ACA-2764: the person made a new set after a fresh second factor (the old set is void).
+  "backup_codes.regenerated",
   "operator_recovery.requested",
   "operator_recovery.approved",
   "operator_recovery.declined",

@@ -768,23 +768,42 @@ describe("passwordless Ops sign-in", () => {
           "/two-factor/enable",
           "/two-factor/disable",
           "/two-factor/get-totp-uri",
-          "/two-factor/generate-backup-codes",
         ]),
       );
       expect(PASSWORDLESS_TWO_FACTOR_PATHS).not.toContain("/two-factor/verify-totp");
-      for (const route of [
-        "enableTwoFactor",
-        "getTOTPURI",
-        "generateBackupCodes",
-        "disableTwoFactor",
-      ] as const) {
+      // ACA-2764: backup codes are every account's; identity answers those routes itself.
+      expect(PASSWORDLESS_TWO_FACTOR_PATHS).not.toContain("/two-factor/generate-backup-codes");
+      for (const route of ["enableTwoFactor", "getTOTPURI", "disableTwoFactor"] as const) {
         const r = await call(route, {}, plain.headers);
         expect(r.status, route).toBe(403);
         expect(await errorCode(r), route).toBe("OPERATOR_PASSWORDLESS_ROSTER_ONLY");
       }
+      // With no factor there are no codes to make (and nothing about the account changes).
+      const noFactor = await call("generateBackupCodes", {}, plain.headers);
+      expect(noFactor.status).toBe(400);
+      expect(await errorCode(noFactor)).toBe("NO_SECOND_FACTOR");
       const row = await db.queryRow<{ n: number }>`
         SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${who.uuid}`;
       expect(row?.n ?? 0).toBe(0);
+    });
+
+    it("ACA-2764: a passkey-only member with no password makes new backup codes after a fresh passkey", async () => {
+      const who = await account("si3pkcodes", "Pia Passkey");
+      await db.exec`INSERT INTO "passkey" (id, "publicKey", "userId", "credentialID", counter, "deviceType", "backedUp")
+        VALUES (${`pk-si3-${who.uuid}`}, ${"test-public-key"}, ${who.uuid}, ${`cred-si3-${who.uuid}`}, 0, 'multiDevice', true)`;
+      const s = await plainSession(who.uuid);
+      // A session alone (no factor proved) is refused by identity's own rule, never by SI-3.
+      const stale = await call("generateBackupCodes", {}, s.headers);
+      expect(stale.status).toBe(403);
+      expect(await errorCode(stale)).toBe("SECOND_FACTOR_REQUIRED");
+      await db.exec`UPDATE session SET "secondFactor" = 'passkey', "secondFactorAt" = now()
+        WHERE token = ${s.token}`;
+      const made = await call("generateBackupCodes", {}, s.headers);
+      expect(made.status).toBe(200);
+      const body: unknown = await made.json();
+      const codes: unknown =
+        body !== null && typeof body === "object" ? Reflect.get(body, "backupCodes") : null;
+      expect(Array.isArray(codes) ? codes.length : 0).toBe(10);
     });
 
     it("SI-3: with the flag off, an invited operator with no password is refused two-step too", async () => {
@@ -1531,7 +1550,10 @@ describe("passwordless Ops sign-in", () => {
     await forgetOperatorSession();
     const a = await resolveAuth({ authorization: `Bearer ${token3}` });
     expect(a.secondFactor).toBe("totp");
-    expect(operatorFactorSatisfied(a)).toBe(true);
+    // ACA-2764: the first factor (with its codes) is proved, but Ops opens only with a second
+    // factor too: the operator state reads `enrol` and the gate asks for a passkey next.
+    expect(a.operatorSession?.state).toBe("enrol");
+    expect(operatorFactorSatisfied(a)).toBe(false);
     // First use with a factor ends the invited state.
     await support.supportSession({ authData: a });
     expect((await support.isOperator({ userId: invited.userId })).enrolUntil).toBeNull();

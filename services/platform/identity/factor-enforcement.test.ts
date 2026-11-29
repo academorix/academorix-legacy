@@ -6,6 +6,7 @@ import { iam, identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
+import { issueBackupCodes } from "./backup-codes";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { resetFactorEnforcement } from "./factor-enforcement";
@@ -75,8 +76,15 @@ async function setPolicy(academy: Academy, requireFor: string[], graceDays: numb
   resetFactorEnforcement();
 }
 
-const enrolTotp = (userId: string) =>
+/** Two-step on, without codes (an account enrolled before ACA-2764, or one that used them all). */
+const totpOnly = (userId: string) =>
   db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${fromPublicId("user", userId)}`;
+
+/** Two-step on and backup codes made: the requirement met (ACA-2764). */
+const enrolTotp = async (userId: string) => {
+  await totpOnly(userId);
+  await issueBackupCodes(fromPublicId("user", userId));
+};
 
 describe("identity: second-factor enforcement (BL 3.1)", () => {
   let A: Academy;
@@ -124,6 +132,47 @@ describe("identity: second-factor enforcement (BL 3.1)", () => {
     expect(after.factorEnrolmentDue).toBeUndefined();
     expect(after.grants.map((g) => g.role)).toContain("admin");
     expect(after.permissions.length).toBeGreaterThan(0);
+  });
+
+  it("ACA-2764: a factor without unused backup codes is still due; making codes opens the academy", async () => {
+    await setPolicy(A, DEFAULT_ROLES, 0);
+    const admin = await member(A, "admin");
+    await totpOnly(admin.userId);
+    const blocked = await admin.auth();
+    expect(blocked).toMatchObject({ factorEnrolmentDue: true, grants: [] });
+    expect(await identity.mySecurity({ authData: blocked })).toMatchObject({
+      requirement: "required",
+      totp: true,
+      backupCodesRemaining: 0,
+      backupCodesNeeded: true,
+      enrolmentDue: true,
+    });
+
+    await issueBackupCodes(fromPublicId("user", admin.userId));
+    const after = await admin.auth();
+    expect(after.factorEnrolmentDue).toBeUndefined();
+    expect(after.grants.map((g) => g.role)).toContain("admin");
+    expect(await identity.mySecurity({ authData: after })).toMatchObject({
+      backupCodesRemaining: 10,
+      backupCodesNeeded: false,
+      enrolmentDue: false,
+      graceEndsAt: null,
+    });
+  });
+
+  it("ACA-2764: during the grace period a factor without codes is not blocked, but told", async () => {
+    await setPolicy(A, DEFAULT_ROLES, 14);
+    const admin = await member(A, "admin");
+    await totpOnly(admin.userId);
+    const a = await admin.auth();
+    expect(a.factorEnrolmentDue).toBeUndefined();
+    const s = await identity.mySecurity({ authData: a });
+    expect(s).toMatchObject({
+      requirement: "required",
+      backupCodesNeeded: true,
+      enrolmentDue: false,
+    });
+    expect(s.graceEndsAt).not.toBeNull();
   });
 
   it("roles the policy doesn't name are unaffected", async () => {

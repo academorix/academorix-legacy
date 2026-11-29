@@ -309,6 +309,15 @@ export interface PasskeySummaryWire {
   deviceType: string | null;
 }
 
+/**
+ * The passkey the platform created, plus (ACA-2764) the backup codes issued with it: ten new
+ * codes when the account had none left or enrolled through recovery, else none. Shown once by the
+ * app; a replayed request (same idempotency key) answers without them, so they are never kept.
+ */
+export interface NativePasskeyVerifyResponse extends PasskeySummaryWire {
+  backupCodes: string[];
+}
+
 const NOT_CONFIGURED = "passkeys aren't set up for this app on this platform yet";
 
 /** The origin the platform wrote into clientDataJSON, if it is one this app may report. */
@@ -380,7 +389,7 @@ export const nativePasskeyOptions = api(
 /** `POST /identity/me/passkeys/native/verify` — store the passkey the platform created. */
 export const nativePasskeyVerify = api(
   { expose: true, auth: true, method: "POST", path: "/identity/me/passkeys/native/verify" },
-  async (req: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> =>
+  async (req: NativePasskeyVerifyRequest): Promise<NativePasskeyVerifyResponse> =>
     guard(async () => {
       const a = caller();
       if (!CHALLENGE.test(req.challenge))
@@ -391,7 +400,10 @@ export const nativePasskeyVerify = api(
         envConfig().passkeyNativeOrigins,
       );
       if (!origin) throw coded.failedPrecondition("identity_not_configured", NOT_CONFIGURED);
-      return idempotent(
+      // The codes leave only in this answer: they stay out of the idempotency record (a replay
+      // answers with the passkey and no codes; the person makes new ones if they lost them).
+      let backupCodes: string[] = [];
+      const passkey = await idempotent(
         idempotencyStore,
         {
           tenant: null,
@@ -415,6 +427,10 @@ export const nativePasskeyVerify = api(
             createdAt?: Date | string | null;
             deviceType?: string | null;
           };
+          const issued: unknown = Reflect.get(pk, "backupCodes");
+          backupCodes = Array.isArray(issued)
+            ? issued.filter((c): c is string => typeof c === "string")
+            : [];
           return {
             id: pk.id,
             name: pk.name ?? null,
@@ -423,5 +439,6 @@ export const nativePasskeyVerify = api(
           };
         },
       );
+      return { ...passkey, backupCodes };
     }),
 );

@@ -45,6 +45,7 @@ export type AuthEmailKind =
   | "password_changed"
   | "factor_added"
   | "factor_removed"
+  | "backup_codes_regenerated"
   | "step_up_code";
 
 /** What each kind needs. `url` is always a credential or leads to one — never logged. */
@@ -121,6 +122,18 @@ export type AuthEmail =
       firstName?: string | null;
       /** Dedupes provider retries (e.g. factor hash + timestamp). */
       dedupe: string;
+    }
+  | {
+      /**
+       * ACA-2764: the person made a new set of backup codes (after a fresh second factor); the old
+       * set no longer works. Always sent, like every security alert. Never carries a code.
+       */
+      kind: "backup_codes_regenerated";
+      to: string;
+      at: Date;
+      firstName?: string | null;
+      /** Dedupes provider retries (the account and the moment). */
+      dedupe: string;
     };
 
 /** A coarse, version-free browser / OS pair ("Chrome", "macOS"); null when unrecognised. */
@@ -144,6 +157,8 @@ interface OutboxEntry {
 }
 
 const devOutbox = new Map<string, OutboxEntry>();
+/** Which kinds were sent to an address (local / test only; never a link, code or body). */
+const devSent = new Map<string, AuthEmailKind[]>();
 
 /**
  * The language a pending sign-up (or a reset request) asked for, keyed by address, so the email
@@ -168,6 +183,15 @@ export function pendingLocaleOf(email: string): EmailLocale | null {
 export function devOutboxEntry(email: string): OutboxEntry | null {
   if (!isLocal()) return null;
   return devOutbox.get(normalizeEmail(email)) ?? null;
+}
+
+/**
+ * The kinds of account email sent to `email`, oldest first (local / test only; empty elsewhere).
+ * Lets a test see that an alert without a link (a security alert) went out.
+ */
+export function devSentKinds(email: string): readonly AuthEmailKind[] {
+  if (!isLocal()) return [];
+  return devSent.get(normalizeEmail(email)) ?? [];
 }
 
 /** Request locale → remembered sign-up locale → the account's saved locale → English. */
@@ -406,6 +430,17 @@ export function renderAuthEmail(
         expiresInMinutes: input.expiresInMinutes,
         locale,
       });
+    case "backup_codes_regenerated":
+      // The factor-changed alert names backup codes as "regenerated" in every language.
+      return renderEmail("factor-changed", {
+        firstName: input.firstName,
+        change: "added",
+        factor: "backup_codes",
+        at: formatAt(input.at, locale),
+        reviewUrl: consolePage("/me/security"),
+        resetUrl: authPage("/forgot-password"),
+        locale,
+      });
     case "factor_added":
     case "factor_removed":
       return renderEmail("factor-changed", {
@@ -427,6 +462,11 @@ export const RESET_PASSWORD_TTL_SECONDS = 60 * 60;
 export async function sendAuthEmail(input: AuthEmail & { locale?: string | null }): Promise<void> {
   const email = normalizeEmail(input.to);
   const url = "url" in input ? input.url : null;
+  if (isLocal()) {
+    const sent = devSent.get(email) ?? [];
+    devSent.set(email, [...sent.slice(-49), input.kind]);
+    if (devSent.size > 5_000) devSent.clear();
+  }
   if (isLocal() && url)
     devOutbox.set(email, {
       kind: input.kind,

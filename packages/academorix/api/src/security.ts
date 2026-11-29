@@ -9,8 +9,16 @@ export interface MySecurity {
   passkeys: number;
   /** Two-step verification (TOTP) is on. */
   totp: boolean;
-  /** Unused backup codes; null when two-step is off. */
+  /**
+   * Unused backup codes (ACA-2764: every account with a passkey or an authenticator app has them);
+   * null when the account has no second factor (or they could not be counted).
+   */
   backupCodesRemaining: number | null;
+  /**
+   * The account has a second factor but no unused backup codes: make new ones. Part of the
+   * requirement when the academy requires a second step for the member's role.
+   */
+  backupCodesNeeded: boolean;
   /** required: the active academy's Security Policy covers a role the member holds there. */
   requirement: "none" | "recommended" | "required";
   /** required and not yet enrolled: when the grace period ends (ISO). */

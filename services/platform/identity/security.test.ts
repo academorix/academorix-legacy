@@ -85,6 +85,69 @@ describe("securityStatusFrom", () => {
     });
     expect(noFactor).toMatchObject({ passkeys: 0, backupCodesRemaining: null });
   });
+
+  it("ACA-2764: a covered role needs unused backup codes too; past the grace period it is due", () => {
+    const policy = { requireFor: ["admin"], graceDays: 7 };
+    const late = new Date(NOW.getTime() - 30 * DAY);
+    const noCodes = securityStatusFrom({
+      roles: ["admin"],
+      policy,
+      graceStartedAt: late,
+      factors: { passkeys: 1, totp: false },
+      backupCodesRemaining: 0,
+      now: NOW,
+    });
+    expect(noCodes).toMatchObject({
+      requirement: "required",
+      backupCodesRemaining: 0,
+      backupCodesNeeded: true,
+      enrolmentDue: true,
+    });
+    expect(noCodes.graceEndsAt).not.toBeNull();
+    const inGrace = securityStatusFrom({
+      roles: ["admin"],
+      policy,
+      graceStartedAt: new Date(NOW.getTime() - DAY),
+      factors: { passkeys: 1, totp: false },
+      backupCodesRemaining: 0,
+      now: NOW,
+    });
+    expect(inGrace).toMatchObject({ backupCodesNeeded: true, enrolmentDue: false });
+    const withCodes = securityStatusFrom({
+      roles: ["admin"],
+      policy,
+      graceStartedAt: late,
+      factors: { passkeys: 1, totp: false },
+      backupCodesRemaining: 1,
+      now: NOW,
+    });
+    expect(withCodes).toMatchObject({
+      backupCodesNeeded: false,
+      enrolmentDue: false,
+      graceEndsAt: null,
+    });
+  });
+
+  it("ACA-2764: codes that could not be counted never block; no factor never needs codes", () => {
+    const unknown = securityStatusFrom({
+      roles: ["admin"],
+      policy: { requireFor: ["admin"], graceDays: 0 },
+      graceStartedAt: new Date(NOW.getTime() - 30 * DAY),
+      factors: { passkeys: 0, totp: true },
+      backupCodesRemaining: null,
+      now: NOW,
+    });
+    expect(unknown).toMatchObject({ backupCodesNeeded: false, enrolmentDue: false });
+    const nothing = securityStatusFrom({
+      roles: [],
+      policy: null,
+      graceStartedAt: null,
+      factors: none,
+      backupCodesRemaining: 0,
+      now: NOW,
+    });
+    expect(nothing.backupCodesNeeded).toBe(false);
+  });
 });
 
 describe("native passkey helpers", () => {

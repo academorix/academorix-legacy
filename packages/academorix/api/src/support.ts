@@ -115,14 +115,15 @@ export interface SupportSession {
   /**
    * The operator session policy for this session (null when not an operator; absent from an
    * older server): `idle` = locked until a second factor is proved again, `expired` = past the
-   * operator maximum age (sign in again). The server refuses every operator route in both
-   * states; the Ops app only shows the matching screen and runs its own lock timer.
+   * operator maximum age (sign in again), `enrol` = one second factor or no unused backup codes
+   * (ACA-2764: Ops opens with two factors plus codes). The server refuses every operator route in
+   * these states; the Ops app only shows the matching screen and runs its own lock timer.
    */
   operatorSession?: OperatorSessionState | null;
 }
 
 export interface OperatorSessionState {
-  state: "active" | "idle" | "expired";
+  state: "active" | "idle" | "expired" | "enrol";
   /** When the session passes the operator maximum age. */
   expiresAt: Iso;
   /** The idle timeout in minutes. */
@@ -141,6 +142,11 @@ export const OPERATOR_STEP_UP_CODE = "operator_step_up_required";
 export const OPERATOR_SESSION_LOCKED_CODE = "operator_session_locked";
 /** The operator session passed its maximum age: sign in again. */
 export const OPERATOR_SESSION_EXPIRED_CODE = "operator_session_expired";
+/**
+ * ACA-2764: the operator has one second factor or no unused backup codes. Ops opens with two
+ * factors (a passkey and the app, or two passkeys) plus backup codes; the gate asks for the rest.
+ */
+export const OPERATOR_ENROLMENT_INCOMPLETE_CODE = "operator_enrolment_incomplete";
 
 export interface OperatorTenant {
   id: string;

@@ -76,7 +76,7 @@ import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
-import { FACTOR_LOCKOUT } from "./backup-code-rule";
+import { FACTOR_LOCKOUT, TOTP_POLICY } from "./backup-code-rule";
 import { backupCodesPlugin } from "./backup-codes-plugin";
 import { dropStaleTotpSetUp } from "./operator-recovery-store";
 import { sessionLockPlugin } from "./session-lock-plugin";
@@ -597,9 +597,12 @@ function create(
       // ACA-2707: Better Auth makes no backup codes of its own (it would store them encrypted, not
       // hashed): identity keeps them in its own table and answers every backup-code route itself
       // (backup-codes-plugin.ts, below). The lockout is the one backup codes share (backup-code-rule.ts).
+      // ACA-2764: the authenticator's codes are pinned (six digits, 30 s, ±1 step: TOTP_POLICY in
+      // backup-code-rule.ts; totp-window.test.ts proves the window through the real route).
       twoFactor({
         issuer: "Academorix",
         allowPasswordless: true,
+        totpOptions: { period: TOTP_POLICY.period, digits: TOTP_POLICY.digits },
         backupCodeOptions: { customBackupCodesGenerate: () => [] },
         accountLockout: {
           enabled: true,

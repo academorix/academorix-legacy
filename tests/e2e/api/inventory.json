@@ -7494,7 +7494,7 @@
      "tours"
     ]
    },
-   "source": "services/insights/assistant/guides-platform.ts:277"
+   "source": "services/insights/assistant/guides-platform.ts:280"
   },
   {
    "service": "assistant",
@@ -9112,7 +9112,7 @@
      "total"
     ]
    },
-   "source": "services/insights/assistant/guides-platform.ts:432"
+   "source": "services/insights/assistant/guides-platform.ts:435"
   },
   {
    "service": "assistant",
@@ -9425,7 +9425,7 @@
      "tour"
     ]
    },
-   "source": "services/insights/assistant/guides-platform.ts:388"
+   "source": "services/insights/assistant/guides-platform.ts:391"
   },
   {
    "service": "assistant",
@@ -10001,7 +10001,7 @@
     ],
     "name": "PlatformTourRecord"
    },
-   "source": "services/insights/assistant/guides-platform.ts:321"
+   "source": "services/insights/assistant/guides-platform.ts:324"
   },
   {
    "service": "assistant",
@@ -10212,7 +10212,7 @@
      "canEdit"
     ]
    },
-   "source": "services/insights/assistant/guides-platform.ts:292"
+   "source": "services/insights/assistant/guides-platform.ts:295"
   },
   {
    "service": "assistant",
@@ -146667,7 +146667,7 @@
     ],
     "name": "NativePasskeyOptionsResponse"
    },
-   "source": "services/platform/identity/security.ts:363"
+   "source": "services/platform/identity/security.ts:372"
   },
   {
    "service": "identity",
@@ -146797,6 +146797,12 @@
    "response": {
     "type": "object",
     "properties": {
+     "backupCodes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
      "id": {
       "type": "string"
      },
@@ -146813,14 +146819,15 @@
      }
     },
     "required": [
+     "backupCodes",
      "id",
      "name",
      "createdAt",
      "deviceType"
     ],
-    "name": "PasskeySummaryWire"
+    "name": "NativePasskeyVerifyResponse"
    },
-   "source": "services/platform/identity/security.ts:381"
+   "source": "services/platform/identity/security.ts:390"
   },
   {
    "service": "identity",
@@ -147059,6 +147066,9 @@
       "type": "number",
       "nullable": true
      },
+     "backupCodesNeeded": {
+      "type": "boolean"
+     },
      "requirement": {
       "type": "string",
       "enum": [
@@ -147092,6 +147102,7 @@
      "passkeys",
      "totp",
      "backupCodesRemaining",
+     "backupCodesNeeded",
      "requirement",
      "graceEndsAt",
      "enrolmentDue",
@@ -364633,6 +364644,7 @@
         "type": "string",
         "enum": [
          "active",
+         "enrol",
          "expired",
          "idle"
         ]

@@ -136,19 +136,29 @@ export function operatorFactorPresent(
 /** Stable messages of the operator session policy's refusals (identity/operator-session.ts). */
 export const OPERATOR_SESSION_LOCKED = "the operator session is locked: confirm your second factor";
 export const OPERATOR_SESSION_EXPIRED = "the operator session has ended: sign in again";
+/**
+ * ACA-2764: the operator has one second factor or no unused backup codes. Ops opens only with two
+ * factors (a passkey and the app, or two passkeys) plus backup codes; the gate asks for what is
+ * missing (identity/backup-code-rule.ts `operatorEnrolmentComplete`).
+ */
+export const OPERATOR_ENROLMENT_INCOMPLETE =
+  "add a second way to confirm it's you and save your backup codes before Ops opens";
 
 /**
  * Why the operator session policy withholds operator authority from this request, or null: the
- * session sat idle past the timeout (`idle`: a fresh second factor unlocks it) or outlived the
- * operator maximum age (`expired`: sign in again). Set by the authHandler only.
+ * session sat idle past the timeout (`idle`: a fresh second factor unlocks it), outlived the
+ * operator maximum age (`expired`: sign in again), or belongs to an operator whose enrolment is
+ * not finished (`enrol`, ACA-2764: two factors plus backup codes). Set by the authHandler only.
+ * Every caller refuses on ANY non-null answer.
  */
 export function operatorSessionBlock(
   a: Pick<AuthData, "operatorSession">,
-): "idle" | "expired" | null {
+): "idle" | "expired" | "enrol" | null {
   const s = a.operatorSession?.state;
   if (!s || s === "active") return null;
+  if (s === "idle" || s === "enrol") return s;
   // Any state this build doesn't know withholds authority too (fail closed).
-  return s === "idle" ? "idle" : "expired";
+  return "expired";
 }
 
 /**

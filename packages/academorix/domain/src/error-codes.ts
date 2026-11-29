@@ -58,6 +58,8 @@ export const ERROR_CODES = [
   "operator_capability_required",
   "operator_session_locked",
   "operator_session_expired",
+  // ACA-2764: one second factor or no unused backup codes: Ops opens with two factors plus codes
+  "operator_enrolment_incomplete",
   // the member session lock (services/lib/principal-guard.ts, identity/session-lock.ts)
   "session_locked",
   "api_key_not_allowed",

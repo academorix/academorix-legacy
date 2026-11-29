@@ -32,6 +32,7 @@ export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   passkeys: 1,
   totp: false,
   backupCodesRemaining: null,
+  backupCodesNeeded: false,
   requirement: "none",
   graceEndsAt: null,
   enrolmentDue: false,

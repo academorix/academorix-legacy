@@ -12,8 +12,8 @@ import { graceStart, securityStatusFrom } from "./security-status";
  * + `security.factor.graceDays`, edited on Settings → Security). The authHandler asks
  * `factorEnrolmentDue` for every member request in an academy:
  *
- *   - the policy doesn't cover the member's roles there, or they have a passkey / two-step:
- *     nothing changes;
+ *   - the policy doesn't cover the member's roles there, or they have a passkey / two-step AND
+ *     unused backup codes (ACA-2764: codes are part of the requirement): nothing changes;
  *   - covered, not enrolled, inside the grace period: nothing is blocked — the apps show the
  *     banner from `GET /identity/me/security` (graceEndsAt);
  *   - covered, not enrolled, grace over: the request's grants are removed (auth.ts), so every
@@ -80,11 +80,15 @@ export async function factorEnrolmentDue(
   let due = false;
   if (applies) {
     const uid = fromPublicId("user", userID);
-    const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+    const row = await db.queryRow<{ passkeys: number; totp: boolean | null; codes: number }>`
       SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
-             (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
+             (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp,
+             (SELECT count(*)::int FROM backup_codes
+               WHERE user_id = ${uid} AND used_at IS NULL AND NOT pending) AS codes`;
     const factors = { passkeys: row?.passkeys ?? 0, totp: row?.totp === true };
-    if (!factors.totp && factors.passkeys === 0) {
+    const codes = row?.codes ?? 0;
+    const met = (factors.totp || factors.passkeys > 0) && codes > 0;
+    if (!met) {
       // The grace period starts the first time identity sees the policy apply (as on me/security).
       const graceStartedAt = await graceStart(userID, tenantID, true);
       due = securityStatusFrom({
@@ -92,7 +96,7 @@ export async function factorEnrolmentDue(
         policy,
         graceStartedAt,
         factors,
-        backupCodesRemaining: null,
+        backupCodesRemaining: codes,
         // The stamp is the database's clock: never evaluate "before" it (a 0-day grace).
         now: new Date(Math.max(now.getTime(), graceStartedAt?.getTime() ?? 0)),
       }).enrolmentDue;

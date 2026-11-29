@@ -14,6 +14,7 @@ import {
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 import { noteTotpTurningOn, settleFactorOn, usableRecoveryFor } from "./operator-recovery-store";
+import { forgetOperatorEnrolment } from "./operator-session";
 import { sessionRows } from "./operator-sign-in";
 import { recordSecurityEvent } from "./security-events-store";
 
@@ -25,7 +26,11 @@ import { recordSecurityEvent } from "./security-events-store";
  *
  *   /two-factor/generate-backup-codes   ten new codes, only for a session that proved a second
  *                                        factor (authenticator, backup code or passkey) in the last
- *                                        few minutes; a password alone is not enough
+ *                                        few minutes; a password alone is not enough. ACA-2764:
+ *                                        every account with a passkey or an app may; the new set
+ *                                        voids every earlier code, the person gets the
+ *                                        backup_codes_regenerated email and it is recorded as
+ *                                        `backup_codes.regenerated` (a count, never a code)
  *   /two-factor/view-backup-codes       never (server-only in Better Auth 1.7; listed so a release
  *                                        that exposes it is closed): codes are shown once
  *   /two-factor/verify-backup-code      the sign-in's second step (after a password, in the
@@ -228,17 +233,6 @@ async function verifyBackupCodeAtSignIn(ctx: GenericEndpointContext) {
   });
 }
 
-/** Issue codes after an enrolment and say so (ids only; the codes go only into the answer). */
-async function issueAfterEnrol(userUuid: string, via: string): Promise<string[]> {
-  const codes = await issueBackupCodes(userUuid);
-  await recordSecurityEvent({
-    action: "backup_codes.issued",
-    actorId: toPublicId("user", userUuid),
-    details: { via, count: codes.length },
-  });
-  return codes;
-}
-
 export function backupCodesPlugin() {
   return {
     id: "academorix-backup-codes",
@@ -266,14 +260,21 @@ export function backupCodesPlugin() {
                 message: "turn on a passkey or an authenticator app first",
               });
             if (!regenerateAllowed({ ...s, now: Date.now() })) throw secondFactorRequired();
-            const codes = await issueAfterEnrol(s.userId, "regenerate");
+            // ACA-2764: the new set replaces every earlier code (used, unused or pending) in one
+            // transaction; the person is told by email and the change is a security event.
+            const codes = await issueBackupCodes(s.userId);
+            forgetOperatorEnrolment(s.userId);
+            await recordSecurityEvent({
+              action: "backup_codes.regenerated",
+              actorId: toPublicId("user", s.userId),
+              details: { count: codes.length },
+            });
             const user = await db.queryRow<{ email: string; name: string; locale: string | null }>`
               SELECT email, name, locale FROM "user" WHERE id = ${s.userId}`;
             if (user)
               await sendAuthEmail({
-                kind: "factor_added",
+                kind: "backup_codes_regenerated",
                 to: user.email,
-                factor: "backup_codes",
                 at: new Date(),
                 firstName: user.name.trim().split(/\s+/)[0] || null,
                 dedupe: `backup-codes:${s.userId}:${Date.now()}`,
@@ -325,6 +326,16 @@ export function backupCodesPlugin() {
       ],
       after: [
         {
+          // ACA-2764: a factor removed or two-step turned off may leave an operator below the
+          // enrolment floor; forget this process's cached answer so the next request re-counts.
+          matcher: (ctx) =>
+            ctx.path === "/passkey/delete-passkey" || ctx.path === "/two-factor/disable",
+          handler: createAuthMiddleware(async (ctx) => {
+            const userUuid = await answeredUserOf(ctx);
+            if (userUuid) forgetOperatorEnrolment(userUuid);
+          }),
+        },
+        {
           // Starting an authenticator set-up turns nothing on (Better Auth stores the secret
           // unverified), so its codes are PENDING: shown now, saved before the first code, usable
           // only once that first code turns the app on (below). A set-up alone therefore never
@@ -354,6 +365,7 @@ export function backupCodesPlugin() {
             const userUuid = await answeredUserOf(ctx);
             if (!userUuid) return;
             const settled = await settleFactorOn(userUuid, "totp");
+            forgetOperatorEnrolment(userUuid);
             if (!settled?.codes) return; // nothing enrolled, or the set-up's codes were shown already
             return ctx.json({ ...returned, backupCodes: settled.codes });
           }),
@@ -369,6 +381,7 @@ export function backupCodesPlugin() {
             const userUuid = await answeredUserOf(ctx);
             if (!userUuid) return;
             const settled = await settleFactorOn(userUuid, "passkey");
+            forgetOperatorEnrolment(userUuid);
             if (!settled?.codes) return;
             return ctx.json({ ...returned, backupCodes: settled.codes });
           }),

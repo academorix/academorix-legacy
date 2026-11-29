@@ -685,9 +685,17 @@ export namespace identity {
 
         /**
          * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
-         * when the account has no second factor at all.
+         * when the account has no second factor at all (or they could not be counted).
          */
         backupCodesRemaining: number | null
+
+        /**
+         * ACA-2764: the account has a second factor but no unused backup codes left: make new ones. When
+         * the academy requires a second step for the caller's role, this is part of the requirement
+         * (`enrolmentDue` covers it once the grace period is over). False when the codes could not be
+         * counted.
+         */
+        backupCodesNeeded: boolean
 
         /**
          * required: the active academy's policy covers a role the caller holds there.
@@ -799,6 +807,19 @@ export namespace identity {
         response: NativePasskeyRegistrationWire
     }
 
+    /**
+     * The passkey the platform created, plus (ACA-2764) the backup codes issued with it: ten new
+     * codes when the account had none left or enrolled through recovery, else none. Shown once by the
+     * app; a replayed request (same idempotency key) answers without them, so they are never kept.
+     */
+    export interface NativePasskeyVerifyResponse {
+        backupCodes: string[]
+        id: string
+        name: string | null
+        createdAt: string
+        deviceType: string | null
+    }
+
     export interface OperatorRecoveryWire {
         id: string
         status: RecoveryStatus
@@ -875,13 +896,6 @@ export namespace identity {
          * The browser's assertion (AuthenticationResponseJSON).
          */
         response: NativePasskeyAssertionWire
-    }
-
-    export interface PasskeySummaryWire {
-        id: string
-        name: string | null
-        createdAt: string
-        deviceType: string | null
     }
 
     export interface PasswordPolicyRequest {
@@ -2006,7 +2020,7 @@ export namespace identity {
         /**
          * `POST /identity/me/passkeys/native/verify` — store the passkey the platform created.
          */
-        public async nativePasskeyVerify(params: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> {
+        public async nativePasskeyVerify(params: NativePasskeyVerifyRequest): Promise<NativePasskeyVerifyResponse> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 authorization:     params.authorization,
@@ -2022,7 +2036,7 @@ export namespace identity {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/passkeys/native/verify`, JSON.stringify(body), {headers})
-            return await resp.json() as PasskeySummaryWire
+            return await resp.json() as NativePasskeyVerifyResponse
         }
 
         /**

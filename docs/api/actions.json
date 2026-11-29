@@ -43181,7 +43181,7 @@
    },
    "output": {
     "type": "MySecurityWire",
-    "hash": "4d56d7b40a74"
+    "hash": "d043f9822e79"
    },
    "source": "services/platform/identity/security.ts"
   },
@@ -43481,8 +43481,8 @@
     "hash": "d048f7a3de45"
    },
    "output": {
-    "type": "PasskeySummaryWire",
-    "hash": "f8308cece8d0"
+    "type": "NativePasskeyVerifyResponse",
+    "hash": "fb18e54f55b5"
    },
    "source": "services/platform/identity/security.ts"
   },
@@ -90552,7 +90552,7 @@
    },
    "output": {
     "type": "SupportSessionWire",
-    "hash": "f441288c84de"
+    "hash": "3942ee422953"
    },
    "source": "services/platform/support/endpoints.ts"
   },

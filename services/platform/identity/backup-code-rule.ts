@@ -26,6 +26,25 @@ import { asSecondFactor } from "./second-factor";
 
 /** How many codes one issue makes. */
 export const BACKUP_CODE_COUNT = 10;
+/**
+ * ACA-2764: at this many unused codes or fewer the apps nudge the person to make new ones ("Only 2
+ * left"). Presentation only: the server never refuses anything because codes run low.
+ */
+export const BACKUP_CODES_LOW = 2;
+
+/**
+ * ACA-2764: the authenticator-app codes identity accepts, pinned. Six digits, a 30-second step,
+ * and a code from the step before or after the current one (±1 step, about 30 seconds of clock
+ * drift either way); never a wider window. better-auth.ts passes `period` and `digits` to
+ * twoFactor; Better Auth 1.7 verifies with `@better-auth/utils/otp`, whose window is 1 unless a
+ * caller widens it (none does). totp-window.test.ts proves ±1 accepted and ±2 refused through
+ * the real route, so an upgrade that widens it fails the suite.
+ */
+export const TOTP_POLICY: Readonly<{ period: number; digits: 6 | 8; window: number }> = {
+  period: 30,
+  digits: 6,
+  window: 1,
+};
 /** Characters per code (two groups of five on screen). */
 export const BACKUP_CODE_LENGTH = 10;
 /** No 0 / o, 1 / l / i: a code read from paper is typed back right. */
@@ -125,6 +144,44 @@ export function enrolAllowed(a: {
   now: number;
 }): boolean {
   return !a.hasFactor || a.recovery || regenerateAllowed({ ...a.session, now: a.now });
+}
+
+/** An account's second-step facts as identity counts them (passkeys, the app, unused codes). */
+export interface FactorCounts {
+  passkeys: number;
+  totp: boolean;
+  /** Unused, usable backup codes (pending ones from an unfinished app set-up are not counted). */
+  codes: number;
+}
+
+/** How many separate second factors the account has: each passkey, and the app. */
+export function factorCount(f: Pick<FactorCounts, "passkeys" | "totp">): number {
+  return Math.max(0, Math.trunc(f.passkeys)) + (f.totp ? 1 : 0);
+}
+
+/**
+ * Pure (ACA-2764, server rule): has an operator finished enrolment, so that Ops may open? At least
+ * TWO second factors (a passkey and the authenticator app, or two passkeys) AND unused backup
+ * codes. One factor is a single device away from a lockout (ACA-2707); the codes are the way back
+ * when both are lost. Until this holds the authHandler withholds operator authority (state
+ * `enrol`, auth.ts) and Ops asks for what is missing; nothing else about the session changes.
+ */
+export function operatorEnrolmentComplete(f: FactorCounts): boolean {
+  return factorCount(f) >= 2 && f.codes > 0;
+}
+
+/**
+ * Pure (ACA-2764): an account with a second factor but no unused backup codes. A member whose
+ * academy requires a second step for their role must make codes before the console opens
+ * (factor-enforcement.ts); for everyone else it is a nudge.
+ */
+export function backupCodesNeeded(f: FactorCounts): boolean {
+  return factorCount(f) > 0 && f.codes <= 0;
+}
+
+/** Pure: the apps' "only a few left" nudge (≤ BACKUP_CODES_LOW, and the account has a factor). */
+export function backupCodesLow(f: FactorCounts): boolean {
+  return factorCount(f) > 0 && f.codes <= BACKUP_CODES_LOW;
 }
 
 /** Pure: may this session make new backup codes? A real factor proved in the fresh window. */

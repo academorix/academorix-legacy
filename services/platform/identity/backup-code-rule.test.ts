@@ -3,16 +3,22 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BACKUP_CODE_ALPHABET,
   BACKUP_CODE_COUNT,
+  BACKUP_CODES_LOW,
   backupCodeHash,
+  backupCodesLow,
+  backupCodesNeeded,
   enrolAllowed,
   FACTOR_LOCKOUT,
   factorLocked,
   formatBackupCode,
   generateBackupCodes,
   matchBackupCode,
+  factorCount,
   normalizeBackupCode,
+  operatorEnrolmentComplete,
   regenerateAllowed,
   strongFactorLabel,
+  TOTP_POLICY,
 } from "./backup-code-rule";
 import { passkeyClientErrorOf, PASSKEY_CLIENT_ERRORS } from "./session-lock-rule";
 
@@ -221,5 +227,58 @@ describe("the passkey ceremony report (names only)", () => {
     for (const name of PASSKEY_CLIENT_ERRORS) expect(passkeyClientErrorOf(name)).toBe(name);
     for (const junk of ["", "nope", 42, null, undefined, "NotAllowedError: the user cancelled"])
       expect(passkeyClientErrorOf(junk)).toBe("other");
+  });
+});
+
+/* ACA-2764: backup codes for every account, the operator floor and the pinned TOTP window. */
+
+describe("an operator's enrolment is complete only with two factors and codes", () => {
+  it("one factor of any kind is never enough, whatever the codes", () => {
+    for (const f of [
+      { passkeys: 1, totp: false, codes: 10 },
+      { passkeys: 0, totp: true, codes: 10 },
+      { passkeys: 0, totp: false, codes: 10 },
+    ])
+      expect(operatorEnrolmentComplete(f)).toBe(false);
+  });
+
+  it("two factors without an unused code are not enough", () => {
+    expect(operatorEnrolmentComplete({ passkeys: 1, totp: true, codes: 0 })).toBe(false);
+    expect(operatorEnrolmentComplete({ passkeys: 2, totp: false, codes: 0 })).toBe(false);
+  });
+
+  it("a passkey and the app, or two passkeys, plus codes open Ops", () => {
+    expect(operatorEnrolmentComplete({ passkeys: 1, totp: true, codes: 1 })).toBe(true);
+    expect(operatorEnrolmentComplete({ passkeys: 2, totp: false, codes: 10 })).toBe(true);
+    expect(operatorEnrolmentComplete({ passkeys: 3, totp: true, codes: 4 })).toBe(true);
+  });
+
+  it("a nonsense count reads as nothing (fails closed)", () => {
+    expect(factorCount({ passkeys: -3, totp: false })).toBe(0);
+    expect(operatorEnrolmentComplete({ passkeys: -1, totp: true, codes: 10 })).toBe(false);
+    expect(operatorEnrolmentComplete({ passkeys: 1, totp: true, codes: -2 })).toBe(false);
+  });
+});
+
+describe("codes needed and running low", () => {
+  it("an account with a factor and no unused codes needs codes; one with no factor does not", () => {
+    expect(backupCodesNeeded({ passkeys: 1, totp: false, codes: 0 })).toBe(true);
+    expect(backupCodesNeeded({ passkeys: 0, totp: true, codes: 0 })).toBe(true);
+    expect(backupCodesNeeded({ passkeys: 1, totp: false, codes: 1 })).toBe(false);
+    expect(backupCodesNeeded({ passkeys: 0, totp: false, codes: 0 })).toBe(false);
+  });
+
+  it("the nudge starts at two left", () => {
+    expect(BACKUP_CODES_LOW).toBe(2);
+    expect(backupCodesLow({ passkeys: 1, totp: false, codes: 3 })).toBe(false);
+    expect(backupCodesLow({ passkeys: 1, totp: false, codes: 2 })).toBe(true);
+    expect(backupCodesLow({ passkeys: 0, totp: true, codes: 0 })).toBe(true);
+    expect(backupCodesLow({ passkeys: 0, totp: false, codes: 0 })).toBe(false);
+  });
+});
+
+describe("the authenticator window", () => {
+  it("is pinned to six digits, thirty seconds and one step either way", () => {
+    expect(TOTP_POLICY).toEqual({ period: 30, digits: 6, window: 1 });
   });
 });

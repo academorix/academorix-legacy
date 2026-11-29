@@ -6,6 +6,7 @@ import {
   type ProtectedRole,
 } from "@academorix/identity";
 
+import { backupCodesNeeded } from "./backup-code-rule";
 import { withUser } from "./membership-store";
 
 /*
@@ -22,9 +23,16 @@ export interface MySecurityWire {
   totp: boolean;
   /**
    * Unused backup codes (ACA-2707: identity's own hashed codes, made with any second factor); null
-   * when the account has no second factor at all.
+   * when the account has no second factor at all (or they could not be counted).
    */
   backupCodesRemaining: number | null;
+  /**
+   * ACA-2764: the account has a second factor but no unused backup codes left: make new ones. When
+   * the academy requires a second step for the caller's role, this is part of the requirement
+   * (`enrolmentDue` covers it once the grace period is over). False when the codes could not be
+   * counted.
+   */
+  backupCodesNeeded: boolean;
   /** required: the active academy's policy covers a role the caller holds there. */
   requirement: FactorRequirementWire;
   /** required and not yet enrolled: when the grace period ends (ISO). */
@@ -63,11 +71,20 @@ export function securityStatusFrom(input: {
   backupCodesRemaining: number | null;
   now: Date;
 }): FactorStatusWire {
+  const remaining =
+    input.factors.totp || input.factors.passkeys > 0 ? input.backupCodesRemaining : null;
+  const codesNeeded =
+    remaining !== null &&
+    backupCodesNeeded({
+      passkeys: input.factors.passkeys,
+      totp: input.factors.totp,
+      codes: remaining,
+    });
   const base = {
     passkeys: input.factors.passkeys,
     totp: input.factors.totp,
-    backupCodesRemaining:
-      input.factors.totp || input.factors.passkeys > 0 ? input.backupCodesRemaining : null,
+    backupCodesRemaining: remaining,
+    backupCodesNeeded: codesNeeded,
   };
   const applies = !!input.policy && input.roles.some((r) => input.policy!.requireFor.includes(r));
   if (applies && input.graceStartedAt) {
@@ -89,7 +106,8 @@ export function securityStatusFrom(input: {
       { totp: false, passkeys: 0 },
       input.now,
     );
-    const enrolled = input.factors.totp || input.factors.passkeys > 0;
+    // ACA-2764: the requirement is a second factor AND unused backup codes.
+    const enrolled = (input.factors.totp || input.factors.passkeys > 0) && !codesNeeded;
     if (gate.kind === "grace" || gate.kind === "enrol_required")
       return {
         ...base,

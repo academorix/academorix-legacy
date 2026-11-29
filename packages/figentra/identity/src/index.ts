@@ -67,6 +67,13 @@ export {
 } from "./core/uae-pass";
 export { isPasskeyCancel, passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
 export { twoFactorEnrolStart } from "./core/two-factor-start";
+export {
+  BACKUP_CODE_COUNT,
+  BACKUP_CODES_LOW,
+  backupCodesView,
+  type BackupCodesStatusInput,
+  type BackupCodesView,
+} from "./core/backup-codes";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {
   ACADEMY_MIN_LENGTH_CEILING,

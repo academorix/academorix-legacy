@@ -455,11 +455,21 @@ async function factorBoundCovers(userUuid: string, hasPassword: boolean): Promis
 
 /**
  * The two-factor routes `allowPasswordless` opens to an account with no password (verdict SI-3):
- * turning two-step on or off, reading the pending secret, and making or reading backup codes.
- * `verify-totp` is not here: it is a sign-in's own second step and the proof of a factor already on.
+ * turning two-step on or off and reading the pending secret. `verify-totp` is not here: it is a
+ * sign-in's own second step and the proof of a factor already on.
+ *
+ * ACA-2764: the backup-code routes are not here either. Every account with a second step has backup
+ * codes (a passkey-only member signs in with no password), and identity answers those routes itself
+ * (backup-codes-plugin.ts) with a stricter rule than a password: new codes only from a session that
+ * proved a real second factor in the last ten minutes; reading them back never. So a passwordless
+ * member makes new codes the way an operator does, and still manages no authenticator app.
  */
-export const PASSWORDLESS_TWO_FACTOR_PATHS: readonly string[] = FACTOR_BOUND_PATHS.filter((p) =>
-  p.startsWith("/two-factor/"),
+const BACKUP_CODE_PATHS: readonly string[] = [
+  "/two-factor/generate-backup-codes",
+  "/two-factor/view-backup-codes",
+];
+export const PASSWORDLESS_TWO_FACTOR_PATHS: readonly string[] = FACTOR_BOUND_PATHS.filter(
+  (p) => p.startsWith("/two-factor/") && !BACKUP_CODE_PATHS.includes(p),
 );
 
 /**

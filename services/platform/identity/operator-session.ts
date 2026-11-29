@@ -5,6 +5,7 @@ import { settings } from "~encore/clients";
 import type { OperatorSessionInfo } from "../../lib/auth-data";
 import { operatorSessionLocks, operatorSessionMarks } from "./cache";
 import { db } from "./db";
+import { factorCount, operatorEnrolmentComplete } from "./backup-code-rule";
 import {
   boundedInt,
   operatorSessionState,
@@ -28,7 +29,9 @@ import {
  *            reads as locked.
  *   factor   whether the account still HAS a second factor (60 s in-process): an operator who
  *            turns two-step off and removes their passkeys loses operator authority on this
- *            session within that minute, not at the next sign-in.
+ *            session within that minute, not at the next sign-in. ACA-2764: and whether its
+ *            enrolment is complete (two factors plus unused backup codes); until it is, the
+ *            session's operator state is `enrol` (auth.ts) and Ops asks for what is missing.
  *
  * The session itself is untouched: the account's member use (its own profile, its academies)
  * keeps the member session lifetime. Only `AuthData.operatorSession` changes, and with it
@@ -190,32 +193,67 @@ export async function forgetOperatorSession(sessionId?: string): Promise<void> {
     ]);
 }
 
-const factorCache = new Map<string, { at: number; enrolled: boolean }>();
+/** What the account's second step looks like to the operator gate (ACA-2764). */
+export interface OperatorEnrolment {
+  /** It has at least one second factor (two-step on, or a passkey). */
+  factor: boolean;
+  /**
+   * Enrolment is finished: two factors (a passkey and the app, or two passkeys) and unused backup
+   * codes (backup-code-rule.ts `operatorEnrolmentComplete`). Without it operator authority is
+   * withheld (`enrol`, auth.ts) while the session still works for adding what is missing.
+   */
+  complete: boolean;
+}
+
+const NOT_ENROLLED: OperatorEnrolment = { factor: false, complete: false };
+const factorCache = new Map<string, { at: number; enrolment: OperatorEnrolment }>();
 
 /**
- * Whether the account still has a second factor (two-step on, or a passkey). 60 s in-process, so
- * removing the last factor ends operator authority on every open session within a minute. A
- * database error reads as "not enrolled" (fail closed).
+ * The account's second-step state for the operator gate. Only a COMPLETE answer is kept (60 s
+ * in-process), so removing a factor or spending the last code ends operator authority on every
+ * open session within a minute, and finishing enrolment opens Ops on the very next request (an
+ * incomplete answer is never cached; the enrolment routes also forget the account's entry,
+ * `forgetOperatorEnrolment`). A database error reads as "not enrolled" (fail closed).
  */
-export async function operatorFactorEnrolled(userUuid: string, now = Date.now()): Promise<boolean> {
+export async function operatorEnrolmentOf(
+  userUuid: string,
+  now = Date.now(),
+): Promise<OperatorEnrolment> {
   // `encore run` only: POST /dev/sign-in mints a session that counts as a factor sign-in for an
   // account with none enrolled (dev-sign-in.ts), so the local operator gate can be exercised.
   const env = appMeta().environment;
-  if (env.cloud === "local" && env.type === "development") return true;
+  if (env.cloud === "local" && env.type === "development") return { factor: true, complete: true };
   const hit = factorCache.get(userUuid);
-  if (hit && now - hit.at < FACTOR_TTL_MS) return hit.enrolled;
-  let enrolled = false;
+  if (hit && now - hit.at < FACTOR_TTL_MS) return hit.enrolment;
+  let enrolment = NOT_ENROLLED;
   try {
-    const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+    const row = await db.queryRow<{ passkeys: number; totp: boolean | null; codes: number }>`
       SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${userUuid}) AS passkeys,
-             (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${userUuid}) AS totp`;
-    enrolled = (row?.passkeys ?? 0) > 0 || row?.totp === true;
+             (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${userUuid}) AS totp,
+             (SELECT count(*)::int FROM backup_codes
+               WHERE user_id = ${userUuid} AND used_at IS NULL AND NOT pending) AS codes`;
+    const counts = {
+      passkeys: row?.passkeys ?? 0,
+      totp: row?.totp === true,
+      codes: row?.codes ?? 0,
+    };
+    enrolment = {
+      factor: factorCount(counts) > 0,
+      complete: operatorEnrolmentComplete(counts),
+    };
   } catch (e) {
     warn("operator factor check failed; treating the account as having no second factor", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
-  if (factorCache.size > 5_000) factorCache.clear();
-  factorCache.set(userUuid, { at: now, enrolled });
-  return enrolled;
+  if (enrolment.complete) {
+    if (factorCache.size > 5_000) factorCache.clear();
+    factorCache.set(userUuid, { at: now, enrolment });
+  } else factorCache.delete(userUuid);
+  return enrolment;
+}
+
+/** Forget this process's answer for one account (a factor or the codes just changed). */
+export function forgetOperatorEnrolment(userUuid: string): void {
+  factorCache.delete(userUuid);
 }

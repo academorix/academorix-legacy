@@ -591,3 +591,31 @@ def test_the_services_football_spec_is_a_valid_job_spec():
     # A spec with an athlete id or a name in it is refused, as every spec is.
     with pytest.raises(Exception):
         JobSpec.model_validate({**SPEC, "matchData": {**shared, "athleteIds": ["ath_x"]}})
+
+
+def test_goals_and_saves_get_their_side_and_period_and_stay_a_coach_s_word():
+    """G-10's goals and saves join the match data: a side and a half, still guesses below the floor."""
+    from worker.stages.events import goal_save_events
+
+    shooter = hold("t2", "home", 12.5, 20.0, range(0, 400), 0.9)
+    keeper = hold("t7", "away", 1.0, 20.0, range(0, 400), 0.8)
+    roles = {"t2": "player", "t7": "goalkeeper"}
+    shot = [(0, 12.4, 20.0)]
+    x, f = 12.0, 1
+    while x > -0.6:
+        shot.append((f, x, 20.0))
+        x -= 3.0
+        f += 1
+    shot += [(f, -0.6, 20.0), (f + 100, L / 2, W / 2), (f + 101, L / 2 + 0.2, W / 2)]
+    b = ball(shot)
+    events = goal_save_events([shooter, keeper], b, FPS, L, W, roles)
+    assert [e.kind for e in events] == ["goal"]
+    data = build_match_data(
+        [shooter, keeper], b, roles, events, FPS, L, W, 90_000, period_marks=[(0, 45_000), (45_000, 90_000)]
+    )
+    (goal,) = [e for e in data.events if e.kind == "goal"]
+    assert (goal.side, goal.period, goal.track_id) == ("home", 1, "t2")
+    assert goal.confidence < FAMILY_CONFIDENCE
+    # Its number is still only the worker's guess; the service counts a player's goals from the
+    # events a coach confirmed.
+    assert goal.outcome is None and goal.receiver is None

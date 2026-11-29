@@ -175,6 +175,66 @@ def keep_squad_numbers(
             t.shirt_number, t.shirt_number_confidence = None, 0.0
 
 
+def derive_events_and_numbers(
+    spec,
+    outfield: list[PlayerPath],
+    roles: dict[str, str],
+    ball_path: BallPath,
+    fps: float,
+    length: float,
+    width: float,
+    duration_ms: int,
+):
+    """The events, the per-player numbers and, with a ``matchData`` spec, the match data, from a run's
+    paths and ball. The pure half of ``run_real``: no detector, no video, so it is tested on its own.
+
+    Returns ``(events, metrics, matched)``: the events (sprints, passes, possession, shots, goals and
+    saves, then with match data also the press and set-piece events and every event's side and
+    period), ``(track, metric, value, confidence)`` tuples (before the uncalibrated factor) and the
+    ``MatchData`` (periods and the numbers per period) or None.
+    """
+    speeds = spec.speeds
+    match_data = getattr(spec, "match_data", None)
+    events = []
+    for p in outfield:
+        events.extend(sprint_events(p, fps, speeds.sprint_mps, speeds.sprint_min_s))
+    events.extend(
+        ball_events(outfield, ball_path, fps, length, width, speeds.involvement_radius_m, detail=match_data is not None)
+    )
+    # Goals and saves (G-10): guesses below the family floor, for the coach to confirm.
+    events.extend(goal_save_events(outfield, ball_path, fps, length, width, roles, speeds.involvement_radius_m))
+    events = [e for e in events if e.t_ms <= duration_ms]
+    events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
+    # Match data (``video.analysis.matchData``): periods, sides, pass detail, press, set pieces and the
+    # numbers per period, from the same paths, ball and events.
+    matched = None
+    if match_data is not None:
+        matched = run_match_data(
+            match_data,
+            outfield,
+            ball_path,
+            roles,
+            events,
+            fps,
+            length,
+            width,
+            duration_ms,
+            speeds.high_speed_mps,
+            speeds.involvement_radius_m,
+        )
+        events = [e for e in matched.events if e.t_ms <= duration_ms]
+    inv = involvements(outfield, ball_path, speeds.involvement_radius_m)
+
+    metrics = []
+    for p in outfield:
+        for m in [*player_metrics(p, completed_only(events), fps, speeds.high_speed_mps), *goal_save_metrics(p, events)]:
+            metrics.append((m.track_id, m.metric, m.value, m.confidence))
+        conf = round(0.92 * p.coverage, 2)
+        metrics.append((p.track_id, "minutes_on_pitch", round(minutes_on_pitch(p, fps), 2), conf))
+        metrics.append((p.track_id, "involvements", float(inv.get(p.track_id, 0)), round(conf * 0.9, 2)))
+    return events, metrics, matched
+
+
 def run_real(
     spec,
     *,
@@ -348,46 +408,11 @@ def run_real(
     )
     ball_path = BallPath(ball_frames, ball_xy)
     outfield = [p for p, (_tid, t, _f, _xy) in zip(paths, numbered) if t.role != "referee"]
-    match_data = getattr(spec, "match_data", None)
-    events = []
-    for p in outfield:
-        events.extend(sprint_events(p, fps, speeds.sprint_mps, speeds.sprint_min_s))
-    events.extend(
-        ball_events(outfield, ball_path, fps, length, width, speeds.involvement_radius_m, detail=match_data is not None)
-    )
-    # Goals and saves (G-10): guesses below the family floor, for the coach to confirm.
     roles = {tid: t.role for tid, t, _f, _xy in numbered}
-    events.extend(goal_save_events(outfield, ball_path, fps, length, width, roles, speeds.involvement_radius_m))
     duration_ms = int(info.duration_s * 1000)
-    events = [e for e in events if e.t_ms <= duration_ms]
-    events.sort(key=lambda e: (e.t_ms, e.kind, e.track_id or ""))
-    # Match data (``video.analysis.matchData``): periods, sides, pass detail, press, set pieces and the
-    # numbers per period, from the same paths, ball and events.
-    matched = None
-    if match_data is not None:
-        matched = run_match_data(
-            match_data,
-            outfield,
-            ball_path,
-            roles,
-            events,
-            fps,
-            length,
-            width,
-            duration_ms,
-            speeds.high_speed_mps,
-            speeds.involvement_radius_m,
-        )
-        events = [e for e in matched.events if e.t_ms <= duration_ms]
-    inv = involvements(outfield, ball_path, speeds.involvement_radius_m)
-
-    metrics = []
-    for p in outfield:
-        for m in [*player_metrics(p, completed_only(events), fps, speeds.high_speed_mps), *goal_save_metrics(p, events)]:
-            metrics.append((m.track_id, m.metric, m.value, m.confidence))
-        conf = round(0.92 * p.coverage, 2)
-        metrics.append((p.track_id, "minutes_on_pitch", round(minutes_on_pitch(p, fps), 2), conf))
-        metrics.append((p.track_id, "involvements", float(inv.get(p.track_id, 0)), round(conf * 0.9, 2)))
+    events, metrics, matched = derive_events_and_numbers(
+        spec, outfield, roles, ball_path, fps, length, width, duration_ms
+    )
     heatmaps = [heatmap(p, length, width, spec.heatmap.cols, spec.heatmap.rows) for p in outfield]
 
     detector.close()

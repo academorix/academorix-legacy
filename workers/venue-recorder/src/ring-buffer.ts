@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /*
@@ -173,6 +173,22 @@ export class RingBuffer {
     await rm(seg.file, { force: true });
     this.index.segments = this.index.segments.filter((s) => s.id !== id);
     await this.save();
+  }
+
+  /**
+   * Delete every file the buffer holds, whatever its state, and any recording file left outside the index (a crash
+   * between writing and indexing). For a box Academorix says is not paired any more: those files can never be
+   * uploaded (a new pairing is a new recorder, and the server refuses another recorder's leases), so keeping them
+   * would only keep video on a box that may be lost or stolen. Returns how many files went.
+   */
+  async purge(): Promise<number> {
+    const files = new Set(this.index.segments.map((s) => s.file));
+    for (const name of await readdir(this.dir))
+      if (name.endsWith(".mp4")) files.add(join(this.dir, name));
+    for (const f of files) await rm(f, { force: true });
+    this.index = { version: 1, lostFiles: this.index.lostFiles, segments: [] };
+    await this.save();
+    return files.size;
   }
 
   /**

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import { ffmpegArgs } from "../src/capture.ts";
-import { parseConfig, readPairing, writePairing } from "../src/config.ts";
+import { parseConfig, readPairing, removePairing, writePairing } from "../src/config.ts";
 
 /* The box's files and the capture command (ACA-2832). */
 
@@ -49,6 +49,38 @@ describe("config", () => {
     });
     assert.equal(statSync(join(dir, "pairing.json")).mode & 0o777, 0o600);
     assert.equal((await readPairing(dir))?.recorderId, "rcb_1");
+  });
+
+  it("an unpaired box forgets its pairing, so the Pair screen runs again", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rec-cfg-"));
+    await writePairing(dir, {
+      recorderId: "rcb_1",
+      credential: `rec_${"a".repeat(43)}`,
+      venueName: "Sports Park",
+    });
+    await removePairing(dir);
+    assert.equal(await readPairing(dir), null);
+    // Again, with nothing there: no error (a restart after a crash finishes the job).
+    await removePairing(dir);
+  });
+});
+
+describe("the box's services", () => {
+  const unit = (name: string) =>
+    readFileSync(new URL(`../image/${name}`, import.meta.url), "utf8").split("\n");
+  const pairingFile = `${parseConfig(JSON.stringify(base)).stateDir}/pairing.json`;
+
+  it("not paired any more (exit 3): no restart, and the Pair screen takes over", () => {
+    const recorder = unit("academorix-recorder.service");
+    assert.ok(recorder.includes("RestartPreventExitStatus=3"));
+    assert.ok(recorder.includes("OnFailure=academorix-recorder-pair.service"));
+    assert.ok(recorder.includes(`ConditionPathExists=${pairingFile}`));
+  });
+
+  it("the Pair screen runs only while there is no pairing (any other failure leaves it there)", () => {
+    const pair = unit("academorix-recorder-pair.service");
+    assert.ok(pair.includes(`ConditionPathExists=!${pairingFile}`));
+    assert.ok(pair.includes("ExecStartPost=+/usr/bin/systemctl start academorix-recorder.service"));
   });
 });
 

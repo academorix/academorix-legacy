@@ -57,6 +57,8 @@ export class FakeCapturer implements Capturer {
 export class FakeCloud implements Cloud {
   down = false;
   unpaired = false;
+  /** The video storage refuses every part with this status (an expired signed link: 401 or 403). */
+  storageRefuses: number | null = null;
   reports: ReportBody[] = [];
   announced: AnnounceBody[] = [];
   uploadedFiles: string[] = [];
@@ -80,7 +82,8 @@ export class FakeCloud implements Cloud {
   }
 
   private gate(): void {
-    if (this.unpaired) throw new CloudError(401, "this recorder is not paired: pair it again");
+    if (this.unpaired)
+      throw new CloudError(401, "this recorder is not paired: pair it again", "academorix");
     if (this.down) throw new TypeError("fetch failed");
   }
 
@@ -112,6 +115,8 @@ export class FakeCloud implements Cloud {
 
   upload(path: string, _size: number, _links: UploadLinks): Promise<void> {
     this.gate();
+    if (this.storageRefuses !== null)
+      throw new CloudError(this.storageRefuses, "the storage refused a part", "storage");
     this.uploadedFiles.push(path);
     return Promise.resolve();
   }

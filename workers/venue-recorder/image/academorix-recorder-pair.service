@@ -1,5 +1,7 @@
 # The venue recorder's Pair screen (ACA-2832): on the box's own screen (tty1) while it is not paired. Type the code
-# shown in Academorix ("Pair a recorder"); once paired it starts the recorder and steps aside.
+# shown in Academorix ("Pair a recorder"); once paired it starts the recorder and steps aside. Started at boot, and
+# again by the recorder's OnFailure= when Academorix says the box is not paired any more (the recorder has then deleted
+# its buffer and its pairing.json, so this condition holds); with a pairing in place it never runs.
 [Unit]
 Description=Academorix venue recorder: Pair screen
 After=network-online.target

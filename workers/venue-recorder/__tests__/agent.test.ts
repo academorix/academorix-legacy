@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, it } from "node:test";
@@ -13,7 +13,8 @@ import { FakeCapturer, FakeClock, FakeCloud } from "./fakes.ts";
 /*
  * The recorder's loop (ACA-2832) against fakes: it records only windows it holds a lease for, stops the moment the
  * lease goes, keeps recording under a held lease while offline, buffers and catches up when the internet is back,
- * deletes a file the server discards, keeps one it must ask about later, and stops everything when unpaired.
+ * deletes a file the server discards, keeps one it must ask about later, and stops and deletes its whole buffer when
+ * Academorix says it is not paired any more.
  */
 
 const T0 = Date.parse("2026-11-12T14:00:00.000Z");
@@ -251,6 +252,10 @@ describe("offline-first", () => {
 });
 
 describe("unpaired", () => {
+  beforeEach(() => {
+    n = 0;
+  });
+
   it("Academorix says the box is not paired any more: every capture stops and nothing more is sent", async () => {
     await setup(report([window()]));
     await agent.tick();
@@ -263,5 +268,93 @@ describe("unpaired", () => {
     clock.advance(31_000);
     await agent.tick();
     assert.equal(cloud.reports.length, before);
+  });
+
+  it("unpaired (a lost or stolen box): every file in the buffer is deleted, waiting ones too", async () => {
+    await setup(report([window()]));
+    await agent.tick(); // segment 1 starts
+    cloud.down = true;
+    clock.advance(15 * MIN);
+    capturer.endAll();
+    await agent.tick(); // offline: segment 1 waits in the buffer, segment 2 records
+    assert.equal(buffer.pending().length, 1);
+    assert.equal(existsSync(join(buffer.dir, "seg0.mp4")), true);
+    cloud.down = false;
+    cloud.unpaired = true;
+    clock.advance(31_000);
+    await agent.tick();
+    assert.equal(agent.paired, false);
+    assert.equal(agent.forgotten, true);
+    assert.equal(capturer.live.size, 0);
+    assert.equal(buffer.all().length, 0);
+    assert.deepEqual(
+      readdirSync(buffer.dir).filter((f) => f.endsWith(".mp4")),
+      [],
+    );
+    assert.deepEqual(
+      events.filter((e) => e.event === "buffer.purged").map((e) => e.fields.files),
+      [2],
+    );
+    // Nothing was sent after the refusal, and forgetting again does nothing more.
+    assert.equal(cloud.announced.length, 0);
+    await agent.forget();
+    assert.equal(events.filter((e) => e.event === "buffer.purged").length, 1);
+  });
+
+  it("refused while uploading (unpaired between two polls): the next tick deletes the buffer", async () => {
+    await setup(
+      report([window({ endsAt: iso(T0 + 4 * MIN), leaseValidUntil: iso(T0 + 4 * MIN) })]),
+    );
+    await agent.tick();
+    clock.advance(3 * MIN);
+    capturer.endAll();
+    cloud.decide = () => {
+      cloud.unpaired = true;
+      return {
+        recordingId: "vcr_x",
+        decision: "upload",
+        reason: null,
+        upload: {
+          fileId: "fil_1",
+          uploadId: "u",
+          partSize: 1024,
+          parts: [{ partNumber: 1, url: "https://store.example/p1", sizeBytes: 1024 }],
+          expiresAt: "",
+        },
+        retryAfterSeconds: null,
+      };
+    };
+    await agent.tick();
+    await agent.settle();
+    assert.equal(agent.paired, false);
+    await agent.tick();
+    assert.equal(agent.forgotten, true);
+    assert.equal(buffer.all().length, 0);
+  });
+
+  it("forget does nothing while the box is still paired", async () => {
+    await setup(report([window()]));
+    await agent.tick();
+    await agent.forget();
+    assert.equal(agent.forgotten, false);
+    assert.equal(buffer.all().length, 1);
+  });
+
+  it("the video storage refusing a link (401) is not 'unpaired': the file stays and is tried again", async () => {
+    await setup(
+      report([window({ endsAt: iso(T0 + 4 * MIN), leaseValidUntil: iso(T0 + 4 * MIN) })]),
+    );
+    cloud.storageRefuses = 401;
+    await agent.tick();
+    clock.advance(3 * MIN);
+    capturer.endAll();
+    await agent.tick();
+    await agent.settle();
+    assert.equal(agent.paired, true);
+    assert.equal(agent.forgotten, false);
+    const kept = buffer.pending();
+    assert.equal(kept.length, 1);
+    assert.equal(kept[0]?.attempts, 1);
+    assert.ok(events.some((e) => e.event === "upload.failed"));
   });
 });

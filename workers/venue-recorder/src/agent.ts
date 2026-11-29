@@ -13,6 +13,8 @@ import type { RingBuffer, Segment } from "./ring-buffer.ts";
  *   4. upload: one file at a time, oldest first, in the background: Academorix decides each file again (upload,
  *      stored, discard: delete it, later: keep it and ask again); a network error backs off and the file waits;
  *   5. keep the buffer inside its bounds (30 days, capacity).
+ * When Academorix answers that the box is not paired any more (a 401 from Academorix itself, never from the storage),
+ * the box stops and forgets: every capture ends and every file in the buffer is deleted (`forget`).
  * Nothing here listens for a connection. The tests drive it with a fake cloud, capturer, clock and discovery.
  */
 
@@ -54,8 +56,14 @@ interface Running {
 
 export class Agent {
   private readonly d: AgentDeps;
-  /** False once Academorix says the box is not paired any more (unpaired in the console): everything stops. */
+  /**
+   * False once Academorix says the box is not paired any more (unpaired in the console): everything stops, and the
+   * box forgets: `forget()` deletes every file in the buffer, then `main.ts` deletes the pairing so the Pair screen
+   * comes back. A lost or stolen box that is unpaired keeps no video at all.
+   */
   paired = true;
+  /** True once `forget()` has deleted the buffer. */
+  forgotten = false;
   online = false;
   lastReport: ReportAnswer | null = null;
   private nextPollAt = 0;
@@ -87,13 +95,29 @@ export class Agent {
     await this.collectFinished(true);
   }
 
+  /**
+   * Not paired any more: stop every capture, let a running upload end, and delete every file in the buffer (none of
+   * them can be uploaded now; see `RingBuffer.purge`). Safe to call again; does nothing while still paired.
+   */
+  async forget(): Promise<void> {
+    if (this.paired || this.forgotten) return;
+    await this.stopAll();
+    await this.settle();
+    const files = await this.d.buffer.purge();
+    this.forgotten = true;
+    this.d.log("buffer.purged", { files });
+  }
+
   async tick(): Promise<void> {
-    if (!this.paired) return;
+    if (!this.paired) {
+      await this.forget();
+      return;
+    }
     const now = this.d.clock();
     if (now >= this.nextDiscoverAt) await this.discover(now);
     if (now >= this.nextPollAt) await this.poll(now);
     if (!this.paired) {
-      await this.stopAll();
+      await this.forget();
       return;
     }
     await this.collectFinished(false);
@@ -143,7 +167,7 @@ export class Agent {
       this.lastReport = r;
       this.nextPollAt = now + Math.max(5, r.pollSeconds) * 1000;
     } catch (e) {
-      if (e instanceof CloudError && e.status === 401) {
+      if (e instanceof CloudError && e.notPaired) {
         this.paired = false;
         this.d.log("not_paired");
         return;
@@ -276,7 +300,7 @@ export class Agent {
     try {
       await this.send(due, now);
     } catch (e) {
-      if (e instanceof CloudError && e.status === 401) {
+      if (e instanceof CloudError && e.notPaired) {
         this.paired = false;
         this.d.log("not_paired");
         return;

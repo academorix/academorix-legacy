@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 import { assertOutboundOnly } from "./outbound.ts";
@@ -85,6 +85,14 @@ export async function readPairing(stateDir: string): Promise<Pairing | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Forget the pairing (Academorix says the box is not paired any more): the credential is useless now, and with the
+ * file gone the Pair screen starts again (its unit runs only while there is no pairing file).
+ */
+export async function removePairing(stateDir: string): Promise<void> {
+  await rm(`${stateDir}/pairing.json`, { force: true });
 }
 
 /** Write the pairing atomically, readable by the recorder's user only (0600). */

@@ -56,12 +56,16 @@ No package.json: it needs Node 24 (TypeScript runs as is) and ffmpeg, nothing fr
    `node /opt/academorix-recorder/src/main.ts discover`).
 4. Reboot. The Pair screen on the box's display asks for the code.
 
-A lost or stolen box: **Venue → Cameras → the recorder → Unpair** cuts it off at once (its next request is refused);
-its buffer stays sealed to that box's TPM.
+A lost or stolen box: **Venue → Cameras → the recorder → Unpair** cuts it off at once (its next request is refused).
+The first refusal makes the box forget: it stops every capture, deletes every file in its buffer (none of them could
+be uploaded any more), deletes its pairing and exits with code 3; systemd does not restart the recorder and starts the
+Pair screen instead (`OnFailure=`), so the same box can be paired again from its own screen, with no shell. Until that
+refusal reaches it (a box kept offline), the buffer stays sealed to that box's TPM and its 30-day limit keeps running.
 
 ## Test
 
 ```bash
+pnpm recorder:test                                           # both lines below; CI runs it (ci.yml, Repository checks)
 node --test workers/venue-recorder/__tests__/*.test.ts      # fakes for Academorix, ffmpeg, ONVIF and the clock
 services/node_modules/.bin/tsc -p workers/venue-recorder     # types
 ```

@@ -9,3 +9,7 @@
 - No npm dependencies (no package.json, so no lockfile change): Node 24 built-ins and ffmpeg only. Imports use
   `.ts` extensions; only erasable TypeScript (no enums, no parameter properties).
 - Tests run with fakes only (`__tests__/fakes.ts`): no camera, no network, no real Academorix.
+- Unpaired = forget: only Academorix's own 401 (`CloudError.notPaired`, never a storage refusal) stops the box, deletes
+  its whole buffer (`Agent.forget`, `RingBuffer.purge`), then its pairing, and exits 3 so the Pair screen comes back
+  (`OnFailure=` in `image/academorix-recorder.service`). Keep that order: buffer first, pairing second.
+- CI runs the tests and the typecheck through `pnpm recorder:test` (ci.yml, Repository checks); keep both green.

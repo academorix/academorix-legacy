@@ -78,12 +78,22 @@ export interface Cloud {
   upload(path: string, sizeBytes: number, links: UploadLinks): Promise<void>;
 }
 
-/** A refusal from Academorix: `status` is the HTTP status (401: not paired any more). */
+/**
+ * A refusal: `status` is the HTTP status, `from` who answered. Only Academorix's own 401 means "not paired any more"
+ * (`notPaired`), which makes the box forget its pairing and delete its buffer; the video storage refusing a signed link
+ * (it can answer 401 or 403 for an expired one) never does.
+ */
 export class CloudError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly from: "academorix" | "storage";
+  constructor(status: number, message: string, from: "academorix" | "storage") {
     super(message);
     this.status = status;
+    this.from = from;
+  }
+
+  get notPaired(): boolean {
+    return this.from === "academorix" && this.status === 401;
   }
 }
 
@@ -134,7 +144,7 @@ export class HttpsCloud implements Cloud {
       } catch {
         // not JSON: keep the status line
       }
-      throw new CloudError(res.status, message);
+      throw new CloudError(res.status, message, "academorix");
     }
     return JSON.parse(text);
   }
@@ -174,7 +184,7 @@ export class HttpsCloud implements Cloud {
         });
         // 308: more to come; 200 / 201: the last chunk landed.
         if (res.status !== 308 && !res.ok)
-          throw new CloudError(res.status, "the storage refused a chunk");
+          throw new CloudError(res.status, "the storage refused a chunk", "storage");
       }
       return;
     }
@@ -188,7 +198,7 @@ export class HttpsCloud implements Cloud {
         body: bytes,
         signal: AbortSignal.timeout(300_000),
       });
-      if (!res.ok) throw new CloudError(res.status, "the storage refused a part");
+      if (!res.ok) throw new CloudError(res.status, "the storage refused a part", "storage");
       at += part.sizeBytes;
     }
   }

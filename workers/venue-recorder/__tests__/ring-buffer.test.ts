@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import { RETENTION_MS, RingBuffer } from "../src/ring-buffer.ts";
 
-/* The box's ring buffer (ACA-2832): files survive a restart, nothing stays 30 days, uploaded files go first. */
+/*
+ * The box's ring buffer (ACA-2832): files survive a restart, nothing stays 30 days, uploaded files go first, and an
+ * unpaired box deletes everything.
+ */
 
 const T0 = Date.parse("2026-11-12T14:00:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -106,5 +109,31 @@ describe("ring buffer", () => {
     });
     writeFileSync(seg.file, Buffer.alloc(100, 3));
     assert.deepEqual(await b.enforce(T0 + RETENTION_MS + 1), []);
+  });
+
+  it("purge deletes every file (waiting, uploaded, still recording, left outside the index)", async () => {
+    const b = await fresh(1_000_000);
+    await file(b, "waiting", T0, 100);
+    await file(b, "sent", T0 + 60_000, 100);
+    await b.update("sent", { status: "uploaded" });
+    const live = await b.begin({
+      id: "live",
+      cameraId: "vcm_1",
+      sessionId: "evt_1",
+      leaseId: "rcl_1",
+      startedAt: iso(T0 + 120_000),
+    });
+    writeFileSync(live.file, Buffer.alloc(100, 3));
+    writeFileSync(join(b.dir, "orphan.mp4"), Buffer.alloc(10, 4));
+    assert.equal(await b.purge(), 4);
+    assert.equal(b.all().length, 0);
+    assert.deepEqual(
+      readdirSync(b.dir).filter((f) => f.endsWith(".mp4")),
+      [],
+    );
+    // The index on disk is empty too: a restart finds nothing.
+    const again = new RingBuffer(b.dir, 1_000_000);
+    await again.open();
+    assert.equal(again.all().length, 0);
   });
 });

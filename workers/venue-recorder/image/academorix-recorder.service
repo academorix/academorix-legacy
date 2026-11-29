@@ -1,11 +1,15 @@
 # The venue recorder's service (ACA-2832). Runs as its own user with no login, writes only its state and buffer
-# folders, and opens no port. Exit code 3 = not paired (any more): the Pair screen takes over until it is.
+# folders, and opens no port. Exit code 3 = not paired (any more): before exiting, the recorder has deleted every file
+# in its buffer and then its pairing.json; systemd does not restart it (RestartPreventExitStatus), the unit fails, and
+# OnFailure= starts the Pair screen, which runs only while there is no pairing.json. Any other failure leaves the
+# pairing in place, so the Pair screen's condition skips it and the recorder is restarted.
 [Unit]
 Description=Academorix venue recorder
 After=network-online.target
 Wants=network-online.target
 RequiresMountsFor=/var/lib/academorix-recorder/buffer
 ConditionPathExists=/var/lib/academorix-recorder/pairing.json
+OnFailure=academorix-recorder-pair.service
 
 [Service]
 Type=simple

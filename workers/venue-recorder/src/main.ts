@@ -4,7 +4,13 @@ import { createInterface } from "node:readline/promises";
 import { Agent } from "./agent.ts";
 import { FfmpegCapturer } from "./capture.ts";
 import { CloudError, HttpsCloud } from "./cloud.ts";
-import { loadConfig, readPairing, writePairing, type RecorderConfig } from "./config.ts";
+import {
+  loadConfig,
+  readPairing,
+  removePairing,
+  writePairing,
+  type RecorderConfig,
+} from "./config.ts";
 import { discover, rtspAddress } from "./onvif.ts";
 import { RingBuffer } from "./ring-buffer.ts";
 
@@ -94,8 +100,13 @@ async function run(cfg: RecorderConfig): Promise<void> {
   }
   await agent.stopAll();
   await agent.settle();
-  // Not paired any more: exit 3 so systemd shows the Pair screen again.
-  if (!agent.paired) process.exitCode = 3;
+  if (agent.paired) return;
+  // Not paired any more: delete the buffer first, then the pairing (a crash in between leaves the pairing, so the
+  // next start is refused again and finishes the job), and exit 3: systemd starts the Pair screen (OnFailure=).
+  await agent.forget();
+  await removePairing(cfg.stateDir);
+  log("pairing.removed");
+  process.exitCode = 3;
 }
 
 async function listCameras(): Promise<void> {

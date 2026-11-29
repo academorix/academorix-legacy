@@ -133,9 +133,11 @@ const CHECK_CONFIG = resolve(
  * Legal and consent text fails closed (CTO rulings of 29 Nov 2026, ACA-2837): a language with no
  * native review recorded in `@academorix/i18n` (Russian and the twelve today; Arabic is native)
  * shows the approved English for it, as the landing does (`content/legal-text.ts`). Its twins are
- * drafted with a dictionary without legal entries (the ones used only as legal text, and every text
- * that says where data is hosted: `check.config.json` `fallbackToEnglish.pattern`), and every legal
- * landing key of a twin holds the English document's text (`withLegalEnglish`).
+ * drafted with a dictionary without legal entries (the ones used only as legal text, every tagged
+ * hosting claim among them, and every text that says where data is hosted:
+ * `check.config.json` `fallbackToEnglish.pattern`), and every legal landing key and tagged hosting
+ * claim (`LANDING_LEGAL_TEXTS.hostingClaims`) of a twin holds the English document's text
+ * (`withLegalEnglish`).
  */
 const HOSTING = new RegExp(
   JSON.parse(readFileSync(CHECK_CONFIG, "utf8")).fallbackToEnglish.pattern,
@@ -144,7 +146,10 @@ const LEGAL_ONLY = legalOnlyTexts();
 const servedDictionary = (id: string, dict: Dictionary): Dictionary =>
   legalWordsOf(id) === "approved" ? withoutLegalEntries(dict, LEGAL_ONLY, HOSTING) : dict;
 
-/** Every English document id that holds legal or consent text, or says where data is hosted. */
+/**
+ * Every English document id that holds legal or consent text, a tagged hosting claim, or says where
+ * data is hosted.
+ */
 const LEGAL_ENGLISH_IDS = rootsWithLegalText().map((root) => {
   if (root === SITE_SETTINGS_ROOT) return `siteSettings-${LANGUAGE}`;
   if (root === NAVIGATION_ROOT) return `navigation-${LANGUAGE}`;

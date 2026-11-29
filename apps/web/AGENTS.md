@@ -168,9 +168,15 @@ scripts/                  generators, guards and node tests (see Tests)
     lines, the DPA section and sub-processor list, the e-signature and ad-consent wording, the legal notices, plus every
     text naming the data host); the loader puts the English back there (`withLegalEnglish`, dataset documents too) and
     drafts a pinned legal page with no translation (`dictionaryFor`). The element that draws such text takes
-    `legalLangAttrs(locale)` (`lang="en" dir="ltr"`; `LegalDiv` / `LegalSpan` in client components). The dictionaries
-    carry no legal entry (`node scripts/land-legal.mjs --write`; the assembler and `gen-dictionary-assets.mjs` apply it),
-    and `scripts/land-legal.test.mjs` holds all of it with the shared detector (`legal-detector.json` `landing`).
+    `legalLangAttrs(locale)` (`lang="en" dir="ltr"`; `LegalText` / `LegalSpan` in client components, which read
+    `legal-words.ts`, never the key lists). On a consent tick box only the words are marked (`<LegalText>` around the
+    label and its error): the check box, its row and the form keep the page's direction (right to left in Persian and
+    Urdu); the consent banner marks its words, never its layout. A marketing line that says where academy data is
+    hosted, stored or processed is a hosting claim: tag its landing key in `LANDING_LEGAL_TEXTS.hostingClaims` (one tag
+    per key, with its reason), never widen the Doha pattern; it then reads English in every machine-translated language
+    and goes native with its language's review. The dictionaries carry no legal entry (`node scripts/land-legal.mjs
+    --write`; the assembler and `gen-dictionary-assets.mjs` apply it), and `scripts/land-legal.test.mjs` holds all of it
+    with the shared detector (`legal-detector.json` `landing`) and a wording sweep that refuses an untagged hosting line.
 
 ## The enter runtime, the header and shared kit parts (16 to 17 Nov)
 

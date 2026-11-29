@@ -12,6 +12,7 @@ import {
   SITE_SETTINGS_ROOT,
   docRoot,
   fieldKey,
+  isHostingClaimKey,
   isHostingText,
   isLandingLegalKey,
   itemKey,
@@ -30,8 +31,13 @@ export interface LandingString {
   text: string;
   /** Inside a pinned legal page (`./legal-pin.ts`): legal text as a whole. */
   pinned: boolean;
-  /** Legal or consent text: pinned, at a key `LANDING_LEGAL_TEXTS` names, or a hosting text. */
+  /**
+   * Legal or consent text: pinned, at a key `LANDING_LEGAL_TEXTS` names, a tagged hosting claim, or
+   * a hosting text.
+   */
   legal: boolean;
+  /** A hosting claim tagged by its key (`LANDING_LEGAL_TEXTS.hostingClaims`). */
+  hostingClaim: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -45,14 +51,17 @@ export function landingStrings(value: unknown, root: string, pinned = false): La
   const out: LandingString[] = [];
   const walk = (v: unknown, field: string | undefined, key: string) => {
     if (typeof v === "string") {
-      if (!isTechnical(field, v))
+      if (!isTechnical(field, v)) {
+        const hostingClaim = isHostingClaimKey(key);
         out.push({
           key,
           field,
           text: v,
           pinned,
-          legal: pinned || isLandingLegalKey(key) || isHostingText(v),
+          legal: pinned || isLandingLegalKey(key) || hostingClaim || isHostingText(v),
+          hostingClaim,
         });
+      }
       return;
     }
     if (Array.isArray(v)) {
@@ -131,8 +140,8 @@ export function snapshotStrings(roots: readonly SnapshotRoot[] = snapshotRoots()
 }
 
 /**
- * The English texts the snapshot uses only as legal or consent text: a dictionary entry for one
- * of them is read nowhere else, so a language that shows the approved English never carries it.
+ * The English texts the snapshot uses only as legal or consent text (a tagged hosting claim
+ * included): a dictionary entry for one of them is read nowhere else, so a language that shows the approved English never carries it.
  * A text that is also ordinary copy somewhere ("Back", "On") is kept for that place; at the legal
  * key the English is put back by `withLegalEnglish`.
  */

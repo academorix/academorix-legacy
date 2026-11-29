@@ -22,31 +22,25 @@
  * never a list here, so a language goes native on the landing by itself once its review is
  * recorded. The CI check is `scripts/land-legal.test.mjs` (with the shared legal-text detector of
  * `@academorix/i18n`, `legal-detector.json` `landing`).
+ *
+ * Hosting claims (ACA-2837 follow-up, CTO 29 Nov 2026): a marketing line that says where academy
+ * data is hosted, stored or processed shows the approved English under the hosting-claim rule too.
+ * Each such line is tagged by its landing key in `LANDING_LEGAL_TEXTS.hostingClaims` (one tag per
+ * key, with its reason), never found by its wording, so a new line is caught by its tag. The
+ * `hosting` pattern (a text naming Doha) stays as it is, beside the tags.
  */
-import { legalTextWords, type LocaleSet } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
-import { DEFAULT_LOCALE, LOCALES, LOCALE_META, isLocale, type Locale } from "../../i18n/locale";
+import { DEFAULT_LOCALE } from "../../i18n/locale";
+import { legalWordsOf, type ReviewRecords } from "./legal-words";
 
-/** Whose words a language shows for legal and consent text: its own, or the approved English. */
-export type LegalWords = "own" | "approved";
-
-/** The part of a locale set this adapter reads (a test passes a set with a record dropped). */
-export type ReviewRecords = Pick<LocaleSet, "isLocale" | "get">;
-
-/**
- * Whose words `locale` (a landing locale, `lib/i18n/locale.ts`) shows for legal and consent text,
- * from its review record (`LOCALE_META[locale].htmlLang` is the record's code). An unknown code, or
- * one with no record, reads as "approved": fail closed.
- */
-export function legalWordsOf(
-  locale: string,
-  records: ReviewRecords = ACADEMORIX_LOCALES,
-): LegalWords {
-  if (!isLocale(locale)) return "approved";
-  const code = LOCALE_META[locale].htmlLang;
-  return records.isLocale(code) ? legalTextWords(records.get(code)) : "approved";
-}
+export {
+  legalLangAttrs,
+  legalWordsOf,
+  machineLandingLocales,
+  type LegalWords,
+  type ReviewRecords,
+} from "./legal-words";
 
 /** One rule of `LANDING_LEGAL_TEXTS`: a landing key pattern and why it is legal text. */
 export interface LandingLegalPattern {
@@ -69,7 +63,26 @@ export interface LandingLegalTexts {
    * `scripts/land-legal.test.mjs` holds the two equal).
    */
   hosting: LandingLegalPattern;
+  /**
+   * The hosting claims by landing key: a marketing line that says where academy data is hosted,
+   * stored or processed (data residency, the host and its region, a processing location), one tag
+   * per key with its reason. In a language with no native review recorded each shows the English
+   * document's text, like a legal key (`isHostingClaimKey`); a key goes native by itself once its
+   * language's review is recorded. Tagged by key, never by wording: a new line of this kind is
+   * given its tag here (`scripts/land-legal.test.mjs` refuses a tag that names no landing string).
+   */
+  hostingClaims: { why: string; keys: Readonly<Record<string, string>> };
 }
+
+/** The reasons a hosting claim is tagged (`LANDING_LEGAL_TEXTS.hostingClaims`). */
+const HOSTED =
+  "hosting claim: where academy data is hosted or stored (Google Cloud in Qatar, me-central1, or a region or cell of its own)";
+const PROCESSED =
+  "hosting claim: where data is processed outside the host (AI in the US or EU, an outside app or provider and its country, data leaving Qatar)";
+const RESIDENCY =
+  "hosting claim: the residency commitment (one region per academy, fixed at sign-up, written notice before data moves, copies deleted after a move)";
+const PROVIDER =
+  "hosting claim: who hosts, deploys or runs a part of the service, and on whose servers";
 
 export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
   why: "legal text: approved language until counsel/native sign-off (CTO rulings of 29 Nov 2026, ACA-2837). In a language with no native review recorded, each landing key below shows the English document's text; the dictionaries carry no entry used only there.",
@@ -106,6 +119,112 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
     match: "\\bDoha\\b",
     why: "data hosting: where academy data is hosted (Google Cloud in Doha, Qatar; DPA v1.0 section 8)",
   },
+  hostingClaims: {
+    why: "hosting claims: a marketing line that says where academy data is hosted, stored or processed shows the approved English in a language with no native review recorded (ACA-2837 follow-up, CTO 29 Nov 2026), tagged here by landing key, one tag per key.",
+    keys: {
+      "page.about.sections[4:companyFacts].items[4].body": HOSTED,
+      "page.enterprise.sections[3:entLevel].cards[3].shot.alt": HOSTED,
+      "page.enterprise.sections[4:entSecurity].ledger[0].body": RESIDENCY,
+      "page.enterprise.sections[4:entSecurity].ledger[0].whereNote": HOSTED,
+      "page.enterprise.sections[4:entSecurity].ledger[1].where": PROCESSED,
+      "page.enterprise.sections[4:entSecurity].ledger[2].whereNote": PROCESSED,
+      "page.product-finance.sections[4:moduleOverview].figures[1].body": PROCESSED,
+      "page.product-finance.sections[4:moduleOverview].figures[1].shot.alt": PROCESSED,
+      "page.product-apps.sections[4:growSplit].shot.alt": PROCESSED,
+      "page.product-apps.sections[4:growSplit].steps[1].body": PROCESSED,
+      "page.product-apps.sections[6:growCards].items[7].title": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.arcLabel": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.home.points[1]": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.home.points[2]": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.legend.ai": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.more[0].text": PROVIDER,
+      "page.trust.sections[2:dataResidency].map.more[1].text": PROVIDER,
+      "page.trust.sections[2:dataResidency].map.places[0].foot": RESIDENCY,
+      "page.trust.sections[2:dataResidency].map.places[0].happens": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[0].listPoints[0]": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[0].listPoints[3]": PROVIDER,
+      "page.trust.sections[2:dataResidency].map.places[0].role": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[1].chip": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[1].providerRegion": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[1].role": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[1].where": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[2].happens": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[2].listPoints[0]": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[2].points[0]": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[2].providerRegion": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[2].where": PROCESSED,
+      "page.trust.sections[2:dataResidency].map.places[3].happens": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[3].listPoints[0]": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[3].listPoints[1]": RESIDENCY,
+      "page.trust.sections[2:dataResidency].map.places[3].listWhere": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[3].providerRegion": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[3].where": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[4].happens": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[4].listPoints[0]": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[4].listWhere": HOSTED,
+      "page.trust.sections[2:dataResidency].map.places[4].where": HOSTED,
+      "page.trust.sections[2:dataResidency].points[0].body": RESIDENCY,
+      "page.trust.sections[2:dataResidency].points[2].body": RESIDENCY,
+      "page.trust.sections[2:dataResidency].points[2].title": RESIDENCY,
+      "page.security.sections[8:trustRow].checks[3]": PROVIDER,
+      "page.data-residency.sections[0:residencyHero].map.legend[2].body": PROCESSED,
+      "page.data-residency.sections[0:residencyHero].map.lift.body": HOSTED,
+      "page.data-residency.sections[0:residencyHero].map.pins[0].body": HOSTED,
+      "page.data-residency.sections[0:residencyHero].map.pins[0].happens": HOSTED,
+      "page.data-residency.sections[0:residencyHero].map.pins[1].body": HOSTED,
+      "page.data-residency.sections[0:residencyHero].map.pins[1].happens": HOSTED,
+      "page.data-residency.sections[0:residencyHero].map.pins[2].body": PROCESSED,
+      "page.data-residency.sections[0:residencyHero].map.pins[2].providerRegion": PROCESSED,
+      "page.data-residency.sections[1:trustSays].items[0].body": RESIDENCY,
+      "page.data-residency.sections[2:trustRow].checks[2]": RESIDENCY,
+      "page.data-residency.sections[2:trustRow].shot.alt": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[0].body": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[0].points[0]": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[0].points[2]": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].cells[0].points[3]": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].cells[1].body": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[1].points[0]": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].cells[1].points[1]": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].cells[2].body": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[2].points[0]": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].lede": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].title": RESIDENCY,
+      "page.data-residency.sections[4:trustProviders].eyebrow": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].lede": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[0].body": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[0].where": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[1].where": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[1].whereNote": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[2].where": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[3].where": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[4].where": PROCESSED,
+      "page.data-residency.sections[4:trustProviders].rows[5].where": PROCESSED,
+      "page.data-residency.sections[6:trustSteps].items[1].body": PROCESSED,
+      "page.data-residency.sections[6:trustSteps].items[2].body": PROCESSED,
+      "page.data-residency.sections[6:trustSteps].lede": PROCESSED,
+      "page.data-residency.sections[6:trustSteps].rules.items[5]": PROCESSED,
+      "page.data-residency.sections[8:trustQa].items[0].a": RESIDENCY,
+      "page.ai.sections[2:aiJourney].chapters[3].steps[0].specs[2]": PROCESSED,
+      "page.ai.sections[2:aiJourney].chapters[5].steps[0].specs[1]": PROCESSED,
+      "page.ai.sections[2:aiJourney].chapters[5].steps[0].specs[3]": PROCESSED,
+      "page.ai.sections[2:aiJourney].stage[131].text": PROCESSED,
+      "page.ai.sections[7:aiConsent].regions[0].body": HOSTED,
+      "page.ai.sections[7:aiConsent].regions[0].chip": HOSTED,
+      "page.ai.sections[7:aiConsent].regions[1].body": PROCESSED,
+      "page.ai.sections[7:aiConsent].regions[1].chip": PROCESSED,
+      "page.demo.sections[4:linkGrid].items[0].body": HOSTED,
+      "page.product-branches.sections[8:moduleChecklist].groups[0].items[5].text": RESIDENCY,
+      "page.oversight.sections[5:ovsPrivacy].lede": PROCESSED,
+      "page.oversight.sections[7:ovsBuilt].columns[2].items[5]": HOSTED,
+      "page.oversight.sections[9:ovsStart].faq[4].a": HOSTED,
+      "page.integrations.sections[3:integrationsControls].checks[4]": PROCESSED,
+      "page.integration-quickbooks.sections[2:integrationBody].side.facts[7].value": PROCESSED,
+      "page.integration-quickbooks.sections[2:integrationBody].steps.items[1].body": PROCESSED,
+      "page.integration-quickbooks.sections[2:integrationBody].steps.items[1].title": PROCESSED,
+      "page.integration-xero.sections[2:integrationBody].steps.items[1].title": PROCESSED,
+      "page.integration-odoo.sections[2:integrationBody].steps.items[1].title": PROCESSED,
+    },
+  },
 };
 
 const PATTERNS = LANDING_LEGAL_TEXTS.patterns.map((p) => new RegExp(p.match));
@@ -114,6 +233,11 @@ const HOSTING = new RegExp(LANDING_LEGAL_TEXTS.hosting.match);
 /** Whether an English text says where academy data is hosted (`LANDING_LEGAL_TEXTS.hosting`). */
 export function isHostingText(english: unknown): boolean {
   return typeof english === "string" && HOSTING.test(english);
+}
+
+/** Whether the line at landing key `key` is tagged a hosting claim (`LANDING_LEGAL_TEXTS.hostingClaims`). */
+export function isHostingClaimKey(key: string): boolean {
+  return Object.hasOwn(LANDING_LEGAL_TEXTS.hostingClaims.keys, key);
 }
 
 /** Whether the string at landing key `key` is legal or consent text (`LANDING_LEGAL_TEXTS`). */
@@ -158,12 +282,20 @@ function twinOf(english: unknown, index: number, item: unknown): unknown {
   return english[index];
 }
 
-/** Whether the value at `key` shows its English twin `en`: a legal landing key, or a hosting text. */
+/**
+ * Whether the value at `key` shows its English twin `en`: a legal landing key, a tagged hosting
+ * claim, or a hosting text.
+ */
 function showsEnglish(key: string, en: unknown): boolean {
-  return en !== undefined && (isLandingLegalKey(key) || isHostingText(en));
+  return (
+    en !== undefined && (isLandingLegalKey(key) || isHostingClaimKey(key) || isHostingText(en))
+  );
 }
 
-/** Puts the English value at every legal landing key and hosting text under `key` into `node`, in place. */
+/**
+ * Puts the English value at every legal landing key, tagged hosting claim and hosting text under
+ * `key` into `node`, in place.
+ */
 function overlay(node: unknown, english: unknown, key: string): void {
   if (Array.isArray(node)) {
     node.forEach((item, i) => {
@@ -186,8 +318,9 @@ function overlay(node: unknown, english: unknown, key: string): void {
 /**
  * `localized` (a document, the site settings: drafted by a dictionary or read from the dataset in
  * `locale`) with the English text of `english` (the same value in English) at every legal landing
- * key under `root` and for every hosting text, when `locale` shows the approved English for legal text. Unchanged (the same
- * object) in English and in a language with a native review recorded (Arabic).
+ * key and tagged hosting claim under `root` and for every hosting text, when `locale` shows the
+ * approved English for legal text. Unchanged (the same object) in English and in a language with a
+ * native review recorded (Arabic).
  */
 export function withLegalEnglish<T>(
   localized: T,
@@ -200,27 +333,4 @@ export function withLegalEnglish<T>(
   const out = structuredClone(localized);
   overlay(out, english, root);
   return out;
-}
-
-/**
- * The attributes of an element that holds legal or consent text in `locale`: in a language that
- * shows the approved English, `lang="en"` and `dir="ltr"` (an element with `dir` is isolated from
- * the text around it, so the English reads in order inside a right-to-left page); none in English
- * or in a language with a native review recorded.
- */
-export function legalLangAttrs(
-  locale: string,
-  records: ReviewRecords = ACADEMORIX_LOCALES,
-): { lang?: "en"; dir?: "ltr" } {
-  if (locale === DEFAULT_LOCALE || legalWordsOf(locale, records) === "own") return {};
-  return { lang: "en", dir: "ltr" };
-}
-
-/**
- * The landing locales that show the approved English for legal and consent text, read from the
- * review records (every locale but English with no native review recorded): today all but English
- * and Arabic. Never a list: a language leaves it once its native review is recorded.
- */
-export function machineLandingLocales(records: ReviewRecords = ACADEMORIX_LOCALES): Locale[] {
-  return LOCALES.filter((l) => l !== DEFAULT_LOCALE && legalWordsOf(l, records) === "approved");
 }

@@ -329,8 +329,9 @@ describe("the banner's source", () => {
   it("makes Accept and Reject the same flat secondary button and Choose the quiet one", () => {
     const acts = [
       ...src.matchAll(
-        // an optional ref, and an onPress that is a handler name or an inline block ("Choose")
-        /<Button\s+(?:ref=\{\w+\}\s+)?className=\{ACT\}\s+variant="(\w+)"\s+onPress=\{(\(\) => \{[\s\S]*?\n\s*\}|[^}]+)\}\s*>\s*\{copy\.(\w+)\}/g,
+        // an optional ref, an onPress that is a handler name or an inline block ("Choose"), and the
+        // label's words in LegalText (ACA-2837: marked English where no native review is recorded)
+        /<Button\s+(?:ref=\{\w+\}\s+)?className=\{ACT\}\s+variant="(\w+)"\s+onPress=\{(\(\) => \{[\s\S]*?\n\s*\}|[^}]+)\}\s*>\s*(?:<LegalText>)?\{copy\.(\w+)\}/g,
       ),
     ].map((m) => ({ variant: m[1], press: m[2], label: m[3] }));
     // the banner's three actions come first in the source, the sheet's three after the switches

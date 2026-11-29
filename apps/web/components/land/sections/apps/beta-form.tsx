@@ -30,7 +30,7 @@ import type { FormServerCopy, FormsCopy } from "@/lib/marketing/content";
 
 import { useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
-import { LegalDiv } from "../../util/legal-lang";
+import { LegalText } from "../../util/legal-lang";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -329,7 +329,7 @@ function ChoiceForm({
         ) : null}
       </fieldset>
 
-      <LegalDiv className="flex flex-col gap-2" data-field="consent">
+      <div className="flex flex-col gap-2" data-field="consent">
         <Checkbox
           isInvalid={Boolean(errors.consent)}
           isSelected={values.consent}
@@ -340,11 +340,15 @@ function ChoiceForm({
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            {spec.consentLabel}
+            <LegalText>{spec.consentLabel}</LegalText>
           </Checkbox.Content>
         </Checkbox>
-        {errors.consent ? <p className="text-sm text-danger">{errors.consent}</p> : null}
-      </LegalDiv>
+        {errors.consent ? (
+          <p className="text-sm text-danger">
+            <LegalText>{errors.consent}</LegalText>
+          </p>
+        ) : null}
+      </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="ld-fine text-muted">{common.allRequired}</p>

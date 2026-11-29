@@ -77,6 +77,28 @@ one afresh.
 | `retryWebsiteLeads` (cron `marketing-website-leads-retry`, 5 min) | POST | `/internal/marketing/website-leads/retry` | internal — backoff 5 min → 6 h, 12 tries; row deleted once sent, purged after 30 days |
 | `syncCrmLeads` (cron `marketing-crm-leads-sync`, 5 min) | POST | `/internal/marketing/crm-leads/sync` | internal — flag `marketing.crm.twenty` + `TwentyBaseUrl` / `TwentyApiKey`: each queued lead → Twenty Person (upsert by email) + Opportunity (deduped by ref); backoff 5 min → 6 h, 12 tries; row deleted once synced, purged after 30 days |
 
+### The Meta ad-account connector and Boost (ACA-1521)
+
+Both are per-academy Ops switches, off by default (`marketing.metaAds`, `marketing.boost`); the Meta
+part also needs the Ads connector add-on (`ads_connector`) and a configured Meta app (`META_ADS_APP_ID`
+in env-config + `MetaAdsAppSecret`). Stopping is never gated by a switch, the add-on or the module.
+
+| Endpoint | Method | Path | Permission |
+| --- | --- | --- | --- |
+| `metaAdsConnection` | GET | `/marketing/meta-ads` | `marketing.view` |
+| `connectMetaAds` | POST | `/marketing/meta-ads/connect` | `marketing.manage` + both gates → Meta's consent address (10 min, PKCE) |
+| `metaAdsCallback` | GET (raw) | `/integrations/meta-ads/callback` | **public** — single-use hashed state; asks the switch and the add-on again; 302 to `/marketing/settings?metaAds=<word>` |
+| `chooseMetaAdAccount` | POST | `/marketing/meta-ads/account` | `marketing.manage` (by random choice ids) |
+| `disconnectMetaAds` | POST | `/marketing/meta-ads/disconnect` | `marketing.manage` (pauses running adverts, removes the grant, purges the token) |
+| `boosts` / `boost` | GET | `/marketing/boosts[/:boostId]` | `marketing.view` |
+| `createBoost` / `updateBoost` | POST / PATCH | `/marketing/boosts[/:boostId]` | `marketing.manage` (a draft) |
+| `submitBoost` | PUT | `/marketing/boosts/:boostId/submit` | `marketing.manage` |
+| `returnBoost` | PUT | `/marketing/boosts/:boostId/return` | `marketing.approve` |
+| `approveBoost` | PUT | `/marketing/boosts/:boostId/approve` | `marketing.approve` (≠ maker, ≠ sender): makes the advert, schedules the campaign |
+| `cancelBoost` / `pauseBoost` / `resumeBoost` / `endBoost` | PUT | `/marketing/boosts/:boostId/<verb>` | `marketing.manage` (resume asks every gate again) |
+| `runBoostSync` (cron `marketing-boost-sync`, 1 h) | POST | `/internal/marketing/boost-sync` | internal — pauses adverts whose switch or add-on ended, ends finished boosts, refreshes counts, sweeps OAuth states |
+
+
 Writes carry `Idempotency-Key` (24 h replay, `cache.ts`). Schedules are limited to 30 per academy
 per hour and test sends to 20 per member per hour; the dispatcher hands at most 300 pairs per
 academy per run.

@@ -166,6 +166,17 @@ sign-out whose end could not be confirmed) cannot happen here (`functions/end-se
 - the words name the real cause (`apps/console/src/lib/electron-session.ts`): "couldn't be reached" only
   for a network failure, never for a server answer.
 
+At launch (CTO launch fix, 29 Nov; `functions/pending-end.function.ts`) a failed sign-out never blocks the app:
+
+- the **window opens first**; a marker an earlier run left is settled beside it, bounded at **10 s**, and the
+  console's first `auth.get_token` waits for that settle (never longer than the bound);
+- a settle that throws (a keychain that refuses the delete) or runs past the bound is **counted** in
+  `settle-failures.json` in the data folder (`{"failed":n}`: a number, no token, no personal data) with a fixed,
+  value-free warning; a successful settle, or a new sign-out, clears the count;
+- the **third** failure in a row **drops** the marker (token and marker wiped as far as the keychain lets; the server
+  session expires on its own). A dropped marker the keychain keeps is never settled again, by the launch or `auth.settle`;
+- a `start()` that rejects still opens the window and logs only the error's kind (its class name).
+
 ## The launcher
 
 - **Shortcut:** ⌥ Space on a Mac (the K1 board), Ctrl+Alt+Space on Windows and Linux. It restores,

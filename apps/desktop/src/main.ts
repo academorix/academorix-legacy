@@ -50,6 +50,7 @@ import { admitSender } from "./functions/check-sender.function.ts";
 import { classifyLink, consoleApexes, type Link } from "./functions/classify-link.function.ts";
 import { endSession, settlePendingEnd, type EndDeps } from "./functions/end-session.function.ts";
 import { sessionKeychain } from "./functions/keychain.function.ts";
+import { guardStart, openThenSettle, pendingEnd } from "./functions/pending-end.function.ts";
 import {
   appMenu,
   menuCommand,
@@ -107,10 +108,21 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
+/** Opens the main window if it is not open; set by start() once it can (a failed start still shows the app). */
+let rescueWindow: (() => void) | null = null;
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  void start();
+  void guardStart({
+    start,
+    rescue: async () => {
+      await app.whenReady();
+      rescueWindow?.();
+    },
+    // The kind of failure only (an error's class name), never its message: that can hold a path.
+    report: (kind) => console.error(`desktop: ${kind}`),
+  });
 }
 
 /** Notifications kept for their click; macOS never closes one that timed out, so only the latest few are kept. */
@@ -130,6 +142,11 @@ async function start(): Promise<void> {
   let heldPath: string | null = null;
   /** Set once the window and the launcher exist; before that a link is only remembered. */
   let followLink: ((link: Link) => void) | null = null;
+  rescueWindow = () => {
+    if (main && !main.isDestroyed()) return;
+    started = true;
+    openMainWindow();
+  };
 
   // Deep links: macOS's open-url, a second launch's argument, and this launch's own (Windows, Linux). The listeners are
   // added now, while main.ts first runs and before ready (Electron: will-finish-launching at the latest), so the link that
@@ -355,6 +372,16 @@ async function start(): Promise<void> {
     callSignOut: (token) => callDesktopSignOut(fetchFn, env.apiUrl, token),
     sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
   };
+  // A sign-out an earlier run could not finish: settled beside the window (bounded), and failed tries are counted in a
+  // value-free file so the marker can never loop (functions/pending-end.function.ts).
+  const pending = pendingEnd({
+    settle: () => settlePendingEnd(endDeps),
+    hasMarker: () => keychain.ending.get(),
+    drop: () => keychain.clear(),
+    files,
+    wait: (ms) => new Promise((done) => setTimeout(done, ms)),
+    warn,
+  });
 
   await app.whenReady();
 
@@ -413,9 +440,22 @@ async function start(): Promise<void> {
     { handle: (channel, listener) => ipcMain.handle(channel, listener) },
     [
       ...authBridges({
-        keychain,
-        endSession: () => endSession(endDeps),
-        settle: () => settlePendingEnd(endDeps),
+        keychain: {
+          ...keychain,
+          token: {
+            // The console's first ask for its session waits for the launch's settle (bounded by SETTLE_TIMEOUT_MS).
+            get: async () => {
+              await pending.launch();
+              return keychain.token.get();
+            },
+            set: (token) => keychain.token.set(token),
+          },
+        },
+        endSession: async () => {
+          await pending.reset();
+          return endSession(endDeps);
+        },
+        settle: () => pending.settle(),
         onSignedOut: () => {
           launcher.clear();
           // Signed out, the menu offers nothing that needs a session and the badge clears, even if the page reloads.
@@ -550,12 +590,11 @@ async function start(): Promise<void> {
     globalShortcut.unregisterAll();
   });
 
-  // A sign-out an earlier run could not finish is settled before the console asks for a session.
-  await settlePendingEnd(endDeps);
   // The window menu, signed out until the console says otherwise (its words follow the console's language).
   applyMenu();
   showBadge();
-  // A link that launched the app (or came while it started) opens the window at its task.
+  // A link that launched the app (or came while it started) opens the window at its task. The window comes first: a
+  // sign-out an earlier run left marked is settled beside it and never holds it back (CTO launch fix, 29 Nov).
   started = true;
-  openMainWindow();
+  void openThenSettle(openMainWindow, pending);
 }

@@ -91,6 +91,8 @@ redelivery deletes zero rows.`,
       { export: "myTrainingStreak", file: "./api" },
       { export: "registerSummaries", file: "./api" },
       { export: "checkedInCountsFor", file: "./checked-in" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "checkedInAthletesFor", file: "./checked-in" },
       { export: "listCredentials", file: "./credentials" },
       { export: "issueCredential", file: "./credentials" },
       { export: "activateCredential", file: "./credentials" },

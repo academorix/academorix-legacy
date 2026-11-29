@@ -6,6 +6,12 @@ import { holdsAsStaff } from "../../lib/authz";
 import { coachPaths } from "../../lib/coach-scope";
 import { isOwnerOrAdmin } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
+import {
+  CLOUDRUN_GPU,
+  isCloudRunRunner,
+  type RunnerChoice,
+  type VideoRunnerKind,
+} from "./runner-choice";
 import { teamAccessPolicy } from "./skills-settings";
 
 /*
@@ -57,9 +63,65 @@ export async function studioMomentOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.studioMoment" }, { authData: a })).on;
 }
 
-/** The runner flag's value for the caller ("fake" everywhere). */
-export async function runnerValue(a: Caller): Promise<string> {
-  return (await config.capabilityText({ key: "video.analysis.runner" }, { authData: a })).value;
+/** One kind's runner flag value for the caller ("fake" everywhere; runner-choice.ts). */
+async function runnerFlagValue(a: Caller, kind: VideoRunnerKind): Promise<string> {
+  const as = { authData: a };
+  switch (kind) {
+    case "match":
+      return (await config.capabilityText({ key: "video.analysis.runner" }, as)).value;
+    case "highlights":
+      return (await config.capabilityText({ key: "video.highlights.runner" }, as)).value;
+    case "skills":
+      return (await config.capabilityText({ key: "video.skills.runner" }, as)).value;
+    case "trialDay":
+      return (await config.capabilityText({ key: "video.trialDay.runner" }, as)).value;
+  }
+}
+
+/**
+ * `video.privacy.assessmentSigned` from the flag store (set only by an operator after the owner
+ * signs the DPIA); false when it can't be read, so "cloudrun" fails closed.
+ */
+async function videoAssessmentSigned(): Promise<boolean> {
+  return storeSwitch("video.privacy.assessmentSigned");
+}
+
+/**
+ * A global switch from the flag store: on only when an operator set it there (a default never
+ * counts); false when it can't be read, so every GPU rule fails closed.
+ */
+export async function storeSwitch(
+  key:
+    | "video.privacy.assessmentSigned"
+    | "video.privacy.gpuTransferAssessed"
+    | "video.gpu.usFallback",
+): Promise<boolean> {
+  try {
+    const f = await config.platformCapabilityFlag({ key });
+    return f.on && f.source === "store";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What the server chooses a kind's runner from: its own flag's value and, when that value is
+ * "cloudrun" or "cloudrun-gpu", the privacy switch; for "cloudrun-gpu" also the transfer assessment
+ * (`video.privacy.gpuTransferAssessed`) and the US fallback switch (`video.gpu.usFallback`). All are
+ * read here, never taken from the client. The selectors (`runnerFor`, `clipRunnerFor`,
+ * `skillRunnerFor`) refuse "cloudrun" unless it is signed, and "cloudrun-gpu" unless both are on.
+ */
+export async function runnerChoice(a: Caller, kind: VideoRunnerKind): Promise<RunnerChoice> {
+  const value = await runnerFlagValue(a, kind);
+  const v = value.trim();
+  if (!isCloudRunRunner(v)) return { kind, value, assessmentSigned: false };
+  const assessmentSigned = await videoAssessmentSigned();
+  if (v !== CLOUDRUN_GPU) return { kind, value, assessmentSigned };
+  const [gpuTransferAssessed, usFallback] = await Promise.all([
+    storeSwitch("video.privacy.gpuTransferAssessed"),
+    storeSwitch("video.gpu.usFallback"),
+  ]);
+  return { kind, value, assessmentSigned, gpuTransferAssessed, usFallback };
 }
 
 export interface CoachedFixture {

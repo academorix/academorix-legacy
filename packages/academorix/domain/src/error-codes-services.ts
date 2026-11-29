@@ -1,5 +1,5 @@
 /*
- * Stable error codes: money (commerce, finance), comms (marketing, messaging), coaching (development, studio, wearables) and insights (assistant, reports) services (backlog K1). Spread into ERROR_CODES (error-codes.ts).
+ * Stable error codes: money (commerce, finance), comms (marketing, messaging), coaching (development, studio, video analysis, wearables) and insights (assistant, reports) services (backlog K1). Spread into ERROR_CODES (error-codes.ts).
  * Codes are never renamed once a client reads them. Each starts with its service. A code that ends in
  * a bare kind (for example `people_failed_precondition`) covers a refusal whose wording comes from a
  * domain rule at run time. First generated from the refusal's English wording, then cleaned (no
@@ -1090,4 +1090,6 @@ export const SERVICE_ERROR_CODES = [
   "mediaday_job_already_live",
   "mediaday_job_not_cancellable",
   "mediaday_provider_not_allowed",
+  // video analysis: the superseded AWS Batch runner, refused by the Doha blur rule (ADR 0073 phase B)
+  "video_batch_runner_refused",
 ] as const;

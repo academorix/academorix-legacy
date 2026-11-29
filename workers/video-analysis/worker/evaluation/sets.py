@@ -2,7 +2,8 @@
 
 Ground truth (``EvalSet``), one JSON file per set::
 
-    {"version": "1", "setId": "supplier-test", "kind": "supplier_test" | "consented_clip",
+    {"version": "1", "setId": "supplier-test",
+     "kind": "supplier_test" | "consented_clip" | "synthetic" | "licensed_adult",
      "frames": [{"frame": "0", "boxes": [{"cls": "player", "box": [x1, y1, x2, y2],
                                           "track": 7, "shirt": 10}]}],
      "unmapped": {"<category name>": <box count>}}
@@ -16,7 +17,11 @@ Predictions (``Predictions``), one file per model and set::
     {"version": "1", "model": "v2", "setId": "supplier-test",
      "frames": [{"frame": "0", "boxes": [{"cls": "player", "score": 0.81,
                                           "box": [x1, y1, x2, y2], "track": 3}]}],
-     "tracks": {"3": {"shirt": 10}}}
+     "tracks": {"3": {"shirt": 10, "confidence": 0.82}}}
+
+``confidence`` (optional, 0-1) is the shirt read's confidence as the worker's identity stage computes
+it; the family-bar measure (``family_bar``) uses it. The kind says where the footage came from
+(``footage_gate``): ``consented_clip`` is academy footage, which no evaluation reads in this phase.
 
 Files carry no names, athlete ids, faces, frames or image bytes; ``check_no_person_fields`` refuses
 a file that tries.
@@ -33,7 +38,7 @@ from . import EVAL_SET_VERSION, PREDICTIONS_VERSION
 
 CLASSES = ("ball", "goalkeeper", "player", "referee")
 PEOPLE = ("goalkeeper", "player", "referee")
-SET_KINDS = ("supplier_test", "consented_clip")
+SET_KINDS = ("supplier_test", "consented_clip", "synthetic", "licensed_adult")
 
 _BOX_KEYS_GT = {"cls", "box", "track", "shirt"}
 _BOX_KEYS_PRED = {"cls", "score", "box", "track"}
@@ -68,6 +73,7 @@ class Predictions:
     set_id: str
     frames: dict[str, list[Box]]
     track_shirts: dict[int, int] = field(default_factory=dict)
+    track_confidence: dict[int, float] = field(default_factory=dict)
 
 
 def check_no_person_fields(value: object, where: str = "file") -> None:
@@ -137,15 +143,22 @@ def parse_predictions(data: Mapping) -> Predictions:
     if str(data.get("version")) != PREDICTIONS_VERSION:
         raise EvalFileError("predictions: unsupported version")
     shirts: dict[int, int] = {}
+    confidence: dict[int, float] = {}
     for k, v in (data.get("tracks") or {}).items():
         s = v.get("shirt") if isinstance(v, Mapping) else None
         if isinstance(s, int):
             shirts[int(k)] = s
+        c = v.get("confidence") if isinstance(v, Mapping) else None
+        if c is not None:
+            if isinstance(c, bool) or not isinstance(c, (int, float)) or not 0.0 <= c <= 1.0:
+                raise EvalFileError("predictions: a track's confidence must be 0-1")
+            confidence[int(k)] = float(c)
     return Predictions(
         model=str(data.get("model", "")),
         set_id=str(data.get("setId", "")),
         frames=_frames(data.get("frames"), _BOX_KEYS_PRED, "predictions"),
         track_shirts=shirts,
+        track_confidence=confidence,
     )
 
 
@@ -175,7 +188,11 @@ def predictions_to_dict(p: Predictions) -> dict:
             }
             for k, boxes in p.frames.items()
         ],
-        "tracks": {str(t): {"shirt": s} for t, s in sorted(p.track_shirts.items())},
+        "tracks": {
+            str(t): {"shirt": s}
+            | ({"confidence": round(p.track_confidence[t], 4)} if t in p.track_confidence else {})
+            for t, s in sorted(p.track_shirts.items())
+        },
     }
 
 

@@ -1,4 +1,9 @@
-import { anySampleResult, type SkillAttemptView, type SkillBoardRow } from "@academorix/api";
+import {
+  anySampleResult,
+  processedAbroadOf,
+  type SkillAttemptView,
+  type SkillBoardRow,
+} from "@academorix/api";
 import {
   useCloseSkillChallenge,
   useDeleteSkillAttempt,
@@ -29,6 +34,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { ProcessedInNotice } from "@/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
@@ -114,6 +120,8 @@ export default function SkillChallengeScreen() {
               ) : null}
               {/* The board or an attempt holds a score the demo engine made (server's mark). */}
               <SampleResultNotice sample={d.sample || anySampleResult(d.attempts)} />
+              {/* Where the board's and the attempts' scores were processed (server's answers). */}
+              <ProcessedInNotice processedIn={processedAbroadOf([d, ...d.attempts])} />
             </Rise>
 
             {!online && (d.coach || d.attempts.some((x) => x.canDelete)) ? (

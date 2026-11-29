@@ -7,12 +7,18 @@ import { error as logError } from "encore.dev/log";
 
 import { batchRuntime, workerSecret } from "./batch-config";
 import { handleWorkerCall, pollTenant, sweepJobOutputs, type PollOutcome } from "./batch-runner";
+import { settleHeldGpuJobs, sweepBlurs } from "./blur";
+import { cloudRunExecutions, cloudRunRuntimes } from "./cloudrun-config";
+import { pollCloudRunTenant } from "./cloudrun-runner";
+// Registers how each other kind of job is loaded (ADR 0073 decision 13) before any call arrives.
+import "./kind-loaders";
 import { getOrm } from "./orm";
 
 /*
- * The GPU worker's endpoint and the Batch poll (ADR 0045).
+ * The worker's endpoint and the poll: the GPU job on AWS Batch (ADR 0045) and the Doha CPU job on
+ * Cloud Run (ADR 0073) speak the same signed protocol.
  *
- * `POST /video/worker/callback` is public (the worker runs in AWS, outside Encore) but accepts only
+ * `POST /video/worker/callback` is public (the worker runs outside Encore) but accepts only
  * calls signed with the job's own keys (worker-auth.ts): no session, no tenant from a header — the
  * academy and job come from the signed body and are checked against our own rows. It answers JSON
  * with a status code the worker acts on (2xx done, 409 / 401 refused, 5xx retry). Nothing about the
@@ -49,7 +55,12 @@ export const videoWorkerCallback = api.raw(
           nonce: h("x-video-nonce"),
           signature: h("x-video-signature"),
         },
-        { secret: workerSecret(), client: batchRuntime()?.client ?? null },
+        {
+          secret: workerSecret(),
+          client: batchRuntime()?.client ?? null,
+          // Each execution's start is checked with its own job's client (CPU, EU or US GPU).
+          cloudRun: cloudRunExecutions(),
+        },
       );
       status = r.status;
       body = r.body;
@@ -76,9 +87,9 @@ async function tenantsWithOpenBatchJobs(): Promise<string[]> {
 }
 
 /**
- * Every academy's open batch jobs (timeouts, Batch failures, results whose callback was lost), then
- * the sweep of settled jobs' outputs. The sweep runs even where Batch is no longer configured: a job
- * that ran before still leaves nothing behind.
+ * Every academy's open remote jobs — AWS Batch and the Doha Cloud Run job — (timeouts, failures,
+ * results whose callback was lost), then the sweep of settled jobs' outputs. The sweep runs even
+ * where neither runtime is configured any more: a job that ran before still leaves nothing behind.
  */
 export async function runBatchPoll(now = new Date()): Promise<Required<PollOutcome>> {
   const total: Required<PollOutcome> = {
@@ -89,16 +100,24 @@ export async function runBatchPoll(now = new Date()): Promise<Required<PollOutco
     outputsCleared: 0,
   };
   const rt = batchRuntime();
+  // Every Cloud Run job of this environment (the Doha CPU job, the EU and US GPU jobs).
+  const crs = cloudRunRuntimes();
+  const add = (o: PollOutcome) => {
+    total.checked += o.checked;
+    total.timedOut += o.timedOut;
+    total.failed += o.failed;
+    total.loaded += o.loaded;
+  };
   for (const tenantId of await tenantsWithOpenBatchJobs())
     try {
-      if (rt) {
-        const o = await pollTenant(tenantId, rt, now);
-        total.checked += o.checked;
-        total.timedOut += o.timedOut;
-        total.failed += o.failed;
-        total.loaded += o.loaded;
-      }
+      if (rt) add(await pollTenant(tenantId, rt, now));
+      for (const cr of crs) add(await pollCloudRunTenant(tenantId, cr, now));
+      // GPU jobs held on a blur: run the ones whose copy is ready, fail the ones whose blur failed
+      // (the blur's own `complete` does it first; this catches a lost one).
+      await settleHeldGpuJobs(tenantId, now);
       total.outputsCleared += await sweepJobOutputs(tenantId, now);
+      // Expired blurred copies go (the bucket's 2-day lifecycle on derived/ is the backstop).
+      total.outputsCleared += await sweepBlurs(tenantId, now);
     } catch (e) {
       logError("video batch poll failed for a tenant", {
         tenant: tenantId,
@@ -114,7 +133,7 @@ export const batchPoll = api(
 );
 
 export const _videoBatchPoll = new CronJob("video-batch-poll", {
-  title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
+  title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
   every: "10m",
   endpoint: batchPoll,
 });

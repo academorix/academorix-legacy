@@ -23,10 +23,18 @@ export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /** The kinds a resolved block can have on the wire (`source` is built by the server only). */
 /**
- * What the server sends: the model's kinds, plus `source`, `guide` (an AI guide, guide-plan.ts) and
- * `sample` (the answer used the demo engine's video output: the apps show "Sample result").
+ * What the server sends: the model's kinds, plus `source`, `guide` (an AI guide, guide-plan.ts),
+ * `sample` (the answer used the demo engine's video output: the apps show "Sample result") and
+ * `processed_in` (it used video output processed in the EU or the US: "Analysed on secure servers
+ * in the EU").
  */
-export const BLOCK_WIRE_KINDS = [...BLOCK_KINDS, "source", "guide", "sample"] as const;
+export const BLOCK_WIRE_KINDS = [
+  ...BLOCK_KINDS,
+  "source",
+  "guide",
+  "sample",
+  "processed_in",
+] as const;
 
 export const BLOCK_ACTIONS = ["pay_invoice", "open_record", "studio_proposal"] as const;
 export type BlockAction = (typeof BLOCK_ACTIONS)[number];

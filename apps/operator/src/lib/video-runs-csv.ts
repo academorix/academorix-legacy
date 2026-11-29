@@ -34,7 +34,8 @@ export function videoRunsCsv(runs: readonly VideoRun[]): string {
       r.status,
       r.errorCode ?? "",
       String(r.gpuSeconds),
-      usdFromMicros(r.estimatedCostMicros),
+      // A run whose runner has no price yet (the CPU job) leaves the cell empty, never 0.
+      r.estimatedCostMicros === null ? "" : usdFromMicros(r.estimatedCostMicros),
       r.createdAt,
       r.finishedAt ?? "",
     ]

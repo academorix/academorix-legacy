@@ -9,11 +9,14 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
+import { coded } from "../../lib/errors";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
-import { BATCH_UNAVAILABLE, batchRuntime } from "./batch-config";
 import { BatchRunner } from "./batch-runner";
+import { cloudRunSelection, type CloudRunRuntime } from "./cloudrun-config";
+import { CloudRunJobRunner } from "./cloudrun-runner";
+import { BATCH_REFUSED, cloudRunRefusal, isCloudRunRunner, trialDayRefusal } from "./runner-choice";
 
-export { BatchRunner };
+export { BatchRunner, CloudRunJobRunner };
 
 /*
  * The video job runner seam (ADR 0041 rule 1): GPU work runs outside Encore. The service hands a
@@ -30,15 +33,30 @@ export { BatchRunner };
  *   `~/.cache/academorix/video-models/` (never in the repo). Local and test environments only: on
  *   any cloud it refuses before a job is created. The staged video, the job spec and the result
  *   live in a private temp directory deleted when the job ends. Nothing leaves the machine.
- * - `BatchRunner` (batch-runner.ts, ADR 0045): AWS Batch on GPU instances in the GPU stack's
- *   region (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
- *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
- *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity
- *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);
- *   otherwise "batch" is refused before a job is created.
+ * - `BatchRunner` (batch-runner.ts, ADR 0045; superseded by ADR 0073, history: video is processed
+ *   on the Cloud Run jobs, never on AWS): AWS Batch on GPU instances. "batch" is REFUSED at
+ *   selection, whatever the environment has (`BATCH_REFUSED`, the Doha blur rule of 28 Nov 2026:
+ *   no runner outside Doha reads an original). The class, the poll and the cancel path stay only
+ *   so a row from before can still settle; such a row's signed start is refused too (it has no
+ *   Doha blur, batch-runner.ts `attemptInput`).
  *
- * `video.analysis.runner` (a global text flag, "fake" everywhere) picks the runner. Switching an
- * environment to "batch" is an operator step (docs/runbooks/video-worker.md).
+ * - `CloudRunJobRunner` ("cloudrun", cloudrun-runner.ts, ADR 0073): the CPU Cloud Run job in GCP
+ *   me-central1 (Doha), where children's footage stays. Same signed worker protocol as the batch
+ *   runner. A match here; a trial day's analysis, highlight cuts and skills clips run on the same
+ *   job as kind jobs (kind-jobs.ts), each chosen by its own flag.
+ *   Available only when the server read `video.privacy.assessmentSigned` as on, this environment
+ *   has its Cloud Run job, the callback secret and a GCP runtime identity (cloudrun-config.ts),
+ *   AND a Video Analytics allowance is registered; otherwise refused before a job is created.
+ * - The same `CloudRunJobRunner` as "cloudrun-gpu" (ADR 0073 addendum): the GPU Cloud Run job in
+ *   europe-west4 (the EU), the stored video staying in Doha; the US job in us-central1 only while
+ *   `video.gpu.usFallback` is on. Refused unless the server read BOTH
+ *   `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` as on, the environment
+ *   has its GPU job (env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`) and the allowance is registered.
+ *
+ * `video.analysis.runner` (a global text flag, "fake" everywhere) picks a match's runner; a trial
+ * day has its own flag, `video.trialDay.runner` (fake | cloudrun | cloudrun-gpu; runner-choice.ts).
+ * Switching an environment to "batch", "cloudrun" or "cloudrun-gpu" is an operator step
+ * (docs/runbooks/video-worker.md).
  */
 
 export const RUNNER_NOT_CONFIGURED = "not configured until the video DPIA is signed";
@@ -46,10 +64,23 @@ export const RUNNER_FLAG = "video.analysis.runner";
 export const LOCAL_ONLY =
   "runs only on a developer machine with the local video venv and weights (ADR 0042)";
 
+/** The detector weights' register key the worker uses by default (`worker/detectors/weights.py`). */
+export const GENERIC_WEIGHTS_KEY = "rfdetr-small-coco";
+
+/** Where the real worker's files are on a developer machine. */
+export interface LocalWorkerFiles {
+  python: string;
+  weights: string;
+  /** The weights' register key (class map, thresholds, SHA-256); the generic COCO record when unset. */
+  weightsKey?: string;
+}
+
 /** The real worker's files on a developer machine (never in the repo, never in an image). */
-export const LOCAL_WORKER = {
+export const LOCAL_WORKER: LocalWorkerFiles = {
   python: join(homedir(), ".cache/academorix/video-venv/bin/python"),
-  weights: join(homedir(), ".cache/academorix/video-models/rfdetr-small-football-v2/weights.pt"),
+  /** The generic RF-DETR Small COCO checkpoint (ADR 0073); the worker checks its SHA-256. */
+  weights: join(homedir(), ".cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth"),
+  weightsKey: GENERIC_WEIGHTS_KEY,
 };
 
 /** What a runner is given: never an athlete id, a name or a URL — the object key is private. */
@@ -75,7 +106,7 @@ export interface VideoJobSpec {
   ourSide?: "home" | "away";
   /** Sampled positions per track and the ball (only while `video.studioMoment` is on). */
   paths?: { stepMs: number } | null;
-  /** The batch runner only: the job's academy (signs the worker's calls; never sent to it). */
+  /** The remote runners only (batch, cloudrun): the job's academy (signs the worker's calls). */
   tenantId?: string;
   /** The local runner only: the staged file (set by the runner, deleted when the job ends). */
   videoPath?: string;
@@ -94,7 +125,7 @@ export interface RunHooks {
 }
 
 export interface VideoJobRunner {
-  readonly name: "fake" | "rfdetr" | "batch";
+  readonly name: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu";
   /** The runner reads the raw video from a local file (the files service stages it). */
   readonly needsLocalVideo: boolean;
   run(spec: VideoJobSpec, hooks: RunHooks): Promise<RunOutcome>;
@@ -148,7 +179,7 @@ export class LocalWorkerRunner implements VideoJobRunner {
   readonly needsLocalVideo = true;
 
   constructor(
-    private readonly files = LOCAL_WORKER,
+    private readonly files: LocalWorkerFiles = LOCAL_WORKER,
     private readonly spawner: Spawner = defaultSpawner,
   ) {}
 
@@ -170,6 +201,7 @@ export class LocalWorkerRunner implements VideoJobRunner {
               HOME: homedir(),
               PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
               ACADEMORIX_RFDETR_WEIGHTS: this.files.weights,
+              ACADEMORIX_DETECTOR_WEIGHTS: this.files.weightsKey ?? GENERIC_WEIGHTS_KEY,
               PYTHONDONTWRITEBYTECODE: "1",
             },
             timeoutS: localTimeoutS(spec.durationS),
@@ -195,14 +227,56 @@ export function localWorkerAllowed(env = appMeta().environment): boolean {
 
 /**
  * The runner for the flag's value: "fake"; "rfdetr" on a developer machine that has the venv and
- * the weights; "batch" where the environment has everything the batch runner needs (else refused).
- * Anything else is refused. Either way no job is created.
+ * the weights; "batch" never (`BATCH_REFUSED`, coded `video_batch_runner_refused`);
+ * "cloudrun" for a match only with a signed video privacy assessment (`assessmentSigned`, read by
+ * the server: access.ts `runnerChoice`), this environment's Cloud Run job (cloudrun-config.ts) and
+ * a registered allowance; "cloudrun-gpu" the same with the transfer assessment
+ * (`gpuTransferAssessed`) and the environment's GPU job. A trial day (`kind: "trialDay"`) takes only
+ * "fake", "cloudrun" or "cloudrun-gpu" (the caller submits a Cloud Run choice as a kind job,
+ * trial-day.ts). Anything else is refused. Either way no job is created.
  */
 export function runnerFor(
   value: string,
-  opts: { files?: typeof LOCAL_WORKER; spawner?: Spawner; allowed?: boolean } = {},
+  opts: {
+    files?: LocalWorkerFiles;
+    spawner?: Spawner;
+    allowed?: boolean;
+    assessmentSigned?: boolean;
+    /** `video.privacy.gpuTransferAssessed`, read by the server ("cloudrun-gpu" only). */
+    gpuTransferAssessed?: boolean;
+    /** `video.gpu.usFallback`, read by the server ("cloudrun-gpu" only). */
+    usFallback?: boolean;
+    kind?: "match" | "trialDay";
+    /** Tests: the Cloud Run runtime to use (else this environment's, chosen by the value). */
+    cloudRun?: CloudRunRuntime | null;
+  } = {},
 ): VideoJobRunner {
   const v = value.trim();
+  const kind = opts.kind ?? "match";
+  const notTrial = kind === "trialDay" ? trialDayRefusal(v) : null;
+  if (notTrial) throw APIError.failedPrecondition(notTrial);
+  // A match and a trial day's analysis run on a Cloud Run job (a trial day as a kind job,
+  // kind-jobs.ts); the runtime is read only when it is asked for.
+  const sel = !isCloudRunRunner(v)
+    ? null
+    : opts.cloudRun !== undefined
+      ? { primary: opts.cloudRun, fallback: null }
+      : cloudRunSelection(v, opts.usFallback ?? false);
+  const cloud = cloudRunRefusal(
+    {
+      kind,
+      value: v,
+      assessmentSigned: opts.assessmentSigned ?? false,
+      gpuTransferAssessed: opts.gpuTransferAssessed ?? false,
+    },
+    !!sel?.primary,
+  );
+  if (cloud) throw APIError.failedPrecondition(cloud);
+  if (sel?.primary) {
+    // Compute time costs money too: no allowance wired, no job (allowance.ts, fail closed).
+    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
+    return new CloudRunJobRunner(sel.primary, sel.fallback);
+  }
   if (v === "fake") return new LocalFakeRunner();
   if (v === "rfdetr") {
     const files = opts.files ?? LOCAL_WORKER;
@@ -214,14 +288,10 @@ export function runnerFor(
       );
     return new LocalWorkerRunner(files, opts.spawner);
   }
-  if (v === "batch") {
-    const rt = batchRuntime();
-    if (!rt) throw APIError.failedPrecondition(BATCH_UNAVAILABLE);
-    // GPU time costs money: no allowance wired, no batch (allowance.ts, fail closed).
-    if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
-    return new BatchRunner(rt);
-  }
+  // The Doha blur rule (owner ruling 28 Nov 2026): nothing outside Doha reads an original, and
+  // video is never processed on AWS. Refused outright, before any row or upload changes.
+  if (v === "batch") throw coded.failedPrecondition("video_batch_runner_refused", BATCH_REFUSED);
   throw APIError.failedPrecondition(
-    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "batch" or, on a developer machine, "rfdetr"`,
+    `Video analysis runner "${v.slice(0, 20)}" is not a runner: "fake", "cloudrun" or "cloudrun-gpu" (once the video privacy assessment is signed) or, on a developer machine, "rfdetr"`,
   );
 }

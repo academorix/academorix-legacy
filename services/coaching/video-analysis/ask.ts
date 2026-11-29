@@ -19,7 +19,7 @@ import {
   VideoTrackIdentityRow,
 } from "./entities";
 import { getOrm } from "./orm";
-import { matchSample } from "./pipeline";
+import { matchResultFacts } from "./pipeline";
 import type { VideoMatchEventsWire } from "./wire";
 
 /*
@@ -66,10 +66,10 @@ export const videoMatchEvents = api(
         );
         const total = await em.count(VideoEventRow, { matchId: m.id as never, removedAt: null });
         const metrics = await em.find(VideoPlayerMetricRow, { matchId: m.id as never });
-        return { m, ids, events, total, metrics, sample: await matchSample(em, m.id) };
+        return { m, ids, events, total, metrics, ...(await matchResultFacts(em, m.id)) };
       });
       if (!found) return { fixtureId: f.fixtureId, match: null };
-      const { m, ids, events, total, metrics, sample } = found;
+      const { m, ids, events, total, metrics, sample, processedIn } = found;
       const firstNames = new Map(
         f.roster.map((r) => [r.athleteId, r.name.split(" ")[0] ?? r.name] as const),
       );
@@ -128,6 +128,7 @@ export const videoMatchEvents = api(
             })),
           eventsLeftOut: Math.max(0, total - events.length),
           sample,
+          processedIn,
         },
       };
     }),

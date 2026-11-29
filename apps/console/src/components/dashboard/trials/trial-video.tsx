@@ -1,6 +1,7 @@
 import { PageState } from "@/components/platform/page-states";
 import {
   anySampleResult,
+  processedAbroadOf,
   isApiError,
   type TrialCandidateId,
   type TrialCandidateView,
@@ -44,6 +45,7 @@ import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { ProcessedInNotice } from "../video/processed-in-notice";
 import { SampleResultNotice } from "../video/sample-result-notice";
 
 /*
@@ -191,6 +193,7 @@ export function TrialistVideoSection(
           <div className="space-y-3">
             {/* A section notice: this trialist's stats or clips carry the server's marker. */}
             <SampleResultNotice sample={q.data.trialist.sample} />
+            <ProcessedInNotice processedIn={q.data.trialist.processedIn} />
             <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
           </div>
         ) : null}
@@ -482,6 +485,14 @@ function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
             trialist's clips below come from a run the server marked. */}
         <SampleResultNotice
           sample={anySampleResult([
+            s.session,
+            ...s.trialists,
+            ...s.trialists.map((x) => x.assessment),
+          ])}
+        />
+        {/* Where those results were processed: the server's answers, folded the same way. */}
+        <ProcessedInNotice
+          processedIn={processedAbroadOf([
             s.session,
             ...s.trialists,
             ...s.trialists.map((x) => x.assessment),

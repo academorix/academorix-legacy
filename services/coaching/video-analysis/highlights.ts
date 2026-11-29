@@ -22,12 +22,18 @@ import {
   familyAthletes,
   fixtureCoachedBy,
   onCoachPath,
-  runnerValue,
+  runnerChoice,
   NOT_FOUND,
   type CoachedFixture,
 } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
-import { VideoEventRow, VideoMatchRow, VideoTrackIdentityRow, type VideoMatch } from "./entities";
+import {
+  VideoEventRow,
+  VideoJobRow,
+  VideoMatchRow,
+  VideoTrackIdentityRow,
+  type VideoMatch,
+} from "./entities";
 import { highlightApprovals } from "./highlight-cache";
 import {
   HighlightClipRow,
@@ -44,7 +50,10 @@ import type {
   HighlightStoryCandidateWire,
 } from "./highlight-wire";
 import { getOrm } from "./orm";
-import { matchSample } from "./pipeline";
+import { matchResultFacts } from "./pipeline";
+import { placeOf } from "./processed-in-reads";
+import { farthestProcessedIn } from "./processing-place";
+import { choiceGates, CLOUDRUN, cloudRunRunnerOfRow, isCloudRunRunner } from "./runner-choice";
 import { isSampleResult } from "./sample-result";
 
 /*
@@ -105,7 +114,11 @@ async function reelWire(
   const clips = await em.find(HighlightClipRow, { reelId: r.id }, { orderBy: { ord: "asc" } });
   const people = await em.count(HighlightPersonRow, { reelId: r.id, role: "visible" });
   // Sample when the clip step was the demo engine or its moments came from a sample analysis.
-  const sample = isSampleResult(r.runner) || (await matchSample(em, m.id));
+  const analysis = await matchResultFacts(em, m.id);
+  const sample = isSampleResult(r.runner) || analysis.sample;
+  // Where it was processed: the succeeded analysis its moments came from and the succeeded cut
+  // that made its clips; a step abroad is disclosed even when the other ran in Doha.
+  const cut = await placeOf(em, "highlights", r, { by: "match", matchId: m.id });
   return {
     id: r.id,
     matchId: r.matchId,
@@ -134,6 +147,7 @@ async function reelWire(
       wholeBlurs: c.wholeBlurs,
     })),
     sample,
+    processedIn: farthestProcessedIn([analysis.processedIn, cut]),
   };
 }
 
@@ -160,7 +174,21 @@ export async function cutReels(
   matchId: string,
   fixture: CoachedFixture,
 ): Promise<HighlightCutWire> {
-  const runner = clipRunnerFor(await runnerValue(a));
+  const choice = await runnerChoice(a, "highlights");
+  const runner = clipRunnerFor(choice.value, choiceGates(choice));
+  // On the CPU job the worker finds every person's box by re-running the match's own analysis,
+  // which it can do only for a match analysed on the CPU job: anything else is refused here,
+  // before any row exists.
+  // The same holds on the GPU job: the match must have been analysed on the GPU job.
+  const cpuAnalysis = isCloudRunRunner(runner.name)
+    ? await cpuAnalysisSpec(a.tenantID, matchId, runner.name)
+    : null;
+  if (isCloudRunRunner(runner.name) && !cpuAnalysis)
+    throw APIError.failedPrecondition(
+      runner.name === CLOUDRUN
+        ? "Highlights on the CPU job need the match analysed on the CPU job first"
+        : "Highlights on the GPU job need the match analysed on the GPU job first",
+    );
   const prep = await inTenant(a.tenantID, async (em) => ({
     m: await em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
     ids: await em.find(VideoTrackIdentityRow, { matchId: matchId as never }),
@@ -223,7 +251,7 @@ export async function cutReels(
       clips,
     });
   }
-  if (!plans.length) return { matchId, created: 0, withoutMoments, failed: 0 };
+  if (!plans.length) return { matchId, created: 0, cutting: 0, withoutMoments, failed: 0 };
 
   const created = await inTenant(a.tenantID, async (em) => {
     const now = new Date();
@@ -303,12 +331,109 @@ export async function cutReels(
 
   let outcome: Awaited<ReturnType<typeof runner.run>>;
   try {
-    outcome = await runner.run(spec, { trackIds: prep.ids.map((t) => t.trackId) });
+    outcome = await runner.run(spec, {
+      trackIds: prep.ids.map((t) => t.trackId),
+      ...(cpuAnalysis
+        ? {
+            job: {
+              a,
+              kind: "highlights" as const,
+              ownerId: reelIds[0]!,
+              matchId,
+              footageS: m.durationS ?? null,
+              analysis: cpuAnalysis,
+              expectTracks: expectedTracks(prep.ids),
+            },
+          }
+        : {}),
+    });
   } catch (e) {
     await failReels(a.tenantID, reelIds, "runner_failed");
     throw e;
   }
-  const checked = checkHighlightResult(spec, outcome.result);
+  if ("submitted" in outcome) {
+    // The Doha CPU job cuts them: the reels stay `cutting` until its result is loaded
+    // (`loadCloudRunCut`), or fail with the job.
+    await recordAudit(a, a.tenantID, {
+      action: "video_highlight.cut",
+      scopePath: a.grantedPaths[0] ?? "",
+      target: { type: "video_highlight", id: matchId, label: "highlight reels" },
+      changes: [
+        { field: "reels", after: 0, class: "internal" },
+        { field: "cutting", after: reelIds.length, class: "internal" },
+        { field: "runner", after: runner.name, class: "internal" },
+      ],
+    });
+    return { matchId, created: 0, cutting: reelIds.length, withoutMoments, failed: 0 };
+  }
+  const bytesOf = outcome.files;
+  return finishCut(a, matchId, spec, outcome.result, runner.name, withoutMoments, (x) => {
+    const bytes = bytesOf.get(x.id);
+    if (!bytes?.length) throw APIError.internal("clip step left no file");
+    return files
+      .storeGenerated(
+        {
+          purpose: x.purpose,
+          ownerId: x.reelId,
+          name: x.fileName,
+          mime: "video/mp4",
+          base64: bytes.toString("base64"),
+        },
+        { authData: a },
+      )
+      .then((f) => f.file.id);
+  });
+}
+
+/** One clip or reel file of a cut to store in its slot (bytes from the fake, or a job's output). */
+export interface ClipFileToStore {
+  purpose: (typeof PURPOSES)[number];
+  reelId: string;
+  /** The clip's or the reel's id (the clip step's file is named by it). */
+  id: string;
+  fileName: string;
+}
+type StoreClipFile = (x: ClipFileToStore) => Promise<string>;
+
+/** The tracks the analysis found, which a re-run on the CPU job must find again (in metres). */
+const expectedTracks = (ids: readonly { trackId: string; avgXM: number; avgYM: number }[]) =>
+  ids.map((t) => ({ trackId: t.trackId, avgXM: t.avgXM, avgYM: t.avgYM }));
+
+/**
+ * The analysis spec a highlight cut on a Cloud Run job re-runs to find every person's box: the spec
+ * of the match's own run that made its tracks, when that run was on the same job (`runnerName`: the
+ * CPU job, or the GPU job; the same worker, weights and rate give the same tracks; the worker
+ * refuses a re-run whose tracks differ). Null for a match analysed by anything else: its tracks
+ * can't be found again, so it is refused.
+ */
+async function cpuAnalysisSpec(tenantId: string, matchId: string, runnerName: string) {
+  const run = await inTenant(tenantId, (em) =>
+    em.findOne(
+      VideoJobRow,
+      { matchId: matchId as never, kind: "match", status: "succeeded" },
+      { orderBy: { createdAt: "desc" } },
+    ),
+  );
+  return run?.runner === runnerName && run.workerSpec ? run.workerSpec : null;
+}
+
+/**
+ * Store a cut's result: refused whole when it left anyone visible who was not kept (or broke the
+ * contract); GPU seconds metered as credits for the fake and the GPU runner (a CPU job is metered
+ * on its own job row in footage minutes and CPU seconds); each reel still `cutting` gets its files
+ * and waits for the coach; consent re-checked (it may have changed while the clip step ran).
+ */
+async function finishCut(
+  a: Caller,
+  matchId: string,
+  spec: HighlightJobSpecV1,
+  raw: unknown,
+  runnerName: string,
+  withoutMoments: number,
+  store: StoreClipFile,
+): Promise<HighlightCutWire> {
+  const reelIds = spec.reels.map((r) => r.reelId);
+  const checked = checkHighlightResult(spec, raw);
   if (!checked.ok) {
     // Fail closed: nothing of a result that left someone visible (or broke the contract) is kept.
     warn("highlights: clip step result refused", { job: spec.jobId, error: checked.error });
@@ -319,43 +444,63 @@ export async function cutReels(
       target: { type: "video_highlight", id: matchId, label: "highlight reels" },
       changes: [{ field: "reels", after: reelIds.length, class: "internal" }],
     });
-    return { matchId, created: 0, withoutMoments, failed: reelIds.length };
+    return {
+      matchId,
+      created: 0,
+      cutting: 0,
+      withoutMoments,
+      failed: reelIds.length,
+      refused: true,
+    };
   }
-  try {
-    await ai.meterExternal(
-      {
-        capability: "video.highlights",
-        provider: runner.name === "fake" ? "gpu-fake" : "gpu-batch",
-        refId: spec.jobId,
-        gpuSeconds: checked.result.gpuSeconds,
-      },
-      { authData: a },
-    );
-  } catch (e) {
-    await failReels(a.tenantID, reelIds, "not_metered");
-    throw e;
-  }
-
-  let failed = 0;
-  let stored = 0;
-  for (const c of created) {
-    const res = checked.result.reels.find((r) => r.reelId === c.reelId)!;
-    const store = async (purpose: (typeof PURPOSES)[number], id: string, name: string) => {
-      const bytes = outcome.files.get(id);
-      if (!bytes?.length) throw APIError.internal("clip step left no file");
-      const f = await files.storeGenerated(
-        { purpose, ownerId: c.reelId, name, mime: "video/mp4", base64: bytes.toString("base64") },
+  if (!isCloudRunRunner(runnerName))
+    try {
+      await ai.meterExternal(
+        {
+          capability: "video.highlights",
+          provider: runnerName === "fake" ? "gpu-fake" : "gpu-batch",
+          refId: spec.jobId,
+          gpuSeconds: checked.result.gpuSeconds,
+        },
         { authData: a },
       );
-      return f.file.id;
-    };
+    } catch (e) {
+      await failReels(a.tenantID, reelIds, "not_metered");
+      throw e;
+    }
+
+  // A re-load (the poll after a lost answer) skips reels already stored.
+  const open = new Set(
+    (
+      await inTenant(a.tenantID, (em) =>
+        em.find(HighlightReelRow, { id: { $in: reelIds as never[] }, status: "cutting" }),
+      )
+    ).map((r) => r.id as string),
+  );
+  let failed = 0;
+  let stored = 0;
+  for (const res of checked.result.reels) {
+    if (!open.has(res.reelId)) continue;
     try {
       const clipFiles = new Map<string, string>();
       for (const [i, clip] of res.clips.entries())
-        clipFiles.set(clip.clipId, await store("highlight_clip", clip.clipId, `clip-${i + 1}.mp4`));
-      const reelFile = await store("highlight_reel", c.reelId, "highlights.mp4");
+        clipFiles.set(
+          clip.clipId,
+          await store({
+            purpose: "highlight_clip",
+            reelId: res.reelId,
+            id: clip.clipId,
+            fileName: `clip-${i + 1}.mp4`,
+          }),
+        );
+      const reelFile = await store({
+        purpose: "highlight_reel",
+        reelId: res.reelId,
+        id: res.reelId,
+        fileName: "highlights.mp4",
+      });
       await inTenant(a.tenantID, async (em) => {
-        const reel = await em.findOneOrFail(HighlightReelRow, { id: c.reelId as never });
+        const reel = await em.findOneOrFail(HighlightReelRow, { id: res.reelId as never });
         let blurred = 0;
         for (const clip of res.clips) {
           const row = await em.findOneOrFail(HighlightClipRow, { id: clip.clipId as never });
@@ -375,17 +520,25 @@ export async function cutReels(
       stored++;
     } catch (e) {
       warn("highlights: storing a reel failed", {
-        reel: c.reelId,
+        reel: res.reelId,
         error: e instanceof APIError ? e.code : "error",
       });
-      await removeReelFiles(c.reelId, a).catch(() => undefined);
-      await failReels(a.tenantID, [c.reelId], "store_failed");
+      await removeReelFiles(res.reelId, a).catch(() => undefined);
+      await failReels(a.tenantID, [res.reelId], "store_failed");
       failed++;
     }
   }
 
   // Consent may have changed while the clip step ran: anyone visible without it now → withdrawn.
-  const everyone = [...new Set(created.flatMap((c) => c.plan.visible))];
+  const everyone = [
+    ...new Set(
+      (
+        await inTenant(a.tenantID, (em) =>
+          em.find(HighlightPersonRow, { reelId: { $in: reelIds as never[] } }),
+        )
+      ).map((p) => p.athleteId as string),
+    ),
+  ];
   const still = await consentedAthletes(a, everyone);
   for (const id of everyone) if (!still.has(id)) await withdrawForAthlete(a.tenantID, id);
 
@@ -396,27 +549,87 @@ export async function cutReels(
     changes: [
       { field: "reels", after: stored, class: "internal" },
       { field: "failed", after: failed, class: "internal" },
-      { field: "runner", after: runner.name, class: "internal" },
+      { field: "runner", after: runnerName, class: "internal" },
     ],
   });
-  return { matchId, created: stored, withoutMoments, failed };
+  return { matchId, created: stored, cutting: 0, withoutMoments, failed };
 }
 
-async function failReels(tenantId: string, reelIds: readonly string[], code: string) {
+/**
+ * A highlight cut the Doha CPU job finished (kind-loaders.ts), as the person who started it: the
+ * worker's clips are copied from the job's outputs into their slots. Returns a refusal code
+ * (the job and its reels then fail) or null once stored.
+ */
+export async function loadCloudRunCut(
+  a: Caller,
+  job: {
+    id: string;
+    matchId?: string | null;
+    runner?: string | null;
+    workerSpec?: Record<string, unknown> | null;
+    /** The attempt that wrote the clips (the Doha outputs are kept per attempt). */
+    attempts?: number;
+  },
+  result: Record<string, unknown>,
+): Promise<string | null> {
+  const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
+  if (!parsed.success || !job.matchId) return "invalid_result";
+  const runnerName = cloudRunRunnerOfRow(job.runner);
+  const out = await finishCut(a, job.matchId, parsed.data, result, runnerName, 0, (x) =>
+    files
+      .storeVideoJobOutput(
+        {
+          jobId: job.id,
+          name: `${x.id}.mp4`,
+          purpose: x.purpose,
+          ownerId: x.reelId,
+          fileName: x.fileName,
+          ...(job.attempts ? { attempt: job.attempts } : {}),
+        },
+        { authData: a },
+      )
+      .then((f) => f.file.id),
+  );
+  return out.refused ? "invalid_result" : null;
+}
+
+/** The CPU job failed, timed out or was cancelled: its reels still `cutting` fail with it. */
+export async function failCloudRunCut(
+  tenantId: string,
+  job: { workerSpec?: Record<string, unknown> | null },
+  code: string,
+): Promise<void> {
+  const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
+  if (!parsed.success) return;
+  await failReels(
+    tenantId,
+    parsed.data.reels.map((r) => r.reelId),
+    code,
+    { onlyCutting: true },
+  );
+}
+
+async function failReels(
+  tenantId: string,
+  reelIds: readonly string[],
+  code: string,
+  opts: { onlyCutting?: boolean } = {},
+) {
   if (!reelIds.length) return;
   await inTenant(tenantId, async (em) => {
-    const rows = await em.find(HighlightReelRow, { id: { $in: reelIds as never[] } });
+    const rows = await em.find(HighlightReelRow, {
+      id: { $in: reelIds as never[] },
+      ...(opts.onlyCutting ? { status: "cutting" } : {}),
+    });
+    if (!rows.length) return;
+    const ids = rows.map((r) => r.id);
     for (const r of rows) {
       r.status = "failed";
       r.errorCode = code;
       r.reelFileId = null;
       r.version += 1;
     }
-    await em.nativeUpdate(
-      HighlightClipRow,
-      { reelId: { $in: reelIds as never[] } },
-      { fileId: null },
-    );
+    await em.nativeUpdate(HighlightClipRow, { reelId: { $in: ids as never[] } }, { fileId: null });
     await em.flush();
   });
 }

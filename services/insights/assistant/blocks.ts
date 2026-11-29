@@ -13,7 +13,7 @@ import {
 } from "@academorix/domain";
 
 import type { Handles, HandleRecord } from "./agent/handles";
-import { isSampleToolResult } from "./agent/sample-facts";
+import { type Disclosure, disclosureOf } from "./agent/disclosure";
 import { specialTerms } from "./checks";
 import { findPlaceholders } from "./draft-placeholders";
 
@@ -24,8 +24,10 @@ import { findPlaceholders } from "./draft-placeholders";
  * on the server), never taken from the model, and every record handle is resolved to a record the
  * caller's tools returned. A block whose reference does not resolve, or resolves to the wrong
  * type, is dropped (and counted). The server adds a `source` block naming the tools the answer
- * used, and a `sample` block first when a tool it used returned the demo engine's output (marked
- * `sample` by video-analysis; the apps show the "Sample result" notice). Pure.
+ * used, a `sample` block first when a tool it used returned the demo engine's output (marked
+ * `sample` by video-analysis; the apps show the "Sample result" notice), and a `processed_in`
+ * block beside it when a tool result was processed outside Qatar (Doha) (the apps show
+ * `ProcessedInNotice`). Pure.
  */
 
 /** One record in a block: the apps build the link from `{ kind, id }` through their own routes. */
@@ -86,7 +88,9 @@ export interface MessageDraftWire {
 export interface AssistantBlockWire {
   /**
    * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
-   * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
+   * (server-built, never the model's: the answer used the demo engine's output, "Sample result") |
+   * processed_in (server-built: the answer used video analysis output processed in the EU or the
+   * US, "Analysed on secure servers in the EU").
    */
   kind: string;
   label?: string;
@@ -104,6 +108,8 @@ export interface AssistantBlockWire {
   guide?: GuideWire;
   /** message_draft: the draft (staff in the console only; nothing is sent from the assistant). */
   draft?: MessageDraftWire;
+  /** processed_in: where the video output the answer used was processed (never Doha). */
+  processedIn?: "eu" | "us";
 }
 
 /** A `guide` block from compose_guide's plan, or null when it isn't a valid plan. */
@@ -128,6 +134,11 @@ export interface ResolveOptions {
    * first, as a marked result in `raws` does.
    */
   sample?: boolean;
+  /**
+   * What this question's tool calls already disclosed (`TurnState.disclosure`): a call whose raw
+   * a later call to the same tool replaced still counts for the `sample` and `processed_in` blocks.
+   */
+  disclosure?: Disclosure | null;
 }
 
 /**
@@ -371,7 +382,9 @@ function resolveOne(
  * Resolve the model's blocks against this question's tool results and handles; add the source
  * block (the tools used, by name: the apps show each tool's localised name), and put a `sample`
  * block first when any tool result is marked a sample or `opts.sample` says the question (or its
- * conversation) used one, whatever blocks the model asked for.
+ * conversation) used one, and a `processed_in` block next when any was processed in the EU or the
+ * US (the US first), whatever blocks the model asked for. "Any" covers every call of the question:
+ * the kept raws plus `opts.disclosure`, folded as each call returned.
  */
 export function resolveBlocks(
   input: readonly BlockInput[] | null,
@@ -381,8 +394,9 @@ export function resolveBlocks(
   opts: ResolveOptions = {},
 ): ResolvedBlocks {
   const blocks: AssistantBlockWire[] = [];
-  if (opts.sample === true || Object.values(raws).some(isSampleToolResult))
-    blocks.push({ kind: "sample" });
+  const { sample, processedIn } = disclosureOf(raws, opts.disclosure);
+  if (opts.sample === true || sample) blocks.push({ kind: "sample" });
+  if (processedIn) blocks.push({ kind: "processed_in", processedIn });
   let dropped = 0;
   for (const b of input ?? []) {
     const r = resolveOne(b, raws, handles, opts);

@@ -1,5 +1,12 @@
 # Video detector evaluation: v1 against v2 (DRAFT pack)
 
+> **Superseded in part (27 Nov 2026, ADR 0073 and the CTO's phase-2 ruling).** v1 and v2 are not
+> shipped, and the generic RF-DETR Small COCO weights are the default. Evaluation runs in GCP
+> me-central1 (Doha) only, never on an analysis machine, and **never on academy clips** until that
+> evaluation has its own consent purpose and DPIA row: the code refuses them (`footage_gate.py`), and
+> `predict.py` now needs `--source`. The commands below that name an academy clip no longer run.
+> The design that replaces them: `docs/plans/video-eval-doha-2026-11-27.md`.
+
 Status: **DRAFT. Nothing here is sent anywhere, downloaded, trained, uploaded or switched on.**
 Prepared on 26 Nov 2026 for ACA-850 (backlog row V18, Audit A Vision) on the CTO's instruction of
 26 Nov ("apply all recommendations"). It replaces the owner wait in

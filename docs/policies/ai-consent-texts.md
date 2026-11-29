@@ -5,11 +5,12 @@ Arabic and Russian. Plan: `docs/plans/ai-full-scope-2026-11-11.md` section 10, i
 
 - **Part A, Academorix AI: live.** Copied word for word from the code on 2026-11-12. The source of
   each text is named. If this file and the code differ, the code is what people see.
-- **Part B, video analysis: new.** Phase 5 is not built. The texts follow
-  `docs/policies/dpia-video-analysis.md` and its proposed defaults (raw video 30 days, UAE storage,
-  GPU processing in the UAE or, if AWS offers no suitable GPUs there, transiently in Ireland; no face
-  recognition). Updated 2026-11-12 for the processing region: "video stays in the UAE" became "stored
-  only in the UAE; processing may run in Ireland, where nothing is kept". If the owner changes a default, the texts change with it.
+- **Part B, video analysis: DRAFT — for owner and counsel.** The texts follow
+  `docs/policies/dpia-video-analysis.md` and its proposed defaults (raw video 30 days, video stored
+  and analysed only on Google Cloud in Doha, Qatar (me-central1), no face recognition). Redrafted
+  2026-11-27 for ADR 0073: every region sentence in part B names Doha only. The live texts in code
+  (text version `2026-11-23.1`) still carry the earlier region wording until a new text version is
+  adopted. If the owner changes a default, the texts change with it.
 - **Part C, on-device dictation: new.** Not built. Plan section 4: "dictation on mobile (on-device
   speech to text, text only is sent)".
 
@@ -370,6 +371,21 @@ If the wording changes, the consent ledger should record a text version with eac
 
 ## Part B. Video analysis (new, not built)
 
+> **DRAFT — for owner and counsel (27 Nov 2026, ADR 0073).** Children's video is stored and analysed
+> only on Google Cloud in Doha, Qatar (me-central1). Each region sentence below (B1, B2, B3, B5, B6,
+> B10, B11, B12) now says so in English, Arabic and Russian; the Arabic and Russian stay drafts for the
+> native read.
+>
+> **EU GPU addendum (DRAFT, 28 Nov 2026; owner decision 27 Nov, FIG-88; ADR 0073 addendum).** Storage
+> stays in Doha; analysis may also run on Google Cloud GPU servers in the EU (the Netherlands), with the
+> United States only as a fallback that is off by default, always disclosed. **B12's region sentence is
+> redrafted for this below**; B1, B2, B3, B5, B6, B10 and B11 still say Doha only and need the same
+> sentence if the owner and counsel approve the addendum. Consistent with the video items of the v1.1
+> processing addendum draft (`docs/legal/drafts/v1.1-processing-addendum.md`, branch
+> `fix/legal-v1.1-draft-2026-11-27`). The code still shows the texts of version `2026-11-23.1` (`consent.ts` and the app
+> catalogs) and `trial-video-v1`; adopting these words means new text versions, so every earlier yes
+> is asked again.
+
 A new Consent Centre kind, proposed key `video_analysis`, separate from `photo`, `video` and `ai`
 (DPIA section 6). Opt-in: no decision means no. Analysis needs both `video` and `video_analysis`. An
 AI-written summary also needs `ai`. Fusion with Footbar also needs the wearable consent. Sport words
@@ -378,22 +394,23 @@ fit every sport with shirt numbers.
 
 ### B1. Consent Centre (guardian)
 
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in Doha, Qatar only._
+
 **English**
 
 - Label: Video analysis
 - Description: Cameras at the field may record your child's training and matches so the academy can
   measure movement, such as distance, speed and sprints, and make short clips for your child's coaches
   and you. Players are found by shirt number and confirmed by a coach, never by face. Video is stored
-  only in the UAE; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted
-  after 30 days.
+  and analysed only on Google Cloud in Doha, Qatar. Raw video is deleted after 30 days.
 
 **Arabic (DRAFT for native read)**
 
 - التسمية: تحليل الفيديو
 - الوصف: قد تسجّل الكاميرات في الملعب تدريبات طفلك ومبارياته، لتقيس الأكاديمية حركته، مثل المسافة
   والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة لمدرّبي طفلك ولك. يُتعرَّف على اللاعبين من رقم القميص
-  ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يُخزَّن الفيديو في الإمارات فقط، وإذا عُولِج
-  في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك. ويُحذف الفيديو الخام بعد ٣٠ يوماً.
+  ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يُخزَّن الفيديو ويُحلَّل
+  على Google Cloud في الدوحة، قطر، فقط. ويُحذف الفيديو الخام بعد ٣٠ يوماً.
 
 **Russian (DRAFT for native read)**
 
@@ -401,28 +418,31 @@ fit every sport with shirt numbers.
 - Описание: Камеры на поле могут записывать тренировки и матчи вашего ребёнка, чтобы академия могла
   измерять показатели его движения — дистанцию, скорость, рывки — и готовить короткие клипы для
   тренеров ребёнка и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто; по лицу — никогда.
-  Видео хранится только в ОАЭ; если его обрабатывают в Ирландии (ЕС), там ничего не сохраняется.
+  Видео хранится и анализируется только в Google Cloud в Дохе (Катар).
   Исходное видео удаляется через 30 дней.
 
 ### B2. Consent Centre (athlete from 18)
 
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in Doha, Qatar only._
+
 - English: Cameras at the field may record your training and matches so the academy can measure your
   movement, such as distance, speed and sprints, and make short clips for your coaches and you.
-  Players are found by shirt number and confirmed by a coach, never by face. Video is stored only in
-  the UAE; if it is processed in Ireland (EU), nothing is kept there. Raw video is deleted after 30
-  days.
+  Players are found by shirt number and confirmed by a coach, never by face. Video is stored and
+  analysed only on Google Cloud in Doha, Qatar. Raw video is deleted after 30 days.
 - Arabic (DRAFT for native read): قد تسجّل الكاميرات في الملعب تدريباتك ومبارياتك، لتقيس الأكاديمية
   حركتك، مثل المسافة والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة لمدرّبيك ولك. يُتعرَّف على
-  اللاعبين من رقم القميص ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يُخزَّن الفيديو في
-  الإمارات فقط، وإذا عُولِج في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك. ويُحذف الفيديو الخام
+  اللاعبين من رقم القميص ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يُخزَّن الفيديو
+  ويُحلَّل على Google Cloud في الدوحة، قطر، فقط. ويُحذف الفيديو الخام
   بعد ٣٠ يوماً.
 - Russian (DRAFT for native read): Камеры на поле могут записывать ваши тренировки и матчи, чтобы
   академия могла измерять показатели вашего движения — дистанцию, скорость, рывки — и готовить короткие
   клипы для ваших тренеров и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто;
-  по лицу — никогда. Видео хранится только в ОАЭ; если его обрабатывают в Ирландии (ЕС), там ничего не
-  сохраняется. Исходное видео удаляется через 30 дней.
+  по лицу — никогда. Видео хранится и анализируется только в Google Cloud в Дохе
+  (Катар). Исходное видео удаляется через 30 дней.
 
 ### B3. "How video analysis works" (the guardian's "Learn more")
+
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in Doha, Qatar only._
 
 **English**
 
@@ -434,8 +454,8 @@ fit every sport with shirt numbers.
   rank.
 - **Who sees it.** Your child's coaches and you. Other families never see your child's numbers or
   clips. Nothing is public.
-- **Where and how long.** Video is stored only in the UAE. The analysis may run in Ireland (EU), and
-  nothing is kept there. Raw video is deleted after 30 days. Clips and numbers are kept as long as the
+- **Where and how long.** Video is stored and analysed only on Google Cloud in Doha,
+  Qatar. Raw video is deleted after 30 days. Clips and numbers are kept as long as the
   academy keeps performance records.
 - **AI summaries.** If you also allow Academorix AI, it can write a short summary from the numbers. It
   never receives the video.
@@ -455,8 +475,8 @@ fit every sport with shirt numbers.
   التمريرات والتسديدات. يظهر مع كل رقم مدى ثقة النظام به. ولا يمنح طفلك أبداً درجة أو ترتيباً.
 - **من يرى ذلك.** مدرّبو طفلك وأنت. لا ترى العائلات الأخرى أبداً أرقام طفلك أو مقاطعه. ولا يُنشر شيء
   للعموم.
-- **أين ولأي مدة.** يُخزَّن الفيديو في الإمارات فقط. وقد يجري التحليل في أيرلندا (الاتحاد الأوروبي) دون
-  الاحتفاظ بشيء هناك. ويُحذف الفيديو الخام بعد ٣٠ يوماً. وتُحفظ المقاطع
+- **أين ولأي مدة.** يُخزَّن الفيديو ويُحلَّل على Google Cloud في الدوحة، قطر،
+  فقط. ويُحذف الفيديو الخام بعد ٣٠ يوماً. وتُحفظ المقاطع
   والأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء.
 - **ملخصات الذكاء الاصطناعي.** إذا سمحت أيضاً باستخدام ذكاء Academorix الاصطناعي، يمكنه كتابة ملخص
   قصير من الأرقام. ولا يتلقى الفيديو أبداً.
@@ -475,8 +495,8 @@ fit every sport with shirt numbers.
   баллы и не составляет рейтинги.
 - **Кто это видит.** Тренеры ребёнка и вы. Другие семьи никогда не видят числа и клипы вашего ребёнка.
   Ничего не публикуется.
-- **Где и как долго.** Видео хранится только в ОАЭ. Анализ может выполняться в Ирландии (ЕС), там
-  ничего не сохраняется. Исходное видео удаляется через 30 дней. Клипы и числа
+- **Где и как долго.** Видео хранится и анализируется только в Google Cloud в Дохе
+  (Катар). Исходное видео удаляется через 30 дней. Клипы и числа
   хранятся столько же, сколько академия хранит данные о результатах.
 - **Сводки ИИ.** Если вы также разрешите ИИ Academorix, он сможет написать короткую сводку по числам.
   Само видео он никогда не получает.
@@ -506,6 +526,8 @@ because a placeholder can't take the genitive.
 
 ### B5. Academy notice (owner or admin turns video analysis on)
 
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in Doha, Qatar only._
+
 Same pattern as A1: a versioned notice (proposed `VIDEO_NOTICE_VERSION`), recorded in the audit
 event when an owner or admin accepts it.
 
@@ -515,8 +537,8 @@ event when an owner or admin accepts it.
 - What is recorded: video of the field during sessions and matches a coach starts. No sound. Cameras
   never point at changing rooms, toilets or car parks.
 - How players are identified: by shirt number, confirmed by a coach. No face recognition.
-- Where it is kept: video is stored only in the UAE. The analysis may run in Ireland (EU), and nothing
-  is kept there. Raw video is deleted after 30 days.
+- Where it is kept: video is stored and analysed only on Google Cloud in Doha, Qatar.
+  Raw video is deleted after 30 days.
 - Children: a child is measured only after their guardian says yes to video analysis for that child.
   Other children get no numbers and are blurred in shared clips.
 - Purpose: coaching athletes only. Not for judging or disciplining staff, and never public.
@@ -530,8 +552,8 @@ event when an owner or admin accepts it.
 - ما يُسجَّل: فيديو للملعب خلال الحصص والمباريات التي يبدؤها المدرّب. بلا صوت. لا تُوجَّه الكاميرات
   أبداً نحو غرف تبديل الملابس أو دورات المياه أو مواقف السيارات.
 - كيف يُتعرَّف على اللاعبين: من رقم القميص، ويؤكّد المدرّب هويتهم. دون استخدام التعرّف على الوجه.
-- أين يُحفظ: يُخزَّن الفيديو في الإمارات فقط. وقد يجري التحليل في أيرلندا (الاتحاد الأوروبي) دون الاحتفاظ
-  بشيء هناك. ويُحذف الفيديو الخام بعد ٣٠ يوماً.
+- أين يُحفظ: يُخزَّن الفيديو ويُحلَّل على Google Cloud في الدوحة، قطر، فقط.
+  ويُحذف الفيديو الخام بعد ٣٠ يوماً.
 - الأطفال: لا تُقاس حركة الطفل إلا بعد موافقة وليّ أمره على تحليل الفيديو لهذا الطفل. ولا تُحتسب أي
   أرقام للأطفال الآخرين، ويُموَّهون في المقاطع المشتركة.
 - الغرض: تدريب الرياضيين فقط. لا لتقييم أداء الموظفين أو تأديبهم، ولا يُنشر للعموم أبداً.
@@ -545,8 +567,8 @@ event when an owner or admin accepts it.
 - Что записывается: видео поля во время занятий и матчей, которые запускает тренер. Без звука. Камеры
   никогда не направляются на раздевалки, туалеты и парковки.
 - Как определяют игроков: по номеру на футболке, с подтверждением тренера. Без распознавания лиц.
-- Где хранится: видео хранится только в ОАЭ. Анализ может выполняться в Ирландии (ЕС), там ничего не
-  сохраняется. Исходное видео удаляется через 30 дней.
+- Где хранится: видео хранится и анализируется только в Google Cloud в Дохе (Катар).
+  Исходное видео удаляется через 30 дней.
 - Дети: показатели ребёнка измеряются только после того, как его опекун разрешит видеоанализ для этого
   ребёнка. Для остальных детей числа не рассчитываются, а в общих клипах их изображение размыто.
 - Цель: только тренировочная работа со спортсменами. Не для оценки или наказания сотрудников; видео
@@ -557,17 +579,19 @@ event when an owner or admin accepts it.
 
 ### B6. Field sign (printed, at each recorded field)
 
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in Doha, Qatar only._
+
 `{academy}` is the academy's name.
 
 - English: This field is recorded for coaching. Video is analysed to measure players' movement. No
-  face recognition and no sound. Video is kept privately in the UAE, and raw video is deleted after
+  face recognition and no sound. Video is kept privately on Google Cloud in Doha, Qatar, and raw video is deleted after
   30 days. Questions? Ask a coach or contact {academy}.
 - Arabic (DRAFT for native read): يخضع هذا الملعب للتصوير بالفيديو لأغراض التدريب. يُحلَّل الفيديو
-  لقياس حركة اللاعبين، دون تعرّف على الوجه ودون صوت. يُحفظ الفيديو في الإمارات ولا يُتاح للعموم، ويُحذف
+  لقياس حركة اللاعبين، دون تعرّف على الوجه ودون صوت. يُحفظ الفيديو على Google Cloud في الدوحة، قطر، ولا يُتاح للعموم، ويُحذف
   الفيديو الخام بعد ٣٠ يوماً. لديك سؤال؟ اسأل أحد المدرّبين أو تواصل مع {academy}.
 - Russian (DRAFT for native read): На этом поле ведётся видеозапись для тренировок. Видео
   анализируется, чтобы измерять движение игроков. Без распознавания лиц и без звука. Видео хранится в
-  закрытом доступе в ОАЭ, исходное видео удаляется через 30 дней. Есть вопросы? Спросите тренера или
+  закрытом доступе в Google Cloud в Дохе (Катар), исходное видео удаляется через 30 дней. Есть вопросы? Спросите тренера или
   свяжитесь с {academy}.
 
 ### B7. Staff notice (coaches and staff who work on recorded fields)
@@ -609,6 +633,10 @@ count.
 
 ### B10. Trial-day video (trial registration, text version `trial-video-v1`)
 
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in
+Doha, Qatar only. The catalog still shows `trial-video-v1` ("Video stays in" the earlier region);
+adopting this wording means `trial-video-v2`._
+
 Status: **built behind `video.trialDay` (off everywhere); the English is final for the owner's
 sign-off, Arabic and Russian are DRAFTS for the native read.** DPIA video section 15. Trialists are
 not yet members, so this consent is not a Consent Centre kind: the front desk or a registration
@@ -628,7 +656,7 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
   child's place. Only the staff who decide on registrations at this team see your child's short
   clips and movement numbers, such as distance and speed, next to the coach's decision. Everyone
   else in your child's clips is blurred, and your child is blurred in everyone else's. Players are
-  matched by the number they wear and confirmed by staff, never by face. Video stays in the UAE, and
+  matched by the number they wear and confirmed by staff, never by face. Video is stored and analysed only on Google Cloud in Doha, Qatar, and
   raw video is deleted 30 days after upload. Your child's clips and numbers are deleted 30 days after
   the trial closes without joining (the academy may set 1 to 90 days), at the latest 180 days after
   the trial if no decision is made, or a year after the trial if your child joins. Saying no does
@@ -637,7 +665,7 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
   Only the staff who decide on registrations at this team see your short clips and movement
   numbers, such as distance and speed, next to the coach's decision. Everyone else in your clips is
   blurred, and you are blurred in everyone else's. Players are matched by the number they wear and
-  confirmed by staff, never by face. Video stays in the UAE, and raw video is deleted 30 days after
+  confirmed by staff, never by face. Video is stored and analysed only on Google Cloud in Doha, Qatar, and raw video is deleted 30 days after
   upload. Your clips and numbers are deleted 30 days after the trial closes without joining (the
   academy may set 1 to 90 days), at the latest 180 days after the trial if no decision is made, or a
   year after the trial if you join. Saying no does not change the trial. You can withdraw at any
@@ -650,16 +678,16 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
 - وليّ الأمر: قد تصوّر الأكاديمية جلسة التجربة هذه للمساعدة في القرار بشأن مكان طفلك. لا يرى مقاطع
   طفلك القصيرة وأرقام حركته، مثل المسافة والسرعة، إلا الموظفون الذين يقرّرون طلبات التسجيل في هذا
   الفريق، بجانب قرار المدرّب. يُموَّه كل شخص آخر في مقاطع طفلك، ويُموَّه طفلك في مقاطع الآخرين.
-  يُتعرَّف على اللاعبين من الرقم الذي يرتدونه ويؤكّد الموظفون هويتهم، ولا يُستخدم الوجه أبداً. يبقى
-  الفيديو في الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. تُحذف مقاطع طفلك وأرقامه بعد ٣٠
+  يُتعرَّف على اللاعبين من الرقم الذي يرتدونه ويؤكّد الموظفون هويتهم، ولا يُستخدم الوجه أبداً. يُخزَّن
+  الفيديو ويُحلَّل على Google Cloud في الدوحة، قطر، فقط، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. تُحذف مقاطع طفلك وأرقامه بعد ٣٠
   يوماً من إغلاق التجربة دون انضمام (ويمكن للأكاديمية أن تحدّد من ١ إلى ٩٠ يوماً)، وبعد ١٨٠ يوماً من
   التجربة على الأكثر إذا لم يُتّخذ قرار، أو بعد سنة من التجربة إذا انضمّ طفلك. الرفض لا يغيّر شيئاً
   في التجربة. يمكنك سحب الموافقة في أي وقت، وتُحذف المقاطع فوراً.
 - المتقدّم (١٨ عاماً فأكثر): قد تصوّر الأكاديمية جلسة التجربة هذه للمساعدة في القرار بشأن مكانك. لا
   يرى مقاطعك القصيرة وأرقام حركتك، مثل المسافة والسرعة، إلا الموظفون الذين يقرّرون طلبات التسجيل في
   هذا الفريق، بجانب قرار المدرّب. يُموَّه كل شخص آخر في مقاطعك، وتُموَّه صورتك في مقاطع الآخرين.
-  يُتعرَّف على اللاعبين من الرقم الذي يرتدونه ويؤكّد الموظفون هويتهم، ولا يُستخدم الوجه أبداً. يبقى
-  الفيديو في الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. تُحذف مقاطعك وأرقامك بعد ٣٠ يوماً
+  يُتعرَّف على اللاعبين من الرقم الذي يرتدونه ويؤكّد الموظفون هويتهم، ولا يُستخدم الوجه أبداً. يُخزَّن
+  الفيديو ويُحلَّل على Google Cloud في الدوحة، قطر، فقط، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. تُحذف مقاطعك وأرقامك بعد ٣٠ يوماً
   من إغلاق التجربة دون انضمام (ويمكن للأكاديمية أن تحدّد من ١ إلى ٩٠ يوماً)، وبعد ١٨٠ يوماً من
   التجربة على الأكثر إذا لم يُتّخذ قرار، أو بعد سنة من التجربة إذا انضممت. الرفض لا يغيّر شيئاً في
   التجربة. يمكنك سحب الموافقة في أي وقت، وتُحذف المقاطع فوراً.
@@ -672,7 +700,7 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
   скорость — видят только сотрудники, которые решают по заявкам на запись в эту команду, рядом с
   решением тренера. Все остальные в клипах ребёнка размыты, а ваш ребёнок размыт в клипах других.
   Игроков определяют по игровому номеру, а сотрудники подтверждают, кто есть кто; по лицу — никогда.
-  Видео хранится в ОАЭ, исходное видео удаляется через 30 дней после загрузки. Клипы и показатели
+  Видео хранится и анализируется только в Google Cloud в Дохе (Катар), исходное видео удаляется через 30 дней после загрузки. Клипы и показатели
   ребёнка удаляются через 30 дней после того, как проба закрыта без зачисления (академия может задать
   от 1 до 90 дней), не позднее чем через 180 дней после пробы, если решения нет, или через год после
   пробы, если ребёнок зачислен. Отказ ничего не меняет в пробе. Согласие можно отозвать в любой
@@ -681,7 +709,7 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
   о вашем месте. Ваши короткие клипы и показатели вашего движения — дистанцию, скорость — видят
   только сотрудники, которые решают по заявкам на запись в эту команду, рядом с решением тренера.
   Все остальные в ваших клипах размыты, а вы размыты в клипах других. Игроков определяют по игровому
-  номеру, а сотрудники подтверждают, кто есть кто; по лицу — никогда. Видео хранится в ОАЭ, исходное
+  номеру, а сотрудники подтверждают, кто есть кто; по лицу — никогда. Видео хранится и анализируется только в Google Cloud в Дохе (Катар), исходное
   видео удаляется через 30 дней после загрузки. Ваши клипы и показатели удаляются через 30 дней после
   того, как проба закрыта без зачисления (академия может задать от 1 до 90 дней), не позднее чем
   через 180 дней после пробы, если решения нет, или через год после пробы, если вас зачислили. Отказ
@@ -690,6 +718,8 @@ asked again. A refusal or withdrawal never needs the text and is always accepted
   ответ. (Для взрослого: … кандидату …)
 
 ### B11. Skills challenges (guardian; an athlete from 18 decides for themselves)
+
+_DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence names Google Cloud in Doha, Qatar only._
 
 A Consent Centre kind of its own, key `skills_challenges` (DPIA section 16), added 2026-11-13 after
 the safety review: B1 speaks of cameras at the field with no sound and B3 says the system never gives
@@ -701,17 +731,17 @@ The live text is `CONSENT_CENTER_LABELS.skills_challenges` and `mobile.safety.co
 **English**
 
 - Label: Skills challenges
-- Description: You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow "Name on skills leaderboards". Clips are stored only in the UAE; if they are processed in Ireland (EU), nothing is kept there. Clips are deleted within 30 days.
+- Description: You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow "Name on skills leaderboards". Clips are stored and analysed only on Google Cloud in Doha, Qatar. Clips are deleted within 30 days.
 
 **Arabic (DRAFT for native read)**
 
 - التسمية: تحديات المهارات
-- الوصف: يمكنك تصوير طفلك على هاتفك وهو يؤدي تحدّي مهارات يحدّده مدرّبه، مثل تنطيط الكرة، لمدة تصل إلى ٦٠ ثانية في كل مرة. قد يُظهر المقطع منزلك في الخلفية. يُزال صوته قبل القياس ولا يستمع إليه أحد. لا يُقاس إلا العدد أو الوقت، من حركة طفلك والكرة، ولا يُتعرَّف عليه أبداً من الوجه أو الصوت. يرى مدرّبو طفلك كل نتيجة. وترى عائلات زملائه نتيجة طفلك فقط كترتيب مجهول الاسم في لوحة صدارة الفريق، ولا يظهر اسمه الأول إلا إذا سمحت أيضاً بـ«الاسم في لوحات صدارة المهارات». تُخزَّن المقاطع في الإمارات فقط، وإذا عُولِجت في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منها هناك. وتُحذف المقاطع خلال ٣٠ يوماً.
+- الوصف: يمكنك تصوير طفلك على هاتفك وهو يؤدي تحدّي مهارات يحدّده مدرّبه، مثل تنطيط الكرة، لمدة تصل إلى ٦٠ ثانية في كل مرة. قد يُظهر المقطع منزلك في الخلفية. يُزال صوته قبل القياس ولا يستمع إليه أحد. لا يُقاس إلا العدد أو الوقت، من حركة طفلك والكرة، ولا يُتعرَّف عليه أبداً من الوجه أو الصوت. يرى مدرّبو طفلك كل نتيجة. وترى عائلات زملائه نتيجة طفلك فقط كترتيب مجهول الاسم في لوحة صدارة الفريق، ولا يظهر اسمه الأول إلا إذا سمحت أيضاً بـ«الاسم في لوحات صدارة المهارات». تُخزَّن المقاطع وتُحلَّل على Google Cloud في الدوحة، قطر، فقط. وتُحذف المقاطع خلال ٣٠ يوماً.
 
 **Russian (DRAFT for native read)**
 
 - Название: Челленджи по навыкам
-- Описание: Вы можете снимать на свой телефон, как ребёнок выполняет челлендж, заданный тренером (например, чеканку), — до 60 секунд за раз. В клипе может быть видна обстановка вашего дома. Звук удаляется до измерения, и его никто не слушает. Измеряется только количество или время — по движениям ребёнка и мячу, никогда по лицу или голосу. Тренеры ребёнка видят каждый результат. Семьи товарищей по команде видят результат вашего ребёнка только как анонимное место в таблице лидеров команды, а имя — только если вы также разрешите «Имя в таблицах лидеров по навыкам». Клипы хранятся только в ОАЭ; если их обрабатывают в Ирландии (ЕС), там ничего не сохраняется. Клипы удаляются в течение 30 дней.
+- Описание: Вы можете снимать на свой телефон, как ребёнок выполняет челлендж, заданный тренером (например, чеканку), — до 60 секунд за раз. В клипе может быть видна обстановка вашего дома. Звук удаляется до измерения, и его никто не слушает. Измеряется только количество или время — по движениям ребёнка и мячу, никогда по лицу или голосу. Тренеры ребёнка видят каждый результат. Семьи товарищей по команде видят результат вашего ребёнка только как анонимное место в таблице лидеров команды, а имя — только если вы также разрешите «Имя в таблицах лидеров по навыкам». Клипы хранятся и анализируются только в Google Cloud в Дохе (Катар). Клипы удаляются в течение 30 дней.
 
 ### B1 and B11, text version `2026-11-27.1` (CTO ruling of 27 Nov 2026)
 
@@ -801,7 +831,20 @@ Processing point (`familyConsent.point.processing.body`):
 
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
-Status: **DRAFT for counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's
+> **DRAFT — for owner and counsel.** Redrafted 27 Nov 2026 on the CTO's ruling (ADR 0073): the text
+> named one place for video, Google Cloud in Doha, Qatar (me-central1), where it is stored and
+> analysed.
+>
+> **Redrafted again 28 Nov 2026 (EU GPU addendum, owner decision 27 Nov, FIG-88; ADR 0073 addendum;
+> DRAFT for owner and counsel, ACA-871).** Storage stays in Doha only. Analysis runs in Doha or on
+> Google Cloud GPU servers in the EU (the Netherlands, europe-west4), and only if the EU is unavailable
+> and the fallback is switched on, in the United States (us-central1). Only a temporary copy of the
+> video leaves Doha, for one analysis, and it is deleted when the analysis ends; the app says where each
+> analysis ran ("Analysed on secure servers in the EU"). The region sentence in each language below says
+> so. Not in code: `packages/academorix/domain/src/safety/consent.ts` and the catalogs belong to the
+> consent work and need a new text version when this is approved.
+
+Status: **DRAFT for the owner's and counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's
 instruction ("apply all recommendations", backlog row V26). It brings together in one text, for a
 child, what B1, B3, B11 and the `leaderboard_name` text say in pieces: sound removed, no face
 recognition, anonymous ranks, who sees what, how long things are kept, and how to withdraw. Every
@@ -809,7 +852,8 @@ claim is mapped to the code that enforces it in
 `docs/reviews/video-consent-counsel-2026-11-26/README.md`. The facts match the live texts of
 version `2026-11-27.1` (Google Cloud in Doha, Qatar; analysed on secure servers in the EU, or in
 the US if the EU is unavailable, where nothing is kept), not the UAE wording still shown in B1 to B3
-above.
+above. Its region sentence (27 Nov 2026, ADR 0073; EU GPU addendum 28 Nov 2026) is redrafted
+below for owner and counsel; adopting B12 raises both text versions.
 
 Where it would go once approved: the guardian's "Learn more" for `video_analysis` and
 `skills_challenges` (it replaces B3 for a child; B2 and an adult's own text stay as they are). The
@@ -837,9 +881,11 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
   names and you also allow "Name on skills leaderboards". Nothing is public.
 - **How long.** Raw video is deleted 30 days after it is uploaded. Skills challenge clips are deleted
   within 30 days of being measured (the academy may choose sooner). Highlight clips are kept until
-  the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records. Video is
-  hosted on Google Cloud in Doha, Qatar. Video analysis runs on secure servers in the EU, or in the
-  US if the EU is unavailable, and nothing is kept there.
+  the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records.
+- **Where.** Video is stored only on Google Cloud in Doha, Qatar. It is analysed there, or on secure
+  Google Cloud servers in the EU (the Netherlands); if the EU is unavailable, it may be analysed in
+  the United States. Only a temporary copy leaves Doha for the analysis, and it is deleted when the
+  analysis ends. The app shows where each analysis ran.
 - **Your choice, and how to withdraw.** No answer means no. At any time, open the Consent Centre in
   the app, choose your child and turn off Video analysis or Skills challenges. Your child's clips,
   highlight clips and numbers are deleted at once and can't be brought back, and your child is not
@@ -864,9 +910,11 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
   وسمحت أنت أيضاً بـ«الاسم في لوحات صدارة المهارات». ولا يُنشر شيء للعموم.
 - **مدة الحفظ.** يُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. وتُحذف مقاطع تحديات المهارات خلال ٣٠ يوماً
   من قياسها (ويمكن للأكاديمية أن تختار مدة أقصر). وتُحفظ مقاطع أبرز اللقطات حتى نهاية الموسم، أو لمدة سنة بعد المباراة إذا لم يكن للموسم تاريخ انتهاء. وتُحفظ
-  الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء. يُستضاف الفيديو على Google Cloud في الدوحة، قطر،
-  ويجري تحليل الفيديو على خوادم آمنة في الاتحاد الأوروبي، أو في الولايات المتحدة إذا تعذّر ذلك في
-  الاتحاد الأوروبي، ولا يُحتفَظ بشيء منه هناك.
+  الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء.
+- **أين.** يُخزَّن الفيديو على Google Cloud في الدوحة، قطر، فقط. ويُحلَّل هناك، أو على خوادم Google
+  Cloud آمنة في الاتحاد الأوروبي (هولندا)، وقد يُحلَّل في الولايات المتحدة إذا تعذّر ذلك في الاتحاد
+  الأوروبي. لا تغادر الدوحة إلا نسخة مؤقتة لأجل التحليل، وتُحذف عند انتهائه. ويُظهر التطبيق مكان كل
+  تحليل.
 - **القرار لك، وكيف تسحب موافقتك.** عدم اتخاذ قرار يعني الرفض. افتح مركز الموافقات في التطبيق في أي
   وقت، واختر طفلك، وأوقف «تحليل الفيديو» أو «تحديات المهارات». تُحذف مقاطع طفلك ومقاطع أبرز لقطاته
   وأرقامه فوراً ولا يمكن استعادتها، ولا يُقاس طفلك في أي فيديو لاحق. قد يظل طفلك ظاهراً في الفيديو
@@ -894,8 +942,11 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **Сколько хранится.** Исходное видео удаляется через 30 дней после загрузки. Клипы челленджей
   удаляются в течение 30 дней после измерения (академия может выбрать срок короче). Клипы с лучшими
   моментами хранятся до конца сезона, а если дата окончания сезона не задана — год после матча. Числа хранятся столько же, сколько академия хранит данные о
-  результатах. Видео размещено в Google Cloud в Дохе, Катар. Видеоанализ выполняется на защищённых
-  серверах в ЕС, а если ЕС недоступен — в США; там ничего не сохраняется.
+  результатах.
+- **Где.** Видео хранится только в Google Cloud в Дохе (Катар). Анализируется оно там же или на
+  защищённых серверах Google Cloud в ЕС (Нидерланды), а если ЕС недоступен — возможно, в США. Для
+  анализа Доху покидает только временная копия, и она удаляется после завершения анализа. Приложение
+  показывает, где проходил каждый анализ.
 - **Ваш выбор и как отозвать согласие.** Нет решения — значит нет. В любой момент откройте Центр
   согласий в приложении, выберите ребёнка и выключите «Видеоанализ» или «Челленджи по навыкам».
   Клипы, клипы с лучшими моментами и числа ребёнка сразу удаляются, восстановить их нельзя, и в
@@ -981,8 +1032,8 @@ Work starts on the recommended default in brackets.
    «Academorix AI»]. Default applied 2026-11-12.
 2. Adult athlete wording for the `ai` consent [use A2a, now on fix/ai-launch].
 3. Arabic and Russian for the under-18 message (A5) [add them to the server strings as drafts].
-4. All defaults behind part B (raw video 30 days, UAE storage with GPU processing in the UAE or
-   transiently in Ireland, no audio, both `video` and `video_analysis`)
+4. All defaults behind part B (raw video 30 days, video stored and analysed only on Google Cloud in
+   Doha, Qatar, no audio, both `video` and `video_analysis`; DRAFT — for owner and counsel, ADR 0073)
    [as in `docs/policies/dpia-video-analysis.md` section 11].
 5. A separate evaluation-set opt-in (B9) [yes, separate from `video_analysis`].
 6. Dictation with no cloud fallback [yes; hide dictation where the device can't do it].
@@ -999,4 +1050,5 @@ Work starts on the recommended default in brackets.
 12. Counsel's approval of the guardian video text for a child (B12, ACA-871) [send B12 with
     `docs/reviews/video-consent-counsel-2026-11-26/README.md`; once approved, it replaces B3 for a
     child in the catalog in en, ar and ru, both text versions are raised and every older yes is asked
-    again; until then the live texts of version `2026-11-23.1` stand].
+    again; until then the live texts of version `2026-11-23.1` stand, with their earlier region wording;
+    the Doha-only wording goes live only with the new versions].

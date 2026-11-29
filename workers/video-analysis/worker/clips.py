@@ -17,8 +17,9 @@ Rules (fail closed):
 - The result is checked against the spec before it leaves the step: anyone left visible who was
   not kept, or the featured player blurred, makes the whole result invalid.
 
-ffmpeg runs as a subprocess (an LGPL build; never linked). Encoders: ``libopenh264`` (BSD) or
-``h264_nvenc`` on the GPU, else ffmpeg's own ``mpeg4``; never ``libx264`` / ``libx265`` (GPL).
+ffmpeg runs as a subprocess (the image's ffmpeg is a GPL build, ADR 0073; never linked or
+distributed). Encoders: ``libopenh264`` (BSD) or ``h264_nvenc`` on the GPU, else ffmpeg's own
+``mpeg4``; never ``libx264`` / ``libx265``.
 Frames are never written anywhere but ffmpeg's own pipeline; the outputs are the blurred MP4s.
 """
 
@@ -113,7 +114,8 @@ class ReelResult(_Strict):
 
 class HighlightResultV1(_Strict):
     schema_version: Literal[1] = Field(alias="schemaVersion")
-    runner: Literal["fake", "batch"]
+    # "cloudrun": the Doha CPU job (ADR 0073 decision 13); "cloudrun-gpu": the EU GPU job (addendum).
+    runner: Literal["fake", "batch", "cloudrun", "cloudrun-gpu"]
     gpu_seconds: int = Field(alias="gpuSeconds", ge=0, le=24 * 3600)
     reels: list[ReelResult] = Field(max_length=40)
 
@@ -175,6 +177,21 @@ class TrackBoxes:
             ]
         return cls(int(raw["width"]), int(raw["height"]), int(raw["sampleMs"]), moments)
 
+    def to_wire(self) -> dict:
+        """The JSON ``from_wire`` reads (boxes and track ids only: no pixel, no person)."""
+        return {
+            "width": self.width,
+            "height": self.height,
+            "sampleMs": self.sample_ms,
+            "moments": [
+                {
+                    "tMs": t_ms,
+                    "boxes": [{"trackId": b.track_id, "box": [float(v) for v in b.box]} for b in boxes],
+                }
+                for t_ms, boxes in sorted(self.moments.items())
+            ],
+        }
+
 
 def boxes_from_tracks(
     numbered: Iterable[tuple[str, object, object, object]],
@@ -192,6 +209,34 @@ def boxes_from_tracks(
     for t_ms, box in untracked:
         tb.moments.setdefault(int(t_ms), []).append(PersonBox(None, tuple(box)))
     return tb
+
+
+def boxes_for_run(
+    numbered: Iterable[tuple[str, object, object, object]],
+    raw_tracks: Iterable[object],
+    untracked: Iterable[tuple[int, tuple[float, float, float, float]]],
+    width: int,
+    height: int,
+    sample_ms: int,
+) -> TrackBoxes:
+    """Every person box one analysis run saw, for its clip step (the Doha CPU job re-runs it).
+
+    The numbered tracks keep their ids (the ids the service stored); every other person box is
+    untracked, so it is always blurred: detections no track took, and the observations of tracks
+    the run dropped (too short, past ``MAX_TRACKS``)."""
+    numbered = list(numbered)
+    kept = {
+        (int(o.frame.t_ms), tuple(float(v) for v in o.detection.box))
+        for _tid, track, _f, _xy in numbered
+        for o in getattr(track, "observations")
+    }
+    rest = list(untracked)
+    for t in raw_tracks:
+        for o in getattr(t, "observations"):
+            key = (int(o.frame.t_ms), tuple(float(v) for v in o.detection.box))
+            if key not in kept:
+                rest.append(key)
+    return boxes_from_tracks(numbered, rest, width, height, sample_ms)
 
 
 # --- the blur plan -------------------------------------------------------------------------------
@@ -382,7 +427,7 @@ def run_highlights(
     video: Path,
     boxes: TrackBoxes,
     out_dir: Path,
-    runner: Literal["fake", "batch"] = "batch",
+    runner: Literal["fake", "batch", "cloudrun", "cloudrun-gpu"] = "batch",
     ffmpeg: str = "ffmpeg",
     ffprobe: str = "ffprobe",
     gpu_seconds: Optional[int] = None,
@@ -449,6 +494,7 @@ __all__ = [
     "PersonBox",
     "TrackBoxes",
     "blur_plan",
+    "boxes_for_run",
     "boxes_from_tracks",
     "check_result",
     "filter_graph",

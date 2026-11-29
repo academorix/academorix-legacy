@@ -136,7 +136,10 @@ identity from shirt numbers plus the coach's confirmation, events (sprint, pass,
 press), metrics with a confidence; families see only their own child's coach-approved numbers at 0.7
 or above; opponents anonymous; only video-consented athletes identified; no faces, no face recognition,
 no crops or frames stored, no frames sent to a language model; raw video purged after 30 days;
-processing on a GPU worker in the UAE (`me-central-1`). Highlights: everyone except kept, consented
+stored in Doha (GCP `me-central1`) and analysed either on the CPU job in Doha or on GPU servers in the
+EU (`europe-west4`; a US fallback is off by default), always disclosed in the app ("Analysed on secure
+servers in the EU"); only a temporary copy leaves Doha and it is deleted when the job ends (ADR 0073 and
+its EU GPU addendum). Highlights: everyone except kept, consented
 players blurred, a clip that would show anyone else is refused, no audio, a coach approves each reel.
 Wearables (Footbar, football): a fixed rule (`suggestAttributeDeltas`) turns measured data into
 suggested player-card changes; approving only pre-fills the coach's assessment

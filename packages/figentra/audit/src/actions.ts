@@ -2140,6 +2140,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "update",
   ),
+  // A consent withdrawal removed every derived copy (face-blurred copies, job outputs) of the
+  // matches that can show the athlete and cancelled their open jobs (video-analysis
+  // consent-purge.ts, ACA-2506): the athlete's id and counts only, never a key, a frame or a name.
+  "video_match.consent_purged": a(
+    "Match video copies purged and jobs cancelled (consent withdrawn)",
+    "development",
+    "video_match",
+    "delete",
+  ),
   // video core (AI scope wave 2): a venue's pitch calibration — landmark count only, never a frame.
   "video_match.calibration_set": a(
     "Match video venue calibration set",

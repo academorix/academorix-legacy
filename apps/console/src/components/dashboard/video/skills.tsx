@@ -7,6 +7,7 @@ import {
 } from "@academorix/domain";
 import {
   anySampleResult,
+  processedAbroadOf,
   isApiError,
   type SkillAttemptView,
   type SkillBoardRow,
@@ -37,6 +38,7 @@ import { ConfirmDialog, type ConfirmSpec } from "../crud";
 import { formatDate, formatNumber } from "../format";
 import { EnumCombobox, TeamCombobox } from "../pickers";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
+import { ProcessedInNotice } from "./processed-in-notice";
 import { SampleResultNotice } from "./sample-result-notice";
 
 /*
@@ -353,6 +355,8 @@ export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
       />
       {/* A page notice: the board or an attempt holds a score the demo engine made (server's mark). */}
       <SampleResultNotice sample={d.sample || anySampleResult(d.attempts)} />
+      {/* Where the board's and the attempts' scores were processed (the server's answers, folded). */}
+      <ProcessedInNotice processedIn={processedAbroadOf([d, ...d.attempts])} />
       {c.note ? <p className="type-small">{c.note}</p> : null}
       {d.coach && toReview.length ? (
         <Panel description={t("console.skills.reviewHelp")} title={t("console.skills.reviewTitle")}>

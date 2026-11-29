@@ -81,6 +81,11 @@ export interface AssistantRunWire {
    */
   sample: boolean;
   /**
+   * video.match-summary: the numbers were processed on secure servers in the EU ("eu") or the US
+   * ("us"), never in Doha (null); the apps show `ProcessedInNotice` with the draft. Null otherwise.
+   */
+  processedIn: "eu" | "us" | null;
+  /**
    * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
    * answer's credits (with its one regeneration), what the person has left this month, what that
    * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
@@ -263,6 +268,7 @@ export const assistantRun = api(
             structure,
             actions: ctx.actions ?? [],
             sample: ctx.sample === true,
+            processedIn: ctx.processedIn ?? null,
             ...(await runCredits(callIds)),
           };
         },

@@ -61,8 +61,20 @@ export const hasSampleBlock = (blocks: readonly AssistantBlock[]): boolean =>
   blocks.some((b) => b.kind === "sample");
 
 /**
+ * The server's mark that the answer used video output processed in the EU or the US (a
+ * `processed_in` block): the sheet shows `ProcessedInNotice` beside the sample notice
+ * (docs/standards/ui.md "Processing location"). Undefined when there is none.
+ */
+export const processedInOfBlocks = (
+  blocks: readonly AssistantBlock[],
+): AssistantBlock["processedIn"] => blocks.find((b) => b.kind === "processed_in")?.processedIn;
+
+/** Server marks shown as notices, never as a block of their own. */
+const NOTICE_KINDS: ReadonlySet<AssistantBlock["kind"]> = new Set(["sample", "processed_in"]);
+
+/**
  * Consecutive figures share one group; everything else keeps its order; sources go apart; the
- * sample mark is no group (`hasSampleBlock`).
+ * sample and processing marks are no group (`hasSampleBlock`, `processedInOfBlocks`).
  */
 export function groupBlocks(blocks: readonly AssistantBlock[]): {
   groups: AssistantBlock[][];
@@ -72,7 +84,7 @@ export function groupBlocks(blocks: readonly AssistantBlock[]): {
 } {
   const groups: AssistantBlock[][] = [];
   for (const b of blocks) {
-    if (b.kind === "source" || b.kind === "sample") continue;
+    if (b.kind === "source" || NOTICE_KINDS.has(b.kind)) continue;
     const last = groups.at(-1);
     if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
     else groups.push([b]);

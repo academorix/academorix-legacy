@@ -1,6 +1,7 @@
 import { VIDEO_EVENT_KINDS, videoClipRange, videoClock } from "@academorix/domain";
 import { z } from "zod";
 
+import { processedAbroad, type ProcessedAbroad } from "./processed-in-facts";
 import { sampleFacts } from "./sample-facts";
 
 /*
@@ -18,7 +19,8 @@ import { sampleFacts } from "./sample-facts";
  * guardian said no, whom a coach could tell from the roster by number) is "a player of ours"; an
  * opponent (another club's child, no consent here) is "an opponent". No record id reaches the
  * model. A match the demo engine made carries its `sample` mark on, with the instruction to say so
- * (`sample-facts.ts`).
+ * (`sample-facts.ts`); a match processed outside Doha gives its place for the answer's processing
+ * notice (`processed-in-facts.ts`), never to the model.
  */
 
 /** The most events one answer reads (after the tool's filters), earliest first. */
@@ -57,6 +59,8 @@ export interface VideoAskRead {
     eventsLeftOut: number;
     /** Made by the demo engine, not from the video (server-set). */
     sample?: boolean;
+    /** Where the shown result was processed: "eu" | "us", null in Doha (server-set). */
+    processedIn?: string | null;
   } | null;
 }
 
@@ -72,9 +76,9 @@ export function videoAskFacts(
   read: VideoAskRead,
   allowed: ReadonlySet<string>,
   input: Omit<VideoAskInput, "match">,
-): { facts: Record<string, unknown>; records: number } {
+): { facts: Record<string, unknown>; records: number; processedIn: ProcessedAbroad | null } {
   const m = read.match;
-  if (!m) return { facts: { analysed: false }, records: 0 };
+  if (!m) return { facts: { analysed: false }, records: 0, processedIn: null };
   const who = new Map<string, Who>();
   let withoutAiConsent = 0;
   for (const t of m.tracks) {
@@ -161,5 +165,6 @@ export function videoAskFacts(
       playersWithoutAiConsent: withoutAiConsent,
     },
     records: players.length,
+    processedIn: processedAbroad(m.processedIn),
   };
 }

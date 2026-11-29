@@ -12,6 +12,7 @@ import { getOrm as filesOrm } from "../../platform/files/orm";
 import { storeUpload } from "../../platform/files/upload";
 import { _setClipRunner, LocalFakeClipRunner, type HighlightClipRunner } from "./highlight-runner";
 import { getOrm } from "./orm";
+import { TRIAL_ANALYSIS_NEEDS_CONSENT } from "./consent-snapshot";
 import { excludeUnlinkedTrialTracks, runTrialRetention } from "./trial-day";
 import { onTrialVideoConsentChanged } from "./trial-day-api";
 import {
@@ -35,7 +36,9 @@ import { setTenantFlag } from "./test-world";
  *   deleted, by the daily purge or anything else; an explicit withdrawal still deletes;
  * - a withdrawal deletes the trialist's clips (files too), stats and link;
  * - retention: a trial closed without joining keeps clips and stats for the academy's retention
- *   (default 30 days, changeable by the owner), then the daily purge deletes them.
+ *   (default 30 days, changeable by the owner), then the daily purge deletes them;
+ * - a session's video is analysed only for consented trialists (V3): with none consented the
+ *   upload is not completed or analysed, and it is once one has consented.
  * The fake analysis' tracks t2, t3 and t4 have confident moments.
  */
 
@@ -80,11 +83,11 @@ const clipFiles = async (ownerIds?: string[]) =>
 const trackOf = async (candidateId: string) =>
   (await rows()).tracks.find((t) => t.candidateId === candidateId)?.trackId ?? null;
 
-async function invite(age: number): Promise<string> {
+async function invite(age: number, slot = slotId): Promise<string> {
   const c = await people.inviteTrialCandidate(
     {
       idempotencyKey: idem(),
-      slotId,
+      slotId: slot,
       child: {
         firstName: `T${age}`,
         lastName: `Trial${letters()}`,
@@ -228,6 +231,7 @@ describe("with video.trialDay on", () => {
     expect(view.session).toMatchObject({ status: "review", videoState: "stored", runner: "fake" });
     // Trial day asks for the scripted detector: the session is marked a sample (G-15).
     expect(view.session!.sample).toBe(true);
+    expect(view.session!.processedIn).toBeNull();
     expect(view.tracks.length).toBeGreaterThan(3);
     expect(view.tracks.every((t) => t.candidateId === null)).toBe(true);
   });
@@ -309,8 +313,13 @@ describe("with video.trialDay on", () => {
     // The spec never carries a trialist's id or name.
     expect(JSON.stringify(seen[0])).not.toMatch(/tcd_|T9|T19|Trial/);
     const one = await video_analysis.trialistVideo({ candidateId: kid }, desk());
-    expect(one.trialist.assessment).toMatchObject({ status: "ready", sample: true });
+    expect(one.trialist.assessment).toMatchObject({
+      status: "ready",
+      sample: true,
+      processedIn: null,
+    });
     expect(one.trialist.sample).toBe(true);
+    expect(one.trialist.processedIn).toBeNull();
     expect(one.trialist.clips.length).toBeGreaterThan(0);
     const play = await video_analysis.playTrialClipLink({ id: one.trialist.clips[0]!.id }, desk());
     expect(play.url).toBeTruthy();
@@ -325,6 +334,7 @@ describe("with video.trialDay on", () => {
       clips: [],
       stats: [],
       sample: false,
+      processedIn: null,
     });
   });
 
@@ -401,7 +411,14 @@ describe("with video.trialDay on", () => {
         granted: false,
         occurredAt: new Date().toISOString(),
       }),
-    ).toEqual({ assessments: 0, tracks: 0 });
+    ).toEqual({
+      assessments: 0,
+      tracks: 0,
+      sessions: 0,
+      jobsCancelled: 0,
+      blursRemoved: 0,
+      outputsRemoved: 0,
+    });
   });
 
   it("a trial closed without joining is purged after the academy's retention", async () => {
@@ -489,5 +506,71 @@ describe("with video.trialDay on", () => {
       em.find(FileRow, { ownerId: sessionId }),
     );
     expect(raw).toHaveLength(0);
+  });
+});
+
+describe("a trial day is analysed only for consented trialists (V3)", () => {
+  let slot2 = "";
+  let session2 = "";
+  let lone = "";
+
+  beforeAll(async () => {
+    await setTenantFlag(A.tenantId, "video.trialDay", true);
+    const s = await people.createTrialSlot(
+      {
+        idempotencyKey: idem(),
+        teamId: A.teams.u10.id,
+        startsAt: new Date(Date.now() + 3 * DAY).toISOString(),
+        durationMinutes: 60,
+        capacity: 6,
+      },
+      desk(),
+    );
+    slot2 = s.id;
+    // The only trialist of this slot, with no video consent recorded.
+    lone = await invite(11, slot2);
+    session2 = (
+      await video_analysis.createTrialVideo({ idempotencyKey: idem(), slotId: slot2 }, desk())
+    ).id;
+    const up = await video_analysis.requestTrialVideoUpload(
+      { idempotencyKey: idem(), id: session2, name: "t2.mp4", mime: "video/mp4", sizeBytes: 2048 },
+      desk(),
+    );
+    for (const p of up.parts) {
+      const put = await storeUpload(
+        p.url.split("/").pop() ?? "",
+        "video/mp4",
+        Buffer.alloc(p.sizeBytes),
+      );
+      if (put.status !== 200) throw new Error(`part upload answered ${put.status}`);
+    }
+  });
+  afterAll(async () => {
+    await video_analysis.deleteTrialVideo({ idempotencyKey: idem(), id: session2 }, desk());
+    await setTenantFlag(A.tenantId, "video.trialDay", null);
+  });
+
+  it("with no consented trialist the upload is neither completed nor analysed", async () => {
+    await expect(
+      video_analysis.trialVideoUploaded({ idempotencyKey: idem(), id: session2 }, desk()),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: TRIAL_ANALYSIS_NEEDS_CONSENT });
+    const view = await video_analysis.trialVideoSlot({ slotId: slot2 }, desk());
+    expect(view.session).toMatchObject({ videoState: "none" });
+    expect(view.session?.status).not.toBe("analysing");
+    expect(view.tracks).toHaveLength(0);
+    const stored = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.find(TrialVideoTrackRow, { sessionId: session2 }),
+    );
+    expect(stored).toHaveLength(0);
+  });
+
+  it("once a trialist has consented, the same upload is analysed", async () => {
+    await consent(lone, true, "guardian");
+    await video_analysis.trialVideoUploaded({ idempotencyKey: idem(), id: session2 }, desk());
+    const view = await video_analysis.trialVideoSlot({ slotId: slot2 }, desk());
+    expect(view.session).toMatchObject({ status: "review", videoState: "stored" });
+    expect(view.tracks.length).toBeGreaterThan(0);
+    // Analysed, but nobody is linked by the analysis: a coach links a consented trialist.
+    expect(view.tracks.every((t) => t.candidateId === null)).toBe(true);
   });
 });

@@ -28,6 +28,7 @@ import {
   trialistView,
   trialSettings,
   trialUploaded,
+  type TrialistPurge,
 } from "./trial-day";
 import type {
   TrialAssessCutWire,
@@ -214,15 +215,27 @@ export const saveTrialVideoSettings = api(
 
 // --- consent refusal / withdrawal, retention -------------------------------------------------------
 
+const NOTHING_PURGED: TrialistPurge = {
+  assessments: 0,
+  tracks: 0,
+  sessions: 0,
+  jobsCancelled: 0,
+  blursRemoved: 0,
+  outputsRemoved: 0,
+};
+
 /**
- * `people.trial-video-consent-changed`: a refusal or withdrawal deletes that trialist's clips and
- * stats in every trial session (and unlinks their track). Idempotent: a redelivery finds nothing.
+ * `people.trial-video-consent-changed`: a refusal or withdrawal first removes, at once, every
+ * face-blurred copy of each trial session that can show the trialist (their slot's sessions among
+ * them) and cancels those sessions' open trial jobs (consent-purge.ts; never the bucket's 2-day
+ * backstop), then deletes that trialist's clips and stats in every trial session (and unlinks
+ * their track), audited with ids and counts only. Idempotent: a redelivery finds nothing.
  */
 export async function onTrialVideoConsentChanged(
   msg: TrialVideoConsentChangedV1,
-): Promise<{ assessments: number; tracks: number }> {
-  if (msg.version !== 1 || msg.granted) return { assessments: 0, tracks: 0 };
-  return purgeTrialist(msg.tenantId, msg.candidateId, "consent");
+): Promise<TrialistPurge> {
+  if (msg.version !== 1 || msg.granted) return { ...NOTHING_PURGED };
+  return purgeTrialist(msg.tenantId, msg.candidateId, "consent", { slotId: msg.slotId || null });
 }
 
 export const _trialVideoConsent = new Subscription(

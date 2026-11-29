@@ -220,6 +220,8 @@ describe("coach approval (single use)", () => {
     expect(q.reels.find((x) => x.athleteId === w.p[3])!.firstName).toBe("P3");
     // Cut by the fake clip runner from the fake's analysis: every reel is marked a sample (G-15).
     expect(q.reels.every((x) => x.sample)).toBe(true);
+    // Neither the fake's analysis nor the fake's cut ran anywhere real: no place is disclosed.
+    expect(q.reels.every((x) => x.processedIn === null)).toBe(true);
     expect((await video_analysis.highlightQueue({ authData: w.otherCoach })).reels).toEqual([]);
   });
 
@@ -279,6 +281,7 @@ describe("families", () => {
     expect(g3.reels.map((x) => x.athleteId)).toEqual([w.p[3]]);
     expect(g3.reels[0]!.firstName).toBe("P3");
     expect(g3.reels[0]!.sample).toBe(true); // the family sees the "Sample result" label too
+    expect(g3.reels[0]!.processedIn).toBeNull();
     expect(JSON.stringify(g3)).not.toContain(w.p[2]!); // the visible teammate: a count, never who
     expect(g3.reels[0]!.othersVisible).toBe(2); // P2 and P4: confirmed and consented
     for (const who of [w.g4, w.guardian, w.adult])

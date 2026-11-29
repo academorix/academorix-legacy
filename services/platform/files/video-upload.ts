@@ -25,6 +25,7 @@ import {
   removeFromVideoBucket,
   videoPartKeys,
   videoStorage,
+  type VideoResumableSession,
   type VideoUploadPart,
 } from "./video-storage";
 
@@ -35,9 +36,11 @@ import {
  * (`ownerId` = the match). The raw video is never downloadable from here — `downloadUrl` refuses
  * the purpose for everyone, its uploader too — and is purged after 30 days by its owner
  * (`removeOwnedFiles`). The worker reads it by object key inside the private bucket.
- * The storage behind it is the seam in video-storage.ts: the local fake, or the real S3 bucket,
- * which refuses until the video privacy assessment is signed. How long the part links work comes
- * from the storage (`createUpload` returns it), so `expiresAt` is always the real expiry.
+ * The storage behind it is the seam in video-storage.ts: the local fake, or a real bucket (the Doha
+ * GCS bucket, or the superseded S3 one), which refuses until the video privacy assessment is
+ * signed. How long the part links work comes from the storage (`createUpload` returns it), so
+ * `expiresAt` is always the real expiry. The Doha bucket answers one resumable session
+ * (`resumable`) instead of part links; it is passed through to the uploader and kept nowhere.
  */
 
 /**
@@ -246,6 +249,7 @@ export async function createLinksOrDropRow(
   a: { tenantID: string; userID?: string },
   storage: Awaited<ReturnType<typeof videoStorage>>,
   row: { id: unknown; objectKey: string; mime: string; sizeBytes: number },
+  origin?: string,
 ) {
   try {
     return await storage.createUpload({
@@ -254,6 +258,7 @@ export async function createLinksOrDropRow(
       sizeBytes: row.sizeBytes,
       fileId: row.id as string,
       tenantId: a.tenantID,
+      ...(origin !== undefined ? { origin } : {}),
     });
   } catch (e) {
     await withTenant(await getOrm(), a as never, (em) =>
@@ -268,6 +273,8 @@ export interface VideoUploadWire {
   uploadId: string;
   partSize: number;
   parts: VideoUploadPart[];
+  /** The Doha bucket's one resumable session (no parts then); a bearer URL, never kept. */
+  resumable?: VideoResumableSession;
   expiresAt: string;
 }
 
@@ -347,6 +354,7 @@ export const requestVideoUpload = api(
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
+        ...(up.resumable ? { resumable: up.resumable } : {}),
         expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
@@ -356,7 +364,10 @@ export const requestVideoUpload = api(
  * Fresh part links for the caller's own upload (a match or trial video, or a skill clip) while it
  * is still `pending`; `pending: false` and no parts once it is complete or gone. Video-analysis
  * signs after its idempotency helper with this, so a replayed request never returns an expired
- * link from the cache and never mints one for a finished file (the row decides).
+ * link from the cache and never mints one for a finished file (the row decides). With the Doha
+ * bucket each call starts a new resumable session (GCS can't look one up by object, and the URI
+ * is kept nowhere); the uploader asks again only when its session is gone. `origin` is the
+ * uploader's browser origin, which GCS binds the session's CORS answers to.
  */
 export const resignVideoUpload = api(
   {
@@ -370,11 +381,13 @@ export const resignVideoUpload = api(
   async (req: {
     ownerId: string;
     fileId: string;
+    origin?: string;
   }): Promise<{
     pending: boolean;
     uploadId: string;
     partSize: number;
     parts: VideoUploadPart[];
+    resumable?: VideoResumableSession;
     expiresAt: string;
   }> =>
     guard(async () => {
@@ -405,12 +418,14 @@ export const resignVideoUpload = api(
         sizeBytes: f.sizeBytes,
         fileId: f.id as string,
         tenantId: a.tenantID,
+        ...(req.origin !== undefined ? { origin: req.origin } : {}),
       });
       return {
         pending: true,
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
+        ...(up.resumable ? { resumable: up.resumable } : {}),
         expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),

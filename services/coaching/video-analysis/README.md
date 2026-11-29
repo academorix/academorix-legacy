@@ -9,6 +9,11 @@ approved PlayerCard suggestions in development, and families see their own child
 Everything is behind `video.analysis` (on in staging, off in production until a real runner exists). `video.analysis.runner` is `"fake"`
 everywhere; `"rfdetr"` runs the real worker (RF-DETR + ByteTrack + PaddleOCR) as a subprocess on a
 developer machine only (refused on any cloud), until the owner signs the video DPIA and ADR 0042.
+Highlights, skills and trial days have their own runner flags (`video.highlights.runner`,
+`video.skills.runner`, `video.trialDay.runner`, `"fake"` everywhere; ADR 0073); `"cloudrun"` is
+refused on every kind until the video privacy assessment is signed, and after that runs each kind on
+the environment's CPU Cloud Run job in me-central1 (`cloudrun-runner.ts`, `kind-jobs.ts`; none is wired
+yet), every job metered in footage minutes (`kind-jobs-rules.ts`).
 Venue calibration (`video.analysis.calibration`), player stats (`video.analysis.playerStats`) and
 Coach Studio moments (`video.studioMoment`) have their own flags, on in staging, off in production until a real runner exists. The assistant's
 "Ask about this match" reads the event list here behind `ai.video.ask`.
@@ -64,7 +69,7 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `POST /support/operator/video/sample-purge` (support; internal `POST /internal/video/sample-results/purge`) | platform operators (roster `support` + fresh second factor) | removes what sample results left in development and Coach Studio (linked rows only); production reports unless owner-confirmed; ids and counts back |
 | `GET /video/jobs` | any member | the video work the caller started (analyses, highlight builds, skills attempts), newest 50, for the Activity panel |
 | `POST /video/worker/callback` | the GPU worker (signed per job, no session) | `start` (spec + presigned GET URLs), `outputs` (presigned PUT URLs), `complete` (ADR 0045) |
-| `POST /internal/video/batch/poll` | internal (cron `video-batch-poll`, every 10 min) | AWS Batch reconcile: timeouts, Batch failures, lost callbacks; sweep of settled jobs' outputs |
+| `POST /internal/video/batch/poll` | internal (cron `video-batch-poll`, every 10 min) | Remote job reconcile (the Cloud Run jobs; the superseded AWS Batch seam): timeouts, failures, lost callbacks; sweep of settled jobs' outputs |
 
 Cron `video-highlights-retention` (daily) deletes approved reels at the season's end; subscriber
 `video-highlights-consent` deletes the reels of an athlete whose video consent ends.
@@ -81,8 +86,9 @@ deletes them at once on a refusal or withdrawal.
 
 The raw video is a private `match_video` file slot in `platform/files`, stored by a seam
 (`video-storage.ts` there): the local fake (parts in the private `care-files` bucket, everywhere today) or the real
-S3 bucket in me-central-1, which refuses every call until `video.privacy.assessmentSigned` is on, its bucket exists
-and its secrets are set (`docs/runbooks/video-storage.md`, ADR 0041 addendum). The browser sends parts three at a time
+store, the private GCS bucket in Qatar (Doha, GCP me-central1, ADR 0073), which refuses every call until
+`video.privacy.assessmentSigned` is on and its bucket exists (`docs/runbooks/video-storage.md`). History: the S3
+bucket in me-central-1 (ADR 0045) is superseded, refused everywhere and kept only in the deletion sweep. The browser sends parts three at a time
 with retry, fresh links and resume (`packages/academorix/api/src/video-upload.ts`); the same engine serves the trial
 video and the skills clip. Deleting never needs the switch: a purge, a removed match and tenant erasure also sweep
 the real bucket whenever it is set up.

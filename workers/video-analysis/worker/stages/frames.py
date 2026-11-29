@@ -1,8 +1,9 @@
 """Frames stage: sample frames for analysis (5-10 fps, ADR 0041).
 
-The real source decodes the raw video with ffmpeg (an LGPL build) into a temporary directory that
-is deleted when the job ends; frames are never stored, uploaded or kept. Until the video DPIA is
-signed only the fake source exists: it yields frame indexes and times with no pixels at all.
+The real source decodes the raw video with ffmpeg (a GPL build, run as a separate program) into a
+temporary directory that is deleted when the job ends; frames are never stored, uploaded or kept.
+Until the video DPIA is signed only the fake source exists: it yields frame indexes and times with
+no pixels at all.
 """
 
 from __future__ import annotations
@@ -87,7 +88,7 @@ def ffmpeg_frames(
 ) -> Iterator[Frame]:
     """Decode at ``fps`` into RGB arrays streamed over a pipe: nothing is written to disk.
 
-    ffmpeg runs as a subprocess (an LGPL build in the worker image); each frame lives only while
+    ffmpeg runs as a subprocess (a GPL build in the worker image); each frame lives only while
     the stages look at it. Frames wider than ``max_width`` are scaled down (aspect kept).
     """
     import subprocess

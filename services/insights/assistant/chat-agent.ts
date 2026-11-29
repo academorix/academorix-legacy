@@ -749,6 +749,7 @@ export function agentSession(
       studio,
       drafts,
       sample,
+      disclosure: s.disclosure,
     });
     // Plan §15: the guide compose_guide built (only while `ai.guides` is still on for the caller).
     if (Object.hasOwn(s.raws, GUIDE_TOOL) && (await guidesOn(a))) {

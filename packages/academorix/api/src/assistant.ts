@@ -162,6 +162,12 @@ export interface AssistantRunResult extends AiTurnCredits {
    * "Sample results"); never work it out on the client.
    */
   sample?: boolean;
+  /**
+   * video.match-summary: the numbers were processed on secure servers in the EU or the US (never
+   * Doha: null). Show `ProcessedInNotice` with the draft (docs/standards/ui.md "Processing
+   * location"); never work it out on the client.
+   */
+  processedIn?: "eu" | "us" | null;
 }
 
 export interface AssistantAction {
@@ -913,7 +919,9 @@ export type AssistantBlockAction =
  * A resolved answer block. Every number was read on the server from a tool result (never typed
  * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
  * carries an arrow and a sign, never colour alone. A `sample` block (server-built, first) means
- * the answer used the demo engine's video output: show the "Sample result" notice.
+ * the answer used the demo engine's video output: show the "Sample result" notice. A
+ * `processed_in` block (server-built, next) means it used video output processed in the EU or the
+ * US: show `ProcessedInNotice` from its `processedIn`.
  */
 export interface AssistantBlock {
   kind:
@@ -925,7 +933,8 @@ export interface AssistantBlock {
     | "source"
     | "guide"
     | "message_draft"
-    | "sample";
+    | "sample"
+    | "processed_in";
   label?: string;
   title?: string;
   value?: number;
@@ -944,6 +953,8 @@ export interface AssistantBlock {
    * prefilled. Nothing is sent from the assistant.
    */
   draft?: AssistantMessageDraft;
+  /** processed_in: where the video output the answer used was processed (the server's, never Doha). */
+  processedIn?: "eu" | "us";
 }
 
 /** An AI-written message draft for an announcement (title, body, suggested audience and channels). */

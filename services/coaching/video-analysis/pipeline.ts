@@ -47,8 +47,22 @@ import {
   allowanceFor,
   videoAllowanceRegistered,
 } from "./allowance";
-import { deadlineFor, workerSpecOf } from "./batch-plan";
+import { deadlineFor, isRemoteRunner, REMOTE_RUNNERS, workerSpecOf } from "./batch-plan";
+import { blurForGpuJob } from "./blur-hold";
+import { blurReady } from "./blur-rules";
+import {
+  identifiableByNumber,
+  keptShirtNumber,
+  narrowConsentSnapshot,
+  parseConsentSnapshot,
+  rosterConsentSnapshot,
+  type RosterEntry,
+  type VideoConsentSnapshot,
+} from "./consent-snapshot";
+import { CLOUDRUN_GPU } from "./runner-choice";
+import { footageMinutesFor, footageSecondsOf } from "./kind-jobs-rules";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
+import { resultProcessedIn, type ProcessedIn } from "./processing-place";
 import { isSampleResult, resultRun } from "./sample-result";
 import type {
   VideoIdentitiesWire,
@@ -62,8 +76,10 @@ import type {
  * The per-match pipeline (ADR 0041 rule 1): start a job through the runner seam, load and
  * validate its result (`VideoResultV1`, the shared schema), meter its GPU seconds into credits,
  * store tracks / events / metrics, and suggest identities by shirt number among CONSENTED roster
- * athletes only (a coach confirms; nothing is linked automatically). Every write runs inside
- * `withTenant` for the caller's academy; service calls run outside the transaction.
+ * athletes only (a coach confirms; nothing is linked automatically). Who a job may identify is read
+ * from consent when it starts and kept on the job (consent-snapshot.ts, V3): the worker reads only
+ * those athletes' shirt numbers, and at load a number is kept only for one still consented. Every
+ * write runs inside `withTenant` for the caller's academy; service calls run outside the transaction.
  */
 
 type Caller = AuthData & { tenantID: string };
@@ -72,11 +88,20 @@ type Em = EntityManager;
 export const RAW_RETENTION_MS = 30 * 86_400_000;
 /** Sampled positions for Coach Studio moments: one a second (`video.studioMoment`). */
 export const VIDEO_MOMENT_STEP_MS = 1000;
-/** GPU jobs one academy may have queued or running at once (the batch runner's cost cap). */
+/** Remote jobs (GPU batch or Doha CPU) one academy may have queued or running at once: the cost cap. */
 export const MAX_OPEN_BATCH_JOBS = 2;
-const openBatchJobs = (em: Em) =>
-  em.count(VideoJobRow, { runner: "batch", status: { $in: ["queued", "running"] } });
-const tooManyOpenJobs = () =>
+/** Remote jobs of every kind count (a highlight cut on the CPU job holds a slot like a match). */
+/**
+ * The academy's open remote jobs against the cap. A Doha blur pass is not counted on its own: it is
+ * started only for a GPU job that passed the cap first, and counts with that job (blur.ts).
+ */
+export const openRemoteJobs = (em: Em) =>
+  em.count(VideoJobRow, {
+    runner: { $in: [...REMOTE_RUNNERS] },
+    status: { $in: ["queued", "running"] },
+    kind: { $ne: "blur" },
+  });
+export const tooManyOpenJobs = () =>
   APIError.resourceExhausted(
     `This academy already has ${MAX_OPEN_BATCH_JOBS} analyses waiting for a GPU; try again when one finishes`,
   );
@@ -108,7 +133,12 @@ const jobWire = (j: VideoJob): VideoJobWire => ({
 });
 
 export async function latestJob(em: Em, matchId: string): Promise<VideoJob | null> {
-  return em.findOne(VideoJobRow, { matchId: matchId as never }, { orderBy: { createdAt: "desc" } });
+  // A match's own analysis runs only: a highlight cut on the CPU job keeps the match id too.
+  return em.findOne(
+    VideoJobRow,
+    { matchId: matchId as never, kind: "match" },
+    { orderBy: { createdAt: "desc" } },
+  );
 }
 
 /**
@@ -116,14 +146,32 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
  * run whose output the match shows. Every read of a match's analysis output carries it.
  */
 export async function matchSample(em: Em, matchId: string): Promise<boolean> {
-  const runs = await em.find(VideoJobRow, { matchId: matchId as never });
-  return isSampleResult(resultRun(runs)?.runner);
+  return (await matchResultFacts(em, matchId)).sample;
+}
+
+/**
+ * What every read of a match's analysis output says about the run that made it: `sample` (the demo
+ * engine's, `sample-result.ts`) and `processedIn` (the EU or the US when it was analysed outside Doha, else
+ * null; `processing-place.ts`). `processedIn` comes only from the newest run that SUCCEEDED, the one whose
+ * result is shown: with none (a first run queued, running or failed) it is null, even on the GPU
+ * job, and so is a demo-engine result. Server-set; the apps only draw it.
+ */
+export async function matchResultFacts(
+  em: Em,
+  matchId: string,
+): Promise<{ sample: boolean; processedIn: ProcessedIn | null }> {
+  const runs = await em.find(VideoJobRow, { matchId: matchId as never, kind: "match" });
+  const run = resultRun(runs);
+  return {
+    sample: isSampleResult(run?.runner),
+    processedIn: resultProcessedIn(runs),
+  };
 }
 
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
-  const tries = await em.count(VideoJobRow, { matchId: m.id as never });
-  const sample = await matchSample(em, m.id);
+  const tries = await em.count(VideoJobRow, { matchId: m.id as never, kind: "match" });
+  const { sample, processedIn: where } = await matchResultFacts(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
   // Only for jobs from before the Video Analytics allowance, which still carry credits.
@@ -156,6 +204,7 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
     },
     confidenceThreshold: VIDEO_FAMILY_CONFIDENCE,
     sample,
+    processedIn: where,
   };
 }
 
@@ -221,7 +270,7 @@ export async function identitiesWire(
     roster,
     notConsented: roster.filter((r) => !r.consented).length,
     playerStats: statsOn,
-    sample: await matchSample(em, m.id),
+    ...(await matchResultFacts(em, m.id)),
   };
 }
 
@@ -239,9 +288,43 @@ const trackOrder = (a: string, b: string) => Number(a.slice(1)) - Number(b.slice
 // --- the workflow -----------------------------------------------------------------------------
 
 /**
+ * The consent gate's read (V3): of the roster, who has a current video consent, as safety answers
+ * the caller now. The snapshot is recorded on the job and decides which shirt numbers the worker
+ * reads (consent-snapshot.ts).
+ */
+export async function rosterConsent(
+  a: Caller,
+  roster: readonly RosterEntry[],
+): Promise<VideoConsentSnapshot> {
+  const consented = await consentedAthletes(
+    a,
+    roster.map((r) => r.athleteId),
+  );
+  return rosterConsentSnapshot(roster, consented);
+}
+
+/**
+ * The consent read again when the worker's attempt starts (V3): only those of the job's snapshot
+ * who are still consented stay, with their numbers (a withdrawal since the job was created leaves
+ * here; nobody is added). Null when the job has no snapshot: it identifies nobody.
+ */
+export async function consentAtStart(
+  a: Caller,
+  job: Pick<VideoJob, "consentRecord" | "rosterSnapshot">,
+): Promise<VideoConsentSnapshot | null> {
+  const before = parseConsentSnapshot(job.consentRecord);
+  if (!before) return null;
+  const still = before.identified.length
+    ? await consentedAthletes(a, before.identified)
+    : new Set<string>();
+  return narrowConsentSnapshot(before, still, job.rosterSnapshot ?? []);
+}
+
+/**
  * The job spec for a match: the sport's pitch and thresholds (`sportVideo`), the venue calibration
  * (only while `video.analysis.calibration` is on; landmarks resolved to metres here, so the worker
- * never sees a landmark name), our squad's shirt numbers (numbers only) and our side.
+ * never sees a landmark name), the shirt numbers of our CONSENTED players only (numbers only; the job's
+ * consent snapshot, read now when none is given) and our side. Everyone else's number is never read.
  */
 export async function jobSpecFor(
   a: Caller,
@@ -249,6 +332,7 @@ export async function jobSpecFor(
   m: Pick<VideoMatch, "objectKey" | "durationS" | "sportKey" | "teamSide">,
   fixture: CoachedFixture,
   runner: VideoJobRunner,
+  consent?: VideoConsentSnapshot,
 ): Promise<VideoJobSpec> {
   if (runner.name === "fake")
     // The fake's scripted 6-a-side match: its fixture result was made with this spec.
@@ -294,20 +378,23 @@ export async function jobSpecFor(
     },
     heatmap: cfg.heatmap,
     calibration,
-    squadNumbers: [
-      ...new Set(fixture.roster.map((r) => r.jersey).filter((n): n is number => n !== null)),
-    ].slice(0, 60),
+    // V3: only consented players' numbers (a non-consented child stays an anonymous track).
+    squadNumbers: [...(consent ?? (await rosterConsent(a, fixture.roster))).numbers],
     ourSide: m.teamSide === "away" ? "away" : "home",
     // "Open this moment in Coach Studio": one position a second, only while its flag is on.
     paths: (await studioMomentOn(a)) ? { stepMs: VIDEO_MOMENT_STEP_MS } : null,
   };
 }
 
+/** The refusal of a second first start of one match (two upload calls at once): reload. */
+export const ANALYSIS_ALREADY_STARTED = "This match's analysis has already started: reload";
+
 /**
  * Create the job and run it. The local fake answers at once; the local worker runs in the
  * background and hands its result back through the same `ingestResult` (or fails the job). The
- * runner was chosen before; the batch runner submits and its result arrives through the worker's
- * signed callback or the poll (batch-runner.ts). The GPU gate runs first: `ai.admitExternal` (the
+ * runner was chosen before; a remote runner (the GPU batch job, or the Doha CPU job on Cloud Run)
+ * submits and its result arrives through the worker's signed callback or the poll (batch-runner.ts,
+ * cloudrun-runner.ts). The gate runs first: `ai.admitExternal` (the
  * kill switch and the academy's AI switch with the current notice), then the Video Analytics
  * allowance is reserved (allowance.ts: the academy's cap, the plan's videos, packs). Refused,
  * nothing is created and the match keeps waiting with its stored video; a runner error or a failed
@@ -318,45 +405,76 @@ export async function startWorkflow(
   matchId: string,
   fixture: CoachedFixture,
   runner: VideoJobRunner,
+  opts: { firstJob?: boolean } = {},
 ): Promise<string> {
   await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
-  const batch = runner.name === "batch";
-  if (batch) {
-    // Fail closed twice over (runnerFor checks too): GPU time is real money.
+  // A remote runner (GPU batch or the Doha CPU job) is queued, capped, metered and called back.
+  const remote = isRemoteRunner(runner.name);
+  if (remote) {
+    // Fail closed twice over (runnerFor checks too): compute time is real money.
     if (!videoAllowanceRegistered()) throw APIError.failedPrecondition(VIDEO_ALLOWANCE_MISSING);
     // A quick refusal before anything is reserved; the count that holds is the locked one below.
-    if ((await inTenant(a.tenantID, openBatchJobs)) >= MAX_OPEN_BATCH_JOBS) throw tooManyOpenJobs();
+    if ((await inTenant(a.tenantID, openRemoteJobs)) >= MAX_OPEN_BATCH_JOBS)
+      throw tooManyOpenJobs();
   }
   const match = await inTenant(a.tenantID, (em) =>
     em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
   );
+  // A GPU job reads only a face-blurred copy made in Doha first (blur.ts, ADR 0073 phase B): find
+  // or start the blur before anything is reserved; the job is held until the copy is ready.
+  let blur: Awaited<ReturnType<typeof blurForGpuJob>> | null = null;
+  if (runner.name === CLOUDRUN_GPU) {
+    if (!match.fileId) throw APIError.failedPrecondition("Upload the video first");
+    blur = await blurForGpuJob(
+      a,
+      { ownerId: match.id, fileId: match.fileId },
+      match.durationS ?? null,
+    );
+  }
+  // The consent gate (V3): who this job may identify, read server-side now and kept on the job.
+  const consent = await rosterConsent(a, fixture.roster);
+  const consentReadAt = new Date();
   const jobId = newPublicId("videoJob");
   // The fake runner is never metered (allowance.ts `allowanceFor`); every other runner reserves.
   const allowance = allowanceFor(runner.name);
   await allowance.reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
-    if (batch) {
-      // Two starts at once can't both pass the cap: one academy's batch inserts are serialised.
+    if (opts.firstJob) {
+      // The upload's start (two requests at once, two keys): one match's first job is created
+      // once. The second waits here, then finds the first's row and creates nothing.
+      await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+        `video-match-start:${matchId}`,
+      ]);
+      if ((await em.count(VideoJobRow, { matchId, kind: "match" })) > 0)
+        throw APIError.aborted(ANALYSIS_ALREADY_STARTED);
+    }
+    if (remote) {
+      // Two starts at once can't both pass the cap: one academy's remote inserts are serialised.
       await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
         `video-batch-open:${a.tenantID}`,
       ]);
-      if ((await openBatchJobs(em)) >= MAX_OPEN_BATCH_JOBS) return null;
+      if ((await openRemoteJobs(em)) >= MAX_OPEN_BATCH_JOBS) return null;
     }
     const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
     const j = em.create(VideoJobRow, {
       id: jobId,
       tenantId: a.tenantID as never,
       matchId: m.id,
+      kind: "match",
+      ownerId: m.id,
+      // Metered per footage minute (kind-jobs-rules.ts); the analysed length replaces it at ingest.
+      footageSeconds: footageSecondsOf(m.durationS),
+      footageMinutes: footageMinutesFor("match", runner.name, m.durationS),
       stage: "frames",
-      // A batch job waits for a GPU until the worker's signed `start`.
-      status: batch ? "queued" : "running",
-      attempts: batch ? 0 : 1,
+      // A remote job waits for its machine until the worker's signed `start`.
+      status: remote ? "queued" : "running",
+      attempts: remote ? 0 : 1,
       runner: runner.name,
       gpuSeconds: 0,
       credits: 0,
       errorCode: null,
       createdAt: new Date(),
-      startedAt: batch ? null : new Date(),
+      startedAt: remote ? null : new Date(),
       finishedAt: null,
       externalId: null,
       startedBy: a.userID as never,
@@ -364,6 +482,10 @@ export async function startWorkflow(
       workerSpec: null,
       rosterSnapshot: null,
       outputsClearedAt: null,
+      blurId: blur ? blur.id : null,
+      blurVersion: blur ? blur.blurVersion : null,
+      consentRecord: consent,
+      consentReadAt,
     });
     m.status = "processing";
     await em.flush();
@@ -378,6 +500,10 @@ export async function startWorkflow(
         teamSide: m.teamSide,
       },
     };
+  }).catch(async (e: unknown) => {
+    // Nothing was created (another start won, or the insert failed): the reservation goes back.
+    await allowance.release(a, jobId, "cancelled").catch(() => undefined);
+    throw e;
   });
   if (!job) {
     await allowance.release(a, jobId, "cancelled").catch(() => undefined);
@@ -386,7 +512,7 @@ export async function startWorkflow(
   let spec: VideoJobSpec | null = null;
   let outcome: Awaited<ReturnType<VideoJobRunner["run"]>>;
   try {
-    spec = await jobSpecFor(a, job.id, job.match, fixture, runner);
+    spec = await jobSpecFor(a, job.id, job.match, fixture, runner, consent);
     if (runner.needsLocalVideo) {
       if (!job.match.fileId) throw APIError.failedPrecondition("Upload the video first");
       const staged = await files.stageMatchVideo(
@@ -395,9 +521,20 @@ export async function startWorkflow(
       );
       spec.videoPath = staged.path;
     }
+    if (blur && !blurReady(blur)) {
+      // Held on its blur: the spec and roster are stored now; blur.ts runs the execution once the
+      // blurred copy is ready (or fails the job when the blur fails).
+      await recordHeld(
+        a.tenantID,
+        job.id,
+        spec,
+        fixture.roster.map((r) => ({ athleteId: r.athleteId, jersey: r.jersey })),
+      );
+      return job.id;
+    }
     // A runner that answers later in-process (the local worker) settles or releases here; the
-    // batch runner's result comes through batch-runner.ts, which does the same.
-    outcome = await runner.run(batch ? { ...spec, tenantId: a.tenantID } : spec, {
+    // remote runners' results come through batch-runner.ts, which does the same.
+    outcome = await runner.run(remote ? { ...spec, tenantId: a.tenantID } : spec, {
       done: async (result) => {
         try {
           await ingestResult(a, job.id, result, fixture);
@@ -425,7 +562,7 @@ export async function startWorkflow(
       throw e;
     }
     await allowance.settle(a, job.id);
-  } else if (batch && spec) {
+  } else if (remote && spec) {
     // The worker gets this spec at its signed `start` (worker_spec): the sport's thresholds, the
     // calibration in metres, the squad's numbers; never an athlete id, a name or the academy.
     await recordSubmission(
@@ -506,14 +643,18 @@ export async function ingestResult(
   const heatmaps = statsOn ? (r.heatmaps ?? []) : [];
   // Sampled positions only while `video.studioMoment` is on: otherwise dropped here, never stored.
   const paths = (await studioMomentOn(a)) ? (r.paths ?? []) : [];
-  // Suggestions only among consented roster athletes, by the shirt number our side wears.
-  const consented = await consentedAthletes(
+  // V3: a shirt number is kept, and a suggestion made, only for an athlete the job's consent
+  // snapshot lets it identify AND who is still consented now (a withdrawal since the job started
+  // stops it; a job with no snapshot identifies nobody). Every other track of ours stays anonymous.
+  const consentedNow = await consentedAthletes(
     a,
     fixture.roster.map((x) => x.athleteId),
   );
-  const byNumber = new Map<number, string>();
-  for (const x of fixture.roster)
-    if (x.jersey !== null && consented.has(x.athleteId)) byNumber.set(x.jersey, x.athleteId);
+  const byNumber = identifiableByNumber(
+    parseConsentSnapshot(job.consentRecord),
+    fixture.roster,
+    consentedNow,
+  );
 
   const fixtureId = await inTenant(a.tenantID, async (em) => {
     const m = await em.findOneOrFail(VideoMatchRow, { id: job.matchId as never });
@@ -524,10 +665,12 @@ export async function ingestResult(
     await em.nativeDelete(VideoTrackPathRow, { matchId: m.id as never });
     // DPIA section 6: opponents, referees and unsided tracks are not academy members and gave no
     // consent. They stay anonymous tracks: no shirt number, no per-player numbers, and no event
-    // tied to them (team-level shape only). Only our side's tracks keep a number and metrics.
+    // tied to them (team-level shape only). Only our side's tracks keep metrics, and a number only
+    // when it names a consented player (V3: no name/number mapping for anyone else).
     const oursIds = new Set(r.tracks.filter((t) => isOurs(m, t)).map((t) => t.trackId));
     for (const t of r.tracks) {
       const ours = oursIds.has(t.trackId);
+      const number = ours ? keptShirtNumber(t.shirtNumber, byNumber) : null;
       em.create(VideoTrackIdentityRow, {
         id: newPublicId("videoTrackIdentity"),
         tenantId: a.tenantID as never,
@@ -535,13 +678,12 @@ export async function ingestResult(
         trackId: t.trackId,
         teamSide: t.teamSide,
         role: t.role,
-        shirtNumber: ours ? t.shirtNumber : null,
-        numberConfidence: ours ? t.shirtNumberConfidence : 0,
+        shirtNumber: number,
+        numberConfidence: number !== null ? t.shirtNumberConfidence : 0,
         avgXM: t.avgXM,
         avgYM: t.avgYM,
         athleteId: null,
-        suggestedAthleteId:
-          ours && t.shirtNumber !== null ? ((byNumber.get(t.shirtNumber) ?? null) as never) : null,
+        suggestedAthleteId: number !== null ? (byNumber.get(number) ?? null) : null,
         confirmedBy: null,
         confirmedAt: null,
       });
@@ -613,6 +755,9 @@ export async function ingestResult(
     j.gpuSeconds = r.gpuSeconds;
     // Paid in videos (the reservation), not credits: 0 for every job since the allowance wiring.
     j.credits = 0;
+    // The footage the run analysed, metered by the catalogue's rule (kind-jobs-rules.ts).
+    j.footageSeconds = footageSecondsOf(r.durationS);
+    j.footageMinutes = footageMinutesFor("match", j.runner, r.durationS);
     j.finishedAt = new Date();
     await em.flush();
     return m.fixtureId as string;
@@ -624,6 +769,24 @@ export async function ingestResult(
     fixtureId,
     outcome: "ready",
     startedBy: job.startedBy ?? null,
+  });
+}
+
+/**
+ * Record a GPU job held on its blur (spec and roster snapshot only): no execution and no deadline
+ * yet; blur.ts `settleHeldGpuJobs` sets both when it runs the job.
+ */
+export async function recordHeld(
+  tenantId: string,
+  jobId: string,
+  spec: VideoJobSpec,
+  roster: RosterSnapshot,
+): Promise<void> {
+  await inTenant(tenantId, async (em) => {
+    const j = await em.findOneOrFail(VideoJobRow, { id: jobId });
+    j.workerSpec = workerSpecOf(spec);
+    j.rosterSnapshot = roster;
+    await em.flush();
   });
 }
 

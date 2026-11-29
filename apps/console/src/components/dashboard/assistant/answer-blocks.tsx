@@ -44,6 +44,7 @@ import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { startGuide } from "@/walkthroughs/guide-host";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
+import { ProcessedInNotice } from "@/components/dashboard/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/dashboard/video/sample-result-notice";
 import {
   handOffAnnouncementDraft,
@@ -68,6 +69,9 @@ import {
  *   sample       the server's mark that the answer used the demo engine's video output: the
  *                "Sample result" notice first, over the whole answer (docs/standards/ui.md
  *                "Sample results"); never worked out here
+ *   processed_in the server's mark that the answer used video output processed in the EU or the
+ *                US: `ProcessedInNotice` beside the sample notice (docs/standards/ui.md
+ *                "Processing location"); never worked out here
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -99,19 +103,22 @@ export function AnswerBlocks({
 }) {
   const t = useT();
   // Consecutive figures share one strip; everything else keeps its order. Sources go last; the
-  // sample notice goes first.
+  // sample notice goes first, the processing notice beside it.
   const sample = blocks.some((x) => x.kind === "sample");
+  const processedIn = blocks.find((x) => x.kind === "processed_in")?.processedIn;
   const groups: AssistantBlock[][] = [];
-  for (const b of blocks.filter((x) => x.kind !== "source" && x.kind !== "sample")) {
+  const notices = new Set<AssistantBlock["kind"]>(["source", "sample", "processed_in"]);
+  for (const b of blocks.filter((x) => !notices.has(x.kind))) {
     const last = groups.at(-1);
     if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
     else groups.push([b]);
   }
   const sources = blocks.filter((x) => x.kind === "source").flatMap((x) => x.items ?? []);
-  if (!groups.length && !sources.length && !sample) return null;
+  if (!groups.length && !sources.length && !sample && !processedIn) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="assistant-blocks">
       <SampleResultNotice sample={sample} />
+      <ProcessedInNotice processedIn={processedIn} />
       {groups.map((g, i) => {
         const b = g[0]!;
         switch (b.kind) {

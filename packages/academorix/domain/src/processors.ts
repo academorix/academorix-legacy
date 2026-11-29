@@ -144,15 +144,21 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     key: "videoAnalysisWorker",
     name: "Video analysis worker (RF-DETR, bib reader)",
     category: "ai",
-    purpose: "Reads match and trial video on our own GPU: tracks, shirt numbers, events.",
-    where: "cell",
-    location: "me-central-1",
-    selfHosted: true,
-    personalData: ["raw trial and match video", "bib and shirt-number tracks"],
+    purpose:
+      "Reads match and trial video: tracks, shirt numbers, events. A CPU job in Doha reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy.",
+    where: "eu",
+    location: "europe-west4",
+    selfHosted: false,
+    personalData: [
+      "raw trial and match video (the CPU job in Doha, GCP me-central1, only; it never leaves Qatar)",
+      "a face-blurred copy of the video (the EU GPU job, the Netherlands, when switched on; nothing stored there)",
+      "bib and shirt-number tracks",
+    ],
     status: "off",
     turnedOnBy: "operator",
-    note: "Behind the video.analysis flag (off in production until a real runner and the DPIA exist); only consented athletes are identified; no faces, no face recognition.",
-    evidence: "services/coaching/video-analysis/batch-config.ts, docs/adr/0045",
+    note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
+    evidence:
+      "docs/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/coaching/video-analysis/batch-config.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({

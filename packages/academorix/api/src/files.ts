@@ -386,8 +386,8 @@ export class PutStatusError extends ApiError {
   }
 }
 
-/** The XMLHttpRequest surface used below (this package is also compiled by the DOM-less services). */
-interface Xhr {
+/** The XMLHttpRequest surface used here and by the video chunk upload (this package is also compiled by the DOM-less services). */
+export interface Xhr {
   status: number;
   responseText: string;
   upload: {
@@ -398,10 +398,15 @@ interface Xhr {
   };
   open(method: string, url: string): void;
   setRequestHeader(name: string, value: string): void;
+  getResponseHeader(name: string): string | null;
   addEventListener(t: "load" | "error" | "abort", f: () => void): void;
   abort(): void;
-  send(body: Blob): void;
+  send(body: Blob | null): void;
 }
+
+/** A new XMLHttpRequest from the runtime (browser or React Native). */
+export const newXhr = (): Xhr =>
+  new (globalThis as unknown as { XMLHttpRequest: new () => Xhr }).XMLHttpRequest();
 
 /**
  * PUT the bytes to the signed URL with upload progress (XMLHttpRequest — `fetch` has no upload
@@ -410,7 +415,7 @@ interface Xhr {
 export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal }) =>
   new Promise<void>((resolve, reject) => {
     if (signal?.aborted) return reject(new UploadAbortedError());
-    const xhr = new (globalThis as unknown as { XMLHttpRequest: new () => Xhr }).XMLHttpRequest();
+    const xhr = newXhr();
     const onAbort = () => xhr.abort();
     xhr.open("PUT", url);
     xhr.setRequestHeader("content-type", mime);

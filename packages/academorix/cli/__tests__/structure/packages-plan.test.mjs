@@ -16,6 +16,8 @@ import {
 import {
   appliedState,
   buildPackagesPlan,
+  replacePackage,
+  summarize,
   concernFor,
   onlyPackage,
   pendingMoves,
@@ -78,6 +80,19 @@ before(() => {
   put(
     `${PKG}/src/__tests__/data.test.ts`,
     'import { alpha } from "../alpha";\nexport const a = new URL(`../fixtures/${alpha}.json`, import.meta.url);\nexport const b = new URL("../generated/out.html", import.meta.url);\n',
+  );
+  put("docs/policy.md", "# policy\n");
+  put(
+    `${PKG}/src/__tests__/policy.test.ts`,
+    'import policy from "../../../../../docs/policy.md?raw";\nimport { alpha } from "../alpha";\nvoid [policy, alpha];\n',
+  );
+  put(
+    `${PKG}/src/http/__tests__/alpha-twin.test.ts`,
+    'import { alpha } from "../../alpha";\nvoid alpha;\n',
+  );
+  put(
+    `${PKG}/src/__tests__/alpha-twin.test.ts`,
+    'import { alpha } from "../alpha";\nvoid alpha;\n',
   );
   put(`${PKG}/README.md`, "The code is in `src/alpha.ts` and `src/beta.ts`.\n");
   put(
@@ -194,4 +209,26 @@ test("new URL paths of a moved test keep pointing at the same place", () => {
     },
   ];
   assert.deepEqual(repairMovedPaths(repo, done), [], "a second repair changes nothing");
+});
+
+test("a relative ?raw import is a path and is kept valid; a colliding test stays", () => {
+  const moved = read(`${PKG}/src/core/__tests__/policy.test.ts`);
+  assert.ok(moved.includes('"../../../../../../docs/policy.md?raw"'), moved);
+  assert.ok(existsSync(join(repo, `${PKG}/src/core/__tests__/alpha-twin.test.ts`)));
+  assert.ok(
+    existsSync(join(repo, `${PKG}/src/http/__tests__/alpha-twin.test.ts`)),
+    "the second test with the same name stays in its own folder",
+  );
+});
+
+test("one package can be re-planned on its own", () => {
+  const committed = {
+    version: 1,
+    packages: { a: { pinned: [], moves: [{ from: "x", to: "y", kind: "source" }] } },
+    undecided: [],
+  };
+  const fresh = { packages: { a: { pinned: [], moves: [] } }, undecided: [] };
+  const merged = replacePackage(committed, fresh, "a");
+  assert.deepEqual(merged.summary, summarize(merged.packages));
+  assert.equal(merged.summary.moves, 0);
 });

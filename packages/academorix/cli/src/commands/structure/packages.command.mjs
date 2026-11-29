@@ -10,6 +10,7 @@ import {
   buildPackagesPlan,
   onlyPackage,
   pendingMoves,
+  replacePackage,
 } from "../../core/structure/packages-plan.function.mjs";
 import { planFile, runStructure, structureOptions } from "../../core/structure-plan.function.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -23,7 +24,8 @@ export default defineCommand({
     ...structureOptions,
     package: {
       type: "string",
-      summary: "with --apply: only this package, for example packages/figentra/audit (a pilot)",
+      summary:
+        "only this package, for example packages/figentra/audit: with --apply a pilot, with --plan a re-plan of that package alone",
     },
   },
   run: async (ctx) => {
@@ -32,7 +34,12 @@ export default defineCommand({
     const state = committed ? appliedState(ctx.repoRoot, committed) : "none";
     // Once some moves are applied (and the tree still matches the plan) the committed plan is the record of what was applied.
     const record = state === "partial" || state === "done";
-    const fresh = record ? committed : buildPackagesPlan(ctx.repoRoot);
+    const built = record ? committed : buildPackagesPlan(ctx.repoRoot);
+    // --plan --package <path>: re-plan one package while the others stay as they were applied
+    const fresh =
+      ctx.options.plan && typeof ctx.options.package === "string" && committed
+        ? replacePackage(committed, buildPackagesPlan(ctx.repoRoot), ctx.options.package)
+        : built;
     if (fresh.undecided.length) {
       ctx.io.err(`structure packages: ${fresh.undecided.length} file(s) have no concern:`);
       for (const f of fresh.undecided) ctx.io.err(`  ${f}`);

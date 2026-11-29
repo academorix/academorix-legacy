@@ -144,19 +144,35 @@ export function testTarget({ repoRoot, srcRel, file, newPath }) {
   return `${dir === "." ? "" : `${dir}/`}__tests__/${name}`;
 }
 
+/** Totals of a set of packages, in the plan's summary shape. */
+export function summarize(packages, undecided = []) {
+  const all = Object.values(packages);
+  const moves = all.flatMap((p) => p.moves);
+  const kind = (k) => moves.filter((m) => m.kind === k).length;
+  return {
+    packages: all.filter((p) => p.moves.length).length,
+    moves: moves.length,
+    source: kind("source"),
+    tests: kind("test"),
+    testKits: kind("test-kit"),
+    pinned: all.reduce((n, p) => n + p.pinned.length, 0),
+    undecided: undecided.length,
+  };
+}
+
+/** The committed plan with one package taken from a fresh plan (a package re-planned on its own while the others are applied). */
+export function replacePackage(committed, fresh, pkgRel) {
+  const packages = { ...committed.packages };
+  if (fresh.packages[pkgRel]) packages[pkgRel] = fresh.packages[pkgRel];
+  else delete packages[pkgRel];
+  const undecided = fresh.undecided.filter((f) => f.startsWith(`${pkgRel}/`));
+  return { ...committed, packages, undecided, summary: summarize(packages, undecided) };
+}
+
 /** The whole plan. */
 export function buildPackagesPlan(repoRoot, concerns = loadConcerns()) {
   const packages = {};
   const undecided = [];
-  const total = {
-    packages: 0,
-    moves: 0,
-    source: 0,
-    tests: 0,
-    testKits: 0,
-    pinned: 0,
-    undecided: 0,
-  };
   for (const pkgRel of listPackages(repoRoot, concerns)) {
     const srcRel = `${pkgRel}/src`;
     const srcDir = join(repoRoot, srcRel);
@@ -179,11 +195,16 @@ export function buildPackagesPlan(repoRoot, concerns = loadConcerns()) {
       });
     }
     const newPath = (rel) => moves.get(rel)?.to ?? rel;
-    // 2. tests follow their subject into __tests__
+    // 2. tests follow their subject into __tests__; a test whose target is taken stays where it is
+    const taken = new Set([...moves.values()].map((v) => v.to));
     for (const file of all) {
       if (!TEST.test(file)) continue;
       const to = testTarget({ repoRoot, srcRel, file, newPath });
-      if (to && to !== file) moves.set(file, { to, kind: "test" });
+      if (!to || to === file) continue;
+      const exists = all.includes(to) && !moves.has(to);
+      if (taken.has(to) || exists) continue;
+      taken.add(to);
+      moves.set(file, { to, kind: "test" });
     }
     const list = [...moves]
       .map(([from, v]) => ({ from: `${srcRel}/${from}`, to: `${srcRel}/${v.to}`, kind: v.kind }))
@@ -195,14 +216,7 @@ export function buildPackagesPlan(repoRoot, concerns = loadConcerns()) {
         .sort((a, b) => a.file.localeCompare(b.file)),
       moves: list,
     };
-    total.packages += list.length ? 1 : 0;
-    total.moves += list.length;
-    total.source += list.filter((m) => m.kind === "source").length;
-    total.tests += list.filter((m) => m.kind === "test").length;
-    total.testKits += list.filter((m) => m.kind === "test-kit").length;
-    total.pinned += pinned.size;
   }
-  total.undecided = undecided.length;
   return {
     version: 1,
     note: "Plan for ACA-2841, packages wave. Every move is a git mv; relative imports, re-exports, vi.mock paths and path strings are rewritten by --apply; public specifiers and every package exports map are unchanged (a file named by an exports map or build entry is pinned). The proof is an empty exports-map diff, every public specifier resolving, an unchanged API inventory and generated client, and green typechecks.",
@@ -214,7 +228,7 @@ export function buildPackagesPlan(repoRoot, concerns = loadConcerns()) {
       "src/<concern>/__tests__/<name>.test.ts": "a test sits beside its subject",
       "src/testing/<name>-test-kit.ts": "test kits",
     },
-    summary: total,
+    summary: summarize(packages, undecided),
     undecided: undecided.sort(),
     packages,
   };

@@ -10,6 +10,7 @@ import {
   applyPlan,
   planMove,
   relativeSpecifiers,
+  resolveSpecifier,
   unitFiles,
   verifyResolves,
 } from "./move-engine.function.mjs";
@@ -18,7 +19,7 @@ import { pendingMoves } from "./packages-plan.function.mjs";
 const SCAN = ["services", "apps", "packages", "tools", "ci", "tests", "infra", "workers"];
 const LITERAL_EXT = /\.(?:[cm]?tsx?|[cm]?jsx?|jsonc?)$/;
 const LITERAL =
-  /(["'`])(\.{1,2}\/[^"'`\n\r${}]*?\.(?:[cm]?tsx?|[cm]?jsx?|jsonc?|css|svg|txt|md|ya?ml))\1/g;
+  /(["'`])(\.{1,2}\/[^"'`\n\r${}?]*?\.(?:[cm]?tsx?|[cm]?jsx?|jsonc?|css|svg|txt|md|ya?ml))(?:\?[A-Za-z]+)?\1/g;
 /** Prose, generated and vendored trees keep their text: docs move in their own wave, .claude is generated from .agents, fixtures describe fake trees. */
 const NO_REWRITE = [
   "docs/",
@@ -185,7 +186,13 @@ export function applyPackageMoves(repoRoot, plan) {
   // path literals outside import position
   const files = new Set(moves.keys());
   for (const rel of tracked(repoRoot)) if (LITERAL_EXT.test(rel)) files.add(join(repoRoot, rel));
-  const skipStarts = (file, text) => new Set(relativeSpecifiers(text).map((s) => s.start));
+  // a specifier the engine resolved is rewritten by the engine; one it cannot resolve (`x.md?raw`) is a path literal
+  const skipStarts = (file, text) =>
+    new Set(
+      relativeSpecifiers(text)
+        .filter((s) => resolveSpecifier(file, s.spec))
+        .map((s) => s.start),
+    );
   const extra = literalEdits({ files, moves, skipStarts });
   const byFile = new Map(engine.edits.map((e) => [e.file, e]));
   for (const [file, changes] of extra) {
@@ -206,7 +213,16 @@ export function applyPackageMoves(repoRoot, plan) {
   const touched = [
     ...new Set([...engine.edits.map((e) => finalOf(e.file)), ...moves.values()]),
   ].filter((f) => /\.(?:[cm]?tsx?|[cm]?jsx?)$/.test(f) && existsSync(f));
-  const broken = verifyResolves(repoRoot, touched);
+  // a Vite query (`x.md?raw`) is not part of the file name
+  const broken = verifyResolves(repoRoot, touched).filter((entry) => {
+    const at = entry.indexOf(": ");
+    const spec = entry.slice(at + 2);
+    if (!/\?[A-Za-z]+$/.test(spec)) return true;
+    return !resolveSpecifier(
+      resolve(repoRoot, entry.slice(0, at)),
+      spec.replace(/\?[A-Za-z]+$/, ""),
+    );
+  });
   return {
     moved: pending.length,
     specifiersRewritten: engine.summary.specifiersRewritten,

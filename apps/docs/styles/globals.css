@@ -18,6 +18,8 @@
 @source not "../.next";
 @source not "../.open-next";
 @source not "../.source";
+/* The internal documents (src/internal) are never part of the site, not even as class names. */
+@source not "../src/internal";
 
 @custom-variant dark (&:is(.dark *));
 

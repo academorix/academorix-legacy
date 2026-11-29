@@ -28,6 +28,15 @@ pnpm --filter @academorix/docs test         # content, links, translations table
   the site). Use it for an article that is mostly special-category (medical, safeguarding), which
   the assistant's checks would strip to fragments.
 
+## Internal documents
+
+`src/internal/` holds the repository's internal documents (runbooks, security, policies, DPIAs, specs, standards;
+index: `src/internal/README.md`). They are never part of the site: `source.config.ts` builds only `content/docs/`, no
+server bundle traces the folder, Tailwind and turbo do not read it, and `pnpm build` ends with
+`scripts/check-public-build.mjs`, which fails when a sentence or path of one of them is in the output. The tests
+(`__tests__/public-build.test.mjs`, `__tests__/public-pages.test.mjs`) check the search and that no page that is public
+today is lost. The architecture decision records are not here: they stay at `docs/adr`.
+
 ## Languages
 
 `/en`, `/ar` (right to left) and `/ru`: one route tree `app/[lang]/…`, no middleware. Every URL

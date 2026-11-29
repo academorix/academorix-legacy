@@ -16,7 +16,7 @@ import {
 import { dirname, join } from "node:path";
 import { fixups as defaultFixups } from "../../config/structure/docs-fixups.config.mjs";
 import * as defaults from "../../config/structure/docs-homes.config.mjs";
-import { collectionOf } from "./docs-plan.function.mjs";
+import { collectionOf, staysPut } from "./docs-plan.function.mjs";
 import { makeMapper, rewriteReferences, treeOracle } from "./docs-rewrite.function.mjs";
 
 const git = (root, ...args) =>
@@ -115,7 +115,13 @@ export function planRewrites(root, plan, { active, moving, cfg = defaults }) {
   const exists = treeOracle([...now, ...done]);
   const mapper = makeMapper(plan, active);
   const pinned = pinnedFiles(root, now);
-  const files = new Set([...candidates(root), ...[...moving].filter((f) => nowSet.has(f))]);
+  // A file of a folder that stays (the ADRs) names moved files by relative links that carry no "docs": it is read too.
+  const staying = now.filter((f) => staysPut(f, cfg));
+  const files = new Set([
+    ...candidates(root),
+    ...staying,
+    ...[...moving].filter((f) => nowSet.has(f)),
+  ]);
   const texts = new Map();
   const notes = [];
   const index = `${plan.internalRoot}/README.md`; // written from the map, old paths and all
@@ -229,7 +235,8 @@ export function applyDocs(root, plan, { only, cfg = defaults, fixups = defaultFi
   for (const f of pendingFixups(root, fixups)) {
     const p = join(root, f.file);
     const text = readFileSync(p, "utf8");
-    writeFileSync(p, f.all ? text.split(f.from).join(f.to) : text.replace(f.from, f.to));
+    // A function replacer: a `$'` or `$&` in the new text (a shell pattern) is text, never a replacement pattern.
+    writeFileSync(p, f.all ? text.split(f.from).join(f.to) : text.replace(f.from, () => f.to));
     written.push(f.file);
     fixed += 1;
   }

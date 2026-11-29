@@ -10,6 +10,8 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      // An internal document is not an input of the site (scripts/check-public-build.mjs proves it is not in it).
+      "inputs": ["$TURBO_DEFAULT$", "!src/internal/**"],
       "outputs": [".next/**", "!.next/cache/**", ".source/**"],
     },
     "typecheck": {

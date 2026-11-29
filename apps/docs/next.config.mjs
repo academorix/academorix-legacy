@@ -49,6 +49,8 @@ const nextConfig = {
     ];
   },
   transpilePackages: ["@academorix/brand"],
+  // The internal documents (src/internal) never ship: no server bundle traces them.
+  outputFileTracingExcludes: { "*": ["./src/internal/**"] },
   turbopack: {
     resolveAlias: {
       // Workspace packages are read from source (packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs), as in apps/landing.

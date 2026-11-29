@@ -201,6 +201,31 @@ export const KEEP_OLD_PATHS = [
     why: "this file: it names the old paths on purpose",
   },
   {
+    path: "packages/academorix/cli/src/commands/structure/docs.command.mjs",
+    keep: "none",
+    why: "the docs move: its words name the old folders on purpose",
+  },
+  {
+    path: "packages/academorix/cli/src/core/structure/docs-plan.function.mjs",
+    keep: "none",
+    why: "the docs move: the planner's words and the note of the map name the old folders on purpose",
+  },
+  {
+    path: "packages/academorix/cli/src/core/structure/docs-apply.function.mjs",
+    keep: "none",
+    why: "the docs move: the index of the internal collection names the deleted folders on purpose",
+  },
+  {
+    path: "packages/academorix/cli/src/core/structure/docs-rewrite.function.mjs",
+    keep: "none",
+    why: "the docs move: its examples name old docs paths",
+  },
+  {
+    path: "packages/academorix/cli/__tests__/structure/docs-applied.test.mjs",
+    keep: "none",
+    why: "the docs move: it names the old folders on purpose",
+  },
+  {
     path: "packages/academorix/cli/src/config/structure/docs-fixups.config.mjs",
     keep: "none",
     why: "the fixups of this move, matched by their exact text",

@@ -5,6 +5,11 @@ served by a Cloudflare Worker through OpenNext. Articles are in `content/docs/`.
 
 The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 
+Internal documents (runbooks, security, policies, DPIAs, specs, standards) live in `src/internal/` (index:
+`src/internal/README.md`); the architecture decision records stay at `docs/adr`. Nothing in the site imports the
+internal documents, `source.config.ts` builds only `content/docs/`, and `scripts/check-public-build.mjs` fails
+`pnpm build` when one of them reaches the output. Never link a public article to one.
+
 - Write for the current product only: check the code, the i18n catalogs and the specs before stating anything.
 - Every article is listed in its folder's `meta.json`; a translation is a sibling file and `TRANSLATIONS.md`
   says which exist (the tests check both).

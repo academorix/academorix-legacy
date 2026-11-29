@@ -34,6 +34,8 @@ who; Studio owns what happens inside. The one link is attaching a plan / lineup 
       "MapEventRow",
       "StudioPropRow",
       "CurriculumRow",
+      "SeasonPlanRow",
+      "BoardVersionRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },

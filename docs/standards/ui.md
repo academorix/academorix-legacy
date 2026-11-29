@@ -26,8 +26,8 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Brand, then this file, then spec 051, then component docs; look a component up before using it | [§1](#1-sources-of-truth-in-order) |
 | MUST | One component stack per surface (HeroUI / Pro on web, HeroUI Native / Native Pro on mobile, emails and PDFs from their packages) | [§2](#2-one-stack-per-surface) |
-| MUST | Console base components (buttons, links, text fields, checkboxes, switches, radios; drawers next) come from `@stackra/ui`, themed by `stackra-bridge.css`, never Stackra's own theme; HeroUI Pro where Stackra has no equivalent | [§2](#base-components-stackraui-console-owner-25-nov-2026-adr-0071) |
-| MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | The console never depends on `@stackra/*`: a Stackra component we want is copied one at a time into our own package with a `NOTICE` (ADR 0052 decision 3) and themed by our tokens; everything else is HeroUI v3 / HeroUI Pro | [§2](#base-components-copied-one-at-a-time-console-adr-0052-decision-3) |
+| MUST | Choose a component in order: platform primitive, (console) a base component already copied under ADR 0052, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
 | MUST | A redesign (a full page, a new section, a new visual style, new motion) is designed in the Academorix product artifact first, linked on the issue and labelled `needs-design` until the design is there; pure fixes build directly | [Design first](#redesigns-design-first-aca-2324) |
@@ -390,8 +390,8 @@ holds the detail; the section wins if a line here reads differently.
 6. **Component docs** — the `heroui-pro` and `heroui-native-pro` MCP servers (`get_component_docs`)
    and the skills `heroui-react`, `heroui-react-pro`, `heroui-native`, `heroui-native-pro`,
    `heroui-pro-design-taste`. Look the component up before using it; never guess its API. For a console base
-   component, `@stackra/ui`'s README and type definitions (`@stackra/ui/react`), and
-   `tools/codemods/stackra-ui/MAPPING.md` for how it differs from the HeroUI one.
+   component copied from Stackra, the `NOTICE` of the package that holds the copy names its source path and commit;
+   read the source there, never through an `@stackra/*` import.
 
 ### Redesigns: design first (ACA-2324)
 
@@ -410,7 +410,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
-| Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
+| Console + desktop (`apps/console`, `apps/operator`) | Console: `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`, plus the base components copied from Stackra one at a time under ADR 0052 (see "Base components" below); Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
@@ -434,33 +434,38 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
   (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
 
-### Base components: `@stackra/ui` (console; owner, 25 Nov 2026; ADR 0071)
+### Base components: copied one at a time (console; ADR 0052 decision 3)
 
-The console takes its base components from `@stackra/ui` (`@stackra/ui/react`, the Stackra Design System on
-HeroUI v3), so one component API serves Academorix and Stackra's other apps and HeroUI / HeroUI Pro calls shrink.
+The console never depends on `@stackra/*`. When Stackra's design system has a base component we want, we copy that one
+component into our own package and own it from then on (CTO, 29 Nov 2026, ACA-2857). ADR 0052 decision 2 allows no
+`package.json` entry, private registry or generated output for `@stackra/*`; decision 3 lets a copied file stand when its
+source path, commit and licence are named in the receiving package's `NOTICE`; decision 4 means we never take Stackra's UI
+library as a whole. ADR 0071 (base components from `@stackra/ui`) is only Proposed and nothing here relies on it. Taking
+Stackra as a dependency (path B) is the owner's call, not a build lane's.
 
-- **Which components.** Button (every variant), Link, TextField / Input / TextArea, Checkbox and CheckboxGroup,
-  Switch, RadioGroup and Radio, and any other base component whose mapping is exact; later the drawers
-  (`components/dashboard/drawer/*`, stage 2). The table of what maps to what, with every prop rename, is
-  `tools/codemods/stackra-ui/MAPPING.md`, generated from both packages' type definitions; the codemod in the same
-  folder applies it. A component with no exact mapping stays on HeroUI and is listed in the run report.
-- **HeroUI Pro stays** where Stackra has no equivalent: charts, data grid, kanban, timeline, prompt input, stepper,
-  KPI, sheet (until stage 2), drop zone, empty state. HeroUI (`@heroui/react`) stays for everything not yet mapped.
-- **The look is ours.** Stackra's components read HeroUI's variables, which the Academorix theme sets, and a few
-  Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
-  scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm stackra-ui:test` fails
-  when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
-  materials are not used (see "Glass, on the floating tier only").
-- **Same rules as before.** Every rule in this file holds for a Stackra component exactly as for the HeroUI one it
-  replaces: accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
-- **Versions.** `@stackra/ui` and `@stackra/tokens` are pinned exactly in the `stackra` catalog, with `@heroui/react`
-  and `@heroui/styles` at the version Stackra is built on (3.2.8); the three move together.
+- **One component at a time.** A component is copied only when a screen needs it and no platform primitive, HeroUI Pro
+  or HeroUI component fits (§3). One component per commit, with its tests; never the library, a folder of it or a
+  bulk replacement of the console's buttons and fields.
+- **Where the copy lives.** In our UI package (`@academorix/web-ui` for a part both web apps draw; the console's
+  `components/platform/*` for a console-only part). That package's `NOTICE` names each copy's source path, commit and
+  licence. The context menu is the first (5g.4, "Context menus").
+- **The look is ours.** A copy is edited to read our theme tokens (brand `tokens.css`, `@academorix/theming`), so no
+  bridge stylesheet (`stackra-bridge.css`) stands between it and our theme, and Stackra's own theme
+  (`@stackra/tokens/themes/*`) is never loaded. Stackra-only variants (`core`, `glass`) and the glass materials are not
+  used (see "Glass, on the floating tier only").
+- **HeroUI and HeroUI Pro stay the default.** Buttons, links, fields, checkboxes, switches and radios are HeroUI v3 until
+  a copy replaces one by its own decision; charts, data grid, kanban, timeline, prompt input, stepper, KPI, sheet,
+  drop zone and empty state stay HeroUI Pro.
+- **Same rules as before.** Every rule in this file holds for a copy exactly as for the component it sits beside:
+  accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
+- **No new import.** The `@stackra/ui` and `@stackra/tokens` imports ACA-2378 left in the console are not extended;
+  replacing them with copies is its own change, one component at a time.
 - **The mobile app is out of scope** (HeroUI Native stays).
 
 ## 3. Choosing a component (stop at the first that fits)
 
 1. A platform primitive already in the app (`components/platform`, `components/dashboard/{crud,drawer,layout,flows}`; mobile `components/`).
-2. In the console, a base component from `@stackra/ui` (see "Base components" in §2).
+2. In the console, a base component already copied from Stackra under ADR 0052 (see "Base components" in §2); never a new `@stackra/*` import.
 3. A HeroUI Pro component (date/colour pickers, dropzone, stepper, KPI, charts, empty state, sheet, command).
 4. A HeroUI component.
 5. A composition of the above.
@@ -3012,7 +3017,7 @@ a later decision differ, the later one is written there.
 | C7 | A ledge says "press me", one soft shadow says "I float" (menus, toasts, dialogs), flat with one edge says "read me" (cards, chips, tables) | [Surfaces](#surfaces) | 17 Nov 2026; the surface ladder 19 Nov 2026 |
 | C8 | Every change of state moves, on the motion tokens, one thing at a time, transform and opacity only, and at once under reduced motion | [5g.11](#5g11-motion) | 17 Nov 2026 |
 | C9 | Unchanged: 4 px controls, 6 px surfaces, pills for chips; the 2 px focus ring; 44 px touch targets; status never colour alone | [Radius roles](#radius-roles), [5g.10](#5g10-accessibility) | 17 Nov 2026 |
-| C10 | No custom components: the stack's own parts, theme tokens and the theme's component layer; a wrapper may fix props, labels or a haptic but never draws | [§2](#2-one-stack-per-surface), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) | 17 Nov 2026; console base components 25 Nov 2026 (ADR 0071) |
+| C10 | No custom components: the stack's own parts, theme tokens and the theme's component layer; a wrapper may fix props, labels or a haptic but never draws | [§2](#2-one-stack-per-surface), [§3](#3-choosing-a-component-stop-at-the-first-that-fits) | 17 Nov 2026; console base components copied under ADR 0052, 29 Nov 2026 |
 
 #### Context menus (owner, 29 Nov 2026; ACA-2857)
 
@@ -3770,6 +3775,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
 | 28 Nov 2026 | Mockup system (owner, all boards approved; ACA-2527): a product frame is one ring and no shadow, the floating tier carries the one shadow (5e "Surfaces" item 5, "Frames"); "Glass, on the floating tier only" replaces "Glass, in three places only": the MUST and MUST NOT lists, the `--glass-*` tokens, the one `glass` utility with its fallbacks, and `pnpm glass:check` (5e) |
 | 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |

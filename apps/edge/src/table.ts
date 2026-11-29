@@ -27,6 +27,20 @@ export const BINDINGS: Readonly<Record<AppKey, string>> = {
   pitch: "PITCH",
 };
 
+/**
+ * Apps of the host table whose Worker does not exist in an environment yet (ACA-2088, the staging
+ * deploy fix of 29 Nov: `academorix-oversight-staging` is not in the account). Wrangler binds nothing
+ * for them (a service binding to a Worker that is missing fails the whole deploy), src/owned.ts
+ * attaches no route for their hosts, and a request that still reaches the edge for one is answered
+ * with the branded 404 (src/index.ts `bindingOf`). Bringing one back, once its Worker is deployed, is
+ * one change: its binding in apps/edge/wrangler.jsonc, its route in src/owned.ts, its matrix row and
+ * browser spec in apps/edge/test, and its name out of this list. src/edge.test.ts pins all of it.
+ */
+export const PENDING_WORKERS: Readonly<Record<EdgeEnv, readonly AppKey[]>> = {
+  production: [],
+  staging: ["oversight"],
+};
+
 /** The edge Worker's own name per environment (wrangler.jsonc). */
 export const EDGE_WORKER: Readonly<Record<EdgeEnv, string>> = {
   staging: "academorix-edge-staging",
@@ -140,7 +154,9 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       "staging.ops.academorix.com": "ops",
       // The apps store and Oversight (staging only), one label under the zone like the staging
       // sites (ACA-2171): Universal SSL covers `<name>-staging.academorix.com`, a two-level
-      // `staging.<name>` host would need its own certificate. Oversight has no production host.
+      // `staging.<name>` host would need its own certificate. Oversight has no production host, and
+      // its staging Worker is missing (PENDING_WORKERS): the host stays in the table, has no binding,
+      // and answers the branded 404 until the Worker is deployed.
       "apps-staging.academorix.com": "web",
       "oversight-staging.academorix.com": "oversight",
     },
@@ -561,16 +577,19 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     },
     // The apps store and Oversight, staging only. One label under the zone, so Universal SSL and the
     // proxied `*.academorix.com` record cover them (no DNS change). The Worker named as fallback is the
-    // app's own staging Worker (apps/web, apps/oversight wrangler.jsonc).
+    // app's own staging Worker (apps/web; apps/oversight once its Worker exists).
     {
       pattern: "apps-staging.academorix.com/*",
       fallback: "academorix-web-staging",
       probe: "apps-staging.academorix.com",
       expect: "2xx-3xx",
     },
+    // Oversight's staging Worker does not exist yet (PENDING_WORKERS): the route is catalogued, never
+    // attached (src/owned.ts), and handed back to NO Worker if it ever points at the edge, never to a
+    // Worker that is not in the account. Once the Worker exists the fallback is `academorix-oversight-staging`.
     {
       pattern: "oversight-staging.academorix.com/*",
-      fallback: "academorix-oversight-staging",
+      fallback: null,
       probe: "oversight-staging.academorix.com",
       expect: "below-500",
     },

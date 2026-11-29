@@ -15,7 +15,10 @@ import {
   EXCLUDED_HOSTS,
   type EdgeEnv,
   patternHost,
+  PENDING_WORKERS,
+  resolveHost,
   ROUTES,
+  TABLES,
   ZONE,
 } from "./table.ts";
 
@@ -35,6 +38,15 @@ const declared = (e: EdgeEnv): Declared[] => wrangler.env[DECLARED_BLOCK[e]].rou
 
 /** What the edge can own: ROUTES without the retired and the excluded. */
 const ownable = (e: EdgeEnv) => ROUTES[e].filter((r) => !r.retired && !r.excluded);
+
+/** Routes of a host whose app has no Worker yet (PENDING_WORKERS): declared and catalogued, never attached. */
+const pendingPatterns = (e: EdgeEnv): string[] =>
+  ownable(e)
+    .filter((r) => {
+      const hit = resolveHost(r.probe, TABLES[e]);
+      return hit.kind === "app" && PENDING_WORKERS[e].includes(hit.app);
+    })
+    .map((r) => r.pattern);
 
 for (const e of EDGE_ENVS) {
   test(`${e}: the declared routes are exactly the routes the edge can own, each on its zone`, () => {
@@ -67,8 +79,34 @@ for (const e of EDGE_ENVS) {
   });
 }
 
-test("staging attaches every declared route: all staging hosts go through the staging edge", () => {
-  assert.deepEqual(new Set(OWNED.staging), new Set(declared("staging").map((r) => r.pattern)));
+test("staging attaches every declared route whose Worker exists: all other staging hosts go through the staging edge", () => {
+  const pending = new Set(pendingPatterns("staging"));
+  assert.deepEqual(
+    new Set(OWNED.staging),
+    new Set(
+      declared("staging")
+        .map((r) => r.pattern)
+        .filter((p) => !pending.has(p)),
+    ),
+  );
+});
+
+test("a host whose Worker is missing stays declared and catalogued, and is not attached (ACA-2088 staging deploy fix)", () => {
+  assert.deepEqual(pendingPatterns("staging"), ["oversight-staging.academorix.com/*"]);
+  assert.deepEqual(pendingPatterns("production"), []);
+  for (const p of pendingPatterns("staging")) {
+    assert.ok(
+      declared("staging").some((r) => r.pattern === p),
+      `${p} is declared`,
+    );
+    assert.ok(
+      ROUTES.staging.some((r) => r.pattern === p),
+      `${p} is catalogued`,
+    );
+    assert.equal(OWNED.staging.includes(p), false, `${p} is not attached`);
+    // Handed back to no Worker, never to a Worker that is not in the account.
+    assert.equal(ROUTES.staging.find((r) => r.pattern === p)?.fallback, null);
+  }
 });
 
 test("production declares the whole host set but attaches none of it yet (steps 3 and 4)", () => {
@@ -98,7 +136,7 @@ test("production declares the whole host set but attaches none of it yet (steps 
   assert.equal(ROUTES.production.find((r) => r.pattern === "*/*")?.fallback, "academorix-console");
 });
 
-test("production binds exactly the six Workers, with no Oversight; staging adds its own Oversight Worker", () => {
+test("production binds exactly the six Workers, with no Oversight; staging binds five, with no Oversight and no Pitch", () => {
   const prod = Object.fromEntries(
     wrangler.services.map((s: { binding: string; service: string }) => [s.binding, s.service]),
   );
@@ -123,9 +161,13 @@ test("production binds exactly the six Workers, with no Oversight; staging adds 
     OPS: "academorix-operator-staging",
     WEB: "academorix-web-staging",
     SITES: "academorix-sites-staging",
-    OVERSIGHT: "academorix-oversight-staging",
   });
-  // The staging Oversight Worker is the one apps/oversight names (an existing name, none invented).
+  // A service binding to a Worker that is not in the account fails the whole deploy: the staging edge
+  // binds no Oversight (its Worker is missing) and no Pitch (one Worker, no staging host).
+  assert.equal(JSON.stringify(wrangler.env.staging).includes("oversight"), false);
+  assert.equal(JSON.stringify(wrangler.env.staging.services).includes("pitch"), false);
+  assert.deepEqual(PENDING_WORKERS.staging, ["oversight"]);
+  // The Worker it will bind once it exists is the one apps/oversight names (an existing name, none invented).
   const oversight = parseJsonc(
     readFileSync(join(edgeDir, "..", "oversight", "wrangler.jsonc"), "utf8"),
   );

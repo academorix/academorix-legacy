@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { OWNED } from "./owned.ts";
-import { patternHost, resolveHost, TABLES } from "./table.ts";
+import { patternHost, PENDING_WORKERS, resolveHost, TABLES } from "./table.ts";
 
 const edgeDir = join(import.meta.dirname, "..");
 const repoRoot = join(edgeDir, "..", "..");
@@ -30,15 +30,25 @@ test("the matrix is a staging matrix, and every staging host of the table is in 
   assert.equal(matrix.env, "staging");
   const byHost = new Map(matrix.hosts.map((h) => [h.host, h]));
   assert.equal(byHost.size, matrix.hosts.length, "no host twice");
-  for (const [host, app] of Object.entries(TABLES.staging.exact))
-    assert.equal(byHost.get(host)?.app, app, `${host} is in the matrix as ${app}`);
+  // An app whose staging Worker is missing (PENDING_WORKERS) is not on the edge, so it is not in the matrix.
+  const pending = new Set<string>(PENDING_WORKERS.staging);
+  for (const [host, app] of Object.entries(TABLES.staging.exact)) {
+    if (pending.has(app)) assert.equal(byHost.has(host), false, `${host}: its Worker is missing`);
+    else assert.equal(byHost.get(host)?.app, app, `${host} is in the matrix as ${app}`);
+  }
   // The staging academy-site family is in it through a slug no academy has.
   const sites = matrix.hosts.filter((h) => h.app === "sites");
   assert.equal(sites.length, 1);
   assert.match(sites[0].host, /^edge-check-sites-staging\.academorix\.com$/);
-  // The apps store and Oversight are in it (ACA-2088 step 2).
+  // The apps store is in it (ACA-2088 step 2). Oversight is not, until its staging Worker exists (ACA-2088
+  // staging deploy fix): the table keeps the host, the edge has no binding and answers the branded 404.
   assert.equal(byHost.get("apps-staging.academorix.com")?.app, "web");
-  assert.equal(byHost.get("oversight-staging.academorix.com")?.app, "oversight");
+  assert.deepEqual(PENDING_WORKERS.staging, ["oversight"]);
+  assert.equal(byHost.has("oversight-staging.academorix.com"), false);
+  assert.equal(
+    (resolveHost("oversight-staging.academorix.com", TABLES.staging) as { app: string }).app,
+    "oversight",
+  );
 });
 
 test("each matrix host resolves, on the staging edge, to the app the matrix names, and is on the edge", () => {
@@ -73,7 +83,8 @@ test("every header the matrix expects is one the app sets in the file it names",
       checked++;
     }
   }
-  assert.ok(checked >= 25, `read ${checked} header expectations`);
+  // 25 with Oversight's seven (its row is out while its staging Worker is missing, PENDING_WORKERS).
+  assert.ok(checked >= 18, `read ${checked} header expectations`);
   // The security headers asked for are covered for the apps that set them: CSP / frame-ancestors, HSTS,
   // framing, referrer and permissions policy.
   const names = new Set(matrix.hosts.flatMap((h) => h.headers.map((x) => x.name)));

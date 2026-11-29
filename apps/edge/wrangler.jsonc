@@ -15,9 +15,13 @@
 //
 // CI deploys it (.github/workflows/frontends.yml, job `edge`): staging on push to main, production
 // by workflow_dispatch (env prod, target edge) after the owner's /approve. No secret, no storage.
-// Bindings are names of other Workers on this account; each must exist before the first deploy.
-// Oversight has no production binding: it is "Beta, by invitation" and has no production Worker
-// (owner 29 Nov); its production hosts answer the edge's branded 404. Staging binds it.
+// Bindings are names of other Workers on this account; each must exist before the deploy: wrangler
+// fails the whole deploy on a binding to a Worker that is missing. tools/scripts/cf-edge-bindings.mjs
+// lists the account's Workers and fails EARLY, naming every missing one (CI runs it before the deploy).
+// Oversight has no binding in either environment (ACA-2088, 29 Nov): in production it is "Beta, by
+// invitation" with no Worker (owner 29 Nov), and `academorix-oversight-staging` is not in the account
+// yet. Its hosts answer the edge's branded 404 (src/index.ts, src/table.ts PENDING_WORKERS). Pitch has
+// one Worker, bound in production only.
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "academorix-edge",
@@ -60,15 +64,16 @@
         "API_ORIGIN": "https://staging.api.academorix.com",
       },
       "routes": [],
-      // Every staging host goes through this Worker. Pitch has one Worker and no staging host;
-      // Oversight (staging only) is its staging Worker.
+      // Every staging host goes through this Worker. Pitch has one Worker and no staging host, so no
+      // PITCH binding. Oversight (staging only) has no OVERSIGHT binding until its staging Worker,
+      // `academorix-oversight-staging`, exists in the account (src/table.ts PENDING_WORKERS): its
+      // host answers the branded 404 meanwhile. Add the binding back in the change that deploys it.
       "services": [
         { "binding": "CONSOLE", "service": "academorix-console-staging" },
         { "binding": "DOCS", "service": "academorix-docs-staging" },
         { "binding": "OPS", "service": "academorix-operator-staging" },
         { "binding": "WEB", "service": "academorix-web-staging" },
         { "binding": "SITES", "service": "academorix-sites-staging" },
-        { "binding": "OVERSIGHT", "service": "academorix-oversight-staging" },
       ],
     },
     // DECLARED, NEVER DEPLOYED. The production routes of the edge Worker (ACA-2088 step 1), attached
@@ -106,7 +111,7 @@
       ],
     },
     // DECLARED, NEVER DEPLOYED. The staging routes, ATTACHED by cf-edge-routes.mjs from src/owned.ts
-    // (every staging host). The retired two-level `*.sites-staging.academorix.com/*` is not declared.
+    // (every staging host whose Worker exists: not Oversight yet). The retired two-level `*.sites-staging.academorix.com/*` is not declared.
     "declared-staging": {
       "name": "academorix-edge-staging",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
@@ -123,7 +128,7 @@
         { "pattern": "staging.console.academorix.com/*", "zone_name": "academorix.com" }, // console
         { "pattern": "staging.academorix.com/*", "zone_name": "academorix.com" }, // landing
         { "pattern": "apps-staging.academorix.com/*", "zone_name": "academorix.com" }, // apps store
-        { "pattern": "oversight-staging.academorix.com/*", "zone_name": "academorix.com" }, // Oversight (staging only)
+        { "pattern": "oversight-staging.academorix.com/*", "zone_name": "academorix.com" }, // Oversight (staging only): declared, not attached until its Worker exists (src/owned.ts)
       ],
     },
   },

@@ -23,6 +23,7 @@ import {
   EXCLUDED_HOSTS,
   type EdgeEnv,
   patternHost,
+  PENDING_WORKERS,
   resolveHost,
   ROUTES,
   TABLES,
@@ -105,13 +106,37 @@ test("production binds the six real Workers and names the apps store and the .si
   assert.equal(resolveHost("oryx.academorix.site", TABLES.staging).kind, "unknown");
 });
 
-test("staging: every host of the staging table is on the edge's owned list", () => {
+test("staging: every host of the staging table whose Worker exists is on the edge's owned list", () => {
   const owned = new Set(OWNED.staging.map(patternHost));
+  const pending = new Set<string>(PENDING_WORKERS.staging);
   const hosts = Object.keys(TABLES.staging.exact);
   assert.ok(hosts.includes("apps-staging.academorix.com"));
   assert.ok(hosts.includes("oversight-staging.academorix.com"));
-  for (const h of hosts) assert.ok(owned.has(h), `${h} is not owned by the staging edge`);
+  for (const h of hosts) {
+    const app = TABLES.staging.exact[h];
+    if (pending.has(app)) assert.equal(owned.has(h), false, `${h}: its Worker is missing`);
+    else assert.ok(owned.has(h), `${h} is not owned by the staging edge`);
+  }
   assert.ok(owned.has("*-sites-staging.academorix.com"));
+  // Oversight's staging Worker is missing: the host stays in the table, is not attached, and (with no
+  // OVERSIGHT binding, as in wrangler.jsonc) answers the branded 404 if a request ever reaches the edge.
+  assert.equal(owned.has("oversight-staging.academorix.com"), false);
+});
+
+test("staging without an OVERSIGHT binding: the oversight host answers the branded 404, everything else is served", async () => {
+  const { env, stubs } = stubEnv(
+    "staging",
+    Object.values(BINDINGS).filter((b) => b !== "OVERSIGHT" && b !== "PITCH"),
+  );
+  assert.equal(resolveHost("oversight-staging.academorix.com", TABLES.staging).kind, "app");
+  const res = await handle(new Request("https://oversight-staging.academorix.com/"), env, never);
+  assert.equal(res.status, 404);
+  assert.equal(res.headers.get(EDGE_HEADER), "unknown");
+  assert.equal(res.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  for (const s of Object.values(stubs)) assert.deepEqual(s.seen, [], "no app, and not the console");
+  const ok = await handle(new Request("https://staging.console.academorix.com/"), env, never);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get(EDGE_HEADER), "console");
 });
 
 // --- Oversight is not in production -------------------------------------------------------------------
@@ -146,6 +171,20 @@ test("production without Oversight: no app, no binding, and its hosts answer the
   // The staging hosts of Oversight and the apps store belong to the staging edge only.
   for (const host of ["oversight-staging.academorix.com", "apps-staging.academorix.com"])
     assert.deepEqual(resolveHost(host, t), { kind: "reserved" });
+});
+
+test("production with a binding missing: that app's hosts answer the branded 404, the others are served", async () => {
+  const { env, stubs } = stubEnv(
+    "production",
+    Object.values(BINDINGS).filter((b) => b !== "PITCH"),
+  );
+  const res = await handle(new Request("https://pitch.academorix.com/"), env, never);
+  assert.equal(res.status, 404);
+  assert.equal(res.headers.get(EDGE_HEADER), "unknown");
+  for (const s of Object.values(stubs)) assert.deepEqual(s.seen, []);
+  const ok = await handle(new Request("https://help.academorix.com/"), env, never);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get(EDGE_HEADER), "docs");
 });
 
 // --- the branded 404 -----------------------------------------------------------------------------------

@@ -5,16 +5,10 @@
 // Runbook: docs/runbooks/edge.md.
 //
 // What the edge answers itself: a branded 404 page for a host nobody serves (unknown, reserved, or one
-// that stays out of the edge: api., downloads., assets., investors.), never the console; a permanent
-// redirect (docs. → help.); and the academy-host rule for X-Tenant-Hint (below).
-import {
-  type AppKey,
-  BINDINGS,
-  type EdgeEnv,
-  normaliseHost,
-  resolveHost,
-  TABLES,
-} from "./table.ts";
+// that stays out of the edge: api., downloads., assets., investors.), never the console; the same page
+// for a host whose app has no service binding in this environment; a permanent redirect (docs. → help.);
+// and the academy-host rule for X-Tenant-Hint (below).
+import { type AppKey, type EdgeEnv, normaliseHost, resolveHost, TABLES } from "./table.ts";
 import { notFoundHtml, pageLang } from "./state-page.ts";
 
 /** A service binding (Cloudflare `Fetcher`); only `fetch` is used. */
@@ -36,6 +30,25 @@ export interface Env {
   SITES?: Fetcher;
   OVERSIGHT?: Fetcher;
   PITCH?: Fetcher;
+}
+
+/**
+ * The service binding of an app in this environment, or null when the Worker has none (wrangler.jsonc
+ * `services` does not list it, or the binding is not a Fetcher). One entry per app of the table
+ * (AppKey), so a new app fails to compile until it is listed here, with its BINDINGS name in table.ts.
+ */
+export function bindingOf(env: Env, key: AppKey): Fetcher | null {
+  const fetchers: Readonly<Record<AppKey, Fetcher | undefined>> = {
+    console: env.CONSOLE,
+    docs: env.DOCS,
+    ops: env.OPS,
+    web: env.WEB,
+    sites: env.SITES,
+    oversight: env.OVERSIGHT,
+    pitch: env.PITCH,
+  };
+  const target = fetchers[key];
+  return target && typeof target.fetch === "function" ? target : null;
 }
 
 /** Response header naming the app the edge handed the request to (the post-move check reads it). */
@@ -147,9 +160,11 @@ export async function handle(
     (await lookup(host, env))
   )
     key = "sites";
-  const target = env[BINDINGS[key] as keyof Env] as Fetcher | undefined;
-  if (!target || typeof target.fetch !== "function")
-    return new Response("Edge misconfigured", { status: 502, headers: { [EDGE_HEADER]: "error" } });
+  // ACA-2088: an app whose Worker is not bound in this environment (Oversight's staging Worker does
+  // not exist yet, production has no Oversight) answers the branded 404, exactly like a host nobody
+  // serves. It never throws, never answers a 5xx and is never another app or the console.
+  const target = bindingOf(env, key);
+  if (!target) return notFound(req, "unknown");
   const academyHost = key === "console" && (r.kind === "slug" || r.kind === "custom");
   const forwarded = !academyHost && req.headers.has(TENANT_HINT_HEADER) ? withoutHint(req) : req;
   const res = await target.fetch(forwarded);

@@ -14,9 +14,9 @@ vi.mock("@heroui/react", () => {
   return { toast, Toast: { Provider: () => null } };
 });
 
-const { notify, notifyDuration, NOTIFY_MS } = await import("./notify");
+const { notify, notifyDuration, NOTIFY_MS } = await import("../notify");
 
-const css = readFileSync(new URL("../../css/feedback.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../css/feedback.css", import.meta.url), "utf8");
 
 beforeEach(() => {
   calls.length = 0;
@@ -237,8 +237,8 @@ describe("feedback.css", () => {
 
 describe("configureNotify", () => {
   it("the live settings change the times; a caller's scale still wins; defaults come back", async () => {
-    const { configureNotify } = await import("./notify");
-    const { feedbackSettingsFrom } = await import("../feedback");
+    const { configureNotify } = await import("../notify");
+    const { feedbackSettingsFrom } = await import("../../feedback");
     configureNotify(
       feedbackSettingsFrom([
         { key: "ui.feedback.toastMs.success", value: 5000 },

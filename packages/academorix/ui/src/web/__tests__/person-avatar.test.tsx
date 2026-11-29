@@ -11,10 +11,10 @@ import {
   PERSON_SIZES,
   PersonAvatar,
   shippedCastOf,
-} from "./index";
+} from "../index";
 
-const css = readFileSync(new URL("../../css/person-avatar.css", import.meta.url), "utf8");
-const parts = readFileSync(new URL("../../css/parts.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../css/person-avatar.css", import.meta.url), "utf8");
+const parts = readFileSync(new URL("../../../css/parts.css", import.meta.url), "utf8");
 
 describe("the cast image address", () => {
   it("is the file stem as shipped: webp under the base", () => {

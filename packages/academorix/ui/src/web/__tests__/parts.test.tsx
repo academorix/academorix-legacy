@@ -12,9 +12,9 @@ import {
   ImmersiveHero,
   LogoMarquee,
   ProofPoints,
-} from "./index";
+} from "../index";
 
-const css = readFileSync(new URL("../../css/parts.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../css/parts.css", import.meta.url), "utf8");
 const rule = (selector: string): string => {
   const at = css.indexOf(`${selector} {`);
   expect(at, `a rule for ${selector}`).toBeGreaterThan(-1);

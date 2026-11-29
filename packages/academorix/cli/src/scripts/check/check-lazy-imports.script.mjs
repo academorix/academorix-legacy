@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 export const HEAVY = {
   sharp: "services/platform/files/sharp-lazy.ts (loadSharp)",
   "heic-decode": "services/platform/files/sharp-lazy.ts (loadHeicDecode)",
-  "@react-pdf/renderer": "packages/figentra/pdf/src/primitives.ts (reactPdf)",
+  "@react-pdf/renderer": "packages/figentra/pdf/src/core/primitives.ts (reactPdf)",
   "@react-email/components": "packages/academorix/emails/src/react/react-email.ts (reactEmail)",
   ai: 'lazyRequire<typeof import("ai")>("ai") as in services/platform/ai/engine.ts',
   "@ai-sdk/amazon-bedrock": "lazyRequire as in services/platform/ai/engine.ts",

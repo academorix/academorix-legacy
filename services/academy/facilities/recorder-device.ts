@@ -6,6 +6,7 @@ import {
   RECORDER_HORIZON_MS,
   RECORDER_POLL_SECONDS,
   recorderWindows,
+  RECORDING_MAX_BYTES,
   RECORDING_SLACK_MS,
   recordingUploadDecision,
   type RecordingGateDecision,
@@ -124,8 +125,9 @@ export const pairRecorder = api(
     softwareVersion?: string;
   }): Promise<RecorderPairWire> =>
     guard(async () => {
-      await hit(recorderLimits, PAIR_PER_NETWORK, limitNetworkOf(clientIp()));
-      await hit(recorderLimits, PAIR_GLOBAL, "all");
+      // Fail closed: with the counters down, guessing codes is refused rather than unmetered.
+      await hit(recorderLimits, PAIR_PER_NETWORK, limitNetworkOf(clientIp()), Date.now(), true);
+      await hit(recorderLimits, PAIR_GLOBAL, "all", Date.now(), true);
       const code = normalisePairingCode(req.code);
       if (!code) throw badCode();
       const recorderId = newPublicId("venueRecorder");
@@ -471,7 +473,10 @@ export const announceRecording = api(
         !tryFromPublicId("event", req.sessionId) ||
         !plausibleInstant(req.startedAt, now) ||
         !plausibleInstant(req.endedAt, now) ||
-        !isSha256(req.sha256)
+        !isSha256(req.sha256) ||
+        !Number.isInteger(req.sizeBytes) ||
+        req.sizeBytes <= 0 ||
+        req.sizeBytes > RECORDING_MAX_BYTES
       )
         throw coded.invalidArgument(
           "facilities_recording_invalid",

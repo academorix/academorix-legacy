@@ -50,6 +50,18 @@ export function PairRecorder({
   const recorderId = live.data?.recorderId ?? null;
   const step: Step = state === "paired" && recorderId ? "cameras" : "code";
   const asked = useRef(false);
+  // Closing the dialog while the code still waits cancels it (the box can no longer use it).
+  const latest = useRef({ made, state, cancel });
+  useEffect(() => {
+    latest.current = { made, state, cancel };
+  });
+  useEffect(
+    () => () => {
+      const { made: m, state: s, cancel: c } = latest.current;
+      if (m && s === "waiting") void c.mutateAsync({ codeId: m.codeId }).catch(() => null);
+    },
+    [],
+  );
 
   const newCode = async () => {
     try {
@@ -65,11 +77,7 @@ export function PairRecorder({
     void newCode();
   });
 
-  const close = async () => {
-    if (made && state === "waiting")
-      await cancel.mutateAsync({ codeId: made.codeId }).catch(() => null);
-    onDone();
-  };
+  const close = () => onDone();
 
   const steps: StepProgressStep[] = [
     { id: "on", label: t("console.venueCameras.step.on"), status: "done" },
@@ -114,7 +122,7 @@ export function PairRecorder({
             secondsLeft={live.data?.secondsLeft ?? made?.secondsLeft ?? 0}
             state={state}
             venueName={venueName}
-            onCancel={() => void close()}
+            onCancel={close}
             onNewCode={() => void newCode()}
           />
         )}

@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2171,
-  "sourceLines": 450410,
+  "sourceLines": 450415,
   "testFiles": 1268,
   "testLines": 284895,
   "endpoints": 2513
@@ -683,7 +683,7 @@
    }
   },
   "facilities": {
-   "sourceLines": 12220,
+   "sourceLines": 12225,
    "testLines": 6938,
    "casts": {
     "asAny": 0,
@@ -708,7 +708,7 @@
     "endpoints": 69,
     "median": 49,
     "p90": 128,
-    "max": 162
+    "max": 165
    }
   },
   "files": {

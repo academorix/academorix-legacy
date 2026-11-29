@@ -80,7 +80,6 @@ export const MAP_GROUPS = {
   money: ["pay", "shop", "sites"],
   developers: ["developers"],
   coaching: ["studio", "competitions", "vision", "venue"],
-  start: ["start"],
 } as const;
 
 export type MapGroup = keyof typeof MAP_GROUPS;
@@ -133,7 +132,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
       ask: "Search guides, or ask a question",
       try: "Try",
       tries: ["How do I take a register?", "Who can see a medical card?", "How do families pay?"],
-      note: "Answers come from the Help Centre, never from your academy's records.",
+      note: "Answers come from the Help Centre, never from your academy's records. Don't type a child's name.",
       mapEyebrow: "Every product",
       mapLead: "Each product has",
       mapMark: "its own guides",
@@ -145,7 +144,6 @@ export const SHELL: Record<Lang, ShellCopy> = {
         money: "Money and sites",
         developers: "Developers",
         coaching: "Coaching and venues",
-        start: "Start here",
       },
       pages: { one: "1 page", other: "{n} pages" },
       rolesEyebrow: "Start here",
@@ -208,7 +206,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
       ask: "ابحث في الأدلة، أو اطرح سؤالًا",
       try: "جرّب",
       tries: ["كيف أملأ سجل الحضور؟", "من يستطيع رؤية البطاقة الطبية؟", "كيف تدفع العائلات؟"],
-      note: "تأتي الإجابات من مركز المساعدة، ولا تأتي أبدًا من سجلات أكاديميتك.",
+      note: "تأتي الإجابات من مركز المساعدة، ولا تأتي أبدًا من سجلات أكاديميتك. لا تكتب اسم طفل.",
       mapEyebrow: "كل المنتجات",
       mapLead: "لكل منتج",
       mapMark: "أدلته الخاصة",
@@ -220,7 +218,6 @@ export const SHELL: Record<Lang, ShellCopy> = {
         money: "المال والمواقع",
         developers: "المطوّرون",
         coaching: "التدريب والمنشآت",
-        start: "ابدأ هنا",
       },
       pages: {
         one: "صفحة واحدة",
@@ -283,7 +280,7 @@ export const SHELL: Record<Lang, ShellCopy> = {
       ask: "Искать в руководствах или задать вопрос",
       try: "Например",
       tries: ["Как отметить посещаемость?", "Кто видит медицинскую карту?", "Как платят семьи?"],
-      note: "Ответы берутся из Центра помощи и никогда из данных вашей академии.",
+      note: "Ответы берутся из Центра помощи и никогда из данных вашей академии. Не вводите имя ребёнка.",
       mapEyebrow: "Все продукты",
       mapLead: "У каждого продукта",
       mapMark: "свои руководства",
@@ -295,7 +292,6 @@ export const SHELL: Record<Lang, ShellCopy> = {
         money: "Деньги и сайты",
         developers: "Разработчикам",
         coaching: "Тренировки и площадки",
-        start: "С чего начать",
       },
       pages: {
         one: "{n} страница",

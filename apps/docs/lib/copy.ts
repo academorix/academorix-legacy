@@ -26,8 +26,6 @@ export interface HelpCopy {
   description: string;
   heroTitle: string;
   heroBody: string;
-  /** The home's section heading (read by screen readers) between the title and the section cards. */
-  browseTitle: string;
   /** The language button's label, after the visible language name. */
   chooseLanguage: string;
   /** The light / dark / system control in the sidebar foot (ACA-2350): its group name and words. */
@@ -62,8 +60,6 @@ export interface HelpCopy {
   };
   /** One line per product (its card on the home and its own page). */
   products: Record<ProductSlug, string>;
-  /** The note under the home's section cards. */
-  homeNote: string;
   /** The reusable article parts (callouts, role chip, steps, screenshot, video) and section cards. */
   parts: {
     tip: string;
@@ -96,7 +92,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "Guides for Academorix: setting up your academy, people and families, schedules, payments, safety and the mobile app.",
     heroTitle: "How can we help?",
-    browseTitle: "Browse by topic",
     chooseLanguage: "Choose a language",
     theme: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
     heroBody:
@@ -139,8 +134,6 @@ export const COPY: Record<Lang, HelpCopy> = {
       competitions: "Leagues, cups, matches, results and standings.",
       community: "The academy's members-only space for posts and stories.",
     },
-    homeNote:
-      "Academorix has two parts. Owners and academy staff work in the console, in a web browser or the desktop app. Coaches, families and athletes use the mobile app. Each guide says which one it is about.",
     parts: {
       tip: "Tip",
       note: "Note",
@@ -179,7 +172,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "أدلة Academorix: إعداد أكاديميتك، والأشخاص والعائلات، والجداول، والمدفوعات، والسلامة، وتطبيق الجوال.",
     heroTitle: "كيف يمكننا المساعدة؟",
-    browseTitle: "تصفح حسب الموضوع",
     chooseLanguage: "اختر لغة",
     theme: { label: "المظهر", light: "فاتح", dark: "داكن", system: "النظام" },
     heroBody: "أدلة للمالكين والطاقم والمدربين والعائلات. ابحث، أو ابدأ بأحد الأقسام أدناه.",
@@ -227,8 +219,6 @@ export const COPY: Record<Lang, HelpCopy> = {
       competitions: "الدوريات والكؤوس والمباريات والنتائج والترتيب.",
       community: "مساحة الأكاديمية الخاصة بأعضائها للمنشورات والقصص.",
     },
-    homeNote:
-      "لدى Academorix جزآن. يعمل المالكون وطاقم الأكاديمية في لوحة التحكم، في المتصفح أو في تطبيق سطح المكتب. ويستخدم المدربون والعائلات والرياضيون تطبيق الجوال. وكل دليل يوضّح أيهما يخصّه.",
     parts: {
       tip: "نصيحة",
       note: "ملاحظة",
@@ -269,7 +259,6 @@ export const COPY: Record<Lang, HelpCopy> = {
     description:
       "Руководства Academorix: настройка академии, люди и семьи, расписание, платежи, безопасность и мобильное приложение.",
     heroTitle: "Чем мы можем помочь?",
-    browseTitle: "Разделы по темам",
     chooseLanguage: "Выберите язык",
     theme: { label: "Оформление", light: "Светлая", dark: "Тёмная", system: "Системная" },
     heroBody:
@@ -316,8 +305,6 @@ export const COPY: Record<Lang, HelpCopy> = {
       competitions: "Лиги, кубки, матчи, результаты и турнирные таблицы.",
       community: "Закрытое пространство академии для публикаций и историй.",
     },
-    homeNote:
-      "В Academorix две части. Владельцы и сотрудники академии работают в консоли, в браузере или в приложении для компьютера. Тренеры, семьи и спортсмены пользуются мобильным приложением. В каждом руководстве сказано, о какой части речь.",
     parts: {
       tip: "Совет",
       note: "Примечание",

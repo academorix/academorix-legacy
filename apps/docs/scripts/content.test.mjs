@@ -198,17 +198,16 @@ test("the assistant's help corpus is current with these articles", () => {
 test("help home has a section heading and the language button names itself with its visible text", () => {
   const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
   assert.equal(
-    (copy.match(/^\s+browseTitle: "[^"]+",$/gm) ?? []).length,
-    3,
-    "browseTitle in en, ar and ru",
-  );
-  assert.equal(
     (copy.match(/^\s+chooseLanguage: "[^"]+",$/gm) ?? []).length,
     3,
     "chooseLanguage in en, ar and ru",
   );
   const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
-  assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
+  // The v2 home names itself with a visible h1 and labels each section by its own heading.
+  assert.match(page, /<HelpHome lang=\{lang\} \/>/);
+  const home = readFileSync(join(app, "components", "help-home.tsx"), "utf8");
+  assert.match(home, /<h1 className="help-display-title help-home-title" id="help-home-title">/);
+  assert.match(home, /aria-labelledby="help-home-title"/);
   const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
   assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
   const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
@@ -301,7 +300,7 @@ test("the guide visual list names real guides and drawings, and the lists and se
   for (const s of sections)
     assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
   const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
-  assert.match(page, /<HomeLists copy=\{copy\} lang=\{lang\} \/>/);
+  assert.match(page, /<HelpHome lang=\{lang\} \/>/);
   assert.match(
     readFileSync(join(app, "components", "help-home.tsx"), "utf8"),
     /POPULAR[\s\S]*newGuides/,

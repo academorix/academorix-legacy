@@ -5,6 +5,7 @@
 //   - the header: Contact support goes to the Zoho Desk request page, no live chat; the Developers
 //     chip comes from the products' one stage list, never hand-set
 //   - the sidebar: each section carries its page count; the head names the product in one line
+//   - the home: the map and the roles read from the menu, one lime key, no Operator card
 //   - every shell word exists in en, ar and ru
 import "./tsx-hooks.mjs";
 
@@ -83,6 +84,21 @@ test("the sidebar: sections carry their page count, the head names the product i
   assert.match(banner, /help-side-line/);
   assert.match(banner, /product === "developers"/, "the version picker only on Developers pages");
   assert.match(banner, /disabled=\{API_VERSIONS\.length < 2\}/);
+});
+
+test("the home: map and roles from the menu, one lime key to support, no Operator card", () => {
+  const home = readFileSync(join(app, "components", "help-home.tsx"), "utf8");
+  assert.match(home, /helpFolders\(lang\)/, "the map reads the menu's products");
+  assert.match(home, /pageCount\(f\.folder\)/, "page counts are counted, never typed");
+  assert.match(home, /productBadge\(p\.product\)/, "the stage chip comes from the stage list");
+  assert.match(home, /helpFolder\("start\/choose-your-role", lang\)/, "roles are the role pages");
+  assert.equal((home.match(/className="help-cta"/g) ?? []).length, 1, "one lime key");
+  assert.match(home, /href=\{SUPPORT_URL\}/);
+  assert.doesNotMatch(home, /operator|Ops handbook/i, "the Ops handbook stays internal");
+  assert.doesNotMatch(home, /BrandIllustration|GuideFrame/, "no drawing stands in on the home");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(css, /\.help-night \{[^}]*background: var\(--night\)/, "the map is the Night stage");
+  assert.match(css, /#nd-notebook-layout:has\(#nd-page\[data-help-home\]\) #nd-sidebar/);
 });
 
 test("every shell word is written in en, ar and ru", () => {

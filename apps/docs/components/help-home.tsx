@@ -1,117 +1,249 @@
 import Link from "fumadocs-core/link";
-import { DocsDescription, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
 
-import { guideEntry, type GuideEntry } from "@/lib/catalog";
-import { clipCaption, type HelpCopy } from "@/lib/copy";
-import { newGuides, POPULAR, TOUR } from "@/lib/guides";
+import { guideEntry, helpFolder, helpFolders, pageCount, type GuideEntry } from "@/lib/catalog";
+import { COPY } from "@/lib/copy";
+import { formatDay } from "@/lib/chrome-copy";
+import { newGuides, POPULAR } from "@/lib/guides";
+import { productBadge } from "@/lib/help-nav";
 import { langPath, type Lang } from "@/lib/i18n";
-import { STATUS_URL } from "@/lib/site";
+import { MAP_GROUPS, plural, SHELL, type MapGroup } from "@/lib/shell-copy";
+import { SUPPORT_URL } from "@/lib/site";
 
-import { GuideCard, GuideGrid, GuideTag, NewChip } from "./guide-cards";
-import { GuideFrame } from "./guide-frame";
+import { AiMark } from "./ai-mark";
 import { HeroSearch } from "./hero-search";
+import { LineIcon } from "./line-icons";
+import { Pictogram, type HelpPictogram } from "./pictogram";
+import { ProductMark } from "./product-mark";
+import { ProductStageBadge } from "./status-badge";
 
 /**
- * The help home's hero (ACA-2351): the title, one line and the search field, beside the tour video
- * (a placeholder until the owner says where real clips are hosted). On a phone the tour sits under
- * the search field.
+ * Each role page's picture: one treatment for the whole row (Help Centre style v2 "People"). Staff
+ * photos and athletes' 3D heads are not in the help app yet, so every tile shows the role's brand
+ * pictogram; the parent tile keeps the guardian pictogram by ruling (CTO 29 Nov), never a photo.
  */
-export function HomeHero({ copy }: { copy: HelpCopy }) {
-  return (
-    <header className="grid items-center gap-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col gap-3">
-        <DocsTitle className="text-4xl">{copy.heroTitle}</DocsTitle>
-        <DocsDescription className="mb-1">{copy.heroBody}</DocsDescription>
-        <HeroSearch label={copy.searchPlaceholder} />
-      </div>
-      <figure className="m-0 flex min-w-0 flex-col gap-2">
-        <GuideFrame clip={TOUR.clip} kind={TOUR.frame} name={TOUR.picture} size="lead" />
-        <figcaption className="text-sm text-fd-muted-foreground">
-          <span className="font-semibold text-fd-foreground">{copy.guides.tourTitle}</span>{" "}
-          {clipCaption(copy, TOUR.clip ?? "")}
-        </figcaption>
-      </figure>
-    </header>
+const ROLE_PICTOGRAMS: Record<string, HelpPictogram> = {
+  owner: "ui-home",
+  admin: "ui-sliders",
+  staff: "ui-me",
+  "front-desk": "attendance",
+  finance: "invoice",
+  coach: "coach",
+  medical: "ui-ok",
+  parent: "guardian",
+  athlete: "athlete",
+};
+
+/** A product folder of the menu with pages, for the product map. */
+interface MapProduct {
+  product: string;
+  title: string;
+  url: string;
+  pages: number;
+}
+
+/** The menu's products that hold pages, by the map's groups (a group with none is left out). */
+function productMap(lang: Lang): { group: MapGroup; products: MapProduct[] }[] {
+  const byProduct = new Map(
+    helpFolders(lang)
+      .filter((f) => !f.path.includes("/"))
+      .map((f) => [
+        f.path,
+        {
+          product: f.path,
+          title: f.title,
+          url: langPath(`/${f.path}`, lang),
+          pages: pageCount(f.folder),
+        },
+      ]),
   );
+  return Object.entries(MAP_GROUPS).flatMap(([group, members]) => {
+    const products = members.flatMap((p) => {
+      const found = byProduct.get(p);
+      return found ? [found] : [];
+    });
+    return products.length > 0 && isGroup(group) ? [{ group, products }] : [];
+  });
+}
+
+function isGroup(value: string): value is MapGroup {
+  return Object.hasOwn(MAP_GROUPS, value);
 }
 
 const entries = (paths: readonly string[], lang: Lang) =>
   paths.map((p) => guideEntry(p, lang)).filter((g): g is GuideEntry => g !== undefined);
 
 /**
- * The editor's Popular and New lists (lib/guides.ts). New guides show a "New" chip and their date,
- * and leave the list 60 days after it.
+ * The help home (Help Centre style v2 "Home"; HelpHome and HelpHomeDark of redraw batch 1), drawn
+ * inside the notebook layout with the sidebar folded away (the help stylesheet, `[data-help-home]`):
+ * one hero field that searches (the same Fumadocs search dialog as the header and ⌘K) with the
+ * questions to try (each opens the search page with its words); the product map as the page's one
+ * Night stage, each product with its stage chip and page count, read from the menu; the role pages
+ * in one tile treatment; the editor's Popular tasks beside What's new (lib/guides.ts: the Help Centre
+ * keeps no analytics); and "Still need help?" with the page's one lime key, Contact support, on the
+ * Zoho Desk request page. Every word from the catalogues; every look in the help stylesheet.
  */
-export function HomeLists({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
-  // Latin digits in Arabic too, as the site (apps/web/lib/i18n/locale.ts).
-  const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn" : lang, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-  const latest = newGuides();
-  const fresh = new Map(latest.map((n) => [n.path, n.date]));
-  return (
-    <>
-      <GuideGrid id="help-popular" rows title={copy.guides.popular}>
-        {entries(POPULAR, lang).map((g) => (
-          <GuideCard
-            description={false}
-            eyebrow={g.sectionTitle}
-            guide={g}
-            key={g.path}
-            meta={g.visual.clip ? <GuideTag>{copy.guides.video}</GuideTag> : null}
-          />
-        ))}
-      </GuideGrid>
-      {latest.length > 0 ? (
-        <GuideGrid id="help-new" rows title={copy.guides.latest}>
-          {entries(
-            latest.map((n) => n.path),
-            lang,
-          ).map((g) => (
-            <GuideCard
-              description={false}
-              eyebrow={g.sectionTitle}
-              guide={g}
-              key={g.path}
-              meta={
-                <>
-                  <NewChip>{copy.guides.newChip}</NewChip>
-                  <time dateTime={fresh.get(g.path)}>
-                    {date.format(new Date(`${fresh.get(g.path)}T00:00:00Z`))}
-                  </time>
-                </>
-              }
-            />
-          ))}
-        </GuideGrid>
-      ) : null}
-    </>
+export function HelpHome({ lang }: { lang: Lang }) {
+  const copy = COPY[lang];
+  const words = SHELL[lang].home;
+  const roles = helpFolder("start/choose-your-role", lang)?.folder.children ?? [];
+  const roleEntries = entries(
+    roles.flatMap((node) => (node.type === "page" ? [node.url] : [])),
+    lang,
   );
-}
-
-/**
- * "Still need help?": the help centre's one main action, Contact support, takes the ledge (ui.md
- * 5g.4: the Primary's alone); System status beside it is a quiet secondary button.
- */
-export function HelpBand({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
+  const products = new Map(
+    helpFolders(lang)
+      .filter((f) => !f.path.includes("/"))
+      .map((f) => [f.path, f.title]),
+  );
+  const news = newGuides().flatMap(({ path, date }) => {
+    const entry = guideEntry(path, lang);
+    return entry ? [{ entry, date }] : [];
+  });
   return (
-    <section aria-labelledby="help-band" className="help-band not-prose">
-      <div className="help-band-text">
-        <h2 className="help-display help-band-title" id="help-band">
-          {copy.guides.needHelpTitle}
+    <div className="help-home not-prose">
+      <section aria-labelledby="help-home-title" className="help-hero">
+        <p className="help-kicker">
+          <span aria-hidden className="help-tick" />
+          {words.eyebrow}
+        </p>
+        <h1 className="help-display-title help-home-title" id="help-home-title">
+          {copy.heroTitle}
+        </h1>
+        <p className="help-lede">{words.lede}</p>
+        <HeroSearch label={words.ask} />
+        <div className="help-try">
+          <span>{words.try}</span>
+          {words.tries.map((q) => (
+            <a
+              className="help-pill"
+              href={`${langPath("/search", lang)}?q=${encodeURIComponent(q)}`}
+              key={q}
+            >
+              {q}
+            </a>
+          ))}
+        </div>
+        <p className="help-note">
+          <AiMark />
+          {words.note}
+        </p>
+      </section>
+
+      <section aria-labelledby="help-map-title" className="help-night">
+        <p className="help-kicker">
+          <span aria-hidden className="help-tick" />
+          {words.mapEyebrow}
+        </p>
+        <h2 className="help-display2" id="help-map-title">
+          {words.mapLead} <span className="help-display2-mark">{words.mapMark}</span>
         </h2>
-        <p className="help-band-body">{copy.guides.needHelpBody}</p>
-      </div>
-      <div className="help-band-actions">
-        <a className="help-button" href={STATUS_URL}>
-          {copy.status}
-        </a>
-        <Link className="help-cta" href={langPath("/start/contact-support/contact-support", lang)}>
+        <p className="help-night-lede">{words.mapLede}</p>
+        <div className="help-map">
+          {productMap(lang).map(({ group, products: list }) => (
+            <div className="help-map-group" key={group}>
+              <h3>{words.groups[group]}</h3>
+              {list.map((p) => (
+                <Link className="help-map-product" href={p.url} key={p.product}>
+                  <span className="help-map-glyph">
+                    <ProductMark product={p.product} />
+                  </span>
+                  <span className="help-map-text">
+                    <span className="help-map-name">{p.title}</span>
+                    <span className="help-map-line">{SHELL[lang].sideLines[p.product]}</span>
+                    <span className="help-map-facts">
+                      <ProductStageBadge badge={productBadge(p.product)} lang={lang} />
+                      <span>{plural(words.pages, p.pages, lang)}</span>
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {roleEntries.length > 0 ? (
+        <section aria-labelledby="help-roles-title" className="help-home-section">
+          <p className="help-kicker">
+            <span aria-hidden className="help-tick" />
+            {words.rolesEyebrow}
+          </p>
+          <h2 className="help-home-h2" id="help-roles-title">
+            {words.rolesTitle}
+          </h2>
+          <ul className="help-roles">
+            {roleEntries.map((r) => {
+              const slug = r.path.split("/").pop() ?? "";
+              return (
+                <li key={r.path}>
+                  <Link className="help-role" href={r.url}>
+                    <span className="help-role-pic">
+                      <Pictogram name={ROLE_PICTOGRAMS[slug] ?? "ui-me"} />
+                    </span>
+                    <span className="help-role-title">{r.title}</span>
+                    <span className="help-role-line">{r.description}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="help-home-two">
+        <div>
+          <h2 className="help-home-h2">{words.popularTitle}</h2>
+          <ul className="help-home-list">
+            {entries(POPULAR, lang)
+              .slice(0, 4)
+              .map((g) => (
+                <li key={g.path}>
+                  <Link className="help-home-row" href={g.url}>
+                    <span className="help-home-tile">
+                      <ProductMark product={g.product} />
+                    </span>
+                    <span className="help-home-grow">
+                      {g.title}
+                      <span className="help-home-sub">{products.get(g.product)}</span>
+                    </span>
+                    <LineIcon className="help-home-end" name="chevronEnd" />
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </div>
+        {news.length > 0 ? (
+          <div>
+            <h2 className="help-home-h2">{words.newsTitle}</h2>
+            <ul className="help-home-list">
+              {news.slice(0, 4).map(({ entry, date }) => (
+                <li key={entry.path}>
+                  <Link className="help-home-row" href={entry.url}>
+                    <time className="help-home-when" dateTime={date}>
+                      {formatDay(date, lang)}
+                    </time>
+                    <span className="help-home-chip">{products.get(entry.product)}</span>
+                    <span className="help-home-grow">{entry.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+
+      <section aria-labelledby="help-still-title" className="help-still">
+        <div className="help-still-text">
+          <h2 className="help-home-h2" id="help-still-title">
+            {words.helpTitle}
+          </h2>
+          <p>{words.helpBody}</p>
+        </div>
+        <a className="help-cta" href={SUPPORT_URL}>
+          <LineIcon name="send" />
           {copy.contact}
-        </Link>
-      </div>
-    </section>
+        </a>
+      </section>
+    </div>
   );
 }

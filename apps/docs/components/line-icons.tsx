@@ -27,13 +27,14 @@ export const LINE_ICONS = {
   search: "M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16 16l5 5",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   chat: "M4 5h16v11H9l-5 4z",
+  send: "M4 12L20 4l-5 16-3.5-6.5zM11.5 13.5L20 4",
   shield: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z",
 } as const;
 
 export type LineIconName = keyof typeof LINE_ICONS;
 
 /** Icons that point along the reading line and so mirror in Arabic. */
-const DIRECTIONAL: ReadonlySet<LineIconName> = new Set(["next", "back", "chevronEnd"]);
+const DIRECTIONAL: ReadonlySet<LineIconName> = new Set(["next", "back", "chevronEnd", "send"]);
 
 export function LineIcon({ name, className }: { name: LineIconName; className?: string }) {
   return (

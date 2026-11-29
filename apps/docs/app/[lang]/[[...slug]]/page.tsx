@@ -2,8 +2,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layo
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { BrandIllustration } from "@/components/brand-illustration";
-import { HelpBand, HomeLists } from "@/components/help-home";
+import { HelpHome } from "@/components/help-home";
 import { getMDXComponents } from "@/components/mdx";
 import { PageRail } from "@/components/page-rail";
 import { Callout } from "@/components/parts";
@@ -17,7 +16,7 @@ import { absoluteUrl, ASSISTANT_URL, BUILD_DAY, INDEXABLE } from "@/lib/site";
 import { readingMinutes } from "@/lib/reading";
 import { isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
-import { SectionCards, SectionIndex, sectionTitle } from "@/components/section-cards";
+import { SectionIndex, sectionTitle } from "@/components/section-cards";
 import { helpFolderPaths, isHelpFolder } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 import { isTranslated, source } from "@/lib/source";
@@ -111,7 +110,9 @@ export default async function HelpPage({ params }: Props) {
 
   return (
     <DocsPage
+      data-help-home={home || undefined}
       data-product={slug?.[0]}
+      footer={{ enabled: !home }}
       full={home}
       tableOfContent={{
         enabled: !home,
@@ -143,13 +144,8 @@ export default async function HelpPage({ params }: Props) {
     >
       {pending ? <ReviewBanner lang={lang} /> : null}
       {home ? (
-        <header className="flex flex-col-reverse items-start gap-6 sm:flex-row sm:items-center">
-          <div className="flex flex-1 flex-col gap-3">
-            <DocsTitle className="text-4xl">{copy.heroTitle}</DocsTitle>
-            <DocsDescription className="mb-0">{copy.heroBody}</DocsDescription>
-          </div>
-          <BrandIllustration className="w-40 shrink-0 sm:w-52" name="onboarding" />
-        </header>
+        // The help home (Help Centre style v2): its own hero, map, roles and lists, no sidebar.
+        <HelpHome lang={lang} />
       ) : (
         <>
           <div className="help-badges not-prose">
@@ -162,30 +158,16 @@ export default async function HelpPage({ params }: Props) {
           <DocsDescription className="help-lede" {...english}>
             {page.data.description}
           </DocsDescription>
+          {fallback && (
+            <Callout kind="note" lang={lang}>
+              {copy.fallbackNotice}
+            </Callout>
+          )}
+          <DocsBody data-fallback={fallback || undefined} {...english}>
+            <MDX components={mdx} />
+          </DocsBody>
         </>
       )}
-      {home && <h2 className="sr-only">{copy.browseTitle}</h2>}
-      {fallback && (
-        <Callout kind="note" lang={lang}>
-          {copy.fallbackNotice}
-        </Callout>
-      )}
-      {home ? (
-        <>
-          <SectionCards lang={lang} />
-          <p className="mt-8 text-fd-muted-foreground">{copy.homeNote}</p>
-        </>
-      ) : null}
-      <DocsBody data-fallback={fallback || undefined} {...english}>
-        {home ? null : <MDX components={mdx} />}
-      </DocsBody>
-      {/* The editor's Popular and New lists and the "Still need help?" band (ACA-2351). */}
-      {home ? (
-        <>
-          <HomeLists copy={copy} lang={lang} />
-          <HelpBand copy={copy} lang={lang} />
-        </>
-      ) : null}
     </DocsPage>
   );
 }

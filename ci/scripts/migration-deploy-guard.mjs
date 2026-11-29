@@ -3,9 +3,17 @@
 // tools/box/academorix-deploy, tools/scripts/deploy-backend.sh).
 //
 // Encore records the migrations it applied per database (schema_migrations) and runs only the files numbered above
-// the highest. Before the roll this asks the environment which versions every database has applied and flags a
-// release holding a migration at or below them that the deployed revision does not have (Encore would skip it:
-// silent drift), naming the service, the file and the applied version.
+// the highest. Before the roll this asks the environment which versions every database has applied and compares the
+// release against each database's APPLIED SET, file by file (round 2, wave c2, CTO 29 Nov 2026, FIG-88):
+//   - a release migration numbered above the highest applied version passes (this roll runs it);
+//   - a release migration that is already in the applied set passes, so rolling forward after a rollback and retrying
+//     after a roll that migrated and then failed both go through;
+//   - an UNAPPLIED release migration numbered at or below the highest applied version is flagged (Encore would skip
+//     it: silent drift), naming the service, the exact file, why it is not in the applied set and the next free number.
+// The applied set (migration-order-lib.mjs appliedSet): the recorded versions (Encore keeps one row, the last applied),
+// plus, below it, every file that no commit on the first-parent line of the release or of the deployed revision moved
+// past without carrying (a commit holding a higher migration, at most the highest, but not that file). A shallow
+// clone cannot prove that, so it is a problem like any other unreadable input.
 //
 //   node ci/scripts/migration-deploy-guard.mjs --env <encore env> --release <full sha> [--app academorix-xt52] [--git-dir <dir>]
 //   node ci/scripts/migration-deploy-guard.mjs --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied <file.json>]
@@ -19,7 +27,7 @@
 //     deploy-guard.ts) answers migration versions and nothing else;
 //   - <base> is DEPLOY_GUARD_BASE_URL when set (an https origin), else https://<env>-<app>.encr.app, Encore's own
 //     URL of the environment;
-//   - git: rev-parse, ls-tree, grep and cat-file only. It never writes, and sends nothing but two GETs.
+//   - git: rev-parse, ls-tree, grep, cat-file and log only. It never writes, and sends nothing but two GETs.
 //
 // ADVISORY or BLOCKING. The ONE switch is ci/migration-guard.json ({"mode": "advisory" | "blocking"}) in the
 // RELEASE being rolled out, so the same commit decides for CI, the box and the hand deploy alike; flipping it is a
@@ -30,8 +38,8 @@
 //   - blocking: every problem REFUSES the roll, exit 1. It fails closed: a bad DEPLOY_GUARD_BASE_URL, no token, an
 //     unreadable /health or endpoint, a wrong token (404), a deployed revision git does not have, a database the
 //     endpoint could not read, a dirty schema_migrations, a migration folder it cannot map: each refuses; it never
-//     skips. The one exception is a database the deployed revision does not declare at all: it is new, and Encore
-//     runs every file.
+//     skips; a shallow clone (the history that proves the applied set is incomplete) refuses too. The one exception
+//     is a database the deployed revision does not declare at all: it is new, and Encore runs every file.
 // The mode is read before anything else the deploy environment supplies, so only the command line itself can stop an
 // advisory roll:
 //   - a wrong argument (--env, --release, --app, --dry-run inputs): exit 2;
@@ -42,8 +50,9 @@
 //     mode itself and treats any non-zero exit as a warning in advisory mode.
 //
 // --dry-run (local use): the same reads and the same verdicts; it may also take the deployed revision
-// (--deployed-sha) and the applied versions (--applied, JSON {"<database>": <version> | null}) by hand. Both are
-// refused without --dry-run, so a deploy can never be fed them.
+// (--deployed-sha) and the applied versions (--applied, JSON {"<database>": <version> | [<versions>] | null}: one
+// number is what Encore records, a list is a whole applied set) by hand. Both are refused without --dry-run, so a
+// deploy can never be fed them.
 //
 // Exit: 0 the roll may go (advisory: possibly with warnings), 1 REFUSE the roll (blocking, or a release commit git
 // does not have), 2 a wrong command line.
@@ -54,10 +63,13 @@ import { parseArgs } from "node:util";
 import {
   deployVerdict,
   makeGit,
+  makeTreeReader,
+  ranges,
   resolveCommit,
   revDatabases,
   revDeclarations,
   revInventory,
+  revMigrationHistory,
   serviceOf,
 } from "./migration-order-lib.mjs";
 
@@ -223,7 +235,10 @@ export async function fetchApplied(url, token, fetchImpl = globalThis.fetch) {
   return parseMigrationsAnswer(body);
 }
 
-/** Parse --applied JSON ({"db": version | null}) into the endpoint-shaped results. */
+/**
+ * Parse --applied JSON into the endpoint-shaped results: `{"db": version | [versions] | null}`. One number is what
+ * Encore records (the last applied); a list (ascending whole numbers) is a whole applied set; null is no table yet.
+ */
 export function appliedFromJson(text) {
   const doc = JSON.parse(text);
   if (!doc || typeof doc !== "object" || Array.isArray(doc))
@@ -231,9 +246,18 @@ export function appliedFromJson(text) {
   const out = new Map();
   for (const [db, v] of Object.entries(doc)) {
     if (v === null) out.set(db, { state: "read", version: null, dirty: false, versions: [] });
-    else if (Number.isInteger(v) && v >= 0)
+    else if (Number.isSafeInteger(v) && v >= 0)
       out.set(db, { state: "read", version: v, dirty: false, versions: [v] });
-    else throw new Error(`--applied: ${db} must be a whole number or null`);
+    else if (
+      Array.isArray(v) &&
+      v.length > 0 &&
+      v.every((n, i) => Number.isSafeInteger(n) && n >= 0 && (i === 0 || n > v[i - 1]))
+    )
+      out.set(db, { state: "read", version: v[v.length - 1], dirty: false, versions: [...v] });
+    else
+      throw new Error(
+        `--applied: ${db} must be a whole number, a non-empty ascending list of them, or null`,
+      );
   }
   return out;
 }
@@ -433,19 +457,44 @@ export async function main(argv, deps = {}) {
     }
   }
 
-  // 4. The verdict.
+  // 4. The history that proves the applied set below each database's highest: the first-parent line of the release
+  // and of the deployed revision (read-only git log). A shallow clone cannot prove it: a problem like any other.
+  let history;
+  try {
+    history = revMigrationHistory(git, [release, deployedSha]);
+  } catch (e) {
+    problems.push(
+      `cannot read the migration history: ${scrub(e instanceof Error ? e.message : String(e))}`,
+    );
+    return finish("");
+  }
+  if (history.shallow) {
+    problems.push(
+      "the git history is shallow (or git cannot say), so the applied set below each database's highest cannot be proven file by file (fetch the full history: fetch-depth 0, git fetch --unshallow)",
+    );
+    return finish("");
+  }
+
+  // 5. The verdict: the release against each database's applied set, file by file.
   const v = deployVerdict({
     release: rel.databases,
     deployed: deployedInv,
     deployedNames,
     applied,
+    history,
+    treeOf: makeTreeReader(git),
   });
   for (const db of rel.databases) {
     const a = applied.get(db.name);
+    const set = v.sets.get(db.name);
     const state = !a
       ? "not read"
       : a.state === "read"
-        ? `applied ${a.version ?? "none"}${a.dirty ? " (dirty)" : ""}`
+        ? `applied ${a.version ?? "none"}${a.dirty ? " (dirty)" : ""}${
+            set
+              ? `; release files in the applied set: ${ranges(set.applied) || "none"}${set.unapplied.length ? `; NOT applied: ${ranges(set.unapplied)}` : ""}`
+              : ""
+          }`
         : "unreadable";
     say(`${tag}${serviceOf(db.dir)} (${db.name}): ${state}`);
   }
@@ -453,9 +502,11 @@ export async function main(argv, deps = {}) {
   for (const w of v.warnings) say(`${tag}warning: ${w}`);
   for (const r of v.refusals)
     problems.push(
-      `${r.service}${r.file ? `: ${r.reason}. Renumber it to ${r.nextFree} or above.` : ` (${r.db}): ${r.reason}`}`,
+      `${r.service}${r.file ? `: ${r.reason}. Renumber it to ${r.nextFree} (the next free number).` : ` (${r.db}): ${r.reason}`}`,
     );
-  return finish(`no migration at or below an applied version (${rel.databases.length} databases)`);
+  return finish(
+    `no unapplied migration at or below a database's highest applied version (${rel.databases.length} databases)`,
+  );
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

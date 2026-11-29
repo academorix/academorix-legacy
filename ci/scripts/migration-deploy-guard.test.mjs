@@ -2,7 +2,9 @@
 // deployed revision, a fake /health and a fake GET /internal/deploy/migrations. No real environment, token or database.
 // Threat model under test (CTO 29 Nov 2026, FIG-88): no database credential anywhere on the deploy path (one GET with a
 // narrow token instead); the token never appears in an argument or in output; ADVISORY mode only warns (exit 0) and
-// BLOCKING mode refuses every problem, failing closed when it cannot read (never skips); the guard never writes.
+// BLOCKING mode refuses every problem, failing closed when it cannot read (never skips); the guard never writes. Round 2
+// wave c2: once BLOCKING is on, no UNAPPLIED migration at or below a database's highest applied version can roll, while
+// a migration already in the applied set (roll forward after a rollback, retry after migrate-then-fail) passes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -101,10 +103,57 @@ function fixture(change = () => {}, { mode = "blocking", deployedMode = null } =
   return { dir, deployed, release, gitReader: makeGit({ cwd: dir }) };
 }
 
-/** The endpoint's answer for `applied`: db → version | null (no table) | "unreadable" | "dirty:<n>". */
+/**
+ * A throwaway repository whose safety folder holds exactly `commits[i]` (numbers, files `<n>_m<n>.up.sql`) at commit i
+ * (marketing 50 throughout), committed in order on one line. `deployed` is the index the environment serves; the
+ * release is the last commit.
+ */
+function historyFixture(commits, { deployed = 0, mode = "blocking" } = {}) {
+  const dir = tmp("guard-history-");
+  const git = (...args) => {
+    const r = spawnSync("git", args, { cwd: dir, encoding: "utf8", env: GIT_ENV });
+    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  const put = (path, body = "-- test\n") => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), body);
+  };
+  git("init", "-q", "-b", "main");
+  put(
+    "services/care/safety/db.ts",
+    'export const db = new SQLDatabase("safety", { migrations: "./migrations" });\n',
+  );
+  put(
+    "services/comms/marketing/db.ts",
+    'export const db = new SQLDatabase("marketing", { migrations: "./migrations" });\n',
+  );
+  put("services/comms/marketing/migrations/50_m50.up.sql");
+  put(MODE_FILE, JSON.stringify({ mode }));
+  const shas = [];
+  const folder = join(dir, "services/care/safety/migrations");
+  for (const [i, numbers] of commits.entries()) {
+    rmSync(folder, { recursive: true, force: true });
+    for (const n of numbers) put(`services/care/safety/migrations/${n}_m${n}.up.sql`);
+    git("add", "-A");
+    git("commit", "-q", "--allow-empty", "-m", `step ${i}`);
+    shas.push(git("rev-parse", "HEAD"));
+  }
+  const at = shas[deployed];
+  const last = shas[shas.length - 1];
+  if (at === undefined || last === undefined) throw new Error("historyFixture: no such commit");
+  return { dir, deployed: at, release: last, shas, gitReader: makeGit({ cwd: dir }) };
+}
+
+/** 1..n */
+const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** The endpoint's answer for `applied`: db → version | [versions] | null (no table) | "unreadable" | "dirty:<n>". */
 function answerFor(applied) {
   return {
     databases: Object.entries(applied).map(([name, a]) => {
+      if (Array.isArray(a))
+        return { name, state: "read", versions: a, highest: a[a.length - 1] ?? null, dirty: false };
       if (a === "unreadable")
         return { name, state: "unreadable", versions: [], highest: null, dirty: false };
       if (typeof a === "string" && a.startsWith("dirty:")) {
@@ -185,7 +234,10 @@ test("fine: a release adding migrations above every applied version may roll", a
   assert.equal(r.code, 0, r.text);
   assert.match(r.text, /mode BLOCKING \(ci\/migration-guard\.json at the release\)/);
   assert.match(r.text, /care\/safety \(safety\): applied 19/);
-  assert.match(r.text, /ALLOWED: no migration at or below an applied version \(2 databases\)/);
+  assert.match(
+    r.text,
+    /ALLOWED: no unapplied migration at or below a database's highest applied version \(2 databases\)/,
+  );
   assert.deepEqual(
     r.fetchCalls.map((c) => c.url),
     [`${BASE}/health`, `${BASE}${MIGRATIONS_PATH}`],
@@ -198,7 +250,7 @@ test("below applied: safety 15 under applied 19 REFUSES the roll in blocking mod
   assert.equal(r.code, 1);
   assert.match(
     r.text,
-    /REFUSED care\/safety: 15_paper_consent\.up\.sql \(number 15\) is at or below the applied version 19 and is not in the deployed revision: Encore would skip it\. Renumber it to 20 or above\./,
+    /REFUSED care\/safety: 15_paper_consent\.up\.sql \(number 15\) is not in the applied set of safety \(commit [0-9a-f]{10} held 18_m18\.up\.sql without it, so a roll of that commit moved past 15 and skipped it\) and is at or below the highest applied version 19: Encore would skip it\. Renumber it to 20 \(the next free number\)\./,
   );
   assert.match(r.text, /REFUSE the roll of [0-9a-f]{10} to staging-gcp: 1 problem\(s\) above/);
 });
@@ -207,7 +259,11 @@ test("duplicate of an applied number with another name (19_other vs the applied 
   const fx = fixture(({ put }) => put("services/care/safety/migrations/19_other.up.sql"));
   const r = await guard(fx);
   assert.equal(r.code, 1);
-  assert.match(r.text, /19_other\.up\.sql \(number 19\) is at or below the applied version 19/);
+  assert.match(
+    r.text,
+    /19_other\.up\.sql \(number 19\) is not in the applied set of safety \(version 19 that ran is 19_m19\.up\.sql \(the deployed revision's\), not this file\)/,
+  );
+  assert.doesNotMatch(r.text, /REFUSED care\/safety: 19_m19/, "the file that ran passes");
 });
 
 test("an applied migration edited afterwards is a warning, not a refusal (it never re-runs)", async () => {
@@ -236,6 +292,165 @@ test("an empty database (no schema_migrations yet) is fine: every file runs", as
   assert.match(r.text, /care\/safety \(safety\): applied none/);
 });
 
+// ---- the applied set, file by file (round 2, wave c2: rollback and retry) -------------------------------------------
+
+test("rollback: deployed 1..16, release 1..19, 19 applied: 17 and 18 never ran and are REFUSED by name; 19 passes", async () => {
+  // History: 1..16 (rolled back to), then 19 alone (rolled: the database moved to 19 past 17 and 18), then 17 and 18.
+  const fx = historyFixture([upTo(16), [...upTo(16), 19], upTo(19)], { deployed: 0 });
+  const r = await guard(fx, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(r.code, 1, r.text);
+  const via = fx.shas[1].slice(0, 10);
+  assert.match(
+    r.text,
+    new RegExp(
+      `REFUSED care/safety: 17_m17\\.up\\.sql \\(number 17\\) is not in the applied set of safety \\(commit ${via} held 19_m19\\.up\\.sql without it, so a roll of that commit moved past 17 and skipped it\\) and is at or below the highest applied version 19: Encore would skip it\\. Renumber it to 20 \\(the next free number\\)\\.`,
+    ),
+  );
+  assert.match(
+    r.text,
+    /REFUSED care\/safety: 18_m18\.up\.sql \(number 18\) is not in the applied set of safety .*Renumber it to 21 \(the next free number\)\./,
+  );
+  assert.doesNotMatch(
+    r.text,
+    /REFUSED care\/safety: (?!1[78]_m1[78]\.up\.sql)/,
+    "only 17 and 18 are refused",
+  );
+  assert.match(
+    r.text,
+    /care\/safety \(safety\): applied 19; release files in the applied set: 1-16, 19; NOT applied: 17-18/,
+  );
+  assert.match(r.text, /REFUSE the roll of [0-9a-f]{10} to staging-gcp: 2 problem\(s\) above/);
+});
+
+test("rollback, advisory: the same two files are warnings naming file and next free number; the roll goes on", async () => {
+  const fx = historyFixture([upTo(16), [...upTo(16), 19], upTo(19)], {
+    deployed: 0,
+    mode: "advisory",
+  });
+  const r = await guard(fx, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(r.code, 0, r.text);
+  assert.match(
+    r.text,
+    /WARNING \(advisory; blocking mode would refuse\): care\/safety: 17_m17\.up\.sql .*Renumber it to 20/,
+  );
+  assert.match(
+    r.text,
+    /WARNING \(advisory; blocking mode would refuse\): care\/safety: 18_m18\.up\.sql .*Renumber it to 21/,
+  );
+  assert.match(r.text, /ADVISORY: 2 problem\(s\) above/);
+  assert.doesNotMatch(r.text, /REFUSE/);
+});
+
+test("retry after migrate-then-fail: every release file already ran (all applied), so the plain retry passes", async () => {
+  // 1..16 deployed; the release 1..19 migrated the database to 19 and its rollout failed; the environment still serves 1..16.
+  const together = historyFixture([upTo(16), upTo(19)], { deployed: 0 });
+  const r = await guard(together, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(r.code, 0, r.text);
+  assert.match(
+    r.text,
+    /care\/safety \(safety\): applied 19; release files in the applied set: 1-19\n/,
+  );
+  assert.match(r.text, /ALLOWED/);
+  // The same when 17, 18 and 19 arrived one commit at a time, in order.
+  const stepwise = historyFixture([upTo(16), upTo(17), upTo(18), upTo(19)], { deployed: 0 });
+  const s = await guard(stepwise, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(s.code, 0, s.text);
+  assert.doesNotMatch(s.text, /NOT applied/);
+});
+
+test("roll forward after a rollback that left every file applied passes (round 1 refused it)", async () => {
+  // 1..19 rolled (applied 19), rolled back to 1..16, now 1..20 rolls forward: 17..19 ran, 20 runs now.
+  const fx = historyFixture([upTo(16), upTo(19), upTo(20)], { deployed: 0 });
+  const r = await guard(fx, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(r.code, 0, r.text);
+  assert.match(r.text, /release files in the applied set: 1-19\n/);
+  // Rolling back again (the release is older than the database) passes with the rollback warning only.
+  const back = historyFixture([upTo(19), upTo(16)], { deployed: 0 });
+  const b = await guard(back, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(b.code, 0, b.text);
+  assert.match(
+    b.text,
+    /applied version 19 is above the release's highest migration 16 \(a rollback\?\)/,
+  );
+});
+
+test("a real skip is refused: the deployed 19 ran past 17, and a release adding 17 under it never runs it", async () => {
+  const fx = historyFixture([upTo(16), [...upTo(16), 19], [...upTo(17), 19]], { deployed: 1 });
+  const r = await guard(fx, { applied: { safety: 19, marketing: 50 } });
+  assert.equal(r.code, 1, r.text);
+  assert.match(
+    r.text,
+    /REFUSED care\/safety: 17_m17\.up\.sql \(number 17\) is not in the applied set of safety \(commit [0-9a-f]{10} held 19_m19\.up\.sql without it.*Renumber it to 20 \(the next free number\)\./,
+  );
+  assert.match(r.text, /REFUSE the roll of [0-9a-f]{10} to staging-gcp: 1 problem\(s\) above/);
+  // A file deleted while a higher one stayed, then brought back, cannot be proven either.
+  const gap = historyFixture([upTo(18), [...upTo(16), 18], upTo(18)], { deployed: 1 });
+  const g = await guard(gap, { applied: { safety: 18, marketing: 50 } });
+  assert.equal(g.code, 1, g.text);
+  assert.match(
+    g.text,
+    /REFUSED care\/safety: 17_m17\.up\.sql \(number 17\) is not in the applied set/,
+  );
+});
+
+test("when the environment records the whole applied set, it is the set: a number it lacks has not run", async () => {
+  const fx = historyFixture([upTo(16), upTo(19)], { deployed: 0 });
+  const gap = await guard(fx, { applied: { safety: [...upTo(16), 19], marketing: 50 } });
+  assert.equal(gap.code, 1, gap.text);
+  assert.match(
+    gap.text,
+    /17_m17\.up\.sql \(number 17\) is not in the applied set of safety \(version 17 is not among the recorded versions\)/,
+  );
+  assert.match(gap.text, /18_m18\.up\.sql .*Renumber it to 21/);
+  const all = await guard(fx, { applied: { safety: upTo(19), marketing: 50 } });
+  assert.equal(all.code, 0, all.text);
+});
+
+test("a shallow clone cannot prove the applied set: blocking refuses, advisory warns, nothing guessed", async () => {
+  for (const [mode, code] of [
+    ["blocking", 1],
+    ["advisory", 0],
+  ]) {
+    // Three commits, cloned two deep: the first is cut off, so git marks the clone shallow.
+    const src = historyFixture([upTo(10), upTo(16), upTo(19)], { deployed: 1, mode });
+    const dir = tmp("guard-shallow-");
+    const c = spawnSync("git", ["clone", "-q", "--depth", "2", `file://${src.dir}`, dir], {
+      encoding: "utf8",
+      env: GIT_ENV,
+    });
+    assert.equal(c.status, 0, c.stderr);
+    const fx = { ...src, dir, gitReader: makeGit({ cwd: dir }) };
+    const r = await guard(fx, { applied: { safety: 19, marketing: 50 } });
+    assert.equal(r.code, code, r.text);
+    assert.match(r.text, /the git history is shallow .*cannot be proven file by file/);
+    assert.doesNotMatch(r.text, /ALLOWED/);
+  }
+});
+
+test("dry-run takes a whole applied set by hand too ([versions]), and refuses a malformed one", async () => {
+  const fx = historyFixture([upTo(16), upTo(19)], { deployed: 0 });
+  const appliedFile = join(tmp("guard-applied-set-"), "applied.json");
+  writeFileSync(appliedFile, JSON.stringify({ safety: [...upTo(16), 19], marketing: 50 }));
+  const r = await guard(fx, {
+    env: {},
+    args: ["--dry-run", "--deployed-sha", fx.deployed, "--applied", appliedFile],
+  });
+  assert.equal(r.code, 1, r.text);
+  assert.match(r.text, /DRY-RUN REFUSED care\/safety: 17_m17/);
+  for (const bad of [[], [19, 17], [1.5], ["19"]]) {
+    writeFileSync(appliedFile, JSON.stringify({ safety: bad }));
+    const b = await guard(fx, {
+      env: {},
+      args: ["--dry-run", "--deployed-sha", fx.deployed, "--applied", appliedFile],
+    });
+    assert.equal(b.code, 2, JSON.stringify(bad));
+    assert.match(
+      b.text,
+      /--applied: safety must be a whole number, a non-empty ascending list of them, or null/,
+    );
+  }
+});
+
 // ---- advisory vs blocking: ONE switch, in the release ---------------------------------------------------------------
 
 test("advisory: the same refusal is a warning, the roll goes on (exit 0), and names the file and the next number", async () => {
@@ -247,7 +462,7 @@ test("advisory: the same refusal is a warning, the roll goes on (exit 0), and na
   assert.match(r.text, /mode ADVISORY/);
   assert.match(
     r.text,
-    /WARNING \(advisory; blocking mode would refuse\): care\/safety: 15_paper_consent\.up\.sql \(number 15\) is at or below the applied version 19.*Renumber it to 20 or above\./,
+    /WARNING \(advisory; blocking mode would refuse\): care\/safety: 15_paper_consent\.up\.sql \(number 15\) is not in the applied set of safety .*at or below the highest applied version 19: Encore would skip it\. Renumber it to 20 \(the next free number\)\./,
   );
   assert.match(
     r.text,
@@ -598,7 +813,7 @@ test("never writes: two GETs, read-only git, and no file touched", async () => {
   assert.equal(r.fetchCalls.length, 2);
   for (const f of r.fetchCalls) assert.equal(f.init.method, "GET");
   for (const g of r.gitCalls)
-    assert.ok(["rev-parse", "ls-tree", "grep", "cat-file"].includes(g), `git ${g}`);
+    assert.ok(["rev-parse", "ls-tree", "grep", "cat-file", "log"].includes(g), `git ${g}`);
 });
 
 test("never writes and never holds a database credential (source): no write call, no command, no DB login", () => {

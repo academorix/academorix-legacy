@@ -352,13 +352,55 @@ Three layers stop that:
    `backend.yml` (deploy job, staging / dev / prod and rollbacks), `tools/box/academorix-deploy` (box staging and
    production) and `tools/scripts/deploy-backend.sh` (by hand). It reads the deployed revision from the environment's
    `<base>/health` and every database's applied migration versions with ONE `GET <base>/internal/deploy/migrations`
-   (config service, `services/platform/config/deploy-guard.ts`), and flags a release holding a migration at or below
-   an applied version that the deployed revision does not have, naming service, file and applied version. `<base>` is
+   (config service, `services/platform/config/deploy-guard.ts`), and compares the release against each database's
+   **applied set, file by file** (below). `<base>` is
    `DEPLOY_GUARD_BASE_URL` when set (an https origin; a variable of each GitHub Environment, never repository-wide), else `https://<env>-academorix-xt52.encr.app`.
    Local use: `pnpm migrations:guard --dry-run --env <env> --release <sha> [--deployed-sha <sha>] [--applied file.json]`
-   (the two hand-given inputs are refused without `--dry-run`).
+   (`{"<database>": <version> | [<versions>] | null}`: one number is what Encore records, a list a whole applied set;
+   the two hand-given inputs are refused without `--dry-run`).
 3. **Sweep**: `pnpm migrations:sweep` reports duplicates and "below deployed" across development and the branches on
    their way, before they board.
+
+**The applied set, file by file (round 2 wave c2, CTO 29 Nov 2026, FIG-88).** For every database the guard sorts the
+release's up files against the highest applied version:
+
+- numbered **above** it: passes (this roll runs it);
+- numbered at or below it and **in the applied set**: passes (it already ran);
+- numbered at or below it and **not in the applied set**: flagged (Encore would skip it). The line names the service,
+  the exact file, why it is not in the set, and the next free number (`Renumber it to 20 (the next free number).`;
+  consecutive when one database has several: 20, 21, …). Advisory: a warning. Blocking: the roll is refused.
+
+Encore keeps ONE row (the last version applied), so the guard rebuilds the set below it: the recorded number is applied
+(its file is the deployed revision's file with that number when the deployed revision has one, else the release's only
+file with it); every other file below it is applied unless a commit on the **first-parent line** of the release or of
+the deployed revision held a higher migration of that folder (at most the highest) without it, or deleted it while a
+higher one stayed. A roll of that commit moved the database past the file without running it, and the line names that
+commit. If the environment ever records more than one version, the record is the whole set. A shallow clone cannot
+prove any of this, so it is a problem (advisory warns, blocking refuses); every caller checks out full history. Each
+database's line shows the result: `care/safety (safety): applied 19; release files in the applied set: 1-16, 19; NOT
+applied: 17-18`.
+
+**Rollback** (rolling an older release, then rolling forward again):
+
+- rolling back to a release whose migrations are all at or below the applied version passes, with the warning
+  `applied version N is above the release's highest migration M (a rollback?)`; Encore runs nothing and never runs a
+  down file;
+- rolling forward again: every file the rolled-back-from release carried has run, so it passes; only a file that came
+  in AFTER a higher one had already rolled (17 and 18 merged after 19 rolled alone) is flagged, naming the commit that
+  rolled 19 without it. Renumber those files above the highest (the guard prints the numbers) in a reviewed change and
+  roll that;
+- never renumber a file that has run: it would run twice. If a flagged file's changes are already in the database (a
+  human with database access checks, in the Encore console; the guard never can), the history is wrong about it: roll
+  that one release with `ci/migration-guard.json` set to advisory in a reviewed change, then set it back.
+
+**Retry** (a roll that migrated and then failed, so the environment still serves the old revision):
+
+- a plain retry of the same release passes: its files ran in that roll, and its history shows them arriving in order
+  (the database line shows `NOT applied` for none of them);
+- a dirty `schema_migrations` (a migration stopped half-way) is refused in blocking mode until a human repairs it
+  (`encore db` by the owner, never from the box); do not retry over it;
+- a retry from a different commit than the one that migrated is judged like any other release: files it carries that
+  the migrating roll did not carry, numbered at or below the new highest, are flagged.
 
 **No database credential (CTO 29 Nov 2026, FIG-88).** Neither box 1 nor CI holds a database credential, and the guard
 runs no Encore CLI and no `psql`. The endpoint answers, per database, the versions Encore recorded in
@@ -431,8 +473,19 @@ guard can read anything and before the flip:
 - The token reaches a host named only by `DEPLOY_GUARD_BASE_URL` or Encore's own environment URL, over https, with
   redirects refused. Anyone holding the token learns migration numbers only.
 - The audit line goes to the config service's log, not to an academy's audit log (the call has no tenant).
-- Rolling forward after a rollback, and retrying after a rollout that applied migrations and then failed, is still
-  read as "unapplied at or below applied" until wave c2 compares file by file against the applied set (ACA-2851 r2 c2).
+- The applied set is rebuilt from git: only the first-parent line of the release and of the deployed revision is read.
+  A deploy of a commit on neither line (a train re-cut before it merged, a hand deploy of a side branch, a deploy from
+  outside the repo) is invisible: if it rolled a database past a file it did not carry, the guard cannot see that.
+  Side-branch commits are left out on purpose: they never rolled, and their renumbering on the way in would read as
+  skips (read with them, this repository's own history gives 83 false findings; on the first-parent line, none).
+- Encore records a number, not a file name. When the deployed revision has no file with the recorded number (after a
+  rollback), the release's file with that number is taken as the one that ran; two different files that once shared
+  that number on two lines are caught by the merge-time gate and the sweep, not here.
+- History before a migration folder moved (Window B) is not read: the move commit adds every file at once, which
+  proves nothing is missing below the highest at that point.
+- The guard's verdict is only as good as its last run: before the flip to blocking, advisory rolls may already have
+  skipped a file. The first blocking roll judges the whole first-parent history again, so such a file is flagged then
+  when the commit that skipped it is on the line.
 - Window B folder moves, edits to applied migrations, deploy paths outside the repo (Encore previews, dashboard
   deploys, `git push encore`) and concurrent rolls are unchanged from round 1 (see the ACA-2851 report).
 

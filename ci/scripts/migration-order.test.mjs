@@ -11,15 +11,20 @@ import { fileURLToPath } from "node:url";
 
 import { checkOrder } from "./check-migration-order.mjs";
 import {
+  appliedSet,
   belowDeployed,
+  deployVerdict,
   findDuplicates,
   inventory,
   makeGit,
+  makeTreeReader,
   mapDatabases,
   mergeOrderProblems,
   parseDeclaration,
   parseMigrationPath,
+  ranges,
   revDatabases,
+  revMigrationHistory,
 } from "./migration-order-lib.mjs";
 import { report, sweep } from "./migration-sweep.mjs";
 
@@ -184,6 +189,260 @@ test("fixture below deployed (sweep model): candidates the deployed tree lacks, 
       ["care/safety", "15_late.up.sql", 19, null],
     ],
   );
+});
+
+// ---- the applied set, file by file (round 2, wave c2) -----------------------------------------------------------
+
+const SAFETY = "services/care/safety/migrations";
+/** Inventory entries of the safety folder for these numbers (files `<n>_m<n>.up.sql`). */
+const safety = (numbers, extra = []) =>
+  inventory([
+    ...numbers.map((n) => `${SAFETY}/${n}_m${n}.up.sql`),
+    ...extra.map((f) => `${SAFETY}/${f}`),
+  ]).get(SAFETY) ?? [];
+const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+/** A fake history: commits (newest first, as git log lists them) with the safety folder's numbers at each. */
+function fakeHistory(commits) {
+  const trees = new Map(
+    commits.map((c) => [c.id, new Set(c.tree.map((n) => `${n}_m${n}.up.sql`))]),
+  );
+  const events = [];
+  for (const c of commits) {
+    for (const n of c.added ?? [])
+      events.push({ commit: c.id, kind: "A", file: `${n}_m${n}.up.sql`, number: n });
+    for (const n of c.deleted ?? [])
+      events.push({ commit: c.id, kind: "D", file: `${n}_m${n}.up.sql`, number: n });
+  }
+  return { events, treeOf: (id) => trees.get(id) ?? new Set() };
+}
+const numbersOf = (r) => ({
+  applied: r.applied.map((e) => e.number),
+  unapplied: r.unapplied.map((u) => u.entry.number),
+});
+
+test("ranges: sorted numbers as compact runs", () => {
+  assert.equal(ranges([]), "");
+  assert.equal(ranges([19, 1, 2, 3, 5, 7, 8, 8]), "1-3, 5, 7-8, 19");
+  assert.equal(ranges([4]), "4");
+});
+
+test("applied set, rollback: 19 recorded, 19 came in alone after 16, 17 and 18 after it: 17 and 18 unapplied, 19 applied", () => {
+  const h = fakeHistory([
+    { id: "c", tree: upTo(19), added: [17, 18] },
+    { id: "b", tree: [...upTo(16), 19], added: [19] },
+    { id: "a", tree: upTo(16), added: upTo(16) },
+  ]);
+  const r = appliedSet({
+    entries: safety(upTo(19)),
+    deployedEntries: safety(upTo(16)),
+    recorded: [19],
+    history: h.events,
+    treeOf: h.treeOf,
+  });
+  assert.deepEqual(numbersOf(r), { applied: [...upTo(16), 19], unapplied: [17, 18] });
+  assert.match(
+    r.unapplied[0].why,
+    /^commit b held 19_m19\.up\.sql without it, so a roll of that commit moved past 17 and skipped it$/,
+  );
+  assert.equal(r.highest, 19);
+});
+
+test("applied set, retry after migrate-then-fail: 17..19 arrived together (or in order): all applied", () => {
+  for (const commits of [
+    [
+      { id: "c", tree: upTo(19), added: [17, 18, 19] },
+      { id: "a", tree: upTo(16), added: upTo(16) },
+    ],
+    [
+      { id: "d", tree: upTo(19), added: [19] },
+      { id: "c", tree: upTo(18), added: [18] },
+      { id: "b", tree: upTo(17), added: [17] },
+      { id: "a", tree: upTo(16), added: upTo(16) },
+    ],
+  ]) {
+    const h = fakeHistory(commits);
+    const r = appliedSet({
+      entries: safety(upTo(19)),
+      deployedEntries: safety(upTo(16)),
+      recorded: [19],
+      history: h.events,
+      treeOf: h.treeOf,
+    });
+    assert.deepEqual(numbersOf(r), { applied: upTo(19), unapplied: [] });
+  }
+});
+
+test("applied set, real skip: the deployed 19 ran past 17; a 17 added under it is unapplied", () => {
+  const h = fakeHistory([
+    { id: "e", tree: [...upTo(17), 19], added: [17] },
+    { id: "d", tree: [...upTo(16), 19], added: [19] },
+    { id: "a", tree: upTo(16), added: upTo(16) },
+  ]);
+  const r = appliedSet({
+    entries: safety([...upTo(17), 19]),
+    deployedEntries: safety([...upTo(16), 19]),
+    recorded: [19],
+    history: h.events,
+    treeOf: h.treeOf,
+  });
+  assert.deepEqual(numbersOf(r).unapplied, [17]);
+});
+
+test("applied set: files above the highest are not judged; a deleted-then-restored file is unproven", () => {
+  const h = fakeHistory([
+    { id: "c", tree: upTo(18), added: [17] },
+    { id: "b", tree: [...upTo(16), 18], deleted: [17] },
+    { id: "a", tree: upTo(18), added: upTo(18) },
+  ]);
+  const r = appliedSet({
+    entries: safety(upTo(20)),
+    deployedEntries: safety([...upTo(16), 18]),
+    recorded: [18],
+    history: h.events,
+    treeOf: h.treeOf,
+  });
+  assert.deepEqual(numbersOf(r), { applied: [...upTo(16), 18], unapplied: [17] });
+  assert.match(r.unapplied[0].why, /commit b held 18_m18\.up\.sql without it/);
+});
+
+test("applied set: the recorded number belongs to the deployed file; two release files sharing it are both unproven", () => {
+  const dup = appliedSet({
+    entries: safety([1, 19], ["19_other.up.sql"]),
+    deployedEntries: safety([1, 19]),
+    recorded: [19],
+    history: [],
+    treeOf: () => new Set(),
+  });
+  assert.deepEqual(
+    dup.unapplied.map((u) => [u.entry.file, u.why]),
+    [
+      [
+        "19_other.up.sql",
+        "version 19 that ran is 19_m19.up.sql (the deployed revision's), not this file",
+      ],
+    ],
+  );
+  const twins = appliedSet({
+    entries: safety([1, 19], ["19_other.up.sql"]),
+    deployedEntries: safety([1]),
+    recorded: [19],
+    history: [],
+    treeOf: () => new Set(),
+  });
+  assert.deepEqual(
+    twins.unapplied.map((u) => u.entry.file),
+    ["19_m19.up.sql", "19_other.up.sql"],
+  );
+  assert.match(twins.unapplied[0].why, /2 release files share number 19/);
+});
+
+test("applied set: a full record is the set; no history proves nothing; nothing recorded judges nothing", () => {
+  const full = appliedSet({
+    entries: safety(upTo(19)),
+    deployedEntries: safety(upTo(16)),
+    recorded: [...upTo(16), 19],
+    history: [],
+    treeOf: () => new Set(),
+  });
+  assert.deepEqual(numbersOf(full).unapplied, [17, 18]);
+  assert.match(full.unapplied[0].why, /version 17 is not among the recorded versions/);
+  const blind = appliedSet({
+    entries: safety(upTo(3)),
+    deployedEntries: safety(upTo(3)),
+    recorded: [3],
+    history: null,
+    treeOf: () => new Set(),
+  });
+  assert.deepEqual(numbersOf(blind), { applied: [3], unapplied: [1, 2] });
+  assert.match(blind.unapplied[0].why, /the git history is not available/);
+  const none = appliedSet({
+    entries: safety(upTo(3)),
+    deployedEntries: [],
+    recorded: [],
+    history: [],
+    treeOf: () => new Set(),
+  });
+  assert.deepEqual(numbersOf(none), { applied: [], unapplied: [] });
+});
+
+test("deploy verdict: consecutive next free numbers per database; a shallow history proves nothing", () => {
+  const h = fakeHistory([
+    { id: "c", tree: upTo(19), added: [17, 18] },
+    { id: "b", tree: [...upTo(16), 19], added: [19] },
+    { id: "a", tree: upTo(16), added: upTo(16) },
+  ]);
+  const release = [{ name: "safety", dir: SAFETY, entries: safety(upTo(19)) }];
+  const deployed = new Map([[SAFETY, safety(upTo(16))]]);
+  const applied = new Map([
+    ["safety", { state: "read", version: 19, dirty: false, versions: [19] }],
+  ]);
+  const args = { release, deployed, deployedNames: new Set(["safety"]), applied };
+  const v = deployVerdict({
+    ...args,
+    history: { shallow: false, events: new Map([[SAFETY, h.events]]) },
+    treeOf: (c) => h.treeOf(c),
+  });
+  assert.deepEqual(
+    v.refusals.map((r) => [r.file, r.nextFree]),
+    [
+      ["17_m17.up.sql", 20],
+      ["18_m18.up.sql", 21],
+    ],
+  );
+  assert.deepEqual(v.sets.get("safety"), { applied: [...upTo(16), 19], unapplied: [17, 18] });
+  const shallow = deployVerdict({
+    ...args,
+    history: { shallow: true, events: new Map([[SAFETY, h.events]]) },
+    treeOf: (c) => h.treeOf(c),
+  });
+  assert.equal(shallow.refusals.length, 18, "1..18 cannot be proven without the full history");
+});
+
+test("history is the first-parent line: a side-branch commit that held 19 before 17 landed is not a skip", () => {
+  const repo = makeRepo();
+  service(repo, "care/safety", "safety", upTo(16));
+  repo.commit("1..16");
+  repo.git("checkout", "-q", "-b", "side");
+  repo.put(`${SAFETY}/19_m19.up.sql`);
+  const sideOnly = repo.commit("side: 19 before 17 exists");
+  repo.git("checkout", "-q", "development");
+  repo.put(`${SAFETY}/17_m17.up.sql`);
+  repo.put(`${SAFETY}/18_m18.up.sql`);
+  repo.commit("17, 18");
+  repo.git("merge", "-q", "--no-ff", "-m", "merge side", "side");
+  const tip = repo.git("rev-parse", "HEAD");
+  const git = makeGit({ cwd: repo.dir });
+  const hist = revMigrationHistory(git, [tip]);
+  assert.equal(hist.shallow, false);
+  const events = hist.events.get(SAFETY) ?? [];
+  assert.equal(
+    events.some((e) => e.commit === sideOnly),
+    false,
+    "the side commit is not on the line",
+  );
+  assert.ok(
+    events.some((e) => e.commit === tip && e.file === "19_m19.up.sql"),
+    "the merge adds 19 to the line",
+  );
+  const treeOf = makeTreeReader(git);
+  const r = appliedSet({
+    entries: safety(upTo(19)),
+    deployedEntries: safety(upTo(16)),
+    recorded: [19],
+    history: events,
+    treeOf: (c) => treeOf(c, SAFETY),
+  });
+  assert.deepEqual(numbersOf(r).unapplied, []);
+  // Rolled from the side branch itself (it is then the deployed revision's line), the same 17 and 18 are skips.
+  const fromSide = revMigrationHistory(git, [tip, sideOnly]).events.get(SAFETY) ?? [];
+  const s = appliedSet({
+    entries: safety(upTo(19)),
+    deployedEntries: safety([...upTo(16), 19]),
+    recorded: [19],
+    history: fromSide,
+    treeOf: (c) => treeOf(c, SAFETY),
+  });
+  assert.deepEqual(numbersOf(s).unapplied, [17, 18]);
 });
 
 test("database declarations map folders to names; an unmapped or doubly claimed folder is a problem", () => {

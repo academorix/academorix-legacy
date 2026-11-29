@@ -215,25 +215,207 @@ export function mapDatabases(inv, declarations) {
   return { databases, problems };
 }
 
+/** `[1, 2, 3, 5, 7, 8]` → `1-3, 5, 7-8` (sorted numbers, for log lines). */
+export function ranges(numbers) {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  const parts = [];
+  let start = null;
+  let prev = null;
+  for (const n of sorted) {
+    if (start !== null && prev !== null && n === prev + 1) {
+      prev = n;
+      continue;
+    }
+    if (start !== null) parts.push(start === prev ? `${start}` : `${start}-${prev}`);
+    start = n;
+    prev = n;
+  }
+  if (start !== null) parts.push(start === prev ? `${start}` : `${start}-${prev}`);
+  return parts.join(", ");
+}
+
 /**
- * Deploy-time verdict. For every database of the release:
- *   - its applied version could not be read → REFUSE (fails closed), unless the deployed revision does not declare that
- *     database at all (a new database: Encore creates it and runs every file);
+ * The migration-file history of `revs` (ACA-2851 r2 c2): every commit on the FIRST-PARENT line of any of them (the
+ * states that sat at the tip of the branch a roll is cut from; a merge counts as the change it made to its first
+ * parent) that added or deleted an up migration file (renames read as delete + add), grouped by folder. Side-branch
+ * commits are left out on purpose: they were never rolled, and their renumbering on the way in would read as skips.
+ * `shallow` is true when the repository is a shallow clone (or cannot say): the history is then incomplete and must
+ * not be used to prove that a migration ran.
+ * @returns {{ shallow: boolean, events: Map<string, Array<{ commit: string, kind: "A" | "D", file: string, number: number }>> }}
+ */
+export function revMigrationHistory(git, revs) {
+  const s = git(["rev-parse", "--is-shallow-repository"], { allowFail: true });
+  const shallow = s.status !== 0 || s.stdout.trim() !== "false";
+  const out = git([
+    "log",
+    "--first-parent",
+    "-m",
+    "--no-renames",
+    "--format=%x01%H",
+    "--name-status",
+    "--diff-filter=AD",
+    ...revs,
+    "--",
+    "services/*migrations/*.up.sql",
+  ]).stdout;
+  const events = new Map();
+  let commit = "";
+  for (const line of out.split("\n")) {
+    if (line.startsWith("\u0001")) {
+      commit = line.slice(1).trim();
+      continue;
+    }
+    const m = /^([AD])\t(.+)$/.exec(line);
+    if (!m || !commit) continue;
+    const e = parseMigrationPath(m[2]);
+    if (!e || e.direction !== "up") continue;
+    const list = events.get(e.dir) ?? [];
+    list.push({ commit, kind: m[1] === "A" ? "A" : "D", file: e.file, number: e.number });
+    events.set(e.dir, list);
+  }
+  return { shallow, events };
+}
+
+/** A cached reader of one folder's up migration file names at a commit (`git ls-tree`). */
+export function makeTreeReader(git) {
+  const cache = new Map();
+  return (commit, dir) => {
+    const key = `${commit}:${dir}`;
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const out = git(["ls-tree", "--name-only", "-z", commit, "--", `${dir}/`]).stdout;
+    const names = new Set();
+    for (const p of out.split("\0")) {
+      const e = p ? parseMigrationPath(p) : null;
+      if (e && e.direction === "up" && e.dir === dir) names.add(e.file);
+    }
+    cache.set(key, names);
+    return names;
+  };
+}
+
+/**
+ * The applied set of ONE database, file by file (ACA-2851 r2 c2, CTO 29 Nov 2026, FIG-88): which of the release's up
+ * files numbered at or below the highest applied version have run.
+ *
+ * Encore records one row in `schema_migrations` (the last version applied) and, on every roll, runs the files numbered
+ * above it in order. So below the highest:
+ *   - a RECORDED number has run. Its file is the deployed revision's file with that number when the deployed revision
+ *     has one (another name with the same number is not the one that ran), else the release's only file with it (two
+ *     release files sharing it: the record cannot say which, so neither counts);
+ *   - when Encore recorded more than one version, the record is the whole set: a number it does not hold has not run;
+ *   - otherwise (one row, Encore today) the HISTORY decides: a file has run unless some commit on the first-parent
+ *     line of the release or of the deployed revision held a migration of this folder numbered above it and at most
+ *     the highest, but not the file itself (it added that one without it, or deleted it). A roll of that commit moved
+ *     the database past the file without running it, and Encore never goes back. With no such commit, every roll that
+ *     moved past the file carried it, so it ran first.
+ * @param {object} p
+ * @param {Array} p.entries the release's files of this folder (inventory entries)
+ * @param {Array} p.deployedEntries the deployed revision's files of this folder
+ * @param {number[]} p.recorded the versions the environment recorded (ascending; the last is the highest)
+ * @param {Array<{ commit: string, kind: "A" | "D", file: string, number: number }> | null} p.history this folder's
+ *   events from revMigrationHistory, or null when the history is not available (nothing can be proven from it)
+ * @param {(commit: string) => Set<string>} p.treeOf this folder's up file names at a commit
+ * @returns {{ highest: number | null, applied: Array, unapplied: Array<{ entry: object, why: string }> }}
+ */
+export function appliedSet({ entries, deployedEntries, recorded, history, treeOf }) {
+  const top = recorded.length ? recorded[recorded.length - 1] : null;
+  const applied = [];
+  const unapplied = [];
+  if (top === null) return { highest: null, applied, unapplied };
+  const ups = upFiles(entries);
+  const depUps = upFiles(deployedEntries);
+  const recordedSet = new Set(recorded);
+  for (const e of ups) {
+    if (e.number > top) continue;
+    if (recordedSet.has(e.number)) {
+      const depSame = depUps.filter((d) => d.number === e.number);
+      const relSame = ups.filter((r) => r.number === e.number);
+      if (depSame.length > 0) {
+        if (depSame.some((d) => d.file === e.file)) applied.push(e);
+        else
+          unapplied.push({
+            entry: e,
+            why: `version ${e.number} that ran is ${depSame.map((d) => d.file).join(" / ")} (the deployed revision's), not this file`,
+          });
+      } else if (relSame.length === 1) applied.push(e);
+      else
+        unapplied.push({
+          entry: e,
+          why: `${relSame.length} release files share number ${e.number} and the record cannot say which ran`,
+        });
+      continue;
+    }
+    if (recorded.length > 1) {
+      unapplied.push({ entry: e, why: `version ${e.number} is not among the recorded versions` });
+      continue;
+    }
+    if (history === null) {
+      unapplied.push({
+        entry: e,
+        why: "the git history is not available, so nothing proves it ran",
+      });
+      continue;
+    }
+    let witness = null;
+    for (const ev of history) {
+      if (ev.kind === "A" && ev.number > e.number && ev.number <= top) {
+        if (!treeOf(ev.commit).has(e.file)) witness = { commit: ev.commit, held: ev.file };
+      } else if (ev.kind === "D" && ev.file === e.file) {
+        const above = [...treeOf(ev.commit)].find((f) => {
+          const m = MIGRATION_FILE.exec(f);
+          const n = m ? Number(m[1]) : -1;
+          return n > e.number && n <= top;
+        });
+        if (above) witness = { commit: ev.commit, held: above };
+      }
+      if (witness) break;
+    }
+    if (witness)
+      unapplied.push({
+        entry: e,
+        why: `commit ${witness.commit.slice(0, 10)} held ${witness.held} without it, so a roll of that commit moved past ${e.number} and skipped it`,
+      });
+    else applied.push(e);
+  }
+  return { highest: top, applied, unapplied };
+}
+
+/**
+ * Deploy-time verdict (ACA-2851 r2 c2: the release against each database's APPLIED SET, file by file). For every
+ * database of the release:
+ *   - its applied versions could not be read → REFUSE (fails closed), unless the deployed revision does not declare
+ *     that database at all (a new database: Encore creates it and runs every file);
  *   - schema_migrations marked dirty → REFUSE;
- *   - an up file numbered at or below the applied version that the deployed revision does not hold (by file name) →
- *     REFUSE, naming service, file and applied version: Encore would skip it.
- * An up file at or below the applied version that the deployed revision holds with other content is a warning (an
- * applied migration edited afterwards never re-runs).
+ *   - an up file numbered above the highest applied version passes: Encore runs it on this roll;
+ *   - an up file at or below the highest that is in the applied set (appliedSet) passes: a roll forward after a
+ *     rollback, or a retry after a roll that migrated and then failed, carries files that already ran;
+ *   - an up file at or below the highest that is NOT in the applied set → REFUSE, naming service, file, why and the
+ *     next free number (consecutive when a database has several): Encore would skip it.
+ * An applied file the deployed revision holds with other content is a warning (an applied migration edited afterwards
+ * never re-runs).
  * @param {object} p
  * @param {Array<{ name: string, dir: string, entries: Array }>} p.release
  * @param {Map | null} p.deployed the deployed revision's inventory (null: unknown → every database refused)
  * @param {Set<string>} p.deployedNames database names the deployed revision declares
- * @param {Map<string, { state: "read", version: number | null, dirty: boolean } | { state: "unreadable", reason: string }>} p.applied
+ * @param {Map<string, { state: "read", version: number | null, dirty: boolean, versions?: number[] } | { state: "unreadable", reason: string }>} p.applied
+ * @param {{ shallow: boolean, events: Map } | null} [p.history] revMigrationHistory of the release and the deployed
+ *   revision (null or shallow: nothing is proven from history)
+ * @param {(commit: string, dir: string) => Set<string>} [p.treeOf] makeTreeReader
  */
-export function deployVerdict({ release, deployed, deployedNames, applied }) {
+export function deployVerdict({
+  release,
+  deployed,
+  deployedNames,
+  applied,
+  history = null,
+  treeOf = () => new Set(),
+}) {
   const refusals = [];
   const warnings = [];
   const notes = [];
+  const sets = new Map();
+  const usable = history && !history.shallow ? history : null;
   for (const db of release) {
     const service = serviceOf(db.dir);
     const top = highest(db.entries);
@@ -267,31 +449,47 @@ export function deployVerdict({ release, deployed, deployedNames, applied }) {
       continue;
     }
     const dep = deployed.get(db.dir) ?? [];
-    for (const e of upFiles(db.entries)) {
-      if (e.number > a.version) continue;
+    const recorded =
+      Array.isArray(a.versions) && a.versions.length && a.versions.includes(a.version)
+        ? a.versions
+        : [a.version];
+    const set = appliedSet({
+      entries: db.entries,
+      deployedEntries: dep,
+      recorded,
+      history: usable ? (usable.events.get(db.dir) ?? []) : null,
+      treeOf: (commit) => treeOf(commit, db.dir),
+    });
+    sets.set(db.name, {
+      applied: set.applied.map((e) => e.number),
+      unapplied: set.unapplied.map((u) => u.entry.number),
+    });
+    let next = Math.max(a.version, top ?? 0) + 1;
+    for (const u of set.unapplied) {
+      refusals.push({
+        db: db.name,
+        service,
+        file: u.entry.file,
+        number: u.entry.number,
+        applied: a.version,
+        nextFree: next,
+        reason: `${u.entry.file} (number ${u.entry.number}) is not in the applied set of ${db.name} (${u.why}) and is at or below the highest applied version ${a.version}: Encore would skip it`,
+      });
+      next += 1;
+    }
+    for (const e of set.applied) {
       const same = upFiles(dep).find((d) => d.file === e.file);
-      if (!same) {
-        refusals.push({
-          db: db.name,
-          service,
-          file: e.file,
-          number: e.number,
-          applied: a.version,
-          nextFree: Math.max(a.version, top ?? 0) + 1,
-          reason: `${e.file} (number ${e.number}) is at or below the applied version ${a.version} and is not in the deployed revision: Encore would skip it`,
-        });
-      } else if (same.blob && e.blob && same.blob !== e.blob) {
+      if (same && same.blob && e.blob && same.blob !== e.blob)
         warnings.push(
           `${service}: ${e.file} was applied (version ${a.version}) and has changed since; the change never runs`,
         );
-      }
     }
     if (top !== null && a.version > top)
       warnings.push(
         `${service}: applied version ${a.version} is above the release's highest migration ${top} (a rollback?)`,
       );
   }
-  return { ok: refusals.length === 0, refusals, warnings, notes };
+  return { ok: refusals.length === 0, refusals, warnings, notes, sets };
 }
 
 /** The real git reader: plain `git`, optionally against `gitDir`. Read-only subcommands only are ever passed. */

@@ -77,6 +77,18 @@ export const ID_PREFIX = {
   hireExtra: "fhx",
   /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
   hireQuote: "fhq",
+  /** Facilities: a venue camera (its own stream, a recorder's camera or a phone), ACA-2830 / ACA-2832. */
+  venueCamera: "vcm",
+  /** Facilities: a venue recorder, the box that records a venue's RTSP cameras (ACA-2832). */
+  venueRecorder: "rcb",
+  /** Facilities: a one-time code that pairs a venue recorder with one venue (10 minutes, once; ACA-2832). */
+  recorderCode: "vrp",
+  /** Facilities: a camera a recorder found on the venue's network, not necessarily added (ACA-2832). */
+  recorderFoundCamera: "vrf",
+  /** Facilities: an arm lease, the consent gate's yes for one camera and one session (ACA-2832). */
+  cameraArmLease: "rcl",
+  /** Facilities: one recording file a venue recorder made and announced (ACA-2832). */
+  cameraRecording: "vcr",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",

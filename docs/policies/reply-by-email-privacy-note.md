@@ -14,13 +14,13 @@ folder. Everything below was read from the main repository with `git show`:
 
 - `origin/main` at **`d2f9b5c957`** (merge of PR #1007, 23 Nov 2026 10:54 +0200). Paths and line numbers are as
   they are on that commit.
-- The legal documents v1.0 (`docs/legal/v1.0/`) are **not on `origin/main`** yet. They were read from
+- The legal documents v1.0 (`docs/policies/legal/v1.0/`) are **not on `origin/main`** yet. They were read from
   `origin/integrate/train-2026-11-23-20k` at **`93538f9d01`** (commit `0b61b2cce9`, ACA-2108).
 - The feature itself is **not built** on `origin/main`: no file mentions `replyByEmail` or `reply.academorix.com`.
   The design comes from the Linear issue ACA-2162 as the caller passed it.
 
 The legal entity is **Figentra Technologies FZ-LLC** (ACA-2113; no licence detail until the new licence is issued). Whether it is processor for the
-academy (controller), as the DPA v1.0 says (`docs/legal/v1.0/dpa.en.md:55`), is for counsel to confirm (FIG-81).
+academy (controller), as the DPA v1.0 says (`docs/policies/legal/v1.0/dpa.en.md:55`), is for counsel to confirm (FIG-81).
 
 ---
 
@@ -197,7 +197,7 @@ be a **new, lasting flow of family content out of the region**, against that dec
 in eu-west-1 stores the email only in the EU, and where Resend's API, webhook and logs keep data.
 
 **Where the data lives is also not settled across documents.** The legal documents v1.0 say academy data is
-hosted on Google Cloud in Doha, Qatar, with a planned move to AWS UAE (`docs/legal/v1.0/dpa.en.md:38`, `:94`,
+hosted on Google Cloud in Doha, Qatar, with a planned move to AWS UAE (`docs/policies/legal/v1.0/dpa.en.md:38`, `:94`,
 `:181-183`), while the registry and the role brief say AWS me-central-1. For this feature it doesn't change the
 answer: either way, Resend is outside the hosting country.
 
@@ -217,7 +217,7 @@ answer: either way, Resend is outside the hosting country.
   the UAE PDPL (Federal Decree-Law 45 of 2021) and, for Saudi academies, the Saudi PDPL transfer regulations is
   recorded. For counsel to confirm.
 - For counsel to confirm: whether a new purpose for an existing sub-processor triggers the 30-day sub-processor
-  notice and objection right (`docs/legal/v1.0/dpa.en.md:86-90`).
+  notice and objection right (`docs/policies/legal/v1.0/dpa.en.md:86-90`).
 
 ## 7. Updates needed
 
@@ -247,7 +247,7 @@ on for any academy, with a reply-by-email section that adds:
 
 ### 7.2 Sub-processor list, DPA Annex C and privacy policy (v1.0.1)
 
-The pinned files in `docs/legal/v1.0/` are not edited. A v1.0.1 would need, **only if the owner allows Resend
+The pinned files in `docs/policies/legal/v1.0/` are not edited. A v1.0.1 would need, **only if the owner allows Resend
 inbound (option 2)**:
 
 - **DPA Annex C** (`dpa.en.md:185`, and the matching line in `dpa.ar.md`): "Resend — delivery of transactional

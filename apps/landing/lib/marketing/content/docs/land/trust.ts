@@ -399,7 +399,7 @@ const TRUST: PageDoc = {
       title: "Who helps us run the service",
       lede: "Every provider that touches personal data, grouped by purpose, with the data each one sees and where it is processed. It matches Annex C of our DPA.",
       columns: ["Purpose", "Data", "Location", "Provider"],
-      // DPA v1.0.1 Annex C (docs/legal/v1.0.1/dpa.en.md §17), in its order and words (ACA-2108); its
+      // DPA v1.0.1 Annex C (docs/policies/legal/v1.0.1/dpa.en.md §17), in its order and words (ACA-2108); its
       // AWS hosting line stays in the legal text only: AWS holds no academy data, and served copy
       // never repeats that line (CTO ruling 28 Nov, ACA-2543).
       groups: [

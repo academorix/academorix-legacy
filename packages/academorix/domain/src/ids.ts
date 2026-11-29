@@ -294,7 +294,7 @@ export const ID_PREFIX = {
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
-  /** Assistant (docs/AI.md §2.10): one AI draft and its output-check results. */
+  /** Assistant (docs/standards/AI.md §2.10): one AI draft and its output-check results. */
   aiDraft: "aid",
   /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
   aiFeedback: "aif",

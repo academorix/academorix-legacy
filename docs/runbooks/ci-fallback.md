@@ -38,7 +38,7 @@ that branch's HEAD SHA, so first confirm that SHA already passed `pnpm ci:gate` 
 3. **Console and landing** from the same clean checkout:
    `bash tools/scripts/deploy-frontends.sh staging [console|web|docs|operator|sites|all]` (the script's header lists
    every target and flag; `all` does not include `sites`; the frontend script's behaviour and the manual console
-   commands: `docs/staging.md` → "Manual deploy (Actions down)"). Production asks you to type the commit and needs
+   commands: `docs/runbooks/staging.md` → "Manual deploy (Actions down)"). Production asks you to type the commit and needs
    the owner's approval.
 4. **Mobile** is unaffected: EAS runs from `apps/mobile` (`docs/runbooks/mobile-release.md`).
 

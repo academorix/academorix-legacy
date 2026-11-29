@@ -1,7 +1,7 @@
 # Sub-processor list (DRAFT, ACA-105)
 
 Status: **draft for the DPO's review. Not signed and not published.** Prepared on 26 Nov 2026 for row 7.1. It extends
-DPA v1.0 Annex C (`docs/legal/v1.0/dpa.en.md` section 17) with the processing location, the provider's data processing
+DPA v1.0 Annex C (`docs/policies/legal/v1.0/dpa.en.md` section 17) with the processing location, the provider's data processing
 terms and whether the provider is used in the pilot. When signed, it replaces Annex C in DPA v1.1
 (`docs/policies/dpa-v1.1-draft.md`) and feeds the provider rows in Ops > Website (`services/platform/website`, field
 `processingLocation`).

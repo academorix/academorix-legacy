@@ -1,7 +1,7 @@
 # Preview test matrix (backlog 11.8)
 
 Run before every release that touches `apps/landing`, the console shell or a share route (inventory:
-`docs/SHARE-SURFACES.md`).
+`docs/standards/SHARE-SURFACES.md`).
 
 ## 1. Automated OG fetch (staging, then prod)
 

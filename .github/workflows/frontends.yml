@@ -1,6 +1,6 @@
 # frontends — console + landing + help centre + ops console + academy websites to Cloudflare Workers, with
 # tools/scripts/deploy-frontends.sh (the same script a human runs when Actions is down;
-# docs/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
+# docs/runbooks/staging.md "Manual deploy"). Which URL shows what: docs/runbooks/review-loop.md.
 #
 #   push to main              → STAGING, as before (academorix-<app>-staging on staging.console. /
 #                               staging.ops. / staging.help. / staging.academorix.com) until the

@@ -1,0 +1,29 @@
+{
+  "note": "Window B phase WB-6 (ACA-694): the docs folders and the loose docs files move to the fixed homes of docs/standards/repo-layout.md section 8, only where the standard names the target. docs/api, docs/privacy, docs/security, docs/blueprints, docs/domain-connect, docs/guides, docs/integrations and docs/oversight stay (open question). docs/MOBILE-RELEASE.md is a three-line pointer to docs/runbooks/mobile-release.md: under docs/runbooks it would differ from that file only by letter case, which a case-insensitive file system (macOS) cannot hold, so it goes to docs/history/. Run: node tools/scripts/codemods/move.mjs <this file> --dry-run.",
+  "moves": [
+    { "from": "docs/reviews", "to": "docs/history/reviews" },
+    { "from": "docs/audits", "to": "docs/history/audits" },
+    { "from": "docs/review-packs", "to": "docs/history/review-packs" },
+    { "from": "docs/archive", "to": "docs/history/archive" },
+    { "from": "docs/analysis", "to": "docs/history/analysis" },
+    { "from": "docs/design", "to": "docs/product/design" },
+    { "from": "docs/sales", "to": "docs/product/sales" },
+    { "from": "docs/legal", "to": "docs/policies/legal" },
+    { "from": "docs/AI.md", "to": "docs/standards/AI.md" },
+    { "from": "docs/DEMO-ACCOUNTS.md", "to": "docs/standards/DEMO-ACCOUNTS.md" },
+    { "from": "docs/EMAILS.md", "to": "docs/standards/EMAILS.md" },
+    { "from": "docs/SHARE-SURFACES.md", "to": "docs/standards/SHARE-SURFACES.md" },
+    {
+      "from": "docs/EAS-REACT-NATIVE-PLAYBOOK.md",
+      "to": "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md"
+    },
+    { "from": "docs/MOBILE-RELEASE.md", "to": "docs/history/MOBILE-RELEASE.md" },
+    { "from": "docs/staging.md", "to": "docs/runbooks/staging.md" },
+    { "from": "docs/TESTING.md", "to": "docs/runbooks/TESTING.md" },
+    { "from": "docs/HANDOVER.md", "to": "docs/history/HANDOVER.md" }
+  ],
+  "requested": {
+    "docs/MOBILE-RELEASE.md": "docs/runbooks/MOBILE-RELEASE.md"
+  },
+  "rules": ["docs"]
+}

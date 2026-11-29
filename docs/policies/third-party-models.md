@@ -21,7 +21,7 @@ and is pinned in `workers/video-analysis/worker/detectors/weights.py` and
 `infra/video-analysis/src/config.ts`; the worker refuses any other file.
 
 Counsel's licence review of these models, the training dataset and ByteTrack is prepared in
-`docs/reviews/video-model-licences-2026-11-26/README.md` (ACA-868, draft): two checks stay open there
+`docs/history/reviews/video-model-licences-2026-11-26/README.md` (ACA-868, draft): two checks stay open there
 (the dataset's licence field and where its frames come from).
 
 | Model | Version | Source | Code licence | Weights licence | Trained on | Weights SHA-256 | Used by |

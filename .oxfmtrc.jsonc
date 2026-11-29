@@ -48,7 +48,7 @@
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/cms/schema.json",
-    "docs/design/**",
+    "docs/product/design/**",
     "apps/landing/lib/marketing/og/assets.embedded.ts",
     "**/*.md",
     "**/*.yaml",

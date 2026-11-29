@@ -72,7 +72,7 @@
 
 - Self-service requirements (ACA-2165, `requirements*.ts`, migration 49): the rules are
   `@academorix/domain` requirements.ts (kinds, rows, statuses, `goLiveGate`, `isVerified`,
-  `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/legal/v<version>`). The server
+  `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/policies/legal/v<version>`). The server
   answers the gate; readiness steps `verification`, `agreements` and `safeguardingLead` are fed by
   it, so Go live waits for them. An acceptance is append-only (trigger), unique per (academy, kind,
   version), and records the hash the signer was shown: a different hash or a non-current version is

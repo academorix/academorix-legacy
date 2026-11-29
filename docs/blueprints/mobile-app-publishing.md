@@ -15,7 +15,7 @@ How to read it:
 - File paths are relative to the Academorix repo root. They exist on `origin/main` as of 2026-10-18.
 - Source of truth for Academorix details: `docs/runbooks/mobile-release.md` (the one runbook and record),
   `docs/history/REMAINING-TASKS.md` sections 4, 18, 19, `apps/mobile/store/`.
-- This file also holds the generic EAS how-to that used to live in `docs/EAS-REACT-NATIVE-PLAYBOOK.md`
+- This file also holds the generic EAS how-to that used to live in `docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md`
   (concepts in 3.0, upload hygiene in 3.5, the local device build in 8.1, rollback in 8.2, the extra
   troubleshooting rows in section 9).
 

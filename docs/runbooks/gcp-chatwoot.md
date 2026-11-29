@@ -159,7 +159,7 @@ served through Chatwoot (signed, expiring Rails links), never from a public buck
 
 ## 5. Retention (privacy policy v1.0; CTO ruling 6, 27 Nov)
 
-**What privacy policy v1.0 says, verbatim** (each list item without its bullet; `docs/legal/v1.0/privacy.en.md` and `privacy.ar.md`, version 1.0,
+**What privacy policy v1.0 says, verbatim** (each list item without its bullet; `docs/policies/legal/v1.0/privacy.en.md` and `privacy.ar.md`, version 1.0,
 effective 1 December 2026; the English prevails). Support data is controller data (section 3), not academy
 records under the DPA, so the DPA's 30 + 90 days do not apply; `docs/policies/retention-windows.md` has no
 support window either.

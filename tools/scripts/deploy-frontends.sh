@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy the console, the landing, the help centre (apps/docs) and/or the ops console (apps/ops) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
-# (docs/staging.md → "Manual deploy (Actions down)"). Which URL shows what: docs/runbooks/review-loop.md.
+# (docs/runbooks/staging.md → "Manual deploy (Actions down)"). Which URL shows what: docs/runbooks/review-loop.md.
 #
 #   environment  hosts                                   API
 #   prod         academorix.com host map                 https://api.academorix.com

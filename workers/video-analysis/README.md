@@ -172,7 +172,7 @@ clearly better on consented clips. `sets.py`, `scoring.py` and `compare.py` are 
 in `tests/test_evaluation.py`); `predict.py` needs the local ML venv and the weights. Label and
 prediction files hold boxes, classes, track and shirt numbers only and refuse a name, athlete id,
 face or image field. How to run it, the dropped-class note and the footage request:
-`docs/reviews/video-model-evaluation-2026-11-26/`.
+`docs/history/reviews/video-model-evaluation-2026-11-26/`.
 
 ```bash
 python -m worker.evaluation.compare --coco supplier=<export>/_annotations.coco.json \
@@ -266,4 +266,4 @@ job the way `worker/batch.py` does (wall clock, rounded up, model load included)
 numbers-only record (a short label, device, GPU model, durations, stage seconds; never a path, a
 frame or a person); `summary` pools the records into GPU seconds per video hour by device, against
 the planning figure of 5,400. The dry-run pack that uses it is
-`docs/reviews/video-dry-run-oryx-2026-11-26/`. Tests: `tests/test_gpu_cost.py` (no model, no video).
+`docs/history/reviews/video-dry-run-oryx-2026-11-26/`. Tests: `tests/test_gpu_cost.py` (no model, no video).

@@ -10,7 +10,7 @@ Where things are described (one home each):
 - The check scripts in this folder (`scripts/`), their budgets and where each check's config lives:
   `docs/runbooks/ci.md` section 8 (section 7 there is the one automatic retry of a machine fault).
 - Domains and which URL shows what: `docs/runbooks/review-loop.md` section 1.
-- Local CI, the manual deploy, the one-time owner setup and the secret names: `docs/staging.md`.
+- Local CI, the manual deploy, the one-time owner setup and the secret names: `docs/runbooks/staging.md`.
 
 ## Porting to GitLab CI
 

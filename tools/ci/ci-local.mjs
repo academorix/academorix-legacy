@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * `pnpm ci:local` — the checks of .github/workflows/*.yml, run natively on this machine, in order,
- * with PASS / FAIL / SKIP per step and a summary. Runbook: docs/staging.md → "Local CI".
+ * with PASS / FAIL / SKIP per step and a summary. Runbook: docs/runbooks/staging.md → "Local CI".
  *
  *   pnpm ci:local                       every step
  *   pnpm ci:local --fast                no builds, no e2e, no backend suite

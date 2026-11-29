@@ -4,7 +4,7 @@
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
-- Builds on: ADR 0007 (AI engine, `ai.step`), `docs/AI.md` §3–4, `docs/plans/ai-full-scope-2026-11-11.md`
+- Builds on: ADR 0007 (AI engine, `ai.step`), `docs/standards/AI.md` §3–4, `docs/plans/ai-full-scope-2026-11-11.md`
   §8 and §10, `docs/plans/ai-assistant-phases-2026-11-11.md` (C2, C17); numbers and worked examples in
   `docs/plans/ai-credits-proposal.md` (draft for the owner)
 

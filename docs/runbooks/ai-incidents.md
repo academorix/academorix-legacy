@@ -4,7 +4,7 @@
 `docs/plans/ai-full-scope-2026-11-11.md` section 10. Use it with the general runbook
 `docs/runbooks/incident.md` (status page, rollback, post-mortem). Names only; no secret values.
 
-Related: `docs/policies/ai-acceptable-use.md`, `services/platform/ai/README.md`, `docs/AI.md` §2.12 and §5.5.
+Related: `docs/policies/ai-acceptable-use.md`, `services/platform/ai/README.md`, `docs/standards/AI.md` §2.12 and §5.5.
 
 **The first rule:** switching AI off is always safe. Every other feature keeps working. When in doubt,
 switch off first and find the cause after.
@@ -42,7 +42,7 @@ flag allows a per-user override.
 | `ai.agent.turnTokenCap` | Operator, global only | Lower it to cut the tokens one question may use (default 60000). |
 | `ai.anthropic.model` | Operator, global only, **owner decides** | Changes the model id. Run the model check first. |
 | `ai.anthropic.inferenceGeo` | Operator, global only, **owner decides** | `us` by owner decision. Never change it to work around an incident. |
-| `ai.provider.bedrock`, `ai.provider.default`, `ai.provider.byCapability`, `ai.bedrock.region` | Operator, global only, **owner decides** | Bedrock off by default. When on, it runs the model tiers in eu-north-1 (models and Region locked to allow-lists; anything else is refused). No web search, vision or prompt caching there. Not an incident fallback (`docs/AI.md` §11). |
+| `ai.provider.bedrock`, `ai.provider.default`, `ai.provider.byCapability`, `ai.bedrock.region` | Operator, global only, **owner decides** | Bedrock off by default. When on, it runs the model tiers in eu-north-1 (models and Region locked to allow-lists; anything else is refused). No web search, vision or prompt caching there. Not an incident fallback (`docs/standards/AI.md` §11). |
 | `ai.model.deep` / `.main` / `.fast` (Ops → Flags → AI model tiers) | Operator, global only, **owner decides** | Which Bedrock model each tier runs (deep: Kimi K2.5 or GLM-5; main: GLM-5, MiniMax M2.5 or Kimi K2.5; fast: GLM-4.7 Flash, MiniMax M2.5, or gpt-oss-20b once priced). A throttled or failing model moves once to its tier's fallback by itself (fast: GLM-4.7 Flash → MiniMax M2.5). To take a misbehaving model out, set its tier to another allowed model. From 2027-01-29 Ops warns beside any tier still on GLM-4.7 Flash (end of life 2027-03-30). |
 | `ai.fallback.crossProvider` (Ops → Flags) | Operator, global only | On by default: a call that failed on the provider's side may run once more on the other provider (Bedrock ↔ Claude API), only where the legal text in force names it. Off: no call moves between providers (the model fallback inside Bedrock still runs). |
 | Planned flags (phases 2 and 3) | Operator | `ai.helpDocs`, `ai.webSearch` + `ai.webSearch.allowedDomains`, `ai.workflows.coachBrief` / `familyWeekly` / `termReports`, `ai.studio.agent`, `ai.promptCaching`, `ai.routing.smallModel`. Each can be switched off on its own once it lands. |
@@ -110,7 +110,7 @@ wildcard in `bedrock-access-stack.ts` with that exact ARN, update its stack test
 An answer is false, unkind, in the wrong language, ranks a child, or uses a health or safeguarding word.
 
 - **Noticed by:** thumbs down or "wrong" on the answer; a support ticket; an academy or family report; held
-  drafts (check results are stored on each draft). Planned (`docs/AI.md` §5.5, not built): alerts when the
+  drafts (check results are stored on each draft). Planned (`docs/standards/AI.md` §5.5, not built): alerts when the
   check failure rate passes 5% in an hour.
 - **Switch:** one academy → tenant override `ai.agent` off, or ask the academy to switch off. A capability
   everywhere → global override of that capability's flag. Anything harmful about a child → `ai.engine` off.
@@ -134,7 +134,7 @@ without AI consent, an under-18 athlete, or any safeguarding, medical or message
 - **Switch:** `ai.engine` off at once, platform-wide. Do not wait for the cause.
 - **Who decides:** the owner or Qossai, under the breach procedure. AI stays off until the owner agrees the fix.
 - **Telling people:** the affected academy without undue delay and within 48 hours of becoming aware (DPA section 10; pilot agreement v1.5 clause 6.5), following the breach procedure (`docs/runbooks/breach-procedure.md`).
-  The academy decides how to tell families; we help with the text. The legal steps follow `docs/legal/` and
+  The academy decides how to tell families; we help with the text. The legal steps follow `docs/policies/legal/` and
   `incident.md` §2.4. Update the status page if AI is off platform-wide.
 - **Recorded:** who saw what, when and on which surface (record ids, never the data itself); the
   `ai.generated` audit records and `ai_usage` rows for the window; the consent state from the consent
@@ -200,7 +200,7 @@ lift the cap). The owner sets prices and allowances (proposed: 1,000 credits per
 ## 4. Switching back on
 
 1. The fix is merged and released through CI.
-2. The eval set passes the release bar: 100% on leakage and must-not-mention cases (`docs/AI.md` §5.1).
+2. The eval set passes the release bar: 100% on leakage and must-not-mention cases (`docs/standards/AI.md` §5.1).
 3. The owner agrees (always after 3.1 harm to a child, 3.2 or 3.3).
 4. Remove the override with a reason. Watch answers, held drafts and errors for one hour.
 5. Tell the people who were told about the incident that AI is back.

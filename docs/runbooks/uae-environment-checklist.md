@@ -35,7 +35,7 @@ This page is a checklist. It reuses the commands of the existing runbooks and ad
 >    exception; storage stays in the UAE. What sits or travels outside me-central-1:
 >    - **Encore Cloud `staging` (and dev) is outside this account and outside the UAE rule: it must only
 >      ever hold made-up data.** The repository disagrees about its region (Ireland in
->      `ops-integrations-uae.md` and ADR 0004; me-central-1 in `docs/staging.md` and `services/figentra.yaml`;
+>      `ops-integrations-uae.md` and ADR 0004; me-central-1 in `docs/runbooks/staging.md` and `services/figentra.yaml`;
 >      ADR 0046 calls it an open question): the owner confirms it in the Encore dashboard.
 >    - Encore's own traces and logs of `prod-aws`: where Encore stores them is not stated in the repository.
 >      **Confirm it in Encore before production data moves to `prod-aws`.**
@@ -1027,7 +1027,7 @@ Expect one cluster named `academorix-xt52-staging-aws-…`.
 Time: 1.5 hours plus your `/approve` · Profile: none, then `ks-admin` (blocks C and D) · Region: me-central-1
 
 `prod-aws` (Production) already exists in Encore, in this account and region, but has never been deployed
-(`docs/HANDOVER.md` §5.1). The first deploy makes Encore create everything in cost table (b), including the
+(`docs/history/HANDOVER.md` §5.1). The first deploy makes Encore create everything in cost table (b), including the
 CloudFront distribution for `brand-assets`: **the AWS Support case from step 1 must be resolved first.**
 
 **Warning:** `PROD_ENCORE_ENV=prod-aws` makes `prod-aws` the target of **every** production backend deploy from
@@ -1179,7 +1179,7 @@ Run this once after step 13, to prove every link before the ops tools pause (ste
   as today, which also runs its "Provider smoke test (staging)" step. Production's deploy path was proved in
   step 12.
 - **The smoke suite** (`apps/e2e/smoke`, `docs/standards/release-smoke-checklist.md`) runs from your Mac
-  against **Encore Cloud staging**, with demo-world accounts (`docs/DEMO-ACCOUNTS.md`). No workflow runs it
+  against **Encore Cloud staging**, with demo-world accounts (`docs/standards/DEMO-ACCOUNTS.md`). No workflow runs it
   (Gaps, G16).
 - **Production (`prod-aws`): read-only checks only:** `/health` and `tools/scripts/provider-smoke.mjs` (two
   requests, no writes, no credentials). No demo data and no smoke tests touch production.

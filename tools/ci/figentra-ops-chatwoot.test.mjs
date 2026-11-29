@@ -310,7 +310,7 @@ test("files: the private bucket mounted with the runtime identity; no storage ke
 });
 
 test("retention per privacy policy v1.0.1: at most 24 months after the last contact, run daily", () => {
-  const policy = read("docs/legal/v1.0.1/privacy.en.md");
+  const policy = read("docs/policies/legal/v1.0.1/privacy.en.md");
   assert.match(policy, /support data: your messages, call notes and anything you attach/);
   assert.match(policy, /demo and contact requests: up to 24 months after our last contact/);
   // CTO ruling 6: the period is a setting written in each tfvars (no default, no number in the job), the

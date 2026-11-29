@@ -404,7 +404,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Screen embedded in Shopify's admin (`apps/shopify-app/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
-| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
+| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/standards/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
 
@@ -808,7 +808,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion (the full rules: 5g.11). The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
-  `docs/audits/console-ui-polish.md`); screens never re-implement it.
+  `docs/history/audits/console-ui-polish.md`); screens never re-implement it.
 - **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
   buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
   filter chips and tags, accordion and disclosure headers, links and cards that are links, and table
@@ -1392,8 +1392,8 @@ outside the assistant never renders these.
 ### Sources in AI answers (ACA-1399)
 
 Every AI text a person reads that states something about the academy's records (an Assistant answer, a brief,
-a summary, a draft) shows where each line came from (`docs/AI.md` §2.6: every claim cites a record, verified
-mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Night, English and Arabic).
+a summary, a draft) shows where each line came from (`docs/standards/AI.md` §2.6: every claim cites a record, verified
+mechanically). Boards: `docs/product/design/ai-sources` (console and phone, Paper and Night, English and Arabic).
 
 - **Numbers come from the server.** The answer's items carry their citations; the client numbers the sources
   1 to n in the order they are first cited, per answer, and never guesses a source from the text. A line has one
@@ -1427,7 +1427,7 @@ mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Ni
   before you use it.", in Arabic "بلا مصدر، تحقّق من هذا السطر قبل أن تستخدمه." Its press shows one sentence:
   "Academorix AI wrote this line without a record behind it. Check it before you use it." An answer with such a
   line says how many above its Sources list ("1 line has no source. Check it before you use it."). It appears
-  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`docs/AI.md` §2.6).
+  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`docs/standards/AI.md` §2.6).
 - **Privacy.** A source never names a medical or safeguarding record (`assistant.test.ts`), the preview shows
   only what the reader may open, and a record the reader can no longer open shows "No longer available" with no
   way in.
@@ -1438,7 +1438,7 @@ mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Ni
 
 Ops > AI providers (`apps/ops`, `ai-provider-switch.tsx`) and Academy settings > AI (console,
 `ai-own-key-card.tsx`; the phone shows the result). Shapes and rules: `@academorix/domain` `ai-providers.ts`.
-Boards: `docs/design/ai-sources`.
+Boards: `docs/product/design/ai-sources`.
 
 - **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
   picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
@@ -3320,7 +3320,7 @@ budget.
 **Desktop app.** Section 4 "First-run welcome" and "Desktop shell feel".
 
 **Email** (owner, 26 Nov: "too much wrapping and containers on the mobile"; the frame is
-`packages/academorix/emails/src/components/layout.tsx`, the detail is `docs/EMAILS.md` "The design").
+`packages/academorix/emails/src/components/layout.tsx`, the detail is `docs/standards/EMAILS.md` "The design").
 
 - **MUST** One surface, one frame. Below 600 px the message is one surface edge to edge: no page gutter, no
   card on a band, no inset box around the message, body padding 20 px. From 600 px it is one centred card, at
@@ -3612,7 +3612,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |
 | 27 Nov 2026 | Sign-in by realm: the realm decides the page (academy, organization, authority), the art panel with "Powered by Academorix", officials never get a password, the unknown-host page, the single sign-on failure and the hand-off (5e "Sign-in by realm", ADR 0056) |
-| 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
+| 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/product/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |

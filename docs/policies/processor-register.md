@@ -5,7 +5,7 @@ Every outside service that receives, or can receive, an academy's or a member's 
 residency page and /trust read it). `processors-register.test.ts` fails when this table and the catalogue differ:
 change the catalogue first, then this table, in the same commit.
 
-The list we publish to academies and families is DPA v1.0 Annex C and Privacy §8 (`docs/legal/v1.0/`, English and
+The list we publish to academies and families is DPA v1.0 Annex C and Privacy §8 (`docs/policies/legal/v1.0/`, English and
 Arabic). A row here that is not in those texts is not a published sub-processor until legal adds it, with the notice
 the DPA sets out (§7). Services that were looked at and receive nothing are in `NOT_PROCESSORS` in the same file.
 The draft list for DPA v1.1 Annex C (ACA-105, for the DPO's review) is a separate file,
@@ -28,7 +28,7 @@ Authority, `docs/integrations/uae-pass-onboarding.md`). Academorix uses it as a 
   it at sign-in.
 
 Whether DPA Annex C and Privacy §8 must name UAE PASS (and the other sign-in providers) is open with legal
-(`docs/legal/v1.0/CHANGES.md`, section 10, item 15).
+(`docs/policies/legal/v1.0/CHANGES.md`, section 10, item 15).
 
 ## The register
 

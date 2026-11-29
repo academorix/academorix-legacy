@@ -320,7 +320,7 @@ export const REQUIRED_IMPORT_COLUMNS: readonly ImportColumn[] = [
 ];
 /**
  * The athlete import template: the console's "Download template" and the sales copy in
- * `docs/sales/athletes-import-template.csv` (keep them identical). Example rows are fictional and
+ * `docs/product/sales/athletes-import-template.csv` (keep them identical). Example rows are fictional and
  * leave `team` empty, because team names are the academy's own.
  */
 export const ATHLETE_IMPORT_TEMPLATE_CSV = [

@@ -26,7 +26,7 @@ existing AI packs are.
 
 Sources: `services/platform/ai` (`api.ts`, `usage-fold.ts`, `step.ts`, `retention.ts`, `entities.ts`),
 `packages/academorix/domain/src/academy-plans.ts`, `ai-top-ups.ts`, `organization-billing.ts`,
-`docs/AI.md` §2.12, §3 and §4, and the Claude API price list (cached 2026-11-03).
+`docs/standards/AI.md` §2.12, §3 and §4, and the Claude API price list (cached 2026-11-03).
 
 ## 1. Summary
 
@@ -83,7 +83,7 @@ the provider twenty times more. This proposal keeps every rule above and changes
 US dollars per million tokens, before the 1.1x US price. ¹ Haiku 5.5 caching assumed at the standard
 multipliers (0.1x read, 1.25x write); confirm against the price list before building. Haiku 5.5 prices
 apply to prompts up to 100,000 tokens. The 1.1x applies to every token price; whether it applies to web
-searches is to confirm (this draft assumes it does not). `docs/AI.md` §3.1 still lists the older Sonnet
+searches is to confirm (this draft assumes it does not). `docs/standards/AI.md` §3.1 still lists the older Sonnet
 cache-read price (0.20); update it when this proposal is accepted.
 
 ### 3.3 How a question's credits are worked out
@@ -146,7 +146,7 @@ comparison.
 | Business | AED 799 (≈ US$217.56) | 2,000 | 5,000 | **1,000** | US$10.00 | 4.6% |
 | Enterprise | from AED 2,500 | unlimited (`null`) | — | **contracted**; 1,000 until a contract says otherwise | per contract | — |
 
-FX 1 USD = 3.6725 AED, as in `docs/AI.md` §4.1. Every plan stays inside the `docs/AI.md` guardrail
+FX 1 USD = 3.6725 AED, as in `docs/standards/AI.md` §4.1. Every plan stays inside the `docs/standards/AI.md` guardrail
 (AI cost at most 30% of the plan price at full use).
 
 The flat 1,000 follows the owner's default. It gives Starter more than today and Business much less. An
@@ -197,7 +197,7 @@ anything), then set per-plan numbers after one month of measured use.
 
 Token sizes come from the code: output caps from `services/insights/assistant/capabilities.ts`
 (`maxOutputTokens`, 500–1,500 per capability; at most 2,000 per call in `api.ts`), the question budget from
-`ai.agent.turnTokenCap` (60,000), and context sizes from `docs/AI.md` §3.2 (estimates until we measure).
+`ai.agent.turnTokenCap` (60,000), and context sizes from `docs/standards/AI.md` §3.2 (estimates until we measure).
 Output includes any thinking, because `max_tokens` bounds both. Costs below already include the 1.1x.
 Prompt caching (`ai.promptCaching`) is off in production today; examples say which they assume.
 

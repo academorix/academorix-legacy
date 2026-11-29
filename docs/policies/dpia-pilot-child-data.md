@@ -11,7 +11,7 @@ This is one of three documents for row 7.1 (ACA-105):
 3. the DPA changes for version 1.1 with the UAE and KSA PDPL mapping, `docs/policies/dpa-v1.1-draft.md`.
 
 Sources read: the root `AGENTS.md` PII table and each service's `AGENTS.md`; the pilot agreement
-(`docs/legal/pilot-agreement.md`, clauses 3, 6 and Schedule 2); legal text v1.0 (`docs/legal/v1.0`); the backup runbook
+(`docs/policies/legal/pilot-agreement.md`, clauses 3, 6 and Schedule 2); legal text v1.0 (`docs/policies/legal/v1.0`); the backup runbook
 (`docs/runbooks/backups-and-restore.md`); the pilot threat model (`docs/security/threat-model-pilot.md`, ACA-106); the
 tenant erasure policy (`docs/policies/tenant-erasure.md`); the AI addendum (`docs/policies/dpia-ai-agent-addendum.md`);
 `docs/history/REMAINING-TASKS.md` row 0.17 (the 21 Nov owner decisions). Where a fact needs a running environment, it says

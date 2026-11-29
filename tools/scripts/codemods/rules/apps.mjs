@@ -19,7 +19,10 @@ export const isApp = (m) => /^apps\/[^/]+$/.test(m.from) && /^apps\/[^/]+$/.test
 
 // Files that name a moved app on purpose, are regenerated, or are not ours to edit.
 const GENERATED = new Set(["tools/scripts/data/product-map.json"]);
-const LIVE_DOCS = /^docs\/(standards|runbooks|policies|api|blueprints|integrations|sales)\//;
+const LIVE_DOCS =
+  /^docs\/(standards|runbooks|policies|api|blueprints|integrations|product\/sales)\//;
+// Record homes inside the docs tree (the docs-homes plan, window B WB-6): left alone even under a live home.
+const RECORD_DOCS = /^docs\/(history|product\/design|policies\/legal)\//;
 /** True for a file the rule leaves alone. */
 export function skipFile(f) {
   if (f === "pnpm-lock.yaml" || GENERATED.has(f)) return true; // the lockfile and the product map are made again
@@ -27,7 +30,7 @@ export function skipFile(f) {
   if (f.startsWith(".agents/skills/")) return true; // third-party skill texts use `apps/web` as a generic example
   if (f.startsWith("docs/")) {
     if (/\d{4}-\d{2}-\d{2}/.test(f)) return true; // a dated file is a record
-    return !(/^docs\/[^/]+\.md$/.test(f) || LIVE_DOCS.test(f)); // adr, plans, history, specs, releases are records
+    return RECORD_DOCS.test(f) || !(/^docs\/[^/]+\.md$/.test(f) || LIVE_DOCS.test(f)); // adr, plans, history, specs, releases are records
   }
   return false;
 }

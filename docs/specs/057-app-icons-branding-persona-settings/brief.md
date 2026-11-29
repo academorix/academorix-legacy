@@ -136,7 +136,7 @@ Library SDK 57 compatibility is unproven until V.2.
   - **From:** always `Academorix <notifications@academorix.com>` (`EMAIL_FROM`). The only
     exception is marketing, which uses `fromWithName(academy name | marketing.emailFromName)`.
     `marketing.emailReplyTo` exists for marketing only.
-  - `docs/EMAILS.md` "Open" lists DMARC, Resend webhooks, a per-academy reply-to and the Arabic
+  - `docs/standards/EMAILS.md` "Open" lists DMARC, Resend webhooks, a per-academy reply-to and the Arabic
     review.
 - **Console sign-in:** `apps/console/src/lib/auth-branding.ts` reads the workspace hint (from
   the subdomain or `?workspace=`). It shows the logo, name and colour from the bootstrap

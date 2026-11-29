@@ -240,9 +240,9 @@ const IRELAND_HOSTING =
 
 describe("the legal pages and web dictionaries on this base agree with the consent's storage", () => {
   const LEGAL = [
-    "docs/legal/v1.0/privacy.en.md",
-    "docs/legal/v1.0/dpa.en.md",
-    "docs/legal/v1.0/terms.en.md",
+    "docs/policies/legal/v1.0/privacy.en.md",
+    "docs/policies/legal/v1.0/dpa.en.md",
+    "docs/policies/legal/v1.0/terms.en.md",
   ];
 
   it("the privacy notice and the DPA say academy data is hosted in Doha, Qatar", () => {

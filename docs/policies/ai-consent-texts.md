@@ -239,7 +239,7 @@ open decision 1 (default applied); the live catalog still says "Academorix AI".
    file (A6, A7), on backlog/ai-phase0 (`CANT_HELP`, workflow inbox titles, `mobile.ai.steps.label`)
    and on fix/ai-launch-followups (`setting.ai.noticeAccepted.description`); the public website keeps
    «Academorix AI».
-2. **Wearable data is not named.** `docs/AI.md` section 2.3 allows wearable aggregates (consented
+2. **Wearable data is not named.** `docs/standards/AI.md` section 2.3 allows wearable aggregates (consented
    only) in the coach brief. The AI services do not read wearable data today. If they start to, the
    consent description (A2) and the notice (A1) must name it, and `AI_NOTICE_VERSION` must change.
 3. **Adult athletes** have their own first-person text on fix/ai-launch (A2a).
@@ -337,7 +337,7 @@ on in production, the owner decides whether A2 names them. Proposed English addi
 
 **Decision taken, 26 Nov 2026 (CTO, "apply all recommendations"; ACA-1419).** A2 and A2a name the
 phase 4 data. The texts below go to counsel and the owner in the AI sign pack
-(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, part C); still not in code. They ship together
+(`docs/history/reviews/ai-sign-pack-2026-11-26/README.md`, part C); still not in code. They ship together
 with the "Ask about this match" passage (`draft-video-ask-consent-wording-2026-11-17.md`) as one new
 text version, proposed `AI_CONSENT_TEXT_VERSION = "2026-11-26.1"`. Each is inserted after
 "assessment results," (Arabic: after «ونتائج تقييماته» / «ونتائج تقييماتك»; Russian: after
@@ -381,7 +381,7 @@ If the wording changes, the consent ledger should record a text version with eac
 > United States only as a fallback that is off by default, always disclosed. **B12's region sentence is
 > redrafted for this below**; B1, B2, B3, B5, B6, B10 and B11 still say Doha only and need the same
 > sentence if the owner and counsel approve the addendum. Consistent with the video items of the v1.1
-> processing addendum draft (`docs/legal/drafts/v1.1-processing-addendum.md`, branch
+> processing addendum draft (`docs/policies/legal/drafts/v1.1-processing-addendum.md`, branch
 > `fix/legal-v1.1-draft-2026-11-27`). The code still shows the texts of version `2026-11-23.1` (`consent.ts` and the app
 > catalogs) and `trial-video-v1`; adopting these words means new text versions, so every earlier yes
 > is asked again.
@@ -849,7 +849,7 @@ instruction ("apply all recommendations", backlog row V26). It brings together i
 child, what B1, B3, B11 and the `leaderboard_name` text say in pieces: sound removed, no face
 recognition, anonymous ranks, who sees what, how long things are kept, and how to withdraw. Every
 claim is mapped to the code that enforces it in
-`docs/reviews/video-consent-counsel-2026-11-26/README.md`. The facts match the live texts of
+`docs/history/reviews/video-consent-counsel-2026-11-26/README.md`. The facts match the live texts of
 version `2026-11-27.1` (Google Cloud in Doha, Qatar; analysed on secure servers in the EU, or in
 the US if the EU is unavailable, where nothing is kept), not the UAE wording still shown in B1 to B3
 above. Its region sentence (27 Nov 2026, ADR 0073; EU GPU addendum 28 Nov 2026) is redrafted
@@ -1048,7 +1048,7 @@ Work starts on the recommended default in brackets.
 11. Sign-off of the trial-day video consent (B10, `trial-video-v1`) together with DPIA video section 15
     [`video.trialDay` stays off for every academy until both are signed].
 12. Counsel's approval of the guardian video text for a child (B12, ACA-871) [send B12 with
-    `docs/reviews/video-consent-counsel-2026-11-26/README.md`; once approved, it replaces B3 for a
+    `docs/history/reviews/video-consent-counsel-2026-11-26/README.md`; once approved, it replaces B3 for a
     child in the catalog in en, ar and ru, both text versions are raised and every older yes is asked
     again; until then the live texts of version `2026-11-23.1` stand, with their earlier region wording;
     the Doha-only wording goes live only with the new versions].

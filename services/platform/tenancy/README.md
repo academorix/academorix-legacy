@@ -254,8 +254,8 @@ Every area block is timed, beats the heartbeat, is cut off after 120 s and follo
 (`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
 The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
 reports … app sessions), so one step stays well inside the instance's memory.
-Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
-`docs/DEMO-ACCOUNTS.md`.
+Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/runbooks/staging.md`; accounts:
+`docs/standards/DEMO-ACCOUNTS.md`.
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by

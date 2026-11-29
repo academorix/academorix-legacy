@@ -10,7 +10,7 @@
 //                               copy named " 2", " copy", "-old", "(1)"
 //   empty-placeholder    info   a 0-byte .gitkeep in a folder that already holds other tracked files
 //   dead-markdown-link   warn   a relative [text](path) in a tracked .md (outside .agents/ and
-//                               docs/archive/) whose target is not a tracked file or folder
+//                               docs/history/archive/) whose target is not a tracked file or folder
 //   unreferenced-script  info   a tools/scripts/*.mjs or tools/ci/*.mjs (not a test, not a
 //                               library) whose file name no other tracked text file mentions
 //
@@ -31,7 +31,7 @@ export const COPY_NAME =
   / 2\.[A-Za-z0-9]+$| copy(?: \d+)?\.[A-Za-z0-9]+$|[-_.]old\.[A-Za-z0-9]+$|\(1\)\.[A-Za-z0-9]+$/;
 const TEXT = /\.(?:md|mdx|json|jsonc|ya?ml|toml|mjs|cjs|js|ts|tsx|sh)$/;
 const MAX_TEXT_BYTES = 500_000;
-const SKIP_PREFIXES = [".agents/", ".opencode/", "docs/archive/"];
+const SKIP_PREFIXES = [".agents/", ".opencode/", "docs/history/archive/"];
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 

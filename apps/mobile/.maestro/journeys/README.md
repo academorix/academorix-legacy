@@ -2,7 +2,7 @@
 
 End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. These are
 the only flows `../config.yaml` runs; the fixture-era smoke flows were deleted (their native
-checks live in `docs/standards/device-checklist.md`). Plan and persona list: `docs/TESTING.md`.
+checks live in `docs/standards/device-checklist.md`). Plan and persona list: `docs/runbooks/TESTING.md`.
 
 **Selectors:** `id:` (the app's `testID`s, convention `<route>.<element>[.<entity-id>]`, listed in
 `docs/specs/050-mobile-e2e/design.md` § Selectors). Tabs (`NativeTabs.Trigger` takes no testID) and

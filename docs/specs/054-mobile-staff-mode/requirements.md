@@ -107,7 +107,7 @@ engine: a mutation queue only); `.agents/rules/secrets.md` (no key or token in a
 | `services/academy/front-desk/reception.ts`, `services/money/finance/present.ts`, `services/care/medical/api.ts`, `services/money/commerce/api-admin.ts` | server flags, idempotency, desk payment methods |
 | `packages/academorix/api/src/flags.ts` | which modules are off in staging and production |
 | `packages/academorix/domain/src/notifications.ts`, `services/platform/notifications/channels.ts` | notification kinds, Expo push |
-| `apps/console/src/app/router.tsx`, `apps/console/src/lib/workspace-host.ts`, `docs/staging.md` | console paths, workspace hint, origins |
+| `apps/console/src/app/router.tsx`, `apps/console/src/lib/workspace-host.ts`, `docs/runbooks/staging.md` | console paths, workspace hint, origins |
 | `docs/specs/050-mobile-e2e/*` | queue, push routing, biometric lock, tablet work this spec builds on |
 
 ## Introduction

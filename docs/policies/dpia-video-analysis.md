@@ -27,7 +27,7 @@ no video flag goes on in production, before this assessment is signed. The recom
 section 11 decision is taken as the decision (CTO, on the owner's "apply all recommendations",
 26 Nov 2026); counsel or the DPO may still change any of them at review.
 
-Related: `docs/AI.md` (the AI engine and its consent rules), `docs/policies/ai-consent-texts.md`
+Related: `docs/standards/AI.md` (the AI engine and its consent rules), `docs/policies/ai-consent-texts.md`
 (the consent and notice texts), `docs/policies/dpia-stylised-avatars.md`,
 `docs/policies/tenant-erasure.md`, `services/coaching/wearables/AGENTS.md`.
 
@@ -96,7 +96,7 @@ rule 4).
   ranks a child against others in any family view and never selects or drops a child. (Skills
   challenges, section 12, are the one exception: a separate opt-in, `skills_challenges`, whose text
   says teammates' families see the child's score as an anonymous rank.) Selection stays
-  a coach's decision (no automated decision-making, `docs/AI.md` section 7.1).
+  a coach's decision (no automated decision-making, `docs/standards/AI.md` section 7.1).
 - **No health or injury guesses.** Workload numbers are shown as numbers. The system never says a
   child is injured, tired or at risk. Medical and safeguarding records are never joined to video data.
 - **No public video.** No clip is public. Video analysis is not the community live stream (spec 055,
@@ -261,7 +261,7 @@ an academy removes all of its video and video data in the order of `docs/policie
 | 1 | Footage of children leaks (wrong link, breach, a parent re-shares a clip) | Medium | High | Private bucket, signed short-lived URLs, no downloads for families, audit of every view, storage in Doha only, raw video deleted after 30 days, breach plan includes video |
 | 2 | Biometric identification of children | Low (excluded by design) | High | No face recognition; identity from shirt number plus coach confirmation; blur uses the tracked box, not face detection |
 | 3 | Wrong child gets the numbers (swapped shirts, training bibs with no number, OCR error) | High | Medium | Coach confirms every identity before anything reaches a family; confidence on every number; "report a mistake" on every family view; a correction updates all outputs |
-| 4 | Numbers turn into labels or ranking ("slowest in the team") | Medium | High | No ranks or comparisons in family views; no score of a child anywhere; the AI tone rules for minors (`docs/AI.md` section 2.6); team totals without names |
+| 4 | Numbers turn into labels or ranking ("slowest in the team") | Medium | High | No ranks or comparisons in family views; no score of a child anywhere; the AI tone rules for minors (`docs/standards/AI.md` section 2.6); team totals without names |
 | 5 | Automated decisions about a child (selection, dropping) | Low | High | No automated decision; a coach decides; stated in the academy notice and the privacy policy |
 | 6 | Health inferred from workload data | Medium | Medium | Numbers only; no injury or fatigue labels; no join with medical or safeguarding records |
 | 7 | Children without consent are filmed | High | Medium | Excluded tracks, no stored numbers, blurred in shared clips, raw video coach-only and deleted after 30 days, field sign |
@@ -880,7 +880,7 @@ high; counsel is asked to confirm (section 18).
 ## 18. Sign-off
 
 Counsel and the privacy contact review this assessment as part E of the AI sign pack
-(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, ACA-1419). The owner signs there; that signature is
+(`docs/history/reviews/ai-sign-pack-2026-11-26/README.md`, ACA-1419). The owner signs there; that signature is
 the sign-off of this file, and a copy of the result is recorded below. Nothing here goes live before it.
 
 **Checklist for the reviewer**

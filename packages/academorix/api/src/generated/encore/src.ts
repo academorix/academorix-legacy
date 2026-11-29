@@ -1387,7 +1387,7 @@ export namespace src {
     export type RunStatus = "not_started" | "in_progress" | "complete"
 
     /**
-     * `docs/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these.
+     * `docs/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these.
      */
     export type SampleSize = "none" | "minimal" | "full"
 

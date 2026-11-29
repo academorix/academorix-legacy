@@ -20,7 +20,7 @@ one pipeline:
 
 The design keeps the existing conventions: flows in `apps/mobile/.maestro/journeys/`, shared
 steps in `apps/mobile/.maestro/subflows/`, the password only from `-e DEMO_PASSWORD`, the real
-backend only (`docs/TESTING.md`).
+backend only (`docs/runbooks/TESTING.md`).
 
 ## Applicable Standards
 
@@ -28,9 +28,9 @@ backend only (`docs/TESTING.md`).
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `AGENTS.md` rules 1, 5, 6, 7, 10                    | hooks only, persona is presentation, accessible labels, native feel, tenant from session                 |
 | `.agents/rules/secrets.md`                          | no password, key or token in a flow, baseline, log or CI variable — `DEMO_PASSWORD` from Infisical `/ci` |
-| WCAG 2.2 AA (`docs/TESTING.md` "What a pass means") | contrast, labels, focus order, no colour-only signal                                                     |
+| WCAG 2.2 AA (`docs/runbooks/TESTING.md` "What a pass means") | contrast, labels, focus order, no colour-only signal                                                     |
 | App Store Review Guidelines 5.1.1(v), 4.8, 2.1      | account deletion, Sign in with Apple parity, complete app (no dead ends)                                 |
-| `docs/MOBILE-RELEASE.md`                            | EAS profiles, environments, AASA                                                                         |
+| `docs/history/MOBILE-RELEASE.md`                            | EAS profiles, environments, AASA                                                                         |
 
 ## Glossary
 
@@ -528,7 +528,7 @@ assume field names beyond `build_id` and `flow_path`.
 `maestro test`, compare screenshots, upload artefacts. Used when EAS concurrency or the
 `maestro` job type is unavailable.
 
-**Local** — unchanged from `docs/TESTING.md`: iPhone 17 Pro simulator, Metro `:8082`,
+**Local** — unchanged from `docs/runbooks/TESTING.md`: iPhone 17 Pro simulator, Metro `:8082`,
 `sign-in-live.yaml`. The iPad run uses a second booted simulator that no other session uses.
 
 ### Known issues: root causes and fixes
@@ -633,7 +633,7 @@ by each owner's retention rules — messages 7y/2y, ledger kept).
 | Contract | Playwright (no browser)                 | data each screen needs, isolation negatives                                                                                   | `tests/e2e/mobile-contract/`              |
 | Journey  | Maestro                                 | J1–J6, E1–E4, Coming-soon sweep, screenshot tour                                                                              | `apps/mobile/.maestro/journeys/`          |
 | Visual   | pixelmatch                              | baselines per device/locale/theme                                                                                             | `apps/mobile/.maestro/baselines/`         |
-| Manual   | Device Checklist                        | Split View, VoiceOver, XXL, Face ID, push, camera, Apple Pay, real iPad                                                       | design § Manual matrix, `docs/TESTING.md` |
+| Manual   | Device Checklist                        | Split View, VoiceOver, XXL, Face ID, push, camera, Apple Pay, real iPad                                                       | design § Manual matrix, `docs/runbooks/TESTING.md` |
 
 ### Manual matrix (Device Checklist groups)
 
@@ -643,7 +643,7 @@ by each owner's retention rules — messages 7y/2y, ledger kept).
 | M2 VoiceOver                           | iPhone + iPad          | sign-in, each tab, register, pay sheet, pickup code, settings; rotor headings; sheets announced | human                      |
 | M3 XXL + Bold Text + Increase Contrast | iPhone                 | each tab, invoice, register, settings                                                           | human                      |
 | M4 Arabic + Russian read-through       | iPhone + iPad          | every `A` route screenshot reviewed by a reader of the language                                 | human (owner / translator) |
-| M5 Face ID, push, camera, Apple Pay    | iPhone (TestFlight)    | `docs/TESTING.md` § Physical-device-only checks                                                 | human                      |
+| M5 Face ID, push, camera, Apple Pay    | iPhone (TestFlight)    | `docs/runbooks/TESTING.md` § Physical-device-only checks                                                 | human                      |
 | M6 Offline                             | iPhone (airplane mode) | register + RSVP offline, reconnect, conflict                                                    | human (task 17.4)          |
 
 ### Out of scope for automated testing

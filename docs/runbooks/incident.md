@@ -28,7 +28,7 @@ When the monitors confirm a failure (section 1: 2 failed checks from 2 regions),
 | Identified, Monitoring, any update, any detail | The person on call | Written by hand; at least every 30 minutes (section 2). |
 | Resolved | The person on call | Written by hand after checking the monitors are green. A monitor going green does **not** resolve the incident by itself. |
 
-Why: a cause, an impact on data or an all-clear is a statement the company makes. A monitor can say a check failed; it cannot know why, who is affected, or that it is over. A suspected data exposure never goes on the status page automatically (section 2 step 4, and `docs/legal/`).
+Why: a cause, an impact on data or an all-clear is a statement the company makes. A monitor can say a check failed; it cannot know why, who is affected, or that it is over. A suspected data exposure never goes on the status page automatically (section 2 step 4, and `docs/policies/legal/`).
 
 Setup (**You**, in the Better Stack status-page settings): switch on the automatic incident from a confirmed monitor with the fixed "Investigating" text above, and switch off automatic updates and automatic resolve. The self-hosted Gatus page (`infra/platform/config/gatus.yaml`) shows check results only and posts no incident text at all.
 

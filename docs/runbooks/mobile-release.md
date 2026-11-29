@@ -2,14 +2,14 @@
 
 The complete record of how the Academorix app (`apps/mobile`, Expo SDK 57 + EAS) reaches App Store
 Connect / TestFlight and Google Play Console, written so each manual step can be automated later.
-Compiled 2026-10-14 from `docs/MOBILE-RELEASE.md`, `apps/mobile/{eas.json,app.json,app.config.ts,
+Compiled 2026-10-14 from `docs/history/MOBILE-RELEASE.md`, `apps/mobile/{eas.json,app.json,app.config.ts,
 store.config.json,store/**,.eas/workflows/**}`, `.github/workflows/release.yml`, ADR 0008, REMAINING-TASKS
 section 4, `docs/history/REMAINING-TASKS.md` section 18, git history and earlier session transcripts.
 
 Conventions: `TODO(verify)` marks a fact that could not be confirmed from the repo or history. No
 secret value appears here, only names and where each one lives. Run every `eas` command from
 `apps/mobile`. This file is the runbook (the full record plus the automation plan);
-`docs/MOBILE-RELEASE.md` is now only a pointer here.
+`docs/history/MOBILE-RELEASE.md` is now only a pointer here.
 
 ## 1. Overview and current state
 
@@ -48,13 +48,13 @@ deletion; demo account on production; screenshots; privacy label and Data safety
 
 Known doc drift to fix while automating (do not trust these without checking):
 
-- `docs/MOBILE-RELEASE.md` says `runtimeVersion` uses the `fingerprint` policy. `app.json` has
+- `docs/history/MOBILE-RELEASE.md` says `runtimeVersion` uses the `fingerprint` policy. `app.json` has
   `appVersion` (commit `6f3373a2` pinned it so local EAS builds match). Under `appVersion`, an OTA
   update reaches every build with the same `version`, even if the native layer differs, so a native
   change needs a version bump. `staging.yml` now decides build versus update by `runtime_version` (not
   `fingerprint`), and `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails when a workflow
   matches builds by fingerprint under `appVersion`. Verified 2026-10-25: `app.json` has `appVersion` and the lint check enforces it; change both together if the policy ever changes.
-- `docs/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
+- `docs/history/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
   made them manual (`workflow_dispatch` only) to save EAS credits. Verified 2026-10-25:
   `apps/mobile/.eas/workflows/preview.yml` is `workflow_dispatch` only.
 - The old store checklist said there is no third-party login (section 19 of `docs/history/REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
@@ -63,7 +63,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 - Resolved: `store/APP-PRIVACY.md` (Diagnostics → Crash Data) and `store/PLAY-CONSOLE.md` (Families SDK
   table, crash logs) declare Sentry (`@sentry/react-native`, ADR 0008). Both stay true only while the
   Sentry project keeps "Prevent Storing of IP Addresses" on (owner decision 2026-10-18).
-- `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
+- `docs/history/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
   contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) but
   `phone` is still blank in `store.config.json` (`demoUsername` is now `review@academorix.com`).
 
@@ -164,7 +164,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (test key; production deliberately unset, `lib/stripe.ts`
    refuses live keys), `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY` (optional), file vars
    above, `GOOGLE_IOS_URL_SCHEME` (public; without it the iOS Google button is hidden). Table in
-   `docs/MOBILE-RELEASE.md`. Check names: `eas env:list --environment production`.
+   `docs/history/MOBILE-RELEASE.md`. Check names: `eas env:list --environment production`.
 3. **Sentry (ADR 0008).** DSN is config, not a secret. For source-map upload add `SENTRY_AUTH_TOKEN`
    (EAS secret, sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` to the EAS environments; `app.config.ts`
    adds the plugin only when the token exists. `TODO(verify)` whether these three are set.
@@ -224,7 +224,7 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `docs/hist
   **Demo account for store review (row 19.3), who does what.**
   - *What it is:* the one fictional production academy, **Academorix Demo Academy** (slug `review`, flagged
     `tenants.is_demo`), made by `POST /ops/seed-demo` with `{ "mode": "review" }` (steps and guards:
-    `docs/staging.md` "App Store review academy (production)"; accounts and contents: `docs/DEMO-ACCOUNTS.md`).
+    `docs/runbooks/staging.md` "App Store review academy (production)"; accounts and contents: `docs/standards/DEMO-ACCOUNTS.md`).
     The guardian is `review@academorix.com` (Sara Al Mansoori: two children, sessions this week, paid and open
     invoices, a form to sign, two pickup people); the coach is `review-coach@academorix.com`. Billing crons,
     campaigns and the trial sweep skip it and no mail goes to its other people.

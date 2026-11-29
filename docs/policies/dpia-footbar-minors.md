@@ -12,10 +12,10 @@
 
 Related: `services/coaching/wearables/AGENTS.md` and `README.md`, `AGENTS.md` (PII table: Footbar rows),
 `docs/policies/dpia-stylised-avatars.md` (the shape this note follows), `docs/policies/dpia-video-analysis.md`
-(fuses Footbar data with video), `docs/policies/tenant-erasure.md`, `docs/legal/v1.0/dpa.en.md` (Annex A lists
+(fuses Footbar data with video), `docs/policies/tenant-erasure.md`, `docs/policies/legal/v1.0/dpa.en.md` (Annex A lists
 "wearable data, where a guardian connects a device"; Annex C lists Footbar), `apps/mobile/store/APP-PRIVACY.md`,
 ACA-932 (store privacy text on wearables). The consent wording the family and staff see is in the review sheet
-`docs/reviews/footbar-consent/footbar-consent-review.csv` (made by `make.mjs` in the same folder).
+`docs/history/reviews/footbar-consent/footbar-consent-review.csv` (made by `make.mjs` in the same folder).
 
 ## 1. Status today
 
@@ -35,7 +35,7 @@ ACA-932 (store privacy text on wearables). The consent wording the family and st
 | Item | Answer | Source |
 | --- | --- | --- |
 | Purpose | Show an athlete's measured training and match load (distance, sprints, speed, shots, 5-minute splits) to their coaches, guardians and the athlete. Match sessions to the academy's schedule. Suggest PlayerCard rating changes that a coach must approve. | `packages/academorix/domain/src/wearables.ts` (header, `applySuggestion`), `services/coaching/wearables/README.md` |
-| Controller / processor | The academy is the controller. Figentra Technologies FZ-LLC is the processor. Footbar is a sub-processor (DPA Annex C: "Footbar — optional wearables integration, only when a guardian consents"). | `docs/legal/v1.0/dpa.en.md` §17 |
+| Controller / processor | The academy is the controller. Figentra Technologies FZ-LLC is the processor. Footbar is a sub-processor (DPA Annex C: "Footbar — optional wearables integration, only when a guardian consents"). | `docs/policies/legal/v1.0/dpa.en.md` §17 |
 | Subjects | Football athletes of the academy, **mostly children**. Only athletes with an active enrolment in a sport Footbar supports (football) can connect. | `checkCanConnect` in `wearables.ts`; `WEARABLE_PROVIDERS.footbar.sports = ["football"]` |
 | Device | Footbar Meteor tracker. The platform app uses the scope `read_from_trackers` (the academy's own fleet of trackers lent to players), decided 2026-09-28. | `WEARABLE_PROVIDERS.footbar` |
 | Data in (from Footbar) | Session list and session detail: title, activity (match, small-sided, training, running), position, start and end, metrics in SI units. Profile: user id, nickname, preferred foot, preferred position, first and last name (read to confirm the link). | `packages/academorix/footbar/src/schemas.ts`, `wearables.ts` (`WearableMetrics`) |
@@ -75,7 +75,7 @@ in this service (`names.ts`), except `requested_by_name` above.
 | --- | --- | --- |
 | Our hosting | Google Cloud, Doha, Qatar (me-central1), backups in the same region; planned move to AWS UAE (me-central-1) with 14 days' notice. | DPA §8 |
 | Footbar API | `https://api.footbar.com` (OAuth 2 with PKCE, then REST). One Academorix platform app serves every academy. | `packages/academorix/footbar/src/pkce.ts`, `README.md` |
-| Footbar's processing location | TO CONFIRM: where Footbar stores and processes data. Not stated in our DPA (CHANGES.md §10 item 16) or on the Trust page ("Not stated in our DPA"). | `docs/legal/v1.0/CHANGES.md`; `apps/landing/lib/marketing/content/docs/land/trust.ts` |
+| Footbar's processing location | TO CONFIRM: where Footbar stores and processes data. Not stated in our DPA (CHANGES.md §10 item 16) or on the Trust page ("Not stated in our DPA"). | `docs/policies/legal/v1.0/CHANGES.md`; `apps/landing/lib/marketing/content/docs/land/trust.ts` |
 | Footbar contract | TO CONFIRM: a signed processor agreement (DPA) with Footbar, its terms on children's data, sub-processors, deletion on request and breach notice. | — |
 | What flows to Footbar from us | The OAuth authorise and token calls, and API reads naming the Footbar user id and session ids. We send no name, date of birth or academy record. The family signs in to Footbar on Footbar's page; their Footbar password never reaches the academy. | `connect.ts`, `footbar.ts`; catalog key `mobile.footbar.connect.password` |
 | What flows from Footbar | Session data (section 2). Webhooks are unsigned "hints": the body is never trusted, the service re-fetches through the API. The webhook path carries a secret token. | `webhook.ts`, `AGENTS.md` (wearables) |
@@ -167,7 +167,7 @@ academy until F1, F2 and F7 are done and this note is signed.
 11. Footbar sends its own 0–5 rating for a match, and we store it (`rating` in `WearableMetrics`,
     `packages/academorix/domain/src/wearables.ts`). The consent screen lists distance, sprints, top speed, shots,
     passes and splits, but not the rating. Must the family be told that a third party's rating of their child is
-    imported? The wording review is in `docs/reviews/footbar-consent/sheet-counsel.md`.
+    imported? The wording review is in `docs/history/reviews/footbar-consent/sheet-counsel.md`.
 
 ## 11. Owner decisions still open
 

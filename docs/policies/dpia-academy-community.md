@@ -435,7 +435,7 @@ Conditions attached to going live:
 7. The store answers in `docs/runbooks/store-ugc-answers.md` are submitted, and the 1.1.0 build is
    live in both stores, before the community is switched on (owner, 2026-11-12).
 8. The role walkthrough has no open launch-relevant defect
-   (`docs/reviews/community-2026-11-11/README.md`).
+   (`docs/history/reviews/community-2026-11-11/README.md`).
 9. This assessment is reviewed by a data protection lawyer within 60 days of launch, with the AI
    assessment.
 10. Review after the first 30 days of real use: reports, holds, child-safety reports, pauses and any

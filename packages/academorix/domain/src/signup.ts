@@ -225,7 +225,7 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
 }
 
 /**
- * The data processing agreement an academy accepts when it is founded (`docs/legal/v1.0.1/dpa.*.md`,
+ * The data processing agreement an academy accepts when it is founded (`docs/policies/legal/v1.0.1/dpa.*.md`,
  * version 1.0.1, the text the site serves; the academy is the controller,
  * Figentra Technologies FZ-LLC the processor). Tenancy records the version on the academy with when
  * and by whom (`tenants.dpa_version_accepted`, `dpa_accepted_at`, `dpa_accepted_by`); an academy

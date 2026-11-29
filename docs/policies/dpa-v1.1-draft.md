@@ -4,9 +4,9 @@ Status: **draft for the DPO's review. Not signed and not published.** Prepared o
 owner's "apply all recommendations" decision. Not legal advice; no lawyer has reviewed it. Article numbers in section 3
 are given for the reviewer to confirm against the official texts.
 
-Base text: DPA v1.0, `docs/legal/v1.0/dpa.en.md` (effective 1 December 2026). This file lists only the clauses that
+Base text: DPA v1.0, `docs/policies/legal/v1.0/dpa.en.md` (effective 1 December 2026). This file lists only the clauses that
 change, with the full replacement text, then maps the DPA to the UAE and KSA personal data protection laws. When the
-DPO and the owner have signed, the replacement text goes into `docs/legal/v1.1/dpa.en.md` and the Arabic version, and
+DPO and the owner have signed, the replacement text goes into `docs/policies/legal/v1.1/dpa.en.md` and the Arabic version, and
 then into the website's legal source (`apps/landing/lib/marketing/content/docs/legal.ts` and `content/ar/legal.ts`).
 
 Companion documents: the privacy assessment `docs/policies/dpia-pilot-child-data.md` and the sub-processor list

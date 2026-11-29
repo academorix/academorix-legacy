@@ -58,7 +58,7 @@ Approved by the owner on 2026-11-12.
    - the App Store and Google Play user-generated-content answers are updated;
    - the 1.1.0 build is live in both stores;
    - the role walkthrough has no open launch-relevant defect
-     (`docs/reviews/community-2026-11-11/README.md`).
+     (`docs/history/reviews/community-2026-11-11/README.md`).
 3. **Video stays off** (`CloudflareStream` = `off`) until the Cloudflare checklist (`design.md` §9)
    and a smoke test on a real account are done.
 4. **Buffer publishing stays off** (`community.externalPublishing`) until a lawyer has read the

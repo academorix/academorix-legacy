@@ -86,7 +86,7 @@ iPhone, Russian translation sign-off, account-deletion policy).
 **Constraints:** `AGENTS.md` rules 1–10 (hooks only, sport-agnostic, money in minor units,
 persona is presentation, light + dark, accessible labels, tenant from session);
 `.agents/rules/secrets.md` (no password, key or token in a flow, a fixture or a log — Maestro
-reads `-e DEMO_PASSWORD`); `docs/TESTING.md` (real backend, no fixture mode); no simulator is
+reads `-e DEMO_PASSWORD`); `docs/runbooks/TESTING.md` (real backend, no fixture mode); no simulator is
 assumed free during authoring — flows are written, not run, by this spec's first wave.
 
 **Sources:**
@@ -99,8 +99,8 @@ assumed free during authoring — flows are written, not run, by this spec's fir
 | `apps/mobile/lib/i18n.tsx`, `packages/figentra/i18n/definitions/index.ts`                                                                                                                             | locales, restart flow, no `ru`                       |
 | `apps/mobile/components/tab-stack.tsx`, `components/ui/typography.tsx`                                                                                                                       | Latin heading font, tracking                         |
 | `apps/mobile/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
-| `apps/mobile/.maestro/**`, `docs/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
-| `REMAINING-TASKS.md` section 4, `docs/history/MOBILE-UI-AUDIT.md`, `docs/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
+| `apps/mobile/.maestro/**`, `docs/runbooks/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
+| `REMAINING-TASKS.md` section 4, `docs/history/MOBILE-UI-AUDIT.md`, `docs/history/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
 | `services/platform/tenancy/dev-seed-world.ts`                                                                                                                                                         | seed fallbacks                                       |
 
 ## Introduction
@@ -131,7 +131,7 @@ Maestro flows, screenshot assertions, API contract specs, CI; the fixes listed i
 **Out of scope:** Android device coverage beyond a smoke run on one emulator (a later spec);
 console and landing tests (`tests/e2e` projects already cover them); building the modules that
 are off (studio, wallet, messages …) — this spec only makes their entry points honest; Apple Pay
-and real cards (physical-device checklist in `docs/TESTING.md`).
+and real cards (physical-device checklist in `docs/runbooks/TESTING.md`).
 
 **Measurable success:** the six top journeys pass on iPhone 17 Pro and iPad Pro 13" simulators in
 `en` and `ar` in CI (criterion 6.1, 9.2); the inventory check reports 0 routes missing from the
@@ -150,14 +150,14 @@ inventory (criterion 1.3); the sign-out isolation flow passes across three perso
 | Text Size           | `default` or `XXL` (iOS Accessibility Extra Extra Extra Large, the largest accessibility size).                                                                                                            |
 | Matrix Cell         | One combination of Route × Device Class × Locale × Theme × Text Size × Screen Reader, marked `auto`, `manual` or `n/a`.                                                                                    |
 | Journey             | A Maestro flow that signs in as a seeded Persona Account, performs a task and signs out.                                                                                                                   |
-| Persona Account     | A seeded person from `docs/DEMO-ACCOUNTS.md`: Lina Park (coach), Omar Haddad (coach + parent), Sara Al Mansoori and Khalid Al Mansoori (guardians), Zain Rahman (athlete, 15), Maya Khoury (athlete, 19).  |
+| Persona Account     | A seeded person from `docs/standards/DEMO-ACCOUNTS.md`: Lina Park (coach), Omar Haddad (coach + parent), Sara Al Mansoori and Khalid Al Mansoori (guardians), Zain Rahman (athlete, 15), Maya Khoury (athlete, 19).  |
 | Seeded Backend      | Local `encore run` after `pnpm --filter @academorix/backend seed:dev`, or staging after `tools/scripts/seed-env.sh staging`.                                                                               |
 | Screenshot Baseline | A reviewed PNG per Journey step × Device Class × Locale × Theme stored under `apps/mobile/.maestro/baselines/`.                                                                                            |
 | Contract Spec       | A Playwright API test in `tests/e2e/mobile-contract/` that calls the endpoint behind a screen's hooks as a Persona Account and checks the response shape and the data the screen needs.                    |
 | Disabled Module     | A module whose `MODULE_FLAGS` entry has `pilot: false`, in a staging or production build.                                                                                                                  |
 | Entry Point         | A tab, row, button or link that navigates to a Route.                                                                                                                                                      |
 | Session Isolation   | After sign-out and a different person's sign-in, no data, setting or device registration of the previous person is visible or active.                                                                      |
-| Device Checklist    | The manual checks in design.md § "Manual matrix" plus `docs/TESTING.md` § "Physical-device-only checks".                                                                                                   |
+| Device Checklist    | The manual checks in design.md § "Manual matrix" plus `docs/runbooks/TESTING.md` § "Physical-device-only checks".                                                                                                   |
 
 ## Requirements
 
@@ -367,7 +367,7 @@ does not show my children's medical cards.
 
 #### Acceptance Criteria
 
-1. THE academorix.com origin SHALL serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` as specified in `docs/MOBILE-RELEASE.md` step 8.
+1. THE academorix.com origin SHALL serve `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` as specified in `docs/history/MOBILE-RELEASE.md` step 8.
 2. WHEN `https://academorix.com/s/<token>` or `/ar/s/<token>` is opened on a device with the app, THE Mobile App SHALL open `/s/[token]`.
 3. WHEN any `academorix://<route>` link from the Route Inventory is opened while signed out, THE Mobile App SHALL show sign-in and SHALL continue to the Route after sign-in.
 

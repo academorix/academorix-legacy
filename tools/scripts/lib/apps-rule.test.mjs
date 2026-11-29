@@ -136,7 +136,7 @@ test("the files the rule leaves alone", () => {
     "apps/web/AGENTS.md",
     "docs/standards/ui.md",
     "docs/runbooks/ci.md",
-    "docs/staging.md",
+    "docs/runbooks/staging.md",
     "docs/api/measures.json",
     "tools/scripts/deploy-frontends.sh",
   ])

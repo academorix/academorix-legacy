@@ -383,7 +383,7 @@ SQLite queue is on the device only.
 - **Device checklist** (human): physical iPad at a desk with Wi-Fi toggled, camera scan in
   real light, a push on a locked phone showing no child name, the shared-device relock.
 - **Seed**: add front-desk, finance and medical demo staff to `services/platform/tenancy/dev-seed-world.ts`
-  and `docs/DEMO-ACCOUNTS.md` (no passwords in the file).
+  and `docs/standards/DEMO-ACCOUNTS.md` (no passwords in the file).
 
 ## Open Questions
 

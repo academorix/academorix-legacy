@@ -1,6 +1,6 @@
 # OpenCode prompts: finish everything in Linear
 
-> **Retired.** OpenCode delegation was superseded (ADR 0001, status Superseded 2026-10-15); work now runs as Claude Code lanes on the build box. These prompts also tell the coordinator to read `docs/HANDOVER.md` section 0, itself a historical snapshot. Kept in place because `.opencode/agent/coordinator.md` names it; archive target: `docs/archive/2026/OPENCODE-PROMPTS.md`.
+> **Retired.** OpenCode delegation was superseded (ADR 0001, status Superseded 2026-10-15); work now runs as Claude Code lanes on the build box. These prompts also tell the coordinator to read `docs/history/HANDOVER.md` section 0, itself a historical snapshot. Kept in place because `.opencode/agent/coordinator.md` names it; archive target: `docs/history/archive/2026/OPENCODE-PROMPTS.md`.
 
 These are paste-ready prompts for the OpenCode **coordinator** (Kimi K3) in `~/Projects/academorix-opencode`.
 They read **Linear live** (team ACA; projects **v1.0 Launch (pilot)**, **v1.1**, **v1.2**, **Later**), so they don't go stale.
@@ -16,7 +16,7 @@ They read **Linear live** (team ACA; projects **v1.0 Launch (pilot)**, **v1.1**,
 
 ## P0. Start of every session
 ```
-Read docs/HANDOVER.md §0 and .opencode/rules/coordination.md. Delegate a read-only @explore subagent to run /state and report in under 15 lines: what's live, what's in flight, open PRs, and the next §0 queue item. Do no work in this main session.
+Read docs/history/HANDOVER.md §0 and .opencode/rules/coordination.md. Delegate a read-only @explore subagent to run /state and report in under 15 lines: what's live, what's in flight, open PRs, and the next §0 queue item. Do no work in this main session.
 ```
 
 ## P1. Linear sync (run after every batch)

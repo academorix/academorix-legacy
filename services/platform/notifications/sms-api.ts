@@ -126,9 +126,26 @@ export const messagingUsage = api(
           "notifications_missing_permission_marketing_view",
           "missing permission marketing.view",
         );
-      const limit = await managedLimit(a.tenantID);
-      return { items: await inTenant(a, (em) => managedUsage(em, limit)) };
+      return { items: await usageOf(a) };
     }),
+);
+
+/** This month's managed sends of the session's academy (BYO is unlimited, never counted). */
+async function usageOf(a: Caller): Promise<ManagedUsage[]> {
+  const limit = await managedLimit(a.tenantID);
+  return inTenant(a, (em) => managedUsage(em, limit));
+}
+
+/**
+ * `POST /internal/notifications/managed-usage` — the same counts for another service that has
+ * already decided who may see them: tenancy's usage ledger (R1-73, ACA-840) answers billing
+ * managers (`settings.billing.manage`), who may hold neither `marketing.view` nor
+ * `settings.tenant.edit`. The tenant is the session's; nothing is written.
+ */
+export const managedSendUsage = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/notifications/managed-usage" },
+  async (): Promise<{ items: ManagedUsage[] }> =>
+    guard(async () => ({ items: await usageOf(tenantCaller()) })),
 );
 
 interface SmsProviderInputWire extends Idem {

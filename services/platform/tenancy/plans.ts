@@ -63,6 +63,7 @@ import { foundingTerms } from "./founding-terms";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
 import { billingCatalogue } from "./billing-catalogue";
+import { planOverage, type PlanOverageWire } from "./plan-overage";
 import { getOrm } from "./orm";
 
 /*
@@ -362,6 +363,13 @@ export interface AcademyPlanWire {
     currency: string;
     held: boolean;
   }[];
+  /**
+   * R1-73 (ACA-840): what the plan bills above its allowance this month from today's counts, in
+   * the academy's currency (`planOverage`): athletes past the tolerance, extra branches / staff
+   * logins, the best-price adjustment. Null outside an active self-serve plan, and for members
+   * without `settings.billing.manage` (it says what the academy pays).
+   */
+  overage: PlanOverageWire | null;
 }
 
 /** H1: the charge for every self-serve plan and interval (see `AcademyPlanWire.prices`). */
@@ -400,6 +408,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   const priceAt = priceNow();
   const cat = await billingCatalogue(priceAt);
   const quote = await pricingQuoteOf(em, sub, priceAt);
+  const usage = { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) };
   return {
     plan: s?.plan ?? null,
     name: def?.name ?? "Custom",
@@ -408,7 +417,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     trialKind: trialKindOf(s),
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
-    usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
+    usage,
     entitlements: def
       ? {
           features: [...def.features],
@@ -435,6 +444,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
       currency: quote.currency,
     },
     prices: planPrices(quote, sub, priceAt, cat),
+    overage: planOverage(s?.plan ?? null, s?.status ?? null, usage, quote.currency),
   };
 }
 
@@ -517,7 +527,7 @@ export const academyPlan = api(
       const canManageBilling = can(a, "settings.billing.manage", null);
       return canManageBilling
         ? { ...view, canManageBilling }
-        : { ...view, offer: null, canManageBilling };
+        : { ...view, offer: null, overage: null, canManageBilling };
     }),
 );
 

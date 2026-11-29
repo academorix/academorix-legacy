@@ -30,6 +30,8 @@ export const signupKeys = {
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
+  // Under the billing key, so a plan change or a purchase refreshes the usage ledger too.
+  billingUsage: ["academyBilling", "usage"] as const,
 };
 
 /** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
@@ -206,6 +208,21 @@ export const useAcademyBilling = (enabled = true) => {
   return useQuery({
     queryKey: signupKeys.billing,
     queryFn: () => api.academyBilling(),
+    enabled,
+    retry: false,
+  });
+};
+
+/**
+ * The month's metered usage against the plan's allowances (R1-73, ACA-840). Only for
+ * `settings.billing.manage`: pass `enabled` from the plan view's `canManageBilling`. Under the
+ * billing key, so a plan change refreshes it.
+ */
+export const useAcademyUsageLedger = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.billingUsage,
+    queryFn: () => api.academyUsageLedger(),
     enabled,
     retry: false,
   });

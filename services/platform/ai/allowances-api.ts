@@ -74,6 +74,41 @@ export function videoRemaining(v: {
   return v.academyCap === null ? fromPlan : Math.min(fromPlan, Math.max(0, v.academyCap - v.used));
 }
 
+/** Both meters of the session's academy, read for whoever the endpoint has already let in. */
+async function allowancesOf(a: ReturnType<typeof tenantCaller>): Promise<AiAllowancesWire> {
+  const l = await limitsOf(a);
+  let sidekick: SidekickMeterWire | null = null;
+  if (l.tokenPriced) {
+    const used = (await withTenant(await getOrm(), a, (em) => creditsThisMonth(em, null))).academy;
+    sidekick = {
+      used,
+      allowance: l.allowance,
+      academyCap: l.academyCap,
+      packsLeft: l.topUpsLeft,
+      remaining: academyRemaining(used, l),
+    };
+  }
+  let video: VideoMeterWire | null = null;
+  if (await videoAllowanceOn()) {
+    const v = await videoMonth(a);
+    video = {
+      used: v.used,
+      reserved: v.reserved,
+      allowance: v.allowance,
+      academyCap: v.academyCap,
+      packsLeft: v.packsLeft,
+      remaining: videoRemaining(v),
+      minutesPerVideo: VIDEO_MINUTES_PER_UNIT,
+    };
+  }
+  return {
+    month: aiCreditMonth(),
+    resetsAt: aiCreditResetsAt().toISOString(),
+    sidekick,
+    video,
+  };
+}
+
 export const aiAllowances = api(
   { expose: true, auth: true, method: "GET", path: "/ai/allowances" },
   async (): Promise<AiAllowancesWire> =>
@@ -84,37 +119,16 @@ export const aiAllowances = api(
           "ai_missing_permission_settings_tenant_edit",
           "missing permission settings.tenant.edit",
         );
-      const l = await limitsOf(a);
-      let sidekick: SidekickMeterWire | null = null;
-      if (l.tokenPriced) {
-        const used = (await withTenant(await getOrm(), a, (em) => creditsThisMonth(em, null)))
-          .academy;
-        sidekick = {
-          used,
-          allowance: l.allowance,
-          academyCap: l.academyCap,
-          packsLeft: l.topUpsLeft,
-          remaining: academyRemaining(used, l),
-        };
-      }
-      let video: VideoMeterWire | null = null;
-      if (await videoAllowanceOn()) {
-        const v = await videoMonth(a);
-        video = {
-          used: v.used,
-          reserved: v.reserved,
-          allowance: v.allowance,
-          academyCap: v.academyCap,
-          packsLeft: v.packsLeft,
-          remaining: videoRemaining(v),
-          minutesPerVideo: VIDEO_MINUTES_PER_UNIT,
-        };
-      }
-      return {
-        month: aiCreditMonth(),
-        resetsAt: aiCreditResetsAt().toISOString(),
-        sidekick,
-        video,
-      };
+      return allowancesOf(a);
     }),
+);
+
+/**
+ * `POST /internal/ai/allowances` — the same two meters for another service that has already
+ * decided who may see them: tenancy's usage ledger (R1-73, ACA-840) answers billing managers
+ * (`settings.billing.manage`) only. The tenant is the session's; nothing is written.
+ */
+export const academyAllowancesInternal = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/allowances" },
+  async (): Promise<AiAllowancesWire> => guard(async () => allowancesOf(tenantCaller())),
 );

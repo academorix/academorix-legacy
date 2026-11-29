@@ -200,6 +200,14 @@ export namespace tenancy {
             currency: string
             held: boolean
         }[]
+
+        /**
+         * R1-73 (ACA-840): what the plan bills above its allowance this month from today's counts, in
+         * the academy's currency (`planOverage`): athletes past the tolerance, extra branches / staff
+         * logins, the best-price adjustment. Null outside an active self-serve plan, and for members
+         * without `settings.billing.manage` (it says what the academy pays).
+         */
+        overage: PlanOverageWire | null
     }
 
     export interface AcademyPlanWire {
@@ -326,6 +334,18 @@ export namespace tenancy {
             currency: string
             held: boolean
         }[]
+
+        /**
+         * R1-73 (ACA-840): what the plan bills above its allowance this month from today's counts, in
+         * the academy's currency (`planOverage`): athletes past the tolerance, extra branches / staff
+         * logins, the best-price adjustment. Null outside an active self-serve plan, and for members
+         * without `settings.billing.manage` (it says what the academy pays).
+         */
+        overage: PlanOverageWire | null
+    }
+
+    export interface AcademyUsageLedgerWire {
+        ledger: UsageLedgerWire | null
     }
 
     export interface AcceptAgreementRequest {
@@ -1745,6 +1765,39 @@ export namespace tenancy {
         brandColor: string | null
     }
 
+    export type OverageLineKey = "athletes" | "extra_branch" | "extra_staff_login" | "best_price_adjustment"
+
+    export interface PlanOverageWire {
+        currency: string
+        /**
+         * The athlete price: included on the plan, never billed up to `free`, `perExtraMinor` each past it.
+         */
+        athletes: {
+            included: number
+            free: number
+            perExtraMinor: number
+            /**
+             * Athletes past `free` today; null when the server could not count athletes.
+             */
+            extra: number | null
+        }
+
+        /**
+         * Lines above the plan price, integer minor units; `units` is how many extras the line bills (0
+         * on the adjustment, which is negative). Empty when nothing is billed above the plan.
+         */
+        lines: {
+            key: OverageLineKey
+            units: number
+            amountMinor: number
+        }[]
+
+        /**
+         * Sum of `lines` (never below 0).
+         */
+        totalMinor: number
+    }
+
     export interface PoliciesWire {
         /**
          * The platform allows starter texts (counsel approved).
@@ -2878,6 +2931,92 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
+    export interface UsageLedgerLineWire {
+        key: UsageMeterKey
+        unit: UsageUnit
+        past: UsagePast
+        /**
+         * True when the server could not read this meter's count this time.
+         */
+        unread: boolean
+
+        /**
+         * Counted this month; null when not read.
+         */
+        used: number | null
+
+        /**
+         * Never-metered sends this month (messages only); null when not read or not a message meter.
+         */
+        notCounted: number | null
+
+        /**
+         * The plan's monthly allowance; null = no plan limit.
+         */
+        included: number | null
+
+        /**
+         * Units past the allowance (0 when inside it or not read).
+         */
+        over: number
+
+        /**
+         * The academy's own cap (packs meters); null = none.
+         */
+        cap: number | null
+
+        /**
+         * Purchased units left (packs meters); null when not read or not a packs meter.
+         */
+        packsLeft: number | null
+
+        /**
+         * The alert level; null when not read.
+         */
+        state: UsageState | null
+
+        /**
+         * The usage price of one unit past the allowance, integer minor units; null when not rated.
+         */
+        perUnitMinor: number | null
+
+        /**
+         * What `over` comes to, integer minor units (0 unless rated and past the allowance).
+         */
+        amountMinor: number
+    }
+
+    export interface UsageLedgerWire {
+        currency: string
+        /**
+         * The calendar month (UTC) the ledger covers, `YYYY-MM`.
+         */
+        month: string
+
+        lines: UsageLedgerLineWire[]
+        /**
+         * Sum of the lines' `amountMinor`.
+         */
+        totalMinor: number
+    }
+
+    export type UsageMeterKey = "sms" | "whatsapp" | "ai_credits" | "video" | "storage"
+
+    /**
+     * What happens past the allowance: rated at the usage price, drawn from packs, or refused.
+     */
+    export type UsagePast = "rated" | "packs" | "refused"
+
+    /**
+     * The meter's alert level this month.
+     */
+    export type UsageState = "ok" | "near" | "used_up" | "over" | "at_cap"
+
+    /**
+     * What a line counts in.
+     */
+    export type UsageUnit = "messages" | "credits" | "videos" | "bytes"
+
     export interface VideoTopUpPackOffer {
         id: string
         videos: number
@@ -2952,6 +3091,7 @@ export namespace tenancy {
             this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
+            this.academyUsageLedger = this.academyUsageLedger.bind(this)
             this.acceptAgreement = this.acceptAgreement.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
@@ -3152,6 +3292,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
             return await resp.json() as AcademyPlanForCaller
+        }
+
+        /**
+         * `GET /tenancy/billing/usage` — the month's metered usage against the plan's allowances.
+         */
+        public async academyUsageLedger(): Promise<AcademyUsageLedgerWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/billing/usage`)
+            return await resp.json() as AcademyUsageLedgerWire
         }
 
         /**

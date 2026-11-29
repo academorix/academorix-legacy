@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1xebky1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "19d46u5";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -868,18 +868,90 @@ export interface SettingFormMeta {
   operatorOnly: boolean;
 }
 
+/** One key's Form Metadata as written below: what differs from what `formMeta` fills in. */
+type WrittenField = "module" | "type" | "default" | "scopes" | "page" | "group";
+type FormEntry = Pick<SettingFormMeta, WrittenField> & Partial<Omit<SettingFormMeta, "key" | WrittenField>>;
+
+const DEFAULT_CONTROL: Readonly<Record<SettingFormMeta["type"], string>> = {
+  "boolean": "switch",
+  "integer": "number",
+  "number": "number",
+  "string": "text",
+  "enum": "select",
+  "string[]": "multiselect",
+  "money": "money",
+  "duration": "duration",
+  "time": "time",
+  "json": "custom"
+};
+
+/**
+ * The full Form Metadata of one key. A field the entry leaves out takes its usual value: the
+ * label `setting.<key>`, the description `setting.<key>.description` (null only when written),
+ * the control from the type ("custom" with a custom page), no options, bounds or unit, the
+ * console only, and every flag off.
+ */
+const formMeta = (key: SettingKey, m: FormEntry): SettingFormMeta => ({
+  key,
+  module: m.module,
+  type: m.type,
+  default: m.default,
+  scopes: m.scopes,
+  sensitivity: m.sensitivity ?? "public",
+  label: m.label ?? `setting.${key}`,
+  description: m.description === undefined ? `setting.${key}.description` : m.description,
+  keywords: m.keywords ?? [],
+  page: m.page,
+  group: m.group,
+  order: m.order ?? 0,
+  control: m.control ?? (m.customPage ? "custom" : DEFAULT_CONTROL[m.type]),
+  customPage: m.customPage ?? null,
+  options: m.options ?? [],
+  min: m.min ?? null,
+  max: m.max ?? null,
+  unit: m.unit ?? null,
+  surfaces: m.surfaces ?? ["console"],
+  planGate: m.planGate ?? null,
+  lockable: m.lockable ?? false,
+  stricterOnly: m.stricterOnly ?? null,
+  perTenantUser: m.perTenantUser ?? false,
+  operatorOnly: m.operatorOnly ?? false,
+});
+
+/** Code-unit order: the same on every engine and in every locale. */
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The pages, their groups and each group's keys (by order, then key), from the Form Metadata. */
+function pagesOfForm(
+  form: Readonly<Record<SettingKey, SettingFormMeta>>,
+): { id: string; groups: { id: string; keys: SettingKey[] }[] }[] {
+  const pages = new Map<string, Map<string, SettingFormMeta[]>>();
+  for (const m of Object.values(form)) {
+    const groups = pages.get(m.page) ?? new Map<string, SettingFormMeta[]>();
+    pages.set(m.page, groups);
+    groups.set(m.group, [...(groups.get(m.group) ?? []), m]);
+  }
+  return [...pages.entries()]
+    .sort(([a], [b]) => byCodeUnit(a, b))
+    .map(([id, groups]) => ({
+      id,
+      groups: [...groups.entries()]
+        .sort(([a], [b]) => byCodeUnit(a, b))
+        .map(([g, ms]) => ({
+          id: g,
+          keys: ms.sort((x, y) => x.order - y.order || byCodeUnit(x.key, y.key)).map((m) => m.key),
+        })),
+    }));
+}
+
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
-  "accessibility.keepMessagesLonger": {
-    "key": "accessibility.keepMessagesLonger",
+  "accessibility.keepMessagesLonger": /* @__PURE__ */ formMeta("accessibility.keepMessagesLonger", {
     "module": "config",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.accessibility.keepMessagesLonger",
-    "description": "setting.accessibility.keepMessagesLonger.description",
     "keywords": [
       "accessibility",
       "message",
@@ -890,24 +962,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "accessibility",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.academy.features": {
-    "key": "ai.academy.features",
+    ]
+  }),
+  "ai.academy.features": /* @__PURE__ */ formMeta("ai.academy.features", {
     "module": "assistant",
     "type": "json",
     "default": {
@@ -922,9 +982,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.academy.features",
-    "description": "setting.ai.academy.features.description",
     "keywords": [
       "ai",
       "academy",
@@ -936,23 +993,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "academy",
     "order": 8,
-    "control": "custom",
-    "customPage": "sidekick",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.academyKey.anthropic": {
-    "key": "ai.academyKey.anthropic",
+    "customPage": "sidekick"
+  }),
+  "ai.academyKey.anthropic": /* @__PURE__ */ formMeta("ai.academyKey.anthropic", {
     "module": "ai",
     "type": "string",
     "default": null,
@@ -960,7 +1003,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant"
     ],
     "sensitivity": "secret",
-    "label": "setting.ai.academyKey.anthropic",
     "description": "setting.ai.academyKey.description",
     "keywords": [
       "ai",
@@ -972,32 +1014,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 5,
-    "control": "custom",
-    "customPage": "ai",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.consent.answeredAt": {
-    "key": "ai.consent.answeredAt",
+    "customPage": "ai"
+  }),
+  "ai.consent.answeredAt": /* @__PURE__ */ formMeta("ai.consent.answeredAt", {
     "module": "assistant",
     "type": "string",
     "default": "",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.consent.answeredAt",
-    "description": "setting.ai.consent.answeredAt.description",
     "keywords": [
       "ai",
       "consent",
@@ -1007,32 +1032,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 9,
-    "control": "custom",
-    "customPage": "sidekick",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.credits.memberCap": {
-    "key": "ai.credits.memberCap",
+    "customPage": "sidekick"
+  }),
+  "ai.credits.memberCap": /* @__PURE__ */ formMeta("ai.credits.memberCap", {
     "module": "ai",
     "type": "integer",
     "default": 150,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.credits.memberCap",
-    "description": "setting.ai.credits.memberCap.description",
     "keywords": [
       "ai",
       "credits",
@@ -1043,32 +1051,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "billing",
     "group": "credits",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 1000000,
-    "unit": "setting.unit.credits",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.dictation": {
-    "key": "ai.dictation",
+    "unit": "setting.unit.credits"
+  }),
+  "ai.dictation": /* @__PURE__ */ formMeta("ai.dictation", {
     "module": "assistant",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.dictation",
-    "description": "setting.ai.dictation.description",
     "keywords": [
       "ai",
       "dictation",
@@ -1079,32 +1072,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 4,
-    "control": "custom",
     "customPage": "sidekick",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.enabled": {
-    "key": "ai.enabled",
+    ]
+  }),
+  "ai.enabled": /* @__PURE__ */ formMeta("ai.enabled", {
     "module": "ai",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.enabled",
-    "description": "setting.ai.enabled.description",
     "keywords": [
       "ai",
       "assistant",
@@ -1113,23 +1092,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 1,
-    "control": "custom",
-    "customPage": "ai",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.hints.state": {
-    "key": "ai.hints.state",
+    "customPage": "ai"
+  }),
+  "ai.hints.state": /* @__PURE__ */ formMeta("ai.hints.state", {
     "module": "assistant",
     "type": "json",
     "default": {
@@ -1141,8 +1106,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.hints.state",
     "description": null,
     "keywords": [
       "ai",
@@ -1151,33 +1114,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 6,
-    "control": "custom",
     "customPage": "sidekick",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.hints.suggest": {
-    "key": "ai.hints.suggest",
+    ]
+  }),
+  "ai.hints.suggest": /* @__PURE__ */ formMeta("ai.hints.suggest", {
     "module": "assistant",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.hints.suggest",
-    "description": "setting.ai.hints.suggest.description",
     "keywords": [
       "ai",
       "hints",
@@ -1187,33 +1136,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 5,
-    "control": "custom",
     "customPage": "sidekick",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.monthlyCap": {
-    "key": "ai.monthlyCap",
+    ]
+  }),
+  "ai.monthlyCap": /* @__PURE__ */ formMeta("ai.monthlyCap", {
     "module": "ai",
     "type": "integer",
     "default": -1,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.monthlyCap",
-    "description": "setting.ai.monthlyCap.description",
     "keywords": [
       "ai",
       "cap",
@@ -1223,32 +1158,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 3,
-    "control": "custom",
     "customPage": "ai",
-    "options": [],
     "min": -1,
-    "max": 1000000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.noticeAccepted": {
-    "key": "ai.noticeAccepted",
+    "max": 1000000
+  }),
+  "ai.noticeAccepted": /* @__PURE__ */ formMeta("ai.noticeAccepted", {
     "module": "ai",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.noticeAccepted",
-    "description": "setting.ai.noticeAccepted.description",
     "keywords": [
       "ai",
       "notice"
@@ -1256,23 +1176,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 4,
-    "control": "custom",
-    "customPage": "ai",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.permissions": {
-    "key": "ai.permissions",
+    "customPage": "ai"
+  }),
+  "ai.permissions": /* @__PURE__ */ formMeta("ai.permissions", {
     "module": "assistant",
     "type": "json",
     "default": {
@@ -1282,9 +1188,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.permissions",
-    "description": "setting.ai.permissions.description",
     "keywords": [
       "ai",
       "permissions",
@@ -1294,33 +1197,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 7,
-    "control": "custom",
     "customPage": "sidekick",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.preferences.language": {
-    "key": "ai.preferences.language",
+    ]
+  }),
+  "ai.preferences.language": /* @__PURE__ */ formMeta("ai.preferences.language", {
     "module": "assistant",
     "type": "enum",
     "default": "auto",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.preferences.language",
-    "description": "setting.ai.preferences.language.description",
     "keywords": [
       "ai",
       "language",
@@ -1331,7 +1220,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 3,
-    "control": "custom",
     "customPage": "sidekick",
     "options": [
       {
@@ -1351,30 +1239,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.locale.ru"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.preferences.length": {
-    "key": "ai.preferences.length",
+    ]
+  }),
+  "ai.preferences.length": /* @__PURE__ */ formMeta("ai.preferences.length", {
     "module": "assistant",
     "type": "enum",
     "default": "short",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.preferences.length",
-    "description": "setting.ai.preferences.length.description",
     "keywords": [
       "ai",
       "length",
@@ -1384,7 +1260,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 2,
-    "control": "custom",
     "customPage": "sidekick",
     "options": [
       {
@@ -1396,30 +1271,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiLength.detailed"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.preferences.tone": {
-    "key": "ai.preferences.tone",
+    ]
+  }),
+  "ai.preferences.tone": /* @__PURE__ */ formMeta("ai.preferences.tone", {
     "module": "assistant",
     "type": "enum",
     "default": "friendly",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.preferences.tone",
-    "description": "setting.ai.preferences.tone.description",
     "keywords": [
       "ai",
       "tone",
@@ -1429,7 +1292,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 1,
-    "control": "custom",
     "customPage": "sidekick",
     "options": [
       {
@@ -1441,30 +1303,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.aiTone.formal"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.provider": {
-    "key": "ai.provider",
+    ]
+  }),
+  "ai.provider": /* @__PURE__ */ formMeta("ai.provider", {
     "module": "ai",
     "type": "enum",
     "default": "default",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.provider",
-    "description": "setting.ai.provider.description",
     "keywords": [
       "ai",
       "provider",
@@ -1473,7 +1323,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 2,
-    "control": "custom",
     "customPage": "ai",
     "options": [
       {
@@ -1488,30 +1337,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "bedrock",
         "i18n": "setting.option.aiProvider.bedrock"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.video.ask.outsideUs": {
-    "key": "ai.video.ask.outsideUs",
+    ]
+  }),
+  "ai.video.ask.outsideUs": /* @__PURE__ */ formMeta("ai.video.ask.outsideUs", {
     "module": "ai",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.video.ask.outsideUs",
-    "description": "setting.ai.video.ask.outsideUs.description",
     "keywords": [
       "ai",
       "video",
@@ -1522,32 +1356,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 5,
-    "control": "custom",
-    "customPage": "ai",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ai.video.ask.outsideUs.wordingAccepted": {
-    "key": "ai.video.ask.outsideUs.wordingAccepted",
+    "customPage": "ai"
+  }),
+  "ai.video.ask.outsideUs.wordingAccepted": /* @__PURE__ */ formMeta("ai.video.ask.outsideUs.wordingAccepted", {
     "module": "ai",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.ai.video.ask.outsideUs.wordingAccepted",
-    "description": "setting.ai.video.ask.outsideUs.wordingAccepted.description",
     "keywords": [
       "ai",
       "video",
@@ -1556,23 +1373,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "ai",
     "group": "engine",
     "order": 6,
-    "control": "custom",
-    "customPage": "ai",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.appIcon": {
-    "key": "appearance.appIcon",
+    "customPage": "ai"
+  }),
+  "appearance.appIcon": /* @__PURE__ */ formMeta("appearance.appIcon", {
     "module": "identity",
     "type": "enum",
     "default": "default",
@@ -1580,9 +1383,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.appIcon",
-    "description": "setting.appearance.appIcon.description",
     "keywords": [
       "icon",
       "home screen",
@@ -1591,8 +1391,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "icon",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "default",
@@ -1611,30 +1409,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.appIcon.mono"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.density": {
-    "key": "appearance.density",
+    "lockable": true
+  }),
+  "appearance.density": /* @__PURE__ */ formMeta("appearance.density", {
     "module": "identity",
     "type": "enum",
     "default": "comfortable",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.density",
-    "description": "setting.appearance.density.description",
     "keywords": [
       "compact",
       "dense",
@@ -1644,8 +1431,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "layout",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "comfortable",
@@ -1659,21 +1444,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "dense",
         "i18n": "setting.option.density.dense"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.digits": {
-    "key": "appearance.digits",
+    ]
+  }),
+  "appearance.digits": /* @__PURE__ */ formMeta("appearance.digits", {
     "module": "identity",
     "type": "enum",
     "default": "latn",
@@ -1681,9 +1454,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.digits",
-    "description": "setting.appearance.digits.description",
     "keywords": [
       "numbers",
       "arabic"
@@ -1691,8 +1461,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "language",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "latn",
@@ -1703,30 +1471,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "common.digits.arab"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.haptics": {
-    "key": "appearance.haptics",
+    "lockable": true
+  }),
+  "appearance.haptics": /* @__PURE__ */ formMeta("appearance.haptics", {
     "module": "identity",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.haptics",
-    "description": "setting.appearance.haptics.description",
     "keywords": [
       "haptics",
       "vibration",
@@ -1735,23 +1492,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "theme",
     "order": 5,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.layout": {
-    "key": "appearance.layout",
+    ]
+  }),
+  "appearance.layout": /* @__PURE__ */ formMeta("appearance.layout", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -1765,30 +1510,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.layout",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "layout",
     "order": 9,
-    "control": "custom",
-    "customPage": "arrange",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.layout.roleDefaults": {
-    "key": "appearance.layout.roleDefaults",
+    "customPage": "arrange"
+  }),
+  "appearance.layout.roleDefaults": /* @__PURE__ */ formMeta("appearance.layout.roleDefaults", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -1798,39 +1526,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.layout.roleDefaults",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "layout",
     "order": 10,
-    "control": "custom",
-    "customPage": "arrange",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.locale": {
-    "key": "appearance.locale",
+    "customPage": "arrange"
+  }),
+  "appearance.locale": /* @__PURE__ */ formMeta("appearance.locale", {
     "module": "identity",
     "type": "enum",
     "default": "en",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.locale",
-    "description": "setting.appearance.locale.description",
     "keywords": [
       "language",
       "arabic",
@@ -1852,8 +1560,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "language",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "en",
@@ -1916,30 +1622,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.locale.tr"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.mode": {
-    "key": "appearance.mode",
+    ]
+  }),
+  "appearance.mode": /* @__PURE__ */ formMeta("appearance.mode", {
     "module": "identity",
     "type": "string",
     "default": "system",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.mode",
-    "description": "setting.appearance.mode.description",
     "keywords": [
       "dark",
       "light",
@@ -1948,33 +1642,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "theme",
     "order": 1,
-    "control": "custom",
     "customPage": "appearance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.navigation": {
-    "key": "appearance.navigation",
+    ]
+  }),
+  "appearance.navigation": /* @__PURE__ */ formMeta("appearance.navigation", {
     "module": "identity",
     "type": "enum",
     "default": "grouped",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.navigation",
-    "description": "setting.appearance.navigation.description",
     "keywords": [
       "navigation",
       "rail",
@@ -1985,8 +1665,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "layout",
     "order": 5,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "grouped",
@@ -2000,21 +1678,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "workspace",
         "i18n": "setting.option.navigation.workspace"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.pinned": {
-    "key": "appearance.pinned",
+    ]
+  }),
+  "appearance.pinned": /* @__PURE__ */ formMeta("appearance.pinned", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -2024,39 +1690,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.pinned",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "layout",
     "order": 6,
-    "control": "custom",
-    "customPage": "rail",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.preset": {
-    "key": "appearance.preset",
+    "customPage": "rail"
+  }),
+  "appearance.preset": /* @__PURE__ */ formMeta("appearance.preset", {
     "module": "identity",
     "type": "string",
     "default": "academy",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.preset",
-    "description": "setting.appearance.preset.description",
     "keywords": [
       "colour",
       "color",
@@ -2065,24 +1711,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "theme",
     "order": 2,
-    "control": "custom",
     "customPage": "appearance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.recordOpen": {
-    "key": "appearance.recordOpen",
+    ]
+  }),
+  "appearance.recordOpen": /* @__PURE__ */ formMeta("appearance.recordOpen", {
     "module": "identity",
     "type": "enum",
     "default": "panel",
@@ -2090,9 +1725,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.recordOpen",
-    "description": "setting.appearance.recordOpen.description",
     "keywords": [
       "record",
       "panel",
@@ -2103,8 +1735,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "layout",
     "order": 10,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "panel",
@@ -2115,29 +1745,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.recordOpen.page"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.reduceMotion": {
-    "key": "appearance.reduceMotion",
+    "lockable": true
+  }),
+  "appearance.reduceMotion": /* @__PURE__ */ formMeta("appearance.reduceMotion", {
     "module": "identity",
     "type": "enum",
     "default": "system",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.reduceMotion",
-    "description": "setting.appearance.reduceMotion.description",
     "keywords": [
       "motion",
       "animation",
@@ -2146,8 +1762,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "theme",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "system",
@@ -2162,29 +1776,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.reduceMotion.full"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.settingsPictures": {
-    "key": "appearance.settingsPictures",
+    ]
+  }),
+  "appearance.settingsPictures": /* @__PURE__ */ formMeta("appearance.settingsPictures", {
     "module": "identity",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.settingsPictures",
-    "description": "setting.appearance.settingsPictures.description",
     "keywords": [
       "banner",
       "pictures",
@@ -2193,33 +1795,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "appearance",
     "group": "layout",
-    "order": 8,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.sidebar": {
-    "key": "appearance.sidebar",
+    "order": 8
+  }),
+  "appearance.sidebar": /* @__PURE__ */ formMeta("appearance.sidebar", {
     "module": "identity",
     "type": "enum",
     "default": "auto",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.sidebar",
-    "description": "setting.appearance.sidebar.description",
     "keywords": [
       "navigation",
       "menu",
@@ -2228,8 +1812,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "layout",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "auto",
@@ -2243,30 +1825,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "collapsed",
         "i18n": "setting.option.sidebar.collapsed"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "appearance.textSize": {
-    "key": "appearance.textSize",
+    ]
+  }),
+  "appearance.textSize": /* @__PURE__ */ formMeta("appearance.textSize", {
     "module": "identity",
     "type": "string",
     "default": "md",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.appearance.textSize",
-    "description": "setting.appearance.textSize.description",
     "keywords": [
       "text",
       "font",
@@ -2275,33 +1842,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "theme",
     "order": 3,
-    "control": "custom",
     "customPage": "appearance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "attendance.absenceAlertAfter": {
-    "key": "attendance.absenceAlertAfter",
+    ]
+  }),
+  "attendance.absenceAlertAfter": /* @__PURE__ */ formMeta("attendance.absenceAlertAfter", {
     "module": "attendance",
     "type": "integer",
     "default": 2,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.attendance.absenceAlertAfter",
-    "description": "setting.attendance.absenceAlertAfter.description",
     "keywords": [
       "absence",
       "attendance",
@@ -2311,32 +1864,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "attendance",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 2,
     "max": 10,
-    "unit": "setting.unit.sessions",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "attendance.closeAfterHours": {
-    "key": "attendance.closeAfterHours",
+    "unit": "setting.unit.sessions"
+  }),
+  "attendance.closeAfterHours": /* @__PURE__ */ formMeta("attendance.closeAfterHours", {
     "module": "attendance",
     "type": "integer",
     "default": 24,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.attendance.closeAfterHours",
-    "description": "setting.attendance.closeAfterHours.description",
     "keywords": [
       "attendance",
       "register",
@@ -2346,23 +1884,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "attendance",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 720,
     "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "attendance.defaultStatus": {
-    "key": "attendance.defaultStatus",
+    "lockable": true
+  }),
+  "attendance.defaultStatus": /* @__PURE__ */ formMeta("attendance.defaultStatus", {
     "module": "attendance",
     "type": "enum",
     "default": "rsvp",
@@ -2370,9 +1897,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.attendance.defaultStatus",
-    "description": "setting.attendance.defaultStatus.description",
     "keywords": [
       "attendance",
       "register",
@@ -2382,8 +1906,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "attendance",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "rsvp",
@@ -2398,20 +1920,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.attendanceDefault.absent"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "attendance.lateAfterMinutes": {
-    "key": "attendance.lateAfterMinutes",
+    "lockable": true
+  }),
+  "attendance.lateAfterMinutes": /* @__PURE__ */ formMeta("attendance.lateAfterMinutes", {
     "module": "attendance",
     "type": "integer",
     "default": 10,
@@ -2419,9 +1930,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.attendance.lateAfterMinutes",
-    "description": "setting.attendance.lateAfterMinutes.description",
     "keywords": [
       "late",
       "attendance",
@@ -2431,32 +1939,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "attendance",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 120,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "attendance.offline": {
-    "key": "attendance.offline",
+    "lockable": true
+  }),
+  "attendance.offline": /* @__PURE__ */ formMeta("attendance.offline", {
     "module": "attendance",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.attendance.offline",
-    "description": "setting.attendance.offline.description",
     "keywords": [
       "offline",
       "attendance",
@@ -2466,32 +1960,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "attendance",
     "order": 5,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "avatars.kitsInOurColours": {
-    "key": "avatars.kitsInOurColours",
+    "perTenantUser": true
+  }),
+  "avatars.kitsInOurColours": /* @__PURE__ */ formMeta("avatars.kitsInOurColours", {
     "module": "people",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.avatars.kitsInOurColours",
-    "description": "setting.avatars.kitsInOurColours.description",
     "keywords": [
       "avatar",
       "kit",
@@ -2504,33 +1984,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "avatars",
     "order": 4,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "avatars.seasonal.anniversary": {
-    "key": "avatars.seasonal.anniversary",
+    ]
+  }),
+  "avatars.seasonal.anniversary": /* @__PURE__ */ formMeta("avatars.seasonal.anniversary", {
     "module": "people",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.avatars.seasonal.anniversary",
-    "description": "setting.avatars.seasonal.anniversary.description",
     "keywords": [
       "avatar",
       "anniversary",
@@ -2539,33 +2004,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "general",
     "group": "avatars",
-    "order": 3,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "avatars.seasonal.enabled": {
-    "key": "avatars.seasonal.enabled",
+    "order": 3
+  }),
+  "avatars.seasonal.enabled": /* @__PURE__ */ formMeta("avatars.seasonal.enabled", {
     "module": "people",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.avatars.seasonal.enabled",
-    "description": "setting.avatars.seasonal.enabled.description",
     "keywords": [
       "avatar",
       "seasonal",
@@ -2574,24 +2021,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "general",
     "group": "avatars",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "avatars.seasonal.themes": {
-    "key": "avatars.seasonal.themes",
+    "order": 1
+  }),
+  "avatars.seasonal.themes": /* @__PURE__ */ formMeta("avatars.seasonal.themes", {
     "module": "people",
     "type": "string[]",
     "default": [
@@ -2602,9 +2034,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.avatars.seasonal.themes",
-    "description": "setting.avatars.seasonal.themes.description",
     "keywords": [
       "avatar",
       "seasonal",
@@ -2617,8 +2046,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "avatars",
     "order": 2,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "new-year",
@@ -2652,30 +2079,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "winter-holidays",
         "i18n": "setting.option.avatarSeason.winter-holidays"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "billing.addOns.trialDays": {
-    "key": "billing.addOns.trialDays",
+    ]
+  }),
+  "billing.addOns.trialDays": /* @__PURE__ */ formMeta("billing.addOns.trialDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 14,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.addOns.trialDays",
-    "description": "setting.billing.addOns.trialDays.description",
     "keywords": [
       "add-on",
       "trial",
@@ -2685,31 +2097,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "billing",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 30,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "billing.credits.ai.academyCap": {
-    "key": "billing.credits.ai.academyCap",
+  }),
+  "billing.credits.ai.academyCap": /* @__PURE__ */ formMeta("billing.credits.ai.academyCap", {
     "module": "tenancy",
     "type": "integer",
     "default": 0,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.credits.ai.academyCap",
     "description": "setting.billing.credits.academyCap.description",
     "keywords": [
       "credits",
@@ -2721,31 +2120,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "billing",
     "group": "credits",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 0,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "billing.credits.sms.academyCap": {
-    "key": "billing.credits.sms.academyCap",
+    "min": 0
+  }),
+  "billing.credits.sms.academyCap": /* @__PURE__ */ formMeta("billing.credits.sms.academyCap", {
     "module": "tenancy",
     "type": "integer",
     "default": 0,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.credits.sms.academyCap",
     "description": "setting.billing.credits.academyCap.description",
     "keywords": [
       "credits",
@@ -2757,31 +2140,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "billing",
     "group": "credits",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 0,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "billing.credits.video.academyCap": {
-    "key": "billing.credits.video.academyCap",
+    "min": 0
+  }),
+  "billing.credits.video.academyCap": /* @__PURE__ */ formMeta("billing.credits.video.academyCap", {
     "module": "tenancy",
     "type": "integer",
     "default": 0,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.credits.video.academyCap",
     "description": "setting.billing.credits.academyCap.description",
     "keywords": [
       "credits",
@@ -2793,31 +2160,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "billing",
     "group": "credits",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 0,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "billing.credits.whatsapp.academyCap": {
-    "key": "billing.credits.whatsapp.academyCap",
+    "min": 0
+  }),
+  "billing.credits.whatsapp.academyCap": /* @__PURE__ */ formMeta("billing.credits.whatsapp.academyCap", {
     "module": "tenancy",
     "type": "integer",
     "default": 0,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.credits.whatsapp.academyCap",
     "description": "setting.billing.credits.academyCap.description",
     "keywords": [
       "credits",
@@ -2829,23 +2180,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "billing",
     "group": "credits",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": 0,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "billing.dunning.readOnlyDays": {
-    "key": "billing.dunning.readOnlyDays",
+    "min": 0
+  }),
+  "billing.dunning.readOnlyDays": /* @__PURE__ */ formMeta("billing.dunning.readOnlyDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 14,
@@ -2853,9 +2190,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.dunning.readOnlyDays",
-    "description": "setting.billing.dunning.readOnlyDays.description",
     "keywords": [
       "billing",
       "unpaid",
@@ -2865,23 +2199,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "billing",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "billing.dunning.suspendDays": {
-    "key": "billing.dunning.suspendDays",
+  }),
+  "billing.dunning.suspendDays": /* @__PURE__ */ formMeta("billing.dunning.suspendDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
@@ -2889,9 +2209,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.dunning.suspendDays",
-    "description": "setting.billing.dunning.suspendDays.description",
     "keywords": [
       "billing",
       "unpaid",
@@ -2901,32 +2218,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "billing",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "billing.prorateFirstPeriod": {
-    "key": "billing.prorateFirstPeriod",
+  }),
+  "billing.prorateFirstPeriod": /* @__PURE__ */ formMeta("billing.prorateFirstPeriod", {
     "module": "commerce",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.billing.prorateFirstPeriod",
-    "description": "setting.billing.prorateFirstPeriod.description",
     "keywords": [
       "prorate",
       "first period",
@@ -2935,32 +2235,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "billing",
     "order": 5,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "booking.cancelWindowHours": {
-    "key": "booking.cancelWindowHours",
+    "customPage": "commerce-settings"
+  }),
+  "booking.cancelWindowHours": /* @__PURE__ */ formMeta("booking.cancelWindowHours", {
     "module": "commerce",
     "type": "integer",
     "default": 24,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.booking.cancelWindowHours",
-    "description": "setting.booking.cancelWindowHours.description",
     "keywords": [
       "cancel",
       "cancellation",
@@ -2970,32 +2253,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "booking",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 168,
-    "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "booking.funding": {
-    "key": "booking.funding",
+    "unit": "setting.unit.hours"
+  }),
+  "booking.funding": /* @__PURE__ */ formMeta("booking.funding", {
     "module": "commerce",
     "type": "enum",
     "default": "off",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.booking.funding",
-    "description": "setting.booking.funding.description",
     "keywords": [
       "booking",
       "credits",
@@ -3005,9 +2273,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "booking",
-    "order": 0,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "off",
@@ -3017,30 +2282,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "entitlements",
         "i18n": "setting.option.bookingFunding.entitlements"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "booking.holdMinutes": {
-    "key": "booking.holdMinutes",
+    ]
+  }),
+  "booking.holdMinutes": /* @__PURE__ */ formMeta("booking.holdMinutes", {
     "module": "commerce",
     "type": "integer",
     "default": 10,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.booking.holdMinutes",
-    "description": "setting.booking.holdMinutes.description",
     "keywords": [
       "hold",
       "reserve",
@@ -3050,32 +2300,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "booking",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 60,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "booking.waitlist.offerMinutes": {
-    "key": "booking.waitlist.offerMinutes",
+    "unit": "setting.unit.minutes"
+  }),
+  "booking.waitlist.offerMinutes": /* @__PURE__ */ formMeta("booking.waitlist.offerMinutes", {
     "module": "scheduling",
     "type": "integer",
     "default": 120,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.booking.waitlist.offerMinutes",
-    "description": "setting.booking.waitlist.offerMinutes.description",
     "keywords": [
       "waitlist",
       "waiting list",
@@ -3086,32 +2321,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "booking",
     "order": 5,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 2880,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.address": {
-    "key": "branding.email.address",
+    "unit": "setting.unit.minutes"
+  }),
+  "branding.email.address": /* @__PURE__ */ formMeta("branding.email.address", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.email.address",
-    "description": "setting.branding.email.address.description",
     "keywords": [
       "email",
       "footer",
@@ -3120,33 +2340,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 3,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.contactEmail": {
-    "key": "branding.email.contactEmail",
+    "order": 3
+  }),
+  "branding.email.contactEmail": /* @__PURE__ */ formMeta("branding.email.contactEmail", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.email.contactEmail",
-    "description": "setting.branding.email.contactEmail.description",
     "keywords": [
       "email",
       "footer",
@@ -3155,33 +2357,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 5,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.fromName": {
-    "key": "branding.email.fromName",
+    "order": 5
+  }),
+  "branding.email.fromName": /* @__PURE__ */ formMeta("branding.email.fromName", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.email.fromName",
-    "description": "setting.branding.email.fromName.description",
     "keywords": [
       "email",
       "sender",
@@ -3190,33 +2374,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 1,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.phone": {
-    "key": "branding.email.phone",
+    "order": 1
+  }),
+  "branding.email.phone": /* @__PURE__ */ formMeta("branding.email.phone", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.email.phone",
-    "description": "setting.branding.email.phone.description",
     "keywords": [
       "email",
       "footer",
@@ -3225,24 +2391,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 4,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.replyTo": {
-    "key": "branding.email.replyTo",
+    "order": 4
+  }),
+  "branding.email.replyTo": /* @__PURE__ */ formMeta("branding.email.replyTo", {
     "module": "tenancy",
     "type": "string",
     "default": "",
@@ -3250,8 +2401,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant"
     ],
     "sensitivity": "pii",
-    "label": "setting.branding.email.replyTo",
-    "description": "setting.branding.email.replyTo.description",
     "keywords": [
       "email",
       "reply",
@@ -3260,33 +2409,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 2,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.socials": {
-    "key": "branding.email.socials",
+    "order": 2
+  }),
+  "branding.email.socials": /* @__PURE__ */ formMeta("branding.email.socials", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.email.socials",
-    "description": "setting.branding.email.socials.description",
     "keywords": [
       "email",
       "footer",
@@ -3298,33 +2429,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 7,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.email.website": {
-    "key": "branding.email.website",
+    "order": 7
+  }),
+  "branding.email.website": /* @__PURE__ */ formMeta("branding.email.website", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.email.website",
-    "description": "setting.branding.email.website.description",
     "keywords": [
       "email",
       "footer",
@@ -3333,33 +2446,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "email",
-    "order": 6,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.fallback": {
-    "key": "branding.fallback",
+    "order": 6
+  }),
+  "branding.fallback": /* @__PURE__ */ formMeta("branding.fallback", {
     "module": "tenancy",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.fallback",
-    "description": "setting.branding.fallback.description",
     "keywords": [
       "branding",
       "incident",
@@ -3368,32 +2463,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "branding",
     "group": "platform",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "branding.push.academyName": {
-    "key": "branding.push.academyName",
+  }),
+  "branding.push.academyName": /* @__PURE__ */ formMeta("branding.push.academyName", {
     "module": "tenancy",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.push.academyName",
-    "description": "setting.branding.push.academyName.description",
     "keywords": [
       "push",
       "notification",
@@ -3401,33 +2479,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "push",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.shortName": {
-    "key": "branding.shortName",
+    "order": 1
+  }),
+  "branding.shortName": /* @__PURE__ */ formMeta("branding.shortName", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.shortName",
-    "description": "setting.branding.shortName.description",
     "keywords": [
       "short name",
       "push",
@@ -3435,34 +2495,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "nickname"
     ],
     "page": "branding",
-    "group": "push",
-    "order": 0,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "branding.theme": {
-    "key": "branding.theme",
+    "group": "push"
+  }),
+  "branding.theme": /* @__PURE__ */ formMeta("branding.theme", {
     "module": "tenancy",
     "type": "json",
     "default": null,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.theme",
-    "description": "setting.branding.theme.description",
     "keywords": [
       "branding",
       "theme",
@@ -3474,33 +2515,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "branding",
     "group": "theme",
-    "order": 0,
-    "control": "custom",
     "customPage": "branding",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "branding.themeDraft": {
-    "key": "branding.themeDraft",
+  }),
+  "branding.themeDraft": /* @__PURE__ */ formMeta("branding.themeDraft", {
     "module": "tenancy",
     "type": "json",
     "default": null,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.branding.themeDraft",
-    "description": "setting.branding.themeDraft.description",
     "keywords": [
       "branding",
       "theme",
@@ -3511,32 +2535,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "branding",
     "group": "theme",
     "order": 1,
-    "control": "custom",
     "customPage": "website",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "calendar.breaks": {
-    "key": "calendar.breaks",
+  }),
+  "calendar.breaks": /* @__PURE__ */ formMeta("calendar.breaks", {
     "module": "scheduling",
     "type": "json",
     "default": [],
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.calendar.breaks",
-    "description": "setting.calendar.breaks.description",
     "keywords": [
       "break",
       "holiday",
@@ -3547,32 +2555,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "calendar",
     "order": 22,
-    "control": "custom",
-    "customPage": "calendar",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "calendar.overlay.enabled": {
-    "key": "calendar.overlay.enabled",
+    "customPage": "calendar"
+  }),
+  "calendar.overlay.enabled": /* @__PURE__ */ formMeta("calendar.overlay.enabled", {
     "module": "calendar",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.calendar.overlay.enabled",
-    "description": "setting.calendar.overlay.enabled.description",
     "keywords": [
       "calendar",
       "busy",
@@ -3583,32 +2574,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "calendar",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "calendar.season": {
-    "key": "calendar.season",
+    "perTenantUser": true
+  }),
+  "calendar.season": /* @__PURE__ */ formMeta("calendar.season", {
     "module": "scheduling",
     "type": "json",
     "default": null,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.calendar.season",
-    "description": "setting.calendar.season.description",
     "keywords": [
       "season",
       "term",
@@ -3618,32 +2592,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "calendar",
     "order": 21,
-    "control": "custom",
-    "customPage": "calendar",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "calendar.timeZone": {
-    "key": "calendar.timeZone",
+    "customPage": "calendar"
+  }),
+  "calendar.timeZone": /* @__PURE__ */ formMeta("calendar.timeZone", {
     "module": "scheduling",
     "type": "string",
     "default": "Asia/Dubai",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.calendar.timeZone",
-    "description": "setting.calendar.timeZone.description",
     "keywords": [
       "time zone",
       "timezone",
@@ -3653,32 +2610,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "calendar",
     "order": 20,
-    "control": "custom",
-    "customPage": "calendar",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "coach.rsvpSummary.at": {
-    "key": "coach.rsvpSummary.at",
+    "customPage": "calendar"
+  }),
+  "coach.rsvpSummary.at": /* @__PURE__ */ formMeta("coach.rsvpSummary.at", {
     "module": "scheduling",
     "type": "enum",
     "default": "120",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.coach.rsvpSummary.at",
-    "description": "setting.coach.rsvpSummary.at.description",
     "keywords": [
       "rsvp",
       "summary",
@@ -3688,8 +2628,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "coaching",
     "order": 3,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "60",
@@ -3708,20 +2646,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.coachLead.1440"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "coach.session.defaultMinutes": {
-    "key": "coach.session.defaultMinutes",
+    "perTenantUser": true
+  }),
+  "coach.session.defaultMinutes": /* @__PURE__ */ formMeta("coach.session.defaultMinutes", {
     "module": "scheduling",
     "type": "integer",
     "default": 90,
@@ -3729,9 +2659,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.coach.session.defaultMinutes",
-    "description": "setting.coach.session.defaultMinutes.description",
     "keywords": [
       "session",
       "length",
@@ -3741,32 +2668,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "coaching",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 15,
     "max": 480,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
     "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "coach.session.reminderMinutes": {
-    "key": "coach.session.reminderMinutes",
+    "perTenantUser": true
+  }),
+  "coach.session.reminderMinutes": /* @__PURE__ */ formMeta("coach.session.reminderMinutes", {
     "module": "scheduling",
     "type": "enum",
     "default": "60",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.coach.session.reminderMinutes",
-    "description": "setting.coach.session.reminderMinutes.description",
     "keywords": [
       "session",
       "reminder",
@@ -3775,8 +2689,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "coaching",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "0",
@@ -3799,29 +2711,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.coachLead.120"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "commerce.dunning.graceDays": {
-    "key": "commerce.dunning.graceDays",
+    "perTenantUser": true
+  }),
+  "commerce.dunning.graceDays": /* @__PURE__ */ formMeta("commerce.dunning.graceDays", {
     "module": "commerce",
     "type": "integer",
     "default": 7,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.commerce.dunning.graceDays",
-    "description": "setting.commerce.dunning.graceDays.description",
     "keywords": [
       "grace",
       "renewal",
@@ -3833,32 +2734,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "dunning",
     "order": 10,
-    "control": "custom",
     "customPage": "commerce-settings",
-    "options": [],
     "min": 0,
     "max": 60,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "commerce.guestContactRetentionDays": {
-    "key": "commerce.guestContactRetentionDays",
+    "unit": "setting.unit.days"
+  }),
+  "commerce.guestContactRetentionDays": /* @__PURE__ */ formMeta("commerce.guestContactRetentionDays", {
     "module": "commerce",
     "type": "integer",
     "default": 90,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.commerce.guestContactRetentionDays",
-    "description": "setting.commerce.guestContactRetentionDays.description",
     "keywords": [
       "guest",
       "hirer",
@@ -3870,32 +2757,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "hire",
     "order": 41,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 1095,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "commerce.guestPayLinkDays": {
-    "key": "commerce.guestPayLinkDays",
+    "unit": "setting.unit.days"
+  }),
+  "commerce.guestPayLinkDays": /* @__PURE__ */ formMeta("commerce.guestPayLinkDays", {
     "module": "commerce",
     "type": "integer",
     "default": 14,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.commerce.guestPayLinkDays",
-    "description": "setting.commerce.guestPayLinkDays.description",
     "keywords": [
       "guest",
       "pay link",
@@ -3907,32 +2779,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "hire",
     "order": 40,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 90,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "commerce.invoices.raiseWhilePaused": {
-    "key": "commerce.invoices.raiseWhilePaused",
+    "unit": "setting.unit.days"
+  }),
+  "commerce.invoices.raiseWhilePaused": /* @__PURE__ */ formMeta("commerce.invoices.raiseWhilePaused", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.commerce.invoices.raiseWhilePaused",
-    "description": "setting.commerce.invoices.raiseWhilePaused.description",
     "keywords": [
       "paused",
       "read-only",
@@ -3944,33 +2801,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "invoices",
     "group": "billingPaused",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "commerce.prices.vatIncluded": {
-    "key": "commerce.prices.vatIncluded",
+    "order": 1
+  }),
+  "commerce.prices.vatIncluded": /* @__PURE__ */ formMeta("commerce.prices.vatIncluded", {
     "module": "commerce",
     "type": "json",
     "default": {},
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.commerce.prices.vatIncluded",
-    "description": "setting.commerce.prices.vatIncluded.description",
     "keywords": [
       "VAT",
       "tax",
@@ -3982,32 +2821,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "tax",
     "order": 11,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.blockedWords": {
-    "key": "community.blockedWords",
+    "customPage": "commerce-settings"
+  }),
+  "community.blockedWords": /* @__PURE__ */ formMeta("community.blockedWords", {
     "module": "community",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.blockedWords",
-    "description": "setting.community.blockedWords.description",
     "keywords": [
       "community",
       "filter",
@@ -4018,32 +2840,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "community",
     "order": 7,
-    "control": "textarea",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.externalPublishing": {
-    "key": "community.externalPublishing",
+    "control": "textarea"
+  }),
+  "community.externalPublishing": /* @__PURE__ */ formMeta("community.externalPublishing", {
     "module": "community",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.externalPublishing",
-    "description": "setting.community.externalPublishing.description",
     "keywords": [
       "community",
       "social",
@@ -4055,24 +2860,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 11,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.externalPublishing.buffer.token": {
-    "key": "community.externalPublishing.buffer.token",
+    "order": 11
+  }),
+  "community.externalPublishing.buffer.token": /* @__PURE__ */ formMeta("community.externalPublishing.buffer.token", {
     "module": "community",
     "type": "string",
     "default": null,
@@ -4080,8 +2870,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant"
     ],
     "sensitivity": "secret",
-    "label": "setting.community.externalPublishing.buffer.token",
-    "description": "setting.community.externalPublishing.buffer.token.description",
     "keywords": [
       "community",
       "social",
@@ -4091,33 +2879,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 12,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.keepLeaverPosts": {
-    "key": "community.keepLeaverPosts",
+    "order": 12
+  }),
+  "community.keepLeaverPosts": /* @__PURE__ */ formMeta("community.keepLeaverPosts", {
     "module": "community",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.keepLeaverPosts",
-    "description": "setting.community.keepLeaverPosts.description",
     "keywords": [
       "community",
       "leave",
@@ -4125,33 +2895,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 9,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.live.replayDays": {
-    "key": "community.live.replayDays",
+    "order": 9
+  }),
+  "community.live.replayDays": /* @__PURE__ */ formMeta("community.live.replayDays", {
     "module": "community",
     "type": "integer",
     "default": 7,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.live.replayDays",
-    "description": "setting.community.live.replayDays.description",
     "keywords": [
       "community",
       "live",
@@ -4162,32 +2914,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "community",
     "order": 10,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 30,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.minors.comments": {
-    "key": "community.minors.comments",
+    "unit": "setting.unit.days"
+  }),
+  "community.minors.comments": /* @__PURE__ */ formMeta("community.minors.comments", {
     "module": "community",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.minors.comments",
-    "description": "setting.community.minors.comments.description",
     "keywords": [
       "community",
       "child",
@@ -4196,33 +2933,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 4,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.minors.holdForApproval": {
-    "key": "community.minors.holdForApproval",
+    "order": 4
+  }),
+  "community.minors.holdForApproval": /* @__PURE__ */ formMeta("community.minors.holdForApproval", {
     "module": "community",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.minors.holdForApproval",
-    "description": "setting.community.minors.holdForApproval.description",
     "keywords": [
       "community",
       "child",
@@ -4232,33 +2951,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 3,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.moderationContact": {
-    "key": "community.moderationContact",
+    "order": 3
+  }),
+  "community.moderationContact": /* @__PURE__ */ formMeta("community.moderationContact", {
     "module": "community",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.moderationContact",
-    "description": "setting.community.moderationContact.description",
     "keywords": [
       "community",
       "moderation",
@@ -4267,33 +2968,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 8,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.posting.athletes": {
-    "key": "community.posting.athletes",
+    "order": 8
+  }),
+  "community.posting.athletes": /* @__PURE__ */ formMeta("community.posting.athletes", {
     "module": "community",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.posting.athletes",
-    "description": "setting.community.posting.athletes.description",
     "keywords": [
       "community",
       "post",
@@ -4301,33 +2984,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.posting.guardians": {
-    "key": "community.posting.guardians",
+    "order": 2
+  }),
+  "community.posting.guardians": /* @__PURE__ */ formMeta("community.posting.guardians", {
     "module": "community",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.posting.guardians",
-    "description": "setting.community.posting.guardians.description",
     "keywords": [
       "community",
       "post",
@@ -4336,33 +3001,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.preModeration": {
-    "key": "community.preModeration",
+    "order": 1
+  }),
+  "community.preModeration": /* @__PURE__ */ formMeta("community.preModeration", {
     "module": "community",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.preModeration",
-    "description": "setting.community.preModeration.description",
     "keywords": [
       "community",
       "moderation",
@@ -4370,33 +3017,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "community",
-    "order": 5,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "community.reportThreshold": {
-    "key": "community.reportThreshold",
+    "order": 5
+  }),
+  "community.reportThreshold": /* @__PURE__ */ formMeta("community.reportThreshold", {
     "module": "community",
     "type": "integer",
     "default": 3,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.community.reportThreshold",
-    "description": "setting.community.reportThreshold.description",
     "keywords": [
       "community",
       "report",
@@ -4405,32 +3034,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "community",
     "order": 6,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
-    "max": 20,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "consent.photo.reaskUnversioned": {
-    "key": "consent.photo.reaskUnversioned",
+    "max": 20
+  }),
+  "consent.photo.reaskUnversioned": /* @__PURE__ */ formMeta("consent.photo.reaskUnversioned", {
     "module": "safety",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.consent.photo.reaskUnversioned",
-    "description": "setting.consent.photo.reaskUnversioned.description",
     "keywords": [
       "consent",
       "photo",
@@ -4439,34 +3052,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "ask again"
     ],
     "page": "privacy",
-    "group": "consent",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "console.autoClose": {
-    "key": "console.autoClose",
+    "group": "consent"
+  }),
+  "console.autoClose": /* @__PURE__ */ formMeta("console.autoClose", {
     "module": "identity",
     "type": "enum",
     "default": "10",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.console.autoClose",
-    "description": "setting.console.autoClose.description",
     "keywords": [
       "close",
       "drawer",
@@ -4477,8 +3071,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "layout",
     "order": 3,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "off",
@@ -4496,30 +3088,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "20",
         "i18n": "setting.option.autoClose.20"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "console.singleKeyShortcuts": {
-    "key": "console.singleKeyShortcuts",
+    ]
+  }),
+  "console.singleKeyShortcuts": /* @__PURE__ */ formMeta("console.singleKeyShortcuts", {
     "module": "identity",
     "type": "enum",
     "default": "on",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.console.singleKeyShortcuts",
-    "description": "setting.console.singleKeyShortcuts.description",
     "keywords": [
       "keyboard",
       "shortcuts",
@@ -4530,8 +3107,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "layout",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "on",
@@ -4541,30 +3116,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "off",
         "i18n": "setting.option.singleKeyShortcuts.off"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "credits.excusedMakeUp": {
-    "key": "credits.excusedMakeUp",
+    ]
+  }),
+  "credits.excusedMakeUp": /* @__PURE__ */ formMeta("credits.excusedMakeUp", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.credits.excusedMakeUp",
-    "description": "setting.credits.excusedMakeUp.description",
     "keywords": [
       "make-up",
       "excused",
@@ -4573,33 +3133,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "credits",
-    "order": 3,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "credits.expiryDays": {
-    "key": "credits.expiryDays",
+    "order": 3
+  }),
+  "credits.expiryDays": /* @__PURE__ */ formMeta("credits.expiryDays", {
     "module": "commerce",
     "type": "integer",
     "default": 90,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.credits.expiryDays",
-    "description": "setting.credits.expiryDays.description",
     "keywords": [
       "credits",
       "pack",
@@ -4609,32 +3151,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "credits",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 730,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "credits.lowBalanceAt": {
-    "key": "credits.lowBalanceAt",
+    "unit": "setting.unit.days"
+  }),
+  "credits.lowBalanceAt": /* @__PURE__ */ formMeta("credits.lowBalanceAt", {
     "module": "commerce",
     "type": "integer",
     "default": 2,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.credits.lowBalanceAt",
-    "description": "setting.credits.lowBalanceAt.description",
     "keywords": [
       "credits",
       "low",
@@ -4645,32 +3172,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "credits",
     "order": 5,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 20,
-    "unit": "setting.unit.sessions",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "credits.makeUp.expiryDays": {
-    "key": "credits.makeUp.expiryDays",
+    "unit": "setting.unit.sessions"
+  }),
+  "credits.makeUp.expiryDays": /* @__PURE__ */ formMeta("credits.makeUp.expiryDays", {
     "module": "commerce",
     "type": "integer",
     "default": 90,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.credits.makeUp.expiryDays",
-    "description": "setting.credits.makeUp.expiryDays.description",
     "keywords": [
       "make-up",
       "credit",
@@ -4679,23 +3191,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "billing",
     "order": 7,
-    "control": "custom",
     "customPage": "commerce-settings",
-    "options": [],
     "min": 0,
     "max": 3650,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "currency.default": {
-    "key": "currency.default",
+    "unit": "setting.unit.days"
+  }),
+  "currency.default": /* @__PURE__ */ formMeta("currency.default", {
     "module": "commerce",
     "type": "string",
     "default": "AED",
@@ -4703,9 +3204,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.currency.default",
-    "description": "setting.currency.default.description",
     "keywords": [
       "currency",
       "AED",
@@ -4714,24 +3212,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "currency",
     "group": "currency",
-    "order": 1,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "dashboard.layouts": {
-    "key": "dashboard.layouts",
+    "order": 1
+  }),
+  "dashboard.layouts": /* @__PURE__ */ formMeta("dashboard.layouts", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -4742,39 +3225,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.dashboard.layouts",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "dashboards",
     "order": 5,
-    "control": "custom",
-    "customPage": "dashboards",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "development.goalLimit": {
-    "key": "development.goalLimit",
+    "customPage": "dashboards"
+  }),
+  "development.goalLimit": /* @__PURE__ */ formMeta("development.goalLimit", {
     "module": "development",
     "type": "integer",
     "default": 3,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.development.goalLimit",
-    "description": "setting.development.goalLimit.description",
     "keywords": [
       "goals",
       "limit",
@@ -4784,32 +3247,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "development",
     "group": "goals",
     "order": 1,
-    "control": "custom",
     "customPage": "development",
-    "options": [],
     "min": 1,
-    "max": 10,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "development.hideNumbersUnderAge": {
-    "key": "development.hideNumbersUnderAge",
+    "max": 10
+  }),
+  "development.hideNumbersUnderAge": /* @__PURE__ */ formMeta("development.hideNumbersUnderAge", {
     "module": "development",
     "type": "integer",
     "default": -1,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.development.hideNumbersUnderAge",
-    "description": "setting.development.hideNumbersUnderAge.description",
     "keywords": [
       "card",
       "numbers",
@@ -4820,23 +3268,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "development",
     "group": "playerCard",
     "order": 2,
-    "control": "custom",
     "customPage": "development",
-    "options": [],
     "min": -1,
-    "max": 18,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "documentExpiry.reminderDays": {
-    "key": "documentExpiry.reminderDays",
+    "max": 18
+  }),
+  "documentExpiry.reminderDays": /* @__PURE__ */ formMeta("documentExpiry.reminderDays", {
     "module": "documents",
     "type": "json",
     "default": [
@@ -4849,9 +3285,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.documentExpiry.reminderDays",
-    "description": "setting.documentExpiry.reminderDays.description",
     "keywords": [
       "document",
       "expiry",
@@ -4863,33 +3296,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "notifications",
     "group": "documentExpiry",
-    "order": 1,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "documents.hiddenTypes": {
-    "key": "documents.hiddenTypes",
+    "order": 1
+  }),
+  "documents.hiddenTypes": /* @__PURE__ */ formMeta("documents.hiddenTypes", {
     "module": "people",
     "type": "string[]",
     "default": [],
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.documents.hiddenTypes",
-    "description": "setting.documents.hiddenTypes.description",
     "keywords": [
       "documents",
       "types",
@@ -4901,8 +3316,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "documents",
     "order": 1,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "passport",
@@ -4933,21 +3346,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.documentType.photo_consent"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "documents.pdf.footerText": {
-    "key": "documents.pdf.footerText",
+    ]
+  }),
+  "documents.pdf.footerText": /* @__PURE__ */ formMeta("documents.pdf.footerText", {
     "module": "commerce",
     "type": "json",
     "default": {},
@@ -4955,9 +3359,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.documents.pdf.footerText",
-    "description": "setting.documents.pdf.footerText.description",
     "keywords": [
       "PDF",
       "footer",
@@ -4967,23 +3368,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "documents",
     "group": "pdf",
     "order": 1,
-    "control": "textarea",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "documents.policies.refund": {
-    "key": "documents.policies.refund",
+    "control": "textarea"
+  }),
+  "documents.policies.refund": /* @__PURE__ */ formMeta("documents.policies.refund", {
     "module": "commerce",
     "type": "json",
     "default": {},
@@ -4991,9 +3378,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.documents.policies.refund",
-    "description": "setting.documents.policies.refund.description",
     "keywords": [
       "refund",
       "policy",
@@ -5003,32 +3387,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "documents",
     "group": "policies",
     "order": 1,
-    "control": "textarea",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "domains.connect.providers": {
-    "key": "domains.connect.providers",
+    "control": "textarea"
+  }),
+  "domains.connect.providers": /* @__PURE__ */ formMeta("domains.connect.providers", {
     "module": "tenancy",
     "type": "json",
     "default": [],
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.domains.connect.providers",
-    "description": "setting.domains.connect.providers.description",
     "keywords": [
       "dns",
       "domain connect",
@@ -5038,32 +3405,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "domains",
     "order": 1,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "emails.finance.attachPdf": {
-    "key": "emails.finance.attachPdf",
+  }),
+  "emails.finance.attachPdf": /* @__PURE__ */ formMeta("emails.finance.attachPdf", {
     "module": "notifications",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.emails.finance.attachPdf",
-    "description": "setting.emails.finance.attachPdf.description",
     "keywords": [
       "email",
       "PDF",
@@ -5072,24 +3422,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "financeEmails",
     "group": "copies",
-    "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "emails.finance.copyTo": {
-    "key": "emails.finance.copyTo",
+    "order": 2
+  }),
+  "emails.finance.copyTo": /* @__PURE__ */ formMeta("emails.finance.copyTo", {
     "module": "notifications",
     "type": "string[]",
     "default": [],
@@ -5097,9 +3432,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.emails.finance.copyTo",
-    "description": "setting.emails.finance.copyTo.description",
     "keywords": [
       "email",
       "copy",
@@ -5110,33 +3442,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "financeEmails",
     "group": "copies",
-    "order": 1,
-    "control": "multiselect",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "extras.mode": {
-    "key": "extras.mode",
+    "order": 1
+  }),
+  "extras.mode": /* @__PURE__ */ formMeta("extras.mode", {
     "module": "commerce",
     "type": "enum",
     "default": "review",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.extras.mode",
-    "description": "setting.extras.mode.description",
     "keywords": [
       "extra",
       "session",
@@ -5146,8 +3460,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "booking",
     "order": 3,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "preauthorized",
@@ -5161,30 +3473,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "strict",
         "i18n": "setting.option.extrasMode.strict"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "facilities.currency": {
-    "key": "facilities.currency",
+    ]
+  }),
+  "facilities.currency": /* @__PURE__ */ formMeta("facilities.currency", {
     "module": "facilities",
     "type": "string",
     "default": "AED",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.facilities.currency",
-    "description": "setting.facilities.currency.description",
     "keywords": [
       "currency",
       "price",
@@ -5193,32 +3490,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "facilities",
     "group": "booking",
     "order": 2,
-    "control": "custom",
-    "customPage": "facilities",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "facilities.hire.quoteValidMaxDays": {
-    "key": "facilities.hire.quoteValidMaxDays",
+    "customPage": "facilities"
+  }),
+  "facilities.hire.quoteValidMaxDays": /* @__PURE__ */ formMeta("facilities.hire.quoteValidMaxDays", {
     "module": "facilities",
     "type": "integer",
     "default": 90,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.facilities.hire.quoteValidMaxDays",
-    "description": "setting.facilities.hire.quoteValidMaxDays.description",
     "keywords": [
       "quote",
       "hire",
@@ -5229,32 +3509,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "facilities",
     "group": "booking",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 180,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "facilities.publicBooking.enabled": {
-    "key": "facilities.publicBooking.enabled",
+    "unit": "setting.unit.days"
+  }),
+  "facilities.publicBooking.enabled": /* @__PURE__ */ formMeta("facilities.publicBooking.enabled", {
     "module": "facilities",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.facilities.publicBooking.enabled",
-    "description": "setting.facilities.publicBooking.enabled.description",
     "keywords": [
       "booking",
       "hire",
@@ -5264,32 +3529,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "facilities",
     "group": "booking",
     "order": 1,
-    "control": "custom",
-    "customPage": "facilities",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "files.cleanup.stuckAttempts": {
-    "key": "files.cleanup.stuckAttempts",
+    "customPage": "facilities"
+  }),
+  "files.cleanup.stuckAttempts": /* @__PURE__ */ formMeta("files.cleanup.stuckAttempts", {
     "module": "files",
     "type": "integer",
     "default": 5,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.files.cleanup.stuckAttempts",
-    "description": "setting.files.cleanup.stuckAttempts.description",
     "keywords": [
       "file",
       "delete",
@@ -5301,32 +3549,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 2,
     "max": 20,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "files.media.takedownDays": {
-    "key": "files.media.takedownDays",
+  }),
+  "files.media.takedownDays": /* @__PURE__ */ formMeta("files.media.takedownDays", {
     "module": "files",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.files.media.takedownDays",
-    "description": "setting.files.media.takedownDays.description",
     "keywords": [
       "media",
       "photo",
@@ -5338,32 +3571,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 90,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "finance.expenses.approvalThresholdMinor": {
-    "key": "finance.expenses.approvalThresholdMinor",
+  }),
+  "finance.expenses.approvalThresholdMinor": /* @__PURE__ */ formMeta("finance.expenses.approvalThresholdMinor", {
     "module": "finance",
     "type": "integer",
     "default": 500000,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.finance.expenses.approvalThresholdMinor",
-    "description": "setting.finance.expenses.approvalThresholdMinor.description",
     "keywords": [
       "expense",
       "approval",
@@ -5374,32 +3592,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 1,
-    "control": "custom",
     "customPage": "finance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "finance.expenses.receiptRequiredOverMinor": {
-    "key": "finance.expenses.receiptRequiredOverMinor",
+  }),
+  "finance.expenses.receiptRequiredOverMinor": /* @__PURE__ */ formMeta("finance.expenses.receiptRequiredOverMinor", {
     "module": "finance",
     "type": "integer",
     "default": 10000,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.finance.expenses.receiptRequiredOverMinor",
-    "description": "setting.finance.expenses.receiptRequiredOverMinor.description",
     "keywords": [
       "expense",
       "receipt",
@@ -5408,23 +3610,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 2,
-    "control": "custom",
     "customPage": "finance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "finance.expenses.vendorClaimsNeedView": {
-    "key": "finance.expenses.vendorClaimsNeedView",
+  }),
+  "finance.expenses.vendorClaimsNeedView": /* @__PURE__ */ formMeta("finance.expenses.vendorClaimsNeedView", {
     "module": "finance",
     "type": "boolean",
     "default": false,
@@ -5432,9 +3621,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.finance.expenses.vendorClaimsNeedView",
-    "description": "setting.finance.expenses.vendorClaimsNeedView.description",
     "keywords": [
       "expense",
       "vendor",
@@ -5445,32 +3631,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 3,
-    "control": "custom",
     "customPage": "finance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "finance.payroll.wpsEmployerId": {
-    "key": "finance.payroll.wpsEmployerId",
+  }),
+  "finance.payroll.wpsEmployerId": /* @__PURE__ */ formMeta("finance.payroll.wpsEmployerId", {
     "module": "finance",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.finance.payroll.wpsEmployerId",
-    "description": "setting.finance.payroll.wpsEmployerId.description",
     "keywords": [
       "wps",
       "mol",
@@ -5480,32 +3650,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "payroll",
     "order": 1,
-    "control": "custom",
     "customPage": "finance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "finance.payroll.wpsEmployerRoutingCode": {
-    "key": "finance.payroll.wpsEmployerRoutingCode",
+  }),
+  "finance.payroll.wpsEmployerRoutingCode": /* @__PURE__ */ formMeta("finance.payroll.wpsEmployerRoutingCode", {
     "module": "finance",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.finance.payroll.wpsEmployerRoutingCode",
-    "description": "setting.finance.payroll.wpsEmployerRoutingCode.description",
     "keywords": [
       "wps",
       "routing",
@@ -5515,32 +3669,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "payroll",
     "order": 2,
-    "control": "custom",
     "customPage": "finance",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "foundingOffer.freeMonths": {
-    "key": "foundingOffer.freeMonths",
+  }),
+  "foundingOffer.freeMonths": /* @__PURE__ */ formMeta("foundingOffer.freeMonths", {
     "module": "tenancy",
     "type": "integer",
     "default": 12,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.foundingOffer.freeMonths",
-    "description": "setting.foundingOffer.freeMonths.description",
     "keywords": [
       "founding",
       "free",
@@ -5549,32 +3687,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "foundingOffer",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 24,
     "unit": "setting.unit.months",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "foundingOffer.monthlyPriceMinor": {
-    "key": "foundingOffer.monthlyPriceMinor",
+  }),
+  "foundingOffer.monthlyPriceMinor": /* @__PURE__ */ formMeta("foundingOffer.monthlyPriceMinor", {
     "module": "tenancy",
     "type": "integer",
     "default": 0,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.foundingOffer.monthlyPriceMinor",
-    "description": "setting.foundingOffer.monthlyPriceMinor.description",
     "keywords": [
       "founding",
       "price"
@@ -5582,32 +3706,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "foundingOffer",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 0,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "foundingOffer.noticeDays": {
-    "key": "foundingOffer.noticeDays",
+  }),
+  "foundingOffer.noticeDays": /* @__PURE__ */ formMeta("foundingOffer.noticeDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.foundingOffer.noticeDays",
-    "description": "setting.foundingOffer.noticeDays.description",
     "keywords": [
       "founding",
       "notice",
@@ -5616,32 +3725,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "foundingOffer",
     "order": 5,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 7,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "foundingOffer.places": {
-    "key": "foundingOffer.places",
+  }),
+  "foundingOffer.places": /* @__PURE__ */ formMeta("foundingOffer.places", {
     "module": "tenancy",
     "type": "integer",
     "default": 10,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.foundingOffer.places",
-    "description": "setting.foundingOffer.places.description",
     "keywords": [
       "founding",
       "places",
@@ -5650,32 +3745,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "foundingOffer",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 100,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "foundingOffer.plan": {
-    "key": "foundingOffer.plan",
+  }),
+  "foundingOffer.plan": /* @__PURE__ */ formMeta("foundingOffer.plan", {
     "module": "tenancy",
     "type": "enum",
     "default": "pro",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.foundingOffer.plan",
-    "description": "setting.foundingOffer.plan.description",
     "keywords": [
       "founding",
       "plan"
@@ -5683,8 +3763,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "foundingOffer",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "starter",
@@ -5703,29 +3781,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.foundingOffer.plan.enterprise"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "frontDesk.defaultBranch": {
-    "key": "frontDesk.defaultBranch",
+  }),
+  "frontDesk.defaultBranch": /* @__PURE__ */ formMeta("frontDesk.defaultBranch", {
     "module": "frontdesk",
     "type": "string",
     "default": "",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.defaultBranch",
-    "description": "setting.frontDesk.defaultBranch.description",
     "keywords": [
       "branch",
       "reception",
@@ -5734,24 +3798,14 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "desk",
     "order": 1,
-    "control": "custom",
     "customPage": "frontDesk",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "frontDesk.kiosk.autoSignOutMinutes": {
-    "key": "frontDesk.kiosk.autoSignOutMinutes",
+    "perTenantUser": true
+  }),
+  "frontDesk.kiosk.autoSignOutMinutes": /* @__PURE__ */ formMeta("frontDesk.kiosk.autoSignOutMinutes", {
     "module": "frontdesk",
     "type": "integer",
     "default": 15,
@@ -5759,9 +3813,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.kiosk.autoSignOutMinutes",
-    "description": "setting.frontDesk.kiosk.autoSignOutMinutes.description",
     "keywords": [
       "kiosk",
       "sign out",
@@ -5770,32 +3821,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "kiosk",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 240,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.pickup.lateAlertMinutes": {
-    "key": "frontDesk.pickup.lateAlertMinutes",
+    "lockable": true
+  }),
+  "frontDesk.pickup.lateAlertMinutes": /* @__PURE__ */ formMeta("frontDesk.pickup.lateAlertMinutes", {
     "module": "frontdesk",
     "type": "integer",
     "default": 15,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.pickup.lateAlertMinutes",
-    "description": "setting.frontDesk.pickup.lateAlertMinutes.description",
     "keywords": [
       "pickup",
       "late",
@@ -5806,32 +3843,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "pickup",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 120,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.pickup.offlineFallback": {
-    "key": "frontDesk.pickup.offlineFallback",
+    "unit": "setting.unit.minutes"
+  }),
+  "frontDesk.pickup.offlineFallback": /* @__PURE__ */ formMeta("frontDesk.pickup.offlineFallback", {
     "module": "frontdesk",
     "type": "string",
     "default": "Pickup can't be checked without a connection. Do not release the child. Ask the collector to wait, confirm them with the coach and the child's guardian by phone, and follow the academy's pickup policy.",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.pickup.offlineFallback",
-    "description": "setting.frontDesk.pickup.offlineFallback.description",
     "keywords": [
       "pickup",
       "offline",
@@ -5843,32 +3865,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "pickup",
     "order": 2,
     "control": "textarea",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.scanner.feedback": {
-    "key": "frontDesk.scanner.feedback",
+    ]
+  }),
+  "frontDesk.scanner.feedback": /* @__PURE__ */ formMeta("frontDesk.scanner.feedback", {
     "module": "frontdesk",
     "type": "enum",
     "default": "soundHaptic",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.scanner.feedback",
-    "description": "setting.frontDesk.scanner.feedback.description",
     "keywords": [
       "scanner",
       "sound",
@@ -5878,8 +3886,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "desk",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "soundHaptic",
@@ -5898,20 +3904,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.scannerFeedback.off"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.allowedActions": {
-    "key": "frontDesk.sharedDesk.allowedActions",
+    ]
+  }),
+  "frontDesk.sharedDesk.allowedActions": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.allowedActions", {
     "module": "frontdesk",
     "type": "string[]",
     "default": [
@@ -5925,9 +3922,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.allowedActions",
-    "description": "setting.frontDesk.sharedDesk.allowedActions.description",
     "keywords": [
       "shared desk",
       "actions",
@@ -5936,8 +3930,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 6,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "checkIn",
@@ -5960,30 +3952,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.sharedDeskAction.incidents"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.devices": {
-    "key": "frontDesk.sharedDesk.devices",
+    "lockable": true
+  }),
+  "frontDesk.sharedDesk.devices": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.devices", {
     "module": "frontdesk",
     "type": "json",
     "default": [],
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.devices",
-    "description": "setting.frontDesk.sharedDesk.devices.description",
     "keywords": [
       "shared desk",
       "device",
@@ -5993,24 +3974,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 1,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.guidedAccess": {
-    "key": "frontDesk.sharedDesk.guidedAccess",
+    ]
+  }),
+  "frontDesk.sharedDesk.guidedAccess": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.guidedAccess", {
     "module": "frontdesk",
     "type": "boolean",
     "default": false,
@@ -6018,9 +3987,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.guidedAccess",
-    "description": "setting.frontDesk.sharedDesk.guidedAccess.description",
     "keywords": [
       "shared desk",
       "guided access",
@@ -6030,24 +3996,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 7,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.idleRelockMinutes": {
-    "key": "frontDesk.sharedDesk.idleRelockMinutes",
+    "lockable": true
+  }),
+  "frontDesk.sharedDesk.idleRelockMinutes": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.idleRelockMinutes", {
     "module": "frontdesk",
     "type": "integer",
     "default": 2,
@@ -6055,9 +4010,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.idleRelockMinutes",
-    "description": "setting.frontDesk.sharedDesk.idleRelockMinutes.description",
     "keywords": [
       "shared desk",
       "lock",
@@ -6067,9 +4019,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 60,
     "unit": "setting.unit.minutes",
@@ -6077,14 +4026,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.privacyCover": {
-    "key": "frontDesk.sharedDesk.privacyCover",
+    "lockable": true
+  }),
+  "frontDesk.sharedDesk.privacyCover": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.privacyCover", {
     "module": "frontdesk",
     "type": "boolean",
     "default": true,
@@ -6092,9 +4036,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.privacyCover",
-    "description": "setting.frontDesk.sharedDesk.privacyCover.description",
     "keywords": [
       "shared desk",
       "privacy",
@@ -6104,24 +4045,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 4,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.shiftEndSignOut": {
-    "key": "frontDesk.sharedDesk.shiftEndSignOut",
+    "lockable": true
+  }),
+  "frontDesk.sharedDesk.shiftEndSignOut": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.shiftEndSignOut", {
     "module": "frontdesk",
     "type": "string",
     "default": "",
@@ -6129,9 +4059,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.shiftEndSignOut",
-    "description": "setting.frontDesk.sharedDesk.shiftEndSignOut.description",
     "keywords": [
       "shared desk",
       "shift",
@@ -6141,24 +4068,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 5,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.sharedDesk.unlock": {
-    "key": "frontDesk.sharedDesk.unlock",
+    "lockable": true
+  }),
+  "frontDesk.sharedDesk.unlock": /* @__PURE__ */ formMeta("frontDesk.sharedDesk.unlock", {
     "module": "frontdesk",
     "type": "enum",
     "default": "biometricOrPasscode",
@@ -6166,9 +4082,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.sharedDesk.unlock",
-    "description": "setting.frontDesk.sharedDesk.unlock.description",
     "keywords": [
       "shared desk",
       "unlock",
@@ -6178,8 +4091,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "sharedDesk",
     "order": 3,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "biometricOrPasscode",
@@ -6190,21 +4101,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.sharedDeskUnlock.biometricOnly"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "frontDesk.till.varianceReviewMinor": {
-    "key": "frontDesk.till.varianceReviewMinor",
+    "lockable": true
+  }),
+  "frontDesk.till.varianceReviewMinor": /* @__PURE__ */ formMeta("frontDesk.till.varianceReviewMinor", {
     "module": "frontdesk",
     "type": "integer",
     "default": 1000,
@@ -6212,9 +4115,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.frontDesk.till.varianceReviewMinor",
-    "description": "setting.frontDesk.till.varianceReviewMinor.description",
     "keywords": [
       "till",
       "cash",
@@ -6225,32 +4125,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "till",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 10000000,
     "unit": "setting.unit.minorUnits",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "funding.parentOverride": {
-    "key": "funding.parentOverride",
+    "lockable": true
+  }),
+  "funding.parentOverride": /* @__PURE__ */ formMeta("funding.parentOverride", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.funding.parentOverride",
-    "description": "setting.funding.parentOverride.description",
     "keywords": [
       "credits",
       "pack",
@@ -6259,33 +4145,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "credits",
-    "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "identity.stepUp.codeMinutes": {
-    "key": "identity.stepUp.codeMinutes",
+    "order": 2
+  }),
+  "identity.stepUp.codeMinutes": /* @__PURE__ */ formMeta("identity.stepUp.codeMinutes", {
     "module": "identity",
     "type": "integer",
     "default": 10,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.identity.stepUp.codeMinutes",
-    "description": "setting.identity.stepUp.codeMinutes.description",
     "keywords": [
       "step-up",
       "code",
@@ -6297,32 +4165,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "security",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 15,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "identity.stepUp.resendSeconds": {
-    "key": "identity.stepUp.resendSeconds",
+  }),
+  "identity.stepUp.resendSeconds": /* @__PURE__ */ formMeta("identity.stepUp.resendSeconds", {
     "module": "identity",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.identity.stepUp.resendSeconds",
-    "description": "setting.identity.stepUp.resendSeconds.description",
     "keywords": [
       "step-up",
       "code",
@@ -6334,32 +4188,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "security",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 10,
     "max": 300,
     "unit": "setting.unit.seconds",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "identity.stepUp.sendLimit": {
-    "key": "identity.stepUp.sendLimit",
+  }),
+  "identity.stepUp.sendLimit": /* @__PURE__ */ formMeta("identity.stepUp.sendLimit", {
     "module": "identity",
     "type": "integer",
     "default": 3,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.identity.stepUp.sendLimit",
-    "description": "setting.identity.stepUp.sendLimit.description",
     "keywords": [
       "step-up",
       "code",
@@ -6371,23 +4211,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "security",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 10,
     "unit": "setting.unit.sends",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "invoicing.dueDays": {
-    "key": "invoicing.dueDays",
+  }),
+  "invoicing.dueDays": /* @__PURE__ */ formMeta("invoicing.dueDays", {
     "module": "commerce",
     "type": "integer",
     "default": 7,
@@ -6395,9 +4224,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.dueDays",
-    "description": "setting.invoicing.dueDays.description",
     "keywords": [
       "due",
       "payment terms",
@@ -6406,32 +4232,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "invoices",
     "group": "due",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 365,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.family.consolidate": {
-    "key": "invoicing.family.consolidate",
+    "unit": "setting.unit.days"
+  }),
+  "invoicing.family.consolidate": /* @__PURE__ */ formMeta("invoicing.family.consolidate", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.family.consolidate",
-    "description": "setting.invoicing.family.consolidate.description",
     "keywords": [
       "family",
       "siblings",
@@ -6441,24 +4252,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "invoices",
     "group": "family",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.lateFee.amountMinor": {
-    "key": "invoicing.lateFee.amountMinor",
+    "order": 1
+  }),
+  "invoicing.lateFee.amountMinor": /* @__PURE__ */ formMeta("invoicing.lateFee.amountMinor", {
     "module": "commerce",
     "type": "integer",
     "default": 0,
@@ -6466,9 +4262,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.lateFee.amountMinor",
-    "description": "setting.invoicing.lateFee.amountMinor.description",
     "keywords": [
       "late",
       "fee",
@@ -6477,23 +4270,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "invoices",
     "group": "lateFee",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 100000000,
-    "unit": "setting.unit.minorUnits",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.lateFee.graceDays": {
-    "key": "invoicing.lateFee.graceDays",
+    "unit": "setting.unit.minorUnits"
+  }),
+  "invoicing.lateFee.graceDays": /* @__PURE__ */ formMeta("invoicing.lateFee.graceDays", {
     "module": "commerce",
     "type": "integer",
     "default": 7,
@@ -6501,9 +4282,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.lateFee.graceDays",
-    "description": "setting.invoicing.lateFee.graceDays.description",
     "keywords": [
       "late",
       "fee",
@@ -6512,23 +4290,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "invoices",
     "group": "lateFee",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 365,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.lateFee.mode": {
-    "key": "invoicing.lateFee.mode",
+    "unit": "setting.unit.days"
+  }),
+  "invoicing.lateFee.mode": /* @__PURE__ */ formMeta("invoicing.lateFee.mode", {
     "module": "commerce",
     "type": "enum",
     "default": "off",
@@ -6536,9 +4302,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.lateFee.mode",
-    "description": "setting.invoicing.lateFee.mode.description",
     "keywords": [
       "late",
       "fee",
@@ -6548,8 +4311,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "invoices",
     "group": "lateFee",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "off",
@@ -6563,21 +4324,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "percent",
         "i18n": "setting.option.lateFeeMode.percent"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.lateFee.percentBps": {
-    "key": "invoicing.lateFee.percentBps",
+    ]
+  }),
+  "invoicing.lateFee.percentBps": /* @__PURE__ */ formMeta("invoicing.lateFee.percentBps", {
     "module": "commerce",
     "type": "integer",
     "default": 0,
@@ -6585,9 +4334,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.lateFee.percentBps",
-    "description": "setting.invoicing.lateFee.percentBps.description",
     "keywords": [
       "late",
       "fee",
@@ -6596,23 +4342,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "invoices",
     "group": "lateFee",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 10000,
-    "unit": "setting.unit.basisPoints",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.numbering.creditNotePrefix": {
-    "key": "invoicing.numbering.creditNotePrefix",
+    "unit": "setting.unit.basisPoints"
+  }),
+  "invoicing.numbering.creditNotePrefix": /* @__PURE__ */ formMeta("invoicing.numbering.creditNotePrefix", {
     "module": "commerce",
     "type": "string",
     "default": "CN",
@@ -6620,9 +4354,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.numbering.creditNotePrefix",
-    "description": "setting.invoicing.numbering.creditNotePrefix.description",
     "keywords": [
       "number",
       "prefix",
@@ -6631,24 +4362,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "invoices",
     "group": "numbering",
-    "order": 2,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.numbering.invoicePrefix": {
-    "key": "invoicing.numbering.invoicePrefix",
+    "order": 2
+  }),
+  "invoicing.numbering.invoicePrefix": /* @__PURE__ */ formMeta("invoicing.numbering.invoicePrefix", {
     "module": "commerce",
     "type": "string",
     "default": "INV",
@@ -6656,9 +4372,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.numbering.invoicePrefix",
-    "description": "setting.invoicing.numbering.invoicePrefix.description",
     "keywords": [
       "number",
       "prefix",
@@ -6667,24 +4380,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "invoices",
     "group": "numbering",
-    "order": 1,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.numbering.orderPrefix": {
-    "key": "invoicing.numbering.orderPrefix",
+    "order": 1
+  }),
+  "invoicing.numbering.orderPrefix": /* @__PURE__ */ formMeta("invoicing.numbering.orderPrefix", {
     "module": "commerce",
     "type": "string",
     "default": "ORD",
@@ -6692,9 +4390,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.numbering.orderPrefix",
-    "description": "setting.invoicing.numbering.orderPrefix.description",
     "keywords": [
       "number",
       "prefix",
@@ -6703,24 +4398,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "invoices",
     "group": "numbering",
-    "order": 3,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.numbering.receiptPrefix": {
-    "key": "invoicing.numbering.receiptPrefix",
+    "order": 3
+  }),
+  "invoicing.numbering.receiptPrefix": /* @__PURE__ */ formMeta("invoicing.numbering.receiptPrefix", {
     "module": "commerce",
     "type": "string",
     "default": "RCT",
@@ -6728,9 +4408,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.numbering.receiptPrefix",
-    "description": "setting.invoicing.numbering.receiptPrefix.description",
     "keywords": [
       "number",
       "prefix",
@@ -6739,33 +4416,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "invoices",
     "group": "numbering",
-    "order": 4,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "invoicing.numbering.sequence": {
-    "key": "invoicing.numbering.sequence",
+    "order": 4
+  }),
+  "invoicing.numbering.sequence": /* @__PURE__ */ formMeta("invoicing.numbering.sequence", {
     "module": "commerce",
     "type": "enum",
     "default": "tenant",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.invoicing.numbering.sequence",
-    "description": "setting.invoicing.numbering.sequence.description",
     "keywords": [
       "number",
       "series",
@@ -6777,8 +4436,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "invoices",
     "group": "numbering",
     "order": 5,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "tenant",
@@ -6792,30 +4449,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "node",
         "i18n": "setting.option.numberingSequence.node"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "legal.endOfService.from": {
-    "key": "legal.endOfService.from",
+    ]
+  }),
+  "legal.endOfService.from": /* @__PURE__ */ formMeta("legal.endOfService.from", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.endOfService.from",
-    "description": "setting.legal.endOfService.from.description",
     "keywords": [
       "trial",
       "retention",
@@ -6828,32 +4470,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 4,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.foundingAgreement.path": {
-    "key": "legal.foundingAgreement.path",
+  }),
+  "legal.foundingAgreement.path": /* @__PURE__ */ formMeta("legal.foundingAgreement.path", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.foundingAgreement.path",
-    "description": "setting.legal.foundingAgreement.path.description",
     "keywords": [
       "founding",
       "agreement",
@@ -6865,32 +4490,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 3,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.foundingAgreement.sha256": {
-    "key": "legal.foundingAgreement.sha256",
+  }),
+  "legal.foundingAgreement.sha256": /* @__PURE__ */ formMeta("legal.foundingAgreement.sha256", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.foundingAgreement.sha256",
-    "description": "setting.legal.foundingAgreement.sha256.description",
     "keywords": [
       "founding",
       "agreement",
@@ -6902,32 +4510,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 2,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.foundingAgreement.version": {
-    "key": "legal.foundingAgreement.version",
+  }),
+  "legal.foundingAgreement.version": /* @__PURE__ */ formMeta("legal.foundingAgreement.version", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.foundingAgreement.version",
-    "description": "setting.legal.foundingAgreement.version.description",
     "keywords": [
       "founding",
       "agreement",
@@ -6938,32 +4529,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 1,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.gates.clinicalNotes": {
-    "key": "legal.gates.clinicalNotes",
+  }),
+  "legal.gates.clinicalNotes": /* @__PURE__ */ formMeta("legal.gates.clinicalNotes", {
     "module": "tenancy",
     "type": "enum",
     "default": "default",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.gates.clinicalNotes",
-    "description": "setting.legal.gates.clinicalNotes.description",
     "keywords": [
       "legal",
       "gate",
@@ -6974,8 +4548,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 5,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "default",
@@ -6990,29 +4562,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.legalGate.off"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.gates.under13Accounts": {
-    "key": "legal.gates.under13Accounts",
+  }),
+  "legal.gates.under13Accounts": /* @__PURE__ */ formMeta("legal.gates.under13Accounts", {
     "module": "tenancy",
     "type": "enum",
     "default": "default",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.gates.under13Accounts",
-    "description": "setting.legal.gates.under13Accounts.description",
     "keywords": [
       "legal",
       "gate",
@@ -7023,8 +4581,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 6,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "default",
@@ -7039,29 +4595,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.legalGate.off"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.privacyLead.email": {
-    "key": "legal.privacyLead.email",
+  }),
+  "legal.privacyLead.email": /* @__PURE__ */ formMeta("legal.privacyLead.email", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.privacyLead.email",
-    "description": "setting.legal.privacyLead.email.description",
     "keywords": [
       "privacy",
       "privacy lead",
@@ -7074,32 +4616,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 8,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "legal.privacyLead.name": {
-    "key": "legal.privacyLead.name",
+  }),
+  "legal.privacyLead.name": /* @__PURE__ */ formMeta("legal.privacyLead.name", {
     "module": "tenancy",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.legal.privacyLead.name",
-    "description": "setting.legal.privacyLead.name.description",
     "keywords": [
       "privacy",
       "privacy lead",
@@ -7111,23 +4636,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 7,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "locale.calendar": {
-    "key": "locale.calendar",
+  }),
+  "locale.calendar": /* @__PURE__ */ formMeta("locale.calendar", {
     "module": "identity",
     "type": "enum",
     "default": "gregory",
@@ -7135,9 +4646,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.locale.calendar",
-    "description": "setting.locale.calendar.description",
     "keywords": [
       "calendar",
       "hijri",
@@ -7147,8 +4655,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "formats",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "gregory",
@@ -7159,21 +4665,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.calendar.islamicUmalqura"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "locale.dateFormat": {
-    "key": "locale.dateFormat",
+    "lockable": true
+  }),
+  "locale.dateFormat": /* @__PURE__ */ formMeta("locale.dateFormat", {
     "module": "identity",
     "type": "enum",
     "default": "locale",
@@ -7181,9 +4679,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.locale.dateFormat",
-    "description": "setting.locale.dateFormat.description",
     "keywords": [
       "date",
       "day",
@@ -7192,8 +4687,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "formats",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "locale",
@@ -7216,21 +4709,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.dateFormat.ymd"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "locale.numberFormat": {
-    "key": "locale.numberFormat",
+    "lockable": true
+  }),
+  "locale.numberFormat": /* @__PURE__ */ formMeta("locale.numberFormat", {
     "module": "identity",
     "type": "enum",
     "default": "locale",
@@ -7238,9 +4723,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.locale.numberFormat",
-    "description": "setting.locale.numberFormat.description",
     "keywords": [
       "numbers",
       "decimal",
@@ -7251,8 +4733,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "formats",
     "order": 6,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "locale",
@@ -7271,21 +4751,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.numberFormat.spaceComma"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "locale.timeFormat": {
-    "key": "locale.timeFormat",
+    "lockable": true
+  }),
+  "locale.timeFormat": /* @__PURE__ */ formMeta("locale.timeFormat", {
     "module": "identity",
     "type": "enum",
     "default": "locale",
@@ -7293,9 +4765,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.locale.timeFormat",
-    "description": "setting.locale.timeFormat.description",
     "keywords": [
       "time",
       "clock",
@@ -7305,8 +4774,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "formats",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "locale",
@@ -7321,21 +4788,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.timeFormat.h24"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "locale.timezone": {
-    "key": "locale.timezone",
+    "lockable": true
+  }),
+  "locale.timezone": /* @__PURE__ */ formMeta("locale.timezone", {
     "module": "identity",
     "type": "string",
     "default": "academy",
@@ -7343,9 +4802,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.locale.timezone",
-    "description": "setting.locale.timezone.description",
     "keywords": [
       "timezone",
       "time zone",
@@ -7354,24 +4810,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "formats",
     "order": 3,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "locale.weekStart": {
-    "key": "locale.weekStart",
+    "lockable": true
+  }),
+  "locale.weekStart": /* @__PURE__ */ formMeta("locale.weekStart", {
     "module": "identity",
     "type": "enum",
     "default": "auto",
@@ -7379,9 +4824,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.locale.weekStart",
-    "description": "setting.locale.weekStart.description",
     "keywords": [
       "week",
       "monday",
@@ -7391,8 +4833,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "formats",
     "order": 5,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "auto",
@@ -7411,51 +4851,28 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.weekStart.mon"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.approvalThreshold": {
-    "key": "marketing.approvalThreshold",
+    "lockable": true
+  }),
+  "marketing.approvalThreshold": /* @__PURE__ */ formMeta("marketing.approvalThreshold", {
     "module": "marketing",
     "type": "integer",
     "default": 200,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.approvalThreshold",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "delivery",
-    "order": 0,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 100000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.consentText": {
-    "key": "marketing.consentText",
+  }),
+  "marketing.consentText": /* @__PURE__ */ formMeta("marketing.consentText", {
     "module": "marketing",
     "type": "json",
     "default": {
@@ -7465,180 +4882,79 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.consentText",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "consent",
-    "order": 0,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.consentTextVersion": {
-    "key": "marketing.consentTextVersion",
+  }),
+  "marketing.consentTextVersion": /* @__PURE__ */ formMeta("marketing.consentTextVersion", {
     "module": "marketing",
     "type": "string",
     "default": "2026-10-v1",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.consentTextVersion",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "consent",
-    "order": 0,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.emailFromName": {
-    "key": "marketing.emailFromName",
+  }),
+  "marketing.emailFromName": /* @__PURE__ */ formMeta("marketing.emailFromName", {
     "module": "marketing",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.emailFromName",
     "description": null,
-    "keywords": [],
     "page": "marketing",
-    "group": "senders",
-    "order": 0,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.emailReplyTo": {
-    "key": "marketing.emailReplyTo",
+    "group": "senders"
+  }),
+  "marketing.emailReplyTo": /* @__PURE__ */ formMeta("marketing.emailReplyTo", {
     "module": "marketing",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.emailReplyTo",
     "description": null,
-    "keywords": [],
     "page": "marketing",
-    "group": "senders",
-    "order": 0,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.frequencyCap": {
-    "key": "marketing.frequencyCap",
+    "group": "senders"
+  }),
+  "marketing.frequencyCap": /* @__PURE__ */ formMeta("marketing.frequencyCap", {
     "module": "marketing",
     "type": "integer",
     "default": 3,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.frequencyCap",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "delivery",
-    "order": 0,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 7,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.importConfirmDays": {
-    "key": "marketing.importConfirmDays",
+  }),
+  "marketing.importConfirmDays": /* @__PURE__ */ formMeta("marketing.importConfirmDays", {
     "module": "marketing",
     "type": "integer",
     "default": 14,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.importConfirmDays",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "consent",
-    "order": 0,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
-    "max": 30,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.quietHours": {
-    "key": "marketing.quietHours",
+    "max": 30
+  }),
+  "marketing.quietHours": /* @__PURE__ */ formMeta("marketing.quietHours", {
     "module": "marketing",
     "type": "json",
     "default": {
@@ -7648,45 +4964,23 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.quietHours",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "delivery",
-    "order": 0,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.referralQualify": {
-    "key": "marketing.referralQualify",
+  }),
+  "marketing.referralQualify": /* @__PURE__ */ formMeta("marketing.referralQualify", {
     "module": "marketing",
     "type": "enum",
     "default": "first_payment",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "console.settings.specs.referrals.qualify",
     "description": null,
-    "keywords": [],
     "page": "referrals",
     "group": "programme",
-    "order": 0,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "first_payment",
@@ -7696,122 +4990,62 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "registration",
         "i18n": "console.settings.specs.referrals.onRegistration"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.referralRewardMonths": {
-    "key": "marketing.referralRewardMonths",
+    ]
+  }),
+  "marketing.referralRewardMonths": /* @__PURE__ */ formMeta("marketing.referralRewardMonths", {
     "module": "marketing",
     "type": "integer",
     "default": 1,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "console.settings.specs.referrals.months",
     "description": "console.settings.specs.referrals.monthsHelp",
-    "keywords": [],
     "page": "referrals",
     "group": "programme",
-    "order": 0,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 3,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.referralsEnabled": {
-    "key": "marketing.referralsEnabled",
+    ]
+  }),
+  "marketing.referralsEnabled": /* @__PURE__ */ formMeta("marketing.referralsEnabled", {
     "module": "marketing",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "console.settings.specs.referrals.enabled",
     "description": "console.settings.specs.referrals.enabledHelp",
-    "keywords": [],
     "page": "referrals",
     "group": "programme",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "marketing.timezone": {
-    "key": "marketing.timezone",
+    ]
+  }),
+  "marketing.timezone": /* @__PURE__ */ formMeta("marketing.timezone", {
     "module": "marketing",
     "type": "string",
     "default": "Asia/Dubai",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
     "label": "marketing.settings.timezone",
     "description": null,
-    "keywords": [],
     "page": "marketing",
     "group": "delivery",
-    "order": 0,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.website.connect.maxPendingPerShop": {
-    "key": "marketing.website.connect.maxPendingPerShop",
+  }),
+  "marketing.website.connect.maxPendingPerShop": /* @__PURE__ */ formMeta("marketing.website.connect.maxPendingPerShop", {
     "module": "marketing",
     "type": "integer",
     "default": 5,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.marketing.website.connect.maxPendingPerShop",
-    "description": "setting.marketing.website.connect.maxPendingPerShop.description",
     "keywords": [
       "connect",
       "shop",
@@ -7824,32 +5058,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "websites",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 20,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "marketing.website.showMe": {
-    "key": "marketing.website.showMe",
+  }),
+  "marketing.website.showMe": /* @__PURE__ */ formMeta("marketing.website.showMe", {
     "module": "marketing",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.marketing.website.showMe",
-    "description": "setting.marketing.website.showMe.description",
     "keywords": [
       "website",
       "coach",
@@ -7860,23 +5079,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "website",
     "order": 1,
-    "control": "custom",
     "customPage": "profile",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "markets.connect.countries": {
-    "key": "markets.connect.countries",
+    "perTenantUser": true
+  }),
+  "markets.connect.countries": /* @__PURE__ */ formMeta("markets.connect.countries", {
     "module": "commerce",
     "type": "string[]",
     "default": [
@@ -7885,9 +5091,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.markets.connect.countries",
-    "description": "setting.markets.connect.countries.description",
     "keywords": [
       "markets",
       "card payments",
@@ -7898,8 +5101,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "markets",
     "order": 1,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "AE",
@@ -7926,20 +5127,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.country.QA"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "memberships.cancel.effective": {
-    "key": "memberships.cancel.effective",
+  }),
+  "memberships.cancel.effective": /* @__PURE__ */ formMeta("memberships.cancel.effective", {
     "module": "commerce",
     "type": "enum",
     "default": "periodEnd",
@@ -7947,9 +5137,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.memberships.cancel.effective",
-    "description": "setting.memberships.cancel.effective.description",
     "keywords": [
       "membership",
       "cancel",
@@ -7959,8 +5146,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "refunds",
     "group": "memberships",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "periodEnd",
@@ -7970,21 +5155,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "immediate",
         "i18n": "setting.option.membershipCancelEffective.immediate"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "memberships.cancel.noticeDays": {
-    "key": "memberships.cancel.noticeDays",
+    ]
+  }),
+  "memberships.cancel.noticeDays": /* @__PURE__ */ formMeta("memberships.cancel.noticeDays", {
     "module": "commerce",
     "type": "integer",
     "default": 0,
@@ -7992,9 +5165,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.memberships.cancel.noticeDays",
-    "description": "setting.memberships.cancel.noticeDays.description",
     "keywords": [
       "membership",
       "cancel",
@@ -8003,23 +5173,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "refunds",
     "group": "memberships",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 365,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "memberships.freeze.policy": {
-    "key": "memberships.freeze.policy",
+    "unit": "setting.unit.days"
+  }),
+  "memberships.freeze.policy": /* @__PURE__ */ formMeta("memberships.freeze.policy", {
     "module": "commerce",
     "type": "json",
     "default": {
@@ -8031,9 +5189,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.memberships.freeze.policy",
-    "description": "setting.memberships.freeze.policy.description",
     "keywords": [
       "freeze",
       "pause",
@@ -8043,23 +5198,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "freeze",
     "order": 3,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "memberships.upgrade.effective": {
-    "key": "memberships.upgrade.effective",
+    "customPage": "commerce-settings"
+  }),
+  "memberships.upgrade.effective": /* @__PURE__ */ formMeta("memberships.upgrade.effective", {
     "module": "commerce",
     "type": "enum",
     "default": "nextPeriod",
@@ -8067,9 +5208,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.memberships.upgrade.effective",
-    "description": "setting.memberships.upgrade.effective.description",
     "keywords": [
       "membership",
       "upgrade",
@@ -8080,8 +5218,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "refunds",
     "group": "memberships",
     "order": 3,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "nextPeriod",
@@ -8091,30 +5227,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "immediate",
         "i18n": "setting.option.membershipUpgradeEffective.immediate"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "messaging.editWindowMinutes": {
-    "key": "messaging.editWindowMinutes",
+    ]
+  }),
+  "messaging.editWindowMinutes": /* @__PURE__ */ formMeta("messaging.editWindowMinutes", {
     "module": "messaging",
     "type": "integer",
     "default": 15,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.messaging.editWindowMinutes",
-    "description": "setting.messaging.editWindowMinutes.description",
     "keywords": [
       "message",
       "edit",
@@ -8123,32 +5244,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "messaging",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 1440,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "messaging.linkPreviews": {
-    "key": "messaging.linkPreviews",
+    "unit": "setting.unit.minutes"
+  }),
+  "messaging.linkPreviews": /* @__PURE__ */ formMeta("messaging.linkPreviews", {
     "module": "messaging",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.messaging.linkPreviews",
-    "description": "setting.messaging.linkPreviews.description",
     "keywords": [
       "message",
       "link",
@@ -8158,33 +5264,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "general",
     "group": "messaging",
-    "order": 3,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "messaging.pushPreviews": {
-    "key": "messaging.pushPreviews",
+    "order": 3
+  }),
+  "messaging.pushPreviews": /* @__PURE__ */ formMeta("messaging.pushPreviews", {
     "module": "messaging",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.messaging.pushPreviews",
-    "description": "setting.messaging.pushPreviews.description",
     "keywords": [
       "message",
       "push",
@@ -8194,33 +5282,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "general",
     "group": "messaging",
-    "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "minor.messaging.guardianCopy": {
-    "key": "minor.messaging.guardianCopy",
+    "order": 2
+  }),
+  "minor.messaging.guardianCopy": /* @__PURE__ */ formMeta("minor.messaging.guardianCopy", {
     "module": "messaging",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.minor.messaging.guardianCopy",
-    "description": "setting.minor.messaging.guardianCopy.description",
     "keywords": [
       "guardian",
       "child",
@@ -8230,32 +5300,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "minors",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "minor.messaging.peers": {
-    "key": "minor.messaging.peers",
+  }),
+  "minor.messaging.peers": /* @__PURE__ */ formMeta("minor.messaging.peers", {
     "module": "messaging",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.minor.messaging.peers",
-    "description": "setting.minor.messaging.peers.description",
     "keywords": [
       "child",
       "message",
@@ -8264,33 +5317,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "minors",
-    "order": 3,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "minor.ownLogin.minAge": {
-    "key": "minor.ownLogin.minAge",
+    "order": 3
+  }),
+  "minor.ownLogin.minAge": /* @__PURE__ */ formMeta("minor.ownLogin.minAge", {
     "module": "people",
     "type": "integer",
     "default": 13,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.minor.ownLogin.minAge",
-    "description": "setting.minor.ownLogin.minAge.description",
     "keywords": [
       "child",
       "login",
@@ -8300,33 +5335,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "minors",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 13,
     "max": 18,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "modules.accessLog": {
-    "key": "modules.accessLog",
+    "unit": "setting.unit.years"
+  }),
+  "modules.accessLog": /* @__PURE__ */ formMeta("modules.accessLog", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.accessLog",
     "description": null,
     "keywords": [
       "module",
@@ -8335,34 +5354,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.announcements": {
-    "key": "modules.announcements",
+  }),
+  "modules.announcements": /* @__PURE__ */ formMeta("modules.announcements", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.announcements",
     "description": null,
     "keywords": [
       "module",
@@ -8371,34 +5371,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.athletes": {
-    "key": "modules.athletes",
+  }),
+  "modules.athletes": /* @__PURE__ */ formMeta("modules.athletes", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.athletes",
     "description": null,
     "keywords": [
       "module",
@@ -8407,34 +5388,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.attendance": {
-    "key": "modules.attendance",
+  }),
+  "modules.attendance": /* @__PURE__ */ formMeta("modules.attendance", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.attendance",
     "description": null,
     "keywords": [
       "module",
@@ -8443,34 +5405,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.attendanceAnalytics": {
-    "key": "modules.attendanceAnalytics",
+  }),
+  "modules.attendanceAnalytics": /* @__PURE__ */ formMeta("modules.attendanceAnalytics", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.attendanceAnalytics",
     "description": null,
     "keywords": [
       "module",
@@ -8479,34 +5422,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.awards": {
-    "key": "modules.awards",
+  }),
+  "modules.awards": /* @__PURE__ */ formMeta("modules.awards", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.awards",
     "description": null,
     "keywords": [
       "module",
@@ -8515,34 +5440,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.bookings": {
-    "key": "modules.bookings",
+  }),
+  "modules.bookings": /* @__PURE__ */ formMeta("modules.bookings", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.bookings",
     "description": null,
     "keywords": [
       "module",
@@ -8551,34 +5458,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.coaches": {
-    "key": "modules.coaches",
+  }),
+  "modules.coaches": /* @__PURE__ */ formMeta("modules.coaches", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.coaches",
     "description": null,
     "keywords": [
       "module",
@@ -8587,34 +5475,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.community": {
-    "key": "modules.community",
+  }),
+  "modules.community": /* @__PURE__ */ formMeta("modules.community", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.community",
     "description": null,
     "keywords": [
       "module",
@@ -8623,34 +5493,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.competition": {
-    "key": "modules.competition",
+  }),
+  "modules.competition": /* @__PURE__ */ formMeta("modules.competition", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.competition",
     "description": null,
     "keywords": [
       "module",
@@ -8659,34 +5511,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.consents": {
-    "key": "modules.consents",
+  }),
+  "modules.consents": /* @__PURE__ */ formMeta("modules.consents", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.consents",
     "description": null,
     "keywords": [
       "module",
@@ -8695,34 +5528,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.credentials": {
-    "key": "modules.credentials",
+  }),
+  "modules.credentials": /* @__PURE__ */ formMeta("modules.credentials", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.credentials",
     "description": null,
     "keywords": [
       "module",
@@ -8731,34 +5545,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.documents": {
-    "key": "modules.documents",
+  }),
+  "modules.documents": /* @__PURE__ */ formMeta("modules.documents", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.documents",
     "description": null,
     "keywords": [
       "module",
@@ -8767,34 +5562,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.emergency": {
-    "key": "modules.emergency",
+  }),
+  "modules.emergency": /* @__PURE__ */ formMeta("modules.emergency", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.emergency",
     "description": null,
     "keywords": [
       "module",
@@ -8803,34 +5579,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.enrollment": {
-    "key": "modules.enrollment",
+  }),
+  "modules.enrollment": /* @__PURE__ */ formMeta("modules.enrollment", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.enrollment",
     "description": null,
     "keywords": [
       "module",
@@ -8839,34 +5597,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.expenses": {
-    "key": "modules.expenses",
+  }),
+  "modules.expenses": /* @__PURE__ */ formMeta("modules.expenses", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.expenses",
     "description": null,
     "keywords": [
       "module",
@@ -8875,34 +5615,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.facilities": {
-    "key": "modules.facilities",
+  }),
+  "modules.facilities": /* @__PURE__ */ formMeta("modules.facilities", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.facilities",
     "description": null,
     "keywords": [
       "module",
@@ -8911,34 +5632,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.families": {
-    "key": "modules.families",
+  }),
+  "modules.families": /* @__PURE__ */ formMeta("modules.families", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.families",
     "description": null,
     "keywords": [
       "module",
@@ -8947,34 +5649,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.financeOps": {
-    "key": "modules.financeOps",
+  }),
+  "modules.financeOps": /* @__PURE__ */ formMeta("modules.financeOps", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.financeOps",
     "description": null,
     "keywords": [
       "module",
@@ -8983,34 +5667,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.frontDesk": {
-    "key": "modules.frontDesk",
+  }),
+  "modules.frontDesk": /* @__PURE__ */ formMeta("modules.frontDesk", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.frontDesk",
     "description": null,
     "keywords": [
       "module",
@@ -9019,34 +5684,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.globalIds": {
-    "key": "modules.globalIds",
+  }),
+  "modules.globalIds": /* @__PURE__ */ formMeta("modules.globalIds", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.globalIds",
     "description": null,
     "keywords": [
       "module",
@@ -9055,34 +5702,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.goals": {
-    "key": "modules.goals",
+  }),
+  "modules.goals": /* @__PURE__ */ formMeta("modules.goals", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.goals",
     "description": null,
     "keywords": [
       "module",
@@ -9091,34 +5720,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.identityDocuments": {
-    "key": "modules.identityDocuments",
+  }),
+  "modules.identityDocuments": /* @__PURE__ */ formMeta("modules.identityDocuments", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.identityDocuments",
     "description": null,
     "keywords": [
       "module",
@@ -9127,34 +5738,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.incidents": {
-    "key": "modules.incidents",
+  }),
+  "modules.incidents": /* @__PURE__ */ formMeta("modules.incidents", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.incidents",
     "description": null,
     "keywords": [
       "module",
@@ -9163,34 +5755,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.invoices": {
-    "key": "modules.invoices",
+  }),
+  "modules.invoices": /* @__PURE__ */ formMeta("modules.invoices", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.invoices",
     "description": null,
     "keywords": [
       "module",
@@ -9199,34 +5772,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.marketing": {
-    "key": "modules.marketing",
+  }),
+  "modules.marketing": /* @__PURE__ */ formMeta("modules.marketing", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.marketing",
     "description": null,
     "keywords": [
       "module",
@@ -9235,34 +5790,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.mediaday": {
-    "key": "modules.mediaday",
+  }),
+  "modules.mediaday": /* @__PURE__ */ formMeta("modules.mediaday", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.mediaday",
     "description": null,
     "keywords": [
       "module",
@@ -9271,34 +5808,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.medical": {
-    "key": "modules.medical",
+  }),
+  "modules.medical": /* @__PURE__ */ formMeta("modules.medical", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.medical",
     "description": null,
     "keywords": [
       "module",
@@ -9307,34 +5825,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.medicalRecords": {
-    "key": "modules.medicalRecords",
+  }),
+  "modules.medicalRecords": /* @__PURE__ */ formMeta("modules.medicalRecords", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.medicalRecords",
     "description": null,
     "keywords": [
       "module",
@@ -9343,34 +5842,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.memberships": {
-    "key": "modules.memberships",
+  }),
+  "modules.memberships": /* @__PURE__ */ formMeta("modules.memberships", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.memberships",
     "description": null,
     "keywords": [
       "module",
@@ -9379,34 +5859,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.messages": {
-    "key": "modules.messages",
+  }),
+  "modules.messages": /* @__PURE__ */ formMeta("modules.messages", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.messages",
     "description": null,
     "keywords": [
       "module",
@@ -9415,34 +5877,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.pathways": {
-    "key": "modules.pathways",
+  }),
+  "modules.pathways": /* @__PURE__ */ formMeta("modules.pathways", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.pathways",
     "description": null,
     "keywords": [
       "module",
@@ -9451,34 +5895,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.payments": {
-    "key": "modules.payments",
+  }),
+  "modules.payments": /* @__PURE__ */ formMeta("modules.payments", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.payments",
     "description": null,
     "keywords": [
       "module",
@@ -9487,34 +5913,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.payroll": {
-    "key": "modules.payroll",
+  }),
+  "modules.payroll": /* @__PURE__ */ formMeta("modules.payroll", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.payroll",
     "description": null,
     "keywords": [
       "module",
@@ -9523,34 +5931,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.performance": {
-    "key": "modules.performance",
+  }),
+  "modules.performance": /* @__PURE__ */ formMeta("modules.performance", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.performance",
     "description": null,
     "keywords": [
       "module",
@@ -9559,34 +5949,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.pickup": {
-    "key": "modules.pickup",
+  }),
+  "modules.pickup": /* @__PURE__ */ formMeta("modules.pickup", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.pickup",
     "description": null,
     "keywords": [
       "module",
@@ -9595,34 +5966,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.privateSessions": {
-    "key": "modules.privateSessions",
+  }),
+  "modules.privateSessions": /* @__PURE__ */ formMeta("modules.privateSessions", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.privateSessions",
     "description": null,
     "keywords": [
       "module",
@@ -9631,34 +5984,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.raiseConcern": {
-    "key": "modules.raiseConcern",
+  }),
+  "modules.raiseConcern": /* @__PURE__ */ formMeta("modules.raiseConcern", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.raiseConcern",
     "description": null,
     "keywords": [
       "module",
@@ -9667,34 +6001,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.regions": {
-    "key": "modules.regions",
+  }),
+  "modules.regions": /* @__PURE__ */ formMeta("modules.regions", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.regions",
     "description": null,
     "keywords": [
       "module",
@@ -9703,34 +6018,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.reports": {
-    "key": "modules.reports",
+  }),
+  "modules.reports": /* @__PURE__ */ formMeta("modules.reports", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.reports",
     "description": null,
     "keywords": [
       "module",
@@ -9739,34 +6035,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.rosters": {
-    "key": "modules.rosters",
+  }),
+  "modules.rosters": /* @__PURE__ */ formMeta("modules.rosters", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.rosters",
     "description": null,
     "keywords": [
       "module",
@@ -9775,34 +6052,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.safeguarding": {
-    "key": "modules.safeguarding",
+  }),
+  "modules.safeguarding": /* @__PURE__ */ formMeta("modules.safeguarding", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.safeguarding",
     "description": null,
     "keywords": [
       "module",
@@ -9811,34 +6069,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.schedule": {
-    "key": "modules.schedule",
+  }),
+  "modules.schedule": /* @__PURE__ */ formMeta("modules.schedule", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.schedule",
     "description": null,
     "keywords": [
       "module",
@@ -9847,34 +6086,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.seasons": {
-    "key": "modules.seasons",
+  }),
+  "modules.seasons": /* @__PURE__ */ formMeta("modules.seasons", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.seasons",
     "description": null,
     "keywords": [
       "module",
@@ -9883,34 +6103,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.sports": {
-    "key": "modules.sports",
+  }),
+  "modules.sports": /* @__PURE__ */ formMeta("modules.sports", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.sports",
     "description": null,
     "keywords": [
       "module",
@@ -9919,34 +6120,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.staff": {
-    "key": "modules.staff",
+  }),
+  "modules.staff": /* @__PURE__ */ formMeta("modules.staff", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.staff",
     "description": null,
     "keywords": [
       "module",
@@ -9955,34 +6137,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.structure": {
-    "key": "modules.structure",
+  }),
+  "modules.structure": /* @__PURE__ */ formMeta("modules.structure", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.structure",
     "description": null,
     "keywords": [
       "module",
@@ -9991,34 +6154,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.studio": {
-    "key": "modules.studio",
+  }),
+  "modules.studio": /* @__PURE__ */ formMeta("modules.studio", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.studio",
     "description": null,
     "keywords": [
       "module",
@@ -10027,34 +6172,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.teams": {
-    "key": "modules.teams",
+  }),
+  "modules.teams": /* @__PURE__ */ formMeta("modules.teams", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.teams",
     "description": null,
     "keywords": [
       "module",
@@ -10063,34 +6189,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.trials": {
-    "key": "modules.trials",
+  }),
+  "modules.trials": /* @__PURE__ */ formMeta("modules.trials", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.trials",
     "description": null,
     "keywords": [
       "module",
@@ -10099,34 +6207,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.wearables": {
-    "key": "modules.wearables",
+  }),
+  "modules.wearables": /* @__PURE__ */ formMeta("modules.wearables", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.wearables",
     "description": null,
     "keywords": [
       "module",
@@ -10135,34 +6225,16 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "modules.workforce": {
-    "key": "modules.workforce",
+  }),
+  "modules.workforce": /* @__PURE__ */ formMeta("modules.workforce", {
     "module": "config",
     "type": "boolean",
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.modules.workforce",
     "description": null,
     "keywords": [
       "module",
@@ -10171,33 +6243,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "modules",
     "group": "catalogue",
-    "order": 0,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.delivery": {
-    "key": "notifications.delivery",
+  }),
+  "notifications.delivery": /* @__PURE__ */ formMeta("notifications.delivery", {
     "module": "notifications",
     "type": "enum",
     "default": "instant",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.delivery",
-    "description": "setting.notifications.delivery.description",
     "keywords": [
       "digest",
       "summary",
@@ -10206,7 +6260,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "delivery",
     "order": 2,
-    "control": "custom",
     "customPage": "notifications",
     "options": [
       {
@@ -10218,30 +6271,20 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.notifications.delivery.digest"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
-  },
-  "notifications.digestAt": {
-    "key": "notifications.digestAt",
+  }),
+  "notifications.digestAt": /* @__PURE__ */ formMeta("notifications.digestAt", {
     "module": "notifications",
     "type": "time",
     "default": "18:00",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.digestAt",
-    "description": "setting.notifications.digestAt.description",
     "keywords": [
       "digest",
       "summary",
@@ -10250,33 +6293,21 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "delivery",
     "order": 3,
-    "control": "custom",
     "customPage": "notifications",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
-  },
-  "notifications.dispatch.concurrency": {
-    "key": "notifications.dispatch.concurrency",
+  }),
+  "notifications.dispatch.concurrency": /* @__PURE__ */ formMeta("notifications.dispatch.concurrency", {
     "module": "notifications",
     "type": "integer",
     "default": 20,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.concurrency",
-    "description": "setting.notifications.dispatch.concurrency.description",
     "keywords": [
       "dispatch",
       "concurrency",
@@ -10286,31 +6317,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 50,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.dispatch.perSecond.expo": {
-    "key": "notifications.dispatch.perSecond.expo",
+  }),
+  "notifications.dispatch.perSecond.expo": /* @__PURE__ */ formMeta("notifications.dispatch.perSecond.expo", {
     "module": "notifications",
     "type": "integer",
     "default": 600,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.perSecond.expo",
     "description": "setting.notifications.dispatch.perSecond.description",
     "keywords": [
       "rate",
@@ -10322,31 +6339,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 6000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.dispatch.perSecond.resend": {
-    "key": "notifications.dispatch.perSecond.resend",
+  }),
+  "notifications.dispatch.perSecond.resend": /* @__PURE__ */ formMeta("notifications.dispatch.perSecond.resend", {
     "module": "notifications",
     "type": "integer",
     "default": 10,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.perSecond.resend",
     "description": "setting.notifications.dispatch.perSecond.description",
     "keywords": [
       "rate",
@@ -10358,31 +6361,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 1000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.dispatch.perSecond.ses": {
-    "key": "notifications.dispatch.perSecond.ses",
+  }),
+  "notifications.dispatch.perSecond.ses": /* @__PURE__ */ formMeta("notifications.dispatch.perSecond.ses", {
     "module": "notifications",
     "type": "integer",
     "default": 14,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.perSecond.ses",
     "description": "setting.notifications.dispatch.perSecond.description",
     "keywords": [
       "rate",
@@ -10394,31 +6383,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 1000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.dispatch.perSecond.twilio": {
-    "key": "notifications.dispatch.perSecond.twilio",
+  }),
+  "notifications.dispatch.perSecond.twilio": /* @__PURE__ */ formMeta("notifications.dispatch.perSecond.twilio", {
     "module": "notifications",
     "type": "integer",
     "default": 10,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.perSecond.twilio",
     "description": "setting.notifications.dispatch.perSecond.description",
     "keywords": [
       "rate",
@@ -10430,31 +6405,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 5,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 1000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.dispatch.perSecond.unifonic": {
-    "key": "notifications.dispatch.perSecond.unifonic",
+  }),
+  "notifications.dispatch.perSecond.unifonic": /* @__PURE__ */ formMeta("notifications.dispatch.perSecond.unifonic", {
     "module": "notifications",
     "type": "integer",
     "default": 10,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.perSecond.unifonic",
     "description": "setting.notifications.dispatch.perSecond.description",
     "keywords": [
       "rate",
@@ -10466,31 +6427,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 6,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 1000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.dispatch.perSecond.whatsapp": {
-    "key": "notifications.dispatch.perSecond.whatsapp",
+  }),
+  "notifications.dispatch.perSecond.whatsapp": /* @__PURE__ */ formMeta("notifications.dispatch.perSecond.whatsapp", {
     "module": "notifications",
     "type": "integer",
     "default": 80,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.dispatch.perSecond.whatsapp",
     "description": "setting.notifications.dispatch.perSecond.description",
     "keywords": [
       "rate",
@@ -10501,32 +6448,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "deliveryLimits",
     "order": 7,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 1000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.familyInvites.sms": {
-    "key": "notifications.familyInvites.sms",
+  }),
+  "notifications.familyInvites.sms": /* @__PURE__ */ formMeta("notifications.familyInvites.sms", {
     "module": "notifications",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.familyInvites.sms",
-    "description": "setting.notifications.familyInvites.sms.description",
     "keywords": [
       "invite",
       "family",
@@ -10536,33 +6468,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "notifications",
     "group": "familyInvites",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.familyInvites.whatsapp": {
-    "key": "notifications.familyInvites.whatsapp",
+    "order": 1
+  }),
+  "notifications.familyInvites.whatsapp": /* @__PURE__ */ formMeta("notifications.familyInvites.whatsapp", {
     "module": "notifications",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.familyInvites.whatsapp",
-    "description": "setting.notifications.familyInvites.whatsapp.description",
     "keywords": [
       "invite",
       "family",
@@ -10571,33 +6485,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "notifications",
     "group": "familyInvites",
-    "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.match.liveAlerts": {
-    "key": "notifications.match.liveAlerts",
+    "order": 2
+  }),
+  "notifications.match.liveAlerts": /* @__PURE__ */ formMeta("notifications.match.liveAlerts", {
     "module": "notifications",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.match.liveAlerts",
-    "description": "setting.notifications.match.liveAlerts.description",
     "keywords": [
       "match",
       "goal",
@@ -10608,23 +6504,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "match",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "notifications.preferences": {
-    "key": "notifications.preferences",
+    "perTenantUser": true
+  }),
+  "notifications.preferences": /* @__PURE__ */ formMeta("notifications.preferences", {
     "module": "notifications",
     "type": "json",
     "default": {
@@ -10724,9 +6609,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.preferences",
-    "description": "setting.notifications.preferences.description",
     "keywords": [
       "push",
       "email",
@@ -10737,24 +6619,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "channels",
     "order": 1,
-    "control": "custom",
     "customPage": "notifications",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
-  },
-  "notifications.providers.sms.twilio.credentials": {
-    "key": "notifications.providers.sms.twilio.credentials",
+  }),
+  "notifications.providers.sms.twilio.credentials": /* @__PURE__ */ formMeta("notifications.providers.sms.twilio.credentials", {
     "module": "notifications",
     "type": "string",
     "default": null,
@@ -10772,23 +6645,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "messaging",
     "group": "sms",
     "order": 2,
-    "control": "custom",
-    "customPage": "smsProvider",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.providers.sms.unifonic.credentials": {
-    "key": "notifications.providers.sms.unifonic.credentials",
+    "customPage": "smsProvider"
+  }),
+  "notifications.providers.sms.unifonic.credentials": /* @__PURE__ */ formMeta("notifications.providers.sms.unifonic.credentials", {
     "module": "notifications",
     "type": "string",
     "default": null,
@@ -10806,23 +6665,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "messaging",
     "group": "sms",
     "order": 1,
-    "control": "custom",
-    "customPage": "smsProvider",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.quietHours": {
-    "key": "notifications.quietHours",
+    "customPage": "smsProvider"
+  }),
+  "notifications.quietHours": /* @__PURE__ */ formMeta("notifications.quietHours", {
     "module": "notifications",
     "type": "json",
     "default": {
@@ -10834,9 +6679,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.quietHours",
-    "description": "setting.notifications.quietHours.description",
     "keywords": [
       "quiet",
       "night",
@@ -10846,33 +6688,21 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "delivery",
     "order": 1,
-    "control": "custom",
     "customPage": "notifications",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
-  },
-  "notifications.sending.stuckMinutes": {
-    "key": "notifications.sending.stuckMinutes",
+  }),
+  "notifications.sending.stuckMinutes": /* @__PURE__ */ formMeta("notifications.sending.stuckMinutes", {
     "module": "notifications",
     "type": "integer",
     "default": 15,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.sending.stuckMinutes",
-    "description": "setting.notifications.sending.stuckMinutes.description",
     "keywords": [
       "sending",
       "stuck",
@@ -10884,32 +6714,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "delivery",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 30,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "notifications.urgentAccountIgnoresQuietHours": {
-    "key": "notifications.urgentAccountIgnoresQuietHours",
+  }),
+  "notifications.urgentAccountIgnoresQuietHours": /* @__PURE__ */ formMeta("notifications.urgentAccountIgnoresQuietHours", {
     "module": "notifications",
     "type": "boolean",
     "default": true,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.urgentAccountIgnoresQuietHours",
-    "description": "setting.notifications.urgentAccountIgnoresQuietHours.description",
     "keywords": [
       "quiet hours",
       "night",
@@ -10920,33 +6736,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "notifications",
     "group": "urgentNotices",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.weeklyDigest.assessEveryDays": {
-    "key": "notifications.weeklyDigest.assessEveryDays",
+    "order": 1
+  }),
+  "notifications.weeklyDigest.assessEveryDays": /* @__PURE__ */ formMeta("notifications.weeklyDigest.assessEveryDays", {
     "module": "notifications",
     "type": "integer",
     "default": 42,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.weeklyDigest.assessEveryDays",
-    "description": "setting.notifications.weeklyDigest.assessEveryDays.description",
     "keywords": [
       "weekly",
       "digest",
@@ -10957,32 +6755,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "weeklyDigest",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 365,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.weeklyDigest.at": {
-    "key": "notifications.weeklyDigest.at",
+    "unit": "setting.unit.days"
+  }),
+  "notifications.weeklyDigest.at": /* @__PURE__ */ formMeta("notifications.weeklyDigest.at", {
     "module": "notifications",
     "type": "time",
     "default": "18:00",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.weeklyDigest.at",
-    "description": "setting.notifications.weeklyDigest.at.description",
     "keywords": [
       "weekly",
       "digest",
@@ -10990,33 +6773,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "notifications",
     "group": "weeklyDigest",
-    "order": 2,
-    "control": "time",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "notifications.weeklyDigest.day": {
-    "key": "notifications.weeklyDigest.day",
+    "order": 2
+  }),
+  "notifications.weeklyDigest.day": /* @__PURE__ */ formMeta("notifications.weeklyDigest.day", {
     "module": "notifications",
     "type": "enum",
     "default": "sun",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.notifications.weeklyDigest.day",
-    "description": "setting.notifications.weeklyDigest.day.description",
     "keywords": [
       "weekly",
       "digest",
@@ -11026,8 +6791,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "notifications",
     "group": "weeklyDigest",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "off",
@@ -11061,30 +6824,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "fri",
         "i18n": "setting.option.weekday.fri"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ops.reason.maxLength": {
-    "key": "ops.reason.maxLength",
+    ]
+  }),
+  "ops.reason.maxLength": /* @__PURE__ */ formMeta("ops.reason.maxLength", {
     "module": "config",
     "type": "integer",
     "default": 500,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.ops.reason.maxLength",
-    "description": "setting.ops.reason.maxLength.description",
     "keywords": [
       "reason",
       "operator",
@@ -11094,32 +6842,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "operators",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "ops.reason.minLength": {
-    "key": "ops.reason.minLength",
+  }),
+  "ops.reason.minLength": /* @__PURE__ */ formMeta("ops.reason.minLength", {
     "module": "config",
     "type": "integer",
     "default": 10,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.ops.reason.minLength",
-    "description": "setting.ops.reason.minLength.description",
     "keywords": [
       "reason",
       "operator",
@@ -11129,23 +6860,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "operators",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "pages.billing": {
-    "key": "pages.billing",
+  }),
+  "pages.billing": /* @__PURE__ */ formMeta("pages.billing", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11153,8 +6870,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.billing",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11163,23 +6878,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 100,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.calendar": {
-    "key": "pages.calendar",
+    "customPage": "settings-pages"
+  }),
+  "pages.calendar": /* @__PURE__ */ formMeta("pages.calendar", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11187,8 +6888,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.calendar",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11197,23 +6896,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 101,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.documents": {
-    "key": "pages.documents",
+    "customPage": "settings-pages"
+  }),
+  "pages.documents": /* @__PURE__ */ formMeta("pages.documents", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11221,8 +6906,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.documents",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11231,23 +6914,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 102,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.domains": {
-    "key": "pages.domains",
+    "customPage": "settings-pages"
+  }),
+  "pages.domains": /* @__PURE__ */ formMeta("pages.domains", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11255,8 +6924,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.domains",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11265,23 +6932,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 103,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.general": {
-    "key": "pages.general",
+    "customPage": "settings-pages"
+  }),
+  "pages.general": /* @__PURE__ */ formMeta("pages.general", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11289,8 +6942,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.general",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11299,23 +6950,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 104,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.invoicing": {
-    "key": "pages.invoicing",
+    "customPage": "settings-pages"
+  }),
+  "pages.invoicing": /* @__PURE__ */ formMeta("pages.invoicing", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11323,8 +6960,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.invoicing",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11333,23 +6968,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 105,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.languages": {
-    "key": "pages.languages",
+    "customPage": "settings-pages"
+  }),
+  "pages.languages": /* @__PURE__ */ formMeta("pages.languages", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11357,8 +6978,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.languages",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11367,23 +6986,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 106,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.locations": {
-    "key": "pages.locations",
+    "customPage": "settings-pages"
+  }),
+  "pages.locations": /* @__PURE__ */ formMeta("pages.locations", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11391,8 +6996,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.locations",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11401,23 +7004,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 107,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.memberships": {
-    "key": "pages.memberships",
+    "customPage": "settings-pages"
+  }),
+  "pages.memberships": /* @__PURE__ */ formMeta("pages.memberships", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11425,8 +7014,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.memberships",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11435,23 +7022,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 108,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.notifications": {
-    "key": "pages.notifications",
+    "customPage": "settings-pages"
+  }),
+  "pages.notifications": /* @__PURE__ */ formMeta("pages.notifications", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11459,8 +7032,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.notifications",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11469,23 +7040,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 109,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.payments": {
-    "key": "pages.payments",
+    "customPage": "settings-pages"
+  }),
+  "pages.payments": /* @__PURE__ */ formMeta("pages.payments", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11493,8 +7050,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.payments",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11503,23 +7058,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 110,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.policies": {
-    "key": "pages.policies",
+    "customPage": "settings-pages"
+  }),
+  "pages.policies": /* @__PURE__ */ formMeta("pages.policies", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11527,8 +7068,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.policies",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11537,23 +7076,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 111,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.privacy": {
-    "key": "pages.privacy",
+    "customPage": "settings-pages"
+  }),
+  "pages.privacy": /* @__PURE__ */ formMeta("pages.privacy", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11561,8 +7086,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.privacy",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11571,23 +7094,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 112,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.profile": {
-    "key": "pages.profile",
+    "customPage": "settings-pages"
+  }),
+  "pages.profile": /* @__PURE__ */ formMeta("pages.profile", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11595,8 +7104,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.profile",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11605,23 +7112,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 113,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.seasons": {
-    "key": "pages.seasons",
+    "customPage": "settings-pages"
+  }),
+  "pages.seasons": /* @__PURE__ */ formMeta("pages.seasons", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11629,8 +7122,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.seasons",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11639,23 +7130,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 114,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.wallets": {
-    "key": "pages.wallets",
+    "customPage": "settings-pages"
+  }),
+  "pages.wallets": /* @__PURE__ */ formMeta("pages.wallets", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11663,8 +7140,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.wallets",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11673,23 +7148,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 115,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pages.website": {
-    "key": "pages.website",
+    "customPage": "settings-pages"
+  }),
+  "pages.website": /* @__PURE__ */ formMeta("pages.website", {
     "module": "tenancy",
     "type": "json",
     "default": {},
@@ -11697,8 +7158,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.pages.website",
     "description": "setting.pages.description",
     "keywords": [
       "settings page",
@@ -11707,32 +7166,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "savedPages",
     "order": 116,
-    "control": "custom",
-    "customPage": "settings-pages",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payg.mode": {
-    "key": "payg.mode",
+    "customPage": "settings-pages"
+  }),
+  "payg.mode": /* @__PURE__ */ formMeta("payg.mode", {
     "module": "commerce",
     "type": "enum",
     "default": "invoice_after",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.payg.mode",
-    "description": "setting.payg.mode.description",
     "keywords": [
       "pay as you go",
       "online",
@@ -11743,8 +7185,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "booking",
     "order": 5,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "online",
@@ -11758,30 +7198,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "invoice_after",
         "i18n": "setting.option.paygMode.invoice_after"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payg.unpaid": {
-    "key": "payg.unpaid",
+    ]
+  }),
+  "payg.unpaid": /* @__PURE__ */ formMeta("payg.unpaid", {
     "module": "commerce",
     "type": "enum",
     "default": "block",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.payg.unpaid",
-    "description": "setting.payg.unpaid.description",
     "keywords": [
       "pay as you go",
       "unpaid",
@@ -11790,8 +7215,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "booking",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "block",
@@ -11801,30 +7224,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "permit",
         "i18n": "setting.option.paygUnpaid.permit"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payments.autopay.allowed": {
-    "key": "payments.autopay.allowed",
+    ]
+  }),
+  "payments.autopay.allowed": /* @__PURE__ */ formMeta("payments.autopay.allowed", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.autopay.allowed",
-    "description": "setting.payments.autopay.allowed.description",
     "keywords": [
       "autopay",
       "card",
@@ -11832,33 +7240,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "autopay",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payments.autopay.enabled": {
-    "key": "payments.autopay.enabled",
+    "order": 1
+  }),
+  "payments.autopay.enabled": /* @__PURE__ */ formMeta("payments.autopay.enabled", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.autopay.enabled",
-    "description": "setting.payments.autopay.enabled.description",
     "keywords": [
       "autopay",
       "card",
@@ -11867,23 +7257,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "autopay",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "payments.cash.roundingMinor": {
-    "key": "payments.cash.roundingMinor",
+    "perTenantUser": true
+  }),
+  "payments.cash.roundingMinor": /* @__PURE__ */ formMeta("payments.cash.roundingMinor", {
     "module": "commerce",
     "type": "integer",
     "default": 0,
@@ -11891,9 +7270,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.cash.roundingMinor",
-    "description": "setting.payments.cash.roundingMinor.description",
     "keywords": [
       "cash",
       "rounding",
@@ -11903,23 +7279,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "currency",
     "group": "currency",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 1000,
-    "unit": "setting.unit.minorUnits",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payments.dunning.policy": {
-    "key": "payments.dunning.policy",
+    "unit": "setting.unit.minorUnits"
+  }),
+  "payments.dunning.policy": /* @__PURE__ */ formMeta("payments.dunning.policy", {
     "module": "commerce",
     "type": "json",
     "default": {
@@ -11939,9 +7303,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.dunning.policy",
-    "description": "setting.payments.dunning.policy.description",
     "keywords": [
       "dunning",
       "reminder",
@@ -11951,32 +7312,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "dunning",
     "order": 4,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payments.instalments.max": {
-    "key": "payments.instalments.max",
+    "customPage": "commerce-settings"
+  }),
+  "payments.instalments.max": /* @__PURE__ */ formMeta("payments.instalments.max", {
     "module": "commerce",
     "type": "integer",
     "default": 6,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.instalments.max",
-    "description": "setting.payments.instalments.max.description",
     "keywords": [
       "instalments",
       "installments",
@@ -11986,23 +7330,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "billing",
     "order": 6,
-    "control": "custom",
     "customPage": "commerce-settings",
-    "options": [],
     "min": 2,
-    "max": 12,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payments.methods": {
-    "key": "payments.methods",
+    "max": 12
+  }),
+  "payments.methods": /* @__PURE__ */ formMeta("payments.methods", {
     "module": "commerce",
     "type": "string[]",
     "default": [
@@ -12018,9 +7350,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.methods",
-    "description": "setting.payments.methods.description",
     "keywords": [
       "card",
       "cash",
@@ -12033,8 +7362,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "methods",
     "order": 1,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "card",
@@ -12064,30 +7391,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "wallet",
         "i18n": "setting.option.paymentMethod.wallet"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "payments.processor": {
-    "key": "payments.processor",
+    ]
+  }),
+  "payments.processor": /* @__PURE__ */ formMeta("payments.processor", {
     "module": "commerce",
     "type": "enum",
     "default": "stripe",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.processor",
-    "description": "setting.payments.processor.description",
     "keywords": [
       "payments",
       "processor",
@@ -12098,8 +7410,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "markets",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "stripe",
@@ -12110,29 +7420,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.paymentProcessor.figentra_pay"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "payments.receipts.email": {
-    "key": "payments.receipts.email",
+  }),
+  "payments.receipts.email": /* @__PURE__ */ formMeta("payments.receipts.email", {
     "module": "commerce",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.payments.receipts.email",
-    "description": "setting.payments.receipts.email.description",
     "keywords": [
       "receipt",
       "email",
@@ -12141,32 +7437,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "receipts",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "people.leads.retentionMonths": {
-    "key": "people.leads.retentionMonths",
+    "perTenantUser": true
+  }),
+  "people.leads.retentionMonths": /* @__PURE__ */ formMeta("people.leads.retentionMonths", {
     "module": "people",
     "type": "integer",
     "default": 12,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.people.leads.retentionMonths",
-    "description": "setting.people.leads.retentionMonths.description",
     "keywords": [
       "lead",
       "website lead",
@@ -12178,32 +7460,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 12,
     "unit": "setting.unit.months",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "platform.legacySettings.delete.enabled": {
-    "key": "platform.legacySettings.delete.enabled",
+  }),
+  "platform.legacySettings.delete.enabled": /* @__PURE__ */ formMeta("platform.legacySettings.delete.enabled", {
     "module": "config",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.platform.legacySettings.delete.enabled",
-    "description": "setting.platform.legacySettings.delete.enabled.description",
     "keywords": [
       "legacy",
       "settings",
@@ -12214,23 +7482,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "platform.release.policy": {
-    "key": "platform.release.policy",
+  }),
+  "platform.release.policy": /* @__PURE__ */ formMeta("platform.release.policy", {
     "module": "config",
     "type": "json",
     "default": {
@@ -12250,39 +7504,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.platform.release.policy",
     "description": null,
-    "keywords": [],
     "page": "platform",
     "group": "release",
-    "order": 0,
-    "control": "custom",
     "customPage": "release-policy",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "platform.residency.enforce": {
-    "key": "platform.residency.enforce",
+  }),
+  "platform.residency.enforce": /* @__PURE__ */ formMeta("platform.residency.enforce", {
     "module": "tenancy",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.platform.residency.enforce",
-    "description": "setting.platform.residency.enforce.description",
     "keywords": [
       "residency",
       "data region",
@@ -12293,38 +7527,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "residency",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "platform.status": {
-    "key": "platform.status",
+  }),
+  "platform.status": /* @__PURE__ */ formMeta("platform.status", {
     "module": "config",
     "type": "enum",
     "default": "operational",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.platform.status",
     "description": null,
-    "keywords": [],
     "page": "platform",
     "group": "status",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "operational",
@@ -12335,50 +7550,23 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.platformStatus.maintenance"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "platform.status.message": {
-    "key": "platform.status.message",
+  }),
+  "platform.status.message": /* @__PURE__ */ formMeta("platform.status.message", {
     "module": "config",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.platform.status.message",
     "description": null,
-    "keywords": [],
     "page": "platform",
     "group": "status",
     "order": 2,
     "control": "textarea",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "platform.trademarks": {
-    "key": "platform.trademarks",
+  }),
+  "platform.trademarks": /* @__PURE__ */ formMeta("platform.trademarks", {
     "module": "tenancy",
     "type": "json",
     "default": {
@@ -12387,9 +7575,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.platform.trademarks",
-    "description": "setting.platform.trademarks.description",
     "keywords": [
       "trademark",
       "trade mark",
@@ -12401,32 +7586,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "brand",
     "order": 1,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "policies.starterTemplates": {
-    "key": "policies.starterTemplates",
+  }),
+  "policies.starterTemplates": /* @__PURE__ */ formMeta("policies.starterTemplates", {
     "module": "tenancy",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.policies.starterTemplates",
-    "description": "setting.policies.starterTemplates.description",
     "keywords": [
       "policies",
       "terms",
@@ -12438,32 +7606,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "policies",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "pricing.residents.discounts": {
-    "key": "pricing.residents.discounts",
+  }),
+  "pricing.residents.discounts": /* @__PURE__ */ formMeta("pricing.residents.discounts", {
     "module": "commerce",
     "type": "json",
     "default": {},
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.pricing.residents.discounts",
-    "description": "setting.pricing.residents.discounts.description",
     "keywords": [
       "resident",
       "discount",
@@ -12472,33 +7623,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "residents",
-    "order": 2,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pricing.residents.enabled": {
-    "key": "pricing.residents.enabled",
+    "order": 2
+  }),
+  "pricing.residents.enabled": /* @__PURE__ */ formMeta("pricing.residents.enabled", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.pricing.residents.enabled",
-    "description": "setting.pricing.residents.enabled.description",
     "keywords": [
       "resident",
       "discount",
@@ -12507,24 +7640,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "residents",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pricing.residents.proof": {
-    "key": "pricing.residents.proof",
+    "order": 1
+  }),
+  "pricing.residents.proof": /* @__PURE__ */ formMeta("pricing.residents.proof", {
     "module": "commerce",
     "type": "json",
     "default": [
@@ -12536,9 +7654,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.pricing.residents.proof",
-    "description": "setting.pricing.residents.proof.description",
     "keywords": [
       "resident",
       "proof",
@@ -12547,33 +7662,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "residents",
-    "order": 3,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pricing.sibling.payg": {
-    "key": "pricing.sibling.payg",
+    "order": 3
+  }),
+  "pricing.sibling.payg": /* @__PURE__ */ formMeta("pricing.sibling.payg", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.pricing.sibling.payg",
-    "description": "setting.pricing.sibling.payg.description",
     "keywords": [
       "sibling",
       "brother",
@@ -12584,24 +7681,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "payments",
     "group": "credits",
-    "order": 4,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "pricing.sibling.rule": {
-    "key": "pricing.sibling.rule",
+    "order": 4
+  }),
+  "pricing.sibling.rule": /* @__PURE__ */ formMeta("pricing.sibling.rule", {
     "module": "commerce",
     "type": "json",
     "default": {
@@ -12611,9 +7693,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.pricing.sibling.rule",
-    "description": "setting.pricing.sibling.rule.description",
     "keywords": [
       "sibling",
       "brother",
@@ -12623,32 +7702,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "sibling",
     "order": 2,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "privacy.analytics": {
-    "key": "privacy.analytics",
+    "customPage": "commerce-settings"
+  }),
+  "privacy.analytics": /* @__PURE__ */ formMeta("privacy.analytics", {
     "module": "identity",
     "type": "enum",
     "default": "unset",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.privacy.analytics",
-    "description": "setting.privacy.analytics.description",
     "keywords": [
       "analytics",
       "consent",
@@ -12658,8 +7720,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "analytics",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "unset",
@@ -12674,29 +7734,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.analytics.denied"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "privacy.dataExport.cooldownHours": {
-    "key": "privacy.dataExport.cooldownHours",
+    ]
+  }),
+  "privacy.dataExport.cooldownHours": /* @__PURE__ */ formMeta("privacy.dataExport.cooldownHours", {
     "module": "identity",
     "type": "integer",
     "default": 24,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.privacy.dataExport.cooldownHours",
-    "description": "setting.privacy.dataExport.cooldownHours.description",
     "keywords": [
       "data export",
       "privacy",
@@ -12706,32 +7754,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "dataExport",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 720,
     "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "privacy.dataExport.linkHours": {
-    "key": "privacy.dataExport.linkHours",
+  }),
+  "privacy.dataExport.linkHours": /* @__PURE__ */ formMeta("privacy.dataExport.linkHours", {
     "module": "identity",
     "type": "integer",
     "default": 72,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.privacy.dataExport.linkHours",
-    "description": "setting.privacy.dataExport.linkHours.description",
     "keywords": [
       "data export",
       "privacy",
@@ -12741,23 +7775,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "dataExport",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 168,
     "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "privacy.leaderboards": {
-    "key": "privacy.leaderboards",
+  }),
+  "privacy.leaderboards": /* @__PURE__ */ formMeta("privacy.leaderboards", {
     "module": "people",
     "type": "boolean",
     "default": true,
@@ -12765,9 +7788,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.privacy.leaderboards",
-    "description": "setting.privacy.leaderboards.description",
     "keywords": [
       "leaderboard",
       "ranking",
@@ -12776,24 +7796,14 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "profile",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
     "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "privacy.profile.visibility": {
-    "key": "privacy.profile.visibility",
+    "perTenantUser": true
+  }),
+  "privacy.profile.visibility": /* @__PURE__ */ formMeta("privacy.profile.visibility", {
     "module": "people",
     "type": "enum",
     "default": "team",
@@ -12801,9 +7811,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.privacy.profile.visibility",
-    "description": "setting.privacy.profile.visibility.description",
     "keywords": [
       "profile",
       "privacy",
@@ -12812,8 +7819,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "profile",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "private",
@@ -12828,30 +7833,20 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.visibility.academy"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
     "stricterOnly": "rank",
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "privacy.website.staffPhoto": {
-    "key": "privacy.website.staffPhoto",
+    "perTenantUser": true
+  }),
+  "privacy.website.staffPhoto": /* @__PURE__ */ formMeta("privacy.website.staffPhoto", {
     "module": "marketing",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.privacy.website.staffPhoto",
-    "description": "setting.privacy.website.staffPhoto.description",
     "keywords": [
       "website",
       "photo",
@@ -12862,32 +7857,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "websitePhoto",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "privateSessions.cancelHoursBefore": {
-    "key": "privateSessions.cancelHoursBefore",
+    "perTenantUser": true
+  }),
+  "privateSessions.cancelHoursBefore": /* @__PURE__ */ formMeta("privateSessions.cancelHoursBefore", {
     "module": "scheduling",
     "type": "integer",
     "default": 24,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.privateSessions.cancelHoursBefore",
-    "description": "setting.privateSessions.cancelHoursBefore.description",
     "keywords": [
       "private session",
       "cancel",
@@ -12897,32 +7878,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privateSessions",
     "group": "policy",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 168,
-    "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "privateSessions.noShowFee": {
-    "key": "privateSessions.noShowFee",
+    "unit": "setting.unit.hours"
+  }),
+  "privateSessions.noShowFee": /* @__PURE__ */ formMeta("privateSessions.noShowFee", {
     "module": "scheduling",
     "type": "enum",
     "default": "full",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.privateSessions.noShowFee",
-    "description": "setting.privateSessions.noShowFee.description",
     "keywords": [
       "private session",
       "no-show",
@@ -12932,8 +7898,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privateSessions",
     "group": "policy",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "full",
@@ -12943,21 +7907,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "none",
         "i18n": "setting.option.noShowFee.none"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "reception.checkin.requireCode": {
-    "key": "reception.checkin.requireCode",
+    ]
+  }),
+  "reception.checkin.requireCode": /* @__PURE__ */ formMeta("reception.checkin.requireCode", {
     "module": "frontdesk",
     "type": "boolean",
     "default": false,
@@ -12965,9 +7917,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.reception.checkin.requireCode",
-    "description": "setting.reception.checkin.requireCode.description",
     "keywords": [
       "check-in",
       "code",
@@ -12976,32 +7925,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "frontDesk",
     "group": "kiosk",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "recommendations.plans.enabled": {
-    "key": "recommendations.plans.enabled",
+    "lockable": true
+  }),
+  "recommendations.plans.enabled": /* @__PURE__ */ formMeta("recommendations.plans.enabled", {
     "module": "commerce",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.recommendations.plans.enabled",
-    "description": "setting.recommendations.plans.enabled.description",
     "keywords": [
       "recommend",
       "cheaper plan",
@@ -13011,32 +7943,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "billing",
     "order": 8,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "refunds.approvalThresholdMinor": {
-    "key": "refunds.approvalThresholdMinor",
+    "customPage": "commerce-settings"
+  }),
+  "refunds.approvalThresholdMinor": /* @__PURE__ */ formMeta("refunds.approvalThresholdMinor", {
     "module": "commerce",
     "type": "integer",
     "default": 50000,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.refunds.approvalThresholdMinor",
-    "description": "setting.refunds.approvalThresholdMinor.description",
     "keywords": [
       "refund",
       "approval",
@@ -13046,23 +7961,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "refunds",
     "order": 1,
-    "control": "custom",
     "customPage": "commerce-settings",
-    "options": [],
     "min": 0,
     "max": 10000000000,
-    "unit": "setting.unit.minorUnits",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "refunds.requestWindowDays": {
-    "key": "refunds.requestWindowDays",
+    "unit": "setting.unit.minorUnits"
+  }),
+  "refunds.requestWindowDays": /* @__PURE__ */ formMeta("refunds.requestWindowDays", {
     "module": "commerce",
     "type": "integer",
     "default": 0,
@@ -13070,9 +7974,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.refunds.requestWindowDays",
-    "description": "setting.refunds.requestWindowDays.description",
     "keywords": [
       "refund",
       "window",
@@ -13081,32 +7982,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "refunds",
     "group": "refunds",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 365,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "reporting.currency": {
-    "key": "reporting.currency",
+    "unit": "setting.unit.days"
+  }),
+  "reporting.currency": /* @__PURE__ */ formMeta("reporting.currency", {
     "module": "commerce",
     "type": "string",
     "default": "",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.reporting.currency",
-    "description": "setting.reporting.currency.description",
     "keywords": [
       "reporting",
       "currency",
@@ -13116,32 +8002,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "currency",
     "order": 9,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.academy.erasureGraceDays": {
-    "key": "retention.academy.erasureGraceDays",
+    "customPage": "commerce-settings"
+  }),
+  "retention.academy.erasureGraceDays": /* @__PURE__ */ formMeta("retention.academy.erasureGraceDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.academy.erasureGraceDays",
-    "description": "setting.retention.academy.erasureGraceDays.description",
     "keywords": [
       "retention",
       "delete",
@@ -13152,32 +8021,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 11,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 7,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.account.deletionGraceDays": {
-    "key": "retention.account.deletionGraceDays",
+  }),
+  "retention.account.deletionGraceDays": /* @__PURE__ */ formMeta("retention.account.deletionGraceDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.account.deletionGraceDays",
-    "description": "setting.retention.account.deletionGraceDays.description",
     "keywords": [
       "retention",
       "delete",
@@ -13188,32 +8043,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 10,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 30,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.ai.usageMonths": {
-    "key": "retention.ai.usageMonths",
+  }),
+  "retention.ai.usageMonths": /* @__PURE__ */ formMeta("retention.ai.usageMonths", {
     "module": "tenancy",
     "type": "integer",
     "default": 13,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.ai.usageMonths",
-    "description": "setting.retention.ai.usageMonths.description",
     "keywords": [
       "retention",
       "ai",
@@ -13223,32 +8064,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "retention",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 13,
     "max": 120,
-    "unit": "setting.unit.months",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.ai.workingCopyDays": {
-    "key": "retention.ai.workingCopyDays",
+    "unit": "setting.unit.months"
+  }),
+  "retention.ai.workingCopyDays": /* @__PURE__ */ formMeta("retention.ai.workingCopyDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 90,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.ai.workingCopyDays",
-    "description": "setting.retention.ai.workingCopyDays.description",
     "keywords": [
       "retention",
       "delete",
@@ -13259,32 +8085,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 12,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 7,
     "max": 365,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.audit.years": {
-    "key": "retention.audit.years",
+  }),
+  "retention.audit.years": /* @__PURE__ */ formMeta("retention.audit.years", {
     "module": "tenancy",
     "type": "integer",
     "default": 7,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.audit.years",
-    "description": "setting.retention.audit.years.description",
     "keywords": [
       "retention",
       "audit log",
@@ -13294,32 +8106,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "retention",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 7,
     "max": 25,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.connectors.purgeDays": {
-    "key": "retention.connectors.purgeDays",
+    "unit": "setting.unit.years"
+  }),
+  "retention.connectors.purgeDays": /* @__PURE__ */ formMeta("retention.connectors.purgeDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.connectors.purgeDays",
-    "description": "setting.retention.connectors.purgeDays.description",
     "keywords": [
       "retention",
       "delete",
@@ -13330,32 +8127,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 13,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.financial.years": {
-    "key": "retention.financial.years",
+  }),
+  "retention.financial.years": /* @__PURE__ */ formMeta("retention.financial.years", {
     "module": "tenancy",
     "type": "integer",
     "default": 5,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.financial.years",
-    "description": "setting.retention.financial.years.description",
     "keywords": [
       "retention",
       "financial",
@@ -13366,32 +8149,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "retention",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 25,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.leads.days": {
-    "key": "retention.leads.days",
+    "unit": "setting.unit.years"
+  }),
+  "retention.leads.days": /* @__PURE__ */ formMeta("retention.leads.days", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.leads.days",
-    "description": "setting.retention.leads.days.description",
     "keywords": [
       "retention",
       "delete",
@@ -13402,32 +8170,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 17,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.ocr.fieldDays": {
-    "key": "retention.ocr.fieldDays",
+  }),
+  "retention.ocr.fieldDays": /* @__PURE__ */ formMeta("retention.ocr.fieldDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.ocr.fieldDays",
-    "description": "setting.retention.ocr.fieldDays.description",
     "keywords": [
       "retention",
       "delete",
@@ -13438,32 +8192,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 15,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.purge.enabled": {
-    "key": "retention.purge.enabled",
+  }),
+  "retention.purge.enabled": /* @__PURE__ */ formMeta("retention.purge.enabled", {
     "module": "tenancy",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.purge.enabled",
-    "description": "setting.retention.purge.enabled.description",
     "keywords": [
       "retention",
       "purge",
@@ -13476,32 +8216,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.safeguarding.yearsAfterClose": {
-    "key": "retention.safeguarding.yearsAfterClose",
+  }),
+  "retention.safeguarding.yearsAfterClose": /* @__PURE__ */ formMeta("retention.safeguarding.yearsAfterClose", {
     "module": "tenancy",
     "type": "integer",
     "default": 7,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.safeguarding.yearsAfterClose",
-    "description": "setting.retention.safeguarding.yearsAfterClose.description",
     "keywords": [
       "retention",
       "safeguarding",
@@ -13512,32 +8235,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "retention",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 7,
     "max": 25,
-    "unit": "setting.unit.years",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "retention.stories.days": {
-    "key": "retention.stories.days",
+    "unit": "setting.unit.years"
+  }),
+  "retention.stories.days": /* @__PURE__ */ formMeta("retention.stories.days", {
     "module": "tenancy",
     "type": "integer",
     "default": 90,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.stories.days",
-    "description": "setting.retention.stories.days.description",
     "keywords": [
       "retention",
       "delete",
@@ -13548,32 +8256,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 14,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 365,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "retention.verification.evidenceDays": {
-    "key": "retention.verification.evidenceDays",
+  }),
+  "retention.verification.evidenceDays": /* @__PURE__ */ formMeta("retention.verification.evidenceDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.retention.verification.evidenceDays",
-    "description": "setting.retention.verification.evidenceDays.description",
     "keywords": [
       "retention",
       "delete",
@@ -13584,32 +8278,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 16,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "revenue.recognition": {
-    "key": "revenue.recognition",
+  }),
+  "revenue.recognition": /* @__PURE__ */ formMeta("revenue.recognition", {
     "module": "commerce",
     "type": "enum",
     "default": "consumption",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.revenue.recognition",
-    "description": "setting.revenue.recognition.description",
     "keywords": [
       "revenue",
       "accounting",
@@ -13618,8 +8298,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "revenue",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "consumption",
@@ -13629,30 +8307,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "invoice",
         "i18n": "setting.option.revenueRecognition.invoice"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "rsvp.smartReminder.hoursBefore": {
-    "key": "rsvp.smartReminder.hoursBefore",
+    ]
+  }),
+  "rsvp.smartReminder.hoursBefore": /* @__PURE__ */ formMeta("rsvp.smartReminder.hoursBefore", {
     "module": "scheduling",
     "type": "integer",
     "default": 24,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.rsvp.smartReminder.hoursBefore",
-    "description": "setting.rsvp.smartReminder.hoursBefore.description",
     "keywords": [
       "rsvp",
       "reminder",
@@ -13663,23 +8326,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "rsvp",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 48,
-    "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "safety.autonomy": {
-    "key": "safety.autonomy",
+    "unit": "setting.unit.hours"
+  }),
+  "safety.autonomy": /* @__PURE__ */ formMeta("safety.autonomy", {
     "module": "safety",
     "type": "json",
     "default": [
@@ -13704,39 +8355,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.safety.autonomy",
     "description": null,
-    "keywords": [],
     "page": "safety",
     "group": "autonomy",
-    "order": 0,
-    "control": "custom",
     "customPage": "safety",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "safety.emergency.firstChunkSize": {
-    "key": "safety.emergency.firstChunkSize",
+  }),
+  "safety.emergency.firstChunkSize": /* @__PURE__ */ formMeta("safety.emergency.firstChunkSize", {
     "module": "safety",
     "type": "integer",
     "default": 50,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.safety.emergency.firstChunkSize",
-    "description": "setting.safety.emergency.firstChunkSize.description",
     "keywords": [
       "emergency",
       "alert",
@@ -13746,24 +8377,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "platform",
     "group": "delivery",
-    "order": 0,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 10,
     "max": 200,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "safety.pickupPolicy": {
-    "key": "safety.pickupPolicy",
+  }),
+  "safety.pickupPolicy": /* @__PURE__ */ formMeta("safety.pickupPolicy", {
     "module": "safety",
     "type": "json",
     "default": {
@@ -13774,30 +8392,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.safety.pickupPolicy",
     "description": null,
-    "keywords": [],
     "page": "safety",
     "group": "pickup",
-    "order": 0,
-    "control": "custom",
     "customPage": "safety",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "safety.ratioRules": {
-    "key": "safety.ratioRules",
+  }),
+  "safety.ratioRules": /* @__PURE__ */ formMeta("safety.ratioRules", {
     "module": "safety",
     "type": "json",
     "default": [
@@ -13833,60 +8434,26 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.safety.ratioRules",
     "description": null,
-    "keywords": [],
     "page": "safety",
     "group": "ratios",
-    "order": 0,
-    "control": "custom",
     "customPage": "safety",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "safety.region": {
-    "key": "safety.region",
+  }),
+  "safety.region": /* @__PURE__ */ formMeta("safety.region", {
     "module": "safety",
     "type": "string",
     "default": "default",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.safety.region",
     "description": null,
-    "keywords": [],
     "page": "safety",
     "group": "autonomy",
-    "order": 0,
-    "control": "custom",
     "customPage": "safety",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "security.factor.graceDays": {
-    "key": "security.factor.graceDays",
+  }),
+  "security.factor.graceDays": /* @__PURE__ */ formMeta("security.factor.graceDays", {
     "module": "identity",
     "type": "integer",
     "default": 14,
@@ -13894,30 +8461,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.factor.graceDays",
-    "description": "setting.security.factor.graceDays.description",
-    "keywords": [],
     "page": "security",
     "group": "factor",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 90,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "max",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.factor.requireFor": {
-    "key": "security.factor.requireFor",
+    "stricterOnly": "max"
+  }),
+  "security.factor.requireFor": /* @__PURE__ */ formMeta("security.factor.requireFor", {
     "module": "identity",
     "type": "string[]",
     "default": [
@@ -13930,9 +8482,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.factor.requireFor",
-    "description": "setting.security.factor.requireFor.description",
     "keywords": [
       "2fa",
       "passkey",
@@ -13941,8 +8490,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "factor",
     "order": 1,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "owner",
@@ -13973,20 +8520,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.role.coach"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "superset",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.idleLock.minutes": {
-    "key": "security.idleLock.minutes",
+    "stricterOnly": "superset"
+  }),
+  "security.idleLock.minutes": /* @__PURE__ */ formMeta("security.idleLock.minutes", {
     "module": "identity",
     "type": "integer",
     "default": 15,
@@ -13994,9 +8530,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.idleLock.minutes",
-    "description": "setting.security.idleLock.minutes.description",
     "keywords": [
       "lock",
       "idle",
@@ -14006,23 +8539,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "session",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 60,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.password.breachCheck": {
-    "key": "security.password.breachCheck",
+    "unit": "setting.unit.minutes"
+  }),
+  "security.password.breachCheck": /* @__PURE__ */ formMeta("security.password.breachCheck", {
     "module": "identity",
     "type": "boolean",
     "default": true,
@@ -14030,9 +8551,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.password.breachCheck",
-    "description": "setting.security.password.breachCheck.description",
     "keywords": [
       "password",
       "breach",
@@ -14041,23 +8559,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "password",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "true",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.password.minLength": {
-    "key": "security.password.minLength",
+    "stricterOnly": "true"
+  }),
+  "security.password.minLength": /* @__PURE__ */ formMeta("security.password.minLength", {
     "module": "identity",
     "type": "integer",
     "default": 8,
@@ -14065,9 +8569,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.password.minLength",
-    "description": "setting.security.password.minLength.description",
     "keywords": [
       "password",
       "length"
@@ -14075,23 +8576,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "password",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 8,
     "max": 128,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "min",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.session.maxAgeHours": {
-    "key": "security.session.maxAgeHours",
+    "stricterOnly": "min"
+  }),
+  "security.session.maxAgeHours": /* @__PURE__ */ formMeta("security.session.maxAgeHours", {
     "module": "identity",
     "type": "integer",
     "default": 720,
@@ -14099,9 +8588,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.session.maxAgeHours",
-    "description": "setting.security.session.maxAgeHours.description",
     "keywords": [
       "session",
       "sign out",
@@ -14109,24 +8595,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "security",
     "group": "session",
-    "order": 0,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 720,
     "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "max",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.absoluteHours": {
-    "key": "security.signIn.absoluteHours",
+    "stricterOnly": "max"
+  }),
+  "security.signIn.absoluteHours": /* @__PURE__ */ formMeta("security.signIn.absoluteHours", {
     "module": "identity",
     "type": "integer",
     "default": 720,
@@ -14134,9 +8608,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.absoluteHours",
-    "description": "setting.security.signIn.absoluteHours.description",
     "keywords": [
       "session",
       "sign out"
@@ -14144,23 +8615,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signIn",
     "order": 6,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 720,
     "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "max",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.idleMinutes": {
-    "key": "security.signIn.idleMinutes",
+    "stricterOnly": "max"
+  }),
+  "security.signIn.idleMinutes": /* @__PURE__ */ formMeta("security.signIn.idleMinutes", {
     "module": "identity",
     "type": "integer",
     "default": 10080,
@@ -14168,9 +8628,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.idleMinutes",
-    "description": "setting.security.signIn.idleMinutes.description",
     "keywords": [
       "idle",
       "inactivity",
@@ -14179,23 +8636,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signIn",
     "order": 5,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 10080,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "max",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.methods": {
-    "key": "security.signIn.methods",
+    "stricterOnly": "max"
+  }),
+  "security.signIn.methods": /* @__PURE__ */ formMeta("security.signIn.methods", {
     "module": "identity",
     "type": "string[]",
     "default": [
@@ -14212,9 +8658,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.methods",
-    "description": "setting.security.signIn.methods.description",
     "keywords": [
       "sign-in",
       "passkey",
@@ -14224,8 +8667,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signIn",
     "order": 2,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "email_link",
@@ -14259,30 +8700,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "sso",
         "i18n": "setting.option.signInMethod.sso"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.realmPolicy": {
-    "key": "security.signIn.realmPolicy",
+    ]
+  }),
+  "security.signIn.realmPolicy": /* @__PURE__ */ formMeta("security.signIn.realmPolicy", {
     "module": "identity",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.realmPolicy",
-    "description": "setting.security.signIn.realmPolicy.description",
     "keywords": [
       "sign-in",
       "sso",
@@ -14291,24 +8717,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "security",
     "group": "signIn",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.secondFactor": {
-    "key": "security.signIn.secondFactor",
+    "order": 1
+  }),
+  "security.signIn.secondFactor": /* @__PURE__ */ formMeta("security.signIn.secondFactor", {
     "module": "identity",
     "type": "enum",
     "default": "off",
@@ -14316,9 +8727,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.secondFactor",
-    "description": "setting.security.signIn.secondFactor.description",
     "keywords": [
       "2fa",
       "passkey",
@@ -14327,8 +8735,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signIn",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "everyone",
@@ -14343,20 +8749,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.signInFactor.off"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "rank",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.sso.required": {
-    "key": "security.signIn.sso.required",
+    "stricterOnly": "rank"
+  }),
+  "security.signIn.sso.required": /* @__PURE__ */ formMeta("security.signIn.sso.required", {
     "module": "identity",
     "type": "boolean",
     "default": false,
@@ -14364,9 +8759,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.sso.required",
-    "description": "setting.security.signIn.sso.required.description",
     "keywords": [
       "sso",
       "single sign-on",
@@ -14376,23 +8768,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signIn",
     "order": 3,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "true",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signIn.stepUpMinutes": {
-    "key": "security.signIn.stepUpMinutes",
+    "stricterOnly": "true"
+  }),
+  "security.signIn.stepUpMinutes": /* @__PURE__ */ formMeta("security.signIn.stepUpMinutes", {
     "module": "identity",
     "type": "integer",
     "default": 10,
@@ -14400,9 +8778,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signIn.stepUpMinutes",
-    "description": "setting.security.signIn.stepUpMinutes.description",
     "keywords": [
       "step-up",
       "confirm",
@@ -14411,32 +8786,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signIn",
     "order": 7,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 60,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "max",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.signup.newAccountsPerHour": {
-    "key": "security.signup.newAccountsPerHour",
+    "stricterOnly": "max"
+  }),
+  "security.signup.newAccountsPerHour": /* @__PURE__ */ formMeta("security.signup.newAccountsPerHour", {
     "module": "identity",
     "type": "integer",
     "default": 300,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.signup.newAccountsPerHour",
-    "description": "setting.security.signup.newAccountsPerHour.description",
     "keywords": [
       "sign-up",
       "ceiling",
@@ -14446,23 +8807,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signup",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 10,
     "max": 100000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "security.staff.requireVerifiedIdentity": {
-    "key": "security.staff.requireVerifiedIdentity",
+  }),
+  "security.staff.requireVerifiedIdentity": /* @__PURE__ */ formMeta("security.staff.requireVerifiedIdentity", {
     "module": "identity",
     "type": "boolean",
     "default": false,
@@ -14470,9 +8819,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.staff.requireVerifiedIdentity",
-    "description": "setting.security.staff.requireVerifiedIdentity.description",
     "keywords": [
       "uae pass",
       "emirates id",
@@ -14482,32 +8828,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "staffIdentity",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "true",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "security.turnstile.enforce": {
-    "key": "security.turnstile.enforce",
+    "stricterOnly": "true"
+  }),
+  "security.turnstile.enforce": /* @__PURE__ */ formMeta("security.turnstile.enforce", {
     "module": "identity",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.turnstile.enforce",
-    "description": "setting.security.turnstile.enforce.description",
     "keywords": [
       "turnstile",
       "captcha",
@@ -14518,32 +8847,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signup",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "security.turnstile.nativeMagicLinksPerHour": {
-    "key": "security.turnstile.nativeMagicLinksPerHour",
+  }),
+  "security.turnstile.nativeMagicLinksPerHour": /* @__PURE__ */ formMeta("security.turnstile.nativeMagicLinksPerHour", {
     "module": "identity",
     "type": "integer",
     "default": 1000,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.security.turnstile.nativeMagicLinksPerHour",
-    "description": "setting.security.turnstile.nativeMagicLinksPerHour.description",
     "keywords": [
       "turnstile",
       "native",
@@ -14554,32 +8866,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "security",
     "group": "signup",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 10,
     "max": 1000000,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "signup.inviteOnly": {
-    "key": "signup.inviteOnly",
+  }),
+  "signup.inviteOnly": /* @__PURE__ */ formMeta("signup.inviteOnly", {
     "module": "identity",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.signup.inviteOnly",
-    "description": "setting.signup.inviteOnly.description",
     "keywords": [
       "sign-up",
       "signup",
@@ -14591,23 +8888,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "signup",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "sites.forms.botCheck": {
-    "key": "sites.forms.botCheck",
+  }),
+  "sites.forms.botCheck": /* @__PURE__ */ formMeta("sites.forms.botCheck", {
     "module": "forms",
     "type": "enum",
     "default": "first-party",
@@ -14615,9 +8898,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.sites.forms.botCheck",
-    "description": "setting.sites.forms.botCheck.description",
     "keywords": [
       "bot",
       "spam",
@@ -14629,9 +8909,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "websiteForms",
-    "order": 0,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "first-party",
@@ -14642,29 +8919,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.sites.forms.botCheck.turnstile"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "rank",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "skills.clips.retentionDays": {
-    "key": "skills.clips.retentionDays",
+    "stricterOnly": "rank"
+  }),
+  "skills.clips.retentionDays": /* @__PURE__ */ formMeta("skills.clips.retentionDays", {
     "module": "video-analysis",
     "type": "integer",
     "default": 30,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.skills.clips.retentionDays",
-    "description": "setting.skills.clips.retentionDays.description",
     "keywords": [
       "skills",
       "clip",
@@ -14675,32 +8938,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "skills",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 30,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "skills.leaderboard.showNames": {
-    "key": "skills.leaderboard.showNames",
+    "unit": "setting.unit.days"
+  }),
+  "skills.leaderboard.showNames": /* @__PURE__ */ formMeta("skills.leaderboard.showNames", {
     "module": "video-analysis",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.skills.leaderboard.showNames",
-    "description": "setting.skills.leaderboard.showNames.description",
     "keywords": [
       "skills",
       "challenge",
@@ -14710,33 +8958,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "privacy",
     "group": "skills",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "staff.officialPhoto.missing": {
-    "key": "staff.officialPhoto.missing",
+    "order": 1
+  }),
+  "staff.officialPhoto.missing": /* @__PURE__ */ formMeta("staff.officialPhoto.missing", {
     "module": "tenancy",
     "type": "enum",
     "default": "warn",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.staff.officialPhoto.missing",
-    "description": "setting.staff.officialPhoto.missing.description",
     "keywords": [
       "staff",
       "photo",
@@ -14748,7 +8978,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "staffPhotos",
     "order": 1,
-    "control": "custom",
     "customPage": "users-access",
     "options": [
       {
@@ -14759,30 +8988,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "block",
         "i18n": "setting.option.staffPhoto.block"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "stories.autoPublishScoreCards": {
-    "key": "stories.autoPublishScoreCards",
+    ]
+  }),
+  "stories.autoPublishScoreCards": /* @__PURE__ */ formMeta("stories.autoPublishScoreCards", {
     "module": "assistant",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.stories.autoPublishScoreCards",
-    "description": "setting.stories.autoPublishScoreCards.description",
     "keywords": [
       "stories",
       "score card",
@@ -14793,33 +9007,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "general",
     "group": "stories",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "studio.eventMaps.purge.enabled": {
-    "key": "studio.eventMaps.purge.enabled",
+    "order": 1
+  }),
+  "studio.eventMaps.purge.enabled": /* @__PURE__ */ formMeta("studio.eventMaps.purge.enabled", {
     "module": "studio",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.studio.eventMaps.purge.enabled",
-    "description": "setting.studio.eventMaps.purge.enabled.description",
     "keywords": [
       "event map",
       "shot map",
@@ -14830,32 +9026,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "retention",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "studio.eventMaps.retentionMonths": {
-    "key": "studio.eventMaps.retentionMonths",
+  }),
+  "studio.eventMaps.retentionMonths": /* @__PURE__ */ formMeta("studio.eventMaps.retentionMonths", {
     "module": "studio",
     "type": "integer",
     "default": 24,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.studio.eventMaps.retentionMonths",
-    "description": "setting.studio.eventMaps.retentionMonths.description",
     "keywords": [
       "event map",
       "shot map",
@@ -14867,32 +9046,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "coaching",
     "order": 10,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 3,
     "max": 84,
-    "unit": "setting.unit.months",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "support.chat.consent": {
-    "key": "support.chat.consent",
+    "unit": "setting.unit.months"
+  }),
+  "support.chat.consent": /* @__PURE__ */ formMeta("support.chat.consent", {
     "module": "support",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.chat.consent",
-    "description": "setting.support.chat.consent.description",
     "keywords": [
       "intercom",
       "chat",
@@ -14902,23 +9066,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "chat",
     "order": 5,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "support.chat.enabled": {
-    "key": "support.chat.enabled",
+    ]
+  }),
+  "support.chat.enabled": /* @__PURE__ */ formMeta("support.chat.enabled", {
     "module": "support",
     "type": "boolean",
     "default": false,
@@ -14926,9 +9078,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.chat.enabled",
-    "description": "setting.support.chat.enabled.description",
     "keywords": [
       "intercom",
       "chat",
@@ -14937,32 +9086,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "support",
     "group": "chat",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "support.chat.mobile": {
-    "key": "support.chat.mobile",
+    "order": 1
+  }),
+  "support.chat.mobile": /* @__PURE__ */ formMeta("support.chat.mobile", {
     "module": "support",
     "type": "boolean",
     "default": false,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.chat.mobile",
     "description": null,
     "keywords": [
       "intercom",
@@ -14972,32 +9104,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "chat",
     "order": 2,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.chat.provider": {
-    "key": "support.chat.provider",
+  }),
+  "support.chat.provider": /* @__PURE__ */ formMeta("support.chat.provider", {
     "module": "support",
     "type": "enum",
     "default": "none",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.chat.provider",
-    "description": "setting.support.chat.provider.description",
     "keywords": [
       "chatwoot",
       "intercom",
@@ -15006,9 +9121,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "support",
     "group": "chat",
-    "order": 0,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "none",
@@ -15023,29 +9135,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.chatProvider.chatwoot"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.chatwoot.baseUrl": {
-    "key": "support.chatwoot.baseUrl",
+  }),
+  "support.chatwoot.baseUrl": /* @__PURE__ */ formMeta("support.chatwoot.baseUrl", {
     "module": "support",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.chatwoot.baseUrl",
-    "description": "setting.support.chatwoot.baseUrl.description",
     "keywords": [
       "chatwoot",
       "chat",
@@ -15054,32 +9152,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "chat",
     "order": 6,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.chatwoot.websiteToken": {
-    "key": "support.chatwoot.websiteToken",
+  }),
+  "support.chatwoot.websiteToken": /* @__PURE__ */ formMeta("support.chatwoot.websiteToken", {
     "module": "support",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.chatwoot.websiteToken",
-    "description": "setting.support.chatwoot.websiteToken.description",
     "keywords": [
       "chatwoot",
       "chat",
@@ -15089,31 +9170,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "chat",
     "order": 7,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.helpCentre.url": {
-    "key": "support.helpCentre.url",
+  }),
+  "support.helpCentre.url": /* @__PURE__ */ formMeta("support.helpCentre.url", {
     "module": "support",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.helpCentre.url",
     "description": null,
     "keywords": [
       "help",
@@ -15123,33 +9188,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "help",
     "order": 1,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.intercom.appId": {
-    "key": "support.intercom.appId",
+  }),
+  "support.intercom.appId": /* @__PURE__ */ formMeta("support.intercom.appId", {
     "module": "support",
     "type": "string",
     "default": "",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.intercom.appId",
-    "description": "setting.support.intercom.appId.description",
     "keywords": [
       "intercom",
       "app id"
@@ -15157,31 +9208,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "chat",
     "order": 3,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.intercom.region": {
-    "key": "support.intercom.region",
+  }),
+  "support.intercom.region": /* @__PURE__ */ formMeta("support.intercom.region", {
     "module": "support",
     "type": "enum",
     "default": "eu",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.intercom.region",
     "description": null,
     "keywords": [
       "intercom",
@@ -15191,8 +9226,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "chat",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "us",
@@ -15207,28 +9240,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.intercomRegion.au"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.mailbox": {
-    "key": "support.mailbox",
+  }),
+  "support.mailbox": /* @__PURE__ */ formMeta("support.mailbox", {
     "module": "support",
     "type": "string",
     "default": "support@academorix.com",
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.mailbox",
     "description": null,
     "keywords": [
       "support",
@@ -15238,32 +9258,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "help",
     "order": 2,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.operator.idleMinutes": {
-    "key": "support.operator.idleMinutes",
+  }),
+  "support.operator.idleMinutes": /* @__PURE__ */ formMeta("support.operator.idleMinutes", {
     "module": "support",
     "type": "integer",
     "default": 30,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.operator.idleMinutes",
-    "description": "setting.support.operator.idleMinutes.description",
     "keywords": [
       "operator",
       "idle",
@@ -15274,32 +9277,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "operators",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 5,
     "max": 120,
     "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "support.operator.sessionMaxAgeHours": {
-    "key": "support.operator.sessionMaxAgeHours",
+  }),
+  "support.operator.sessionMaxAgeHours": /* @__PURE__ */ formMeta("support.operator.sessionMaxAgeHours", {
     "module": "support",
     "type": "integer",
     "default": 12,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.support.operator.sessionMaxAgeHours",
-    "description": "setting.support.operator.sessionMaxAgeHours.description",
     "keywords": [
       "operator",
       "session",
@@ -15309,23 +9298,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "support",
     "group": "operators",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 24,
     "unit": "setting.unit.hours",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "tables.layouts": {
-    "key": "tables.layouts",
+  }),
+  "tables.layouts": /* @__PURE__ */ formMeta("tables.layouts", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -15335,30 +9313,13 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.tables.layouts",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "tables",
     "order": 3,
-    "control": "custom",
-    "customPage": "tables",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tables.sharedViews": {
-    "key": "tables.sharedViews",
+    "customPage": "tables"
+  }),
+  "tables.sharedViews": /* @__PURE__ */ formMeta("tables.sharedViews", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -15368,30 +9329,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.tables.sharedViews",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "tables",
-    "order": 4,
-    "control": "custom",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tax.display.prices": {
-    "key": "tax.display.prices",
+    "order": 4
+  }),
+  "tax.display.prices": /* @__PURE__ */ formMeta("tax.display.prices", {
     "module": "commerce",
     "type": "enum",
     "default": "inclusive",
@@ -15399,9 +9342,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.tax.display.prices",
-    "description": "setting.tax.display.prices.description",
     "keywords": [
       "VAT",
       "tax",
@@ -15412,8 +9352,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "tax",
     "group": "tax",
     "order": 2,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "inclusive",
@@ -15423,21 +9361,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "exclusive",
         "i18n": "setting.option.taxDisplayPrices.exclusive"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tax.priceEntry": {
-    "key": "tax.priceEntry",
+    ]
+  }),
+  "tax.priceEntry": /* @__PURE__ */ formMeta("tax.priceEntry", {
     "module": "commerce",
     "type": "enum",
     "default": "net",
@@ -15445,9 +9371,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.tax.priceEntry",
-    "description": "setting.tax.priceEntry.description",
     "keywords": [
       "VAT",
       "tax",
@@ -15458,8 +9381,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "tax",
     "group": "tax",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "net",
@@ -15469,30 +9390,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "gross",
         "i18n": "setting.option.taxPriceEntry.gross"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tax.rounding": {
-    "key": "tax.rounding",
+    ]
+  }),
+  "tax.rounding": /* @__PURE__ */ formMeta("tax.rounding", {
     "module": "commerce",
     "type": "enum",
     "default": "line",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.tax.rounding",
-    "description": "setting.tax.rounding.description",
     "keywords": [
       "VAT",
       "tax",
@@ -15501,8 +9407,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "tax",
     "group": "tax",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "line",
@@ -15512,21 +9416,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "document",
         "i18n": "setting.option.taxRounding.document"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tax.showTaxNumber": {
-    "key": "tax.showTaxNumber",
+    ]
+  }),
+  "tax.showTaxNumber": /* @__PURE__ */ formMeta("tax.showTaxNumber", {
     "module": "commerce",
     "type": "boolean",
     "default": true,
@@ -15534,9 +9426,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "tenant",
       "node"
     ],
-    "sensitivity": "public",
-    "label": "setting.tax.showTaxNumber",
-    "description": "setting.tax.showTaxNumber.description",
     "keywords": [
       "TRN",
       "VAT number",
@@ -15545,33 +9434,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "tax",
     "group": "tax",
-    "order": 3,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tax.vat.period": {
-    "key": "tax.vat.period",
+    "order": 3
+  }),
+  "tax.vat.period": /* @__PURE__ */ formMeta("tax.vat.period", {
     "module": "commerce",
     "type": "enum",
     "default": "quarterly",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.tax.vat.period",
-    "description": "setting.tax.vat.period.description",
     "keywords": [
       "VAT",
       "tax",
@@ -15584,8 +9455,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "tax",
     "group": "tax",
     "order": 5,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "quarterly",
@@ -15595,30 +9464,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "monthly",
         "i18n": "setting.option.taxVatPeriod.monthly"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tenancy.domains.graceDays": {
-    "key": "tenancy.domains.graceDays",
+    ]
+  }),
+  "tenancy.domains.graceDays": /* @__PURE__ */ formMeta("tenancy.domains.graceDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 7,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.tenancy.domains.graceDays",
-    "description": "setting.tenancy.domains.graceDays.description",
     "keywords": [
       "domain",
       "custom domain",
@@ -15629,32 +9483,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "domains",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 14,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "tenancy.domains.unknownFlagDays": {
-    "key": "tenancy.domains.unknownFlagDays",
+  }),
+  "tenancy.domains.unknownFlagDays": /* @__PURE__ */ formMeta("tenancy.domains.unknownFlagDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 3,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.tenancy.domains.unknownFlagDays",
-    "description": "setting.tenancy.domains.unknownFlagDays.description",
     "keywords": [
       "domain",
       "custom domain",
@@ -15665,32 +9505,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "domains",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 1,
     "max": 14,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "tenancy.domains.watchDays": {
-    "key": "tenancy.domains.watchDays",
+  }),
+  "tenancy.domains.watchDays": /* @__PURE__ */ formMeta("tenancy.domains.watchDays", {
     "module": "tenancy",
     "type": "integer",
     "default": 14,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.tenancy.domains.watchDays",
-    "description": "setting.tenancy.domains.watchDays.description",
     "keywords": [
       "domain",
       "custom domain",
@@ -15701,32 +9527,18 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "domains",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 7,
     "max": 30,
     "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "tours.autoplay": {
-    "key": "tours.autoplay",
+  }),
+  "tours.autoplay": /* @__PURE__ */ formMeta("tours.autoplay", {
     "module": "identity",
     "type": "boolean",
     "default": true,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.tours.autoplay",
-    "description": "setting.tours.autoplay.description",
     "keywords": [
       "tour",
       "walkthrough",
@@ -15736,24 +9548,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "appearance",
     "group": "tours",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "tours.seen": {
-    "key": "tours.seen",
+    ]
+  }),
+  "tours.seen": /* @__PURE__ */ formMeta("tours.seen", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -15763,31 +9563,17 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.tours.seen",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "tours",
     "order": 2,
-    "control": "custom",
     "customPage": "tours",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
     "surfaces": [
       "console",
       "mobile"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "trial.sessions": {
-    "key": "trial.sessions",
+    ]
+  }),
+  "trial.sessions": /* @__PURE__ */ formMeta("trial.sessions", {
     "module": "commerce",
     "type": "json",
     "default": {
@@ -15797,9 +9583,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.trial.sessions",
-    "description": "setting.trial.sessions.description",
     "keywords": [
       "trial",
       "free",
@@ -15809,23 +9592,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "payments",
     "group": "billing",
     "order": 12,
-    "control": "custom",
-    "customPage": "commerce-settings",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ui.dismissals": {
-    "key": "ui.dismissals",
+    "customPage": "commerce-settings"
+  }),
+  "ui.dismissals": /* @__PURE__ */ formMeta("ui.dismissals", {
     "module": "identity",
     "type": "json",
     "default": {
@@ -15835,39 +9604,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.dismissals",
     "description": null,
-    "keywords": [],
     "page": "appearance",
     "group": "notices",
     "order": 1,
-    "control": "custom",
-    "customPage": "notices",
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "ui.feedback.toastMs.info": {
-    "key": "ui.feedback.toastMs.info",
+    "customPage": "notices"
+  }),
+  "ui.feedback.toastMs.info": /* @__PURE__ */ formMeta("ui.feedback.toastMs.info", {
     "module": "config",
     "type": "integer",
     "default": 4000,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.feedback.toastMs.info",
-    "description": "setting.ui.feedback.toastMs.info.description",
     "keywords": [
       "message",
       "toast",
@@ -15878,9 +9627,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "feedback",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 2000,
     "max": 10000,
     "unit": "setting.unit.milliseconds",
@@ -15888,23 +9634,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "ui.feedback.toastMs.success": {
-    "key": "ui.feedback.toastMs.success",
+  }),
+  "ui.feedback.toastMs.success": /* @__PURE__ */ formMeta("ui.feedback.toastMs.success", {
     "module": "config",
     "type": "integer",
     "default": 4000,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.feedback.toastMs.success",
-    "description": "setting.ui.feedback.toastMs.success.description",
     "keywords": [
       "message",
       "toast",
@@ -15915,9 +9653,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "feedback",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 2000,
     "max": 10000,
     "unit": "setting.unit.milliseconds",
@@ -15925,23 +9660,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "ui.feedback.toastMs.warning": {
-    "key": "ui.feedback.toastMs.warning",
+  }),
+  "ui.feedback.toastMs.warning": /* @__PURE__ */ formMeta("ui.feedback.toastMs.warning", {
     "module": "config",
     "type": "integer",
     "default": 6000,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.feedback.toastMs.warning",
-    "description": "setting.ui.feedback.toastMs.warning.description",
     "keywords": [
       "message",
       "toast",
@@ -15952,9 +9679,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "feedback",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 3000,
     "max": 15000,
     "unit": "setting.unit.milliseconds",
@@ -15962,23 +9686,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "ui.feedback.toastMs.withAction": {
-    "key": "ui.feedback.toastMs.withAction",
+  }),
+  "ui.feedback.toastMs.withAction": /* @__PURE__ */ formMeta("ui.feedback.toastMs.withAction", {
     "module": "config",
     "type": "integer",
     "default": 8000,
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.feedback.toastMs.withAction",
-    "description": "setting.ui.feedback.toastMs.withAction.description",
     "keywords": [
       "message",
       "toast",
@@ -15989,9 +9705,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "feedback",
     "order": 4,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 4000,
     "max": 20000,
     "unit": "setting.unit.milliseconds",
@@ -15999,83 +9712,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "console",
       "mobile"
     ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "ui.onboardingChecklist.dismissed": {
-    "key": "ui.onboardingChecklist.dismissed",
+  }),
+  "ui.onboardingChecklist.dismissed": /* @__PURE__ */ formMeta("ui.onboardingChecklist.dismissed", {
     "module": "identity",
     "type": "boolean",
     "default": false,
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.onboardingChecklist.dismissed",
     "description": null,
-    "keywords": [],
     "page": "ui",
     "group": "dismissed",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "ui.supportNotice.dismissed": {
-    "key": "ui.supportNotice.dismissed",
+    "perTenantUser": true
+  }),
+  "ui.supportNotice.dismissed": /* @__PURE__ */ formMeta("ui.supportNotice.dismissed", {
     "module": "identity",
     "type": "string[]",
     "default": [],
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.ui.supportNotice.dismissed",
     "description": null,
-    "keywords": [],
     "page": "ui",
     "group": "dismissed",
     "order": 2,
-    "control": "multiselect",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": true,
-    "operatorOnly": false
-  },
-  "units.system": {
-    "key": "units.system",
+    "perTenantUser": true
+  }),
+  "units.system": /* @__PURE__ */ formMeta("units.system", {
     "module": "tenancy",
     "type": "enum",
     "default": "metric",
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.units.system",
-    "description": "setting.units.system.description",
     "keywords": [
       "units",
       "metric",
@@ -16086,8 +9757,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "general",
     "group": "units",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "metric",
@@ -16097,21 +9766,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "imperial",
         "i18n": "setting.option.units.imperial"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "verification.countries.enabled": {
-    "key": "verification.countries.enabled",
+    ]
+  }),
+  "verification.countries.enabled": /* @__PURE__ */ formMeta("verification.countries.enabled", {
     "module": "verification",
     "type": "string[]",
     "default": [
@@ -16120,9 +9777,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.verification.countries.enabled",
-    "description": "setting.verification.countries.enabled.description",
     "keywords": [
       "kyc",
       "identity",
@@ -16133,8 +9787,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "verification",
     "order": 1,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "AE",
@@ -16145,20 +9797,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.verificationCountry.SA"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "verification.idTypes.ae": {
-    "key": "verification.idTypes.ae",
+  }),
+  "verification.idTypes.ae": /* @__PURE__ */ formMeta("verification.idTypes.ae", {
     "module": "verification",
     "type": "string[]",
     "default": [
@@ -16168,9 +9809,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.verification.idTypes.ae",
-    "description": "setting.verification.idTypes.ae.description",
     "keywords": [
       "kyc",
       "identity",
@@ -16180,8 +9818,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "verification",
     "order": 2,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "emirates_id",
@@ -16192,20 +9828,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.verificationIdType.passport_visa"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "verification.idTypes.sa": {
-    "key": "verification.idTypes.sa",
+  }),
+  "verification.idTypes.sa": /* @__PURE__ */ formMeta("verification.idTypes.sa", {
     "module": "verification",
     "type": "string[]",
     "default": [
@@ -16215,9 +9840,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.verification.idTypes.sa",
-    "description": "setting.verification.idTypes.sa.description",
     "keywords": [
       "kyc",
       "identity",
@@ -16227,8 +9849,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "verification",
     "order": 3,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "national_id",
@@ -16239,20 +9859,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.verificationIdType.iqama"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "verification.kyb.requiredBefore": {
-    "key": "verification.kyb.requiredBefore",
+  }),
+  "verification.kyb.requiredBefore": /* @__PURE__ */ formMeta("verification.kyb.requiredBefore", {
     "module": "verification",
     "type": "string[]",
     "default": [
@@ -16262,9 +9871,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.verification.kyb.requiredBefore",
-    "description": "setting.verification.kyb.requiredBefore.description",
     "keywords": [
       "kyb",
       "business",
@@ -16274,8 +9880,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "verification",
     "order": 11,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "first_payout",
@@ -16286,29 +9890,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.kybGate.connect_paid_plan"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "verification.kyc.childContactStaff": {
-    "key": "verification.kyc.childContactStaff",
+  }),
+  "verification.kyc.childContactStaff": /* @__PURE__ */ formMeta("verification.kyc.childContactStaff", {
     "module": "verification",
     "type": "boolean",
     "default": false,
     "scopes": [
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.verification.kyc.childContactStaff",
-    "description": "setting.verification.kyc.childContactStaff.description",
     "keywords": [
       "kyc",
       "identity",
@@ -16318,24 +9908,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "security",
     "group": "verification",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "verification.kyc.subjects": {
-    "key": "verification.kyc.subjects",
+    "order": 1
+  }),
+  "verification.kyc.subjects": /* @__PURE__ */ formMeta("verification.kyc.subjects", {
     "module": "verification",
     "type": "string[]",
     "default": [
@@ -16346,9 +9921,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "scopes": [
       "platform"
     ],
-    "sensitivity": "public",
-    "label": "setting.verification.kyc.subjects",
-    "description": "setting.verification.kyc.subjects.description",
     "keywords": [
       "kyc",
       "identity",
@@ -16359,8 +9931,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "verification",
     "order": 10,
-    "control": "multiselect",
-    "customPage": null,
     "options": [
       {
         "id": "academy_owner",
@@ -16375,20 +9945,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.kycSubject.signatory"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
     "operatorOnly": true
-  },
-  "video.teamAccess.ownerAdminView": {
-    "key": "video.teamAccess.ownerAdminView",
+  }),
+  "video.teamAccess.ownerAdminView": /* @__PURE__ */ formMeta("video.teamAccess.ownerAdminView", {
     "module": "video-analysis",
     "type": "enum",
     "default": "owner_admin_logged",
@@ -16396,9 +9955,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.video.teamAccess.ownerAdminView",
-    "description": "setting.video.teamAccess.ownerAdminView.description",
     "keywords": [
       "video",
       "owner",
@@ -16411,8 +9967,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "privacy",
     "group": "video",
     "order": 1,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "owner_admin_logged",
@@ -16422,30 +9976,15 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "id": "coaches_and_families_only",
         "i18n": "setting.option.videoTeamAccess.coaches_and_families_only"
       }
-    ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "website.editor.panels": {
-    "key": "website.editor.panels",
+    ]
+  }),
+  "website.editor.panels": /* @__PURE__ */ formMeta("website.editor.panels", {
     "module": "marketing",
     "type": "string",
     "default": "",
     "scopes": [
       "user"
     ],
-    "sensitivity": "public",
-    "label": "setting.website.editor.panels",
-    "description": "setting.website.editor.panels.description",
     "keywords": [
       "website",
       "editor",
@@ -16455,24 +9994,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "website",
     "group": "editorLayout",
-    "order": 1,
-    "control": "text",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.clock.earlyMinutes": {
-    "key": "workforce.clock.earlyMinutes",
+    "order": 1
+  }),
+  "workforce.clock.earlyMinutes": /* @__PURE__ */ formMeta("workforce.clock.earlyMinutes", {
     "module": "workforce",
     "type": "integer",
     "default": 30,
@@ -16480,9 +10004,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.clock.earlyMinutes",
-    "description": "setting.workforce.clock.earlyMinutes.description",
     "keywords": [
       "clock",
       "early",
@@ -16492,23 +10013,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "workforce",
     "group": "clock",
     "order": 2,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 240,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.clock.graceMinutes": {
-    "key": "workforce.clock.graceMinutes",
+    "unit": "setting.unit.minutes"
+  }),
+  "workforce.clock.graceMinutes": /* @__PURE__ */ formMeta("workforce.clock.graceMinutes", {
     "module": "workforce",
     "type": "integer",
     "default": 15,
@@ -16516,9 +10025,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.clock.graceMinutes",
-    "description": "setting.workforce.clock.graceMinutes.description",
     "keywords": [
       "clock",
       "late",
@@ -16529,23 +10035,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "workforce",
     "group": "clock",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 120,
-    "unit": "setting.unit.minutes",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.clock.missingLocation": {
-    "key": "workforce.clock.missingLocation",
+    "unit": "setting.unit.minutes"
+  }),
+  "workforce.clock.missingLocation": /* @__PURE__ */ formMeta("workforce.clock.missingLocation", {
     "module": "workforce",
     "type": "enum",
     "default": "flag",
@@ -16553,9 +10047,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.clock.missingLocation",
-    "description": "setting.workforce.clock.missingLocation.description",
     "keywords": [
       "clock",
       "location",
@@ -16568,8 +10059,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "workforce",
     "group": "clock",
     "order": 4,
-    "control": "select",
-    "customPage": null,
     "options": [
       {
         "id": "refuse",
@@ -16580,20 +10069,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.workforceMissingLocation.flag"
       }
     ],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": "rank",
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.clock.placeRadiusMeters": {
-    "key": "workforce.clock.placeRadiusMeters",
+    "stricterOnly": "rank"
+  }),
+  "workforce.clock.placeRadiusMeters": /* @__PURE__ */ formMeta("workforce.clock.placeRadiusMeters", {
     "module": "workforce",
     "type": "integer",
     "default": 150,
@@ -16601,9 +10079,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.clock.placeRadiusMeters",
-    "description": "setting.workforce.clock.placeRadiusMeters.description",
     "keywords": [
       "clock",
       "place",
@@ -16615,23 +10090,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "workforce",
     "group": "clock",
     "order": 3,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 50,
     "max": 1000,
-    "unit": "setting.unit.meters",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.leave.noticeDays": {
-    "key": "workforce.leave.noticeDays",
+    "unit": "setting.unit.meters"
+  }),
+  "workforce.leave.noticeDays": /* @__PURE__ */ formMeta("workforce.leave.noticeDays", {
     "module": "workforce",
     "type": "integer",
     "default": 0,
@@ -16639,9 +10102,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.leave.noticeDays",
-    "description": "setting.workforce.leave.noticeDays.description",
     "keywords": [
       "leave",
       "notice",
@@ -16651,23 +10111,11 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "workforce",
     "group": "leave",
     "order": 1,
-    "control": "number",
-    "customPage": null,
-    "options": [],
     "min": 0,
     "max": 60,
-    "unit": "setting.unit.days",
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.rota.branchManagersSeeAll": {
-    "key": "workforce.rota.branchManagersSeeAll",
+    "unit": "setting.unit.days"
+  }),
+  "workforce.rota.branchManagersSeeAll": /* @__PURE__ */ formMeta("workforce.rota.branchManagersSeeAll", {
     "module": "workforce",
     "type": "boolean",
     "default": true,
@@ -16675,9 +10123,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.rota.branchManagersSeeAll",
-    "description": "setting.workforce.rota.branchManagersSeeAll.description",
     "keywords": [
       "rota",
       "branch",
@@ -16690,23 +10135,9 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "workforce",
     "group": "rota",
     "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": true,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  },
-  "workforce.swaps.needApproval": {
-    "key": "workforce.swaps.needApproval",
+    "lockable": true
+  }),
+  "workforce.swaps.needApproval": /* @__PURE__ */ formMeta("workforce.swaps.needApproval", {
     "module": "workforce",
     "type": "boolean",
     "default": true,
@@ -16714,9 +10145,6 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "platform",
       "tenant"
     ],
-    "sensitivity": "public",
-    "label": "setting.workforce.swaps.needApproval",
-    "description": "setting.workforce.swaps.needApproval.description",
     "keywords": [
       "shift",
       "swap",
@@ -16727,1244 +10155,12 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "page": "workforce",
     "group": "swaps",
-    "order": 1,
-    "control": "switch",
-    "customPage": null,
-    "options": [],
-    "min": null,
-    "max": null,
-    "unit": null,
-    "surfaces": [
-      "console"
-    ],
-    "planGate": null,
-    "lockable": false,
-    "stricterOnly": null,
-    "perTenantUser": false,
-    "operatorOnly": false
-  }
+    "order": 1
+  }),
 };
 
-export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: string; keys: readonly SettingKey[] }[] }[] = [
-  {
-    "id": "ai",
-    "groups": [
-      {
-        "id": "engine",
-        "keys": [
-          "ai.enabled",
-          "ai.provider",
-          "ai.monthlyCap",
-          "ai.noticeAccepted",
-          "ai.academyKey.anthropic",
-          "ai.video.ask.outsideUs",
-          "ai.video.ask.outsideUs.wordingAccepted"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "appearance",
-    "groups": [
-      {
-        "id": "dashboards",
-        "keys": [
-          "dashboard.layouts"
-        ]
-      },
-      {
-        "id": "formats",
-        "keys": [
-          "locale.dateFormat",
-          "locale.timeFormat",
-          "locale.timezone",
-          "locale.calendar",
-          "locale.weekStart",
-          "locale.numberFormat"
-        ]
-      },
-      {
-        "id": "icon",
-        "keys": [
-          "appearance.appIcon"
-        ]
-      },
-      {
-        "id": "language",
-        "keys": [
-          "appearance.locale",
-          "appearance.digits"
-        ]
-      },
-      {
-        "id": "layout",
-        "keys": [
-          "appearance.density",
-          "appearance.sidebar",
-          "console.autoClose",
-          "console.singleKeyShortcuts",
-          "appearance.navigation",
-          "appearance.pinned",
-          "appearance.settingsPictures",
-          "appearance.layout",
-          "appearance.layout.roleDefaults",
-          "appearance.recordOpen"
-        ]
-      },
-      {
-        "id": "notices",
-        "keys": [
-          "ui.dismissals"
-        ]
-      },
-      {
-        "id": "tables",
-        "keys": [
-          "tables.layouts",
-          "tables.sharedViews"
-        ]
-      },
-      {
-        "id": "theme",
-        "keys": [
-          "appearance.mode",
-          "appearance.preset",
-          "appearance.textSize",
-          "appearance.reduceMotion",
-          "appearance.haptics"
-        ]
-      },
-      {
-        "id": "tours",
-        "keys": [
-          "tours.autoplay",
-          "tours.seen"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "assistant",
-    "groups": [
-      {
-        "id": "academy",
-        "keys": [
-          "ai.academy.features"
-        ]
-      },
-      {
-        "id": "preferences",
-        "keys": [
-          "ai.preferences.tone",
-          "ai.preferences.length",
-          "ai.preferences.language",
-          "ai.dictation",
-          "ai.hints.suggest",
-          "ai.hints.state",
-          "ai.permissions",
-          "ai.consent.answeredAt"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "billing",
-    "groups": [
-      {
-        "id": "credits",
-        "keys": [
-          "billing.credits.ai.academyCap",
-          "billing.credits.sms.academyCap",
-          "billing.credits.whatsapp.academyCap",
-          "ai.credits.memberCap",
-          "billing.credits.video.academyCap"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "branding",
-    "groups": [
-      {
-        "id": "email",
-        "keys": [
-          "branding.email.fromName",
-          "branding.email.replyTo",
-          "branding.email.address",
-          "branding.email.phone",
-          "branding.email.contactEmail",
-          "branding.email.website",
-          "branding.email.socials"
-        ]
-      },
-      {
-        "id": "platform",
-        "keys": [
-          "branding.fallback"
-        ]
-      },
-      {
-        "id": "push",
-        "keys": [
-          "branding.shortName",
-          "branding.push.academyName"
-        ]
-      },
-      {
-        "id": "theme",
-        "keys": [
-          "branding.theme",
-          "branding.themeDraft"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "currency",
-    "groups": [
-      {
-        "id": "currency",
-        "keys": [
-          "currency.default",
-          "payments.cash.roundingMinor"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "development",
-    "groups": [
-      {
-        "id": "goals",
-        "keys": [
-          "development.goalLimit"
-        ]
-      },
-      {
-        "id": "playerCard",
-        "keys": [
-          "development.hideNumbersUnderAge"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "documents",
-    "groups": [
-      {
-        "id": "pdf",
-        "keys": [
-          "documents.pdf.footerText"
-        ]
-      },
-      {
-        "id": "policies",
-        "keys": [
-          "documents.policies.refund"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "facilities",
-    "groups": [
-      {
-        "id": "booking",
-        "keys": [
-          "facilities.publicBooking.enabled",
-          "facilities.currency",
-          "facilities.hire.quoteValidMaxDays"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "finance",
-    "groups": [
-      {
-        "id": "expenses",
-        "keys": [
-          "finance.expenses.approvalThresholdMinor",
-          "finance.expenses.receiptRequiredOverMinor",
-          "finance.expenses.vendorClaimsNeedView"
-        ]
-      },
-      {
-        "id": "payroll",
-        "keys": [
-          "finance.payroll.wpsEmployerId",
-          "finance.payroll.wpsEmployerRoutingCode"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "financeEmails",
-    "groups": [
-      {
-        "id": "copies",
-        "keys": [
-          "emails.finance.copyTo",
-          "emails.finance.attachPdf"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "frontDesk",
-    "groups": [
-      {
-        "id": "desk",
-        "keys": [
-          "frontDesk.defaultBranch",
-          "frontDesk.scanner.feedback"
-        ]
-      },
-      {
-        "id": "kiosk",
-        "keys": [
-          "frontDesk.kiosk.autoSignOutMinutes",
-          "reception.checkin.requireCode"
-        ]
-      },
-      {
-        "id": "pickup",
-        "keys": [
-          "frontDesk.pickup.lateAlertMinutes",
-          "frontDesk.pickup.offlineFallback"
-        ]
-      },
-      {
-        "id": "sharedDesk",
-        "keys": [
-          "frontDesk.sharedDesk.devices",
-          "frontDesk.sharedDesk.idleRelockMinutes",
-          "frontDesk.sharedDesk.unlock",
-          "frontDesk.sharedDesk.privacyCover",
-          "frontDesk.sharedDesk.shiftEndSignOut",
-          "frontDesk.sharedDesk.allowedActions",
-          "frontDesk.sharedDesk.guidedAccess"
-        ]
-      },
-      {
-        "id": "till",
-        "keys": [
-          "frontDesk.till.varianceReviewMinor"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "general",
-    "groups": [
-      {
-        "id": "accessibility",
-        "keys": [
-          "accessibility.keepMessagesLonger"
-        ]
-      },
-      {
-        "id": "attendance",
-        "keys": [
-          "attendance.absenceAlertAfter",
-          "attendance.defaultStatus",
-          "attendance.lateAfterMinutes",
-          "attendance.closeAfterHours",
-          "attendance.offline"
-        ]
-      },
-      {
-        "id": "avatars",
-        "keys": [
-          "avatars.seasonal.enabled",
-          "avatars.seasonal.themes",
-          "avatars.seasonal.anniversary",
-          "avatars.kitsInOurColours"
-        ]
-      },
-      {
-        "id": "calendar",
-        "keys": [
-          "calendar.overlay.enabled",
-          "calendar.timeZone",
-          "calendar.season",
-          "calendar.breaks"
-        ]
-      },
-      {
-        "id": "coaching",
-        "keys": [
-          "coach.session.defaultMinutes",
-          "coach.session.reminderMinutes",
-          "coach.rsvpSummary.at",
-          "studio.eventMaps.retentionMonths"
-        ]
-      },
-      {
-        "id": "messaging",
-        "keys": [
-          "messaging.editWindowMinutes",
-          "messaging.pushPreviews",
-          "messaging.linkPreviews"
-        ]
-      },
-      {
-        "id": "rsvp",
-        "keys": [
-          "rsvp.smartReminder.hoursBefore"
-        ]
-      },
-      {
-        "id": "savedPages",
-        "keys": [
-          "pages.billing",
-          "pages.calendar",
-          "pages.documents",
-          "pages.domains",
-          "pages.general",
-          "pages.invoicing",
-          "pages.languages",
-          "pages.locations",
-          "pages.memberships",
-          "pages.notifications",
-          "pages.payments",
-          "pages.policies",
-          "pages.privacy",
-          "pages.profile",
-          "pages.seasons",
-          "pages.wallets",
-          "pages.website"
-        ]
-      },
-      {
-        "id": "staffPhotos",
-        "keys": [
-          "staff.officialPhoto.missing"
-        ]
-      },
-      {
-        "id": "stories",
-        "keys": [
-          "stories.autoPublishScoreCards"
-        ]
-      },
-      {
-        "id": "units",
-        "keys": [
-          "units.system"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "invoices",
-    "groups": [
-      {
-        "id": "billingPaused",
-        "keys": [
-          "commerce.invoices.raiseWhilePaused"
-        ]
-      },
-      {
-        "id": "due",
-        "keys": [
-          "invoicing.dueDays"
-        ]
-      },
-      {
-        "id": "family",
-        "keys": [
-          "invoicing.family.consolidate"
-        ]
-      },
-      {
-        "id": "lateFee",
-        "keys": [
-          "invoicing.lateFee.mode",
-          "invoicing.lateFee.amountMinor",
-          "invoicing.lateFee.percentBps",
-          "invoicing.lateFee.graceDays"
-        ]
-      },
-      {
-        "id": "numbering",
-        "keys": [
-          "invoicing.numbering.invoicePrefix",
-          "invoicing.numbering.creditNotePrefix",
-          "invoicing.numbering.orderPrefix",
-          "invoicing.numbering.receiptPrefix",
-          "invoicing.numbering.sequence"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "marketing",
-    "groups": [
-      {
-        "id": "consent",
-        "keys": [
-          "marketing.consentText",
-          "marketing.consentTextVersion",
-          "marketing.importConfirmDays"
-        ]
-      },
-      {
-        "id": "delivery",
-        "keys": [
-          "marketing.approvalThreshold",
-          "marketing.frequencyCap",
-          "marketing.quietHours",
-          "marketing.timezone"
-        ]
-      },
-      {
-        "id": "senders",
-        "keys": [
-          "marketing.emailFromName",
-          "marketing.emailReplyTo"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "messaging",
-    "groups": [
-      {
-        "id": "sms",
-        "keys": [
-          "notifications.providers.sms.unifonic.credentials",
-          "notifications.providers.sms.twilio.credentials"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "modules",
-    "groups": [
-      {
-        "id": "catalogue",
-        "keys": [
-          "modules.accessLog",
-          "modules.announcements",
-          "modules.athletes",
-          "modules.attendance",
-          "modules.attendanceAnalytics",
-          "modules.awards",
-          "modules.bookings",
-          "modules.coaches",
-          "modules.community",
-          "modules.competition",
-          "modules.consents",
-          "modules.credentials",
-          "modules.documents",
-          "modules.emergency",
-          "modules.enrollment",
-          "modules.expenses",
-          "modules.facilities",
-          "modules.families",
-          "modules.financeOps",
-          "modules.frontDesk",
-          "modules.globalIds",
-          "modules.goals",
-          "modules.identityDocuments",
-          "modules.incidents",
-          "modules.invoices",
-          "modules.marketing",
-          "modules.mediaday",
-          "modules.medical",
-          "modules.medicalRecords",
-          "modules.memberships",
-          "modules.messages",
-          "modules.pathways",
-          "modules.payments",
-          "modules.payroll",
-          "modules.performance",
-          "modules.pickup",
-          "modules.privateSessions",
-          "modules.raiseConcern",
-          "modules.regions",
-          "modules.reports",
-          "modules.rosters",
-          "modules.safeguarding",
-          "modules.schedule",
-          "modules.seasons",
-          "modules.sports",
-          "modules.staff",
-          "modules.structure",
-          "modules.studio",
-          "modules.teams",
-          "modules.trials",
-          "modules.wearables",
-          "modules.workforce"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "notifications",
-    "groups": [
-      {
-        "id": "channels",
-        "keys": [
-          "notifications.preferences"
-        ]
-      },
-      {
-        "id": "delivery",
-        "keys": [
-          "notifications.quietHours",
-          "notifications.delivery",
-          "notifications.digestAt"
-        ]
-      },
-      {
-        "id": "documentExpiry",
-        "keys": [
-          "documentExpiry.reminderDays"
-        ]
-      },
-      {
-        "id": "familyInvites",
-        "keys": [
-          "notifications.familyInvites.sms",
-          "notifications.familyInvites.whatsapp"
-        ]
-      },
-      {
-        "id": "match",
-        "keys": [
-          "notifications.match.liveAlerts"
-        ]
-      },
-      {
-        "id": "urgentNotices",
-        "keys": [
-          "notifications.urgentAccountIgnoresQuietHours"
-        ]
-      },
-      {
-        "id": "weeklyDigest",
-        "keys": [
-          "notifications.weeklyDigest.day",
-          "notifications.weeklyDigest.at",
-          "notifications.weeklyDigest.assessEveryDays"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "payments",
-    "groups": [
-      {
-        "id": "autopay",
-        "keys": [
-          "payments.autopay.allowed",
-          "payments.autopay.enabled"
-        ]
-      },
-      {
-        "id": "billing",
-        "keys": [
-          "billing.prorateFirstPeriod",
-          "payments.instalments.max",
-          "credits.makeUp.expiryDays",
-          "recommendations.plans.enabled",
-          "trial.sessions"
-        ]
-      },
-      {
-        "id": "booking",
-        "keys": [
-          "booking.funding",
-          "booking.cancelWindowHours",
-          "booking.holdMinutes",
-          "extras.mode",
-          "payg.unpaid",
-          "booking.waitlist.offerMinutes",
-          "payg.mode"
-        ]
-      },
-      {
-        "id": "credits",
-        "keys": [
-          "credits.expiryDays",
-          "funding.parentOverride",
-          "credits.excusedMakeUp",
-          "pricing.sibling.payg",
-          "credits.lowBalanceAt"
-        ]
-      },
-      {
-        "id": "currency",
-        "keys": [
-          "reporting.currency"
-        ]
-      },
-      {
-        "id": "dunning",
-        "keys": [
-          "payments.dunning.policy",
-          "commerce.dunning.graceDays"
-        ]
-      },
-      {
-        "id": "freeze",
-        "keys": [
-          "memberships.freeze.policy"
-        ]
-      },
-      {
-        "id": "hire",
-        "keys": [
-          "commerce.guestPayLinkDays",
-          "commerce.guestContactRetentionDays"
-        ]
-      },
-      {
-        "id": "methods",
-        "keys": [
-          "payments.methods"
-        ]
-      },
-      {
-        "id": "receipts",
-        "keys": [
-          "payments.receipts.email"
-        ]
-      },
-      {
-        "id": "refunds",
-        "keys": [
-          "refunds.approvalThresholdMinor"
-        ]
-      },
-      {
-        "id": "residents",
-        "keys": [
-          "pricing.residents.enabled",
-          "pricing.residents.discounts",
-          "pricing.residents.proof"
-        ]
-      },
-      {
-        "id": "revenue",
-        "keys": [
-          "revenue.recognition"
-        ]
-      },
-      {
-        "id": "sibling",
-        "keys": [
-          "pricing.sibling.rule"
-        ]
-      },
-      {
-        "id": "tax",
-        "keys": [
-          "commerce.prices.vatIncluded"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "platform",
-    "groups": [
-      {
-        "id": "billing",
-        "keys": [
-          "billing.dunning.readOnlyDays",
-          "billing.dunning.suspendDays",
-          "billing.addOns.trialDays"
-        ]
-      },
-      {
-        "id": "brand",
-        "keys": [
-          "platform.trademarks"
-        ]
-      },
-      {
-        "id": "delivery",
-        "keys": [
-          "safety.emergency.firstChunkSize",
-          "notifications.sending.stuckMinutes"
-        ]
-      },
-      {
-        "id": "deliveryLimits",
-        "keys": [
-          "notifications.dispatch.concurrency",
-          "notifications.dispatch.perSecond.resend",
-          "notifications.dispatch.perSecond.ses",
-          "notifications.dispatch.perSecond.expo",
-          "notifications.dispatch.perSecond.twilio",
-          "notifications.dispatch.perSecond.unifonic",
-          "notifications.dispatch.perSecond.whatsapp"
-        ]
-      },
-      {
-        "id": "domains",
-        "keys": [
-          "domains.connect.providers",
-          "tenancy.domains.graceDays",
-          "tenancy.domains.watchDays",
-          "tenancy.domains.unknownFlagDays"
-        ]
-      },
-      {
-        "id": "feedback",
-        "keys": [
-          "ui.feedback.toastMs.success",
-          "ui.feedback.toastMs.info",
-          "ui.feedback.toastMs.warning",
-          "ui.feedback.toastMs.withAction"
-        ]
-      },
-      {
-        "id": "foundingOffer",
-        "keys": [
-          "foundingOffer.places",
-          "foundingOffer.freeMonths",
-          "foundingOffer.monthlyPriceMinor",
-          "foundingOffer.plan",
-          "foundingOffer.noticeDays"
-        ]
-      },
-      {
-        "id": "legal",
-        "keys": [
-          "legal.foundingAgreement.version",
-          "legal.foundingAgreement.sha256",
-          "legal.foundingAgreement.path",
-          "legal.endOfService.from",
-          "legal.gates.clinicalNotes",
-          "legal.gates.under13Accounts",
-          "legal.privacyLead.name",
-          "legal.privacyLead.email"
-        ]
-      },
-      {
-        "id": "markets",
-        "keys": [
-          "markets.connect.countries",
-          "payments.processor"
-        ]
-      },
-      {
-        "id": "operators",
-        "keys": [
-          "ops.reason.minLength",
-          "ops.reason.maxLength"
-        ]
-      },
-      {
-        "id": "policies",
-        "keys": [
-          "policies.starterTemplates"
-        ]
-      },
-      {
-        "id": "release",
-        "keys": [
-          "platform.release.policy"
-        ]
-      },
-      {
-        "id": "residency",
-        "keys": [
-          "platform.residency.enforce"
-        ]
-      },
-      {
-        "id": "retention",
-        "keys": [
-          "platform.legacySettings.delete.enabled",
-          "retention.purge.enabled",
-          "studio.eventMaps.purge.enabled",
-          "files.cleanup.stuckAttempts",
-          "people.leads.retentionMonths",
-          "files.media.takedownDays",
-          "retention.account.deletionGraceDays",
-          "retention.academy.erasureGraceDays",
-          "retention.ai.workingCopyDays",
-          "retention.connectors.purgeDays",
-          "retention.stories.days",
-          "retention.ocr.fieldDays",
-          "retention.verification.evidenceDays",
-          "retention.leads.days"
-        ]
-      },
-      {
-        "id": "security",
-        "keys": [
-          "identity.stepUp.codeMinutes",
-          "identity.stepUp.resendSeconds",
-          "identity.stepUp.sendLimit"
-        ]
-      },
-      {
-        "id": "signup",
-        "keys": [
-          "signup.inviteOnly"
-        ]
-      },
-      {
-        "id": "status",
-        "keys": [
-          "platform.status",
-          "platform.status.message"
-        ]
-      },
-      {
-        "id": "verification",
-        "keys": [
-          "verification.countries.enabled",
-          "verification.idTypes.ae",
-          "verification.idTypes.sa",
-          "verification.kyc.subjects",
-          "verification.kyb.requiredBefore"
-        ]
-      },
-      {
-        "id": "websites",
-        "keys": [
-          "marketing.website.connect.maxPendingPerShop"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "privacy",
-    "groups": [
-      {
-        "id": "analytics",
-        "keys": [
-          "privacy.analytics"
-        ]
-      },
-      {
-        "id": "community",
-        "keys": [
-          "community.posting.guardians",
-          "community.posting.athletes",
-          "community.minors.holdForApproval",
-          "community.minors.comments",
-          "community.preModeration",
-          "community.reportThreshold",
-          "community.blockedWords",
-          "community.moderationContact",
-          "community.keepLeaverPosts",
-          "community.live.replayDays",
-          "community.externalPublishing",
-          "community.externalPublishing.buffer.token"
-        ]
-      },
-      {
-        "id": "consent",
-        "keys": [
-          "consent.photo.reaskUnversioned"
-        ]
-      },
-      {
-        "id": "dataExport",
-        "keys": [
-          "privacy.dataExport.cooldownHours",
-          "privacy.dataExport.linkHours"
-        ]
-      },
-      {
-        "id": "documents",
-        "keys": [
-          "documents.hiddenTypes"
-        ]
-      },
-      {
-        "id": "minors",
-        "keys": [
-          "minor.ownLogin.minAge",
-          "minor.messaging.guardianCopy",
-          "minor.messaging.peers"
-        ]
-      },
-      {
-        "id": "profile",
-        "keys": [
-          "privacy.profile.visibility",
-          "privacy.leaderboards"
-        ]
-      },
-      {
-        "id": "retention",
-        "keys": [
-          "retention.financial.years",
-          "retention.safeguarding.yearsAfterClose",
-          "retention.audit.years",
-          "retention.ai.usageMonths"
-        ]
-      },
-      {
-        "id": "skills",
-        "keys": [
-          "skills.leaderboard.showNames",
-          "skills.clips.retentionDays"
-        ]
-      },
-      {
-        "id": "video",
-        "keys": [
-          "video.teamAccess.ownerAdminView"
-        ]
-      },
-      {
-        "id": "website",
-        "keys": [
-          "marketing.website.showMe"
-        ]
-      },
-      {
-        "id": "websiteForms",
-        "keys": [
-          "sites.forms.botCheck"
-        ]
-      },
-      {
-        "id": "websitePhoto",
-        "keys": [
-          "privacy.website.staffPhoto"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "privateSessions",
-    "groups": [
-      {
-        "id": "policy",
-        "keys": [
-          "privateSessions.cancelHoursBefore",
-          "privateSessions.noShowFee"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "referrals",
-    "groups": [
-      {
-        "id": "programme",
-        "keys": [
-          "marketing.referralQualify",
-          "marketing.referralRewardMonths",
-          "marketing.referralsEnabled"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "refunds",
-    "groups": [
-      {
-        "id": "memberships",
-        "keys": [
-          "memberships.cancel.noticeDays",
-          "memberships.cancel.effective",
-          "memberships.upgrade.effective"
-        ]
-      },
-      {
-        "id": "refunds",
-        "keys": [
-          "refunds.requestWindowDays"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "safety",
-    "groups": [
-      {
-        "id": "autonomy",
-        "keys": [
-          "safety.autonomy",
-          "safety.region"
-        ]
-      },
-      {
-        "id": "pickup",
-        "keys": [
-          "safety.pickupPolicy"
-        ]
-      },
-      {
-        "id": "ratios",
-        "keys": [
-          "safety.ratioRules"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "security",
-    "groups": [
-      {
-        "id": "factor",
-        "keys": [
-          "security.factor.requireFor",
-          "security.factor.graceDays"
-        ]
-      },
-      {
-        "id": "password",
-        "keys": [
-          "security.password.minLength",
-          "security.password.breachCheck"
-        ]
-      },
-      {
-        "id": "session",
-        "keys": [
-          "security.session.maxAgeHours",
-          "security.idleLock.minutes"
-        ]
-      },
-      {
-        "id": "signIn",
-        "keys": [
-          "security.signIn.realmPolicy",
-          "security.signIn.methods",
-          "security.signIn.sso.required",
-          "security.signIn.secondFactor",
-          "security.signIn.idleMinutes",
-          "security.signIn.absoluteHours",
-          "security.signIn.stepUpMinutes"
-        ]
-      },
-      {
-        "id": "signup",
-        "keys": [
-          "security.turnstile.enforce",
-          "security.signup.newAccountsPerHour",
-          "security.turnstile.nativeMagicLinksPerHour"
-        ]
-      },
-      {
-        "id": "staffIdentity",
-        "keys": [
-          "security.staff.requireVerifiedIdentity"
-        ]
-      },
-      {
-        "id": "verification",
-        "keys": [
-          "verification.kyc.childContactStaff"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "support",
-    "groups": [
-      {
-        "id": "chat",
-        "keys": [
-          "support.chat.provider",
-          "support.chat.enabled",
-          "support.chat.mobile",
-          "support.intercom.appId",
-          "support.intercom.region",
-          "support.chat.consent",
-          "support.chatwoot.baseUrl",
-          "support.chatwoot.websiteToken"
-        ]
-      },
-      {
-        "id": "help",
-        "keys": [
-          "support.helpCentre.url",
-          "support.mailbox"
-        ]
-      },
-      {
-        "id": "operators",
-        "keys": [
-          "support.operator.sessionMaxAgeHours",
-          "support.operator.idleMinutes"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "tax",
-    "groups": [
-      {
-        "id": "tax",
-        "keys": [
-          "tax.priceEntry",
-          "tax.display.prices",
-          "tax.showTaxNumber",
-          "tax.rounding",
-          "tax.vat.period"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "ui",
-    "groups": [
-      {
-        "id": "dismissed",
-        "keys": [
-          "ui.onboardingChecklist.dismissed",
-          "ui.supportNotice.dismissed"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "website",
-    "groups": [
-      {
-        "id": "editorLayout",
-        "keys": [
-          "website.editor.panels"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "workforce",
-    "groups": [
-      {
-        "id": "clock",
-        "keys": [
-          "workforce.clock.graceMinutes",
-          "workforce.clock.earlyMinutes",
-          "workforce.clock.placeRadiusMeters",
-          "workforce.clock.missingLocation"
-        ]
-      },
-      {
-        "id": "leave",
-        "keys": [
-          "workforce.leave.noticeDays"
-        ]
-      },
-      {
-        "id": "rota",
-        "keys": [
-          "workforce.rota.branchManagersSeeAll"
-        ]
-      },
-      {
-        "id": "swaps",
-        "keys": [
-          "workforce.swaps.needApproval"
-        ]
-      }
-    ]
-  }
-];
+export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: string; keys: readonly SettingKey[] }[] }[] =
+  /* @__PURE__ */ pagesOfForm(SETTINGS_FORM);
 
 export const SETTINGS_I18N_KEYS: readonly string[] = [
   "common.digits.arab",

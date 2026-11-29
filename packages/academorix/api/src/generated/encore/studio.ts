@@ -1912,7 +1912,7 @@ export namespace studio {
         }
 
         /**
-         * The academy's live formations for a sport (all sports when omitted); archived ones are left out.
+         * The academy's formations for a sport (all sports when omitted).
          */
         public async studioFormations(params: {
     sportKey?: string

@@ -2952,6 +2952,28 @@ host's; they follow this file inside the frame. No board: each card is a composi
   tool without a card), the muted "This answer has no card. The assistant shows it as text."; an empty list, the
   table's own empty state "Nothing to show.".
 
+### The morning brief: settings and the opt-out page (ACA-2736)
+
+The brief is an Academorix AI text the person asked for, at a time they chose. No board of its own: the settings card is
+the Sidekick settings' existing row pattern (switch, picker, checkbox group), and the opt-out page is the auth frame card
+of the email approval page below, with one button.
+
+- **MUST** Settings (`apps/console/src/components/dashboard/assistant/settings/morning-brief-card.tsx`): one bordered card
+  in the Me tab, shown only while the server says the brief is available (or the person still has one): the title, one
+  line saying it carries counts and first names only, the switch, then the time (`SelectField`, quarter hours, the time
+  zone as its help line) and "Where it goes" (in the app, always and disabled; email, WhatsApp, Telegram). A channel the
+  server doesn't offer is shown disabled with its reason as the description ("Your academy hasn't turned this on", "Link
+  it to Academorix AI first"), never hidden and never colour alone. Every change saves at once with the usual toast.
+- **MUST** The opt-out page (`/ai/brief/stop`, `apps/console/src/routes/ai-brief-stop.tsx`) is one card in the auth frame:
+  the bell-off mark, "Morning brief", "Stop your morning brief?", one line on what it is and where to switch it back on,
+  the signed-in account, the primary "Stop my morning brief" and "Use another account" (ghost). Opening the link changes
+  nothing; only the press does.
+- **MUST** After the press the `StatePage` with the `security` drawing says "Your morning brief is off" (or "was already
+  off") with the server's words and "You can close this page"; a link that isn't this person's in this academy is the
+  `StatePage` with the `error` drawing and the server's fixed words. The page never names the brief's contents.
+- The push for a brief only says it is ready; the email's subject carries no name or number; every brief ends with its own
+  opt-out link.
+
 ### Approval controls in chat apps and the email approval page (ACA-2724)
 
 Every write the assistant proposes in a chat app ends with three controls, Approve, Change and Cancel, under the
@@ -4395,6 +4417,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 29 Nov 2026 | Cards inside outside assistants (MCP Apps): four Stackra-parts cards (KPIs, table, chart, approval preview without controls), the console's look, light + dark + RTL from the host, a strict CSP, only the tool's own result (5e, ACA-2727) |
 | 29 Nov 2026 | SSO-aware connections and step-up on the OAuth consent screen: the "sign in again" state page (through the academy's or organization's identity provider, or simply again), the confirm-first notice and "Confirm it's you" before Allow, the lifetime in hours (5e "Connecting an outside app", ACA-2715) |
 | 29 Nov 2026 | Connector grants v2: the area scope labels and the "academy changed" refusal on the OAuth consent screen, and the owner-only "Outside assistants for staff" switch in Sidekick settings → Academy (5e "Connecting an outside app", ACA-2716) |
+| 29 Nov 2026 | The morning brief: the settings card in the Sidekick settings' Me tab (switch, time, where it goes, channels disabled with the server's reason) and `/ai/brief/stop` as an auth frame card with one button (5e, ACA-2736) |
 | 29 Nov 2026 | Approval controls in chat apps and the email approval page: Approve, Change and Cancel per channel form, fixed lines for typed text and refused buttons, a held preview approves in the app, and `/ai/approve` as the `ApprovalCard` in the auth frame with the link's one button (5e, ACA-2724) |
 | 29 Nov 2026 | Help Centre Assistant: one place in the search dialog ("Ask the Assistant, help pages only" with the typed words), the answer view with its cited pages and source numbers, no answer without a cited page, no entry point while off, no vote buttons (section 2, ACA-2732) |
 | 29 Nov 2026 | Channel previews: one kit for the plain channel form of every answer part (WhatsApp buttons and lists, Telegram keyboard, Apple list picker, the email kit), first names only, provider limits; the Settings > AI preview on the stage with no controls (5e, ACA-2731) |

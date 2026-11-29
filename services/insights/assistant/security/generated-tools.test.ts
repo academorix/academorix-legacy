@@ -6,7 +6,12 @@ import { defaultFlags, FLAG_CATALOGUE, overrideRefusal } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { endpointOf, generatedToolRefusal, type GeneratedToolSpec } from "../agent/tools/generated";
+import {
+  endpointOf,
+  generatedToolRefusal,
+  type GeneratedToolSpec,
+  type JsonSchemaNode,
+} from "../agent/tools/generated";
 import { GENERATED_TOOLS, GENERATED_TOOL_NAMES } from "../generated/tool-table";
 import settingsDefinition, {
   GENERATED_TOOLS_ON_KEY,
@@ -15,9 +20,11 @@ import settingsDefinition, {
 } from "../settings";
 import { tenantArgumentPaths } from "./deputy-rules";
 import {
+  argumentLines,
   channelWriteRefusal,
   NEVER_TOOL_SERVICES,
   rowService,
+  toolInputRefusal,
   toolKind,
   toolRowRefusal,
   type CatalogueRow,
@@ -34,6 +41,8 @@ import { fieldPathRefusal } from "./tool-output";
  * where it sits (a bare `name` under `taggedAthletes`, in a `pickupList` or at the top of a
  * visitor's answer is a person's), any write that reaches people outside the app with free text
  * the model writes (a plan note sent to coaches, a notification template's subject and body), any
+ * input argument whose name crosses a line (a consent, a pickup person, a medical or custody note,
+ * a document), a cell no key names (a report table's `rows[][]`) and a report group's label, any
  * tenant or scope argument, and any tool on by default. Each rule is also shown to fail on a row
  * planted for it, so the test can't pass by checking nothing.
  */
@@ -150,8 +159,9 @@ function violations(
     if (own) out.push(`${at}: ${own}`);
     // The catalogue's write flag with the manifest's effects (not the table's own copy).
     const effects = manifestEffects.get(spec.key) ?? spec.effects;
-    const channel = channelWriteRefusal({ write: row.write, effects, input: spec.input });
-    if (channel) out.push(`${at}: ${channel}`);
+    const input = toolInputRefusal({ write: row.write, effects, input: spec.input });
+    if (input) out.push(`${at}: ${input}`);
+    for (const a of argumentLines(spec.input)) out.push(`${at}: argument ${a.path} (${a.line})`);
     const endpoint = endpointOf(spec.key);
     for (const f of spec.fields) {
       const r = fieldPathRefusal(f, classes, endpoint);
@@ -358,6 +368,106 @@ describe("the denylist test fails on every row it must refuse", () => {
         input: { type: "object", properties: { note: { type: "string" } } },
       }),
     ).toBeNull();
+  });
+
+  it("a report's group label and table cells: a child's, a payer's or a coach's name (D6)", () => {
+    // groupBy=athlete labels each group with the athlete's name, and a table's first cell is that
+    // label; the arrears and coach tables put the payer's and the coach's name in a cell.
+    const cases: [key: string, field: string, why: string][] = [
+      ["reports.attendanceAnalytics", "groups[].label", "person_name"],
+      ["reports.attendanceAnalytics", "table.rows[][]", "unkeyed_cell"],
+      ["reports.runReport", "data.attendance.groups[].label", "person_name"],
+      ["reports.runReport", "data.attendance.table.rows[][]", "unkeyed_cell"],
+      ["reports.runReport", "table.rows[][]", "unkeyed_cell"],
+      ["planner.weekPlan", "groups[].name", "person_name"],
+    ];
+    for (const [key, f, why] of cases)
+      expect(planted({ key, fields: [...base.fields, f] }, { key }), `${key} ${f}`).toContain(
+        `planted_tool (${key}): field ${f} (${why})`,
+      );
+    // A keyed cell of a list of lists stays (opening hours: `hours[][].open`), and so do ids.
+    for (const f of ["facilities[].hours[][].open", "groups[].key"])
+      expect(planted({ fields: [...base.fields, f] }, {}), f).toEqual([]);
+    // The committed table hands over no unkeyed cell and no report group's label.
+    for (const t of GENERATED_TOOLS)
+      for (const f of t.fields) expect(f, t.name).not.toMatch(/(^|\[\])\[\]$|groups\[\]\.label$/);
+  });
+
+  it("an argument that writes a consent, a pickup person, a medical or custody note (D7)", () => {
+    const write: Pick<GeneratedToolSpec, "kind" | "write" | "risk"> = {
+      kind: "approved_act",
+      write: true,
+      risk: "L2",
+    };
+    const str: JsonSchemaNode = { type: "string" };
+    const flag: JsonSchemaNode = { type: "boolean" };
+    const obj = (properties: Record<string, JsonSchemaNode>): JsonSchemaNode => ({
+      type: "object",
+      properties,
+    });
+    const cases: [key: string, input: JsonSchemaNode, paths: string[]][] = [
+      [
+        "people.upsertGuardianLink",
+        obj({
+          athleteId: str,
+          canPickUp: flag,
+          custodyNote: str,
+          consents: obj({ photo: flag, medical: flag, transport: flag }),
+          guardian: obj({ canPickUp: flag, consents: obj({ photo: flag }) }),
+        }),
+        ["canPickUp", "custodyNote", "consents", "guardian.canPickUp", "guardian.consents"],
+      ],
+      [
+        "people.createAthlete",
+        obj({
+          athlete: obj({ firstName: str, medicalNotes: str }),
+          guardians: {
+            type: "array",
+            items: obj({ consents: obj({ photo: flag }), custodyNote: str, canPickUp: flag }),
+          },
+          documents: { type: "array", items: str },
+        }),
+        [
+          "athlete.medicalNotes",
+          "guardians[].consents",
+          "guardians[].custodyNote",
+          "guardians[].canPickUp",
+          "documents",
+        ],
+      ],
+      [
+        "people.submitRegistration",
+        obj({ child: obj({ medicalNotes: str }), marketingConsent: flag }),
+        ["child.medicalNotes", "marketingConsent"],
+      ],
+      ["people.createLead", obj({ name: str, marketingConsent: flag }), ["marketingConsent"]],
+      [
+        "people.updateLead",
+        obj({ patch: obj({ marketingConsent: flag }) }),
+        ["patch.marketingConsent"],
+      ],
+      [
+        "people.saveAthlete",
+        obj({ allergies: { anyOf: [{ type: "array", items: str }, { type: "null" }] } }),
+        ["allergies"],
+      ],
+    ];
+    for (const [key, input, paths] of cases) {
+      const hits = planted({ ...write, key, effects: [], input }, { key, write: true, risk: "L2" });
+      expect(hits, key).toContain(`planted_tool (${key}): argument_line`);
+      for (const p of paths)
+        expect(
+          hits.some((v) => v.startsWith(`planted_tool (${key}): argument ${p} (`)),
+          `${key} ${p}: ${hits.join("; ")}`,
+        ).toBe(true);
+    }
+    // A read is held to the same lines: a filter on consent is never a tool's.
+    expect(planted({ input: obj({ consentState: str }) }, {})).toContain(
+      "planted_tool (planted.row): argument_line",
+    );
+    // Arguments that cross no line stay eligible.
+    expect(planted({ input: obj({ athleteId: str, firstName: str }) }, {})).toEqual([]);
+    expect(argumentLines(obj({ teamId: str, groupBy: str }))).toEqual([]);
   });
 
   it("a tenant or scope argument, a tool on by default, a duplicate name", () => {

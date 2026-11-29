@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -78,6 +78,10 @@ export const useWorkforceOpenShifts = (params: NonNullable<In<"workforceOpenShif
 /** `GET /workforce/shifts` (workforce.listShifts). */
 export const useWorkforceShifts = (params?: In<"workforceShifts">) =>
   useEndpointQuery<NonNullable<In<"workforceShifts">>, Out<"workforceShifts">>(E.workforceShifts, params ?? {}, (api, p) => api.workforceShifts(p));
+
+/** `GET /workforce/shifts` (workforce.listShifts), page by page: `fetchNextPage()` sends the last `nextCursor`; limit ≤ 100. */
+export const useInfiniteWorkforceShifts = (params?: Omit<NonNullable<In<"workforceShifts">>, "cursor">) =>
+  useEndpointInfiniteQuery<NonNullable<In<"workforceShifts">>, Out<"workforceShifts">>(E.workforceShifts, params ?? {}, (api, p) => api.workforceShifts(p));
 
 /** `GET /workforce/task-templates` (workforce.listTaskTemplates). */
 export const useWorkforceTaskTemplates = (params?: In<"workforceTaskTemplates">) =>

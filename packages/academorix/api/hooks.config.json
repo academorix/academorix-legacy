@@ -1510,7 +1510,7 @@
           "hooks": [{ "name": "useWorkforceChecklists", "call": "workforceChecklists" }]
         },
         "workforce.listShifts": {
-          "hooks": [{ "name": "useWorkforceShifts", "call": "workforceShifts", "infinite": false }]
+          "hooks": [{ "name": "useWorkforceShifts", "call": "workforceShifts" }]
         },
         "workforce.workforceInsight": {
           "hooks": [

@@ -3616,6 +3616,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["cursor", "from", "limit", "status", "to", "venueId"],
+      paginated: "cursor",
     },
     /** `GET /workforce/task-templates` (workforce.listTaskTemplates) */
     workforceTaskTemplates: {
@@ -3937,6 +3938,7 @@ export const endpointKeys = {
     workforceChecklists: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceChecklists, params),
     workforceOpenShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceOpenShifts, params),
     workforceShifts: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceShifts, params),
+    infiniteWorkforceShifts: (params: object = {}) => infiniteKey(endpointSpecs.workforce.workforceShifts, params),
     workforceTaskTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTaskTemplates, params),
     workforceTasks: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceTasks, params),
     workforceRotaTemplates: (params: object = {}) => endpointKey(endpointSpecs.workforce.workforceRotaTemplates, params),

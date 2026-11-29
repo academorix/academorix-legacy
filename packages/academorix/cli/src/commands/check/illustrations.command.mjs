@@ -1,0 +1,24 @@
+// Academorix file contract:
+// Purpose: `academorix check illustrations`: check illustrations (was pnpm illustrations:check).
+// Boundary: a thin wrapper that runs the moved tool unchanged (ACA-2841 step 5); written by `academorix structure tools --apply`, replace it with native code when the tool is rewritten.
+// Runtime: node
+// Governing contract: .generated/structure/tools.json
+import { defineCommand } from "../../core/define-command.function.mjs";
+import { runSteps } from "../../core/run-steps.function.mjs";
+
+const spec = {
+  default: [
+    {
+      shell:
+        "node tools/ci/check-illustrations.mjs packages/academorix/*/src packages/figentra/*/src packages/oversight/*/src packages/venue/*/src",
+    },
+  ],
+};
+
+export default defineCommand({
+  group: "check",
+  name: "illustrations",
+  summary: "check illustrations (was pnpm illustrations:check)",
+  passthrough: true,
+  run: ({ repoRoot, rawArgs }) => runSteps(repoRoot, spec, rawArgs),
+});

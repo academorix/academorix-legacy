@@ -265,6 +265,14 @@ export const runwayCommands = {
   explain: ["tools/runway/src/explain.mjs"],
 };
 
+/** Commands written by hand in src/commands: the generator writes no wrapper for them. */
+export const BUILTIN_COMMANDS = new Set([
+  "agents check",
+  "agents sync",
+  "structure check",
+  "structure tools",
+]);
+
 /** The old runway entry point: `tools/runway/bin/runway.mjs <sub>` becomes `runway <sub>`, so it gets no command of its own. */
 export const RUNWAY_BIN = "tools/runway/bin/runway.mjs";
 

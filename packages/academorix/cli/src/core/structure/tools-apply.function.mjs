@@ -6,8 +6,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
-import { RUNWAY_BIN } from "../../config/tools-map.config.mjs";
-import { CLI } from "./tools-plan.function.mjs";
+import { BUILTIN_COMMANDS, RUNWAY_BIN } from "../../config/tools-map.config.mjs";
+import { CLI, parseBody } from "./tools-plan.function.mjs";
 
 const CLI_BIN = `${CLI}/bin/academorix.mjs`;
 const git = (root, ...args) =>
@@ -82,6 +82,13 @@ export function buildCommandSpecs(plan) {
     return specs.get(command);
   };
   for (const [script, rule] of Object.entries(plan.rootScripts)) {
+    // a kept root script whose new body only calls the CLI (`verify`): its old body is the command
+    const calls = rule.keep && rule.was && /^pnpm academorix (\w[\w-]*)$/.exec(rule.body);
+    if (calls) {
+      const entry = get(calls[1], `${calls[1]} (was pnpm ${script})`);
+      entry.spec.default = parseBody(rule.was).steps.map((s) => translateStep(plan, s));
+      continue;
+    }
     if (rule.keep) continue;
     const [group, ...words] = rule.command.split(" ");
     if (rule.kind === "test-run") {
@@ -92,7 +99,12 @@ export function buildCommandSpecs(plan) {
     const flags = words.filter((w) => w.startsWith("--"));
     const named = words.find((w) => !w.startsWith("--"));
     const command = named ? `${group} ${named}` : group;
+    if (BUILTIN_COMMANDS.has(command)) continue;
     const entry = get(command, `${command} (was pnpm ${script})`);
+    entry.summary =
+      entry.summary.startsWith(`${command} (was pnpm ${script})`) || !entry.spec.default
+        ? entry.summary
+        : entry.summary;
     const steps = rule.steps.map((s) =>
       translateStep(plan, { ...s, ...(rule.shell ? { shell: rule.was } : {}) }),
     );
@@ -100,6 +112,7 @@ export function buildCommandSpecs(plan) {
     else entry.spec.default = steps;
   }
   for (const c of plan.extraCommands) {
+    if (BUILTIN_COMMANDS.has(c.command)) continue;
     const [impl] = c.impl;
     const dest = plan.files[impl]?.to;
     const entry = get(c.command, `${c.command} (runs ${posix.basename(impl)})`);
@@ -139,7 +152,9 @@ export default defineCommand({
 
 function write(root, rel, text) {
   const abs = join(root, rel);
-  if (existsSync(abs) && readFileSync(abs, "utf8") === text) return false;
+  // a file already formatted by oxfmt counts as unchanged: only whitespace differs
+  if (existsSync(abs) && readFileSync(abs, "utf8").replace(/\s+/g, "") === text.replace(/\s+/g, ""))
+    return false;
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, text);
   return true;

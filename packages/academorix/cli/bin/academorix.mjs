@@ -6,4 +6,9 @@
 // Governing contract: packages/academorix/cli/AGENTS.md
 import { main } from "../src/index.mjs";
 
+// a closed pipe (`academorix help | head`) is not an error
+process.stdout.on("error", (error) => {
+  if (error.code !== "EPIPE") throw error;
+});
+
 process.exitCode = await main(process.argv.slice(2));

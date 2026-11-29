@@ -4320,6 +4320,493 @@
           "hooks": [{ "name": "useEmailOrgHubDomainStepsMutation" }]
         }
       }
+    },
+    "website-editor": {
+      "resources": ["websiteEditor", "siteAnswers"],
+      "endpoints": {
+        "marketing.siteEditorV2": {
+          "hooks": [
+            {
+              "name": "useSiteEditorV2",
+              "gate": "opts",
+              "refetchOnFocus": false,
+              "key": ["marketing", "site-v2"]
+            }
+          ]
+        },
+        "marketing.siteVersions": {
+          "hooks": [
+            { "name": "useSiteVersions", "gate": "opts", "key": ["marketing", "site-v2-versions"] }
+          ]
+        },
+        "marketing.siteVersion": {
+          "hooks": [
+            {
+              "name": "useSiteVersion",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "key": ["marketing", "site-v2-version"]
+            }
+          ]
+        },
+        "marketing.siteReferences": {
+          "hooks": [
+            {
+              "name": "useSiteReferencesFor",
+              "arg": { "kind": "scalar", "name": "kind" },
+              "gate": true,
+              "staleTime": 60000,
+              "key": ["marketing", "site-references"]
+            }
+          ]
+        },
+        "marketing.unpublishSite": { "hooks": [{ "name": "useUnpublishSiteMutation" }] },
+        "marketing.publishSiteV2": {
+          "hooks": [{ "name": "usePublishSiteV2Mutation", "callbacks": true }]
+        },
+        "marketing.revertSite": {
+          "hooks": [
+            { "name": "useRevertSiteV2Mutation", "call": "revertSiteV2", "callbacks": true }
+          ]
+        },
+        "marketing.saveSiteV2": {
+          "hooks": [{ "name": "useSaveSiteV2Mutation", "callbacks": true }]
+        },
+        "marketing.restoreSiteVersion": {
+          "hooks": [{ "name": "useRestoreSiteVersionMutation", "callbacks": true }]
+        },
+        "marketing.attachSiteShareImage": {
+          "hooks": [{ "name": "useAttachSiteShareImageMutation" }]
+        }
+      }
+    },
+    "website-revamp": {
+      "resources": ["websiteRevamp", "websiteResults", "orgSiteHub"],
+      "endpoints": {
+        "marketing.listSiteNews": {
+          "hooks": [
+            {
+              "name": "useSiteNews",
+              "gate": true,
+              "refetchOnFocus": false,
+              "retry": false,
+              "key": ["marketing", "site-news"]
+            }
+          ]
+        },
+        "marketing.siteNewsPost": {
+          "hooks": [
+            {
+              "name": "useSiteNewsPost",
+              "arg": { "kind": "scalar", "name": "id" },
+              "nullable": true,
+              "refetchOnFocus": false,
+              "retry": false,
+              "key": ["marketing", "site-news-post"]
+            }
+          ]
+        },
+        "marketing.siteAssistantDrafts": {
+          "hooks": [
+            {
+              "name": "useSiteAssistantDrafts",
+              "gate": true,
+              "refetchOnFocus": false,
+              "retry": false,
+              "key": ["marketing", "site-assistant-drafts"]
+            }
+          ]
+        },
+        "marketing.siteSchedule": {
+          "hooks": [
+            {
+              "name": "useSiteSchedule",
+              "gate": true,
+              "refetchInterval": 30000,
+              "retry": false,
+              "key": ["marketing", "site-schedule"]
+            }
+          ]
+        },
+        "marketing.siteFormSettings": {
+          "hooks": [
+            { "name": "useSiteFormSettings", "retry": false, "key": ["marketing", "site-forms"] }
+          ]
+        },
+        "marketing.siteVisibility": {
+          "hooks": [
+            {
+              "name": "useSiteVisibility",
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["marketing", "site-visibility"]
+            }
+          ]
+        },
+        "marketing.listWidgetKeys": {
+          "hooks": [
+            {
+              "name": "useWidgetKeys",
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["marketing", "widget-keys"]
+            }
+          ]
+        },
+        "marketing.widgetUsage": {
+          "hooks": [
+            {
+              "name": "useWidgetUsage",
+              "arg": { "kind": "scalar", "name": "days" },
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["marketing", "widget-usage"]
+            }
+          ]
+        },
+        "marketing.listSavedWidgets": {
+          "hooks": [
+            {
+              "name": "useSavedWidgets",
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["marketing", "site-widgets"]
+            }
+          ]
+        },
+        "marketing.listSiteImages": {
+          "hooks": [
+            {
+              "name": "useSiteImages",
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["marketing", "site-images"]
+            }
+          ]
+        },
+        "marketing.listSiteDownloads": {
+          "hooks": [
+            {
+              "name": "useSiteDownloads",
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["marketing", "site-downloads"]
+            }
+          ]
+        },
+        "marketing.siteCoachAnswers": {
+          "hooks": [
+            {
+              "name": "useSiteCoachAnswersFor",
+              "arg": { "kind": "scalar", "name": "refs" },
+              "gate": true,
+              "retry": false,
+              "key": ["marketing", "site-coach-answers"]
+            }
+          ]
+        },
+        "marketing.createSiteNews": {
+          "hooks": [{ "name": "useCreateSiteNewsMutation", "callbacks": true }]
+        },
+        "marketing.saveSiteNews": {
+          "hooks": [{ "name": "useSaveSiteNewsMutation", "callbacks": true }]
+        },
+        "marketing.publishSiteNews": {
+          "hooks": [
+            { "name": "usePublishSiteNewsMutation", "callbacks": true, "defaults": { "at": null } }
+          ]
+        },
+        "marketing.unpublishSiteNews": {
+          "hooks": [{ "name": "useUnpublishSiteNewsMutation", "callbacks": true }]
+        },
+        "marketing.deleteSiteNews": {
+          "hooks": [
+            {
+              "name": "useDeleteSiteNewsMutation",
+              "callbacks": true,
+              "arg": { "kind": "scalar", "name": "id" }
+            }
+          ]
+        },
+        "marketing.draftSiteSection": { "hooks": [{ "name": "useDraftSiteSectionMutation" }] },
+        "marketing.draftSiteTranslation": {
+          "hooks": [{ "name": "useDraftSiteTranslationMutation" }]
+        },
+        "marketing.placeSiteDraft": { "hooks": [{ "name": "usePlaceSiteDraftMutation" }] },
+        "marketing.approveSiteDraft": { "hooks": [{ "name": "useApproveSiteDraftMutation" }] },
+        "marketing.discardSiteDraft": { "hooks": [{ "name": "useDiscardSiteDraftMutation" }] },
+        "marketing.setSiteSchedule": {
+          "hooks": [{ "name": "useSetSiteScheduleMutation", "callbacks": true }]
+        },
+        "marketing.includeInSiteSchedule": {
+          "hooks": [{ "name": "useIncludeInSiteScheduleMutation", "callbacks": true }]
+        },
+        "marketing.cancelSiteSchedule": {
+          "hooks": [{ "name": "useCancelSiteScheduleMutation", "callbacks": true }]
+        },
+        "marketing.restoreSiteSchedule": {
+          "hooks": [{ "name": "useRestoreSiteScheduleMutation", "callbacks": true }]
+        },
+        "marketing.saveSiteVisibility": {
+          "hooks": [{ "name": "useSaveSiteVisibilityMutation", "callbacks": true }]
+        },
+        "marketing.createWidgetKey": {
+          "hooks": [
+            {
+              "name": "useCreateWidgetKeyMutation",
+              "callbacks": true,
+              "defaults": { "sites": [] }
+            }
+          ]
+        },
+        "marketing.changeWidgetKeySites": {
+          "hooks": [
+            {
+              "name": "useChangeWidgetKeySitesMutation",
+              "callbacks": true,
+              "defaults": { "add": null, "remove": null }
+            }
+          ]
+        },
+        "marketing.dismissWidgetHost": {
+          "hooks": [{ "name": "useDismissWidgetHostMutation", "callbacks": true }]
+        },
+        "marketing.rotateWidgetKey": {
+          "hooks": [{ "name": "useRotateWidgetKeyMutation", "callbacks": true }]
+        },
+        "marketing.revokeWidgetKey": {
+          "hooks": [
+            {
+              "name": "useRevokeWidgetKeyMutation",
+              "callbacks": true,
+              "defaults": { "reason": null }
+            }
+          ]
+        },
+        "marketing.approveWidgetConnect": {
+          "hooks": [{ "name": "useApproveWidgetConnectMutation" }]
+        },
+        "marketing.declineWidgetConnect": {
+          "hooks": [{ "name": "useDeclineWidgetConnectMutation" }]
+        },
+        "marketing.disconnectWidgetConnection": {
+          "hooks": [{ "name": "useDisconnectWidgetConnectionMutation", "callbacks": true }]
+        },
+        "marketing.createSavedWidget": { "hooks": [{ "name": "useCreateSavedWidgetMutation" }] },
+        "marketing.saveSavedWidget": { "hooks": [{ "name": "useSaveSavedWidgetMutation" }] },
+        "marketing.deleteSavedWidget": { "hooks": [{ "name": "useDeleteSavedWidgetMutation" }] },
+        "marketing.registerSiteImage": { "hooks": [{ "name": "useRegisterSiteImageMutation" }] },
+        "marketing.updateSiteImage": { "hooks": [{ "name": "useUpdateSiteImageMutation" }] },
+        "marketing.copyLinkPicture": {
+          "hooks": [{ "name": "useCopySiteLinkPictureMutation", "call": "copySiteLinkPicture" }]
+        },
+        "marketing.registerSiteDownload": {
+          "hooks": [{ "name": "useRegisterSiteDownloadMutation" }]
+        },
+        "competition.siteResultTeams": {
+          "hooks": [
+            {
+              "name": "useSiteResultTeams",
+              "gate": true,
+              "retry": false,
+              "refetchOnFocus": false,
+              "key": ["competition", "site-teams"]
+            }
+          ]
+        },
+        "competition.teamSite": {
+          "hooks": [
+            {
+              "name": "useTeamSite",
+              "arg": { "kind": "scalar", "name": "teamId" },
+              "nullable": true,
+              "retry": false,
+              "key": ["competition", "site-team"]
+            }
+          ]
+        },
+        "competition.saveTeamSite": {
+          "hooks": [{ "name": "useSaveTeamSiteMutation", "callbacks": true }]
+        },
+        "tenancy.orgSiteHub": {
+          "hooks": [
+            {
+              "name": "useOrgSiteHub",
+              "arg": { "kind": "scalar", "name": "organizationId" },
+              "nullable": true,
+              "retry": false,
+              "key": ["tenancy", "org-site-hub"]
+            }
+          ]
+        },
+        "tenancy.saveOrgSiteHub": {
+          "hooks": [{ "name": "useSaveOrgSiteHubMutation", "callbacks": true }]
+        }
+      }
+    },
+    "ops-website": {
+      "resources": ["ops-website"],
+      "endpoints": {
+        "marketing.opsSiteWords": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWords",
+              "gate": true,
+              "retry": false,
+              "keepPrevious": true,
+              "key": ["ops-website", "words"]
+            }
+          ]
+        },
+        "marketing.opsSiteWordsDraft": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWordsDraft",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "words-draft"]
+            }
+          ]
+        },
+        "marketing.opsSiteWordVersions": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWordVersions",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "word-versions"]
+            }
+          ]
+        },
+        "marketing.opsSiteTemplates": {
+          "hooks": [
+            {
+              "name": "useOpsSiteTemplates",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "templates"]
+            }
+          ]
+        },
+        "marketing.opsSiteTemplate": {
+          "hooks": [
+            {
+              "name": "useOpsSiteTemplate",
+              "arg": { "kind": "scalar", "name": "key" },
+              "nullable": true,
+              "retry": false,
+              "key": ["ops-website", "template"]
+            }
+          ]
+        },
+        "marketing.opsSiteWordApprovers": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWordApprovers",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "word-approvers"]
+            }
+          ]
+        },
+        "marketing.opsSiteWordOverriders": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWordOverriders",
+              "arg": { "kind": "scalar", "name": "key" },
+              "nullable": true,
+              "retry": false,
+              "key": ["ops-website", "word-overriders"]
+            }
+          ]
+        },
+        "marketing.opsSiteWordsReseed": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWordsReseed",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "words-reseed"]
+            }
+          ]
+        },
+        "marketing.opsSiteWordLanguages": {
+          "hooks": [
+            {
+              "name": "useOpsSiteWordLanguages",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "word-languages"]
+            }
+          ]
+        },
+        "marketing.opsRosterAdmins": {
+          "hooks": [
+            {
+              "name": "useOpsRosterAdmins",
+              "gate": true,
+              "retry": false,
+              "key": ["ops-website", "roster-admins"]
+            }
+          ]
+        },
+        "marketing.opsEditSiteWord": { "hooks": [{ "name": "useOpsEditSiteWordMutation" }] },
+        "marketing.opsRevertSiteWord": { "hooks": [{ "name": "useOpsRevertSiteWordMutation" }] },
+        "marketing.opsDiscardSiteWords": {
+          "hooks": [{ "name": "useOpsDiscardSiteWordsMutation" }]
+        },
+        "marketing.opsSubmitSiteWords": { "hooks": [{ "name": "useOpsSubmitSiteWordsMutation" }] },
+        "marketing.opsWithdrawSiteWords": {
+          "hooks": [{ "name": "useOpsWithdrawSiteWordsMutation" }]
+        },
+        "marketing.opsApproveSiteWords": {
+          "hooks": [{ "name": "useOpsApproveSiteWordsMutation" }]
+        },
+        "marketing.opsRejectSiteWords": { "hooks": [{ "name": "useOpsRejectSiteWordsMutation" }] },
+        "marketing.opsRestoreSiteWords": {
+          "hooks": [{ "name": "useOpsRestoreSiteWordsMutation" }]
+        },
+        "marketing.opsCreateSiteTemplate": {
+          "hooks": [{ "name": "useOpsCreateSiteTemplateMutation" }]
+        },
+        "marketing.opsEditSiteTemplate": {
+          "hooks": [{ "name": "useOpsEditSiteTemplateMutation" }]
+        },
+        "marketing.opsNewTemplateVersion": {
+          "hooks": [{ "name": "useOpsNewTemplateVersionMutation" }]
+        },
+        "marketing.opsRestoreTemplateVersion": {
+          "hooks": [{ "name": "useOpsRestoreTemplateVersionMutation" }]
+        },
+        "marketing.opsDiscardTemplateDraft": {
+          "hooks": [{ "name": "useOpsDiscardTemplateDraftMutation" }]
+        },
+        "marketing.opsPublishSiteTemplate": {
+          "hooks": [{ "name": "useOpsPublishSiteTemplateMutation" }]
+        },
+        "marketing.opsRetireSiteTemplate": {
+          "hooks": [{ "name": "useOpsRetireSiteTemplateMutation" }]
+        },
+        "marketing.opsBringBackSiteTemplate": {
+          "hooks": [{ "name": "useOpsBringBackSiteTemplateMutation" }]
+        },
+        "marketing.opsReseedSiteWords": { "hooks": [{ "name": "useOpsReseedSiteWordsMutation" }] },
+        "marketing.opsRecordLanguageRead": {
+          "hooks": [{ "name": "useOpsRecordLanguageReadMutation" }]
+        },
+        "marketing.opsClearLanguageRead": {
+          "hooks": [{ "name": "useOpsClearLanguageReadMutation" }]
+        },
+        "marketing.opsImportSiteTemplate": {
+          "hooks": [{ "name": "useOpsImportSiteTemplateMutation" }]
+        }
+      }
     }
   }
 }

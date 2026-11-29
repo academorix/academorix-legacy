@@ -1,14 +1,6 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
-import type { SiteLocale, SiteTemplateColour, TemplateExportFile } from "@academorix/domain";
-
-import type {
-  OpsStarterLayout,
-  OpsTemplateEditInput,
-  OpsTemplatesQuery,
-  OpsWordsQuery,
-} from "../ops-website";
 import { useApi } from "./api-context";
 
 /*
@@ -26,73 +18,51 @@ import { useApi } from "./api-context";
  *               useOpsDiscardTemplateDraft, useOpsPublishSiteTemplate, useOpsRetireSiteTemplate,
  *               useOpsBringBackSiteTemplate
  *
- * Every write carries an idempotency key (`withIdempotencyKey`) and refreshes both lists, the
- * draft and the versions: one change can move the counts, the card and the diff together.
+ * Generated (ACA-183): the reads and every single-call write come from `generated/hooks/ops-website.ts`
+ * (`pnpm gen:hooks`; resource "ops-website" in services/endpoints.json, the "ops-website" domain of
+ * hooks.config.json). A write adds its idempotency key and refreshes the whole "ops-website" root:
+ * both lists, the draft and the versions, because one change can move the counts, the card and the
+ * diff together.
+ *
+ * Stays here, with its reason:
+ *   - `useOpsImportSiteWords`: one write per phrase, a few at a time, refreshing once at the end;
+ *     it is many calls, not one endpoint.
+ *   - `useOpsExportSiteTemplate`: a read that runs on a press (the screen saves the file), so a
+ *     mutation, with no key and nothing to refresh.
  */
 
-export const opsWebsiteKeys = {
-  all: ["ops-website"] as const,
-  words: (q: OpsWordsQuery) => ["ops-website", "words", q] as const,
-  draft: ["ops-website", "words-draft"] as const,
-  versions: ["ops-website", "word-versions"] as const,
-  templates: (q: OpsTemplatesQuery) => ["ops-website", "templates", q] as const,
-  template: (key: string) => ["ops-website", "template", key] as const,
-  approvers: ["ops-website", "word-approvers"] as const,
-  overriders: (key: string) => ["ops-website", "word-overriders", key] as const,
-  reseed: ["ops-website", "words-reseed"] as const,
-  languages: ["ops-website", "word-languages"] as const,
-  rosterAdmins: ["ops-website", "roster-admins"] as const,
-};
-
-// --- the word catalogue ------------------------------------------------------------------------
-
-/** One page of phrases (search, filter and paging are the server's); the last page stays while the next loads. */
-export function useOpsSiteWords(query: OpsWordsQuery, enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.words(query),
-    queryFn: () => api.opsSiteWords(query),
-    enabled,
-    retry: false,
-    placeholderData: keepPreviousData,
-  });
-}
-
-/** The open draft against live: every changed phrase with its problems. */
-export function useOpsSiteWordsDraft(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.draft,
-    queryFn: () => api.opsSiteWordsDraft(),
-    enabled,
-    retry: false,
-  });
-}
-
-export function useOpsSiteWordVersions(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.versions,
-    queryFn: () => api.opsSiteWordVersions(),
-    enabled,
-    retry: false,
-  });
-}
-
-function useRefresh() {
-  const qc = useQueryClient();
-  return () => void qc.invalidateQueries({ queryKey: opsWebsiteKeys.all });
-}
-
-export function useOpsEditSiteWord() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string; text: Partial<Record<"en" | "ar" | "ru", string>> }) =>
-      api.opsEditSiteWord(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
+export {
+  useOpsApproveSiteWordsMutation as useOpsApproveSiteWords,
+  useOpsBringBackSiteTemplateMutation as useOpsBringBackSiteTemplate,
+  useOpsClearLanguageReadMutation as useOpsClearLanguageRead,
+  useOpsCreateSiteTemplateMutation as useOpsCreateSiteTemplate,
+  useOpsDiscardSiteWordsMutation as useOpsDiscardSiteWords,
+  useOpsDiscardTemplateDraftMutation as useOpsDiscardTemplateDraft,
+  useOpsEditSiteTemplateMutation as useOpsEditSiteTemplate,
+  useOpsEditSiteWordMutation as useOpsEditSiteWord,
+  useOpsImportSiteTemplateMutation as useOpsImportSiteTemplate,
+  useOpsNewTemplateVersionMutation as useOpsNewTemplateVersion,
+  useOpsPublishSiteTemplateMutation as useOpsPublishSiteTemplate,
+  useOpsRecordLanguageReadMutation as useOpsRecordLanguageRead,
+  useOpsRejectSiteWordsMutation as useOpsRejectSiteWords,
+  useOpsReseedSiteWordsMutation as useOpsReseedSiteWords,
+  useOpsRestoreSiteWordsMutation as useOpsRestoreSiteWords,
+  useOpsRestoreTemplateVersionMutation as useOpsRestoreTemplateVersion,
+  useOpsRetireSiteTemplateMutation as useOpsRetireSiteTemplate,
+  useOpsRevertSiteWordMutation as useOpsRevertSiteWord,
+  useOpsRosterAdmins,
+  useOpsSiteTemplate,
+  useOpsSiteTemplates,
+  useOpsSiteWordApprovers,
+  useOpsSiteWordLanguages,
+  useOpsSiteWordOverriders,
+  useOpsSiteWords,
+  useOpsSiteWordsDraft,
+  useOpsSiteWordsReseed,
+  useOpsSiteWordVersions,
+  useOpsSubmitSiteWordsMutation as useOpsSubmitSiteWords,
+  useOpsWithdrawSiteWordsMutation as useOpsWithdrawSiteWords,
+} from "../generated/hooks/ops-website";
 
 /** What a bulk import of words did: phrases changed and the ones the server refused (its words). */
 export interface OpsImportSiteWordsResult {
@@ -131,254 +101,7 @@ export function useOpsImportSiteWords() {
       await Promise.all([worker(), worker(), worker(), worker()]);
       return { changed, failed };
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: opsWebsiteKeys.all }),
-  });
-}
-
-export function useOpsRevertSiteWord() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string }) => api.opsRevertSiteWord(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsDiscardSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: () => api.opsDiscardSiteWords(withIdempotencyKey({})),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsSubmitSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { note?: string; approverId?: string } = {}) =>
-      api.opsSubmitSiteWords(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsWithdrawSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: () => api.opsWithdrawSiteWords(withIdempotencyKey({})),
-    onSuccess: refresh,
-  });
-}
-
-/** A second operator approves: the version is live for every academy at once (asks for a fresh second factor). */
-export function useOpsApproveSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: () => api.opsApproveSiteWords(withIdempotencyKey({})),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsRejectSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { reason: string }) => api.opsRejectSiteWords(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsRestoreSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { version: number }) => api.opsRestoreSiteWords(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-// --- the starter templates ---------------------------------------------------------------------
-
-export function useOpsSiteTemplates(query: OpsTemplatesQuery = {}, enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.templates(query),
-    queryFn: () => api.opsSiteTemplates(query),
-    enabled,
-    retry: false,
-  });
-}
-
-/** One template: its card, every version with the academies on it, and the texts the editor shows. */
-export function useOpsSiteTemplate(key: string | null) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.template(key ?? ""),
-    queryFn: () => api.opsSiteTemplate(key!),
-    enabled: key !== null,
-    retry: false,
-  });
-}
-
-export function useOpsCreateSiteTemplate() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: {
-      name: Partial<Record<"en" | "ar" | "ru", string>>;
-      suits?: readonly string[];
-      copyOf?: string;
-      layout?: OpsStarterLayout;
-      colour?: SiteTemplateColour;
-    }) => api.opsCreateSiteTemplate(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsEditSiteTemplate() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: OpsTemplateEditInput) => api.opsEditSiteTemplate(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsNewTemplateVersion() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string }) => api.opsNewTemplateVersion(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsRestoreTemplateVersion() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string; version: number }) =>
-      api.opsRestoreTemplateVersion(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsDiscardTemplateDraft() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string }) => api.opsDiscardTemplateDraft(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-/** Publish the draft as the next version (asks for a fresh second factor). */
-export function useOpsPublishSiteTemplate() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string; note?: string }) =>
-      api.opsPublishSiteTemplate(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsRetireSiteTemplate() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string; reason: string }) =>
-      api.opsRetireSiteTemplate(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpsBringBackSiteTemplate() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { key: string }) => api.opsBringBackSiteTemplate(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-// --- approvers, overriders, the seed, files and who to ask ------------------------------------------
-
-/** The operators who can approve the draft (roster `website_content`, the caller left out). */
-export function useOpsSiteWordApprovers(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.approvers,
-    queryFn: () => api.opsSiteWordApprovers(),
-    enabled,
-    retry: false,
-  });
-}
-
-/** The academies that reword a phrase ("3 academies override this: See which"). */
-export function useOpsSiteWordOverriders(key: string | null) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.overriders(key ?? ""),
-    queryFn: () => api.opsSiteWordOverriders(key!),
-    enabled: key !== null,
-    retry: false,
-  });
-}
-
-/** What putting the code's seed over the catalogue would add, change and leave. */
-export function useOpsSiteWordsReseed(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.reseed,
-    queryFn: () => api.opsSiteWordsReseed(),
-    enabled,
-    retry: false,
-  });
-}
-
-/** Apply the seed to words no operator has reworded (asks for a fresh second factor). */
-export function useOpsReseedSiteWords() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: () => api.opsReseedSiteWords(withIdempotencyKey({})),
-    onSuccess: refresh,
-  });
-}
-
-/** The fifteen languages with the native reader's record of each (Ops → Words → Languages). */
-export function useOpsSiteWordLanguages(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.languages,
-    queryFn: () => api.opsSiteWordLanguages(),
-    enabled,
-    retry: false,
-  });
-}
-
-/** Record that a native reader has read a Beta language (the reader's name and the day). */
-export function useOpsRecordLanguageRead() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { locale: SiteLocale; readerName: string; readOn: string }) =>
-      api.opsRecordLanguageRead(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-/** Take a language's native reader record back. */
-export function useOpsClearLanguageRead() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { locale: SiteLocale }) => api.opsClearLanguageRead(withIdempotencyKey(i)),
-    onSuccess: refresh,
+    onSettled: () => void qc.invalidateQueries({ queryKey: ["ops-website"] }),
   });
 }
 
@@ -386,25 +109,4 @@ export function useOpsClearLanguageRead() {
 export function useOpsExportSiteTemplate() {
   const api = useApi();
   return useMutation({ mutationFn: (key: string) => api.opsExportSiteTemplate(key) });
-}
-
-export function useOpsImportSiteTemplate() {
-  const api = useApi();
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: (i: { file: TemplateExportFile }) =>
-      api.opsImportSiteTemplate(withIdempotencyKey(i)),
-    onSuccess: refresh,
-  });
-}
-
-/** The operators who administer the roster, by name, for "Ask <name> for access". */
-export function useOpsRosterAdmins(enabled = true) {
-  const api = useApi();
-  return useQuery({
-    queryKey: opsWebsiteKeys.rosterAdmins,
-    queryFn: () => api.opsRosterAdmins(),
-    enabled,
-    retry: false,
-  });
 }

@@ -194,6 +194,16 @@ const writeClient = {
           returns: "Thing",
           stream: null,
         },
+        removeThing: {
+          method: "DELETE",
+          path: "/things/remove",
+          pathParams: [],
+          params: ["idempotencyKey", "id"],
+          paramsArg: "input",
+          paramsType: "{ idempotencyKey: string; id: string }",
+          returns: "Thing",
+          stream: null,
+        },
         dropThing: {
           method: "DELETE",
           path: "/things",
@@ -224,8 +234,15 @@ const writeRegistry = {
     invalidates: ["things"],
     idempotent: true,
   },
+  "things.removeThing": {
+    method: "DELETE",
+    path: "/things/remove",
+    resource: "things",
+    invalidates: ["things"],
+    idempotent: true,
+  },
 };
-const emitWrites = (callbacks) => {
+const emitWrites = (callbacks, remove = {}) => {
   const config = {
     domains: {
       things: {
@@ -233,6 +250,7 @@ const emitWrites = (callbacks) => {
         endpoints: {
           "things.saveThing": { hooks: [{ name: "useSaveThingMutation", callbacks }] },
           "things.dropThing": { hooks: [{ name: "useDropThingMutation" }] },
+          "things.removeThing": { hooks: [{ name: "useRemoveThingMutation", ...remove }] },
         },
       },
     },
@@ -269,6 +287,32 @@ test("callbacks types the options with the answer and the input, and only for th
 
 test("without callbacks no hook imports WriteVariables", () => {
   assert.doesNotMatch(emitWrites(false), /WriteVariables/);
+});
+
+test("a write with one field can take it bare, and says so in its types", () => {
+  const text = emitWrites(false, { arg: { kind: "scalar", name: "id" }, callbacks: true });
+  assert.match(
+    text,
+    /export const useRemoveThingMutation = \(options\?: EndpointMutationOptions<Out<"removeThing">, In<"removeThing">\["id"\]>\) =>/,
+  );
+  assert.match(text, /options, \(id: In<"removeThing">\["id"\]\) => \(\{ id \}\)\);/);
+});
+
+test("defaults make wire fields optional and fill them in", () => {
+  const text = emitWrites(false, { defaults: { id: null } });
+  assert.match(
+    text,
+    /options, \(input: WithDefaults<In<"removeThing">, "id">\) => \(\{ \.\.\.input, id: input\.id \?\? null \}\)\);/,
+  );
+  assert.match(text, /type WithDefaults/);
+});
+
+test("a default for a field the write does not have is refused", () => {
+  assert.throws(() => emitWrites(false, { defaults: { nope: 1 } }), /not a field/);
+});
+
+test("a bare argument is refused on a write with more than one field", () => {
+  assert.throws(() => emitWrites(false, { arg: { kind: "scalar", name: "name" } }), /one field/);
 });
 
 test("callbacks is refused on a read", () => {

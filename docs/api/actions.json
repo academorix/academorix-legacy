@@ -19,7 +19,7 @@
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
   "withRisk": 1093,
-  "withResource": 789,
+  "withResource": 874,
   "withApp": 20,
   "live": 241,
   "sensitive": 112,
@@ -22681,8 +22681,10 @@
    "audit": [
     "team.website_updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteResults",
+   "invalidates": [
+    "websiteResults"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -22774,7 +22776,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteResults",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -22961,7 +22963,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteResults",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -45815,8 +45817,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -45862,8 +45866,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46009,8 +46015,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "siteAnswers",
+   "invalidates": [
+    "siteAnswers"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46382,8 +46390,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46429,8 +46439,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46714,8 +46726,10 @@
     "site_image.registered",
     "site_image.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -46959,8 +46973,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47055,8 +47071,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47102,8 +47120,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47149,8 +47169,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47196,8 +47218,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47243,8 +47267,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47290,8 +47316,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47431,8 +47459,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47478,8 +47508,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47525,8 +47557,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -47572,8 +47606,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -47806,8 +47842,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -47853,7 +47891,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47900,7 +47938,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47947,7 +47985,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -47994,7 +48032,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48041,7 +48079,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -48756,8 +48794,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -48801,8 +48841,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -48846,8 +48888,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -48891,8 +48935,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -48936,8 +48982,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -48981,8 +49029,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49026,8 +49076,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49071,8 +49123,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49161,8 +49215,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49206,8 +49262,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49343,8 +49401,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49388,8 +49448,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49434,8 +49496,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49479,8 +49543,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49524,8 +49590,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49569,8 +49637,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49614,8 +49684,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49659,8 +49731,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -49702,7 +49776,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49747,7 +49821,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49792,7 +49866,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49837,7 +49911,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49882,7 +49956,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49927,7 +50001,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -49972,7 +50046,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50017,7 +50091,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50062,7 +50136,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50107,7 +50181,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "ops-website",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -50152,8 +50226,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50197,8 +50273,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "ops-website",
+   "invalidates": [
+    "ops-website"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50290,8 +50368,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50699,8 +50779,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -50850,8 +50932,10 @@
    "audit": [
     "site.published"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteEditor",
+   "invalidates": [
+    "websiteEditor"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51039,8 +51123,10 @@
    "audit": [
     "site_download.registered"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51088,8 +51174,10 @@
    "audit": [
     "site_image.registered"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51356,8 +51444,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51405,8 +51495,10 @@
    "audit": [
     "site.draft_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "siteAnswers",
+   "invalidates": [
+    "siteAnswers"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51546,8 +51638,10 @@
    "audit": [
     "site.reverted"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteEditor",
+   "invalidates": [
+    "websiteEditor"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51690,8 +51784,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -51737,8 +51833,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52190,8 +52288,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52380,8 +52480,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52526,8 +52628,10 @@
    "audit": [
     "site.draft_saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "siteAnswers",
+   "invalidates": [
+    "siteAnswers"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -52863,8 +52967,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -53000,7 +53106,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53045,7 +53151,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53271,7 +53377,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteEditor",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53316,7 +53422,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53629,7 +53735,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53944,7 +54050,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteEditor",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -53991,7 +54097,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54130,7 +54236,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteEditor",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54177,7 +54283,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteEditor",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -54809,8 +54915,10 @@
    "audit": [
     "site.unpublished"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteEditor",
+   "invalidates": [
+    "websiteEditor"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -54856,8 +54964,10 @@
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -55197,8 +55307,10 @@
    "audit": [
     "site_image.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "websiteRevamp",
+   "invalidates": [
+    "websiteRevamp"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -55559,7 +55671,7 @@
    "risk": "L3",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "websiteRevamp",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -94821,7 +94933,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "orgSiteHub",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -97212,8 +97324,10 @@
    "audit": [
     "settings.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "orgSiteHub",
+   "invalidates": [
+    "orgSiteHub"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

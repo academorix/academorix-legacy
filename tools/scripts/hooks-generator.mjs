@@ -640,6 +640,15 @@ export function buildModel({ registry, client, config }) {
         if (h.staleTime !== undefined && h.staleTime !== "Infinity" && !(h.staleTime >= 0))
           fail(`${name}: "staleTime" is milliseconds or "Infinity"`);
         if (h.gcTime !== undefined && !(h.gcTime >= 0)) fail(`${name}: "gcTime" is milliseconds`);
+      } else if (kind === "mutation" && h.arg) {
+        const fields = meta.params.filter((p) => p !== "idempotencyKey" && p !== "idempotency-key");
+        if (h.arg.kind !== "scalar" || !ident(h.arg.name ?? "") || fields.length !== 1)
+          fail(
+            `${name}: a write's "arg" is { "kind": "scalar", "name" } for a write with one field`,
+          );
+        else if (fields[0] !== h.arg.name)
+          fail(`${name}: the write's one field is "${fields[0]}", not "${h.arg.name}"`);
+        arg = { kind: "scalar", name: h.arg.name };
       } else if (
         h.gate ||
         h.pollWhile ||
@@ -652,6 +661,14 @@ export function buildModel({ registry, client, config }) {
         fail(`${name}: "refreshAll" is for writes`);
       }
       if (h.callbacks && kind !== "mutation") fail(`${name}: "callbacks" is for writes`);
+      if (h.defaults) {
+        const keys = Object.keys(h.defaults);
+        const fields = meta.params;
+        if (kind !== "mutation" || h.arg || keys.length === 0 || !keys.every((k) => ident(k)))
+          fail(`${name}: "defaults" is { field: value } on a write with no bare argument`);
+        for (const k of keys)
+          if (!fields.includes(k)) fail(`${name}: "defaults" names "${k}", which is not a field`);
+      }
       if (h.key && (!Array.isArray(h.key) || h.key.length !== 2 || kind !== "query"))
         fail(`${name}: "key" is [root, name] on a read`);
       if (kind === "stream" && !(h.open?.module && h.open?.name))
@@ -669,6 +686,7 @@ export function buildModel({ registry, client, config }) {
         gate: h.gate === "opts" ? "opts" : Boolean(h.gate),
         refreshAll: Boolean(h.refreshAll),
         callbacks: Boolean(h.callbacks),
+        defaults: h.defaults ?? null,
         refetchInterval: h.refetchInterval,
         refetchOnFocus: h.refetchOnFocus,
         pollWhile: h.pollWhile ?? null,
@@ -882,14 +900,27 @@ export function emitHooks(d, paths) {
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
       used.add("type EndpointMutationOptions");
-      if (h.callbacks) used.add("type WriteVariables");
+      const scalar = h.arg?.kind === "scalar" ? h.arg.name : null;
+      const defaults = h.defaults ? Object.entries(h.defaults) : [];
+      const variables = scalar
+        ? `${In}["${scalar}"]`
+        : defaults.length
+          ? `WithDefaults<${In}, ${defaults.map(([k]) => JSON.stringify(k)).join(" | ")}>`
+          : `WriteVariables<${In}>`;
+      if (defaults.length) used.add("type WithDefaults");
+      else if (h.callbacks && !scalar) used.add("type WriteVariables");
       const optionsType = h.callbacks
-        ? `EndpointMutationOptions<${Out}, WriteVariables<${In}>>`
+        ? `EndpointMutationOptions<${Out}, ${variables}>`
         : "EndpointMutationOptions";
+      const adapt = scalar
+        ? `, (${scalar}: ${variables}) => ({ ${scalar} })`
+        : defaults.length
+          ? `, (input: ${variables}) => ({ ...input, ${defaults.map(([k, v]) => `${k}: input.${k} ?? ${JSON.stringify(v)}`).join(", ")} })`
+          : "";
       body.push(
-        `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}.${h.callbacks ? " Takes the screen's own `onSuccess`." : ""} */`,
+        `${doc}; the idempotency key is added here${scalar ? `, and \`mutate\` takes the bare \`${scalar}\`` : ""}${defaults.length ? `; ${defaults.map(([k]) => `\`${k}\``).join(", ")} may be left out (filled in here)` : ""}. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}.${h.callbacks ? " Takes the screen's own `onSuccess`." : ""} */`,
         `export const ${h.hookName} = (options?: ${optionsType}) =>`,
-        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options);`,
+        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options${adapt});`,
         "",
       );
       continue;

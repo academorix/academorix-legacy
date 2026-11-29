@@ -6781,5 +6781,730 @@
     "resource": "websiteAsks",
     "invalidates": ["websiteAsks"],
     "idempotent": true
+  },
+  "marketing.siteEditorV2": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2",
+    "resource": "websiteEditor"
+  },
+  "marketing.siteVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/versions",
+    "resource": "websiteEditor"
+  },
+  "marketing.siteVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/versions/:id",
+    "resource": "websiteEditor"
+  },
+  "marketing.siteReferences": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/references",
+    "resource": "websiteEditor"
+  },
+  "marketing.unpublishSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/unpublish",
+    "resource": "websiteEditor",
+    "invalidates": ["websiteEditor"],
+    "idempotent": true
+  },
+  "marketing.publishSiteV2": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/publish",
+    "resource": "websiteEditor",
+    "invalidates": ["websiteEditor"],
+    "idempotent": true
+  },
+  "marketing.revertSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/revert",
+    "resource": "websiteEditor",
+    "invalidates": ["websiteEditor"],
+    "idempotent": true
+  },
+  "marketing.saveSiteV2": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2",
+    "resource": "siteAnswers",
+    "invalidates": ["siteAnswers"],
+    "idempotent": true
+  },
+  "marketing.restoreSiteVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/versions/:id/restore",
+    "resource": "siteAnswers",
+    "invalidates": ["siteAnswers"],
+    "idempotent": true
+  },
+  "marketing.attachSiteShareImage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/share-image",
+    "resource": "siteAnswers",
+    "invalidates": ["siteAnswers"],
+    "idempotent": true
+  },
+  "marketing.listSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/news",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteNewsPost": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/news/:id",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteAssistantDrafts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/assistant/drafts",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/schedule",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteFormSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/forms",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteVisibility": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/visibility",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listWidgetKeys": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/widget-keys",
+    "resource": "websiteRevamp"
+  },
+  "marketing.widgetUsage": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/widget-usage",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listSavedWidgets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/widgets",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listSiteImages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/images",
+    "resource": "websiteRevamp"
+  },
+  "marketing.listSiteDownloads": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/downloads",
+    "resource": "websiteRevamp"
+  },
+  "marketing.siteCoachAnswers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/site/v2/coaches/answers",
+    "resource": "websiteRevamp"
+  },
+  "marketing.createSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/news",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.saveSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/news/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.publishSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/news/:id/publish",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.unpublishSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/news/:id/unpublish",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.deleteSiteNews": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/marketing/site/v2/news/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.draftSiteSection": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/section-drafts",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.draftSiteTranslation": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/translation-drafts",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.placeSiteDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/drafts/:id/place",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.approveSiteDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/drafts/:id/approve",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.discardSiteDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/assistant/drafts/:id/discard",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.setSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/v2/schedule",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.includeInSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/schedule/include",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.cancelSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/marketing/site/v2/schedule",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.restoreSiteSchedule": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/schedule/:id/restore",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.saveSiteVisibility": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/visibility",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.createWidgetKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.changeWidgetKeySites": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/site/widget-keys/:id/sites",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.dismissWidgetHost": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys/:id/dismiss",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.rotateWidgetKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys/:id/rotate",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.revokeWidgetKey": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-keys/:id/revoke",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.approveWidgetConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-connect/approve",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.declineWidgetConnect": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-connect/decline",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.disconnectWidgetConnection": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widget-connections/:id/disconnect",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.createSavedWidget": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/widgets",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.saveSavedWidget": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/site/widgets/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.deleteSavedWidget": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/marketing/site/widgets/:id",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.registerSiteImage": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/images",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.updateSiteImage": {
+    "expose": true,
+    "auth": true,
+    "method": "PATCH",
+    "path": "/marketing/site/v2/images/:key",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.copyLinkPicture": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/link-picture",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "marketing.registerSiteDownload": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/site/v2/downloads",
+    "resource": "websiteRevamp",
+    "invalidates": ["websiteRevamp"],
+    "idempotent": true
+  },
+  "competition.siteResultTeams": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/site/teams",
+    "resource": "websiteResults"
+  },
+  "competition.teamSite": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/teams/:teamId/site",
+    "resource": "websiteResults"
+  },
+  "competition.saveTeamSite": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/teams/:teamId/site",
+    "resource": "websiteResults",
+    "invalidates": ["websiteResults"],
+    "idempotent": true
+  },
+  "tenancy.orgSiteHub": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/organizations/:id/website-hub",
+    "resource": "orgSiteHub"
+  },
+  "tenancy.saveOrgSiteHub": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/organizations/:id/website-hub",
+    "resource": "orgSiteHub",
+    "invalidates": ["orgSiteHub"],
+    "idempotent": true
+  },
+  "marketing.opsSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordsDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/draft",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/versions",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteTemplates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-templates",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-templates/detail",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordApprovers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/approvers",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordOverriders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/overriders",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordsReseed": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-words/reseed",
+    "resource": "ops-website"
+  },
+  "marketing.opsSiteWordLanguages": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/site-word-languages",
+    "resource": "ops-website"
+  },
+  "marketing.opsRosterAdmins": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/marketing/ops/roster-admins",
+    "resource": "ops-website"
+  },
+  "marketing.opsEditSiteWord": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/ops/site-words/draft",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRevertSiteWord": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/revert",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsDiscardSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/discard",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsSubmitSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/submit",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsWithdrawSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/withdraw",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsApproveSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/approve",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRejectSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/draft/reject",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRestoreSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/versions/restore",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsCreateSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsEditSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/marketing/ops/site-templates/draft",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsNewTemplateVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/version",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRestoreTemplateVersion": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/restore",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsDiscardTemplateDraft": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/discard",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsPublishSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/publish",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRetireSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/retire",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsBringBackSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/bring-back",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsReseedSiteWords": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-words/reseed",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsRecordLanguageRead": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-word-languages/read",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsClearLanguageRead": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-word-languages/read/clear",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
+  },
+  "marketing.opsImportSiteTemplate": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/marketing/ops/site-templates/import",
+    "resource": "ops-website",
+    "invalidates": ["ops-website"],
+    "idempotent": true
   }
 }

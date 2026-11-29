@@ -4484,6 +4484,258 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  opsWebsite: {
+    /** `POST /marketing/ops/site-words/draft/approve` (marketing.opsApproveSiteWords) */
+    opsApproveSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/bring-back` (marketing.opsBringBackSiteTemplate) */
+    opsBringBackSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-word-languages/read/clear` (marketing.opsClearLanguageRead) */
+    opsClearLanguageRead: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["locale"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates` (marketing.opsCreateSiteTemplate) */
+    opsCreateSiteTemplate: {
+      resource: "ops-website",
+      op: "create",
+      method: "POST",
+      params: ["colour", "copyOf", "layout", "name", "suits"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/discard` (marketing.opsDiscardSiteWords) */
+    opsDiscardSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/discard` (marketing.opsDiscardTemplateDraft) */
+    opsDiscardTemplateDraft: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/ops/site-templates/draft` (marketing.opsEditSiteTemplate) */
+    opsEditSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "PUT",
+      params: ["colour", "description", "key", "layout", "name", "needs", "suits", "words"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/ops/site-words/draft` (marketing.opsEditSiteWord) */
+    opsEditSiteWord: {
+      resource: "ops-website",
+      op: "action",
+      method: "PUT",
+      params: ["key", "text"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/import` (marketing.opsImportSiteTemplate) */
+    opsImportSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["file"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/version` (marketing.opsNewTemplateVersion) */
+    opsNewTemplateVersion: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/publish` (marketing.opsPublishSiteTemplate) */
+    opsPublishSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key", "note"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-word-languages/read` (marketing.opsRecordLanguageRead) */
+    opsRecordLanguageRead: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["locale", "readOn", "readerName"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/reject` (marketing.opsRejectSiteWords) */
+    opsRejectSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["reason"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/reseed` (marketing.opsReseedSiteWords) */
+    opsReseedSiteWords: {
+      resource: "ops-website",
+      op: "create",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/versions/restore` (marketing.opsRestoreSiteWords) */
+    opsRestoreSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/restore` (marketing.opsRestoreTemplateVersion) */
+    opsRestoreTemplateVersion: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key", "version"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-templates/retire` (marketing.opsRetireSiteTemplate) */
+    opsRetireSiteTemplate: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key", "reason"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/revert` (marketing.opsRevertSiteWord) */
+    opsRevertSiteWord: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["key"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `GET /marketing/ops/roster-admins` (marketing.opsRosterAdmins) */
+    opsRosterAdmins: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "roster-admins"],
+    },
+    /** `GET /marketing/ops/site-templates/detail` (marketing.opsSiteTemplate) */
+    opsSiteTemplate: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["ops-website", "template"],
+    },
+    /** `GET /marketing/ops/site-templates` (marketing.opsSiteTemplates) */
+    opsSiteTemplates: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["q", "sport", "status"],
+      key: ["ops-website", "templates"],
+    },
+    /** `GET /marketing/ops/site-words/approvers` (marketing.opsSiteWordApprovers) */
+    opsSiteWordApprovers: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "word-approvers"],
+    },
+    /** `GET /marketing/ops/site-word-languages` (marketing.opsSiteWordLanguages) */
+    opsSiteWordLanguages: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "word-languages"],
+    },
+    /** `GET /marketing/ops/site-words/overriders` (marketing.opsSiteWordOverriders) */
+    opsSiteWordOverriders: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["key"],
+      key: ["ops-website", "word-overriders"],
+    },
+    /** `GET /marketing/ops/site-words/versions` (marketing.opsSiteWordVersions) */
+    opsSiteWordVersions: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "word-versions"],
+    },
+    /** `GET /marketing/ops/site-words` (marketing.opsSiteWords) */
+    opsSiteWords: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      params: ["changed", "kind", "limit", "missing", "missingIn", "offset", "q"],
+      key: ["ops-website", "words"],
+    },
+    /** `GET /marketing/ops/site-words/draft` (marketing.opsSiteWordsDraft) */
+    opsSiteWordsDraft: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "words-draft"],
+    },
+    /** `GET /marketing/ops/site-words/reseed` (marketing.opsSiteWordsReseed) */
+    opsSiteWordsReseed: {
+      resource: "ops-website",
+      op: "list",
+      method: "GET",
+      key: ["ops-website", "words-reseed"],
+    },
+    /** `POST /marketing/ops/site-words/draft/submit` (marketing.opsSubmitSiteWords) */
+    opsSubmitSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      params: ["approverId", "note"],
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+    /** `POST /marketing/ops/site-words/draft/withdraw` (marketing.opsWithdrawSiteWords) */
+    opsWithdrawSiteWords: {
+      resource: "ops-website",
+      op: "action",
+      method: "POST",
+      invalidates: ["ops-website"],
+      idempotent: true,
+    },
+  },
   organizations: {
     /** `GET /me/organizations` (tenancy.myOrganizations) */
     myOrganizations: {
@@ -7631,6 +7883,473 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  websiteEditor: {
+    /** `POST /marketing/site/share-image` (marketing.attachSiteShareImage) */
+    attachSiteShareImage: {
+      resource: "siteAnswers",
+      op: "action",
+      method: "POST",
+      params: ["fileId"],
+      invalidates: ["siteAnswers"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/publish` (marketing.publishSiteV2) */
+    publishSiteV2: {
+      resource: "websiteEditor",
+      op: "action",
+      method: "PUT",
+      params: ["version"],
+      invalidates: ["websiteEditor", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/versions/:id/restore` (marketing.restoreSiteVersion) */
+    restoreSiteVersion: {
+      resource: "siteAnswers",
+      op: "action",
+      method: "POST",
+      params: ["id", "version"],
+      invalidates: ["siteAnswers"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/revert` (marketing.revertSite) */
+    revertSiteV2: {
+      resource: "websiteEditor",
+      op: "action",
+      method: "PUT",
+      invalidates: ["websiteEditor", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2` (marketing.saveSiteV2) */
+    saveSiteV2: {
+      resource: "siteAnswers",
+      op: "action",
+      method: "PUT",
+      params: ["draft", "template", "version"],
+      invalidates: ["siteAnswers"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2` (marketing.siteEditorV2) */
+    siteEditorV2: {
+      resource: "websiteEditor",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-v2"],
+    },
+    /** `GET /marketing/site/references` (marketing.siteReferences) */
+    siteReferencesFor: {
+      resource: "websiteEditor",
+      op: "list",
+      method: "GET",
+      params: ["kind"],
+      key: ["marketing", "site-references"],
+    },
+    /** `GET /marketing/site/v2/versions/:id` (marketing.siteVersion) */
+    siteVersion: {
+      resource: "websiteEditor",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["marketing", "site-v2-version"],
+    },
+    /** `GET /marketing/site/v2/versions` (marketing.siteVersions) */
+    siteVersions: {
+      resource: "websiteEditor",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-v2-versions"],
+    },
+    /** `PUT /marketing/site/unpublish` (marketing.unpublishSite) */
+    unpublishSite: {
+      resource: "websiteEditor",
+      op: "action",
+      method: "PUT",
+      invalidates: ["websiteEditor", "marketing"],
+      idempotent: true,
+    },
+  },
+  websiteRevamp: {
+    /** `PUT /competition/teams/:teamId/site` (competition.saveTeamSite) */
+    saveTeamSite: {
+      resource: "websiteResults",
+      op: "action",
+      method: "PUT",
+      params: ["teamId", "hideScores", "showResults"],
+      invalidates: ["websiteResults", "competition"],
+      idempotent: true,
+    },
+    /** `GET /competition/site/teams` (competition.siteResultTeams) */
+    siteResultTeams: {
+      resource: "websiteResults",
+      op: "list",
+      method: "GET",
+      key: ["competition", "site-teams"],
+    },
+    /** `GET /competition/teams/:teamId/site` (competition.teamSite) */
+    teamSite: {
+      resource: "websiteResults",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["competition", "site-team"],
+    },
+    /** `POST /marketing/site/v2/assistant/drafts/:id/approve` (marketing.approveSiteDraft) */
+    approveSiteDraft: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "readerLocale"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-connect/approve` (marketing.approveWidgetConnect) */
+    approveWidgetConnect: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["code", "showApproverName"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `DELETE /marketing/site/v2/schedule` (marketing.cancelSiteSchedule) */
+    cancelSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "delete",
+      method: "DELETE",
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/site/widget-keys/:id/sites` (marketing.changeWidgetKeySites) */
+    changeWidgetKeySites: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "PATCH",
+      params: ["id", "add", "remove"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/link-picture` (marketing.copyLinkPicture) */
+    copySiteLinkPicture: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["athletes", "kind", "people", "url"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widgets` (marketing.createSavedWidget) */
+    createSavedWidget: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["name", "settings", "widget"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/news` (marketing.createSiteNews) */
+    createSiteNews: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["post"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys` (marketing.createWidgetKey) */
+    createWidgetKey: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["kind", "name", "sites"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-connect/decline` (marketing.declineWidgetConnect) */
+    declineWidgetConnect: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["code"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `DELETE /marketing/site/widgets/:id` (marketing.deleteSavedWidget) */
+    deleteSavedWidget: {
+      resource: "websiteRevamp",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `DELETE /marketing/site/v2/news/:id` (marketing.deleteSiteNews) */
+    deleteSiteNews: {
+      resource: "websiteRevamp",
+      op: "delete",
+      method: "DELETE",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/assistant/drafts/:id/discard` (marketing.discardSiteDraft) */
+    discardSiteDraft: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-connections/:id/disconnect` (marketing.disconnectWidgetConnection) */
+    disconnectWidgetConnection: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys/:id/dismiss` (marketing.dismissWidgetHost) */
+    dismissWidgetHost: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "host"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/assistant/section-drafts` (marketing.draftSiteSection) */
+    draftSiteSection: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["ask", "locale", "pageId", "sectionId"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/assistant/translation-drafts` (marketing.draftSiteTranslation) */
+    draftSiteTranslation: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["locale", "pageId"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/schedule/include` (marketing.includeInSiteSchedule) */
+    includeInSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/widgets` (marketing.listSavedWidgets) */
+    savedWidgets: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-widgets"],
+    },
+    /** `GET /marketing/site/v2/downloads` (marketing.listSiteDownloads) */
+    siteDownloads: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-downloads"],
+    },
+    /** `GET /marketing/site/v2/images` (marketing.listSiteImages) */
+    siteImages: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-images"],
+    },
+    /** `GET /marketing/site/v2/news` (marketing.listSiteNews) */
+    siteNews: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-news"],
+    },
+    /** `GET /marketing/site/widget-keys` (marketing.listWidgetKeys) */
+    widgetKeys: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "widget-keys"],
+    },
+    /** `POST /marketing/site/v2/assistant/drafts/:id/place` (marketing.placeSiteDraft) */
+    placeSiteDraft: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/news/:id/publish` (marketing.publishSiteNews) */
+    publishSiteNews: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "at", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/downloads` (marketing.registerSiteDownload) */
+    registerSiteDownload: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["fileId", "name"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/images` (marketing.registerSiteImage) */
+    registerSiteImage: {
+      resource: "websiteRevamp",
+      op: "create",
+      method: "POST",
+      params: ["athletes", "fileId", "people"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/v2/schedule/:id/restore` (marketing.restoreSiteSchedule) */
+    restoreSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys/:id/revoke` (marketing.revokeWidgetKey) */
+    revokeWidgetKey: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `POST /marketing/site/widget-keys/:id/rotate` (marketing.rotateWidgetKey) */
+    rotateWidgetKey: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "grace"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/widgets/:id` (marketing.saveSavedWidget) */
+    saveSavedWidget: {
+      resource: "websiteRevamp",
+      op: "update",
+      method: "PUT",
+      params: ["id", "name", "settings", "widget"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/news/:id` (marketing.saveSiteNews) */
+    saveSiteNews: {
+      resource: "websiteRevamp",
+      op: "update",
+      method: "PUT",
+      params: ["id", "post", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PUT /marketing/site/v2/schedule` (marketing.setSiteSchedule) */
+    setSiteSchedule: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "PUT",
+      params: ["runAt", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/v2/assistant/drafts` (marketing.siteAssistantDrafts) */
+    siteAssistantDrafts: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-assistant-drafts"],
+    },
+    /** `GET /marketing/site/v2/coaches/answers` (marketing.siteCoachAnswers) */
+    siteCoachAnswersFor: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      params: ["refs"],
+      key: ["marketing", "site-coach-answers"],
+    },
+    /** `GET /marketing/site/forms` (marketing.siteFormSettings) */
+    siteFormSettings: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-forms"],
+    },
+    /** `GET /marketing/site/v2/news/:id` (marketing.siteNewsPost) */
+    siteNewsPost: {
+      resource: "websiteRevamp",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["marketing", "site-news-post"],
+    },
+    /** `GET /marketing/site/v2/schedule` (marketing.siteSchedule) */
+    siteSchedule: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      key: ["marketing", "site-schedule"],
+    },
+    /** `POST /marketing/site/v2/news/:id/unpublish` (marketing.unpublishSiteNews) */
+    unpublishSiteNews: {
+      resource: "websiteRevamp",
+      op: "action",
+      method: "POST",
+      params: ["id", "version"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `PATCH /marketing/site/v2/images/:key` (marketing.updateSiteImage) */
+    updateSiteImage: {
+      resource: "websiteRevamp",
+      op: "update",
+      method: "PATCH",
+      params: ["key", "athletes", "people"],
+      invalidates: ["websiteRevamp", "marketing"],
+      idempotent: true,
+    },
+    /** `GET /marketing/site/widget-usage` (marketing.widgetUsage) */
+    widgetUsage: {
+      resource: "websiteRevamp",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["marketing", "widget-usage"],
+    },
+    /** `GET /organizations/:id/website-hub` (tenancy.orgSiteHub) */
+    orgSiteHub: {
+      resource: "orgSiteHub",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["tenancy", "org-site-hub"],
+    },
+    /** `PUT /organizations/:id/website-hub` (tenancy.saveOrgSiteHub) */
+    saveOrgSiteHub: {
+      resource: "orgSiteHub",
+      op: "action",
+      method: "PUT",
+      params: ["id", "academyIds", "enabled", "slug"],
+      invalidates: ["orgSiteHub", "tenancy"],
+      idempotent: true,
+    },
+  },
   websiteWords: {
     /** `POST /marketing/site/v2/policies/discard` (marketing.discardSitePolicyDraft) */
     discardSitePolicyDraft: {
@@ -8086,6 +8805,18 @@ export const endpointKeys = {
     infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
     operatorTrail: () => endpointKey(endpointSpecs.opsConsole.operatorTrail),
   },
+  opsWebsite: {
+    opsRosterAdmins: () => endpointKey(endpointSpecs.opsWebsite.opsRosterAdmins),
+    opsSiteTemplate: (key: unknown) => endpointKey(endpointSpecs.opsWebsite.opsSiteTemplate, { key }),
+    opsSiteTemplates: (params: object = {}) => endpointKey(endpointSpecs.opsWebsite.opsSiteTemplates, params),
+    opsSiteWordApprovers: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordApprovers),
+    opsSiteWordLanguages: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordLanguages),
+    opsSiteWordOverriders: (key: unknown) => endpointKey(endpointSpecs.opsWebsite.opsSiteWordOverriders, { key }),
+    opsSiteWordVersions: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordVersions),
+    opsSiteWords: (params: object = {}) => endpointKey(endpointSpecs.opsWebsite.opsSiteWords, params),
+    opsSiteWordsDraft: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordsDraft),
+    opsSiteWordsReseed: () => endpointKey(endpointSpecs.opsWebsite.opsSiteWordsReseed),
+  },
   organizations: {
     myOrganizations: () => endpointKey(endpointSpecs.organizations.myOrganizations),
     organizationHome: (id: unknown) => endpointKey(endpointSpecs.organizations.organizationHome, { id }),
@@ -8322,6 +9053,28 @@ export const endpointKeys = {
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
+  websiteEditor: {
+    siteEditorV2: () => endpointKey(endpointSpecs.websiteEditor.siteEditorV2),
+    siteReferencesFor: (kind: unknown) => endpointKey(endpointSpecs.websiteEditor.siteReferencesFor, { kind }),
+    siteVersion: (id: unknown) => endpointKey(endpointSpecs.websiteEditor.siteVersion, { id }),
+    siteVersions: () => endpointKey(endpointSpecs.websiteEditor.siteVersions),
+  },
+  websiteRevamp: {
+    siteResultTeams: () => endpointKey(endpointSpecs.websiteRevamp.siteResultTeams),
+    teamSite: (teamId: unknown) => endpointKey(endpointSpecs.websiteRevamp.teamSite, { teamId }),
+    savedWidgets: () => endpointKey(endpointSpecs.websiteRevamp.savedWidgets),
+    siteDownloads: () => endpointKey(endpointSpecs.websiteRevamp.siteDownloads),
+    siteImages: () => endpointKey(endpointSpecs.websiteRevamp.siteImages),
+    siteNews: () => endpointKey(endpointSpecs.websiteRevamp.siteNews),
+    widgetKeys: () => endpointKey(endpointSpecs.websiteRevamp.widgetKeys),
+    siteAssistantDrafts: () => endpointKey(endpointSpecs.websiteRevamp.siteAssistantDrafts),
+    siteCoachAnswersFor: (refs: unknown) => endpointKey(endpointSpecs.websiteRevamp.siteCoachAnswersFor, { refs }),
+    siteFormSettings: () => endpointKey(endpointSpecs.websiteRevamp.siteFormSettings),
+    siteNewsPost: (id: unknown) => endpointKey(endpointSpecs.websiteRevamp.siteNewsPost, { id }),
+    siteSchedule: () => endpointKey(endpointSpecs.websiteRevamp.siteSchedule),
+    widgetUsage: (days: unknown) => endpointKey(endpointSpecs.websiteRevamp.widgetUsage, { days }),
+    orgSiteHub: (organizationId: unknown) => endpointKey(endpointSpecs.websiteRevamp.orgSiteHub, { organizationId }),
+  },
   websiteWords: {
     opsPolicyTemplates: () => endpointKey(endpointSpecs.websiteWords.opsPolicyTemplates),
     siteTemplatePreviewFor: (params: object = {}) => endpointKey(endpointSpecs.websiteWords.siteTemplatePreviewFor, params),
@@ -8374,6 +9127,7 @@ export const resourceRoots = {
   messages: ["messages"],
   notifications: ["notifications"],
   ocr: ["ocr"],
+  "ops-website": ["ops-website"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
   opsReleasesLive: ["opsReleasesLive"],
@@ -8381,6 +9135,7 @@ export const resourceRoots = {
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],
+  orgSiteHub: ["tenancy"],
   organizations: ["organizations"],
   personLinks: ["personLinks"],
   playerCard: ["playerCard"],
@@ -8415,12 +9170,15 @@ export const resourceRoots = {
   websiteAsks: ["marketing", "tenancy"],
   websiteCatalogue: ["websiteCatalogue"],
   websiteContentOverview: ["websiteContentOverview"],
+  websiteEditor: ["marketing"],
   websiteFallbacks: ["websiteFallbacks"],
   websitePages: ["websitePages"],
   websitePromotions: ["websitePromotions"],
   websiteProviders: ["websiteProviders"],
   websitePublic: ["websitePublic"],
   websiteRedirects: ["websiteRedirects"],
+  websiteResults: ["competition"],
+  websiteRevamp: ["marketing"],
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
   websiteWords: ["marketing"],

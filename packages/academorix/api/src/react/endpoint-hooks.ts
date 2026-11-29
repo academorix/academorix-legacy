@@ -34,7 +34,7 @@ import { useApi } from "./api-context";
  * Tenant and scope are never in `params`: `validateRegistry()` rejects them before generation.
  */
 
-export interface EndpointQueryOptions<O = unknown> {
+export interface EndpointQueryOptions<O = unknown, S = O> {
   enabled?: boolean;
   /** Keep the last result on screen while the next `params` load (paged and filtered lists). */
   keepPrevious?: boolean;
@@ -48,17 +48,20 @@ export interface EndpointQueryOptions<O = unknown> {
   refetchOnWindowFocus?: boolean;
   /** Poll: a fixed interval in milliseconds, or one decided from the last result (`false` stops). */
   refetchInterval?: number | ((data: O | undefined) => number | false);
+  /** What the screen reads from the cached answer (a Set made per render, one record of a list). */
+  select?: (data: O) => S;
 }
 
-export function useEndpointQuery<P extends object, O>(
+export function useEndpointQuery<P extends object, O, S = O>(
   spec: EndpointSpec,
   params: P,
   call: (api: AcademorixClient, params: P) => Promise<O>,
-  opts: EndpointQueryOptions<O> = {},
+  opts: EndpointQueryOptions<O, S> = {},
 ) {
   const api = useApi();
   const poll = opts.refetchInterval;
-  return useQuery({
+  return useQuery<O, Error, S>({
+    ...(opts.select ? { select: opts.select } : {}),
     queryKey: endpointKey(spec, params),
     queryFn: () => call(api, params),
     enabled: opts.enabled,
@@ -115,6 +118,12 @@ export type WithoutKey<T> = T extends unknown
 export type WriteVariables<I> =
   Record<never, never> extends WithoutKey<I> ? WithoutKey<I> | void : WithoutKey<I>;
 
+/**
+ * What `mutate` takes when the hook fills in fields the wire needs (`at` null, `sites` empty): the
+ * input without its key, with those fields optional.
+ */
+export type WithDefaults<T, K extends keyof T> = Omit<WithoutKey<T>, K> & Partial<Pick<T, K>>;
+
 /** The object `mutate` was given, or an empty one when it was given nothing. */
 function bodyOf(input: unknown): object {
   return typeof input === "object" && input !== null ? input : {};
@@ -138,19 +147,25 @@ export interface EndpointMutationOptions<O = unknown, I = unknown> {
   gcTime?: number;
 }
 
-export function useEndpointMutation<I extends { idempotencyKey: string }, O>(
+/**
+ * `adapt` turns what `mutate` takes into the input, for a hook that keeps the shape a screen
+ * already calls it with (`mutate(id)`: a bare id, not `mutate({ id })`).
+ */
+export function useEndpointMutation<I extends { idempotencyKey: string }, O, V = WriteVariables<I>>(
   spec: EndpointSpec,
   call: (api: AcademorixClient, input: I) => Promise<O>,
-  options: EndpointMutationOptions<O, WriteVariables<I>> = {},
+  options: EndpointMutationOptions<O, V> = {},
+  adapt?: (variables: V) => WithoutKey<I>,
 ) {
   const api = useApi();
   const qc = useQueryClient();
   const { networkMode, onSuccess, gcTime } = options;
-  return useMutation<O, Error, WriteVariables<I>>({
+  return useMutation<O, Error, V>({
     ...(networkMode ? { networkMode, retry: false } : {}),
     ...(gcTime !== undefined ? { gcTime } : {}),
-    mutationFn: (input) => call(api, withIdempotencyKey(bodyOf(input)) as unknown as I),
-    ...(onSuccess ? { onSuccess: (data, input) => onSuccess(data, input) } : {}),
+    mutationFn: (variables) =>
+      call(api, withIdempotencyKey(adapt ? adapt(variables) : bodyOf(variables)) as unknown as I),
+    ...(onSuccess ? { onSuccess: (data, variables) => onSuccess(data, variables) } : {}),
     // settled, not success: an `aborted` write may still have landed, so refresh either way
     onSettled: () =>
       Promise.all(invalidationKeys(spec).map((queryKey) => qc.invalidateQueries({ queryKey }))),

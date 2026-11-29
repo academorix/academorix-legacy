@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { approvalSourceAccepted } from "../security/approval-source";
+import type { AssistantChannel } from "../security/channel-rules";
 import {
   approvalSourceForPress,
   confirmationHash,
@@ -104,7 +105,8 @@ describe("approval sources (threat SA)", () => {
     expect(approvalSourceForPress("telegram", "button")).toBe("channel_button");
     expect(approvalSourceForPress("apple", "button")).toBe("channel_button");
     expect(approvalSourceForPress("email", "link")).toBe("in_app_press");
-    for (const c of ["whatsapp", "telegram", "apple", "email"] as const)
+    const channels: AssistantChannel[] = ["whatsapp", "telegram", "apple", "email"];
+    for (const c of channels)
       expect(approvalSourceAccepted(approvalSourceForPress(c, "text"))).toBe(false);
     // An email has no buttons, and a chat app has no signed-in page.
     expect(approvalSourceAccepted(approvalSourceForPress("email", "button"))).toBe(false);

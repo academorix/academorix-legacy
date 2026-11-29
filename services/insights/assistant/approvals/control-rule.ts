@@ -24,8 +24,9 @@ import type { AssistantChannel } from "../security/channel-rules";
  * source are passed in.
  */
 
-export const CONTROL_ACTIONS = ["approve", "change", "cancel"] as const;
-export type ControlAction = (typeof CONTROL_ACTIONS)[number];
+export type ControlAction = "approve" | "change" | "cancel";
+/** The three controls, in the order every channel draws them. */
+export const CONTROL_ACTIONS: readonly ControlAction[] = ["approve", "change", "cancel"];
 
 /** The channels approval controls are drawn in (the in-app chat has its own approval card). */
 export const CONTROL_CHANNELS: readonly AssistantChannel[] = [

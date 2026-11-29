@@ -226,7 +226,8 @@ const button = (id: string, over: Partial<RedeemPress> = {}): RedeemPress => ({
 });
 
 describe("issueControls", () => {
-  it.each(["whatsapp", "telegram", "apple"] as const)(
+  const chatApps: AssistantChannel[] = ["whatsapp", "telegram", "apple"];
+  it.each(chatApps)(
     "%s: three distinct ids, stored only as hashes, tied to the preview",
     async (channel) => {
       const w = world();
@@ -346,10 +347,11 @@ describe("redeemControl: approve, change, cancel", () => {
     expect(JSON.stringify([w.audits, w.published])).not.toContain("Maya");
   });
 
-  it.each([
+  const declines: ["change" | "cancel", "change" | "cancelled", string][] = [
     ["change", "change", APPROVAL_WORDS.en.change_ask],
     ["cancel", "cancelled", APPROVAL_WORDS.en.cancelled],
-  ] as const)("%s drops the confirmation and is audited", async (action, kind, reply) => {
+  ];
+  it.each(declines)("%s drops the confirmation and is audited", async (action, kind, reply) => {
     const w = world();
     const { ids, input, out } = await issue(w, A, "telegram");
     const r = await redeemControl(w.deps, A, button(ids[action], { channel: "telegram" }));

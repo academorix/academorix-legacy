@@ -7,10 +7,12 @@ import {
   splitChannelText,
   TELEGRAM_LIMITS,
   WHATSAPP_LIMITS,
+  type AppleListItem,
   type AppleMessage,
   type Money,
   type TelegramMessage,
   type WhatsAppMessage,
+  type WhatsAppReplyButton,
 } from "@academorix/domain";
 
 import type { AssistantChannel } from "../security/channel-rules";
@@ -81,18 +83,17 @@ function whatsappControls(text: string, ids: ControlIds, words: ApprovalWords, l
   const parts = splitChannelText(text, L.body);
   const body = parts.pop() ?? "";
   const lead: WhatsAppMessage[] = parts.map((p) => ({ type: "text", text: { body: p } }));
+  const buttons: WhatsAppReplyButton[] = CONTROL_ACTIONS.map((a) => ({
+    type: "reply",
+    reply: { id: ids[a], title: fitChannelText(label(words, a), L.buttonTitle) },
+  }));
   const message: WhatsAppMessage = {
     type: "interactive",
     interactive: {
       type: "button",
       body: { text: body },
       footer: { text: footer },
-      action: {
-        buttons: CONTROL_ACTIONS.map((a) => ({
-          type: "reply" as const,
-          reply: { id: ids[a], title: fitChannelText(label(words, a), L.buttonTitle) },
-        })),
-      },
+      action: { buttons },
     },
   };
   return [...lead, message];
@@ -117,8 +118,18 @@ function telegramControls(text: string, ids: ControlIds, words: ApprovalWords): 
 
 function appleControls(text: string, ids: ControlIds, words: ApprovalWords): AppleMessage[] {
   const L = APPLE_LIMITS;
+  const lead: AppleMessage[] = splitChannelText(text, L.text).map((body) => ({
+    type: "text",
+    body,
+  }));
+  const items: AppleListItem[] = CONTROL_ACTIONS.map((a, order) => ({
+    identifier: ids[a],
+    title: fitChannelText(label(words, a), L.itemTitle),
+    order,
+    style: "icon",
+  }));
   return [
-    ...splitChannelText(text, L.text).map((body) => ({ type: "text" as const, body })),
+    ...lead,
     {
       type: "listPicker",
       receivedMessage: {
@@ -133,12 +144,7 @@ function appleControls(text: string, ids: ControlIds, words: ApprovalWords): App
             title: fitChannelText(words.pickerTitle, L.title),
             order: 0,
             multipleSelection: false,
-            items: CONTROL_ACTIONS.map((a, order) => ({
-              identifier: ids[a],
-              title: fitChannelText(label(words, a), L.itemTitle),
-              order,
-              style: "icon" as const,
-            })),
+            items,
           },
         ],
       },

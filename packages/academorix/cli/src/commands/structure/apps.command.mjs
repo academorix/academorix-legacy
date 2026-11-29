@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: `academorix structure apps`: plans and applies moving every app to the 19 Nov layout (src/{boot,build,components/<name>/,constants,functions,stores,types,styles}, tests in __tests__), framework paths kept.
-// Boundary: --plan writes .generated/structure/apps.json; --apply [--app <name>] applies the committed plan (idempotent: a second run moves nothing); --check fails while the tree differs from the plan or a move or fixup is pending.
+// Boundary: --plan writes .generated/structure/apps.json (--plan --app <name> --from <base> plans that one app from the base commit's files); --apply [--app <name>] applies the committed plan (idempotent: a second run moves nothing); --check fails while the tree differs from the plan or a move or fixup is pending.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 4) and packages/academorix/cli/AGENTS.md (structure commands)
 import { existsSync, readFileSync } from "node:fs";
@@ -49,6 +49,11 @@ export default defineCommand({
   options: {
     ...structureOptions,
     app: { type: "string", summary: "with --apply: only this app (apps/<name>)" },
+    from: {
+      type: "string",
+      summary:
+        "with --plan and --app: plan that app from the files of this commit (the base the restructure started from), replacing its recorded moves",
+    },
   },
   run: async (ctx) => {
     const layout = readLayout();
@@ -57,9 +62,15 @@ export default defineCommand({
       ctx.io.err(`structure apps: no layout for apps/${only}`);
       return 2;
     }
+    const from = typeof ctx.options.from === "string" ? ctx.options.from : null;
+    if (from !== null && (!only || ctx.options.plan !== true)) {
+      ctx.io.err("structure apps: --from needs --plan and --app <name>");
+      return 2;
+    }
     return runStructure(ctx, {
       area: "apps",
-      buildPlan: () => buildAppsPlan(ctx.repoRoot, layout, committedPlan(ctx.repoRoot)),
+      buildPlan: () =>
+        buildAppsPlan(ctx.repoRoot, layout, committedPlan(ctx.repoRoot), { from, only }),
       pending: (plan) => pendingCount(ctx.repoRoot, plan, layout, only),
       apply: (plan) => {
         for (const [name, entry] of Object.entries(plan.apps)) {

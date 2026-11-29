@@ -15,6 +15,8 @@
   before the formatter runs) and `regenerate` steps (a generated file a move makes stale, rebuilt by its own tool).
   No hand edit stays outside it. `structure apps-replay --base <commit>` replays `--apply` on a scratch clone of the
   base and exits 1 unless the result equals the tip byte for byte; run it after any change to the layout or the engine.
+  A layout change that sends an already moved file on is planned with `structure apps --plan --app <name> --from <base>`
+  (that app's moves are re-planned from the base commit's files, so every move still runs from the base path to the final one).
 - Proof rule for every move: no behaviour change. The API inventory and the generated client stay
   unchanged and imports resolve.
 - Commands never read `.env*`, keys or tokens, never print a secret and never push or force.

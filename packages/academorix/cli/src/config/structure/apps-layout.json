@@ -52,6 +52,11 @@
           "file": "apps/wordpress-plugin/README.md",
           "from": "`tests/harness`",
           "to": "`__tests__/harness`"
+        },
+        {
+          "file": "apps/wordpress-plugin/academorix-widgets/includes/widgets.php",
+          "from": "checked by apps/wordpress-plugin/tests.",
+          "to": "checked by apps/wordpress-plugin/__tests__."
         }
       ]
     },
@@ -171,6 +176,31 @@
           "file": "apps/landing/src/components/land/README.md",
           "from": "apps/cms/schemaTypes",
           "to": "apps/cms/src/constants/schema-types"
+        },
+        {
+          "file": "apps/cms/sanity.cli.ts",
+          "from": "GROQ queries live in the landing; the generated types are written beside them.",
+          "to": "GROQ queries live in the landing; the generated types go to its src/types/sanity."
+        },
+        {
+          "file": "apps/cms/sanity.cli.ts",
+          "from": "../landing/lib/sanity/**",
+          "to": "../landing/src/functions/sanity/**"
+        },
+        {
+          "file": "apps/cms/README.md",
+          "from": "`typegen` reads the GROQ in `apps/landing/lib/sanity/**` and writes the result types next to it.",
+          "to": "`typegen` reads the GROQ in `apps/landing/src/functions/sanity/**` and writes the result types to `apps/landing/src/types/sanity/`."
+        },
+        {
+          "file": "apps/cms/runway.yaml",
+          "from": "Its typegen writes into apps/landing/lib/sanity.",
+          "to": "Its typegen reads apps/landing/src/functions/sanity and writes into apps/landing/src/types/sanity."
+        },
+        {
+          "file": "apps/cms/runway.yaml",
+          "from": "apps/landing/lib/sanity and two apps/console files",
+          "to": "apps/landing/src/functions/sanity and two apps/console files"
         }
       ]
     },
@@ -754,6 +784,11 @@
         {
           "from": "styles/",
           "kind": "styles"
+        },
+        {
+          "from": "scripts/lib/",
+          "kind": "assets",
+          "to": "scripts/functions"
         }
       ],
       "aliases": [
@@ -1123,6 +1158,41 @@
           "file": ".gitignore",
           "from": "!apps/landing/lib/marketing/content/docs/legal-v22.generated.ts",
           "to": "!apps/landing/src/constants/marketing/content/docs/legal-v22.generated.ts"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/company-name.test.mjs",
+          "from": "apps/landing/lib/marketing/x.ts",
+          "to": "apps/landing/src/functions/marketing/x.ts"
+        },
+        {
+          "file": "apps/landing/package.json",
+          "from": "scripts/header-volt.test.mjs ",
+          "to": ""
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "((?:src|app)\\/[\\w./-]+\\.test\\.mjs)",
+          "to": "((?:scripts|src|app)\\/[\\w./-]+\\.test\\.mjs)"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "the test script names no file outside scripts/ that does not exist",
+          "to": "the test script names no test file that does not exist at the path it names"
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "const outside = [",
+          "to": "const named = ["
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "outside.includes(",
+          "to": "named.includes("
+        },
+        {
+          "file": "apps/landing/scripts/__tests__/test-wiring.test.mjs",
+          "from": "outside.filter(",
+          "to": "named.filter("
         }
       ],
       "regenerate": [
@@ -1151,6 +1221,11 @@
         {
           "from": "types/",
           "kind": "types"
+        },
+        {
+          "from": "scripts/lib/",
+          "kind": "assets",
+          "to": "scripts/functions"
         }
       ],
       "aliases": [
@@ -1441,7 +1516,23 @@
           "to": "from\\s*\"(?:@\\/src\\/components\\/ai|\\.\\.?)\\/read-failed\""
         }
       ],
-      "testsInto": ["scripts/"]
+      "testsInto": ["scripts/", "store/", "walkthroughs/"]
+    },
+    "e2e": {
+      "rules": [
+        {
+          "from": "a11y/sites-revamp-playwright.config.ts",
+          "kind": "file",
+          "to": "config/sites-revamp-playwright.config.ts"
+        }
+      ],
+      "fixups": [
+        {
+          "file": "apps/e2e/config/sites-revamp-playwright.config.ts",
+          "from": "testDir: \".\",",
+          "to": "testDir: \"../a11y\","
+        }
+      ]
     },
     "console": {
       "rules": [
@@ -1541,6 +1632,26 @@
           "file": "packages/academorix/cli/src/scripts/codemod/stackra-ui/theme-bridge.script.mjs",
           "from": "compile(css, { base: srcDir, onDependency() {} })",
           "to": "compile(css, { base: path.join(srcDir, \"styles\"), onDependency() {} })"
+        },
+        {
+          "file": "apps/console/src-tauri/src/auth.rs",
+          "from": "apps/console/src/lib/return-origin.ts",
+          "to": "apps/console/src/functions/return-origin.ts"
+        },
+        {
+          "file": "apps/console/src-tauri/src/links.rs",
+          "from": "(`lib/workspace-host.ts`)",
+          "to": "(`src/functions/workspace-host.ts`)"
+        },
+        {
+          "file": "apps/console/src-tauri/src/links.rs",
+          "from": "apps/console/src/lib/app-promo.ts",
+          "to": "apps/console/src/functions/app-promo.ts"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/maplibre-mlt.test.mjs",
+          "from": "/repo/apps/console/src/lib/x.ts",
+          "to": "/repo/apps/console/src/functions/x.ts"
         }
       ]
     }

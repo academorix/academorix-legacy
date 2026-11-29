@@ -267,30 +267,65 @@ export function trackedFiles(repoRoot, appDir) {
     .map((f) => f.slice(appDir.length + 1));
 }
 
+/** The tracked files of one app at a commit, relative to it. */
+export function filesAt(repoRoot, ref, appDir) {
+  const out = execFileSync("git", ["ls-tree", "-r", "--name-only", "-z", ref, "--", appDir], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  });
+  return out
+    .split("\0")
+    .filter(Boolean)
+    .map((f) => f.slice(appDir.length + 1));
+}
+
 /**
  * The plan for every app in the layout config. A committed plan's moves stay in the plan (they are the record once
  * applied); fresh moves from the current tree are added, so a second --plan after --apply writes the same file.
+ * `from` re-plans the one app named in `only` from the files of that commit (the base the restructure started from)
+ * and replaces its recorded moves: when a layout change sends a file on from where an applied move put it, the plan
+ * stays a base-to-final record and a replay moves the file once.
  */
-export function buildAppsPlan(repoRoot, layout, committed = null) {
+export function buildAppsPlan(
+  repoRoot,
+  layout,
+  committed = null,
+  { from = null, only = null } = {},
+) {
   const apps = {};
   for (const [name, config] of Object.entries(layout.apps)) {
     const appDir = `apps/${name}`;
-    const files = trackedFiles(repoRoot, appDir);
+    const atBase = from !== null && only === name;
+    const files = atBase ? filesAt(repoRoot, from, appDir) : trackedFiles(repoRoot, appDir);
     const read = (rel) => {
       try {
-        return readFileSync(posix.join(repoRoot, appDir, rel), "utf8");
+        return atBase
+          ? execFileSync("git", ["show", `${from}:${posix.join(appDir, rel)}`], {
+              cwd: repoRoot,
+              encoding: "utf8",
+              maxBuffer: 1 << 28,
+              stdio: ["ignore", "pipe", "ignore"],
+            })
+          : readFileSync(posix.join(repoRoot, appDir, rel), "utf8");
       } catch {
         return "";
       }
     };
     const fresh = planApp(config, files, read);
+    const notes = [...new Set([...(committed?.apps?.[name]?.notes ?? []), ...fresh.notes])].sort();
+    if (atBase) {
+      apps[name] = { moves: fresh.moves, notes };
+      continue;
+    }
     const before = committed?.apps?.[name]?.moves ?? [];
     const placed = new Set(before.map((m) => m.to));
     const seen = new Set(before.map((m) => m.from));
     const moves = [...before];
-    for (const m of fresh.moves) if (!seen.has(m.from) && !placed.has(m.from)) moves.push(m);
+    for (const m of fresh.moves)
+      // a file whose place a recorded move already ends at sits one step before it (a plan re-run before the apply)
+      if (!seen.has(m.from) && !placed.has(m.from) && !placed.has(m.to)) moves.push(m);
     moves.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
-    const notes = [...new Set([...(committed?.apps?.[name]?.notes ?? []), ...fresh.notes])].sort();
     apps[name] = { moves, notes };
   }
   return {

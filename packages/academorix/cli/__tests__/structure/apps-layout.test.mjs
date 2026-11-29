@@ -653,6 +653,84 @@ test("buildAppsPlan and applyApp: moves, rewrites, fixups once, and a second run
   assert.deepEqual(buildAppsPlan(repo, layout, plan), plan);
 });
 
+test("buildAppsPlan from a base commit re-plans one app base to final when a layout change sends an applied file on", () => {
+  const files = {
+    "apps/demo/scripts/lib/run.mjs": "export const run = 1;\n",
+    "apps/demo/scripts/lib/run.test.mjs":
+      'import { run } from "./run.mjs";\nexport const t = run;\n',
+    "apps/demo/scripts/main.mjs": 'import { run } from "./lib/run.mjs";\nexport const m = run;\n',
+  };
+  const first = { rules: [], testsInto: ["scripts/"] };
+  const second = {
+    rules: [{ from: "scripts/lib/", kind: "assets", to: "scripts/functions" }],
+    testsInto: ["scripts/"],
+  };
+  const repo = repoWith(files);
+  const git = (...a) => execFileSync("git", a, { cwd: repo, encoding: "utf8" });
+  git("config", "user.name", "plan test");
+  git("config", "user.email", "plan@example.invalid");
+  git("commit", "-q", "-m", "base");
+  const baseSha = git("rev-parse", "HEAD").trim();
+  const plan1 = buildAppsPlan(repo, { apps: { demo: first } });
+  applyApp({
+    repoRoot: repo,
+    name: "demo",
+    config: first,
+    moves: plan1.apps.demo.moves,
+    format: false,
+  });
+  git("add", "-A");
+  git("commit", "-q", "-m", "tip");
+  assert.ok(existsSync(join(repo, "apps/demo/scripts/lib/__tests__/run.test.mjs")));
+  // planned from the tree, the recorded move of the test stays where the old layout put it: it is left in lib/
+  const stacked = buildAppsPlan(repo, { apps: { demo: second } }, plan1);
+  assert.deepEqual(
+    stacked.apps.demo.moves.map((m) => m.to),
+    ["scripts/lib/__tests__/run.test.mjs", "scripts/functions/run.mjs"].sort(),
+  );
+  // a plan re-run after the base plan, before the apply, adds no second move for a place that is already an end
+  const first2 = buildAppsPlan(repo, { apps: { demo: second } }, plan1, {
+    from: baseSha,
+    only: "demo",
+  });
+  assert.deepEqual(buildAppsPlan(repo, { apps: { demo: second } }, first2), first2);
+  // planned from the base, the recorded plan of that app is replaced by one move per file, base to final
+  const plan2 = buildAppsPlan(repo, { apps: { demo: second } }, plan1, {
+    from: baseSha,
+    only: "demo",
+  });
+  assert.deepEqual(
+    plan2.apps.demo.moves.map((m) => [m.from, m.to]),
+    [
+      ["scripts/lib/run.mjs", "scripts/functions/run.mjs"],
+      ["scripts/lib/run.test.mjs", "scripts/functions/__tests__/run.test.mjs"],
+    ],
+  );
+  // an app that is not named keeps its recorded moves
+  const other = buildAppsPlan(repo, { apps: { demo: first } }, plan1, { from: baseSha, only: "x" });
+  assert.deepEqual(other.apps.demo.moves, plan1.apps.demo.moves);
+  // the replay: the base with that plan reaches the final place in one pass
+  git("checkout", "-q", baseSha);
+  const report = applyApp({
+    repoRoot: repo,
+    name: "demo",
+    config: second,
+    moves: plan2.apps.demo.moves,
+    format: false,
+  });
+  assert.equal(report.moved, 2);
+  assert.deepEqual(report.broken, []);
+  assert.equal(existsSync(join(repo, "apps/demo/scripts/lib")), false);
+  assert.match(
+    readFileSync(join(repo, "apps/demo/scripts/main.mjs"), "utf8"),
+    /"\.\/functions\/run\.mjs"/,
+  );
+  assert.match(
+    readFileSync(join(repo, "apps/demo/scripts/functions/__tests__/run.test.mjs"), "utf8"),
+    /from "\.\.\/run\.mjs"/,
+  );
+});
+
 test("a fixup whose replacement contains its own text is refused", () => {
   const repo = repoWith({ "apps/demo/package.json": "{}\n" });
   assert.throws(

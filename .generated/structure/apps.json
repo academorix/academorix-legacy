@@ -9941,6 +9941,10 @@
           "to": "scripts/__tests__/legal-v22.test.mjs"
         },
         {
+          "from": "scripts/lib/hook-harness.mjs",
+          "to": "scripts/functions/hook-harness.mjs"
+        },
+        {
           "from": "scripts/live-frame.test.mjs",
           "to": "scripts/__tests__/live-frame.test.mjs"
         },
@@ -14474,16 +14478,53 @@
           "to": "scripts/__tests__/intercom-linking.test.mjs"
         },
         {
+          "from": "scripts/lib/__tests__/baseline-dir.test.ts",
+          "to": "scripts/functions/__tests__/baseline-dir.test.ts"
+        },
+        {
+          "from": "scripts/lib/__tests__/png-diff.test.ts",
+          "to": "scripts/functions/__tests__/png-diff.test.ts"
+        },
+        {
+          "from": "scripts/lib/baseline-dir.mjs",
+          "to": "scripts/functions/baseline-dir.mjs"
+        },
+        {
+          "from": "scripts/lib/device-qa-allow.mjs",
+          "to": "scripts/functions/device-qa-allow.mjs"
+        },
+        {
           "from": "scripts/lib/device-qa-allow.test.ts",
-          "to": "scripts/lib/__tests__/device-qa-allow.test.ts"
+          "to": "scripts/functions/__tests__/device-qa-allow.test.ts"
+        },
+        {
+          "from": "scripts/lib/png-diff.mjs",
+          "to": "scripts/functions/png-diff.mjs"
         },
         {
           "from": "scripts/permission-texts.test.mjs",
           "to": "scripts/__tests__/permission-texts.test.mjs"
         },
         {
+          "from": "store/listing.test.ts",
+          "to": "store/__tests__/listing.test.ts"
+        },
+        {
           "from": "types/expo.d.ts",
           "to": "src/types/expo.d.ts"
+        },
+        {
+          "from": "walkthroughs/stories.test.ts",
+          "to": "walkthroughs/__tests__/stories.test.ts"
+        }
+      ],
+      "notes": []
+    },
+    "e2e": {
+      "moves": [
+        {
+          "from": "a11y/sites-revamp-playwright.config.ts",
+          "to": "config/sites-revamp-playwright.config.ts"
         }
       ],
       "notes": []
@@ -15989,8 +16030,9 @@
     "ops": 236,
     "oversight": 322,
     "sites": 227,
-    "landing": 1642,
-    "mobile": 1011,
+    "landing": 1643,
+    "mobile": 1018,
+    "e2e": 1,
     "console": 371
   }
 }

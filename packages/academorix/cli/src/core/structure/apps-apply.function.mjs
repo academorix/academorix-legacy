@@ -306,7 +306,9 @@ export function literalRefs(text, oldDir, newDir, newOf, oldExists) {
     const before = text.slice(Math.max(0, m.index - 40), m.index);
     if (/(?:\bfrom|\bimport|\brequire|\.mock|\bexport\s*\*\s*from)\s*\(?\s*$/.test(before))
       continue;
-    const hits = bases.filter((b) => oldExists(resolve(b.old, m[2])));
+    let hits = bases.filter((b) => oldExists(resolve(b.old, m[2])));
+    // a ./ or ../ string handed to `new URL(p, import.meta.url)` is read from the file's own folder first
+    if (hits.length > 1 && /^\.\.?\//.test(m[2]) && hits[0] === bases[0]) hits = [bases[0]];
     if (hits.length !== 1) continue;
     out.push({
       start: m.index + 1,

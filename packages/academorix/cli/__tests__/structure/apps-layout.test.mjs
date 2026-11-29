@@ -476,6 +476,32 @@ test("replacePathTokens leaves a token after ./ or ../ alone in a file that move
   );
 });
 
+test("literalRefs reads a ../ string from the file's own folder when a root names a file there too", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "scripts/__tests__"), { recursive: true });
+  mkdirSync(join(repo, "src"), { recursive: true });
+  writeFileSync(join(repo, "vite.config.ts"), "");
+  const oldDir = join(repo, "scripts");
+  const newDir = join(repo, "scripts/__tests__");
+  const text =
+    'const SRC = fileURLToPath(new URL("../src/", import.meta.url));\nread("../vite.config.ts");\n';
+  const r = rewriteRelativeRefs(
+    text,
+    (tx) =>
+      literalRefs(
+        tx,
+        oldDir,
+        newDir,
+        () => undefined,
+        (abs) => existsSync(abs),
+      ),
+    oldDir,
+    newDir,
+    () => undefined,
+  );
+  assert.match(r.text, /read\("\.\.\/\.\.\/vite\.config\.ts"\)/);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

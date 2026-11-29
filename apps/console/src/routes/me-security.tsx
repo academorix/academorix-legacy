@@ -249,7 +249,8 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   // once here; never stored anywhere else.
   const [issued, setIssued] = useState<readonly string[]>([]);
   // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769):
-  // a passkey on this session, a code, or a backup code, then the change runs once more.
+  // a passkey on this session, a code, or a backup code, then the change runs once more. Setting up
+  // the first factor needs one too: the code emailed to the member's own address (ACA-2769 D1).
   const retry = useConfirmThenRetry();
   // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
   // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
@@ -433,7 +434,8 @@ export function TwoFactorCard() {
   // Turn off for an account with no password: no password step, the wait on its button.
   const [direct, setDirect] = useState<"disable" | null>(null);
   // Once the account has a factor, a change needs a fresh "Confirm it's you" (ACA-2432, ACA-2769):
-  // a passkey on this session, a code, or a backup code, then the change runs once more.
+  // a passkey on this session, a code, or a backup code, then the change runs once more. Setting up
+  // the first factor needs one too: the code emailed to the member's own address (ACA-2769 D1).
   const retry = useConfirmThenRetry();
   const noPassword = mine?.hasPassword === false;
 
@@ -494,7 +496,12 @@ export function TwoFactorCard() {
     setError(null);
     try {
       if (action === "enable") {
-        const r = await identity.enrollTwoFactor({ password });
+        // A first factor needs a fresh "Confirm it's you" too (ACA-2769 D1: for an account with no
+        // factor, the emailed code); the refusal comes before the password is read, so the same
+        // password goes again once confirmed.
+        const r = await retry.run(t("auth.security.activate"), () =>
+          identity.enrollTwoFactor({ password }),
+        );
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
       } else {
@@ -551,13 +558,17 @@ export function TwoFactorCard() {
     setBusy(true);
     setError(null);
     try {
-      await identity.confirmTwoFactor({ code });
+      // Finishing it needs the same fresh confirm (ACA-2769 D1); past its few minutes identity
+      // refuses, "Confirm it's you" opens, and the code goes once more.
+      await retry.run(t("auth.security.activate"), () => identity.confirmTwoFactor({ code }));
       notify.success(t("auth.security.twoFactorOn"));
       setFlow({ kind: "codes", codes: flow.codes });
       setCode("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
-    } catch {
-      setError(t("auth.twoFactor.invalid"));
+    } catch (err) {
+      // A refusal is not a wrong code: say what it is; a closed dialog says nothing.
+      const line = refusalLine(err, retry, t);
+      if (line !== "") setError(line ?? t("auth.twoFactor.invalid"));
     } finally {
       setBusy(false);
     }

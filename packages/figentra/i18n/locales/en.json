@@ -394,6 +394,7 @@
   "auth.carousel.slideOf": "{n} of {total}",
   "auth.error.network": "We can't reach Academorix right now. Check your connection and try again.",
   "auth.error.secondFactorRequired": "Confirm it's you first with a code from your authenticator app, then try again.",
+  "auth.error.confirmWithEmailedCode": "Confirm it's you first with the code we email you, then try again.",
   "auth.error.secondFactorPasskey": "Confirm it's you first: sign out, sign in again with your passkey, then try again.",
   "auth.error.freshSignIn": "For this change, sign in again first, then try once more.",
   "auth.field.email.invalid": "Enter a valid email address, like name@academy.com.",

@@ -31968,6 +31968,7 @@
   "console.money.r117.drawer.status": "Statut",
   "console.athletes.importUndo.recentUndone": "Rétabli",
   "auth.error.secondFactorRequired": "Confirmez d’abord qu’il s’agit bien de vous avec un code de votre application d’authentification, puis réessayez.",
+  "auth.error.confirmWithEmailedCode": "Confirmez d’abord qu’il s’agit bien de vous avec le code que nous vous envoyons par e-mail, puis réessayez.",
   "console.shell.panelHelp": "Aide",
   "console.care.care.messages.membersPanel": "Dans cette conversation",
   "console.signIn.codeResendIn": "Envoyer un nouveau dans {seconds} s",

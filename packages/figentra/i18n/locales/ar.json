@@ -394,6 +394,7 @@
   "auth.carousel.slideOf": "{n} من {total}",
   "auth.error.network": "تعذّر الوصول إلى Academorix الآن. تحقّق من اتصالك وحاول مرة أخرى.",
   "auth.error.secondFactorRequired": "أكّد هويتك أولًا برمز من تطبيق المصادقة، ثم أعد المحاولة.",
+  "auth.error.confirmWithEmailedCode": "أكّد هويتك أولًا بالرمز الذي نرسله إلى بريدك الإلكتروني، ثم أعد المحاولة.",
   "auth.error.secondFactorPasskey": "أكّد هويتك أولًا: سجّل الخروج، ثم سجّل الدخول مجددًا بمفتاح المرور، وأعد المحاولة.",
   "auth.error.freshSignIn": "لإجراء هذا التغيير، سجّل الدخول مجددًا أولًا، ثم أعد المحاولة.",
   "auth.field.email.invalid": "أدخل بريدًا إلكترونيًا صالحًا، مثل name@academy.com.",

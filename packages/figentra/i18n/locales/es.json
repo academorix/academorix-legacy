@@ -347,6 +347,7 @@
   "auth.carousel.slideOf": "{n} de {total}",
   "auth.error.network": "Ahora mismo no podemos conectar con Academorix. Revisa tu conexión e inténtalo de nuevo.",
   "auth.error.secondFactorRequired": "Primero confirma que eres tú con un código de tu app de autenticación y luego inténtalo de nuevo.",
+  "auth.error.confirmWithEmailedCode": "Primero confirma que eres tú con el código que te enviamos por correo y luego inténtalo de nuevo.",
   "auth.error.secondFactorPasskey": "Primero confirma que eres tú: cierra sesión, vuelve a iniciarla con tu llave de acceso y luego inténtalo de nuevo.",
   "auth.error.freshSignIn": "Para este cambio, vuelve a iniciar sesión primero y luego inténtalo otra vez.",
   "auth.field.email.invalid": "Introduce una dirección de correo válida, como nombre@academia.com.",

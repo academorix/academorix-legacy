@@ -1,8 +1,10 @@
 import { stableErrorCode } from "@academorix/api";
+import { useMySecurity } from "@academorix/api/react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmItsYou } from "./confirm-its-you";
 import {
+  accountHasFactor,
   confirmThenRetry,
   isConfirmDeclined,
   refusalKey,
@@ -15,8 +17,10 @@ import {
  * step: a passkey on this session, an authenticator or backup code, or the emailed code where it
  * counts; the server's step-up marks this session), then run it once more. Render `dialog` once in
  * the card. `message` turns a refusal that is NOT handled that way into its line (an act the
- * mailbox can't confirm: turn on a factor first; a stale session: sign in again), or null; a closed
- * dialog says nothing.
+ * mailbox can't confirm: turn on a factor first; a stale session: sign in again; a refusal that
+ * stands after confirming: confirm again, naming the emailed code for an account with no factor
+ * yet), or null; a closed dialog says nothing. Setting up a first passkey or authenticator runs
+ * through it too (ACA-2769 D1: a session alone never plants one).
  */
 export function useConfirmThenRetry(): {
   run: <T>(reason: string, action: () => Promise<T>) => Promise<T>;
@@ -25,6 +29,8 @@ export function useConfirmThenRetry(): {
 } {
   const [reason, setReason] = useState<string | null>(null);
   const answer = useRef<((ok: boolean) => void) | null>(null);
+  // The account's factors (the dialog reads the same answer): the line for an account with none.
+  const hasFactor = accountHasFactor(useMySecurity().data);
 
   const settle = useCallback((ok: boolean) => {
     const resolve = answer.current;
@@ -49,8 +55,8 @@ export function useConfirmThenRetry(): {
   );
 
   const message = useCallback(
-    (e: unknown) => (isConfirmDeclined(e) ? "declined" : refusalKey(route(e))),
-    [route],
+    (e: unknown) => (isConfirmDeclined(e) ? "declined" : refusalKey(route(e), hasFactor)),
+    [route, hasFactor],
   );
 
   const dialog = (

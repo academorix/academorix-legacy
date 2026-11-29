@@ -323,6 +323,7 @@
   "auth.carousel.slideOf": "{n} از {total}",
   "auth.error.network": "ہم ابھی Academorix تک نہیں پہنچ پا رہے۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
   "auth.error.secondFactorRequired": "پہلے اپنی آتھنٹیکیٹر ایپ کے کوڈ سے تصدیق کریں کہ یہ آپ ہیں، پھر دوبارہ کوشش کریں۔",
+  "auth.error.confirmWithEmailedCode": "پہلے ہمارے ای میل کیے گئے کوڈ سے تصدیق کریں کہ یہ آپ ہیں، پھر دوبارہ کوشش کریں۔",
   "auth.error.secondFactorPasskey": "پہلے تصدیق کریں کہ یہ آپ ہیں: سائن آؤٹ کریں، اپنی پاس کی سے دوبارہ سائن اِن کریں، پھر دوبارہ کوشش کریں۔",
   "auth.error.freshSignIn": "اس تبدیلی کے لیے پہلے دوبارہ سائن اِن کریں، پھر ایک بار پھر کوشش کریں۔",
   "auth.field.email.invalid": "درست ای میل ایڈریس درج کریں، جیسے name@academy.com۔",

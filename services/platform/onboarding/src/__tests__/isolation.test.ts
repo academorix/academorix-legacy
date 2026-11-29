@@ -2,9 +2,9 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { onboarding, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { JourneyRunRow, SampleLoadRow } from "./entities";
-import { getOrm } from "./orm";
+import { authAs, grant, idem, testSlug } from "../../../../lib/testing";
+import { JourneyRunRow, SampleLoadRow } from "../../entities";
+import { getOrm } from "../../orm";
 
 /*
  * Tenant isolation: academy B never sees academy A's runs or sample loads (get, write, summary,

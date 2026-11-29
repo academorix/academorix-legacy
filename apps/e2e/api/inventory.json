@@ -270215,7 +270215,7 @@
     ],
     "name": "SampleStateWire"
    },
-   "source": "services/platform/onboarding/sample.ts:267"
+   "source": "services/platform/onboarding/sample.ts:270"
   },
   {
    "service": "onboarding",
@@ -270399,7 +270399,7 @@
     ],
     "name": "SampleStateWire"
    },
-   "source": "services/platform/onboarding/sample.ts:108"
+   "source": "services/platform/onboarding/sample.ts:111"
   },
   {
    "service": "onboarding",
@@ -270679,7 +270679,7 @@
     ],
     "name": "OnboardingSummaryWire"
    },
-   "source": "services/platform/onboarding/summary.ts:127"
+   "source": "services/platform/onboarding/summary.ts:131"
   },
   {
    "service": "people",

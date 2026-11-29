@@ -73,12 +73,8 @@
     "migrations/2_last_step.up.sql"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": [
-    "entities.ts",
-    "internal.ts",
-    "sample.ts",
-    "start.ts",
-    "summary.ts",
-    "wire.ts"
-  ]
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
+  }
 }

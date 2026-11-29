@@ -2210,7 +2210,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/platform/onboarding/events.ts",
+   "source": "services/platform/onboarding/src/modules/onboarding/events/sample-load-requested.event.ts",
    "subscriptions": [
     {
      "name": "onboarding-sample-load",

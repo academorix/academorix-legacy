@@ -1,9 +1,14 @@
+// Academorix file contract:
+// Purpose: Holds the handler and prepare functions of the generated run endpoints (read, draft, complete, skip, finish later, position, analytics), which run inside the generated wrapper's transaction on the ORM manager and are called by api.ts.
+// Boundary: what run-handlers.service declares and nothing the rest of the onboarding module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { isJourneyId, journeyFunnel, type JourneyId, type StepAnswers } from "@academorix/domain";
 
-import { can, tenantCaller } from "../../lib/authz";
-import { coded } from "../../lib/errors";
-import type { ActionContext } from "../../lib/kit/action";
-import { JourneyRunRow } from "./entities";
+import { can, tenantCaller } from "../../../../../../lib/authz";
+import { coded } from "../../../../../../lib/errors";
+import type { ActionContext } from "../../../../../../lib/kit/action";
+import { JourneyRunRow } from "../../../../entities";
 import {
   applyAction,
   applyDraft,
@@ -14,7 +19,7 @@ import {
   savePositionIn,
   stepIdOf,
   toState,
-} from "./runs";
+} from "./journey-runs.service";
 import type {
   AnalyticsRequest,
   CompleteRequest,
@@ -24,7 +29,7 @@ import type {
   PositionRequest,
   RunRequest,
   StepRequest,
-} from "./wire";
+} from "../../../../wire";
 
 /*
  * The handlers of the eight endpoints the generator writes (the wrappers are in the generated

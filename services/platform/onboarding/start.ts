@@ -5,7 +5,7 @@ import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { startRun } from "./runs";
+import { startRun } from "./src/modules/onboarding/services/journey-runs.service";
 import type { JourneyRunWire } from "./wire";
 
 /*

@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2143,
-  "sourceLines": 443233,
+  "sourceLines": 443291,
   "testFiles": 1255,
   "testLines": 281290,
   "endpoints": 2480
@@ -1099,7 +1099,7 @@
    }
   },
   "onboarding": {
-   "sourceLines": 1592,
+   "sourceLines": 1650,
    "testLines": 1223,
    "casts": {
     "asAny": 0,

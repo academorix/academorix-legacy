@@ -46,7 +46,13 @@ every tenant-owned table — journey runs and sample loads are operational data.
 \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
   resources: {
-    topics: [{ name: "sample-load-requested", export: "sampleLoadRequested", file: "./events" }],
+    topics: [
+      {
+        name: "sample-load-requested",
+        export: "sampleLoadRequested",
+        file: "./src/modules/onboarding/events/sample-load-requested.event",
+      },
+    ],
   },
   endpoints: [
     {
@@ -58,7 +64,10 @@ every tenant-owned table — journey runs and sample loads are operational data.
       request: "{ runId: string }",
       response: "JourneyRunWire",
       typeImports: [{ from: "./wire", names: ["JourneyRunWire"] }],
-      handler: { file: "./handlers", export: "readRunHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "readRunHandler",
+      },
     },
     {
       kind: "action",
@@ -68,11 +77,17 @@ every tenant-owned table — journey runs and sample loads are operational data.
       permission: "member",
       idempotency: { op: "saveOnboardingDraft:{req.runId}" },
       audit: null,
-      prepare: { file: "./handlers", export: "prepareDraft" },
+      prepare: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "prepareDraft",
+      },
       request: "DraftRequest",
       response: "JourneyRunWire",
       typeImports: [{ from: "./wire", names: ["DraftRequest", "JourneyRunWire"] }],
-      handler: { file: "./handlers", export: "saveDraftHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "saveDraftHandler",
+      },
     },
     {
       kind: "action",
@@ -87,11 +102,17 @@ every tenant-owned table — journey runs and sample loads are operational data.
       permission: "member",
       idempotency: { op: "completeOnboardingStep:{req.runId}" },
       audit: null,
-      prepare: { file: "./handlers", export: "prepareComplete" },
+      prepare: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "prepareComplete",
+      },
       request: "CompleteRequest",
       response: "JourneyRunWire",
       typeImports: [{ from: "./wire", names: ["CompleteRequest", "JourneyRunWire"] }],
-      handler: { file: "./handlers", export: "completeStepHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "completeStepHandler",
+      },
     },
     {
       kind: "action",
@@ -109,7 +130,10 @@ every tenant-owned table — journey runs and sample loads are operational data.
       request: "StepRequest",
       response: "JourneyRunWire",
       typeImports: [{ from: "./wire", names: ["StepRequest", "JourneyRunWire"] }],
-      handler: { file: "./handlers", export: "skipStepHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "skipStepHandler",
+      },
     },
     {
       kind: "action",
@@ -127,7 +151,10 @@ every tenant-owned table — journey runs and sample loads are operational data.
       request: "RunRequest",
       response: "JourneyRunWire",
       typeImports: [{ from: "./wire", names: ["RunRequest", "JourneyRunWire"] }],
-      handler: { file: "./handlers", export: "finishLaterHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "finishLaterHandler",
+      },
     },
     {
       kind: "action",
@@ -141,7 +168,10 @@ never change, and a complete run ignores it. Same ownership as every other run w
       request: "PositionRequest",
       response: "JourneyRunWire",
       typeImports: [{ from: "./wire", names: ["PositionRequest", "JourneyRunWire"] }],
-      handler: { file: "./handlers", export: "savePositionHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "savePositionHandler",
+      },
     },
     {
       kind: "query",
@@ -149,11 +179,17 @@ never change, and a complete run ignores it. Same ownership as every other run w
       doc: "Counts only, never who: the academy's owner / admin sees where members stop.",
       http: { method: "GET", path: "/onboarding/analytics", expose: true, auth: true },
       permission: "member",
-      prepare: { file: "./handlers", export: "prepareAnalytics" },
+      prepare: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "prepareAnalytics",
+      },
       request: "AnalyticsRequest",
       response: "JourneyFunnelWire",
       typeImports: [{ from: "./wire", names: ["AnalyticsRequest", "JourneyFunnelWire"] }],
-      handler: { file: "./handlers", export: "analyticsHandler" },
+      handler: {
+        file: "./src/modules/onboarding/services/run-handlers.service",
+        export: "analyticsHandler",
+      },
     },
     {
       kind: "query",

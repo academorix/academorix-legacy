@@ -15,74 +15,6 @@ import type { src } from "./src";
  * behind the `mediaday` module flag (off for the pilot) until its privacy assessment is signed.
  */
 export namespace mediaday {
-    export interface ListPortraitsRequest {
-        athleteId?: string
-        /**
-         * queued | running | succeeded | failed | cancelled
-         */
-        status?: string
-
-        cursor?: string
-        limit?: number
-    }
-
-    /**
-     * * The closed words a failed job may carry. The provider's own failure text (and any error it
-     * * throws) is never stored, logged or returned: `failureCodeOf` maps it onto one of these.
-     * * Written as an explicit union (Encore's parser refuses `(typeof LIST)[number]` once an endpoint
-     * * type reaches it), with a type-level completeness check against the list.
-     */
-    export type PortraitFailureCode = "provider_failed" | "result_unusable" | "files_missing" | "timeout" | "credits_paused" | "ai_off" | "credits_unavailable"
-
-    export interface PortraitWire {
-        id: string
-        athleteId: string
-        status: src.PortraitStatus
-        provider: string
-        method: string
-        /**
-         * How many kit photos the job used.
-         */
-        kitCount: number
-
-        attempts: number
-        /**
-         * A closed word when the job failed, else null; never the provider's own text.
-         */
-        failureCode: PortraitFailureCode | null
-
-        /**
-         * The portrait exists (the job succeeded). It is NOT a promise that anyone may see it.
-         */
-        resultReady: boolean
-
-        /**
-         * Always null in this row (MD-1). A signed link will be handed out here only while the athlete's
-         * photo consent and the separate AI-portrait consent stand (MD-2) and the guardian approved it
-         * (MD-5); until those exist nothing may show a child's portrait.
-         */
-        resultUrl: string | null
-
-        requestedBy: string | null
-        createdAt: string
-        startedAt: string | null
-        finishedAt: string | null
-        updatedAt: string
-    }
-
-    export interface RequestPortraitRequest {
-        idempotencyKey: string
-        athleteId: string
-        /**
-         * The reference photo: the caller's own clean `portrait_reference` upload.
-         */
-        referenceFileId: string
-
-        /**
-         * The real kit photos: the caller's own clean `portrait_kit` uploads, 1 to 6.
-         */
-        kitFileIds: string[]
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -151,5 +83,74 @@ export namespace mediaday {
             const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/portraits`, JSON.stringify(body), {headers})
             return await resp.json() as PortraitWire
         }
+    }
+
+    export interface ListPortraitsRequest {
+        athleteId?: string
+        /**
+         * queued | running | succeeded | failed | cancelled
+         */
+        status?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface RequestPortraitRequest {
+        idempotencyKey: string
+        athleteId: string
+        /**
+         * The reference photo: the caller's own clean `portrait_reference` upload.
+         */
+        referenceFileId: string
+
+        /**
+         * The real kit photos: the caller's own clean `portrait_kit` uploads, 1 to 6.
+         */
+        kitFileIds: string[]
+    }
+
+    /**
+     * * The closed words a failed job may carry. The provider's own failure text (and any error it
+     * * throws) is never stored, logged or returned: `failureCodeOf` maps it onto one of these.
+     * * Written as an explicit union (Encore's parser refuses `(typeof LIST)[number]` once an endpoint
+     * * type reaches it), with a type-level completeness check against the list.
+     */
+    export type PortraitFailureCode = "provider_failed" | "result_unusable" | "files_missing" | "timeout" | "credits_paused" | "ai_off" | "credits_unavailable"
+
+    export interface PortraitWire {
+        id: string
+        athleteId: string
+        status: src.PortraitStatus
+        provider: string
+        method: string
+        /**
+         * How many kit photos the job used.
+         */
+        kitCount: number
+
+        attempts: number
+        /**
+         * A closed word when the job failed, else null; never the provider's own text.
+         */
+        failureCode: PortraitFailureCode | null
+
+        /**
+         * The portrait exists (the job succeeded). It is NOT a promise that anyone may see it.
+         */
+        resultReady: boolean
+
+        /**
+         * Always null in this row (MD-1). A signed link will be handed out here only while the athlete's
+         * photo consent and the separate AI-portrait consent stand (MD-2) and the guardian approved it
+         * (MD-5); until those exist nothing may show a child's portrait.
+         */
+        resultUrl: string | null
+
+        requestedBy: string | null
+        createdAt: string
+        startedAt: string | null
+        finishedAt: string | null
+        updatedAt: string
     }
 }

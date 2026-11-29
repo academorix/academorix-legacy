@@ -15,6 +15,34 @@ import { StreamInOut, BaseClient } from "./base";
  * instances through the `presence-fanout` topic. No database: presence is ephemeral.
  */
 export namespace presence {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.presence = this.presence.bind(this)
+        }
+
+        /**
+         * The one presence stream (3.1): join / leave Rooms, heartbeat, viewing / editing in; Presence
+         * Events out; `agent` shows the Member's own AI in a joined board Room (ADR 0039). Auth is the session (cookie on the console's same-site WebSocket, bearer on
+         * mobile); the tenant is AuthData's — a frame never names one.
+         */
+        public async presence(): Promise<StreamInOut<PresenceInFrame, PresenceOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/presence`)
+        }
+    }
+
+    /**
+     * Inbound frame (flat; narrowed by `parsePresenceClientMessage`).
+     */
+    export interface PresenceInFrame {
+        t: string
+        room?: string
+        state?: string
+    }
+
     export interface ParticipantValue {
         userId: string
         name: string
@@ -25,15 +53,6 @@ export namespace presence {
          * The Member's AI (ADR 0039), stored under `<userId>.ai` next to the Member's own key.
          */
         agent: boolean
-    }
-
-    /**
-     * Inbound frame (flat; narrowed by `parsePresenceClientMessage`).
-     */
-    export interface PresenceInFrame {
-        t: string
-        room?: string
-        state?: string
     }
 
     /**
@@ -52,23 +71,5 @@ export namespace presence {
         mode?: string
         code?: string
         userId?: string
-    }
-
-    export class ServiceClient {
-        private baseClient: BaseClient
-
-        constructor(baseClient: BaseClient) {
-            this.baseClient = baseClient
-            this.presence = this.presence.bind(this)
-        }
-
-        /**
-         * The one presence stream (3.1): join / leave Rooms, heartbeat, viewing / editing in; Presence
-         * Events out; `agent` shows the Member's own AI in a joined board Room (ADR 0039). Auth is the session (cookie on the console's same-site WebSocket, bearer on
-         * mobile); the tenant is AuthData's — a frame never names one.
-         */
-        public async presence(): Promise<StreamInOut<PresenceInFrame, PresenceOutFrame>> {
-            return await this.baseClient.createStreamInOut(`/presence`)
-        }
     }
 }

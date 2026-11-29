@@ -18,573 +18,10 @@ import { makeRecord, StreamIn, BaseClient } from "./base";
  * on for the academy (off by default in staging and production); rules live in `@academorix/domain` (`community/`).
  */
 export namespace community {
-    export interface AlbumPhotoWire {
-        /**
-         * The post the photo belongs to (open it for the caption, comments and reactions).
-         */
-        postId: string
-
-        /**
-         * Its place among the post's photos, from 0.
-         */
-        index: number
-
-        /**
-         * Signed and short-lived.
-         */
-        url: string
-
-        expiresAt: string | null
-        createdAt: string
-    }
-
-    export interface AlbumWire {
-        photos: AlbumPhotoWire[]
-        nextCursor: string | null
-    }
-
-    export interface AudienceWire {
-        kind: string
-        scopePath: string
-        label: string
-        /**
-         * The team's sport (for its pictogram), when the audience is a team with one.
-         */
-        sportKey: string | null
-    }
-
-    export interface AuthorWire {
-        userId: string
-        name: string
-        kind: string
-    }
-
-    export interface CommentWire {
-        id: string
-        targetType: string
-        targetId: string
-        author: AuthorWire
-        mine: boolean
-        body: string
-        state: string
-        holdReason: string | null
-        createdAt: string
-        reactions: ReactionWire[]
-        replies: ReplyWire[]
-        canReply: boolean
-        canReport: boolean
-        canDelete: boolean
-        canModerate: boolean
-    }
-
-    export interface CommunityFrame {
-        /**
-         * `hello` on connect, one of the notice kinds per event, `ping` as a keep-alive.
-         */
-        t: "hello" | CommunityNoticeKind | "ping"
-
-        targetType?: "post" | "live"
-        targetId?: string
-        at?: string
-    }
-
-    export interface CommunityHomeWire {
-        /**
-         * The caller's part: staff, guardian or athlete.
-         */
-        actorKind: string
-
-        /**
-         * An athlete under 18: posts and comments may be held, or off.
-         */
-        minor: boolean
-
-        rulesVersion: number
-        rulesAccepted: boolean
-        /**
-         * Who to ask about moderation; empty until the academy sets it.
-         */
-        moderationContact: string
-
-        /**
-         * Scope paths the caller may post to now (empty = can't post).
-         */
-        postPaths: string[]
-
-        /**
-         * Scope paths the caller may go live on (empty unless video is on and their role allows).
-         */
-        livePaths: string[]
-
-        canComment: boolean
-        canModerate: boolean
-        canOversee: boolean
-        /**
-         * A video provider is configured: clips and live are available.
-         */
-        video: boolean
-
-        quickReactions: string[]
-        /**
-         * Posts by this caller wait for approval (under-18 hold, or the academy's pre-moderation).
-         */
-        postsHeld: boolean
-
-        /**
-         * What the academy still has to name before members can post, comment or go live
-         * (`moderationContact`, `safeguardingLead`); empty = open.
-         */
-        paused: string[]
-
-        /**
-         * The caller may send a post to the academy's public social channels: the academy switched it
-         * on and the caller holds `community.publish_external` (CD-22).
-         */
-        externalPublishing: boolean
-
-        limits: {
-            postChars: number
-            commentChars: number
-            images: number
-            clipSeconds: number
-        }
-    }
-
-    export type CommunityNoticeKind = "comment" | "reaction" | "live" | "post"
-
     /**
      * What an academy still needs before its community can take new content (release gate).
      */
     export type CommunityReadinessGap = "moderationContact" | "safeguardingLead"
-
-    export interface ExternalChannelWire {
-        id: string
-        name: string
-        service: string
-        /**
-         * False when Buffer says it can't post there now (disconnected or locked).
-         */
-        usable: boolean
-    }
-
-    export interface ExternalPublicationWire {
-        id: string
-        postId: string
-        provider: string
-        channelId: string
-        channelName: string
-        channelService: string
-        /**
-         * draft | queue
-         */
-        mode: string
-
-        /**
-         * sending | sent | unconfirmed (never answered: it may be there) | failed (refused: nothing
-         * left) | consent_withdrawn | take_down (removed or under review inside): the last two must be
-         * removed on the channel.
-         */
-        state: string
-
-        /**
-         * The post had photos or a clip: they were not sent.
-         */
-        mediaOmitted: boolean
-
-        publishedByName: string
-        createdAt: string
-        withdrawnAt: string | null
-    }
-
-    export interface ExternalStatusWire {
-        /**
-         * The academy's `community.externalPublishing` setting.
-         */
-        enabled: boolean
-
-        /**
-         * The caller holds `community.publish_external`.
-         */
-        canPublish: boolean
-
-        /**
-         * A Buffer token is stored (never its value).
-         */
-        connected: boolean
-
-        connectedAt: string | null
-        provider: string
-        /**
-         * The account's channels: only for a caller who can publish, while on and connected.
-         */
-        channels: ExternalChannelWire[]
-
-        /**
-         * Why the channels couldn't be read (a fixed sentence), or null.
-         */
-        problem: string | null
-    }
-
-    export interface FeedWire {
-        items: PostWire[]
-        nextCursor: string | null
-    }
-
-    export interface LiveDetailWire {
-        /**
-         * The stream while live, the replay once ended; null when neither is available.
-         */
-        playback: {
-            url: string
-            expiresAt: string
-        } | null
-
-        id: string
-        title: string
-        /**
-         * scheduled | live | ended
-         */
-        state: string
-
-        audience: AudienceWire
-        eventId: string | null
-        startedByName: string
-        startedAt: string | null
-        endedAt: string | null
-        /**
-         * Until when the replay can be watched; null when there is none.
-         */
-        replayUntil: string | null
-
-        mine: boolean
-        /**
-         * Paused for review after a child-safety report: viewers get no video until the safeguarding
-         * lead resumes or ends it. The broadcaster sees "paused for review".
-         */
-        paused: boolean
-
-        canEnd: boolean
-        canReport: boolean
-        canComment: boolean
-        reactions: ReactionWire[]
-    }
-
-    export interface LiveStartWire {
-        /**
-         * For the broadcaster's device, shown once. Never stored or logged.
-         */
-        ingest: {
-            url: string
-            streamKey: string
-        } | null
-
-        id: string
-        title: string
-        /**
-         * scheduled | live | ended
-         */
-        state: string
-
-        audience: AudienceWire
-        eventId: string | null
-        startedByName: string
-        startedAt: string | null
-        endedAt: string | null
-        /**
-         * Until when the replay can be watched; null when there is none.
-         */
-        replayUntil: string | null
-
-        mine: boolean
-        /**
-         * Paused for review after a child-safety report: viewers get no video until the safeguarding
-         * lead resumes or ends it. The broadcaster sees "paused for review".
-         */
-        paused: boolean
-
-        canEnd: boolean
-        canReport: boolean
-        canComment: boolean
-        reactions: ReactionWire[]
-    }
-
-    export interface LiveWire {
-        id: string
-        title: string
-        /**
-         * scheduled | live | ended
-         */
-        state: string
-
-        audience: AudienceWire
-        eventId: string | null
-        startedByName: string
-        startedAt: string | null
-        endedAt: string | null
-        /**
-         * Until when the replay can be watched; null when there is none.
-         */
-        replayUntil: string | null
-
-        mine: boolean
-        /**
-         * Paused for review after a child-safety report: viewers get no video until the safeguarding
-         * lead resumes or ends it. The broadcaster sees "paused for review".
-         */
-        paused: boolean
-
-        canEnd: boolean
-        canReport: boolean
-        canComment: boolean
-        reactions: ReactionWire[]
-    }
-
-    export interface MediaWire {
-        kind: string
-        /**
-         * Signed and short-lived; null while the file is still being checked or prepared.
-         */
-        url: string | null
-
-        expiresAt: string | null
-        ready: boolean
-        durationSeconds: number | null
-    }
-
-    export interface ModerationItemWire {
-        targetType: string
-        targetId: string
-        state: string
-        holdReason: string | null
-        audience: AudienceWire
-        author: AuthorWire
-        /**
-         * The text under review (a moderator's and the DSL's eyes only).
-         */
-        body: string
-
-        createdAt: string
-        /**
-         * Open reports per reason; reporters are never named here.
-         */
-        reports: {
-            reason: string
-            count: number
-            notes: string[]
-        }[]
-
-        reportCount: number
-        /**
-         * A child-safety report or a moderator escalated it to the safeguarding lead.
-         */
-        escalated: boolean
-
-        /**
-         * The decisions this caller can make on it now (the server's answer; show only these).
-         */
-        actions: string[]
-
-        /**
-         * Open reports raised again by members after an earlier one was dismissed (N3): the lead sees
-         * how often; the reporters are never named.
-         */
-        repeatReports: number
-
-        /**
-         * Posts and stories: the post as the moderator sees it.
-         */
-        post: PostWire | null
-
-        /**
-         * Comments: the post or live session they sit on.
-         */
-        parent: {
-            targetType: string
-            targetId: string
-        } | null
-    }
-
-    export interface OversightPostWire {
-        post: PostWire
-        comments: CommentWire[]
-        actions: {
-            action: string
-            reason: string
-            actorName: string
-            at: string
-        }[]
-        /**
-         * What the post said before each edit, oldest first (the safeguarding lead only).
-         */
-        versions: {
-            body: string
-            taggedAthletes: number
-            state: string
-            replacedAt: string
-        }[]
-    }
-
-    export interface PostWire {
-        id: string
-        kind: string
-        state: string
-        holdReason: string | null
-        author: AuthorWire
-        mine: boolean
-        body: string
-        media: MediaWire[]
-        audience: AudienceWire
-        /**
-         * Staff on the audience see every tagged athlete; a family sees only its own.
-         */
-        taggedAthletes: {
-            id: string
-            name: string
-        }[]
-
-        noAthletesConfirmed: boolean
-        sharedPost: SharedPostWire | null
-        commentsOff: boolean
-        commentCount: number
-        reactions: ReactionWire[]
-        createdAt: string
-        editedAt: string | null
-        /**
-         * Stories only.
-         */
-        expiresAt: string | null
-
-        /**
-         * Stories only: coded stickers over the photo or clip; [] for a post.
-         */
-        stickers: StickerJson[]
-
-        seen: boolean
-        /**
-         * Stories, the author only: how many members saw it (never who).
-         */
-        viewCount: number | null
-
-        canComment: boolean
-        /**
-         * Why the caller can't comment, when they can't.
-         */
-        commentBlocked: string | null
-
-        canReact: boolean
-        canShare: boolean
-        canReport: boolean
-        canEdit: boolean
-        canDelete: boolean
-        canModerate: boolean
-        removedReason: string | null
-    }
-
-    export interface ReactionWire {
-        emoji: string
-        count: number
-        mine: boolean
-    }
-
-    export interface ReplyWire {
-        id: string
-        parentCommentId: string
-        author: AuthorWire
-        mine: boolean
-        body: string
-        state: string
-        holdReason: string | null
-        createdAt: string
-        reactions: ReactionWire[]
-        canReport: boolean
-        canDelete: boolean
-        canModerate: boolean
-    }
-
-    export interface SharedPostWire {
-        id: string
-        /**
-         * False when the original was removed, is waiting, or isn't shown to this member.
-         */
-        available: boolean
-
-        author: AuthorWire | null
-        body: string
-        media: MediaWire[]
-        audience: AudienceWire | null
-        createdAt: string | null
-    }
-
-    /**
-     * What a client sends for one sticker.
-     */
-    export interface StickerInput {
-        kind: string
-        emoji?: string | null
-        label?: string | null
-        ours?: number | null
-        theirs?: number | null
-        x: number
-        y: number
-        rotation?: number | null
-        scale?: number | null
-    }
-
-    /**
-     * One sticker as stored (`posts.stickers`) and as sent. Unused fields are null.
-     */
-    export interface StickerJson {
-        kind: StoryStickerKind
-        emoji: string | null
-        label: string | null
-        ours: number | null
-        theirs: number | null
-        /**
-         * 0..1 from the start edge.
-         */
-        x: number
-
-        /**
-         * 0..1 from the top.
-         */
-        y: number
-
-        /**
-         * Degrees, -45..45.
-         */
-        rotation: number
-
-        /**
-         * 0.5..2.
-         */
-        scale: number
-    }
-
-    export interface StoryGroupWire {
-        audience: AudienceWire
-        /**
-         * Oldest first, the order a viewer plays them.
-         */
-        stories: PostWire[]
-
-        unseen: number
-    }
-
-    export type StoryStickerKind = "emoji" | "label" | "score"
-
-    export interface TaggableWire {
-        athleteId: string
-        name: string
-        /**
-         * Photo consent on file (every linked guardian said yes). Without it the athlete can't be tagged.
-         */
-        photoConsent: boolean
-
-        /**
-         * An explicit Video "yes" in the Consent Centre too: needed to be tagged in a clip.
-         */
-        videoConsent: boolean
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -1439,5 +876,568 @@ export namespace community {
     seen: true
 }
         }
+    }
+
+    export interface AlbumPhotoWire {
+        /**
+         * The post the photo belongs to (open it for the caption, comments and reactions).
+         */
+        postId: string
+
+        /**
+         * Its place among the post's photos, from 0.
+         */
+        index: number
+
+        /**
+         * Signed and short-lived.
+         */
+        url: string
+
+        expiresAt: string | null
+        createdAt: string
+    }
+
+    export interface AlbumWire {
+        photos: AlbumPhotoWire[]
+        nextCursor: string | null
+    }
+
+    export interface CommunityHomeWire {
+        /**
+         * The caller's part: staff, guardian or athlete.
+         */
+        actorKind: string
+
+        /**
+         * An athlete under 18: posts and comments may be held, or off.
+         */
+        minor: boolean
+
+        rulesVersion: number
+        rulesAccepted: boolean
+        /**
+         * Who to ask about moderation; empty until the academy sets it.
+         */
+        moderationContact: string
+
+        /**
+         * Scope paths the caller may post to now (empty = can't post).
+         */
+        postPaths: string[]
+
+        /**
+         * Scope paths the caller may go live on (empty unless video is on and their role allows).
+         */
+        livePaths: string[]
+
+        canComment: boolean
+        canModerate: boolean
+        canOversee: boolean
+        /**
+         * A video provider is configured: clips and live are available.
+         */
+        video: boolean
+
+        quickReactions: string[]
+        /**
+         * Posts by this caller wait for approval (under-18 hold, or the academy's pre-moderation).
+         */
+        postsHeld: boolean
+
+        /**
+         * What the academy still has to name before members can post, comment or go live
+         * (`moderationContact`, `safeguardingLead`); empty = open.
+         */
+        paused: string[]
+
+        /**
+         * The caller may send a post to the academy's public social channels: the academy switched it
+         * on and the caller holds `community.publish_external` (CD-22).
+         */
+        externalPublishing: boolean
+
+        limits: {
+            postChars: number
+            commentChars: number
+            images: number
+            clipSeconds: number
+        }
+    }
+
+    export interface ExternalChannelWire {
+        id: string
+        name: string
+        service: string
+        /**
+         * False when Buffer says it can't post there now (disconnected or locked).
+         */
+        usable: boolean
+    }
+
+    export interface ExternalPublicationWire {
+        id: string
+        postId: string
+        provider: string
+        channelId: string
+        channelName: string
+        channelService: string
+        /**
+         * draft | queue
+         */
+        mode: string
+
+        /**
+         * sending | sent | unconfirmed (never answered: it may be there) | failed (refused: nothing
+         * left) | consent_withdrawn | take_down (removed or under review inside): the last two must be
+         * removed on the channel.
+         */
+        state: string
+
+        /**
+         * The post had photos or a clip: they were not sent.
+         */
+        mediaOmitted: boolean
+
+        publishedByName: string
+        createdAt: string
+        withdrawnAt: string | null
+    }
+
+    export interface ExternalStatusWire {
+        /**
+         * The academy's `community.externalPublishing` setting.
+         */
+        enabled: boolean
+
+        /**
+         * The caller holds `community.publish_external`.
+         */
+        canPublish: boolean
+
+        /**
+         * A Buffer token is stored (never its value).
+         */
+        connected: boolean
+
+        connectedAt: string | null
+        provider: string
+        /**
+         * The account's channels: only for a caller who can publish, while on and connected.
+         */
+        channels: ExternalChannelWire[]
+
+        /**
+         * Why the channels couldn't be read (a fixed sentence), or null.
+         */
+        problem: string | null
+    }
+
+    export interface FeedWire {
+        items: PostWire[]
+        nextCursor: string | null
+    }
+
+    export interface LiveDetailWire {
+        /**
+         * The stream while live, the replay once ended; null when neither is available.
+         */
+        playback: {
+            url: string
+            expiresAt: string
+        } | null
+
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface LiveStartWire {
+        /**
+         * For the broadcaster's device, shown once. Never stored or logged.
+         */
+        ingest: {
+            url: string
+            streamKey: string
+        } | null
+
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface LiveWire {
+        id: string
+        title: string
+        /**
+         * scheduled | live | ended
+         */
+        state: string
+
+        audience: AudienceWire
+        eventId: string | null
+        startedByName: string
+        startedAt: string | null
+        endedAt: string | null
+        /**
+         * Until when the replay can be watched; null when there is none.
+         */
+        replayUntil: string | null
+
+        mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
+        canEnd: boolean
+        canReport: boolean
+        canComment: boolean
+        reactions: ReactionWire[]
+    }
+
+    export interface ModerationItemWire {
+        targetType: string
+        targetId: string
+        state: string
+        holdReason: string | null
+        audience: AudienceWire
+        author: AuthorWire
+        /**
+         * The text under review (a moderator's and the DSL's eyes only).
+         */
+        body: string
+
+        createdAt: string
+        /**
+         * Open reports per reason; reporters are never named here.
+         */
+        reports: {
+            reason: string
+            count: number
+            notes: string[]
+        }[]
+
+        reportCount: number
+        /**
+         * A child-safety report or a moderator escalated it to the safeguarding lead.
+         */
+        escalated: boolean
+
+        /**
+         * The decisions this caller can make on it now (the server's answer; show only these).
+         */
+        actions: string[]
+
+        /**
+         * Open reports raised again by members after an earlier one was dismissed (N3): the lead sees
+         * how often; the reporters are never named.
+         */
+        repeatReports: number
+
+        /**
+         * Posts and stories: the post as the moderator sees it.
+         */
+        post: PostWire | null
+
+        /**
+         * Comments: the post or live session they sit on.
+         */
+        parent: {
+            targetType: string
+            targetId: string
+        } | null
+    }
+
+    export interface OversightPostWire {
+        post: PostWire
+        comments: CommentWire[]
+        actions: {
+            action: string
+            reason: string
+            actorName: string
+            at: string
+        }[]
+        /**
+         * What the post said before each edit, oldest first (the safeguarding lead only).
+         */
+        versions: {
+            body: string
+            taggedAthletes: number
+            state: string
+            replacedAt: string
+        }[]
+    }
+
+    export interface StoryGroupWire {
+        audience: AudienceWire
+        /**
+         * Oldest first, the order a viewer plays them.
+         */
+        stories: PostWire[]
+
+        unseen: number
+    }
+
+    export interface TaggableWire {
+        athleteId: string
+        name: string
+        /**
+         * Photo consent on file (every linked guardian said yes). Without it the athlete can't be tagged.
+         */
+        photoConsent: boolean
+
+        /**
+         * An explicit Video "yes" in the Consent Centre too: needed to be tagged in a clip.
+         */
+        videoConsent: boolean
+    }
+
+    export interface CommunityFrame {
+        /**
+         * `hello` on connect, one of the notice kinds per event, `ping` as a keep-alive.
+         */
+        t: "hello" | CommunityNoticeKind | "ping"
+
+        targetType?: "post" | "live"
+        targetId?: string
+        at?: string
+    }
+
+    export type CommunityNoticeKind = "comment" | "reaction" | "live" | "post"
+
+    /**
+     * What a client sends for one sticker.
+     */
+    export interface StickerInput {
+        kind: string
+        emoji?: string | null
+        label?: string | null
+        ours?: number | null
+        theirs?: number | null
+        x: number
+        y: number
+        rotation?: number | null
+        scale?: number | null
+    }
+
+    /**
+     * One sticker as stored (`posts.stickers`) and as sent. Unused fields are null.
+     */
+    export interface StickerJson {
+        kind: StoryStickerKind
+        emoji: string | null
+        label: string | null
+        ours: number | null
+        theirs: number | null
+        /**
+         * 0..1 from the start edge.
+         */
+        x: number
+
+        /**
+         * 0..1 from the top.
+         */
+        y: number
+
+        /**
+         * Degrees, -45..45.
+         */
+        rotation: number
+
+        /**
+         * 0.5..2.
+         */
+        scale: number
+    }
+
+    export type StoryStickerKind = "emoji" | "label" | "score"
+
+    export interface AudienceWire {
+        kind: string
+        scopePath: string
+        label: string
+        /**
+         * The team's sport (for its pictogram), when the audience is a team with one.
+         */
+        sportKey: string | null
+    }
+
+    export interface AuthorWire {
+        userId: string
+        name: string
+        kind: string
+    }
+
+    export interface CommentWire {
+        id: string
+        targetType: string
+        targetId: string
+        author: AuthorWire
+        mine: boolean
+        body: string
+        state: string
+        holdReason: string | null
+        createdAt: string
+        reactions: ReactionWire[]
+        replies: ReplyWire[]
+        canReply: boolean
+        canReport: boolean
+        canDelete: boolean
+        canModerate: boolean
+    }
+
+    export interface MediaWire {
+        kind: string
+        /**
+         * Signed and short-lived; null while the file is still being checked or prepared.
+         */
+        url: string | null
+
+        expiresAt: string | null
+        ready: boolean
+        durationSeconds: number | null
+    }
+
+    export interface PostWire {
+        id: string
+        kind: string
+        state: string
+        holdReason: string | null
+        author: AuthorWire
+        mine: boolean
+        body: string
+        media: MediaWire[]
+        audience: AudienceWire
+        /**
+         * Staff on the audience see every tagged athlete; a family sees only its own.
+         */
+        taggedAthletes: {
+            id: string
+            name: string
+        }[]
+
+        noAthletesConfirmed: boolean
+        sharedPost: SharedPostWire | null
+        commentsOff: boolean
+        commentCount: number
+        reactions: ReactionWire[]
+        createdAt: string
+        editedAt: string | null
+        /**
+         * Stories only.
+         */
+        expiresAt: string | null
+
+        /**
+         * Stories only: coded stickers over the photo or clip; [] for a post.
+         */
+        stickers: StickerJson[]
+
+        seen: boolean
+        /**
+         * Stories, the author only: how many members saw it (never who).
+         */
+        viewCount: number | null
+
+        canComment: boolean
+        /**
+         * Why the caller can't comment, when they can't.
+         */
+        commentBlocked: string | null
+
+        canReact: boolean
+        canShare: boolean
+        canReport: boolean
+        canEdit: boolean
+        canDelete: boolean
+        canModerate: boolean
+        removedReason: string | null
+    }
+
+    export interface ReactionWire {
+        emoji: string
+        count: number
+        mine: boolean
+    }
+
+    export interface ReplyWire {
+        id: string
+        parentCommentId: string
+        author: AuthorWire
+        mine: boolean
+        body: string
+        state: string
+        holdReason: string | null
+        createdAt: string
+        reactions: ReactionWire[]
+        canReport: boolean
+        canDelete: boolean
+        canModerate: boolean
+    }
+
+    export interface SharedPostWire {
+        id: string
+        /**
+         * False when the original was removed, is waiting, or isn't shown to this member.
+         */
+        available: boolean
+
+        author: AuthorWire | null
+        body: string
+        media: MediaWire[]
+        audience: AudienceWire | null
+        createdAt: string | null
     }
 }

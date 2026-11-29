@@ -19,13 +19,6 @@ import { BaseClient, type CallParameters } from "./base";
  * (`expose: false`) that act on the platform, not on an academy's data.
  */
 export namespace config {
-    export interface HealthResponse {
-        ok: true
-        /**
-         * Commit of the running build; the deploy job compares it to the commit it rolled out.
-         */
-        revision: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -75,5 +68,13 @@ export namespace config {
         public async myConfig(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/me/config`, body, options)
         }
+    }
+
+    export interface HealthResponse {
+        ok: true
+        /**
+         * Commit of the running build; the deploy job compares it to the commit it rolled out.
+         */
+        revision: string
     }
 }

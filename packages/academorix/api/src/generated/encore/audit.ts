@@ -13,135 +13,6 @@ import { makeRecord, BaseClient } from "./base";
  * `audit.recorded` (v1, events.ts); this service seals each event onto its tenant's chain.
  */
 export namespace audit {
-    export interface AuditActorWire {
-        userId: string | null
-        personId: string | null
-        name: string
-        role: string
-        onBehalfOf?: {
-            userId: string
-            name: string
-        } | null
-    }
-
-    export interface AuditChainStatusWire {
-        ok: boolean
-        count: number
-        headSeq: number | null
-        headHash: string | null
-        checkedAt: string
-        broken: {
-            seq: number
-            eventId: string
-            reason: string
-        } | null
-    }
-
-    export interface AuditEventViewWire {
-        id: string
-        seq: number
-        tenantId: string
-        scopePath: string
-        actor: AuditActorWire
-        action: string
-        target: AuditTargetWire
-        changes: FieldChangeViewWire[]
-        reason: string | null
-        reasonMasked: boolean
-        redacted: boolean
-        revealable: string | null
-        requestId: string
-        idempotencyKey: string | null
-        ipHash: string | null
-        uaHash: string | null
-        occurredAt: string
-        retention: string
-        retainUntil: string
-        contentDigest: string
-        prevHash: string
-        hash: string
-    }
-
-    export interface AuditLogPageWire {
-        items: AuditEventViewWire[]
-        nextCursor: string | null
-        chain: AuditChainStatusWire
-        canReveal: AuditRevealGrantWire
-        actors: {
-            userId: string
-            name: string
-        }[]
-        scopes: {
-            path: string
-            label: string
-        }[]
-    }
-
-    export interface AuditLogRequest {
-        actorUserId?: string
-        action?: string
-        module?: string
-        retention?: string
-        targetType?: string
-        targetId?: string
-        athleteId?: string
-        from?: string
-        to?: string
-        scopePath?: string
-        q?: string
-        cursor?: string
-        limit?: number
-    }
-
-    export interface AuditRevealGrantWire {
-        pii: boolean
-        special: boolean
-    }
-
-    /**
-     * The log page's KPI group: counts over the caller's granted scopes, newest 24 h / 7 days.
-     */
-    export interface AuditSummaryWire {
-        events24h: number
-        events7d: number
-        security7d: number
-        sensitiveReads7d: number
-        actors7d: number
-    }
-
-    export interface AuditTargetWire {
-        type: string
-        id: string
-        label: string | null
-        athleteId?: string | null
-        eventId?: string | null
-        parent?: {
-            type: string
-            id: string
-        } | null
-    }
-
-    export interface FieldChangeViewWire {
-        field: string
-        before?: any
-        after?: any
-        class: string
-        masked: boolean
-    }
-
-    export interface RecordHistoryWire {
-        targetType: string
-        targetId: string
-        items: AuditEventViewWire[]
-        canReveal: AuditRevealGrantWire
-        chain: AuditChainStatusWire
-    }
-
-    export interface RevealRequest {
-        idempotencyKey: string
-        eventId: string
-        reason: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -228,5 +99,135 @@ export namespace audit {
             const resp = await this.baseClient.callTypedAPI("POST", `/audit/verify`)
             return await resp.json() as AuditChainStatusWire
         }
+    }
+
+    export interface AuditLogRequest {
+        actorUserId?: string
+        action?: string
+        module?: string
+        retention?: string
+        targetType?: string
+        targetId?: string
+        athleteId?: string
+        from?: string
+        to?: string
+        scopePath?: string
+        q?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface RevealRequest {
+        idempotencyKey: string
+        eventId: string
+        reason: string
+    }
+
+    export interface AuditActorWire {
+        userId: string | null
+        personId: string | null
+        name: string
+        role: string
+        onBehalfOf?: {
+            userId: string
+            name: string
+        } | null
+    }
+
+    export interface AuditChainStatusWire {
+        ok: boolean
+        count: number
+        headSeq: number | null
+        headHash: string | null
+        checkedAt: string
+        broken: {
+            seq: number
+            eventId: string
+            reason: string
+        } | null
+    }
+
+    export interface AuditEventViewWire {
+        id: string
+        seq: number
+        tenantId: string
+        scopePath: string
+        actor: AuditActorWire
+        action: string
+        target: AuditTargetWire
+        changes: FieldChangeViewWire[]
+        reason: string | null
+        reasonMasked: boolean
+        redacted: boolean
+        revealable: string | null
+        requestId: string
+        idempotencyKey: string | null
+        ipHash: string | null
+        uaHash: string | null
+        occurredAt: string
+        retention: string
+        retainUntil: string
+        contentDigest: string
+        prevHash: string
+        hash: string
+    }
+
+    export interface AuditLogPageWire {
+        items: AuditEventViewWire[]
+        nextCursor: string | null
+        chain: AuditChainStatusWire
+        canReveal: AuditRevealGrantWire
+        actors: {
+            userId: string
+            name: string
+        }[]
+        scopes: {
+            path: string
+            label: string
+        }[]
+    }
+
+    export interface AuditRevealGrantWire {
+        pii: boolean
+        special: boolean
+    }
+
+    /**
+     * The log page's KPI group: counts over the caller's granted scopes, newest 24 h / 7 days.
+     */
+    export interface AuditSummaryWire {
+        events24h: number
+        events7d: number
+        security7d: number
+        sensitiveReads7d: number
+        actors7d: number
+    }
+
+    export interface AuditTargetWire {
+        type: string
+        id: string
+        label: string | null
+        athleteId?: string | null
+        eventId?: string | null
+        parent?: {
+            type: string
+            id: string
+        } | null
+    }
+
+    export interface FieldChangeViewWire {
+        field: string
+        before?: any
+        after?: any
+        class: string
+        masked: boolean
+    }
+
+    export interface RecordHistoryWire {
+        targetType: string
+        targetId: string
+        items: AuditEventViewWire[]
+        canReveal: AuditRevealGrantWire
+        chain: AuditChainStatusWire
     }
 }

@@ -17,1542 +17,6 @@ import { makeRecord, mustBeSet, BaseClient } from "./base";
  * `humanOnly`: an academy API key can never call it.
  */
 export namespace website {
-    export type ActivityType = "page" | "promotion" | "status" | "provider" | "price" | "structure" | "redirect"
-
-    /**
-     * How an add-on stands on one plan: `kind` is included, price, contract or not_sold.
-     */
-    export interface AddOnOnPlanWire {
-        kind: string
-        amount?: AmountsWire | null
-        setup?: AmountsWire | null
-        includedUnits?: number | null
-        quantity?: number | null
-        perUnit?: AmountsWire | null
-    }
-
-    export interface AddOnWire {
-        id: string
-        name: string
-        kind: string
-        billing: string
-        minimumPlan: string | null
-        /**
-         * live = on sale now; soon / after_launch = not on sale yet; unlisted = never shown.
-         */
-        launchState: string
-
-        perPlan: { [key: string]: AddOnOnPlanWire }
-    }
-
-    export interface AmountWire {
-        amountMinor: number
-        formatted: {
-            en: string
-            ar: string
-            ru: string
-        }
-    }
-
-    export interface AmountsWire {
-        AED?: AmountWire
-        SAR?: AmountWire
-        USD?: AmountWire
-    }
-
-    export interface CatalogueOverview {
-        /**
-         * The one flag: OFF = billing, Stripe and the public catalogue read the code price book.
-         */
-        flagOn: boolean
-
-        /**
-         * What is read right now (by the public endpoint, the promotions' placeholders and, once rewired, billing).
-         */
-        inForce: {
-            source: "code" | "record"
-            version: number
-            effectiveAt: string | null
-        }
-
-        /**
-         * The version the code price book is (its Stripe lookup keys carry it).
-         */
-        codeVersion: number
-
-        /**
-         * False until an operator imports version 1 from the code book.
-         */
-        imported: boolean
-
-        /**
-         * The current record version (the one that would be read with the flag on), or null.
-         */
-        currentVersion: number | null
-
-        versions: VersionWire[]
-        /**
-         * Prices change at 00:00 on the 1st of a month in this zone.
-         */
-        timeZone: string
-
-        minNoticeDays: number
-        /**
-         * The earliest date the editor may offer (a 1st of a month, 30 days or more away).
-         */
-        earliestEffectiveAt: string
-
-        /**
-         * What current subscribers keep when a version takes effect.
-         */
-        subscribersKeep: string[]
-
-        canEdit: boolean
-    }
-
-    export interface ChangeWire {
-        id: string
-        action: string
-        from: string | null
-        to: string | null
-        fields: string[]
-        version: number | null
-        reason: string | null
-        actorUserId: string
-        at: string
-    }
-
-    export type ChipStatus = "live" | "beta_invite" | "coming"
-
-    export interface ContentAuthor {
-        /**
-         * The content engine's user id (not an Ops operator id).
-         */
-        id: string
-
-        /**
-         * Null when the engine did not say.
-         */
-        name: string | null
-    }
-
-    /**
-     * `page` is the page-builder family: page, sport, solution, resource, legal.
-     */
-    export type ContentDocType = "page" | "sport" | "solution" | "resource" | "legal"
-
-    /**
-     * The site languages (fifteen, `locales.ts`; the id is the URL prefix and the content engine's `language`).
-     * Page-level status covers all of them; header button labels keep en / ar / ru (`HeaderLabels`).
-     */
-    export type ContentLocale = "en" | "ar" | "hi" | "ur" | "bn" | "ml" | "fil" | "fa" | "ru" | "zh-hans" | "fr" | "es" | "pt-br" | "de" | "tr"
-
-    export interface Copy {
-        en?: CopyLocale
-        ar?: CopyLocale
-        ru?: CopyLocale
-    }
-
-    export interface CopyLocale {
-        tag?: string
-        text?: string
-        linkLabel?: string
-        dismissLabel?: string
-        ariaLabel?: string
-    }
-
-    export interface DiffResult {
-        version: number
-        against: {
-            version: number
-            source: "record" | "code"
-        }
-        changes: KeyChange[]
-    }
-
-    export type FallbackKind = "prices" | "places_left" | "words" | "promotions" | "navigation" | "settings"
-
-    export interface FoundingOfferWire {
-        key: string
-        plan: string
-        /**
-         * The monthly price during the offer per currency (0 while it is free, the default).
-         */
-        monthly: AmountsWire | null
-
-        /**
-         * The plan's list monthly price: what the academy pays after the free months.
-         */
-        list: AmountsWire | null
-
-        /**
-         * Months free from the start date (`foundingOffer.freeMonths`).
-         */
-        lockMonths: number
-
-        /**
-         * Places (`foundingOffer.places`).
-         */
-        maxGrants: number
-
-        /**
-         * Days of notice before the first charge (`foundingOffer.noticeDays`).
-         */
-        noticeDays: number
-
-        /**
-         * True when nothing is charged during the offer's months.
-         */
-        free: boolean
-
-        /**
-         * Places left: only a number the founding count returns; null when unknown (show none).
-         */
-        placesLeft: number | null
-    }
-
-    export interface HeaderLabels {
-        en: string | null
-        ar: string | null
-        ru: string | null
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export type ImportRowState = "ready" | "exists" | "loop" | "invalid" | "repeated_in_file"
-
-    export interface KeyChange {
-        key: string
-        before: any
-        after: any
-    }
-
-    /**
-     * The languages an editor writes WORDS in (promotion copy, status notes, provider wording): English,
-     * Arabic and Russian. The site has fifteen languages (`locales.ts`); each of the other twelve reads the
-     * English words, so `asLocale` answers `en` for them (and for anything unknown) and never throws.
-     */
-    export type Locale = "en" | "ar" | "ru"
-
-    /**
-     * One language of a page: live, a draft waiting (or never published), or not written.
-     */
-    export type LocaleStatus = "published" | "draft" | "missing"
-
-    export interface LocaleText {
-        en?: string
-        ar?: string
-        ru?: string
-    }
-
-    /**
-     * What Ops shows next to a provider's location: its source, only while the row still says the read value.
-     */
-    export interface LocationSourceWire {
-        sources: string[]
-        readOn: string
-        regionChoice: string | null
-        followUp: string | null
-    }
-
-    export interface PackWire {
-        id: string
-        meter: string
-        units: number
-        billing: string
-        prices: AmountsWire | null
-    }
-
-    export type PageKind = "landing" | "pricing" | "product" | "trust" | "sport" | "solution" | "enterprise" | "legal" | "resources" | "company" | "other"
-
-    export interface PageLanguages {
-        en: LocaleStatus
-        ar: LocaleStatus
-        hi: LocaleStatus
-        ur: LocaleStatus
-        bn: LocaleStatus
-        ml: LocaleStatus
-        fil: LocaleStatus
-        fa: LocaleStatus
-        ru: LocaleStatus
-        "zh-hans": LocaleStatus
-        fr: LocaleStatus
-        es: LocaleStatus
-        "pt-br": LocaleStatus
-        de: LocaleStatus
-        tr: LocaleStatus
-    }
-
-    export interface PageLanguagesPaths {
-        en: string
-        ar: string
-        hi: string
-        ur: string
-        bn: string
-        ml: string
-        fil: string
-        fa: string
-        ru: string
-        "zh-hans": string
-        fr: string
-        es: string
-        "pt-br": string
-        de: string
-        tr: string
-    }
-
-    /**
-     * Where the page stands as a whole, in the order the list reads: scheduled, then waiting changes...
-     */
-    export type PageStatus = "published" | "changes" | "draft" | "missing_language" | "scheduled"
-
-    export interface PlaceholderPreview {
-        offerKey: string
-        locale: string
-        currency: string
-        /**
-         * What `{price}` etc. resolve to right now, from the catalogue in force and the founding count. A placeholder with no value is absent: the sentence holding it is dropped on the site.
-         */
-        values: { [key: string]: string }
-
-        /**
-         * The founding places left (null = unknown or none: `{placesLeft}` is left out).
-         */
-        placesLeft: number | null
-
-        /**
-         * Where the numbers come from: the code price book or an approved version.
-         */
-        source: string
-
-        version: number
-    }
-
-    export interface PlanWire {
-        id: string
-        /**
-         * Enterprise's price is "from".
-         */
-        priceFrom: boolean
-
-        monthly: AmountsWire | null
-        /**
-         * What a yearly period is charged (`annualMonthsCharged` months for twelve, per-month price rounded down to a whole unit).
-         */
-        yearly: AmountsWire | null
-
-        annualMonthsCharged: number
-        capacity: {
-            athletes: number
-            athleteTolerancePct: number
-            academies: number
-            /**
-             * null = unlimited.
-             */
-            branches: number | null
-
-            staffLogins: number | null
-        }
-        athleteOverage: AmountsWire | null
-        allowances: { [key: string]: number }
-        includedAddOns: string[]
-        payFeeBps: number
-        support: {
-            level: string
-            hoursEst: number
-            words: string
-        }
-        minimumTermMonths: number
-    }
-
-    export type ProductStatus = "live" | "coming"
-
-    export interface PromotionUpdateResult {
-        promotion: PromotionWire
-        /**
-         * True when the one asked for was live or approved: a new draft revision was created (or reused).
-         */
-        newRevision: boolean
-    }
-
-    export interface PromotionWire {
-        id: string
-        key: string
-        revision: number
-        revisionOf: string | null
-        name: string
-        kind: string
-        copy: Copy
-        linkHref: string
-        targets: Targets
-        startsAt: string | null
-        endsAt: string | null
-        priority: number
-        liveSource: string
-        offerKey: string
-        /**
-         * The stored state.
-         */
-        state: string
-
-        /**
-         * What it is doing now: scheduled, live or ended are derived from the clock.
-         */
-        shownState: ShownState
-
-        missingLocales: string[]
-        rejectionReason: string | null
-        supersededAt: string | null
-        createdBy: string | null
-        createdAt: string
-        updatedAt: string
-        submittedBy: string | null
-        submittedAt: string | null
-        approvedBy: string | null
-        approvedAt: string | null
-        pausedAt: string | null
-        endedAt: string | null
-        endedBy: string | null
-        /**
-         * Announcement bars only: whether this one wins where bars overlap, and which ones it overlaps.
-         */
-        clash: {
-            winning: boolean
-            clashesWith: string[]
-        } | null
-
-        /**
-         * The viewer may approve it now (holds `website`, it is submitted, and they did not submit it).
-         */
-        canApprove: boolean
-    }
-
-    export interface ProviderWire {
-        key: string
-        name: string
-        group: string
-        /**
-         * The product's own status. Locked: from the code.
-         */
-        productStatus: ProductStatus
-
-        /**
-         * Where the status comes from: "integrations:<id>" (the domain catalogue) or "declared in code".
-         */
-        statusSource: string
-
-        /**
-         * The owner's rule (2026-11-15) for this provider, where one was given.
-         */
-        ownerRule: ProductStatus | "never_shown" | null
-
-        /**
-         * True where the code's status differs from the owner's rule (the code wins; Ops shows the gap).
-         */
-        disagreesWithOwner: boolean
-
-        showOnSite: boolean
-        wording: LocaleText
-        /**
-         * The effective flag: locked to the code's answer where `subprocessorLock` is set.
-         */
-        subprocessor: boolean
-
-        /**
-         * `never` (owner rule) or `from_code` (a managed account the code proves): not editable. Null = the operator decides.
-         */
-        subprocessorLock: "never" | "from_code" | null
-
-        /**
-         * What proves a locked value.
-         */
-        subprocessorEvidence: string | null
-
-        processingLocation: string | null
-        /**
-         * Where `processingLocation` was read (ACA-1088): the provider's pages and the day they were read, while
-         * the row still says exactly that text. Null for a location an operator wrote, or none at all.
-         */
-        locationSource: LocationSourceWire | null
-
-        purpose: LocaleText
-        changedBy: string | null
-        changedAt: string | null
-    }
-
-    export interface PublicCatalogue {
-        /**
-         * ACA-2135: the sign-up policy the landing follows. `inviteOnly` is the Ops-global setting
-         * `signup.inviteOnly` in force (off by default): while it is on, every "Start free trial" call to
-         * action on the site reads "Book a demo".
-         */
-        signup: {
-            inviteOnly: boolean
-        }
-
-        /**
-         * `public, max-age=60`.
-         */
-        cacheControl: string
-
-        version: number
-        /**
-         * The day the owner decided this version (the code book's date, or the day a record version was approved).
-         */
-        decidedOn: string | null
-
-        /**
-         * "code" = the price book in code; "record" = an approved version.
-         */
-        source: string
-
-        effectiveAt: string | null
-        currencies: string[]
-        locales: string[]
-        plans: PlanWire[]
-        addOns: AddOnWire[]
-        packs: PackWire[]
-        usage: UsageWire[]
-        trial: {
-            days: number
-            plan: string
-            cardNeeded: boolean
-            messagesHeld: boolean
-            /**
-             * The trial's athlete cap; null = no cap.
-             */
-            athletesHardStop: number | null
-
-            allowances: { [key: string]: number }
-        }
-        foundingOffers: FoundingOfferWire[]
-    }
-
-    export interface PublicFallbackCounted {
-        kind: FallbackKind
-        path: string
-        locale: ContentLocale | null
-        /**
-         * The day (UTC) the count belongs to.
-         */
-        day: string
-
-        /**
-         * What is counted for that kind, path, language and day, this report included.
-         */
-        count: number
-    }
-
-    export interface PublicPrivacyLead {
-        /**
-         * Null while no valid role address is set.
-         */
-        contact: PublicPrivacyLeadContact | null
-
-        /**
-         * `public, max-age=60`.
-         */
-        cacheControl: string
-    }
-
-    /**
-     * The contact as shown: a role's name and a role address, never a person's own details.
-     */
-    export interface PublicPrivacyLeadContact {
-        name: string
-        email: string
-    }
-
-    export interface PublicPromotion {
-        key: string
-        kind: string
-        priority: number
-        /**
-         * The locale the words are in (English where the asked one has none).
-         */
-        locale: Locale
-
-        tag: string
-        text: string
-        linkLabel: string
-        href: string
-        dismissLabel: string
-        ariaLabel: string
-        endsAt: string | null
-        /**
-         * Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one.
-         */
-        dismissKey: string
-    }
-
-    export interface PublicPromotions {
-        path: string
-        locale: Locale
-        generatedAt: string
-        promotions: PublicPromotion[]
-        /**
-         * `public, max-age=60`.
-         */
-        cacheControl: string
-    }
-
-    export interface PublicProvider {
-        key: string
-        name: string
-        /**
-         * Display wording per locale (the name where an operator wrote none).
-         */
-        wording: {
-            en: string
-            ar: string
-            ru: string
-        }
-
-        /**
-         * The product's own status (locked; from the integrations catalogue or the code).
-         */
-        status: "live" | "coming"
-
-        subprocessor: boolean
-        processingLocation: string | null
-        purpose: {
-            en?: string
-            ar?: string
-            ru?: string
-        }
-    }
-
-    export interface PublicProviderGroup {
-        group: string
-        providers: PublicProvider[]
-    }
-
-    export interface PublicProviders {
-        groups: PublicProviderGroup[]
-        /**
-         * `public, max-age=60`.
-         */
-        cacheControl: string
-    }
-
-    export interface PublicRedirectHitCounted {
-        from: string
-        counted: boolean
-    }
-
-    export interface PublicRedirects {
-        /**
-         * Bumped with every change (the number of the newest change), so the edge can tell when to reload.
-         */
-        version: string
-
-        generatedAt: string
-        rules: RedirectRule[]
-        /**
-         * `public, max-age=60`.
-         */
-        cacheControl: string
-    }
-
-    export interface PublicStatus {
-        key: string
-        kind: string
-        status: string
-        note: {
-            en?: string
-            ar?: string
-            ru?: string
-        }
-    }
-
-    export interface PublicStatuses {
-        statuses: PublicStatus[]
-        /**
-         * `public, max-age=60`.
-         */
-        cacheControl: string
-    }
-
-    export interface PublishCheck {
-        key: "complete" | "governance" | "charged" | "stripe" | "effective_date" | "second_operator"
-        label: string
-        ok: boolean
-        /**
-         * Not yet decidable (no effective date chosen, not yet submitted): shown as waiting, blocks publish.
-         */
-        pending: boolean
-
-        problems: string[]
-    }
-
-    export interface RedirectCheck {
-        state: RedirectCheckState
-        /**
-         * Number of hops to the end (1 = direct).
-         */
-        hops: number
-
-        /**
-         * The path where the chain ends.
-         */
-        finalTarget: string | null
-
-        /**
-         * For a chain: point the first redirect straight at the end.
-         */
-        suggestedTo: string | null
-
-        /**
-         * For a loop: the paths round the circle, starting and ending at the same one.
-         */
-        loopPath: string[]
-    }
-
-    export type RedirectCheckState = "clean" | "chain" | "target_not_published" | "loop"
-
-    /**
-     * The document the landing edge reads (`GET /website/public/redirects`).
-     */
-    export interface RedirectRule {
-        from: string
-        to: string
-        status: 301 | 302
-        /**
-         * Also applies under every language prefix (/ar, /hi, /ru ...).
-         */
-        locales: boolean
-    }
-
-    export type SectionChange = "none" | "changed" | "added" | "removed"
-
-    export type ShownState = StoredState | "scheduled" | "live"
-
-    export interface StatusWire {
-        key: string
-        label: string
-        kind: string
-        status: ChipStatus
-        notes: {
-            en?: string
-            ar?: string
-            ru?: string
-        }
-        /**
-         * "coming" when the product code says it is not built: the chip cannot be set higher.
-         */
-        codeCeiling: "coming" | null
-
-        changedBy: string | null
-        changedAt: string
-        reason: string | null
-    }
-
-    export type StoredState = "draft" | "submitted" | "approved" | "rejected" | "paused" | "ended"
-
-    export interface StripeDryRun {
-        dryRun: true
-        version: number
-        comparedWith: number | null
-        /**
-         * "record" (a stored version), "code" (the price book in code) or null (nothing to compare with).
-         */
-        comparedWithSource: "record" | "code" | null
-
-        total: number
-        /**
-         * Objects whose product / currency / interval / amount match the previous version: reuse its price.
-         */
-        unchanged: number
-
-        /**
-         * New or changed amounts: a new Stripe price would be created under this version's lookup key.
-         */
-        create: number
-
-        meters: number
-        items: {
-            lookupKey: string
-            object: string
-            currency: string | null
-            interval: string | null
-            unitAmountMinor: number | null
-            action: "create" | "reuse"
-            previousAmountMinor: number | null
-        }[]
-    }
-
-    export interface StructureChange {
-        kind: "moved" | "topic_added" | "topic_removed" | "topic_changed" | "header_changed" | "bar_added"
-        href: string
-        /**
-         * The topic label, the new neighbour or the language, as the kind says.
-         */
-        detail: string | null
-    }
-
-    /**
-     * One edit of the structure draft. `op` says which fields apply.
-     */
-    export interface StructureEdit {
-        op: "set_topics" | "set_header_cta" | "move" | "start_bar" | "copy_bar"
-        /**
-         * The page the edit is about.
-         */
-        href: string
-
-        /**
-         * set_topics: the whole list (English; other languages draw their words from the dictionary).
-         */
-        topics?: StructureTopic[]
-
-        /**
-         * set_header_cta: words per language (a null clears that language) and the target.
-         */
-        labels?: HeaderLabels
-
-        goesTo?: string | null
-        /**
-         * move: the menu key and the page it follows (null = first).
-         */
-        menu?: string
-
-        after?: string | null
-        /**
-         * copy_bar: the page whose bar is copied.
-         */
-        from?: string
-    }
-
-    export interface StructureGroup {
-        key: string
-        label: string
-        /**
-         * A menu with a panel, or a single link with no menu.
-         */
-        kind: "menu" | "single"
-
-        pages: StructurePage[]
-    }
-
-    export interface StructureHeaderCta {
-        /**
-         * The button's words per language (null where the language has none).
-         */
-        labels: HeaderLabels
-
-        /**
-         * Where it goes (the same in every language).
-         */
-        href: string | null
-    }
-
-    export interface StructureLinkCheck {
-        checkedAt: string
-        links: number
-        problems: StructureProblem[]
-        warnings: StructureWarning[]
-    }
-
-    export interface StructurePage {
-        href: string
-        name: string
-        /**
-         * Has a product bar entry.
-         */
-        hasBar: boolean
-
-        topics: StructureTopic[]
-        /**
-         * The neighbours in the menu group's order; null at the ends.
-         */
-        previous: string | null
-
-        next: string | null
-        headerCta: StructureHeaderCta | null
-        /**
-         * Links on the page's own bar and header button that were checked, and how many reach nothing.
-         */
-        links: number
-
-        brokenLinks: number
-    }
-
-    export interface StructureProblem {
-        code: StructureProblemCode
-        /**
-         * Where the link sits: `menu:sports`, `footer`, `bar:/product/schedule`, `cta`...
-         */
-        where: string
-
-        /**
-         * The label of the item that holds it, when it has one.
-         */
-        label: string | null
-
-        href: string
-        blocking: boolean
-    }
-
-    export type StructureProblemCode = "broken_link"
-
-    export interface StructureTopic {
-        label: string
-        /**
-         * The anchor on the same page (`#id` without the hash).
-         */
-        id: string | null
-
-        /**
-         * Another page, instead of an anchor.
-         */
-        href: string | null
-
-        coming: boolean
-    }
-
-    export interface StructureWarning {
-        code: StructureWarningCode
-        href: string
-        name: string
-    }
-
-    export type StructureWarningCode = "no_product_bar"
-
-    export interface Targets {
-        mode: "all" | "groups" | "paths"
-        groups: string[]
-        paths: string[]
-        excludePaths: string[]
-    }
-
-    export interface UsageWire {
-        key: string
-        unit: string
-        per: number
-        allowance: string | null
-        overage: AmountsWire | null
-    }
-
-    export type VersionAction = "published" | "draft_saved" | "restored" | "draft_discarded" | "other"
-
-    export interface VersionChecks {
-        version: number
-        /**
-         * The six publish checks, in the order the board shows them.
-         */
-        checks: PublishCheck[]
-
-        /**
-         * All six pass: the version can be scheduled (a date still has to be chosen if it has none).
-         */
-        canPublish: boolean
-
-        /**
-         * The date the checks were judged on: the one asked for, else the version's own.
-         */
-        effectiveAt: string | null
-
-        subscribersKeep: string[]
-    }
-
-    export interface VersionDetail {
-        version: VersionWire
-        content: any
-        /**
-         * Blocking problems right now (empty = it could be submitted).
-         */
-        problems: string[]
-    }
-
-    export interface VersionUpdateResult {
-        version: VersionWire
-        /**
-         * Changed keys against what the draft held before this edit.
-         */
-        changedKeys: string[]
-
-        /**
-         * Blocking problems of the draft now (an edit never fails on them; submit does).
-         */
-        problems: string[]
-    }
-
-    export interface VersionWire {
-        version: number
-        /**
-         * The stored state.
-         */
-        state: string
-
-        /**
-         * What it is doing now: scheduled, current and superseded are derived from the clock.
-         */
-        shownState: string
-
-        basedOn: number | null
-        note: string | null
-        effectiveAt: string | null
-        rejectionReason: string | null
-        createdBy: string
-        createdAt: string
-        updatedAt: string
-        submittedBy: string | null
-        submittedAt: string | null
-        approvedBy: string | null
-        approvedAt: string | null
-        scheduledBy: string | null
-        scheduledAt: string | null
-        /**
-         * The viewer may approve it now (holds `website`, it is submitted, and they did not submit it).
-         */
-        canApprove: boolean
-    }
-
-    export interface WebsiteActivityEntry {
-        id: string
-        at: string
-        type: ActivityType
-        /**
-         * What happened, as the history recorded it: `publish`, `schedule`, `approve`, `set`...
-         */
-        action: string
-
-        /**
-         * The address, key or name it is about (`/pricing`, `founding_announcement`, `/football`).
-         */
-        subject: string
-
-        from: string | null
-        to: string | null
-        /**
-         * Field names only, never words.
-         */
-        fields: string[]
-
-        version: number | null
-        reason: string | null
-        /**
-         * An Ops operator id (the screen names it from the roster); null when the content engine did it.
-         */
-        actorUserId: string | null
-
-        /**
-         * Set for a change made in the content engine.
-         */
-        engineAuthor: ContentAuthor | null
-
-        source: "ops" | "content_engine"
-    }
-
-    export interface WebsiteActivityList {
-        entries: WebsiteActivityEntry[]
-        /**
-         * Every entry in the period, before the filters.
-         */
-        total: number
-
-        /**
-         * Entries after the filters.
-         */
-        matched: number
-
-        next: string | null
-        /**
-         * Content-engine entries are missing (it did not answer): the screen says so.
-         */
-        engineAvailable: boolean
-
-        canEdit: boolean
-    }
-
-    export interface WebsiteChangeSummary {
-        locale: ContentLocale
-        sectionKey: string | null
-        sectionLabel: string | null
-        change: "changed" | "added" | "removed" | "document"
-        /**
-         * Words that differ (0 for a removed section).
-         */
-        words: number
-    }
-
-    export interface WebsiteCheck {
-        /**
-         * `links`, `required`, `languages`, `prices`.
-         */
-        id: "links" | "required" | "languages" | "prices"
-
-        ok: boolean
-        /**
-         * Blocks the publish (a failing `languages` only informs).
-         */
-        blocking: boolean
-
-        /**
-         * Every failure, with the section and the fix.
-         */
-        problems: WebsiteCheckProblem[]
-    }
-
-    export interface WebsiteCheckProblem {
-        locale: ContentLocale | null
-        sectionKey: string | null
-        sectionLabel: string | null
-        /**
-         * Machine code: `broken_link`, `missing_field`, `section_mismatch`, `typed_price`.
-         */
-        code: "broken_link" | "missing_field" | "section_mismatch" | "typed_price"
-
-        /**
-         * The link address or the field name.
-         */
-        subject: string
-    }
-
-    export interface WebsiteContentOverview {
-        source: "sanity" | "fake"
-        engine: {
-            state: "ok" | "unreachable"
-            checkedAt: string
-            /**
-             * The time the counts below were read (older than `checkedAt` when the engine is down).
-             */
-            asOf: string | null
-        }
-        pages: {
-            total: number
-            published: number
-            drafts: number
-            scheduled: number
-            changes: number
-            missingLanguage: number
-            missingByLocale: {
-                en: number
-                ar: number
-                hi: number
-                ur: number
-                bn: number
-                ml: number
-                fil: number
-                fa: number
-                ru: number
-                "zh-hans": number
-                fr: number
-                es: number
-                "pt-br": number
-                de: number
-                tr: number
-            }
-        } | null
-        structure: {
-            menuGroups: number
-            barTopics: number
-            checkedAt: string | null
-            pagesWithoutBar: string[]
-            problems: number
-            unpublishedChanges: number
-        } | null
-        redirects: {
-            total: number
-            hits7d: number
-            loops: number
-            chains: number
-        }
-        fallbacks: {
-            count: number
-            oldestSince: string | null
-        }
-        recent: WebsiteActivityEntry[]
-        canEdit: boolean
-    }
-
-    export interface WebsiteFallbackItem {
-        id: string
-        kind: FallbackKind
-        /**
-         * The page it was served on.
-         */
-        where: string
-
-        /**
-         * What the visitor saw instead: `code_copy`, `last_known`, `english_only`, `none`.
-         */
-        visitorsSee: "code_copy" | "last_known" | "english_only" | "none"
-
-        /**
-         * The language where it applies (words), or null for every language.
-         */
-        locale: ContentLocale | null
-
-        since: string
-        lastSeen: string
-        /**
-         * Reports in the last 7 days (0 for what Ops found itself).
-         */
-        hits: number
-
-        /**
-         * `reported` by the site, `found` by Ops reading the content.
-         */
-        origin: "reported" | "found"
-    }
-
-    export interface WebsiteFallbackReport {
-        checkedAt: string
-        items: WebsiteFallbackItem[]
-        /**
-         * The oldest `since`, or null when there is nothing.
-         */
-        oldestSince: string | null
-
-        engineAvailable: boolean
-    }
-
-    export interface WebsitePageCounts {
-        all: number
-        /**
-         * Pages with changes waiting.
-         */
-        changes: number
-
-        missingLanguage: number
-        scheduled: number
-        /**
-         * Pages that were never published (a draft only).
-         */
-        drafts: number
-    }
-
-    export interface WebsitePageDetail {
-        page: WebsitePageRow
-        sections: WebsiteSectionRow[]
-        history: WebsitePageVersion[]
-        publish: WebsitePublishPreview
-        /**
-         * Words the page cannot show: the listed languages read English.
-         */
-        visitorsSeeEnglish: ContentLocale[]
-
-        /**
-         * For the preview pane: `<origin><path>` per language.
-         */
-        previewOrigin: string
-
-        previewPaths: PageLanguagesPaths
-        canEdit: boolean
-        source: "sanity" | "fake"
-    }
-
-    export interface WebsitePageRow {
-        /**
-         * `<docType>:<slug>`.
-         */
-        key: string
-
-        docType: ContentDocType
-        slug: string
-        /**
-         * The public address, e.g. `/pricing` (`/` for the home page).
-         */
-        address: string
-
-        title: string
-        kind: PageKind
-        languages: PageLanguages
-        /**
-         * Languages with no document at all (visitors there read English).
-         */
-        missingLocales: ContentLocale[]
-
-        /**
-         * Languages with changes waiting (a draft that differs from, or has no, live copy).
-         */
-        draftLocales: ContentLocale[]
-
-        status: PageStatus
-        /**
-         * An ISO instant when `status` is `scheduled`.
-         */
-        scheduledFor: string | null
-
-        lastEditedAt: string | null
-        lastEditedBy: ContentAuthor | null
-        /**
-         * The words are approved by legal: shown as a note, edited like any other page.
-         */
-        legal: boolean
-
-        /**
-         * Opens the document in the editor (new tab).
-         */
-        editUrl: string
-    }
-
-    export interface WebsitePageVersion {
-        /**
-         * The content engine's transaction id: pass it to restore.
-         */
-        revision: string
-
-        locale: ContentLocale
-        action: VersionAction
-        /**
-         * Top-level fields the change touched (names only).
-         */
-        fields: string[]
-
-        at: string
-        by: ContentAuthor | null
-        /**
-         * A running number over the published versions of this page and language; null for other entries.
-         */
-        version: number | null
-
-        /**
-         * The live copy can be restored as a new draft.
-         */
-        restorable: boolean
-    }
-
-    export interface WebsitePagesList {
-        pages: WebsitePageRow[]
-        /**
-         * After the type, language, status, editor and search filters.
-         */
-        total: number
-
-        /**
-         * Over every page (the tabs).
-         */
-        counts: WebsitePageCounts
-
-        /**
-         * Types present, for the filter.
-         */
-        types: PageKind[]
-
-        /**
-         * Page numbers: `limit` (default 50) and `cursor` (the offset, as a string).
-         */
-        next: string | null
-
-        canEdit: boolean
-        /**
-         * `sanity` live, `fake` the local stand-in (tests, local work, previews).
-         */
-        source: "sanity" | "fake"
-
-        /**
-         * The landing's origin, for the preview.
-         */
-        previewOrigin: string
-    }
-
-    export interface WebsitePublishPreview {
-        docType: ContentDocType
-        slug: string
-        /**
-         * The languages that would go live (those with a draft, narrowed by the request).
-         */
-        locales: ContentLocale[]
-
-        changes: WebsiteChangeSummary[]
-        checks: WebsiteCheck[]
-        /**
-         * False while a blocking check fails or there is nothing to publish.
-         */
-        canPublish: boolean
-
-        /**
-         * Languages that stay as they are.
-         */
-        unchanged: ContentLocale[]
-    }
-
-    export interface WebsitePublishResult {
-        page: WebsitePageRow
-        published: ContentLocale[]
-        /**
-         * What changed, as the preview said.
-         */
-        changes: WebsiteChangeSummary[]
-    }
-
-    export interface WebsiteRedirect {
-        id: string
-        from: string
-        to: string
-        status: 301 | 302
-        kind: "permanent" | "temporary"
-        /**
-         * Also applies under every language prefix (/ar, /hi, /ru ...).
-         */
-        locales: boolean
-
-        hits30d: number
-        /**
-         * An Ops operator id; null = from the site's own configuration.
-         */
-        addedBy: string | null
-
-        addedAt: string
-        updatedAt: string
-        check: RedirectCheck
-    }
-
-    export interface WebsiteRedirectCounts {
-        all: number
-        problems: number
-        permanent: number
-        temporary: number
-        chains: number
-        notPublished: number
-        loops: number
-    }
-
-    export interface WebsiteRedirectImportPreview {
-        rows: WebsiteRedirectImportRow[]
-        ready: number
-        exists: number
-        loops: number
-        invalid: number
-        repeated: number
-        /**
-         * Rows above the limit (500) are not read.
-         */
-        truncated: boolean
-    }
-
-    export interface WebsiteRedirectImportResult {
-        added: number
-        skipped: number
-        loops: number
-        invalid: number
-    }
-
-    export interface WebsiteRedirectImportRow {
-        line: number
-        from: string
-        to: string
-        kind: "permanent" | "temporary"
-        state: ImportRowState
-    }
-
-    export interface WebsiteRedirectLiveCheck {
-        /**
-         * Both paths are acceptable site paths.
-         */
-        valid: boolean
-
-        /**
-         * Plain reasons the paths are not acceptable (codes: `from_invalid`, `to_invalid`, `same`).
-         */
-        invalid: string[]
-
-        /**
-         * The save is blocked: a loop, a repeat of an existing `from`, or an invalid path.
-         */
-        blocked: boolean
-
-        loop: boolean
-        loopPath: string[]
-        chain: boolean
-        hops: number
-        finalTarget: string | null
-        suggestedTo: string | null
-        targetPublished: boolean
-        /**
-         * Another redirect already starts at `from`.
-         */
-        duplicateOf: WebsiteRedirectRef | null
-
-        /**
-         * The redirect that already points at `from`, when `to` would loop back to it.
-         */
-        closesLoopWith: WebsiteRedirectRef | null
-    }
-
-    export interface WebsiteRedirectRef {
-        id: string
-        from: string
-        to: string
-    }
-
-    export interface WebsiteRedirectsList {
-        redirects: WebsiteRedirect[]
-        counts: WebsiteRedirectCounts
-        total: number
-        next: string | null
-        canEdit: boolean
-    }
-
-    export interface WebsiteScheduleResult {
-        page: WebsitePageRow
-        scheduledFor: string | null
-    }
-
-    export interface WebsiteSectionRow {
-        /**
-         * 1-based position.
-         */
-        index: number
-
-        key: string
-        type: string
-        /**
-         * Its own headline when it has one, else the type.
-         */
-        label: string
-
-        languages: PageLanguages
-        /**
-         * What the English draft changes in this section.
-         */
-        change: SectionChange
-
-        /**
-         * Which languages have a draft that touches this section.
-         */
-        draftLocales: ContentLocale[]
-
-        /**
-         * The section's words come from somewhere else: `price_book`, `promotions`, or null.
-         */
-        source: "price_book" | "promotions" | null
-    }
-
-    export interface WebsiteStructure {
-        locale: ContentLocale
-        groups: StructureGroup[]
-        /**
-         * A draft of the navigation exists (waiting to be published).
-         */
-        hasDraft: boolean
-
-        changes: StructureChange[]
-        check: StructureLinkCheck
-        /**
-         * When the navigation was last published, from the content engine, and by whom if known.
-         */
-        publishedAt: string | null
-
-        publishedBy: ContentAuthor | null
-        canEdit: boolean
-        source: "sanity" | "fake"
-    }
-
-    export interface WebsiteStructurePublished {
-        published: ContentLocale[]
-        linksChecked: number
-        changes: StructureChange[]
-        structure: WebsiteStructure
-    }
-
-    export interface WebsiteStructureSaved {
-        structure: WebsiteStructure
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2838,5 +1302,1542 @@ export namespace website {
             const resp = await this.baseClient.callTypedAPI("GET", `/website/operator/structure/check`)
             return await resp.json() as StructureLinkCheck
         }
+    }
+
+    export interface CatalogueOverview {
+        /**
+         * The one flag: OFF = billing, Stripe and the public catalogue read the code price book.
+         */
+        flagOn: boolean
+
+        /**
+         * What is read right now (by the public endpoint, the promotions' placeholders and, once rewired, billing).
+         */
+        inForce: {
+            source: "code" | "record"
+            version: number
+            effectiveAt: string | null
+        }
+
+        /**
+         * The version the code price book is (its Stripe lookup keys carry it).
+         */
+        codeVersion: number
+
+        /**
+         * False until an operator imports version 1 from the code book.
+         */
+        imported: boolean
+
+        /**
+         * The current record version (the one that would be read with the flag on), or null.
+         */
+        currentVersion: number | null
+
+        versions: VersionWire[]
+        /**
+         * Prices change at 00:00 on the 1st of a month in this zone.
+         */
+        timeZone: string
+
+        minNoticeDays: number
+        /**
+         * The earliest date the editor may offer (a 1st of a month, 30 days or more away).
+         */
+        earliestEffectiveAt: string
+
+        /**
+         * What current subscribers keep when a version takes effect.
+         */
+        subscribersKeep: string[]
+
+        canEdit: boolean
+    }
+
+    export interface ChangeWire {
+        id: string
+        action: string
+        from: string | null
+        to: string | null
+        fields: string[]
+        version: number | null
+        reason: string | null
+        actorUserId: string
+        at: string
+    }
+
+    export interface DiffResult {
+        version: number
+        against: {
+            version: number
+            source: "record" | "code"
+        }
+        changes: KeyChange[]
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface PlaceholderPreview {
+        offerKey: string
+        locale: string
+        currency: string
+        /**
+         * What `{price}` etc. resolve to right now, from the catalogue in force and the founding count. A placeholder with no value is absent: the sentence holding it is dropped on the site.
+         */
+        values: { [key: string]: string }
+
+        /**
+         * The founding places left (null = unknown or none: `{placesLeft}` is left out).
+         */
+        placesLeft: number | null
+
+        /**
+         * Where the numbers come from: the code price book or an approved version.
+         */
+        source: string
+
+        version: number
+    }
+
+    export interface PromotionUpdateResult {
+        promotion: PromotionWire
+        /**
+         * True when the one asked for was live or approved: a new draft revision was created (or reused).
+         */
+        newRevision: boolean
+    }
+
+    export interface PromotionWire {
+        id: string
+        key: string
+        revision: number
+        revisionOf: string | null
+        name: string
+        kind: string
+        copy: Copy
+        linkHref: string
+        targets: Targets
+        startsAt: string | null
+        endsAt: string | null
+        priority: number
+        liveSource: string
+        offerKey: string
+        /**
+         * The stored state.
+         */
+        state: string
+
+        /**
+         * What it is doing now: scheduled, live or ended are derived from the clock.
+         */
+        shownState: ShownState
+
+        missingLocales: string[]
+        rejectionReason: string | null
+        supersededAt: string | null
+        createdBy: string | null
+        createdAt: string
+        updatedAt: string
+        submittedBy: string | null
+        submittedAt: string | null
+        approvedBy: string | null
+        approvedAt: string | null
+        pausedAt: string | null
+        endedAt: string | null
+        endedBy: string | null
+        /**
+         * Announcement bars only: whether this one wins where bars overlap, and which ones it overlaps.
+         */
+        clash: {
+            winning: boolean
+            clashesWith: string[]
+        } | null
+
+        /**
+         * The viewer may approve it now (holds `website`, it is submitted, and they did not submit it).
+         */
+        canApprove: boolean
+    }
+
+    export interface ProviderWire {
+        key: string
+        name: string
+        group: string
+        /**
+         * The product's own status. Locked: from the code.
+         */
+        productStatus: ProductStatus
+
+        /**
+         * Where the status comes from: "integrations:<id>" (the domain catalogue) or "declared in code".
+         */
+        statusSource: string
+
+        /**
+         * The owner's rule (2026-11-15) for this provider, where one was given.
+         */
+        ownerRule: ProductStatus | "never_shown" | null
+
+        /**
+         * True where the code's status differs from the owner's rule (the code wins; Ops shows the gap).
+         */
+        disagreesWithOwner: boolean
+
+        showOnSite: boolean
+        wording: LocaleText
+        /**
+         * The effective flag: locked to the code's answer where `subprocessorLock` is set.
+         */
+        subprocessor: boolean
+
+        /**
+         * `never` (owner rule) or `from_code` (a managed account the code proves): not editable. Null = the operator decides.
+         */
+        subprocessorLock: "never" | "from_code" | null
+
+        /**
+         * What proves a locked value.
+         */
+        subprocessorEvidence: string | null
+
+        processingLocation: string | null
+        /**
+         * Where `processingLocation` was read (ACA-1088): the provider's pages and the day they were read, while
+         * the row still says exactly that text. Null for a location an operator wrote, or none at all.
+         */
+        locationSource: LocationSourceWire | null
+
+        purpose: LocaleText
+        changedBy: string | null
+        changedAt: string | null
+    }
+
+    export interface PublicCatalogue {
+        /**
+         * ACA-2135: the sign-up policy the landing follows. `inviteOnly` is the Ops-global setting
+         * `signup.inviteOnly` in force (off by default): while it is on, every "Start free trial" call to
+         * action on the site reads "Book a demo".
+         */
+        signup: {
+            inviteOnly: boolean
+        }
+
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+
+        version: number
+        /**
+         * The day the owner decided this version (the code book's date, or the day a record version was approved).
+         */
+        decidedOn: string | null
+
+        /**
+         * "code" = the price book in code; "record" = an approved version.
+         */
+        source: string
+
+        effectiveAt: string | null
+        currencies: string[]
+        locales: string[]
+        plans: PlanWire[]
+        addOns: AddOnWire[]
+        packs: PackWire[]
+        usage: UsageWire[]
+        trial: {
+            days: number
+            plan: string
+            cardNeeded: boolean
+            messagesHeld: boolean
+            /**
+             * The trial's athlete cap; null = no cap.
+             */
+            athletesHardStop: number | null
+
+            allowances: { [key: string]: number }
+        }
+        foundingOffers: FoundingOfferWire[]
+    }
+
+    export interface PublicPrivacyLead {
+        /**
+         * Null while no valid role address is set.
+         */
+        contact: PublicPrivacyLeadContact | null
+
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    /**
+     * The contact as shown: a role's name and a role address, never a person's own details.
+     */
+    export interface PublicPrivacyLeadContact {
+        name: string
+        email: string
+    }
+
+    export interface PublicPromotion {
+        key: string
+        kind: string
+        priority: number
+        /**
+         * The locale the words are in (English where the asked one has none).
+         */
+        locale: Locale
+
+        tag: string
+        text: string
+        linkLabel: string
+        href: string
+        dismissLabel: string
+        ariaLabel: string
+        endsAt: string | null
+        /**
+         * Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one.
+         */
+        dismissKey: string
+    }
+
+    export interface PublicPromotions {
+        path: string
+        locale: Locale
+        generatedAt: string
+        promotions: PublicPromotion[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface PublicProvider {
+        key: string
+        name: string
+        /**
+         * Display wording per locale (the name where an operator wrote none).
+         */
+        wording: {
+            en: string
+            ar: string
+            ru: string
+        }
+
+        /**
+         * The product's own status (locked; from the integrations catalogue or the code).
+         */
+        status: "live" | "coming"
+
+        subprocessor: boolean
+        processingLocation: string | null
+        purpose: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+    }
+
+    export interface PublicProviderGroup {
+        group: string
+        providers: PublicProvider[]
+    }
+
+    export interface PublicProviders {
+        groups: PublicProviderGroup[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface PublicStatus {
+        key: string
+        kind: string
+        status: string
+        note: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+    }
+
+    export interface PublicStatuses {
+        statuses: PublicStatus[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface StatusWire {
+        key: string
+        label: string
+        kind: string
+        status: ChipStatus
+        notes: {
+            en?: string
+            ar?: string
+            ru?: string
+        }
+        /**
+         * "coming" when the product code says it is not built: the chip cannot be set higher.
+         */
+        codeCeiling: "coming" | null
+
+        changedBy: string | null
+        changedAt: string
+        reason: string | null
+    }
+
+    export interface VersionChecks {
+        version: number
+        /**
+         * The six publish checks, in the order the board shows them.
+         */
+        checks: PublishCheck[]
+
+        /**
+         * All six pass: the version can be scheduled (a date still has to be chosen if it has none).
+         */
+        canPublish: boolean
+
+        /**
+         * The date the checks were judged on: the one asked for, else the version's own.
+         */
+        effectiveAt: string | null
+
+        subscribersKeep: string[]
+    }
+
+    export interface VersionDetail {
+        version: VersionWire
+        content: any
+        /**
+         * Blocking problems right now (empty = it could be submitted).
+         */
+        problems: string[]
+    }
+
+    export interface VersionUpdateResult {
+        version: VersionWire
+        /**
+         * Changed keys against what the draft held before this edit.
+         */
+        changedKeys: string[]
+
+        /**
+         * Blocking problems of the draft now (an edit never fails on them; submit does).
+         */
+        problems: string[]
+    }
+
+    export interface VersionWire {
+        version: number
+        /**
+         * The stored state.
+         */
+        state: string
+
+        /**
+         * What it is doing now: scheduled, current and superseded are derived from the clock.
+         */
+        shownState: string
+
+        basedOn: number | null
+        note: string | null
+        effectiveAt: string | null
+        rejectionReason: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        submittedBy: string | null
+        submittedAt: string | null
+        approvedBy: string | null
+        approvedAt: string | null
+        scheduledBy: string | null
+        scheduledAt: string | null
+        /**
+         * The viewer may approve it now (holds `website`, it is submitted, and they did not submit it).
+         */
+        canApprove: boolean
+    }
+
+    export type ActivityType = "page" | "promotion" | "status" | "provider" | "price" | "structure" | "redirect"
+
+    /**
+     * How an add-on stands on one plan: `kind` is included, price, contract or not_sold.
+     */
+    export interface AddOnOnPlanWire {
+        kind: string
+        amount?: AmountsWire | null
+        setup?: AmountsWire | null
+        includedUnits?: number | null
+        quantity?: number | null
+        perUnit?: AmountsWire | null
+    }
+
+    export interface AddOnWire {
+        id: string
+        name: string
+        kind: string
+        billing: string
+        minimumPlan: string | null
+        /**
+         * live = on sale now; soon / after_launch = not on sale yet; unlisted = never shown.
+         */
+        launchState: string
+
+        perPlan: { [key: string]: AddOnOnPlanWire }
+    }
+
+    export interface AmountWire {
+        amountMinor: number
+        formatted: {
+            en: string
+            ar: string
+            ru: string
+        }
+    }
+
+    export interface AmountsWire {
+        AED?: AmountWire
+        SAR?: AmountWire
+        USD?: AmountWire
+    }
+
+    export type ChipStatus = "live" | "beta_invite" | "coming"
+
+    export interface ContentAuthor {
+        /**
+         * The content engine's user id (not an Ops operator id).
+         */
+        id: string
+
+        /**
+         * Null when the engine did not say.
+         */
+        name: string | null
+    }
+
+    /**
+     * `page` is the page-builder family: page, sport, solution, resource, legal.
+     */
+    export type ContentDocType = "page" | "sport" | "solution" | "resource" | "legal"
+
+    /**
+     * The site languages (fifteen, `locales.ts`; the id is the URL prefix and the content engine's `language`).
+     * Page-level status covers all of them; header button labels keep en / ar / ru (`HeaderLabels`).
+     */
+    export type ContentLocale = "en" | "ar" | "hi" | "ur" | "bn" | "ml" | "fil" | "fa" | "ru" | "zh-hans" | "fr" | "es" | "pt-br" | "de" | "tr"
+
+    export interface Copy {
+        en?: CopyLocale
+        ar?: CopyLocale
+        ru?: CopyLocale
+    }
+
+    export interface CopyLocale {
+        tag?: string
+        text?: string
+        linkLabel?: string
+        dismissLabel?: string
+        ariaLabel?: string
+    }
+
+    export type FallbackKind = "prices" | "places_left" | "words" | "promotions" | "navigation" | "settings"
+
+    export interface FoundingOfferWire {
+        key: string
+        plan: string
+        /**
+         * The monthly price during the offer per currency (0 while it is free, the default).
+         */
+        monthly: AmountsWire | null
+
+        /**
+         * The plan's list monthly price: what the academy pays after the free months.
+         */
+        list: AmountsWire | null
+
+        /**
+         * Months free from the start date (`foundingOffer.freeMonths`).
+         */
+        lockMonths: number
+
+        /**
+         * Places (`foundingOffer.places`).
+         */
+        maxGrants: number
+
+        /**
+         * Days of notice before the first charge (`foundingOffer.noticeDays`).
+         */
+        noticeDays: number
+
+        /**
+         * True when nothing is charged during the offer's months.
+         */
+        free: boolean
+
+        /**
+         * Places left: only a number the founding count returns; null when unknown (show none).
+         */
+        placesLeft: number | null
+    }
+
+    export interface HeaderLabels {
+        en: string | null
+        ar: string | null
+        ru: string | null
+    }
+
+    export type ImportRowState = "ready" | "exists" | "loop" | "invalid" | "repeated_in_file"
+
+    export interface KeyChange {
+        key: string
+        before: any
+        after: any
+    }
+
+    /**
+     * The languages an editor writes WORDS in (promotion copy, status notes, provider wording): English,
+     * Arabic and Russian. The site has fifteen languages (`locales.ts`); each of the other twelve reads the
+     * English words, so `asLocale` answers `en` for them (and for anything unknown) and never throws.
+     */
+    export type Locale = "en" | "ar" | "ru"
+
+    /**
+     * One language of a page: live, a draft waiting (or never published), or not written.
+     */
+    export type LocaleStatus = "published" | "draft" | "missing"
+
+    export interface LocaleText {
+        en?: string
+        ar?: string
+        ru?: string
+    }
+
+    /**
+     * What Ops shows next to a provider's location: its source, only while the row still says the read value.
+     */
+    export interface LocationSourceWire {
+        sources: string[]
+        readOn: string
+        regionChoice: string | null
+        followUp: string | null
+    }
+
+    export interface PackWire {
+        id: string
+        meter: string
+        units: number
+        billing: string
+        prices: AmountsWire | null
+    }
+
+    export type PageKind = "landing" | "pricing" | "product" | "trust" | "sport" | "solution" | "enterprise" | "legal" | "resources" | "company" | "other"
+
+    export interface PageLanguages {
+        en: LocaleStatus
+        ar: LocaleStatus
+        hi: LocaleStatus
+        ur: LocaleStatus
+        bn: LocaleStatus
+        ml: LocaleStatus
+        fil: LocaleStatus
+        fa: LocaleStatus
+        ru: LocaleStatus
+        "zh-hans": LocaleStatus
+        fr: LocaleStatus
+        es: LocaleStatus
+        "pt-br": LocaleStatus
+        de: LocaleStatus
+        tr: LocaleStatus
+    }
+
+    export interface PageLanguagesPaths {
+        en: string
+        ar: string
+        hi: string
+        ur: string
+        bn: string
+        ml: string
+        fil: string
+        fa: string
+        ru: string
+        "zh-hans": string
+        fr: string
+        es: string
+        "pt-br": string
+        de: string
+        tr: string
+    }
+
+    /**
+     * Where the page stands as a whole, in the order the list reads: scheduled, then waiting changes...
+     */
+    export type PageStatus = "published" | "changes" | "draft" | "missing_language" | "scheduled"
+
+    export interface PlanWire {
+        id: string
+        /**
+         * Enterprise's price is "from".
+         */
+        priceFrom: boolean
+
+        monthly: AmountsWire | null
+        /**
+         * What a yearly period is charged (`annualMonthsCharged` months for twelve, per-month price rounded down to a whole unit).
+         */
+        yearly: AmountsWire | null
+
+        annualMonthsCharged: number
+        capacity: {
+            athletes: number
+            athleteTolerancePct: number
+            academies: number
+            /**
+             * null = unlimited.
+             */
+            branches: number | null
+
+            staffLogins: number | null
+        }
+        athleteOverage: AmountsWire | null
+        allowances: { [key: string]: number }
+        includedAddOns: string[]
+        payFeeBps: number
+        support: {
+            level: string
+            hoursEst: number
+            words: string
+        }
+        minimumTermMonths: number
+    }
+
+    export type ProductStatus = "live" | "coming"
+
+    export interface PublicFallbackCounted {
+        kind: FallbackKind
+        path: string
+        locale: ContentLocale | null
+        /**
+         * The day (UTC) the count belongs to.
+         */
+        day: string
+
+        /**
+         * What is counted for that kind, path, language and day, this report included.
+         */
+        count: number
+    }
+
+    export interface PublicRedirectHitCounted {
+        from: string
+        counted: boolean
+    }
+
+    export interface PublicRedirects {
+        /**
+         * Bumped with every change (the number of the newest change), so the edge can tell when to reload.
+         */
+        version: string
+
+        generatedAt: string
+        rules: RedirectRule[]
+        /**
+         * `public, max-age=60`.
+         */
+        cacheControl: string
+    }
+
+    export interface PublishCheck {
+        key: "complete" | "governance" | "charged" | "stripe" | "effective_date" | "second_operator"
+        label: string
+        ok: boolean
+        /**
+         * Not yet decidable (no effective date chosen, not yet submitted): shown as waiting, blocks publish.
+         */
+        pending: boolean
+
+        problems: string[]
+    }
+
+    export interface RedirectCheck {
+        state: RedirectCheckState
+        /**
+         * Number of hops to the end (1 = direct).
+         */
+        hops: number
+
+        /**
+         * The path where the chain ends.
+         */
+        finalTarget: string | null
+
+        /**
+         * For a chain: point the first redirect straight at the end.
+         */
+        suggestedTo: string | null
+
+        /**
+         * For a loop: the paths round the circle, starting and ending at the same one.
+         */
+        loopPath: string[]
+    }
+
+    export type RedirectCheckState = "clean" | "chain" | "target_not_published" | "loop"
+
+    /**
+     * The document the landing edge reads (`GET /website/public/redirects`).
+     */
+    export interface RedirectRule {
+        from: string
+        to: string
+        status: 301 | 302
+        /**
+         * Also applies under every language prefix (/ar, /hi, /ru ...).
+         */
+        locales: boolean
+    }
+
+    export type SectionChange = "none" | "changed" | "added" | "removed"
+
+    export type ShownState = StoredState | "scheduled" | "live"
+
+    export type StoredState = "draft" | "submitted" | "approved" | "rejected" | "paused" | "ended"
+
+    export interface StripeDryRun {
+        dryRun: true
+        version: number
+        comparedWith: number | null
+        /**
+         * "record" (a stored version), "code" (the price book in code) or null (nothing to compare with).
+         */
+        comparedWithSource: "record" | "code" | null
+
+        total: number
+        /**
+         * Objects whose product / currency / interval / amount match the previous version: reuse its price.
+         */
+        unchanged: number
+
+        /**
+         * New or changed amounts: a new Stripe price would be created under this version's lookup key.
+         */
+        create: number
+
+        meters: number
+        items: {
+            lookupKey: string
+            object: string
+            currency: string | null
+            interval: string | null
+            unitAmountMinor: number | null
+            action: "create" | "reuse"
+            previousAmountMinor: number | null
+        }[]
+    }
+
+    export interface StructureChange {
+        kind: "moved" | "topic_added" | "topic_removed" | "topic_changed" | "header_changed" | "bar_added"
+        href: string
+        /**
+         * The topic label, the new neighbour or the language, as the kind says.
+         */
+        detail: string | null
+    }
+
+    /**
+     * One edit of the structure draft. `op` says which fields apply.
+     */
+    export interface StructureEdit {
+        op: "set_topics" | "set_header_cta" | "move" | "start_bar" | "copy_bar"
+        /**
+         * The page the edit is about.
+         */
+        href: string
+
+        /**
+         * set_topics: the whole list (English; other languages draw their words from the dictionary).
+         */
+        topics?: StructureTopic[]
+
+        /**
+         * set_header_cta: words per language (a null clears that language) and the target.
+         */
+        labels?: HeaderLabels
+
+        goesTo?: string | null
+        /**
+         * move: the menu key and the page it follows (null = first).
+         */
+        menu?: string
+
+        after?: string | null
+        /**
+         * copy_bar: the page whose bar is copied.
+         */
+        from?: string
+    }
+
+    export interface StructureGroup {
+        key: string
+        label: string
+        /**
+         * A menu with a panel, or a single link with no menu.
+         */
+        kind: "menu" | "single"
+
+        pages: StructurePage[]
+    }
+
+    export interface StructureHeaderCta {
+        /**
+         * The button's words per language (null where the language has none).
+         */
+        labels: HeaderLabels
+
+        /**
+         * Where it goes (the same in every language).
+         */
+        href: string | null
+    }
+
+    export interface StructureLinkCheck {
+        checkedAt: string
+        links: number
+        problems: StructureProblem[]
+        warnings: StructureWarning[]
+    }
+
+    export interface StructurePage {
+        href: string
+        name: string
+        /**
+         * Has a product bar entry.
+         */
+        hasBar: boolean
+
+        topics: StructureTopic[]
+        /**
+         * The neighbours in the menu group's order; null at the ends.
+         */
+        previous: string | null
+
+        next: string | null
+        headerCta: StructureHeaderCta | null
+        /**
+         * Links on the page's own bar and header button that were checked, and how many reach nothing.
+         */
+        links: number
+
+        brokenLinks: number
+    }
+
+    export interface StructureProblem {
+        code: StructureProblemCode
+        /**
+         * Where the link sits: `menu:sports`, `footer`, `bar:/product/schedule`, `cta`...
+         */
+        where: string
+
+        /**
+         * The label of the item that holds it, when it has one.
+         */
+        label: string | null
+
+        href: string
+        blocking: boolean
+    }
+
+    export type StructureProblemCode = "broken_link"
+
+    export interface StructureTopic {
+        label: string
+        /**
+         * The anchor on the same page (`#id` without the hash).
+         */
+        id: string | null
+
+        /**
+         * Another page, instead of an anchor.
+         */
+        href: string | null
+
+        coming: boolean
+    }
+
+    export interface StructureWarning {
+        code: StructureWarningCode
+        href: string
+        name: string
+    }
+
+    export type StructureWarningCode = "no_product_bar"
+
+    export interface Targets {
+        mode: "all" | "groups" | "paths"
+        groups: string[]
+        paths: string[]
+        excludePaths: string[]
+    }
+
+    export interface UsageWire {
+        key: string
+        unit: string
+        per: number
+        allowance: string | null
+        overage: AmountsWire | null
+    }
+
+    export type VersionAction = "published" | "draft_saved" | "restored" | "draft_discarded" | "other"
+
+    export interface WebsiteActivityEntry {
+        id: string
+        at: string
+        type: ActivityType
+        /**
+         * What happened, as the history recorded it: `publish`, `schedule`, `approve`, `set`...
+         */
+        action: string
+
+        /**
+         * The address, key or name it is about (`/pricing`, `founding_announcement`, `/football`).
+         */
+        subject: string
+
+        from: string | null
+        to: string | null
+        /**
+         * Field names only, never words.
+         */
+        fields: string[]
+
+        version: number | null
+        reason: string | null
+        /**
+         * An Ops operator id (the screen names it from the roster); null when the content engine did it.
+         */
+        actorUserId: string | null
+
+        /**
+         * Set for a change made in the content engine.
+         */
+        engineAuthor: ContentAuthor | null
+
+        source: "ops" | "content_engine"
+    }
+
+    export interface WebsiteActivityList {
+        entries: WebsiteActivityEntry[]
+        /**
+         * Every entry in the period, before the filters.
+         */
+        total: number
+
+        /**
+         * Entries after the filters.
+         */
+        matched: number
+
+        next: string | null
+        /**
+         * Content-engine entries are missing (it did not answer): the screen says so.
+         */
+        engineAvailable: boolean
+
+        canEdit: boolean
+    }
+
+    export interface WebsiteChangeSummary {
+        locale: ContentLocale
+        sectionKey: string | null
+        sectionLabel: string | null
+        change: "changed" | "added" | "removed" | "document"
+        /**
+         * Words that differ (0 for a removed section).
+         */
+        words: number
+    }
+
+    export interface WebsiteCheck {
+        /**
+         * `links`, `required`, `languages`, `prices`.
+         */
+        id: "links" | "required" | "languages" | "prices"
+
+        ok: boolean
+        /**
+         * Blocks the publish (a failing `languages` only informs).
+         */
+        blocking: boolean
+
+        /**
+         * Every failure, with the section and the fix.
+         */
+        problems: WebsiteCheckProblem[]
+    }
+
+    export interface WebsiteCheckProblem {
+        locale: ContentLocale | null
+        sectionKey: string | null
+        sectionLabel: string | null
+        /**
+         * Machine code: `broken_link`, `missing_field`, `section_mismatch`, `typed_price`.
+         */
+        code: "broken_link" | "missing_field" | "section_mismatch" | "typed_price"
+
+        /**
+         * The link address or the field name.
+         */
+        subject: string
+    }
+
+    export interface WebsiteContentOverview {
+        source: "sanity" | "fake"
+        engine: {
+            state: "ok" | "unreachable"
+            checkedAt: string
+            /**
+             * The time the counts below were read (older than `checkedAt` when the engine is down).
+             */
+            asOf: string | null
+        }
+        pages: {
+            total: number
+            published: number
+            drafts: number
+            scheduled: number
+            changes: number
+            missingLanguage: number
+            missingByLocale: {
+                en: number
+                ar: number
+                hi: number
+                ur: number
+                bn: number
+                ml: number
+                fil: number
+                fa: number
+                ru: number
+                "zh-hans": number
+                fr: number
+                es: number
+                "pt-br": number
+                de: number
+                tr: number
+            }
+        } | null
+        structure: {
+            menuGroups: number
+            barTopics: number
+            checkedAt: string | null
+            pagesWithoutBar: string[]
+            problems: number
+            unpublishedChanges: number
+        } | null
+        redirects: {
+            total: number
+            hits7d: number
+            loops: number
+            chains: number
+        }
+        fallbacks: {
+            count: number
+            oldestSince: string | null
+        }
+        recent: WebsiteActivityEntry[]
+        canEdit: boolean
+    }
+
+    export interface WebsiteFallbackItem {
+        id: string
+        kind: FallbackKind
+        /**
+         * The page it was served on.
+         */
+        where: string
+
+        /**
+         * What the visitor saw instead: `code_copy`, `last_known`, `english_only`, `none`.
+         */
+        visitorsSee: "code_copy" | "last_known" | "english_only" | "none"
+
+        /**
+         * The language where it applies (words), or null for every language.
+         */
+        locale: ContentLocale | null
+
+        since: string
+        lastSeen: string
+        /**
+         * Reports in the last 7 days (0 for what Ops found itself).
+         */
+        hits: number
+
+        /**
+         * `reported` by the site, `found` by Ops reading the content.
+         */
+        origin: "reported" | "found"
+    }
+
+    export interface WebsiteFallbackReport {
+        checkedAt: string
+        items: WebsiteFallbackItem[]
+        /**
+         * The oldest `since`, or null when there is nothing.
+         */
+        oldestSince: string | null
+
+        engineAvailable: boolean
+    }
+
+    export interface WebsitePageCounts {
+        all: number
+        /**
+         * Pages with changes waiting.
+         */
+        changes: number
+
+        missingLanguage: number
+        scheduled: number
+        /**
+         * Pages that were never published (a draft only).
+         */
+        drafts: number
+    }
+
+    export interface WebsitePageDetail {
+        page: WebsitePageRow
+        sections: WebsiteSectionRow[]
+        history: WebsitePageVersion[]
+        publish: WebsitePublishPreview
+        /**
+         * Words the page cannot show: the listed languages read English.
+         */
+        visitorsSeeEnglish: ContentLocale[]
+
+        /**
+         * For the preview pane: `<origin><path>` per language.
+         */
+        previewOrigin: string
+
+        previewPaths: PageLanguagesPaths
+        canEdit: boolean
+        source: "sanity" | "fake"
+    }
+
+    export interface WebsitePageRow {
+        /**
+         * `<docType>:<slug>`.
+         */
+        key: string
+
+        docType: ContentDocType
+        slug: string
+        /**
+         * The public address, e.g. `/pricing` (`/` for the home page).
+         */
+        address: string
+
+        title: string
+        kind: PageKind
+        languages: PageLanguages
+        /**
+         * Languages with no document at all (visitors there read English).
+         */
+        missingLocales: ContentLocale[]
+
+        /**
+         * Languages with changes waiting (a draft that differs from, or has no, live copy).
+         */
+        draftLocales: ContentLocale[]
+
+        status: PageStatus
+        /**
+         * An ISO instant when `status` is `scheduled`.
+         */
+        scheduledFor: string | null
+
+        lastEditedAt: string | null
+        lastEditedBy: ContentAuthor | null
+        /**
+         * The words are approved by legal: shown as a note, edited like any other page.
+         */
+        legal: boolean
+
+        /**
+         * Opens the document in the editor (new tab).
+         */
+        editUrl: string
+    }
+
+    export interface WebsitePageVersion {
+        /**
+         * The content engine's transaction id: pass it to restore.
+         */
+        revision: string
+
+        locale: ContentLocale
+        action: VersionAction
+        /**
+         * Top-level fields the change touched (names only).
+         */
+        fields: string[]
+
+        at: string
+        by: ContentAuthor | null
+        /**
+         * A running number over the published versions of this page and language; null for other entries.
+         */
+        version: number | null
+
+        /**
+         * The live copy can be restored as a new draft.
+         */
+        restorable: boolean
+    }
+
+    export interface WebsitePagesList {
+        pages: WebsitePageRow[]
+        /**
+         * After the type, language, status, editor and search filters.
+         */
+        total: number
+
+        /**
+         * Over every page (the tabs).
+         */
+        counts: WebsitePageCounts
+
+        /**
+         * Types present, for the filter.
+         */
+        types: PageKind[]
+
+        /**
+         * Page numbers: `limit` (default 50) and `cursor` (the offset, as a string).
+         */
+        next: string | null
+
+        canEdit: boolean
+        /**
+         * `sanity` live, `fake` the local stand-in (tests, local work, previews).
+         */
+        source: "sanity" | "fake"
+
+        /**
+         * The landing's origin, for the preview.
+         */
+        previewOrigin: string
+    }
+
+    export interface WebsitePublishPreview {
+        docType: ContentDocType
+        slug: string
+        /**
+         * The languages that would go live (those with a draft, narrowed by the request).
+         */
+        locales: ContentLocale[]
+
+        changes: WebsiteChangeSummary[]
+        checks: WebsiteCheck[]
+        /**
+         * False while a blocking check fails or there is nothing to publish.
+         */
+        canPublish: boolean
+
+        /**
+         * Languages that stay as they are.
+         */
+        unchanged: ContentLocale[]
+    }
+
+    export interface WebsitePublishResult {
+        page: WebsitePageRow
+        published: ContentLocale[]
+        /**
+         * What changed, as the preview said.
+         */
+        changes: WebsiteChangeSummary[]
+    }
+
+    export interface WebsiteRedirect {
+        id: string
+        from: string
+        to: string
+        status: 301 | 302
+        kind: "permanent" | "temporary"
+        /**
+         * Also applies under every language prefix (/ar, /hi, /ru ...).
+         */
+        locales: boolean
+
+        hits30d: number
+        /**
+         * An Ops operator id; null = from the site's own configuration.
+         */
+        addedBy: string | null
+
+        addedAt: string
+        updatedAt: string
+        check: RedirectCheck
+    }
+
+    export interface WebsiteRedirectCounts {
+        all: number
+        problems: number
+        permanent: number
+        temporary: number
+        chains: number
+        notPublished: number
+        loops: number
+    }
+
+    export interface WebsiteRedirectImportPreview {
+        rows: WebsiteRedirectImportRow[]
+        ready: number
+        exists: number
+        loops: number
+        invalid: number
+        repeated: number
+        /**
+         * Rows above the limit (500) are not read.
+         */
+        truncated: boolean
+    }
+
+    export interface WebsiteRedirectImportResult {
+        added: number
+        skipped: number
+        loops: number
+        invalid: number
+    }
+
+    export interface WebsiteRedirectImportRow {
+        line: number
+        from: string
+        to: string
+        kind: "permanent" | "temporary"
+        state: ImportRowState
+    }
+
+    export interface WebsiteRedirectLiveCheck {
+        /**
+         * Both paths are acceptable site paths.
+         */
+        valid: boolean
+
+        /**
+         * Plain reasons the paths are not acceptable (codes: `from_invalid`, `to_invalid`, `same`).
+         */
+        invalid: string[]
+
+        /**
+         * The save is blocked: a loop, a repeat of an existing `from`, or an invalid path.
+         */
+        blocked: boolean
+
+        loop: boolean
+        loopPath: string[]
+        chain: boolean
+        hops: number
+        finalTarget: string | null
+        suggestedTo: string | null
+        targetPublished: boolean
+        /**
+         * Another redirect already starts at `from`.
+         */
+        duplicateOf: WebsiteRedirectRef | null
+
+        /**
+         * The redirect that already points at `from`, when `to` would loop back to it.
+         */
+        closesLoopWith: WebsiteRedirectRef | null
+    }
+
+    export interface WebsiteRedirectRef {
+        id: string
+        from: string
+        to: string
+    }
+
+    export interface WebsiteRedirectsList {
+        redirects: WebsiteRedirect[]
+        counts: WebsiteRedirectCounts
+        total: number
+        next: string | null
+        canEdit: boolean
+    }
+
+    export interface WebsiteScheduleResult {
+        page: WebsitePageRow
+        scheduledFor: string | null
+    }
+
+    export interface WebsiteSectionRow {
+        /**
+         * 1-based position.
+         */
+        index: number
+
+        key: string
+        type: string
+        /**
+         * Its own headline when it has one, else the type.
+         */
+        label: string
+
+        languages: PageLanguages
+        /**
+         * What the English draft changes in this section.
+         */
+        change: SectionChange
+
+        /**
+         * Which languages have a draft that touches this section.
+         */
+        draftLocales: ContentLocale[]
+
+        /**
+         * The section's words come from somewhere else: `price_book`, `promotions`, or null.
+         */
+        source: "price_book" | "promotions" | null
+    }
+
+    export interface WebsiteStructure {
+        locale: ContentLocale
+        groups: StructureGroup[]
+        /**
+         * A draft of the navigation exists (waiting to be published).
+         */
+        hasDraft: boolean
+
+        changes: StructureChange[]
+        check: StructureLinkCheck
+        /**
+         * When the navigation was last published, from the content engine, and by whom if known.
+         */
+        publishedAt: string | null
+
+        publishedBy: ContentAuthor | null
+        canEdit: boolean
+        source: "sanity" | "fake"
+    }
+
+    export interface WebsiteStructurePublished {
+        published: ContentLocale[]
+        linksChecked: number
+        changes: StructureChange[]
+        structure: WebsiteStructure
+    }
+
+    export interface WebsiteStructureSaved {
+        structure: WebsiteStructure
     }
 }

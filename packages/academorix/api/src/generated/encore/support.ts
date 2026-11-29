@@ -7,10 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
-import type { assistant } from "./assistant";
-import type { ai } from "./ai";
-import type { tenancy } from "./tenancy";
-import type { video_analysis } from "./video_analysis";
+import type { src } from "./src";
 
 /**
  * support — consented, audited support access (spec 046): Support Grants (account / academy,
@@ -87,12 +84,12 @@ export namespace support {
         /**
          * `ai.provider.default`, or null to follow the environment's default.
          */
-        platformDefault: ai.AiProviderId | null
+        platformDefault: AiProviderId | null
 
         /**
          * `ai.provider.byCapability`: capability → provider (empty = none).
          */
-        byCapability: { [key: string]: ai.AiProviderId }
+        byCapability: { [key: string]: AiProviderId }
 
         /**
          * `ai.bedrock.region`, or null for the default Region.
@@ -536,18 +533,18 @@ export namespace support {
         /**
          * The stored switch (the global overrides; null = no override) and its opaque version.
          */
-        current: ai.OpsProviderSwitch
+        current: OpsProviderSwitch
 
         version: string
         /**
          * The notice, the allow-list and the defaults the switch is checked against.
          */
-        rules: ai.ProviderSwitchRules
+        rules: ProviderSwitchRules
 
         /**
          * What runs right now, as the engine reads it.
          */
-        effective: ai.ProviderSwitchEffective
+        effective: ProviderSwitchEffective
 
         /**
          * This operator holds `platform_config` (the server checks again on every write).
@@ -2689,7 +2686,7 @@ export namespace support {
 
         public async operatorAiFeedback(params: {
     days?: number
-}): Promise<assistant.OperatorFeedbackWire> {
+}): Promise<OperatorFeedbackWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 days: params.days === undefined ? undefined : String(params.days),
@@ -2697,7 +2694,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/ai/feedback`, undefined, {query})
-            return await resp.json() as assistant.OperatorFeedbackWire
+            return await resp.json() as OperatorFeedbackWire
         }
 
         public async operatorAiProviderSwitch(): Promise<OperatorAiProviderSwitchWire> {
@@ -2708,7 +2705,7 @@ export namespace support {
 
         public async operatorAiSpend(params: {
     months?: number
-}): Promise<ai.AiSpendWire> {
+}): Promise<AiSpendWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 months: params.months === undefined ? undefined : String(params.months),
@@ -2716,7 +2713,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/ai/spend`, undefined, {query})
-            return await resp.json() as ai.AiSpendWire
+            return await resp.json() as AiSpendWire
         }
 
         public async operatorAnnouncement(): Promise<AnnouncementWire> {
@@ -2779,7 +2776,7 @@ export namespace support {
      * Required to ask again or reject (3 to 500 characters); the academy reads it.
      */
     reason?: string
-}): Promise<tenancy.OpsRequirementDetailWire> {
+}): Promise<OpsRequirementDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2793,7 +2790,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/requirements/${encodeURIComponent(itemId)}/decision`, JSON.stringify(body), {headers})
-            return await resp.json() as tenancy.OpsRequirementDetailWire
+            return await resp.json() as OpsRequirementDetailWire
         }
 
         public async operatorErasure(id: string): Promise<OperatorErasureStatusWire> {
@@ -2999,10 +2996,10 @@ export namespace support {
 }
         }
 
-        public async operatorRequirement(itemId: string): Promise<tenancy.OpsRequirementDetailWire> {
+        public async operatorRequirement(itemId: string): Promise<OpsRequirementDetailWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements/${encodeURIComponent(itemId)}`)
-            return await resp.json() as tenancy.OpsRequirementDetailWire
+            return await resp.json() as OpsRequirementDetailWire
         }
 
         public async operatorRequirementsQueue(params: {
@@ -3020,7 +3017,7 @@ export namespace support {
     cursor?: string
     limit?: number
 }): Promise<{
-    items: tenancy.OpsRequirementRowWire[]
+    items: OpsRequirementRowWire[]
     nextCursor: string | null
 }> {
             // Convert our params into the objects we need for the request
@@ -3035,7 +3032,7 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements`, undefined, {query})
             return await resp.json() as {
-    items: tenancy.OpsRequirementRowWire[]
+    items: OpsRequirementRowWire[]
     nextCursor: string | null
 }
         }
@@ -3257,7 +3254,7 @@ export namespace support {
 
         public async operatorVideoRuns(params: {
     days?: number
-}): Promise<video_analysis.VideoOperatorRunsWire> {
+}): Promise<VideoOperatorRunsWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 days: params.days === undefined ? undefined : String(params.days),
@@ -3265,10 +3262,10 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/video/runs`, undefined, {query})
-            return await resp.json() as video_analysis.VideoOperatorRunsWire
+            return await resp.json() as VideoOperatorRunsWire
         }
 
-        public async operatorVideoSamplePurge(params: SamplePurgeRequest): Promise<video_analysis.VideoSamplePurgeWire> {
+        public async operatorVideoSamplePurge(params: SamplePurgeRequest): Promise<VideoSamplePurgeWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -3284,7 +3281,7 @@ export namespace support {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/video/sample-purge`, JSON.stringify(body), {headers})
-            return await resp.json() as video_analysis.VideoSamplePurgeWire
+            return await resp.json() as VideoSamplePurgeWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {
@@ -3907,5 +3904,694 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/notification-copy/${encodeURIComponent(key)}/${encodeURIComponent(locale)}/${encodeURIComponent(channel)}/withdraw`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorCopyDetailWire
         }
+    }
+
+    export interface OpsRequirementDetailWire {
+        item: {
+            itemId: string
+            tenantId: string
+            academyName: string
+            kind: src.RequirementsKind
+            key: src.ReviewKey
+            status: src.RequirementStatus
+            /**
+             * Submissions so far.
+             */
+            attempt: number
+
+            submittedAt: string | null
+            decidedAt: string | null
+            /**
+             * An identity number as the reviewer sees it: dots and the last four.
+             */
+            maskedNumber: string | null
+
+            /**
+             * The SMS sender name or the signatory's name, as typed.
+             */
+            text: string | null
+
+            /**
+             * The reason given at the last decision.
+             */
+            reason: string | null
+        }
+        academy: {
+            id: string
+            name: string
+            kind: src.RequirementsKind
+            verified: boolean
+        }
+        documents: OpsRequirementDocumentWire[]
+        trail: OpsRequirementTrailWire[]
+    }
+
+    export interface OpsRequirementDocumentWire {
+        fileId: string
+        /**
+         * A signed link, 5 minutes; null while the file is not ready (still being checked) and in a decision's answer.
+         */
+        url: string | null
+
+        expiresAt: string | null
+    }
+
+    export interface OpsRequirementRowWire {
+        itemId: string
+        tenantId: string
+        academyName: string
+        kind: src.RequirementsKind
+        key: src.ReviewKey
+        status: src.RequirementStatus
+        /**
+         * Submissions so far.
+         */
+        attempt: number
+
+        submittedAt: string | null
+        decidedAt: string | null
+    }
+
+    export interface OpsRequirementTrailWire {
+        action: "submitted" | src.ReviewDecision
+        attempt: number
+        /**
+         * The academy member who submitted, or the reviewer.
+         */
+        actorUserId: string
+
+        /**
+         * The reviewer's words, shown to the academy.
+         */
+        reason: string | null
+
+        at: string
+    }
+
+    /**
+     * What runs right now, as the engine reads it (with the notice and every fallback applied).
+     */
+    export interface ProviderSwitchEffective {
+        /**
+         * The flag was read from the store and is on (a store outage reads as off).
+         */
+        bedrockFlagOn: boolean
+
+        /**
+         * Bedrock may be used: the flag is on AND the notice names Bedrock.
+         */
+        bedrockAllowed: boolean
+
+        /**
+         * The provider an academy on "Platform default" runs on.
+         */
+        platformProvider: AiProviderId
+
+        /**
+         * Each tier's Bedrock model and the Region calls would use; null when the stored value is refused.
+         */
+        tierModels: {
+            deep: string | null
+            main: string | null
+            fast: string | null
+            vision: string | null
+        }
+
+        bedrockRegion: string | null
+    }
+
+    /**
+     * One allow-list entry (ACA-1383): a model in a Region, with the area the Region is in.
+     */
+    export interface ProviderSwitchOffer {
+        model: string
+        region: string
+        /**
+         * The area the Region is in (bedrock-policy.ts `BEDROCK_AREAS`, written out for the wire).
+         */
+        area: "eu" | "us" | "uae" | null
+    }
+
+    /**
+     * What the screen needs to explain the switch (read-only).
+     */
+    export interface ProviderSwitchRules {
+        /**
+         * The AI notice in force, and the first version that names Amazon Bedrock.
+         */
+        noticeVersion: string
+
+        bedrockNoticeFrom: string
+        /**
+         * Bedrock may be switched on at all (the notice names it).
+         */
+        noticeNamesBedrock: boolean
+
+        /**
+         * The allow-list: a model runs only in a Region where it has an offer.
+         */
+        offers: ProviderSwitchOffer[]
+
+        /**
+         * The model tiers (ACA-2616; vision: Idris r2): each tier's allowed models and its default.
+         */
+        tiers: {
+            deep: TierRule
+            main: TierRule
+            fast: TierRule
+            vision: TierRule
+        }
+
+        defaultRegion: string
+        /**
+         * The provider this environment follows while `ai.provider.default` has no override.
+         */
+        environmentDefault: AiProviderId
+    }
+
+    /**
+     * One tier's allow-list and default model.
+     */
+    export interface TierRule {
+        allowed: string[]
+        defaultModel: string
+    }
+
+    export type AiProviderId = "bedrock" | "anthropic"
+
+    /**
+     * One line of the usage breakdown (ACA-2268, A1 piece 5): every academy's calls added up per
+     * month, who the calls served, provider, model and capability. Never a tenant, member or text.
+     */
+    export interface AiSpendBreakdownWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Who the calls served: `academy` (any academy), `operator` (Ops assist) or `public` (site help).
+         */
+        bucket: string
+
+        provider: string
+        /**
+         * The model; null for months already folded into monthly totals (the fold keeps no model).
+         */
+        model: string | null
+
+        capability: string
+        calls: number
+        /**
+         * Credits charged (academy calls that answered; 0 for operator and public calls).
+         */
+        credits: number
+
+        /**
+         * Provider cost in micro-US$, every outcome.
+         */
+        costMicros: number
+
+        inputTokens: number
+        outputTokens: number
+    }
+
+    /**
+     * One month across every academy, for the operator's meters (ACA-2268, A1 piece 5).
+     */
+    export interface AiSpendMonthWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Academy calls, credits and provider cost (micro-US$, every outcome).
+         */
+        calls: number
+
+        credits: number
+        costMicros: number
+        /**
+         * What one credit cost the platform: the academies' provider cost (errors included, they are
+         * spent too) over the credits charged, micro-US$ rounded; null when no credit was charged.
+         */
+        costPerCreditMicros: number | null
+
+        /**
+         * Provider cost of calls made for no academy (Ops assist, public help), micro-US$.
+         */
+        platformCostMicros: number
+    }
+
+    export interface AiSpendRowWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Credits charged to the academy (ok rows).
+         */
+        credits: number
+
+        /**
+         * Provider cost in micro-US$, every outcome (errors and stops included).
+         */
+        costMicros: number
+
+        /**
+         * Model calls / steps.
+         */
+        calls: number
+    }
+
+    export interface AiSpendWire {
+        months: string[]
+        rows: AiSpendRowWire[]
+        /**
+         * Every month in `months`, newest first.
+         */
+        totals: AiSpendMonthWire[]
+
+        /**
+         * By month, bucket, provider, model and capability; costliest first within a month.
+         */
+        breakdown: AiSpendBreakdownWire[]
+    }
+
+    export interface FeedbackGroupWire {
+        capability: string
+        model: string
+        /**
+         * The price table the answer was charged with (null for answers before ADR 0038).
+         */
+        priceVersion: string | null
+
+        /**
+         * Answers saved as drafts in the window.
+         */
+        drafts: number
+
+        /**
+         * Drafts the output checks held (no text kept).
+         */
+        held: number
+
+        /**
+         * Thumbs up (`useful`).
+         */
+        up: number
+
+        /**
+         * Thumbs down, any reason.
+         */
+        down: number
+
+        /**
+         * The reasons given with a thumbs down.
+         */
+        reasons: {
+            wrong: number
+            notNeeded: number
+            tone: number
+        }
+    }
+
+    export interface FeedbackSampleWire {
+        draftId: string
+        capability: string
+        model: string
+        verdict: string
+        /**
+         * The asker's note (≤ 500 characters).
+         */
+        note: string
+
+        /**
+         * The draft text ('' when it was held).
+         */
+        text: string
+
+        createdAt: string
+    }
+
+    /**
+     * Spelled out (not derived from the list): the shape reaches an API wire Encore parses.
+     */
+    export type FootageCurrency = "AED" | "SAR" | "USD"
+
+    /**
+     * A footage minute's price: ISO currency and integer minor units (fils, halalas, cents).
+     */
+    export interface FootageMinutePrice {
+        currency: FootageCurrency
+        minor: number
+    }
+
+    export interface OperatorFeedbackWire {
+        /**
+         * Days covered (drafts are kept 90 days).
+         */
+        days: number
+
+        /**
+         * "operator" = counts across academies; "session" = one academy inside a support session.
+         */
+        view: "operator" | "session"
+
+        groups: FeedbackGroupWire[]
+        /**
+         * Rated-down drafts with text: inside a support session only; [] otherwise.
+         */
+        samples: FeedbackSampleWire[]
+    }
+
+    /**
+     * The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override).
+     */
+    export interface OpsProviderSwitch {
+        /**
+         * `ai.provider.bedrock` is on (an override of true; anything else is off).
+         */
+        bedrock: boolean
+
+        /**
+         * `ai.provider.default`, or null to follow the environment's default.
+         */
+        platformDefault: AiProviderId | null
+
+        /**
+         * `ai.provider.byCapability`: capability → provider (empty = none).
+         */
+        byCapability: { [key: string]: AiProviderId }
+
+        /**
+         * `ai.bedrock.region`, or null for the default Region.
+         */
+        bedrockRegion: string | null
+    }
+
+    export interface VideoOperatorRunsWire {
+        month: VideoRunsMonthWire
+        /**
+         * The window in days.
+         */
+        days: number
+
+        academies: VideoRunsAcademyWire[]
+        /**
+         * Runs, footage minutes and compute seconds per kind of work in the window.
+         */
+        kinds: VideoRunsKindWire[]
+
+        failures: VideoRunFailureWire[]
+        recent: VideoRunWire[]
+        rates: VideoRunsRatesWire
+    }
+
+    /**
+     * Why runs failed, by stable code, across the academies.
+     */
+    export interface VideoRunFailureWire {
+        errorCode: string
+        count: number
+    }
+
+    /**
+     * One run, newest first: what ran, how it ended, how long the GPU held it.
+     */
+    export interface VideoRunWire {
+        jobId: string
+        tenantId: string
+        name: string
+        /**
+         * fake | rfdetr | batch | cloudrun
+         */
+        runner: string
+
+        /**
+         * match | highlights | skills | trial_analysis | trial_clips
+         */
+        kind: string
+
+        /**
+         * Footage minutes the run is metered for (0 for the fake and for work on metered footage).
+         */
+        footageMinutes: number
+
+        /**
+         * queued | running | succeeded | failed
+         */
+        status: string
+
+        /**
+         * The stable error code of a failed run (runner_failed, invalid_result, timeout …), else null.
+         */
+        errorCode: string | null
+
+        attempts: number
+        gpuSeconds: number
+        /**
+         * An estimate in micro-US$ from the compute seconds; null while the runner has no rate (cloudrun).
+         */
+        estimatedCostMicros: number | null
+
+        createdAt: string
+        finishedAt: string | null
+    }
+
+    /**
+     * One academy's runs in the window.
+     */
+    export interface VideoRunsAcademyWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        runs: number
+        succeeded: number
+        failed: number
+        /**
+         * Queued or running now.
+         */
+        open: number
+
+        /**
+         * GPU seconds of the runs that finished or ran (cost tracking; the fake runner reports its own).
+         */
+        gpuSeconds: number
+
+        /**
+         * Credits recorded on the runs (0: a run is paid in Video Analytics videos, not credits).
+         */
+        credits: number
+
+        /**
+         * Videos the allowance paid for in the window: settled runs of a real runner (never the fake).
+         */
+        videosUsed: number
+
+        /**
+         * Videos held now for runs still open (reserved, settled or given back when the run ends).
+         */
+        videosHeld: number
+
+        /**
+         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill); priced runners only.
+         */
+        estimatedCostMicros: number
+
+        /**
+         * Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate.
+         */
+        unpricedRuns: number
+
+        /**
+         * Footage minutes metered on the runs (the catalogue's per-job rounding; the fake never).
+         */
+        footageMinutes: number
+
+        /**
+         * Those minutes at the owner's price per footage minute, integer minor units; null: no price set.
+         */
+        footageAmountMinor: number | null
+    }
+
+    /**
+     * The runs of one kind of work across the academies in the window.
+     */
+    export interface VideoRunsKindWire {
+        /**
+         * match | highlights | skills | trial_analysis | trial_clips
+         */
+        kind: string
+
+        runs: number
+        footageMinutes: number
+        /**
+         * GPU seconds, or CPU seconds for the Doha job.
+         */
+        computeSeconds: number
+    }
+
+    /**
+     * The GPU spend of the current month (UTC) against the worker's budget, and runs per day.
+     */
+    export interface VideoRunsMonthWire {
+        /**
+         * YYYY-MM.
+         */
+        month: string
+
+        spendMicros: number
+        budgetMicros: number
+        /**
+         * Footage minutes metered this month, across the academies.
+         */
+        footageMinutes: number
+
+        /**
+         * Those minutes at the owner's price, integer minor units; null while no price is set.
+         */
+        footageAmountMinor: number | null
+
+        /**
+         * The last 14 days, oldest first: `YYYY-MM-DD` and the runs started that day.
+         */
+        perDay: {
+            day: string
+            runs: number
+        }[]
+    }
+
+    /**
+     * The rates the view used: both set by an operator, neither has a default.
+     */
+    export interface VideoRunsRatesWire {
+        /**
+         * The owner's price of a footage minute (integer minor units), or null: no price set.
+         */
+        footagePrice: FootageMinutePrice | null
+
+        /**
+         * The CPU job's cost per job-hour in micro-US$, or null: CPU runs are not priced.
+         */
+        cloudRunMicrosPerHour: number | null
+    }
+
+    export interface VideoSamplePurgeAcademyWire {
+        tenantId: string
+        /**
+         * Matches whose result is the demo engine's (any status).
+         */
+        sampleMatches: number
+
+        /**
+         * Skills attempts the demo engine scored.
+         */
+        sampleAttempts: number
+
+        /**
+         * Development `video.*` readings recorded from an approved sample match.
+         */
+        videoReadings: number
+
+        /**
+         * PlayerCard suggestions created from those readings (every status).
+         */
+        suggestions: number
+
+        /**
+         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
+         */
+        suggestionsDecided: number
+
+        /**
+         * `skills.*` progress readings from a sample attempt.
+         */
+        skillReadings: number
+
+        /**
+         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
+         */
+        boards: number
+
+        /**
+         * Keys a real result shares (same athlete, same time): left alone, never guessed.
+         */
+        ambiguous: number
+    }
+
+    /**
+     * Counts for one academy, or the totals. In report mode, what a delete would remove.
+     */
+    export interface VideoSamplePurgeCountsWire {
+        /**
+         * Matches whose result is the demo engine's (any status).
+         */
+        sampleMatches: number
+
+        /**
+         * Skills attempts the demo engine scored.
+         */
+        sampleAttempts: number
+
+        /**
+         * Development `video.*` readings recorded from an approved sample match.
+         */
+        videoReadings: number
+
+        /**
+         * PlayerCard suggestions created from those readings (every status).
+         */
+        suggestions: number
+
+        /**
+         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
+         */
+        suggestionsDecided: number
+
+        /**
+         * `skills.*` progress readings from a sample attempt.
+         */
+        skillReadings: number
+
+        /**
+         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
+         */
+        boards: number
+
+        /**
+         * Keys a real result shares (same athlete, same time): left alone, never guessed.
+         */
+        ambiguous: number
+    }
+
+    export interface VideoSamplePurgeWire {
+        /**
+         * delete | report (production reports unless the owner-confirmed flag was set).
+         */
+        mode: "delete" | "report"
+
+        /**
+         * The server's environment is production (decided server-side, never by the request).
+         */
+        production: boolean
+
+        /**
+         * Academies with anything sample (a match or an attempt the demo engine made).
+         */
+        academies: VideoSamplePurgeAcademyWire[]
+
+        totals: VideoSamplePurgeCountsWire
     }
 }

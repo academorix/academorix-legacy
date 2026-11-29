@@ -13,168 +13,6 @@ import { BROWSER, makeRecord, mustBeSet, BaseClient } from "./base";
  * authHandler, and `check()` via @academorix/iam.
  */
 export namespace iam {
-    export interface CheckRequest {
-        relation: string
-        object: {
-            type: string
-            id: string
-            scopePath: string
-            ownerIds?: string[]
-        }
-    }
-
-    export interface CreateGrantRequest {
-        idempotencyKey: string
-        subjectUserId: string
-        role?: string | null
-        permission?: string | null
-        scopeId: string
-        conditions?: string[]
-        startsAt?: string | null
-        expiresAt?: string | null
-        note?: string | null
-    }
-
-    export interface CreateRequest {
-        idempotencyKey: string
-        name: string
-        description?: string | null
-        groups: { [key: string]: string }
-    }
-
-    export interface CustomRoleWire {
-        id: string
-        name: string
-        description: string | null
-        groups: { [key: string]: string }
-        permissions: string[]
-        /**
-         * People holding it now (active grants).
-         */
-        memberCount: number
-
-        createdAt: string
-        updatedAt: string
-    }
-
-    export interface GrantWire {
-        id: string
-        subjectUserId: string
-        role: string | null
-        permission: string | null
-        scopeId: string
-        scopePath: string
-        conditions: string[]
-        startsAt: string | null
-        expiresAt: string | null
-        note: string | null
-        /**
-         * active | scheduled | expired | revoked
-         */
-        status: string
-
-        createdAt: string
-        revokedAt: string | null
-    }
-
-    export interface ImportStaffInvitesRequest {
-        idempotencyKey: string
-        csv: string
-        dryRun: boolean
-    }
-
-    /**
-     * The public part of the invite's academy, for the invite page's brand panel and heading.
-     */
-    export interface InviteAcademyWire {
-        id: string
-        slug: string
-        name: string
-    }
-
-    export interface ListGrantsRequest {
-        subjectUserId?: string
-        /**
-         * Only grants at or under this path (inside the caller's grants).
-         */
-        scopePath?: string
-
-        includeRevoked?: boolean
-        cursor?: string
-        limit?: number
-    }
-
-    export interface StaffImportResultWire {
-        dryRun: boolean
-        total: number
-        valid: number
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: StaffImportRowWire[]
-        /**
-         * Public invite ids a commit created inside the request (empty on a dry run or when queued).
-         */
-        created: string[]
-
-        /**
-         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
-         */
-        failed: {
-            line: number
-            reason: string
-        }[]
-
-        /**
-         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
-         */
-        jobId: string | null
-
-        /**
-         * True when the commit runs in the background: `created` is empty and the job reports the rest.
-         */
-        queued: boolean
-    }
-
-    export interface StaffImportRowWire {
-        line: number
-        raw: { [key: string]: string }
-        errors: {
-            field: string
-            message: string
-        }[]
-    }
-
-    export interface StaffInviteWire {
-        id: string
-        email: string
-        name: string
-        role: string
-        scopeIds: string[]
-        /**
-         * pending | accepted | revoked | expired
-         */
-        status: string
-
-        invitedByName: string
-        createdAt: string
-        expiresAt: string
-        acceptedAt: string | null
-    }
-
-    export interface UpdateGrantRequest {
-        idempotencyKey: string
-        expiresAt?: string | null
-        note?: string | null
-        conditions?: string[]
-    }
-
-    export interface UpdateRequest {
-        idempotencyKey: string
-        name?: string
-        description?: string | null
-        groups?: { [key: string]: string }
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -538,5 +376,168 @@ export namespace iam {
             const resp = await this.baseClient.callTypedAPI("PATCH", `/iam/grants/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as GrantWire
         }
+    }
+
+    export interface CheckRequest {
+        relation: string
+        object: {
+            type: string
+            id: string
+            scopePath: string
+            ownerIds?: string[]
+        }
+    }
+
+    export interface CreateGrantRequest {
+        idempotencyKey: string
+        subjectUserId: string
+        role?: string | null
+        permission?: string | null
+        scopeId: string
+        conditions?: string[]
+        startsAt?: string | null
+        expiresAt?: string | null
+        note?: string | null
+    }
+
+    export interface CreateRequest {
+        idempotencyKey: string
+        name: string
+        description?: string | null
+        groups: { [key: string]: string }
+    }
+
+    export interface CustomRoleWire {
+        id: string
+        name: string
+        description: string | null
+        groups: { [key: string]: string }
+        permissions: string[]
+        /**
+         * People holding it now (active grants).
+         */
+        memberCount: number
+
+        createdAt: string
+        updatedAt: string
+    }
+
+    export interface ImportStaffInvitesRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
+    /**
+     * The public part of the invite's academy, for the invite page's brand panel and heading.
+     */
+    export interface InviteAcademyWire {
+        id: string
+        slug: string
+        name: string
+    }
+
+    export interface ListGrantsRequest {
+        subjectUserId?: string
+        /**
+         * Only grants at or under this path (inside the caller's grants).
+         */
+        scopePath?: string
+
+        includeRevoked?: boolean
+        cursor?: string
+        limit?: number
+    }
+
+    export interface StaffImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: StaffImportRowWire[]
+        /**
+         * Public invite ids a commit created inside the request (empty on a dry run or when queued).
+         */
+        created: string[]
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
+    }
+
+    export interface StaffImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+    }
+
+    export interface StaffInviteWire {
+        id: string
+        email: string
+        name: string
+        role: string
+        scopeIds: string[]
+        /**
+         * pending | accepted | revoked | expired
+         */
+        status: string
+
+        invitedByName: string
+        createdAt: string
+        expiresAt: string
+        acceptedAt: string | null
+    }
+
+    export interface UpdateGrantRequest {
+        idempotencyKey: string
+        expiresAt?: string | null
+        note?: string | null
+        conditions?: string[]
+    }
+
+    export interface UpdateRequest {
+        idempotencyKey: string
+        name?: string
+        description?: string | null
+        groups?: { [key: string]: string }
+    }
+
+    export interface GrantWire {
+        id: string
+        subjectUserId: string
+        role: string | null
+        permission: string | null
+        scopeId: string
+        scopePath: string
+        conditions: string[]
+        startsAt: string | null
+        expiresAt: string | null
+        note: string | null
+        /**
+         * active | scheduled | expired | revoked
+         */
+        status: string
+
+        createdAt: string
+        revokedAt: string | null
     }
 }

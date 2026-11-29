@@ -16,53 +16,10 @@ import type { lib } from "./lib";
  * the files service, and "report message" → a safety concern for the DSL rota.
  */
 export namespace messaging {
-    export interface AttachmentJson {
-        id: string
-        name: string
-        mime: string
-        sizeBytes: number
-        sha256: string | null
-        storage: string
-        url: string | null
-        uploadedBy: string
-        uploadedAt: string
-        /**
-         * Voice notes only: the recording's length in whole seconds.
-         */
-        durationSeconds?: number | null
-    }
-
-    export interface ContactWire {
-        userId: string
-        name: string
-        kind: string
-        detail: string
-        athleteIds: string[]
-        minor: boolean
-    }
-
     /**
      * Where one of the caller's own messages stands.
      */
     export type DeliveryState = "sent" | "delivered" | "read"
-
-    export interface InboxWire {
-        threads: ThreadSummaryWire[]
-        unread: number
-        canCompose: boolean
-        canBroadcast: boolean
-        broadcastTargets: {
-            teamId: string
-            label: string
-            recipients: number
-        }[]
-        /**
-         * Staff may start a group conversation (2.70); a team conversation uses `broadcastTargets`.
-         */
-        canGroup: boolean
-
-        canOversee: boolean
-    }
 
     /**
      * What a message shows under a link. `imageFileId` is a file in the academy's private bucket.
@@ -76,101 +33,6 @@ export namespace messaging {
         imageFileId: string | null
     }
 
-    export interface MemberWire {
-        userId: string
-        name: string
-        kind: string
-        copied: boolean
-        detail: string
-        /**
-         * The member's character avatar (preset ids); absent / null = their default.
-         */
-        avatar?: lib.MemberAvatar | null
-    }
-
-    export interface MessageSearchResponse {
-        items: MessageSearchResult[]
-        nextCursor: string | null
-    }
-
-    export interface MessageSearchResult {
-        messageId: string
-        threadId: string
-        subject: string
-        senderName: string
-        snippet: string
-        sentAt: string
-    }
-
-    export interface MessageWire {
-        id: string
-        threadId: string
-        sender: {
-            userId: string
-            name: string
-            kind: string
-        }
-        mine: boolean
-        body: string
-        attachments: AttachmentJson[]
-        mentions: string[]
-        sentAt: string
-        /**
-         * The message this one answers; null when none, or the original is gone / hidden for me.
-         */
-        replyTo: ReplyQuote | null
-
-        reactions: ReactionSummary[]
-        /**
-         * `body` is the newest revision; the original and every revision are kept.
-         */
-        edited: boolean
-
-        editedAt: string | null
-        canEdit: boolean
-        /**
-         * Oversight only: the original then each revision, oldest first. Empty otherwise.
-         */
-        revisions: {
-            body: string
-            at: string
-        }[]
-
-        /**
-         * Previews of the https links in the body (2.70); images are files in the private bucket.
-         */
-        links: LinkPreview[]
-
-        receipts: {
-            userId: string
-            name: string
-            deliveredAt: string | null
-            readAt: string | null
-        }[]
-        receiptSummary: string | null
-        /**
-         * The caller's own message only: `sent`, `delivered` (every device has it) or `read`.
-         */
-        delivery: DeliveryState | null
-
-        canHide: boolean
-        canReport: boolean
-        reportedByMe: boolean
-        reportCount: number
-    }
-
-    export interface MessagingFrame {
-        /**
-         * `hello` on connect, `message` / `read` / `update` / `delivered` per thread event, `ping` as
-         * a keep-alive.
-         */
-        t: "hello" | "message" | "read" | "update" | "delivered" | "ping"
-
-        threadId?: string
-        messageId?: string
-        at?: string
-    }
-
     export interface ReactionSummary {
         emoji: string
         count: number
@@ -182,98 +44,6 @@ export namespace messaging {
         messageId: string
         senderName: string
         preview: string
-    }
-
-    export interface ThreadDetailWire {
-        messages: MessageWire[]
-        notice: string | null
-        id: string
-        kind: string
-        subject: string
-        audience: {
-            kind: string
-            teamId?: string
-            label: string
-        } | null
-        members: MemberWire[]
-        athletes: {
-            id: string
-            name: string
-        }[]
-        lastMessage: {
-            preview: string
-            senderName: string
-            sentAt: string
-        } | null
-        unread: number
-        involvesMinor: boolean
-        postBlocked: string | null
-        canReplyPrivately: boolean
-        replyToThreadId: string | null
-        retainUntil: string
-        oversight: boolean
-        /**
-         * The caller muted this thread's push / email / SMS until `mutedUntil`.
-         */
-        muted: boolean
-
-        mutedUntil: string | null
-        /**
-         * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
-         */
-        canMute: boolean
-
-        /**
-         * The caller's own view only (2.70).
-         */
-        pinned: boolean
-
-        archived: boolean
-    }
-
-    export interface ThreadSummaryWire {
-        id: string
-        kind: string
-        subject: string
-        audience: {
-            kind: string
-            teamId?: string
-            label: string
-        } | null
-        members: MemberWire[]
-        athletes: {
-            id: string
-            name: string
-        }[]
-        lastMessage: {
-            preview: string
-            senderName: string
-            sentAt: string
-        } | null
-        unread: number
-        involvesMinor: boolean
-        postBlocked: string | null
-        canReplyPrivately: boolean
-        replyToThreadId: string | null
-        retainUntil: string
-        oversight: boolean
-        /**
-         * The caller muted this thread's push / email / SMS until `mutedUntil`.
-         */
-        muted: boolean
-
-        mutedUntil: string | null
-        /**
-         * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
-         */
-        canMute: boolean
-
-        /**
-         * The caller's own view only (2.70).
-         */
-        pinned: boolean
-
-        archived: boolean
     }
 
     export class ServiceClient {
@@ -777,5 +547,235 @@ export namespace messaging {
         public async stream(): Promise<StreamIn<MessagingFrame>> {
             return await this.baseClient.createStreamIn(`/messaging/stream`)
         }
+    }
+
+    export interface ContactWire {
+        userId: string
+        name: string
+        kind: string
+        detail: string
+        athleteIds: string[]
+        minor: boolean
+    }
+
+    export interface InboxWire {
+        threads: ThreadSummaryWire[]
+        unread: number
+        canCompose: boolean
+        canBroadcast: boolean
+        broadcastTargets: {
+            teamId: string
+            label: string
+            recipients: number
+        }[]
+        /**
+         * Staff may start a group conversation (2.70); a team conversation uses `broadcastTargets`.
+         */
+        canGroup: boolean
+
+        canOversee: boolean
+    }
+
+    export interface MemberWire {
+        userId: string
+        name: string
+        kind: string
+        copied: boolean
+        detail: string
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
+    }
+
+    export interface MessageSearchResponse {
+        items: MessageSearchResult[]
+        nextCursor: string | null
+    }
+
+    export interface MessageSearchResult {
+        messageId: string
+        threadId: string
+        subject: string
+        senderName: string
+        snippet: string
+        sentAt: string
+    }
+
+    export interface MessageWire {
+        id: string
+        threadId: string
+        sender: {
+            userId: string
+            name: string
+            kind: string
+        }
+        mine: boolean
+        body: string
+        attachments: AttachmentJson[]
+        mentions: string[]
+        sentAt: string
+        /**
+         * The message this one answers; null when none, or the original is gone / hidden for me.
+         */
+        replyTo: messaging.ReplyQuote | null
+
+        reactions: messaging.ReactionSummary[]
+        /**
+         * `body` is the newest revision; the original and every revision are kept.
+         */
+        edited: boolean
+
+        editedAt: string | null
+        canEdit: boolean
+        /**
+         * Oversight only: the original then each revision, oldest first. Empty otherwise.
+         */
+        revisions: {
+            body: string
+            at: string
+        }[]
+
+        /**
+         * Previews of the https links in the body (2.70); images are files in the private bucket.
+         */
+        links: messaging.LinkPreview[]
+
+        receipts: {
+            userId: string
+            name: string
+            deliveredAt: string | null
+            readAt: string | null
+        }[]
+        receiptSummary: string | null
+        /**
+         * The caller's own message only: `sent`, `delivered` (every device has it) or `read`.
+         */
+        delivery: messaging.DeliveryState | null
+
+        canHide: boolean
+        canReport: boolean
+        reportedByMe: boolean
+        reportCount: number
+    }
+
+    export interface ThreadDetailWire {
+        messages: MessageWire[]
+        notice: string | null
+        id: string
+        kind: string
+        subject: string
+        audience: {
+            kind: string
+            teamId?: string
+            label: string
+        } | null
+        members: MemberWire[]
+        athletes: {
+            id: string
+            name: string
+        }[]
+        lastMessage: {
+            preview: string
+            senderName: string
+            sentAt: string
+        } | null
+        unread: number
+        involvesMinor: boolean
+        postBlocked: string | null
+        canReplyPrivately: boolean
+        replyToThreadId: string | null
+        retainUntil: string
+        oversight: boolean
+        /**
+         * The caller muted this thread's push / email / SMS until `mutedUntil`.
+         */
+        muted: boolean
+
+        mutedUntil: string | null
+        /**
+         * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
+         */
+        canMute: boolean
+
+        /**
+         * The caller's own view only (2.70).
+         */
+        pinned: boolean
+
+        archived: boolean
+    }
+
+    export interface ThreadSummaryWire {
+        id: string
+        kind: string
+        subject: string
+        audience: {
+            kind: string
+            teamId?: string
+            label: string
+        } | null
+        members: MemberWire[]
+        athletes: {
+            id: string
+            name: string
+        }[]
+        lastMessage: {
+            preview: string
+            senderName: string
+            sentAt: string
+        } | null
+        unread: number
+        involvesMinor: boolean
+        postBlocked: string | null
+        canReplyPrivately: boolean
+        replyToThreadId: string | null
+        retainUntil: string
+        oversight: boolean
+        /**
+         * The caller muted this thread's push / email / SMS until `mutedUntil`.
+         */
+        muted: boolean
+
+        mutedUntil: string | null
+        /**
+         * False for the guardian copy on a staff ↔ minor thread (and for oversight readers).
+         */
+        canMute: boolean
+
+        /**
+         * The caller's own view only (2.70).
+         */
+        pinned: boolean
+
+        archived: boolean
+    }
+
+    export interface AttachmentJson {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+        sha256: string | null
+        storage: string
+        url: string | null
+        uploadedBy: string
+        uploadedAt: string
+        /**
+         * Voice notes only: the recording's length in whole seconds.
+         */
+        durationSeconds?: number | null
+    }
+
+    export interface MessagingFrame {
+        /**
+         * `hello` on connect, `message` / `read` / `update` / `delivered` per thread event, `ping` as
+         * a keep-alive.
+         */
+        t: "hello" | "message" | "read" | "update" | "delivered" | "ping"
+
+        threadId?: string
+        messageId?: string
+        at?: string
     }
 }

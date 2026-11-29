@@ -15,96 +15,6 @@ import { makeRecord, BaseClient, type CallParameters } from "./base";
  * the coach's calendar. ICS feeds stay in scheduling.
  */
 export namespace calendar_sync {
-    export interface CalendarConnectionWire {
-        id: string
-        provider: string
-        status: string
-        pushEnabled: boolean
-        freeBusyEnabled: boolean
-        lastSyncAt: string | null
-        channelExpiresAt: string | null
-        statusReason: string | null
-    }
-
-    export interface CalendarLinkWire {
-        id: string
-        staffId: string
-        staffName: string
-        provider: string
-        /**
-         * connected | needs_reauth | disconnected
-         */
-        status: string
-
-        /**
-         * What we know of the linked account: the provider (the OAuth grant stores no address).
-         */
-        accountHint: string
-
-        connectedAt: string | null
-        lastSyncedAt: string | null
-        pushSessions: boolean
-        readFreeBusy: boolean
-        channelExpiresAt: string | null
-        error: string | null
-        /**
-         * The caller's own link — only this one can be switched or disconnected.
-         */
-        mine: boolean
-    }
-
-    export interface CalendarSyncStateWire {
-        links: CalendarLinkWire[]
-        overlayEnabled: boolean
-        canConnect: boolean
-        providers: {
-            provider: string
-            label: string
-            available: boolean
-        }[]
-    }
-
-    export interface ConnectRequest {
-        idempotencyKey?: string
-        provider: string
-        /**
-         * Where the browser lands after consent: `app` (default, the mobile app's deep link) or
-         * `console` (the console's Settings → Calendar). A name from an allow-list, never a URL.
-         */
-        returnTo?: string
-    }
-
-    export interface DisconnectRequest {
-        idempotencyKey?: string
-        provider: string
-    }
-
-    export interface PrefsRequest {
-        idempotencyKey?: string
-        /**
-         * The caller's own console preference.
-         */
-        overlayEnabled?: boolean
-
-        /**
-         * One of the caller's own connections (`calendarSync().links[].id`) …
-         */
-        linkId?: string
-
-        /**
-         * … and its switches: write our sessions into it / read its free-busy.
-         */
-        pushSessions?: boolean
-
-        readFreeBusy?: boolean
-    }
-
-    export interface SettingsRequest {
-        idempotencyKey?: string
-        provider: string
-        pushEnabled?: boolean
-        freeBusyEnabled?: boolean
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -272,5 +182,96 @@ export namespace calendar_sync {
     queued: boolean
 }
         }
+    }
+
+    export interface CalendarConnectionWire {
+        id: string
+        provider: string
+        status: string
+        pushEnabled: boolean
+        freeBusyEnabled: boolean
+        lastSyncAt: string | null
+        channelExpiresAt: string | null
+        statusReason: string | null
+    }
+
+    export interface CalendarLinkWire {
+        id: string
+        staffId: string
+        staffName: string
+        provider: string
+        /**
+         * connected | needs_reauth | disconnected
+         */
+        status: string
+
+        /**
+         * What we know of the linked account: the provider (the OAuth grant stores no address).
+         */
+        accountHint: string
+
+        connectedAt: string | null
+        lastSyncedAt: string | null
+        pushSessions: boolean
+        readFreeBusy: boolean
+        channelExpiresAt: string | null
+        error: string | null
+        /**
+         * The caller's own link — only this one can be switched or disconnected.
+         */
+        mine: boolean
+    }
+
+    export interface CalendarSyncStateWire {
+        links: CalendarLinkWire[]
+        overlayEnabled: boolean
+        canConnect: boolean
+        providers: {
+            provider: string
+            label: string
+            available: boolean
+        }[]
+    }
+
+    export interface ConnectRequest {
+        idempotencyKey?: string
+        provider: string
+        /**
+         * Where the browser lands after consent: `app` (default, the mobile app's deep link) or
+         * `console` (the console's Settings → Calendar). A name from an allow-list, never a URL.
+         */
+        returnTo?: string
+    }
+
+    export interface DisconnectRequest {
+        idempotencyKey?: string
+        provider: string
+    }
+
+    export interface PrefsRequest {
+        idempotencyKey?: string
+        /**
+         * The caller's own console preference.
+         */
+        overlayEnabled?: boolean
+
+        /**
+         * One of the caller's own connections (`calendarSync().links[].id`) …
+         */
+        linkId?: string
+
+        /**
+         * … and its switches: write our sessions into it / read its free-busy.
+         */
+        pushSessions?: boolean
+
+        readFreeBusy?: boolean
+    }
+
+    export interface SettingsRequest {
+        idempotencyKey?: string
+        provider: string
+        pushEnabled?: boolean
+        freeBusyEnabled?: boolean
     }
 }

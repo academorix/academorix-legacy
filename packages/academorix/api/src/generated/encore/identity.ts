@@ -17,1068 +17,6 @@ import type { src } from "./src";
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
 export namespace identity {
-    export interface AcademySignIn {
-        /**
-         * The academy turned `security.signIn.*` on; until then its older settings apply.
-         */
-        optedIn: boolean
-
-        policy: src.SignInPolicy
-    }
-
-    export interface AcademySignInWire {
-        /**
-         * The member who signed in (`usr_…`) and their display name.
-         */
-        userId: string
-
-        name: string
-        /**
-         * ISO time of the sign-in.
-         */
-        at: string
-
-        /**
-         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
-         */
-        browser: string | null
-
-        os: string | null
-        /**
-         * First time this device signed in to the account.
-         */
-        newDevice: boolean
-    }
-
-    export interface AcademySignInsResponse {
-        items: AcademySignInWire[]
-        nextCursor: string | null
-    }
-
-    export type ApiKeyAccess = "read" | "write"
-
-    export interface ApiKeyList {
-        keys: ApiKeyView[]
-        canManage: boolean
-    }
-
-    export interface ApiKeyView {
-        /**
-         * apk_…
-         */
-        id: string
-
-        name: string
-        /**
-         * The first characters of the key, to recognise it ("amx_k3J9xQ").
-         */
-        prefix: string
-
-        access: ApiKeyAccess
-        /**
-         * The node the key acts within; null = the whole academy.
-         */
-        scopePath: string | null
-
-        /**
-         * Permission group -> level; null = an older key acting with all its creator's grants.
-         */
-        permissions: { [key: string]: "full" | "read" } | null
-
-        /**
-         * After this instant the key no longer works; null = no expiry.
-         */
-        expiresAt: string | null
-
-        createdAt: string
-        createdByName: string
-        lastUsedAt: string | null
-        revokedAt: string | null
-    }
-
-    /**
-     * Which attribute (SAML) or claim (OIDC) carries what.
-     */
-    export interface AttributeMap {
-        email: string
-        name: string
-        groups: string
-    }
-
-    export interface AuthParams {
-        authorization?: string
-        cookie?: string
-        scopePath?: string
-        tenantHint?: string
-        /**
-         * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
-         * needs a valid one for the session's own user; any other caller's value fails the signature.
-         */
-        opsClaim?: string
-
-        /**
-         * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
-         */
-        origin?: string
-    }
-
-    export interface AuthorityMemberWire {
-        userId: string
-        name: string
-        role: string
-        admin: boolean
-        allReach: boolean
-        officeIds: string[]
-        areaIds: string[]
-        sports: string[] | null
-        status: string
-        source: string
-    }
-
-    export interface AuthorizeRequest {
-        /**
-         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
-         */
-        host: string
-
-        /**
-         * PKCE S256 challenge from the custom host.
-         */
-        codeChallenge: string
-    }
-
-    export interface AuthorizeRequest {
-        /**
-         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
-         */
-        host: string
-
-        /**
-         * PKCE S256 challenge from the custom host.
-         */
-        codeChallenge: string
-    }
-
-    export interface AuthorizeResponse {
-        /**
-         * One-time code for the custom host's callback; valid 60 s, once.
-         */
-        code: string
-
-        expiresAt: string
-    }
-
-    export interface ChangeMemberRequest {
-        idempotencyKey: string
-        role?: string
-        admin?: boolean
-        reach?: src.AuthorityReach
-        status?: "active" | "suspended"
-    }
-
-    export interface CreateApiKeyRequest {
-        idempotencyKey: string
-        name: string
-        /**
-         * The node the key acts within (one the creator holds); null / absent = the whole academy.
-         */
-        scopePath?: string | null
-
-        /**
-         * Permission group id -> "full" | "read"; a group left out is none. At least one.
-         */
-        permissions: { [key: string]: "full" | "read" }
-
-        /**
-         * ISO instant the key stops working; absent = no expiry.
-         */
-        expiresAt?: string | null
-    }
-
-    export interface DataExportStatusWire {
-        /**
-         * The last request, or null when the member never asked.
-         */
-        last: {
-            requestedAt: string
-            status: ExportStatus
-            /**
-             * When the emailed link stops working (sent only).
-             */
-            expiresAt: string | null
-        } | null
-
-        /**
-         * The earliest time another request is accepted (null = now).
-         */
-        nextAllowedAt: string | null
-    }
-
-    export interface DemoAccountWire {
-        email: string
-        name: string
-        description: string
-        personas: string[]
-        /**
-         * Academy staff who use the web console; null for app-only accounts.
-         */
-        consoleRole: string | null
-    }
-
-    export interface DemoAccountsResponse {
-        accounts: DemoAccountWire[]
-    }
-
-    export interface DesktopAuthorizeRequest {
-        /**
-         * The app's state; it comes back in the callback link and is checked again at the exchange.
-         */
-        state: string
-
-        /**
-         * PKCE S256 challenge made by the app.
-         */
-        codeChallenge: string
-    }
-
-    export interface DesktopAuthorizeResponse {
-        /**
-         * One-time code for `academorix://auth/callback`; valid 60 s, once.
-         */
-        code: string
-
-        expiresAt: string
-    }
-
-    export interface DesktopExchangeRequest {
-        code: string
-        /**
-         * The PKCE verifier the challenge was made from.
-         */
-        codeVerifier: string
-
-        /**
-         * The state the app started with.
-         */
-        state: string
-    }
-
-    export interface DesktopExchangeResponse {
-        /**
-         * The app's own session token, for the OS keychain.
-         */
-        token: string
-
-        expiresAt: string
-    }
-
-    export interface DevSignInRequest {
-        email: string
-        /**
-         * Local only: the session counts as signed in with a second factor (see devSessionFactor).
-         */
-        secondFactor?: boolean
-
-        /**
-         * Local only: the second factor was proved just now, so a step-up passes (see devSessionFreshFactor).
-         */
-        freshSecondFactor?: boolean
-
-        /**
-         * Local only: the session counts as made with this method (sign-in by realm: an authority host
-         * accepts `passkey` or `sso` only), so end-to-end tests reach a realm host without a real
-         * passkey ceremony or identity provider. `passkey` also stamps a passkey second factor.
-         */
-        method?: "passkey" | "sso"
-    }
-
-    export interface DevSignInResult {
-        /**
-         * The Better Auth session token — use it as `Authorization: Bearer <token>`.
-         */
-        token: string
-
-        userId: string
-    }
-
-    export interface DiscoverWire {
-        /**
-         * `sso`: go to `startUrl`; `methods`: show the realm's other methods.
-         */
-        next: "sso" | "methods"
-
-        sso: {
-            label: string
-            protocol: string
-            required: boolean
-        } | null
-        startUrl: string | null
-    }
-
-    export interface ExchangeRequest {
-        host: string
-        code: string
-        codeVerifier: string
-    }
-
-    export interface ExchangeRequest {
-        host: string
-        code: string
-        codeVerifier: string
-    }
-
-    export interface ExchangeResponse {
-        /**
-         * The custom host's session token — the Worker sets it as a host-only `__Host-` cookie.
-         */
-        token: string
-
-        expiresAt: string
-    }
-
-    export type ExportStatus = "queued" | "sent" | "failed" | "expired"
-
-    export type FactorRequirementWire = "none" | "recommended" | "required"
-
-    export interface ForgotPasswordRequest {
-        email: string
-        /**
-         * The language the request was made in (en | ar) — the email is written in it.
-         */
-        locale?: string
-
-        /**
-         * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
-         */
-        origin?: string
-    }
-
-    export interface ForgotPasswordResponse {
-        status: "reset_sent"
-    }
-
-    export interface GroupRoleWire {
-        group: string
-        role: string
-        /**
-         * Organization: `{ academyIds: string[] | null }`. Authority: an AuthorityReach.
-         */
-        reach: { [key: string]: any }
-    }
-
-    export interface HandoffResponse {
-        /**
-         * One-time token for the console's `/handoff` page; valid 60 s, once.
-         */
-        token: string
-
-        expiresAt: string
-    }
-
-    export interface InvitationCreated {
-        id: string
-        emailDomain: string
-        expiresAt: string
-    }
-
-    export interface InvitationLookupWire {
-        state: "open" | "expired" | "used" | "unknown"
-        authority: {
-            shortName: string
-            name: string
-        } | null
-        role: string | null
-        emailDomain: string | null
-        expiresAt: string | null
-    }
-
-    export interface LockSessionRequest {
-        idempotencyKey?: string
-        /**
-         * Why: the person pressed Lock (`manual`, the default) or the app's idle timer fired.
-         */
-        reason?: string
-    }
-
-    export interface LookupRequest {
-        email: string
-    }
-
-    export interface LookupResult {
-        email: string
-        methods: string[]
-        socialProviders: string[]
-        workspaces: {
-            tenantId: string
-            slug: string
-            name: string
-            logoUrl: string | null
-            brandColor: string
-            role: string | null
-            lastActiveAt: string | null
-            available: boolean
-        }[]
-        audience: string
-        firstName: string | null
-    }
-
-    export interface MeWire {
-        user: {
-            id: string
-            firstName: string
-            lastName: string
-            email: string
-            /**
-             * The verified phone (E.164) attached through the phone-code flow; null until then.
-             */
-            phone: string | null
-
-            /**
-             * What the member asked to be called (spec 057 V.35); null until set.
-             */
-            preferredName: string | null
-
-            /**
-             * The character avatar the member built (preset ids); null = the one picked from their id.
-             */
-            avatar: MemberAvatarWire | null
-
-            avatarUrl: string | null
-            locale: "en" | "ar" | "ru"
-            /**
-             * false until the address is verified; the app offers a soft, skippable prompt.
-             */
-            emailVerified: boolean
-
-            /**
-             * UAE PASS (16.6): null until linked. `verified` = SOP2/3; the EN / AR names prefill empty
-             * name fields and are never editable. The Emirates ID number is never returned.
-             */
-            verifiedIdentity: {
-                verified: boolean
-                nameEn: string | null
-                nameAr: string | null
-            } | null
-
-            /**
-             * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
-             * before it and the dashboard's first-visit story on its first day (ACA-2229).
-             */
-            createdAt: string | null
-        }
-        memberships: {
-            tenant: {
-                id: string
-                name: string
-                slug: string
-                logoUrl: string | null
-                brandColor: string
-                /**
-                 * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
-                 */
-                dataRegion?: string
-            }
-            personas: string[]
-        }[]
-        /**
-         * null until the session has an active academy (switch-tenant).
-         */
-        activeTenantId: string | null
-
-        personas: string[]
-        grants: {
-            role: string
-            scopePath: string
-            expiresAt: string | null
-        }[]
-        athleteId: string | null
-        staffId: string | null
-        consoleRole: string | null
-        /**
-         * BL 3.1: the academy requires a second factor, the grace period is over and the member has
-         * none. `grants` is empty until they enrol, but `consoleRole` still names their role so the
-         * console keeps the session and sends them to the security page.
-         */
-        factorEnrolmentDue: boolean
-
-        /**
-         * A platform operator suspended the active academy: the apps show the "Suspended" screen.
-         */
-        academySuspended: boolean
-    }
-
-    /**
-     * What a client may send: every key optional; the values are checked against the allow-list.
-     */
-    export interface MemberAvatarInput {
-        style?: string | null
-        head?: string | null
-        skin?: string | null
-        hair?: string | null
-        expression?: string | null
-        extras?: string[] | null
-    }
-
-    export interface MemberAvatarWire {
-        style: string | null
-        head: string | null
-        skin: string | null
-        hair: string | null
-        expression: string | null
-        background: string | null
-        extras: string[]
-    }
-
-    export interface MyAppearanceResponse {
-        appearance: UserAppearanceWire | null
-    }
-
-    export interface MyAvatarResponse {
-        avatar: MemberAvatarWire | null
-    }
-
-    export interface MyProfileResponse {
-        preferredName: string | null
-    }
-
-    export interface MySecurityWire {
-        passkeys: number
-        /**
-         * Two-step verification (TOTP) is on.
-         */
-        totp: boolean
-
-        /**
-         * Unused backup codes; null when two-step is off.
-         */
-        backupCodesRemaining: number | null
-
-        /**
-         * required: the active academy's policy covers a role the caller holds there.
-         */
-        requirement: FactorRequirementWire
-
-        /**
-         * required and not yet enrolled: when the grace period ends (ISO).
-         */
-        graceEndsAt: string | null
-
-        /**
-         * required and the grace period is over: the next sign-in asks for enrolment first.
-         */
-        enrolmentDue: boolean
-
-        /**
-         * Factors that satisfy the requirement (both when nothing is required).
-         */
-        accepted: core.AcceptedFactor[]
-
-        /**
-         * The account has a password (a credential account with one set). False for passkey-only, SSO
-         * and magic-link accounts. Display only; the server decides. Two-factor runs with
-         * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
-         * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
-         * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
-         * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
-         * "set a password first" to a member, never to an operator: it reacts to the server's refusal
-         * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
-         */
-        hasPassword: boolean
-    }
-
-    /**
-     * AuthenticationResponseJSON from the platform passkey API.
-     */
-    export interface NativePasskeyAssertionWire {
-        id: string
-        rawId: string
-        type: "public-key"
-        authenticatorAttachment?: "platform" | "cross-platform"
-        response: {
-            clientDataJSON: string
-            authenticatorData: string
-            signature: string
-            userHandle?: string
-        }
-        clientExtensionResults?: {
-        }
-    }
-
-    export interface NativePasskeyOptionsResponse {
-        options: PasskeyCreationOptionsWire
-        /**
-         * Opaque; send it back with the result. Useless without this session.
-         */
-        challenge: string
-    }
-
-    /**
-     * RegistrationResponseJSON from the platform passkey API.
-     */
-    export interface NativePasskeyRegistrationWire {
-        id: string
-        rawId: string
-        type: string
-        authenticatorAttachment?: string
-        response: {
-            clientDataJSON: string
-            attestationObject: string
-            transports?: string[]
-            authenticatorData?: string
-            publicKey?: string
-            publicKeyAlgorithm?: number
-        }
-        clientExtensionResults?: {
-            credProps?: {
-                rk?: boolean
-            }
-        }
-    }
-
-    export interface NativePasskeySignInOptionsResponse {
-        options: PasskeyRequestOptionsWire
-        /**
-         * Opaque; send it back with the assertion.
-         */
-        challenge: string
-    }
-
-    export interface NativePasskeySignInResponse {
-        /**
-         * The Better Auth session token: the app keeps it in SecureStore as its bearer.
-         */
-        token: string
-    }
-
-    export interface NativePasskeySignInVerifyRequest {
-        challenge: string
-        response: NativePasskeyAssertionWire
-    }
-
-    export interface NativePasskeyVerifyRequest {
-        authorization: string
-        idempotencyKey: string
-        challenge: string
-        name?: string
-        response: NativePasskeyRegistrationWire
-    }
-
-    /**
-     * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
-     */
-    export interface PasskeyCreationOptionsWire {
-        challenge: string
-        rp: {
-            name: string
-            id?: string
-        }
-        user: {
-            id: string
-            name: string
-            displayName: string
-        }
-        pubKeyCredParams: {
-            alg: number
-            type: string
-        }[]
-        timeout?: number
-        excludeCredentials?: PasskeyCredentialDescriptorWire[]
-        authenticatorSelection?: {
-            authenticatorAttachment?: string
-            residentKey?: string
-            requireResidentKey?: boolean
-            userVerification?: string
-        }
-        attestation?: string
-    }
-
-    export interface PasskeyCredentialDescriptorWire {
-        id: string
-        type: string
-        transports?: string[]
-    }
-
-    /**
-     * PublicKeyCredentialRequestOptionsJSON (what the platform passkey API takes).
-     */
-    export interface PasskeyRequestOptionsWire {
-        challenge: string
-        rpId?: string
-        timeout?: number
-        userVerification?: string
-        allowCredentials?: {
-            id: string
-            type: string
-            transports?: string[]
-        }[]
-    }
-
-    export interface PasskeyStepUpOptionsResponse {
-        options: PasskeyRequestOptionsWire
-    }
-
-    export interface PasskeyStepUpVerifyRequest {
-        idempotencyKey: string
-        /**
-         * The browser's assertion (AuthenticationResponseJSON).
-         */
-        response: NativePasskeyAssertionWire
-    }
-
-    export interface PasskeySummaryWire {
-        id: string
-        name: string | null
-        createdAt: string
-        deviceType: string | null
-    }
-
-    export interface PasswordPolicyRequest {
-        /**
-         * A reset link's token: answers that account's rule. Omit for sign-up (the platform rule).
-         */
-        token?: string
-    }
-
-    export interface PasswordPolicyResponse {
-        minLength: number
-        maxLength: number
-        breachCheck: boolean
-    }
-
-    export interface RegisterAccountRequest {
-        email: string
-        /**
-         * null → passwordless (magic link).
-         */
-        password: string | null
-
-        firstName: string
-        lastName: string
-        locale: string
-        callbackURL: string
-        /**
-         * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
-         * is on, ignored while it is off; never stored or logged.
-         */
-        turnstileToken?: string
-    }
-
-    export interface RegisterAccountResponse {
-        status: "verification_sent"
-        email: string
-        method: "password" | "magic_link"
-        /**
-         * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
-         * sessionStorage) — never in a URL, a log or analytics.
-         */
-        claim: string
-
-        /**
-         * When this call created a password credential: an httpOnly cookie holding a random nonce, so
-         * that only a verification click from THIS browser keeps the password (ACA-2430,
-         * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
-         * the header is always present, because the generated client of a non-browser caller refuses a
-         * response without it. The browser stores it; the client never reads it.
-         */
-        setCookie: string
-    }
-
-    export interface ResendRequest {
-        email: string
-        callbackURL: string
-    }
-
-    export interface ResetPasswordRequest {
-        /**
-         * From the emailed link (`/reset-password?token=…`).
-         */
-        token: string
-
-        newPassword: string
-    }
-
-    export interface ResetPasswordResponse {
-        status: "password_reset"
-    }
-
-    export interface SaveAppearanceRequest {
-        idempotencyKey: string
-        mode?: string
-        preset?: string
-        textSize?: string
-    }
-
-    export interface SaveMyAvatarRequest {
-        idempotencyKey: string
-        /**
-         * The member's choices; null goes back to the character picked from their id.
-         */
-        avatar: MemberAvatarInput | null
-    }
-
-    export interface SaveMyProfileRequest {
-        idempotencyKey: string
-        preferredName: string | null
-    }
-
-    export interface SecurityEventWire {
-        action: string
-        actorId: string | null
-        subjectId: string | null
-        realmKind: string | null
-        details: { [key: string]: any }
-        at: string
-    }
-
-    export interface SeedAuthorityRequest {
-        /**
-         * Default `nysa`.
-         */
-        slug?: string
-
-        /**
-         * Default `oversight.<slug>.localhost`, `register.<slug>.localhost`, `portal.<slug>.localhost`.
-         */
-        hosts?: {
-            officials: string
-            register: string
-            portal: string
-        }
-    }
-
-    export interface SeededAuthority {
-        authorityId: string
-        hosts: {
-            officials: string
-            register: string
-            portal: string
-        }
-        officials: {
-            email: string
-            userId: string
-            role: string
-            admin: boolean
-        }[]
-    }
-
-    export interface SendStepUpCodeRequest {
-        idempotencyKey: string
-    }
-
-    export interface SendStepUpCodeResponse {
-        /**
-         * The member's own address with the middle hidden ("s•••@example.com").
-         */
-        sentTo: string
-
-        /**
-         * How long the code works.
-         */
-        expiresInMinutes: number
-
-        /**
-         * Asking again sooner than this sends nothing new.
-         */
-        resendAfterSeconds: number
-    }
-
-    export interface SessionLockStatus {
-        /**
-         * This session is locked: only unlocking, signing out and reading the session answer.
-         */
-        locked: boolean
-
-        /**
-         * The active academy's idle lock in minutes (5 to 60; 15 without an academy).
-         */
-        idleLockMinutes: number
-    }
-
-    export interface SignInEventWire {
-        /**
-         * ISO time of the sign-in.
-         */
-        at: string
-
-        /**
-         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
-         */
-        browser: string | null
-
-        os: string | null
-        /**
-         * First time this device signed in to the account.
-         */
-        newDevice: boolean
-    }
-
-    export interface SignInHistoryRequest {
-        limit?: number
-        /**
-         * `nextCursor` of the previous page.
-         */
-        cursor?: string
-    }
-
-    export interface SignInHistoryRequest {
-        limit?: number
-        /**
-         * `nextCursor` of the previous page.
-         */
-        cursor?: string
-    }
-
-    export interface SignInHistoryResponse {
-        items: SignInEventWire[]
-        nextCursor: string | null
-    }
-
-    export interface SignupAvailabilityResponse {
-        /**
-         * false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on).
-         */
-        open: boolean
-
-        /**
-         * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
-         * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
-         */
-        captcha: boolean
-    }
-
-    export interface SignupOutboxRequest {
-        email: string
-    }
-
-    export interface SignupOutboxResponse {
-        /**
-         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
-         */
-        entry: {
-            kind: "verify_email" | "magic_link" | "operator_sign_in"
-            url: string
-            code?: string
-        } | null
-    }
-
-    export interface SignupStatusRequest {
-        claim: string
-    }
-
-    export interface SignupStatusResponse {
-        verified: boolean
-    }
-
-    export interface SsoConnectionWire {
-        id: string
-        protocol: "saml" | "oidc"
-        label: string
-        status: string
-        saml: {
-            entityId: string | null
-            signInUrl: string | null
-            certificate: {
-                fingerprintEnding: string
-                validTo: string
-                daysLeft: number
-            } | null
-            /**
-             * What to give the provider.
-             */
-            serviceProvider: {
-                entityId: string
-                acsUrl: string
-                metadataUrl: string
-            }
-        } | null
-        oidc: {
-            issuer: string | null
-            clientId: string | null
-            /**
-             * Whether a client secret is stored (never the secret).
-             */
-            clientSecretSet: boolean
-
-            redirectUri: string
-        } | null
-        attributeMap: AttributeMap
-        jit: boolean
-        groupToRole: GroupRoleWire[]
-        domains: {
-            domain: string
-            status: string
-            txtName: string
-            txtValue: string
-        }[]
-        scim: {
-            enabled: boolean
-            endpoint: string
-        }
-        lastTest: {
-            passed: boolean
-            at: string
-            steps: TestStep[]
-        } | null
-        revision: number
-    }
-
-    export interface StepUpRequest {
-        idempotencyKey: string
-        /**
-         * A code from the authenticator app, or one of the member's backup codes.
-         */
-        code: string
-    }
-
-    export interface SwitchTenantRequest {
-        idempotencyKey: string
-        /**
-         * A hint: checked against the caller's memberships. Anything else is not_found.
-         */
-        tenantId: string
-    }
-
-    export interface TestStep {
-        step: "reachable" | "certificate" | "attributes" | "groups"
-        passed: boolean
-        /**
-         * A reason word, never a value.
-         */
-        reason?: string
-
-        /**
-         * What each mapped attribute held, as a shape (`email`, `text`, `list:2`), never a value.
-         */
-        sample?: {
-            field: string
-            shape: string
-        }[]
-
-        mapped?: {
-            group: string
-            role: string
-        }[]
-        unmapped?: string[]
-    }
-
-    export interface UserAppearanceWire {
-        /**
-         * light | dark | system
-         */
-        mode: string
-
-        /**
-         * `academy` or a Colour Preset's Product Name
-         */
-        preset: string
-
-        /**
-         * sm | md | lg | xl
-         */
-        textSize: string
-
-        updatedAt: string
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -2313,5 +1251,1068 @@ export namespace identity {
     startUrl: string
 }
         }
+    }
+
+    export interface AcademySignInWire {
+        /**
+         * The member who signed in (`usr_…`) and their display name.
+         */
+        userId: string
+
+        name: string
+        /**
+         * ISO time of the sign-in.
+         */
+        at: string
+
+        /**
+         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
+         */
+        browser: string | null
+
+        os: string | null
+        /**
+         * First time this device signed in to the account.
+         */
+        newDevice: boolean
+    }
+
+    export interface AcademySignInsResponse {
+        items: AcademySignInWire[]
+        nextCursor: string | null
+    }
+
+    export interface ApiKeyList {
+        keys: ApiKeyView[]
+        canManage: boolean
+    }
+
+    export interface ApiKeyView {
+        /**
+         * apk_…
+         */
+        id: string
+
+        name: string
+        /**
+         * The first characters of the key, to recognise it ("amx_k3J9xQ").
+         */
+        prefix: string
+
+        access: ApiKeyAccess
+        /**
+         * The node the key acts within; null = the whole academy.
+         */
+        scopePath: string | null
+
+        /**
+         * Permission group -> level; null = an older key acting with all its creator's grants.
+         */
+        permissions: { [key: string]: "full" | "read" } | null
+
+        /**
+         * After this instant the key no longer works; null = no expiry.
+         */
+        expiresAt: string | null
+
+        createdAt: string
+        createdByName: string
+        lastUsedAt: string | null
+        revokedAt: string | null
+    }
+
+    /**
+     * Which attribute (SAML) or claim (OIDC) carries what.
+     */
+    export interface AttributeMap {
+        email: string
+        name: string
+        groups: string
+    }
+
+    export interface AuthorityMemberWire {
+        userId: string
+        name: string
+        role: string
+        admin: boolean
+        allReach: boolean
+        officeIds: string[]
+        areaIds: string[]
+        sports: string[] | null
+        status: string
+        source: string
+    }
+
+    export interface AuthorizeRequest {
+        /**
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
+         */
+        host: string
+
+        /**
+         * PKCE S256 challenge from the custom host.
+         */
+        codeChallenge: string
+    }
+
+    export interface AuthorizeRequest {
+        /**
+         * The realm's host to return to (`portal.example.com`, `signin.elitegroup.ae`).
+         */
+        host: string
+
+        /**
+         * PKCE S256 challenge from the custom host.
+         */
+        codeChallenge: string
+    }
+
+    export interface AuthorizeResponse {
+        /**
+         * One-time code for the custom host's callback; valid 60 s, once.
+         */
+        code: string
+
+        expiresAt: string
+    }
+
+    export interface ChangeMemberRequest {
+        idempotencyKey: string
+        role?: string
+        admin?: boolean
+        reach?: src.AuthorityReach
+        status?: "active" | "suspended"
+    }
+
+    export interface CreateApiKeyRequest {
+        idempotencyKey: string
+        name: string
+        /**
+         * The node the key acts within (one the creator holds); null / absent = the whole academy.
+         */
+        scopePath?: string | null
+
+        /**
+         * Permission group id -> "full" | "read"; a group left out is none. At least one.
+         */
+        permissions: { [key: string]: "full" | "read" }
+
+        /**
+         * ISO instant the key stops working; absent = no expiry.
+         */
+        expiresAt?: string | null
+    }
+
+    export interface DataExportStatusWire {
+        /**
+         * The last request, or null when the member never asked.
+         */
+        last: {
+            requestedAt: string
+            status: ExportStatus
+            /**
+             * When the emailed link stops working (sent only).
+             */
+            expiresAt: string | null
+        } | null
+
+        /**
+         * The earliest time another request is accepted (null = now).
+         */
+        nextAllowedAt: string | null
+    }
+
+    export interface DemoAccountWire {
+        email: string
+        name: string
+        description: string
+        personas: string[]
+        /**
+         * Academy staff who use the web console; null for app-only accounts.
+         */
+        consoleRole: string | null
+    }
+
+    export interface DemoAccountsResponse {
+        accounts: DemoAccountWire[]
+    }
+
+    export interface DesktopAuthorizeRequest {
+        /**
+         * The app's state; it comes back in the callback link and is checked again at the exchange.
+         */
+        state: string
+
+        /**
+         * PKCE S256 challenge made by the app.
+         */
+        codeChallenge: string
+    }
+
+    export interface DesktopAuthorizeResponse {
+        /**
+         * One-time code for `academorix://auth/callback`; valid 60 s, once.
+         */
+        code: string
+
+        expiresAt: string
+    }
+
+    export interface DesktopExchangeRequest {
+        code: string
+        /**
+         * The PKCE verifier the challenge was made from.
+         */
+        codeVerifier: string
+
+        /**
+         * The state the app started with.
+         */
+        state: string
+    }
+
+    export interface DesktopExchangeResponse {
+        /**
+         * The app's own session token, for the OS keychain.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
+    export interface DevSignInRequest {
+        email: string
+        /**
+         * Local only: the session counts as signed in with a second factor (see devSessionFactor).
+         */
+        secondFactor?: boolean
+
+        /**
+         * Local only: the second factor was proved just now, so a step-up passes (see devSessionFreshFactor).
+         */
+        freshSecondFactor?: boolean
+
+        /**
+         * Local only: the session counts as made with this method (sign-in by realm: an authority host
+         * accepts `passkey` or `sso` only), so end-to-end tests reach a realm host without a real
+         * passkey ceremony or identity provider. `passkey` also stamps a passkey second factor.
+         */
+        method?: "passkey" | "sso"
+    }
+
+    export interface DevSignInResult {
+        /**
+         * The Better Auth session token — use it as `Authorization: Bearer <token>`.
+         */
+        token: string
+
+        userId: string
+    }
+
+    export interface DiscoverWire {
+        /**
+         * `sso`: go to `startUrl`; `methods`: show the realm's other methods.
+         */
+        next: "sso" | "methods"
+
+        sso: {
+            label: string
+            protocol: string
+            required: boolean
+        } | null
+        startUrl: string | null
+    }
+
+    export interface ExchangeRequest {
+        host: string
+        code: string
+        codeVerifier: string
+    }
+
+    export interface ExchangeRequest {
+        host: string
+        code: string
+        codeVerifier: string
+    }
+
+    export interface ExchangeResponse {
+        /**
+         * The custom host's session token — the Worker sets it as a host-only `__Host-` cookie.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
+    export type ExportStatus = "queued" | "sent" | "failed" | "expired"
+
+    export interface ForgotPasswordRequest {
+        email: string
+        /**
+         * The language the request was made in (en | ar) — the email is written in it.
+         */
+        locale?: string
+
+        /**
+         * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
+         */
+        origin?: string
+    }
+
+    export interface ForgotPasswordResponse {
+        status: "reset_sent"
+    }
+
+    export interface GroupRoleWire {
+        group: string
+        role: string
+        /**
+         * Organization: `{ academyIds: string[] | null }`. Authority: an AuthorityReach.
+         */
+        reach: { [key: string]: any }
+    }
+
+    export interface HandoffResponse {
+        /**
+         * One-time token for the console's `/handoff` page; valid 60 s, once.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
+    export interface InvitationCreated {
+        id: string
+        emailDomain: string
+        expiresAt: string
+    }
+
+    export interface InvitationLookupWire {
+        state: "open" | "expired" | "used" | "unknown"
+        authority: {
+            shortName: string
+            name: string
+        } | null
+        role: string | null
+        emailDomain: string | null
+        expiresAt: string | null
+    }
+
+    export interface LockSessionRequest {
+        idempotencyKey?: string
+        /**
+         * Why: the person pressed Lock (`manual`, the default) or the app's idle timer fired.
+         */
+        reason?: string
+    }
+
+    export interface LookupRequest {
+        email: string
+    }
+
+    export interface LookupResult {
+        email: string
+        methods: string[]
+        socialProviders: string[]
+        workspaces: {
+            tenantId: string
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            role: string | null
+            lastActiveAt: string | null
+            available: boolean
+        }[]
+        audience: string
+        firstName: string | null
+    }
+
+    export interface MeWire {
+        user: {
+            id: string
+            firstName: string
+            lastName: string
+            email: string
+            /**
+             * The verified phone (E.164) attached through the phone-code flow; null until then.
+             */
+            phone: string | null
+
+            /**
+             * What the member asked to be called (spec 057 V.35); null until set.
+             */
+            preferredName: string | null
+
+            /**
+             * The character avatar the member built (preset ids); null = the one picked from their id.
+             */
+            avatar: MemberAvatarWire | null
+
+            avatarUrl: string | null
+            locale: "en" | "ar" | "ru"
+            /**
+             * false until the address is verified; the app offers a soft, skippable prompt.
+             */
+            emailVerified: boolean
+
+            /**
+             * UAE PASS (16.6): null until linked. `verified` = SOP2/3; the EN / AR names prefill empty
+             * name fields and are never editable. The Emirates ID number is never returned.
+             */
+            verifiedIdentity: {
+                verified: boolean
+                nameEn: string | null
+                nameAr: string | null
+            } | null
+
+            /**
+             * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
+             * before it and the dashboard's first-visit story on its first day (ACA-2229).
+             */
+            createdAt: string | null
+        }
+        memberships: {
+            tenant: {
+                id: string
+                name: string
+                slug: string
+                logoUrl: string | null
+                brandColor: string
+                /**
+                 * The academy's home data region (ADR 0046): a registry id, e.g. `uae`.
+                 */
+                dataRegion?: string
+            }
+            personas: string[]
+        }[]
+        /**
+         * null until the session has an active academy (switch-tenant).
+         */
+        activeTenantId: string | null
+
+        personas: string[]
+        grants: {
+            role: string
+            scopePath: string
+            expiresAt: string | null
+        }[]
+        athleteId: string | null
+        staffId: string | null
+        consoleRole: string | null
+        /**
+         * BL 3.1: the academy requires a second factor, the grace period is over and the member has
+         * none. `grants` is empty until they enrol, but `consoleRole` still names their role so the
+         * console keeps the session and sends them to the security page.
+         */
+        factorEnrolmentDue: boolean
+
+        /**
+         * A platform operator suspended the active academy: the apps show the "Suspended" screen.
+         */
+        academySuspended: boolean
+    }
+
+    /**
+     * What a client may send: every key optional; the values are checked against the allow-list.
+     */
+    export interface MemberAvatarInput {
+        style?: string | null
+        head?: string | null
+        skin?: string | null
+        hair?: string | null
+        expression?: string | null
+        extras?: string[] | null
+    }
+
+    export interface MemberAvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
+    }
+
+    export interface MyAppearanceResponse {
+        appearance: UserAppearanceWire | null
+    }
+
+    export interface MyAvatarResponse {
+        avatar: MemberAvatarWire | null
+    }
+
+    export interface MyProfileResponse {
+        preferredName: string | null
+    }
+
+    /**
+     * AuthenticationResponseJSON from the platform passkey API.
+     */
+    export interface NativePasskeyAssertionWire {
+        id: string
+        rawId: string
+        type: "public-key"
+        authenticatorAttachment?: "platform" | "cross-platform"
+        response: {
+            clientDataJSON: string
+            authenticatorData: string
+            signature: string
+            userHandle?: string
+        }
+        clientExtensionResults?: {
+        }
+    }
+
+    export interface NativePasskeyOptionsResponse {
+        options: PasskeyCreationOptionsWire
+        /**
+         * Opaque; send it back with the result. Useless without this session.
+         */
+        challenge: string
+    }
+
+    /**
+     * RegistrationResponseJSON from the platform passkey API.
+     */
+    export interface NativePasskeyRegistrationWire {
+        id: string
+        rawId: string
+        type: string
+        authenticatorAttachment?: string
+        response: {
+            clientDataJSON: string
+            attestationObject: string
+            transports?: string[]
+            authenticatorData?: string
+            publicKey?: string
+            publicKeyAlgorithm?: number
+        }
+        clientExtensionResults?: {
+            credProps?: {
+                rk?: boolean
+            }
+        }
+    }
+
+    export interface NativePasskeySignInOptionsResponse {
+        options: PasskeyRequestOptionsWire
+        /**
+         * Opaque; send it back with the assertion.
+         */
+        challenge: string
+    }
+
+    export interface NativePasskeySignInResponse {
+        /**
+         * The Better Auth session token: the app keeps it in SecureStore as its bearer.
+         */
+        token: string
+    }
+
+    export interface NativePasskeySignInVerifyRequest {
+        challenge: string
+        response: NativePasskeyAssertionWire
+    }
+
+    export interface NativePasskeyVerifyRequest {
+        authorization: string
+        idempotencyKey: string
+        challenge: string
+        name?: string
+        response: NativePasskeyRegistrationWire
+    }
+
+    /**
+     * PublicKeyCredentialCreationOptionsJSON (what the platform passkey API takes).
+     */
+    export interface PasskeyCreationOptionsWire {
+        challenge: string
+        rp: {
+            name: string
+            id?: string
+        }
+        user: {
+            id: string
+            name: string
+            displayName: string
+        }
+        pubKeyCredParams: {
+            alg: number
+            type: string
+        }[]
+        timeout?: number
+        excludeCredentials?: PasskeyCredentialDescriptorWire[]
+        authenticatorSelection?: {
+            authenticatorAttachment?: string
+            residentKey?: string
+            requireResidentKey?: boolean
+            userVerification?: string
+        }
+        attestation?: string
+    }
+
+    export interface PasskeyCredentialDescriptorWire {
+        id: string
+        type: string
+        transports?: string[]
+    }
+
+    /**
+     * PublicKeyCredentialRequestOptionsJSON (what the platform passkey API takes).
+     */
+    export interface PasskeyRequestOptionsWire {
+        challenge: string
+        rpId?: string
+        timeout?: number
+        userVerification?: string
+        allowCredentials?: {
+            id: string
+            type: string
+            transports?: string[]
+        }[]
+    }
+
+    export interface PasskeyStepUpOptionsResponse {
+        options: PasskeyRequestOptionsWire
+    }
+
+    export interface PasskeyStepUpVerifyRequest {
+        idempotencyKey: string
+        /**
+         * The browser's assertion (AuthenticationResponseJSON).
+         */
+        response: NativePasskeyAssertionWire
+    }
+
+    export interface PasskeySummaryWire {
+        id: string
+        name: string | null
+        createdAt: string
+        deviceType: string | null
+    }
+
+    export interface PasswordPolicyRequest {
+        /**
+         * A reset link's token: answers that account's rule. Omit for sign-up (the platform rule).
+         */
+        token?: string
+    }
+
+    export interface PasswordPolicyResponse {
+        minLength: number
+        maxLength: number
+        breachCheck: boolean
+    }
+
+    export interface RegisterAccountRequest {
+        email: string
+        /**
+         * null → passwordless (magic link).
+         */
+        password: string | null
+
+        firstName: string
+        lastName: string
+        locale: string
+        callbackURL: string
+        /**
+         * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
+         * is on, ignored while it is off; never stored or logged.
+         */
+        turnstileToken?: string
+    }
+
+    export interface RegisterAccountResponse {
+        status: "verification_sent"
+        email: string
+        method: "password" | "magic_link"
+        /**
+         * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
+         * sessionStorage) — never in a URL, a log or analytics.
+         */
+        claim: string
+
+        /**
+         * When this call created a password credential: an httpOnly cookie holding a random nonce, so
+         * that only a verification click from THIS browser keeps the password (ACA-2430,
+         * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
+         * the header is always present, because the generated client of a non-browser caller refuses a
+         * response without it. The browser stores it; the client never reads it.
+         */
+        setCookie: string
+    }
+
+    export interface ResendRequest {
+        email: string
+        callbackURL: string
+    }
+
+    export interface ResetPasswordRequest {
+        /**
+         * From the emailed link (`/reset-password?token=…`).
+         */
+        token: string
+
+        newPassword: string
+    }
+
+    export interface ResetPasswordResponse {
+        status: "password_reset"
+    }
+
+    export interface SaveAppearanceRequest {
+        idempotencyKey: string
+        mode?: string
+        preset?: string
+        textSize?: string
+    }
+
+    export interface SaveMyAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The member's choices; null goes back to the character picked from their id.
+         */
+        avatar: MemberAvatarInput | null
+    }
+
+    export interface SaveMyProfileRequest {
+        idempotencyKey: string
+        preferredName: string | null
+    }
+
+    export interface SeedAuthorityRequest {
+        /**
+         * Default `nysa`.
+         */
+        slug?: string
+
+        /**
+         * Default `oversight.<slug>.localhost`, `register.<slug>.localhost`, `portal.<slug>.localhost`.
+         */
+        hosts?: {
+            officials: string
+            register: string
+            portal: string
+        }
+    }
+
+    export interface SeededAuthority {
+        authorityId: string
+        hosts: {
+            officials: string
+            register: string
+            portal: string
+        }
+        officials: {
+            email: string
+            userId: string
+            role: string
+            admin: boolean
+        }[]
+    }
+
+    export interface SendStepUpCodeRequest {
+        idempotencyKey: string
+    }
+
+    export interface SendStepUpCodeResponse {
+        /**
+         * The member's own address with the middle hidden ("s•••@example.com").
+         */
+        sentTo: string
+
+        /**
+         * How long the code works.
+         */
+        expiresInMinutes: number
+
+        /**
+         * Asking again sooner than this sends nothing new.
+         */
+        resendAfterSeconds: number
+    }
+
+    export interface SessionLockStatus {
+        /**
+         * This session is locked: only unlocking, signing out and reading the session answer.
+         */
+        locked: boolean
+
+        /**
+         * The active academy's idle lock in minutes (5 to 60; 15 without an academy).
+         */
+        idleLockMinutes: number
+    }
+
+    export interface SignInEventWire {
+        /**
+         * ISO time of the sign-in.
+         */
+        at: string
+
+        /**
+         * Coarse labels only ("Chrome", "macOS"); never a user agent or IP.
+         */
+        browser: string | null
+
+        os: string | null
+        /**
+         * First time this device signed in to the account.
+         */
+        newDevice: boolean
+    }
+
+    export interface SignInHistoryRequest {
+        limit?: number
+        /**
+         * `nextCursor` of the previous page.
+         */
+        cursor?: string
+    }
+
+    export interface SignInHistoryRequest {
+        limit?: number
+        /**
+         * `nextCursor` of the previous page.
+         */
+        cursor?: string
+    }
+
+    export interface SignInHistoryResponse {
+        items: SignInEventWire[]
+        nextCursor: string | null
+    }
+
+    export interface SignupAvailabilityResponse {
+        /**
+         * false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on).
+         */
+        open: boolean
+
+        /**
+         * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
+         * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
+         */
+        captcha: boolean
+    }
+
+    export interface SignupOutboxRequest {
+        email: string
+    }
+
+    export interface SignupOutboxResponse {
+        /**
+         * `code`: the Ops sign-in email's six-digit code (kind `operator_sign_in` only).
+         */
+        entry: {
+            kind: "verify_email" | "magic_link" | "operator_sign_in"
+            url: string
+            code?: string
+        } | null
+    }
+
+    export interface SignupStatusRequest {
+        claim: string
+    }
+
+    export interface SignupStatusResponse {
+        verified: boolean
+    }
+
+    export interface SsoConnectionWire {
+        id: string
+        protocol: "saml" | "oidc"
+        label: string
+        status: string
+        saml: {
+            entityId: string | null
+            signInUrl: string | null
+            certificate: {
+                fingerprintEnding: string
+                validTo: string
+                daysLeft: number
+            } | null
+            /**
+             * What to give the provider.
+             */
+            serviceProvider: {
+                entityId: string
+                acsUrl: string
+                metadataUrl: string
+            }
+        } | null
+        oidc: {
+            issuer: string | null
+            clientId: string | null
+            /**
+             * Whether a client secret is stored (never the secret).
+             */
+            clientSecretSet: boolean
+
+            redirectUri: string
+        } | null
+        attributeMap: AttributeMap
+        jit: boolean
+        groupToRole: GroupRoleWire[]
+        domains: {
+            domain: string
+            status: string
+            txtName: string
+            txtValue: string
+        }[]
+        scim: {
+            enabled: boolean
+            endpoint: string
+        }
+        lastTest: {
+            passed: boolean
+            at: string
+            steps: TestStep[]
+        } | null
+        revision: number
+    }
+
+    export interface StepUpRequest {
+        idempotencyKey: string
+        /**
+         * A code from the authenticator app, or one of the member's backup codes.
+         */
+        code: string
+    }
+
+    export interface SwitchTenantRequest {
+        idempotencyKey: string
+        /**
+         * A hint: checked against the caller's memberships. Anything else is not_found.
+         */
+        tenantId: string
+    }
+
+    export interface TestStep {
+        step: "reachable" | "certificate" | "attributes" | "groups"
+        passed: boolean
+        /**
+         * A reason word, never a value.
+         */
+        reason?: string
+
+        /**
+         * What each mapped attribute held, as a shape (`email`, `text`, `list:2`), never a value.
+         */
+        sample?: {
+            field: string
+            shape: string
+        }[]
+
+        mapped?: {
+            group: string
+            role: string
+        }[]
+        unmapped?: string[]
+    }
+
+    export interface UserAppearanceWire {
+        /**
+         * light | dark | system
+         */
+        mode: string
+
+        /**
+         * `academy` or a Colour Preset's Product Name
+         */
+        preset: string
+
+        /**
+         * sm | md | lg | xl
+         */
+        textSize: string
+
+        updatedAt: string
+    }
+
+    export interface SecurityEventWire {
+        action: string
+        actorId: string | null
+        subjectId: string | null
+        realmKind: string | null
+        details: { [key: string]: any }
+        at: string
+    }
+
+    export type FactorRequirementWire = "none" | "recommended" | "required"
+
+    export interface MySecurityWire {
+        passkeys: number
+        /**
+         * Two-step verification (TOTP) is on.
+         */
+        totp: boolean
+
+        /**
+         * Unused backup codes; null when two-step is off.
+         */
+        backupCodesRemaining: number | null
+
+        /**
+         * required: the active academy's policy covers a role the caller holds there.
+         */
+        requirement: FactorRequirementWire
+
+        /**
+         * required and not yet enrolled: when the grace period ends (ISO).
+         */
+        graceEndsAt: string | null
+
+        /**
+         * required and the grace period is over: the next sign-in asks for enrolment first.
+         */
+        enrolmentDue: boolean
+
+        /**
+         * Factors that satisfy the requirement (both when nothing is required).
+         */
+        accepted: core.AcceptedFactor[]
+
+        /**
+         * The account has a password (a credential account with one set). False for passkey-only, SSO
+         * and magic-link accounts. Display only; the server decides. Two-factor runs with
+         * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
+         * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
+         * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
+         * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
+         * "set a password first" to a member, never to an operator: it reacts to the server's refusal
+         * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
+         */
+        hasPassword: boolean
+    }
+
+    export interface AcademySignIn {
+        /**
+         * The academy turned `security.signIn.*` on; until then its older settings apply.
+         */
+        optedIn: boolean
+
+        policy: src.SignInPolicy
+    }
+
+    export type ApiKeyAccess = "read" | "write"
+
+    export interface AuthParams {
+        authorization?: string
+        cookie?: string
+        scopePath?: string
+        tenantHint?: string
+        /**
+         * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
+         * needs a valid one for the session's own user; any other caller's value fails the signature.
+         */
+        opsClaim?: string
+
+        /**
+         * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
+         */
+        origin?: string
     }
 }

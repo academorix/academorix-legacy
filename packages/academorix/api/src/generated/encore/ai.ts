@@ -17,767 +17,6 @@ import type { src } from "./src";
  * `ai.stream` through `~encore/clients`; this service never calls them back.
  */
 export namespace ai {
-    export interface AcademyAiCreditsWire {
-        tokenPriced: boolean
-        month: string
-        resetsAt: string
-        /**
-         * The academy's credits this month.
-         */
-        used: number
-
-        /**
-         * The plan allowance (null = no plan limit).
-         */
-        allowance: number | null
-
-        /**
-         * The academy's own monthly cap (null = none).
-         */
-        academyCap: number | null
-
-        /**
-         * Purchased credits left.
-         */
-        topUpsLeft: number
-
-        /**
-         * Plan left + top-ups, never above the academy cap's room (null = no limit).
-         */
-        remaining: number | null
-
-        /**
-         * `ai.credits.memberCap` (0 = none); null while token pricing is off.
-         */
-        memberCap: number | null
-
-        /**
-         * This month's credits per capability, most used first.
-         */
-        byCapability: {
-            capability: string
-            credits: number
-        }[]
-
-        /**
-         * Members who used AI this month or have their own cap: names read from identity per request
-         * (never stored here), credits, their cap and whether it is their own override.
-         */
-        byMember: {
-            userId: string
-            name: string
-            credits: number
-            cap: number | null
-            override: boolean
-        }[]
-    }
-
-    /**
-     * A literal union (not `typeof …[number]`): it is part of the API's wire types.
-     */
-    export type AcademyKeyProvider = "anthropic"
-
-    export interface AcademyKeyStatusWire {
-        provider: AcademyKeyProvider
-        set: boolean
-        setAt: string | null
-        /**
-         * The member who set it, by name (null when unknown or set by a system move).
-         */
-        setByName: string | null
-    }
-
-    /**
-     * What a test found (as the operator's model check says it, plus `not_set`).
-     */
-    export type AcademyKeyTestStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_set" | "failed"
-
-    export interface AcademyKeyTestWire {
-        provider: AcademyKeyProvider
-        model: string
-        status: AcademyKeyTestStatus
-    }
-
-    export interface AcademyKeyViewWire {
-        keys: AcademyKeyStatusWire[]
-        /**
-         * The caller may store, test and remove keys (settings.tenant.edit).
-         */
-        canEdit: boolean
-    }
-
-    export interface AiAllowancesWire {
-        /**
-         * YYYY-MM (UTC).
-         */
-        month: string
-
-        /**
-         * When both allowances reset (00:00 UTC on the 1st); nothing rolls over.
-         */
-        resetsAt: string
-
-        /**
-         * Null while `ai.credits.tokenPriced` is off.
-         */
-        sidekick: SidekickMeterWire | null
-
-        /**
-         * Null while `ai.video.allowance` is off.
-         */
-        video: VideoMeterWire | null
-    }
-
-    export interface AiProviderCheckWire {
-        /**
-         * The provider in effect for the academy, and what the check found (as checkModels says it).
-         */
-        result: {
-            provider: string
-            model: string
-            status: ModelCheckStatus
-        }
-
-        /**
-         * Settings → AI after the check (its status line now reads the recorded outcome).
-         */
-        settings: AiSettingsWire
-    }
-
-    export type AiProviderId = "bedrock" | "anthropic"
-
-    export interface AiSettingsWire {
-        enabled: boolean
-        /**
-         * The academy's switch is on but the notice accepted is an older version (addendum D3): AI is
-         * paused until an owner or admin accepts the current `AI_NOTICE_VERSION` in Settings → AI.
-         */
-        noticeOutdated: boolean
-
-        /**
-         * The caller may change these settings (settings.tenant.edit).
-         */
-        canManage: boolean
-
-        /**
-         * Match video AI outside the US (`ai.video.ask.outsideUs`, CTO decision 26 Nov 2026 on
-         * ACA-1422): "Ask about this match" and video summaries for an academy whose data region is not
-         * the US. Off by default; an owner or admin turns it on after reading the words
-         * (`setting.ai.video.ask.outsideUs.description`) by sending `acceptedVideoWording` equal to
-         * `wordingVersion`. `on` is the effective answer (switch on AND the current words accepted);
-         * `wordingOutdated`: switched on, but older words accepted (paused until the new ones are).
-         */
-        videoOutsideUs: {
-            on: boolean
-            wordingVersion: string
-            wordingOutdated: boolean
-        }
-
-        /**
-         * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
-         * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
-         */
-        provider: string | null
-
-        /**
-         * What the academy saved: "default" (follow the platform), "anthropic" or "bedrock".
-         */
-        providerChoice: string | null
-
-        /**
-         * Capabilities the operator's `ai.provider.byCapability` runs on another provider than
-         * `provider` for this academy (provider-policy.ts `capabilityExceptions`), sorted by name.
-         */
-        capabilityProviders: {
-            capability: string
-            provider: string
-        }[]
-
-        /**
-         * The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed).
-         */
-        defaultProvider: string | null
-
-        /**
-         * The academy may choose a provider (owners / admins, only while the operator's
-         * `ai.provider.bedrock` is on); otherwise the choice is hidden and a save keeps what is stored.
-         */
-        canChooseProvider: boolean
-
-        /**
-         * The choices a save may send right now.
-         */
-        choices: string[]
-
-        monthlyCap: number | null
-        providers: {
-            id: string
-            configured: boolean
-            secretName: string
-            /**
-             * The model id calls use (operator flag, else the default). Shown read-only.
-             */
-            model: string
-
-            /**
-             * Bedrock: the Region every call runs in (eu-north-1); null for the Claude API.
-             */
-            region: string | null
-
-            /**
-             * The capability matrix for this provider (provider-features.ts), shown as notes.
-             */
-            features: {
-                webSearch: boolean
-                vision: boolean
-                promptCaching: boolean
-                inferenceGeo: boolean
-            }
-
-            /**
-             * From the last real call or the operator's check: "not_callable" when the account can't
-             * use the model (Settings → AI then says so instead of "Ready"). "unknown" before any call.
-             */
-            modelStatus: ModelStatus
-        }[]
-        usage: {
-            since: string
-            calls: number
-            inputTokens: number
-            outputTokens: number
-            /**
-             * This month's answered calls per capability (Billing → AI credits), most used first.
-             */
-            byCapability: {
-                capability: string
-                calls: number
-            }[]
-        } | null
-    }
-
-    /**
-     * One line of the usage breakdown (ACA-2268, A1 piece 5): every academy's calls added up per
-     * month, who the calls served, provider, model and capability. Never a tenant, member or text.
-     */
-    export interface AiSpendBreakdownWire {
-        /**
-         * YYYY-MM (UTC).
-         */
-        month: string
-
-        /**
-         * Who the calls served: `academy` (any academy), `operator` (Ops assist) or `public` (site help).
-         */
-        bucket: string
-
-        provider: string
-        /**
-         * The model; null for months already folded into monthly totals (the fold keeps no model).
-         */
-        model: string | null
-
-        capability: string
-        calls: number
-        /**
-         * Credits charged (academy calls that answered; 0 for operator and public calls).
-         */
-        credits: number
-
-        /**
-         * Provider cost in micro-US$, every outcome.
-         */
-        costMicros: number
-
-        inputTokens: number
-        outputTokens: number
-    }
-
-    /**
-     * One month across every academy, for the operator's meters (ACA-2268, A1 piece 5).
-     */
-    export interface AiSpendMonthWire {
-        /**
-         * YYYY-MM (UTC).
-         */
-        month: string
-
-        /**
-         * Academy calls, credits and provider cost (micro-US$, every outcome).
-         */
-        calls: number
-
-        credits: number
-        costMicros: number
-        /**
-         * What one credit cost the platform: the academies' provider cost (errors included, they are
-         * spent too) over the credits charged, micro-US$ rounded; null when no credit was charged.
-         */
-        costPerCreditMicros: number | null
-
-        /**
-         * Provider cost of calls made for no academy (Ops assist, public help), micro-US$.
-         */
-        platformCostMicros: number
-    }
-
-    export interface AiSpendRowWire {
-        tenantId: string
-        /**
-         * The academy's name (tenancy, read per request).
-         */
-        name: string
-
-        /**
-         * YYYY-MM (UTC).
-         */
-        month: string
-
-        /**
-         * Credits charged to the academy (ok rows).
-         */
-        credits: number
-
-        /**
-         * Provider cost in micro-US$, every outcome (errors and stops included).
-         */
-        costMicros: number
-
-        /**
-         * Model calls / steps.
-         */
-        calls: number
-    }
-
-    export interface AiSpendWire {
-        months: string[]
-        rows: AiSpendRowWire[]
-        /**
-         * Every month in `months`, newest first.
-         */
-        totals: AiSpendMonthWire[]
-
-        /**
-         * By month, bucket, provider, model and capability; costliest first within a month.
-         */
-        breakdown: AiSpendBreakdownWire[]
-    }
-
-    export interface MemberCapWire {
-        userId: string
-        /**
-         * The member's own cap (null = the academy's applies).
-         */
-        cap: number | null
-    }
-
-    export interface ModelCheckResult {
-        provider: string
-        model: string
-        status: ModelCheckStatus
-        httpStatus: number
-        /**
-         * The provider's error type (e.g. "billing_error"), never its message; null when none.
-         */
-        errorType: string | null
-    }
-
-    /**
-     * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) · not_callable
-     * (403 / 404: the model isn't available to this key) · not_configured (no secret) · failed
-     * (anything else, e.g. rate limit or overload: try again).
-     */
-    export type ModelCheckStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_configured" | "failed"
-
-    export interface ModelCheckWire {
-        results: ModelCheckResult[]
-    }
-
-    /**
-     * What Settings → AI shows for a provider whose secret is set.
-     */
-    export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
-
-    export interface MyAiCreditsWire {
-        /**
-         * Credits are priced from tokens (ADR 0038); false = one credit per answer (legacy).
-         */
-        tokenPriced: boolean
-
-        /**
-         * The caller's credits this month.
-         */
-        used: number
-
-        /**
-         * What the reply line shows: the smaller of the member's and the academy's remaining.
-         */
-        remaining: number | null
-
-        /**
-         * The caller's monthly cap (null = none).
-         */
-        cap: number | null
-
-        /**
-         * What `remaining` is "of": the member cap when it binds, else the academy's allowance.
-         */
-        allowance: number | null
-
-        /**
-         * The caller is at 80% (or more) of their own cap.
-         */
-        nearCap: boolean
-
-        /**
-         * When the credits reset (00:00 UTC on the 1st).
-         */
-        resetsAt: string
-    }
-
-    /**
-     * The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override).
-     */
-    export interface OpsProviderSwitch {
-        /**
-         * `ai.provider.bedrock` is on (an override of true; anything else is off).
-         */
-        bedrock: boolean
-
-        /**
-         * `ai.provider.default`, or null to follow the environment's default.
-         */
-        platformDefault: AiProviderId | null
-
-        /**
-         * `ai.provider.byCapability`: capability → provider (empty = none).
-         */
-        byCapability: { [key: string]: AiProviderId }
-
-        /**
-         * `ai.bedrock.region`, or null for the default Region.
-         */
-        bedrockRegion: string | null
-    }
-
-    /**
-     * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
-     * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
-     * * the last recorded model outcome with its time). Never calls a provider and never carries a key
-     * * or the provider's text. Pure, tested on its own.
-     */
-    export type ProviderHealth = "engine_off" | "not_allowed" | "not_configured" | "unchecked" | "healthy" | "stale" | "failing"
-
-    export interface ProviderHealthLine {
-        provider: string
-        /**
-         * The model id calls use now (operator flag, else the default).
-         */
-        model: string
-
-        /**
-         * Bedrock: the Region calls run in; null for the Claude API or a refused Region.
-         */
-        region: string | null
-
-        configured: boolean
-        /**
-         * Whether the operator flag lets calls use it (always true for the Claude API).
-         */
-        allowed: boolean
-
-        /**
-         * One word for the Ops screen (provider-health.ts).
-         */
-        health: ProviderHealth
-
-        /**
-         * The last recorded outcome for this provider + model ("unknown" before any).
-         */
-        status: ModelStatus
-
-        /**
-         * The provider's HTTP status at that outcome (0: never called); null before any.
-         */
-        httpStatus: number | null
-
-        /**
-         * When that outcome was recorded (ISO); null before any.
-         */
-        checkedAt: string | null
-    }
-
-    export interface ProviderHealthWire {
-        /**
-         * The platform kill switch `ai.engine`.
-         */
-        engineOn: boolean
-
-        providers: ProviderHealthLine[]
-    }
-
-    /**
-     * What runs right now, as the engine reads it (with the notice and every fallback applied).
-     */
-    export interface ProviderSwitchEffective {
-        /**
-         * The flag was read from the store and is on (a store outage reads as off).
-         */
-        bedrockFlagOn: boolean
-
-        /**
-         * Bedrock may be used: the flag is on AND the notice names Bedrock.
-         */
-        bedrockAllowed: boolean
-
-        /**
-         * The provider an academy on "Platform default" runs on.
-         */
-        platformProvider: AiProviderId
-
-        /**
-         * Each tier's Bedrock model and the Region calls would use; null when the stored value is refused.
-         */
-        tierModels: {
-            deep: string | null
-            main: string | null
-            fast: string | null
-            vision: string | null
-        }
-
-        bedrockRegion: string | null
-    }
-
-    /**
-     * One allow-list entry (ACA-1383): a model in a Region, with the area the Region is in.
-     */
-    export interface ProviderSwitchOffer {
-        model: string
-        region: string
-        /**
-         * The area the Region is in (bedrock-policy.ts `BEDROCK_AREAS`, written out for the wire).
-         */
-        area: "eu" | "us" | "uae" | null
-    }
-
-    /**
-     * What the screen needs to explain the switch (read-only).
-     */
-    export interface ProviderSwitchRules {
-        /**
-         * The AI notice in force, and the first version that names Amazon Bedrock.
-         */
-        noticeVersion: string
-
-        bedrockNoticeFrom: string
-        /**
-         * Bedrock may be switched on at all (the notice names it).
-         */
-        noticeNamesBedrock: boolean
-
-        /**
-         * The allow-list: a model runs only in a Region where it has an offer.
-         */
-        offers: ProviderSwitchOffer[]
-
-        /**
-         * The model tiers (ACA-2616; vision: Idris r2): each tier's allowed models and its default.
-         */
-        tiers: {
-            deep: TierRule
-            main: TierRule
-            fast: TierRule
-            vision: TierRule
-        }
-
-        defaultRegion: string
-        /**
-         * The provider this environment follows while `ai.provider.default` has no override.
-         */
-        environmentDefault: AiProviderId
-    }
-
-    export interface SetAcademyKeyRequest {
-        provider: string
-        /**
-         * The key itself: write-only, sealed by the settings service, never returned.
-         */
-        key: string
-
-        idempotencyKey: string
-    }
-
-    export interface SetMemberCapRequest {
-        idempotencyKey: string
-        /**
-         * Credits per month for this member; 0 = no cap; null = back to the academy's cap.
-         */
-        cap: number | null
-    }
-
-    export interface SidekickMeterWire {
-        /**
-         * Credits used this month.
-         */
-        used: number
-
-        /**
-         * The plan's credits a month (after any contract figure); null = no plan limit.
-         */
-        allowance: number | null
-
-        /**
-         * The academy's own monthly cap (null = none).
-         */
-        academyCap: number | null
-
-        /**
-         * Purchased credits left.
-         */
-        packsLeft: number
-
-        /**
-         * Plan left + packs, never above the academy cap's room (null = no limit).
-         */
-        remaining: number | null
-    }
-
-    /**
-     * One tier's allow-list and default model.
-     */
-    export interface TierRule {
-        allowed: string[]
-        defaultModel: string
-    }
-
-    export interface TierSmokeModel {
-        model: string
-        /**
-         * The tiers whose allow-list names it.
-         */
-        tiers: src.ModelTier[]
-
-        /**
-         * The tiers whose flag runs it now.
-         */
-        inEffectFor: src.ModelTier[]
-
-        status: TierSmokeStatus
-        /**
-         * Why it failed or was skipped: "not_offered" (no offer, so no price, in the Region: never
-         * called), "key_rejected" · "no_credit" · "not_callable" (a lasting failure) or "failed" (any
-         * other: a throttle, an outage, a network error). Null on a pass.
-         */
-        reason: string | null
-
-        /**
-         * The provider's HTTP status (0: none, or not called).
-         */
-        httpStatus: number
-
-        /**
-         * The provider's error type (e.g. "ThrottlingException"), never its text; null when none.
-         */
-        errorType: string | null
-
-        /**
-         * How long the call took (0: not called).
-         */
-        latencyMs: number
-    }
-
-    export type TierSmokeStatus = "pass" | "fail" | "skipped"
-
-    export interface TierSmokeTier {
-        tier: src.ModelTier
-        /**
-         * The model the tier's flag runs now; null when the stored value is refused.
-         */
-        model: string | null
-
-        /**
-         * Where a throttle or an outage moves it; null when it has no fallback offered here. For the
-         * vision tier: GLM-5, which answers without the image.
-         */
-        fallback: string | null
-    }
-
-    export interface TierSmokeWire {
-        region: string
-        tiers: TierSmokeTier[]
-        models: TierSmokeModel[]
-        /**
-         * Every model in effect (and every offered fallback) passed.
-         */
-        pass: boolean
-    }
-
-    export interface UpdateAiSettingsRequest {
-        idempotencyKey: string
-        enabled: boolean
-        /**
-         * "default" (follow the platform), "anthropic" or "bedrock" ("bedrock" only while the operator
-         * allows it). Absent: keep what is stored (the choice is hidden while Bedrock is off).
-         */
-        provider?: string | null
-
-        /**
-         * Calls per calendar month; null = no academy cap.
-         */
-        monthlyCap: number | null
-
-        /**
-         * Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION).
-         */
-        acceptedNotice?: string | null
-
-        /**
-         * Match video AI outside the US (`ai.video.ask.outsideUs`, ACA-1422). Absent or null: keep what
-         * is stored. Turning it on needs `acceptedVideoWording`.
-         */
-        videoOutsideUs?: boolean | null
-
-        /**
-         * Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`).
-         */
-        acceptedVideoWording?: string | null
-    }
-
-    export interface VideoMeterWire {
-        /**
-         * Videos counted this month (reserved or finished).
-         */
-        used: number
-
-        /**
-         * Of `used`, videos of jobs still running.
-         */
-        reserved: number
-
-        /**
-         * The plan's videos a month (after any contract figure).
-         */
-        allowance: number
-
-        /**
-         * The academy's own cap (`billing.credits.video.academyCap`; null = none).
-         */
-        academyCap: number | null
-
-        /**
-         * Purchased videos left.
-         */
-        packsLeft: number
-
-        /**
-         * Plan left + packs, never above the academy cap's room.
-         */
-        remaining: number
-
-        /**
-         * Footage minutes one video covers (longer footage counts as more).
-         */
-        minutesPerVideo: number
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -979,4 +218,543 @@ export namespace ai {
             return await resp.json() as AiSettingsWire
         }
     }
+
+    export interface AcademyAiCreditsWire {
+        tokenPriced: boolean
+        month: string
+        resetsAt: string
+        /**
+         * The academy's credits this month.
+         */
+        used: number
+
+        /**
+         * The plan allowance (null = no plan limit).
+         */
+        allowance: number | null
+
+        /**
+         * The academy's own monthly cap (null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased credits left.
+         */
+        topUpsLeft: number
+
+        /**
+         * Plan left + top-ups, never above the academy cap's room (null = no limit).
+         */
+        remaining: number | null
+
+        /**
+         * `ai.credits.memberCap` (0 = none); null while token pricing is off.
+         */
+        memberCap: number | null
+
+        /**
+         * This month's credits per capability, most used first.
+         */
+        byCapability: {
+            capability: string
+            credits: number
+        }[]
+
+        /**
+         * Members who used AI this month or have their own cap: names read from identity per request
+         * (never stored here), credits, their cap and whether it is their own override.
+         */
+        byMember: {
+            userId: string
+            name: string
+            credits: number
+            cap: number | null
+            override: boolean
+        }[]
+    }
+
+    export interface AcademyKeyStatusWire {
+        provider: AcademyKeyProvider
+        set: boolean
+        setAt: string | null
+        /**
+         * The member who set it, by name (null when unknown or set by a system move).
+         */
+        setByName: string | null
+    }
+
+    /**
+     * What a test found (as the operator's model check says it, plus `not_set`).
+     */
+    export type AcademyKeyTestStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_set" | "failed"
+
+    export interface AcademyKeyTestWire {
+        provider: AcademyKeyProvider
+        model: string
+        status: AcademyKeyTestStatus
+    }
+
+    export interface AcademyKeyViewWire {
+        keys: AcademyKeyStatusWire[]
+        /**
+         * The caller may store, test and remove keys (settings.tenant.edit).
+         */
+        canEdit: boolean
+    }
+
+    export interface AiAllowancesWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * When both allowances reset (00:00 UTC on the 1st); nothing rolls over.
+         */
+        resetsAt: string
+
+        /**
+         * Null while `ai.credits.tokenPriced` is off.
+         */
+        sidekick: SidekickMeterWire | null
+
+        /**
+         * Null while `ai.video.allowance` is off.
+         */
+        video: VideoMeterWire | null
+    }
+
+    export interface AiProviderCheckWire {
+        /**
+         * The provider in effect for the academy, and what the check found (as checkModels says it).
+         */
+        result: {
+            provider: string
+            model: string
+            status: ModelCheckStatus
+        }
+
+        /**
+         * Settings → AI after the check (its status line now reads the recorded outcome).
+         */
+        settings: AiSettingsWire
+    }
+
+    export interface AiSettingsWire {
+        enabled: boolean
+        /**
+         * The academy's switch is on but the notice accepted is an older version (addendum D3): AI is
+         * paused until an owner or admin accepts the current `AI_NOTICE_VERSION` in Settings → AI.
+         */
+        noticeOutdated: boolean
+
+        /**
+         * The caller may change these settings (settings.tenant.edit).
+         */
+        canManage: boolean
+
+        /**
+         * Match video AI outside the US (`ai.video.ask.outsideUs`, CTO decision 26 Nov 2026 on
+         * ACA-1422): "Ask about this match" and video summaries for an academy whose data region is not
+         * the US. Off by default; an owner or admin turns it on after reading the words
+         * (`setting.ai.video.ask.outsideUs.description`) by sending `acceptedVideoWording` equal to
+         * `wordingVersion`. `on` is the effective answer (switch on AND the current words accepted);
+         * `wordingOutdated`: switched on, but older words accepted (paused until the new ones are).
+         */
+        videoOutsideUs: {
+            on: boolean
+            wordingVersion: string
+            wordingOutdated: boolean
+        }
+
+        /**
+         * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
+         * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
+         */
+        provider: string | null
+
+        /**
+         * What the academy saved: "default" (follow the platform), "anthropic" or "bedrock".
+         */
+        providerChoice: string | null
+
+        /**
+         * Capabilities the operator's `ai.provider.byCapability` runs on another provider than
+         * `provider` for this academy (provider-policy.ts `capabilityExceptions`), sorted by name.
+         */
+        capabilityProviders: {
+            capability: string
+            provider: string
+        }[]
+
+        /**
+         * The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed).
+         */
+        defaultProvider: string | null
+
+        /**
+         * The academy may choose a provider (owners / admins, only while the operator's
+         * `ai.provider.bedrock` is on); otherwise the choice is hidden and a save keeps what is stored.
+         */
+        canChooseProvider: boolean
+
+        /**
+         * The choices a save may send right now.
+         */
+        choices: string[]
+
+        monthlyCap: number | null
+        providers: {
+            id: string
+            configured: boolean
+            secretName: string
+            /**
+             * The model id calls use (operator flag, else the default). Shown read-only.
+             */
+            model: string
+
+            /**
+             * Bedrock: the Region every call runs in (eu-north-1); null for the Claude API.
+             */
+            region: string | null
+
+            /**
+             * The capability matrix for this provider (provider-features.ts), shown as notes.
+             */
+            features: {
+                webSearch: boolean
+                vision: boolean
+                promptCaching: boolean
+                inferenceGeo: boolean
+            }
+
+            /**
+             * From the last real call or the operator's check: "not_callable" when the account can't
+             * use the model (Settings → AI then says so instead of "Ready"). "unknown" before any call.
+             */
+            modelStatus: ModelStatus
+        }[]
+        usage: {
+            since: string
+            calls: number
+            inputTokens: number
+            outputTokens: number
+            /**
+             * This month's answered calls per capability (Billing → AI credits), most used first.
+             */
+            byCapability: {
+                capability: string
+                calls: number
+            }[]
+        } | null
+    }
+
+    export interface MemberCapWire {
+        userId: string
+        /**
+         * The member's own cap (null = the academy's applies).
+         */
+        cap: number | null
+    }
+
+    export interface ModelCheckResult {
+        provider: string
+        model: string
+        status: ModelCheckStatus
+        httpStatus: number
+        /**
+         * The provider's error type (e.g. "billing_error"), never its message; null when none.
+         */
+        errorType: string | null
+    }
+
+    /**
+     * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) · not_callable
+     * (403 / 404: the model isn't available to this key) · not_configured (no secret) · failed
+     * (anything else, e.g. rate limit or overload: try again).
+     */
+    export type ModelCheckStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_configured" | "failed"
+
+    export interface ModelCheckWire {
+        results: ModelCheckResult[]
+    }
+
+    export interface MyAiCreditsWire {
+        /**
+         * Credits are priced from tokens (ADR 0038); false = one credit per answer (legacy).
+         */
+        tokenPriced: boolean
+
+        /**
+         * The caller's credits this month.
+         */
+        used: number
+
+        /**
+         * What the reply line shows: the smaller of the member's and the academy's remaining.
+         */
+        remaining: number | null
+
+        /**
+         * The caller's monthly cap (null = none).
+         */
+        cap: number | null
+
+        /**
+         * What `remaining` is "of": the member cap when it binds, else the academy's allowance.
+         */
+        allowance: number | null
+
+        /**
+         * The caller is at 80% (or more) of their own cap.
+         */
+        nearCap: boolean
+
+        /**
+         * When the credits reset (00:00 UTC on the 1st).
+         */
+        resetsAt: string
+    }
+
+    export interface ProviderHealthLine {
+        provider: string
+        /**
+         * The model id calls use now (operator flag, else the default).
+         */
+        model: string
+
+        /**
+         * Bedrock: the Region calls run in; null for the Claude API or a refused Region.
+         */
+        region: string | null
+
+        configured: boolean
+        /**
+         * Whether the operator flag lets calls use it (always true for the Claude API).
+         */
+        allowed: boolean
+
+        /**
+         * One word for the Ops screen (provider-health.ts).
+         */
+        health: ProviderHealth
+
+        /**
+         * The last recorded outcome for this provider + model ("unknown" before any).
+         */
+        status: ModelStatus
+
+        /**
+         * The provider's HTTP status at that outcome (0: never called); null before any.
+         */
+        httpStatus: number | null
+
+        /**
+         * When that outcome was recorded (ISO); null before any.
+         */
+        checkedAt: string | null
+    }
+
+    export interface ProviderHealthWire {
+        /**
+         * The platform kill switch `ai.engine`.
+         */
+        engineOn: boolean
+
+        providers: ProviderHealthLine[]
+    }
+
+    export interface SetAcademyKeyRequest {
+        provider: string
+        /**
+         * The key itself: write-only, sealed by the settings service, never returned.
+         */
+        key: string
+
+        idempotencyKey: string
+    }
+
+    export interface SetMemberCapRequest {
+        idempotencyKey: string
+        /**
+         * Credits per month for this member; 0 = no cap; null = back to the academy's cap.
+         */
+        cap: number | null
+    }
+
+    export interface SidekickMeterWire {
+        /**
+         * Credits used this month.
+         */
+        used: number
+
+        /**
+         * The plan's credits a month (after any contract figure); null = no plan limit.
+         */
+        allowance: number | null
+
+        /**
+         * The academy's own monthly cap (null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased credits left.
+         */
+        packsLeft: number
+
+        /**
+         * Plan left + packs, never above the academy cap's room (null = no limit).
+         */
+        remaining: number | null
+    }
+
+    export interface TierSmokeModel {
+        model: string
+        /**
+         * The tiers whose allow-list names it.
+         */
+        tiers: src.ModelTier[]
+
+        /**
+         * The tiers whose flag runs it now.
+         */
+        inEffectFor: src.ModelTier[]
+
+        status: TierSmokeStatus
+        /**
+         * Why it failed or was skipped: "not_offered" (no offer, so no price, in the Region: never
+         * called), "key_rejected" · "no_credit" · "not_callable" (a lasting failure) or "failed" (any
+         * other: a throttle, an outage, a network error). Null on a pass.
+         */
+        reason: string | null
+
+        /**
+         * The provider's HTTP status (0: none, or not called).
+         */
+        httpStatus: number
+
+        /**
+         * The provider's error type (e.g. "ThrottlingException"), never its text; null when none.
+         */
+        errorType: string | null
+
+        /**
+         * How long the call took (0: not called).
+         */
+        latencyMs: number
+    }
+
+    export type TierSmokeStatus = "pass" | "fail" | "skipped"
+
+    export interface TierSmokeTier {
+        tier: src.ModelTier
+        /**
+         * The model the tier's flag runs now; null when the stored value is refused.
+         */
+        model: string | null
+
+        /**
+         * Where a throttle or an outage moves it; null when it has no fallback offered here. For the
+         * vision tier: GLM-5, which answers without the image.
+         */
+        fallback: string | null
+    }
+
+    export interface TierSmokeWire {
+        region: string
+        tiers: TierSmokeTier[]
+        models: TierSmokeModel[]
+        /**
+         * Every model in effect (and every offered fallback) passed.
+         */
+        pass: boolean
+    }
+
+    export interface UpdateAiSettingsRequest {
+        idempotencyKey: string
+        enabled: boolean
+        /**
+         * "default" (follow the platform), "anthropic" or "bedrock" ("bedrock" only while the operator
+         * allows it). Absent: keep what is stored (the choice is hidden while Bedrock is off).
+         */
+        provider?: string | null
+
+        /**
+         * Calls per calendar month; null = no academy cap.
+         */
+        monthlyCap: number | null
+
+        /**
+         * Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION).
+         */
+        acceptedNotice?: string | null
+
+        /**
+         * Match video AI outside the US (`ai.video.ask.outsideUs`, ACA-1422). Absent or null: keep what
+         * is stored. Turning it on needs `acceptedVideoWording`.
+         */
+        videoOutsideUs?: boolean | null
+
+        /**
+         * Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`).
+         */
+        acceptedVideoWording?: string | null
+    }
+
+    export interface VideoMeterWire {
+        /**
+         * Videos counted this month (reserved or finished).
+         */
+        used: number
+
+        /**
+         * Of `used`, videos of jobs still running.
+         */
+        reserved: number
+
+        /**
+         * The plan's videos a month (after any contract figure).
+         */
+        allowance: number
+
+        /**
+         * The academy's own cap (`billing.credits.video.academyCap`; null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased videos left.
+         */
+        packsLeft: number
+
+        /**
+         * Plan left + packs, never above the academy cap's room.
+         */
+        remaining: number
+
+        /**
+         * Footage minutes one video covers (longer footage counts as more).
+         */
+        minutesPerVideo: number
+    }
+
+    /**
+     * A literal union (not `typeof …[number]`): it is part of the API's wire types.
+     */
+    export type AcademyKeyProvider = "anthropic"
+
+    /**
+     * What Settings → AI shows for a provider whose secret is set.
+     */
+    export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
+
+    /**
+     * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
+     * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
+     * * the last recorded model outcome with its time). Never calls a provider and never carries a key
+     * * or the provider's text. Pure, tested on its own.
+     */
+    export type ProviderHealth = "engine_off" | "not_allowed" | "not_configured" | "unchecked" | "healthy" | "stale" | "failing"
 }

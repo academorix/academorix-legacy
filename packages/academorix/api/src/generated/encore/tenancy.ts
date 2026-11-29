@@ -18,2938 +18,6 @@ import type { src } from "./src";
  * `provision-scope-node` workflow run (workflows.ts, BL 14.15).
  */
 export namespace tenancy {
-    export interface AcademyAddOnWire {
-        id: src.AddOnId
-        active: boolean
-        /**
-         * Start of the running stretch (ISO); null when not running.
-         */
-        since: string | null
-
-        source: AddOnSource | null
-        /**
-         * Not running: when its last stretch ended (ISO), so the Website editor can say "Add-on ended";
-         * null while it runs or when it never ran.
-         */
-        endedAt: string | null
-
-        /**
-         * Running with an end already scheduled (ISO): it runs, and is paid for, until then. Null when no
-         * end is scheduled or it is not running. A purchase while this is set cancels the end (start does
-         * it, audited), so the billing and the console can say so instead of looking like a no-op.
-         */
-        endsAt: string | null
-    }
-
-    export interface AcademyBillingWire {
-        /**
-         * Whether this environment can take subscription payments (false: Stripe isn't configured).
-         */
-        configured: boolean
-
-        canManage: boolean
-        subscription: SubscriptionWire | null
-        /**
-         * Newest first; only for `settings.billing.manage`.
-         */
-        invoices: BillingInvoiceWire[]
-
-        /**
-         * AI top-up packs (row 20.32): purchased credits left and the packs on sale here.
-         */
-        aiTopUps: AiTopUpsWire
-
-        /**
-         * Video Analytics packs (owner decision 2026-11-12): purchased videos left and the packs on
-         * sale (none with `billing.packs.video` off).
-         */
-        videoTopUps: VideoTopUpsWire
-    }
-
-    /**
-     * `GET /tenancy/plan`: the plan view plus what this caller may do about it.
-     */
-    export interface AcademyPlanForCaller {
-        /**
-         * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
-         * countdown and the "Choose plan" / "Update card" actions only to these people; the write
-         * endpoints check the permission again.
-         */
-        canManageBilling: boolean
-
-        plan: string | null
-        name: string
-        /**
-         * trialing | active | read_only; null with no plan record (sales-provisioned); `unknown_plan`
-         * (with `plan` null) when the record names a plan id this build does not know (PL-5a).
-         */
-        status: string | null
-
-        /**
-         * ISO time the trial ends (also kept after it ended); null when there was no trial.
-         */
-        trialEndsAt: string | null
-
-        /**
-         * Whole days left in a running trial; null when not trialing.
-         */
-        daysLeft: number | null
-
-        /**
-         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
-         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
-         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
-         * nothing about what the academy pays; that stays in `offer`, for billing managers).
-         */
-        trialKind: "trial" | "founding" | null
-
-        limits: {
-            athletes: number | null
-            athletesHardCap: boolean
-            branches: number | null
-            staffLogins: number | null
-        } | null
-        usage: {
-            branches: number
-            athletes: number | null
-            staffLogins: number | null
-        }
-        /**
-         * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
-         * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
-         * (sales-provisioned): everything included.
-         */
-        entitlements: {
-            features: string[]
-            storageBytes: number | null
-            managedMessagesPerMonth: number | null
-        } | null
-
-        /**
-         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
-         * the console warns); null before the academy subscribed.
-         */
-        billingStatus: string | null
-
-        /**
-         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
-         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
-         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
-         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
-         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
-         */
-        offer: {
-            key: string
-            plan: string
-            monthly: {
-                amountMinor: number
-                currency: string
-            } | null
-            yearly: {
-                amountMinor: number
-                currency: string
-            } | null
-            /**
-             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
-             */
-            lockMonths: number
-
-            lockedUntil: string | null
-            /**
-             * ACA-2135: true when the offer charges nothing during its months (the default).
-             */
-            free: boolean
-
-            /**
-             * When the first charge at list price falls (ISO), or null without a start date.
-             */
-            firstChargeAt: string | null
-
-            /**
-             * Days of notice before that charge (`foundingOffer.noticeDays`).
-             */
-            noticeDays: number
-
-            applies: boolean
-            notApplicable: "no_price_for_market" | "lock_ended" | null
-        } | null
-
-        /**
-         * The regional price book the academy is priced on (row 20.17): book, version and currency
-         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
-         * `quotedPeriodMinor` in @academorix/domain.
-         */
-        pricing: {
-            billingCountry: string | null
-            priceBook: src.PriceBookId
-            version: number
-            currency: string
-        }
-
-        /**
-         * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
-         * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
-         * running subscription is on when its pinned price is below today's list (a grandfathered
-         * price kept while the academy stays on that plan). A founding offer, when it applies, is in
-         * `offer` and wins over these figures.
-         */
-        prices: {
-            plan: string
-            interval: src.BillingInterval
-            amountMinor: number | null
-            currency: string
-            held: boolean
-        }[]
-    }
-
-    export interface AcademyPlanWire {
-        plan: string | null
-        name: string
-        /**
-         * trialing | active | read_only; null with no plan record (sales-provisioned); `unknown_plan`
-         * (with `plan` null) when the record names a plan id this build does not know (PL-5a).
-         */
-        status: string | null
-
-        /**
-         * ISO time the trial ends (also kept after it ended); null when there was no trial.
-         */
-        trialEndsAt: string | null
-
-        /**
-         * Whole days left in a running trial; null when not trialing.
-         */
-        daysLeft: number | null
-
-        /**
-         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
-         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
-         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
-         * nothing about what the academy pays; that stays in `offer`, for billing managers).
-         */
-        trialKind: "trial" | "founding" | null
-
-        limits: {
-            athletes: number | null
-            athletesHardCap: boolean
-            branches: number | null
-            staffLogins: number | null
-        } | null
-        usage: {
-            branches: number
-            athletes: number | null
-            staffLogins: number | null
-        }
-        /**
-         * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
-         * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
-         * (sales-provisioned): everything included.
-         */
-        entitlements: {
-            features: string[]
-            storageBytes: number | null
-            managedMessagesPerMonth: number | null
-        } | null
-
-        /**
-         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
-         * the console warns); null before the academy subscribed.
-         */
-        billingStatus: string | null
-
-        /**
-         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
-         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
-         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
-         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
-         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
-         */
-        offer: {
-            key: string
-            plan: string
-            monthly: {
-                amountMinor: number
-                currency: string
-            } | null
-            yearly: {
-                amountMinor: number
-                currency: string
-            } | null
-            /**
-             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
-             */
-            lockMonths: number
-
-            lockedUntil: string | null
-            /**
-             * ACA-2135: true when the offer charges nothing during its months (the default).
-             */
-            free: boolean
-
-            /**
-             * When the first charge at list price falls (ISO), or null without a start date.
-             */
-            firstChargeAt: string | null
-
-            /**
-             * Days of notice before that charge (`foundingOffer.noticeDays`).
-             */
-            noticeDays: number
-
-            applies: boolean
-            notApplicable: "no_price_for_market" | "lock_ended" | null
-        } | null
-
-        /**
-         * The regional price book the academy is priced on (row 20.17): book, version and currency
-         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
-         * `quotedPeriodMinor` in @academorix/domain.
-         */
-        pricing: {
-            billingCountry: string | null
-            priceBook: src.PriceBookId
-            version: number
-            currency: string
-        }
-
-        /**
-         * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
-         * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
-         * running subscription is on when its pinned price is below today's list (a grandfathered
-         * price kept while the academy stays on that plan). A founding offer, when it applies, is in
-         * `offer` and wins over these figures.
-         */
-        prices: {
-            plan: string
-            interval: src.BillingInterval
-            amountMinor: number | null
-            currency: string
-            held: boolean
-        }[]
-    }
-
-    export interface AcceptAgreementRequest {
-        idempotencyKey: string
-        /**
-         * terms | dpa | founding_agreement | privacy_notice
-         */
-        kind: string
-
-        /**
-         * The version the signer was shown.
-         */
-        version: string
-
-        /**
-         * The language of the text the signer was shown (en | ar).
-         */
-        locale: string
-
-        /**
-         * The SHA-256 of that text, as the page displayed it.
-         */
-        documentSha256: string
-
-        /**
-         * The signer's full name, typed.
-         */
-        signerName: string
-    }
-
-    export interface AddMemberRequest {
-        email: string
-        name: string
-        role: contracts.OrgRoleWire
-        /**
-         * Chosen academies (`ten_…`); null = every academy. Must be null for an owner.
-         */
-        academyIds: string[] | null
-
-        idempotencyKey: string
-    }
-
-    export interface AddOnQuoteWire {
-        seats: number
-        periodMinor: number
-        allowed: boolean
-    }
-
-    export type AddOnSource = "purchase" | "operator" | "contract" | "trial"
-
-    export interface AddOnStackingWire {
-        /**
-         * The plan the add-ons are priced on; null when there is nothing to compare.
-         */
-        plan: string | null
-
-        /**
-         * The comparison to show (`stackingOffer`), or null.
-         */
-        offer: StackingOfferWire | null
-
-        /**
-         * Every higher plan that includes at least one of the add-ons, cheapest first.
-         */
-        offers: StackingOfferWire[]
-    }
-
-    export interface AddOnTrialWire {
-        addOn: AcademyAddOnWire
-        /**
-         * How many days the trial runs.
-         */
-        days: number
-    }
-
-    export interface AdminSeasonRowWire {
-        season: SeasonWire
-        organizationName: string
-        teamCount: number
-        athleteCount: number
-        windowCount: number
-        registration: string | null
-        transitions: {
-            to: string
-            blockedReason: string | null
-        }[]
-    }
-
-    export interface AdminSportRowWire {
-        sportKey: string
-        name: string
-        capabilities: string[]
-        enabled: boolean
-        defaults: TerminologyWire
-        overrides: { [key: string]: string }
-        terminology: TerminologyWire
-        activeEnrollments: number
-        teamCount: number
-        branches: string[]
-        disableBlockedReason: string | null
-        /**
-         * The sport's attribute set, in registry order.
-         */
-        attributes: {
-            key: string
-            label: string
-            type: string
-            group: string
-        }[]
-
-        /**
-         * Keys switched on for new assessments (every key when the academy keeps the whole set).
-         */
-        activeAttributeKeys: string[]
-    }
-
-    export interface AdminTeamRowWire {
-        team: TeamWire
-        branchName: string
-        headCoach: string | null
-        athleteCount: number
-        attendanceRate: number | null
-    }
-
-    export interface AgeRuleWire {
-        id: string
-        seasonId: string
-        ageGroup: string
-        cutoff: string
-        minAge: number | null
-        maxAge: number
-    }
-
-    export interface AgreementAcceptanceWire {
-        kind: src.AgreementKind
-        version: string
-        locale: src.LegalLocale
-        documentSha256: string
-        signerName: string
-        signerRole: string
-        /**
-         * click_through | sign_up
-         */
-        method: src.AcceptanceMethod
-
-        /**
-         * console_role | signatory_letter
-         */
-        authority: src.AcceptanceAuthority
-
-        /**
-         * The version this acceptance replaced; null for a first acceptance.
-         */
-        supersedesVersion: string | null
-
-        acceptedAt: string
-        /**
-         * The founding agreement is signed as an order form.
-         */
-        orderForm: boolean
-    }
-
-    export interface AgreementArchiveWire {
-        /**
-         * Every acceptance, newest first.
-         */
-        acceptances: AgreementRecordWire[]
-
-        /**
-         * The founding DPA as the academy record has it, when no sign-up acceptance row exists; else null.
-         */
-        foundingDpa: FoundingDpaWire | null
-    }
-
-    /**
-     * One displayed document: the hash covers exactly the text the signer saw in this locale.
-     */
-    export interface AgreementDocumentWire {
-        locale: src.LegalLocale
-        sha256: string
-        /**
-         * The public page that shows the text.
-         */
-        path: string
-    }
-
-    export interface AgreementProofWire {
-        format: ProofFormat
-        /**
-         * `agreement-acceptances-<academy id>-<yyyymmdd>.<csv|json>` (ids only, never a name).
-         */
-        filename: string
-
-        contentType: string
-        /**
-         * The file, UTF-8 text.
-         */
-        content: string
-
-        /**
-         * The SHA-256 of `content` (hex), also in the export audit, so a copy can be checked later.
-         */
-        sha256: string
-
-        /**
-         * Acceptances in the file (the academy record's founding DPA line is not counted).
-         */
-        count: number
-
-        /**
-         * The acceptances the file holds (`agc_…`), in its order.
-         */
-        ids: string[]
-
-        generatedAt: string
-    }
-
-    /**
-     * One acceptance in the archive.
-     */
-    export interface AgreementRecordWire {
-        /**
-         * The acceptance (`agc_…`).
-         */
-        id: string
-
-        kind: src.AgreementKind
-        /**
-         * agreement | acknowledgement (the privacy notice is acknowledged, never consented to).
-         */
-        nature: src.AcceptanceNature
-
-        version: string
-        locale: src.LegalLocale
-        /**
-         * The SHA-256 of the exact text the member was shown.
-         */
-        documentSha256: string
-
-        /**
-         * Where that version's text is published; null when it is not a document this release knows.
-         */
-        documentPath: string | null
-
-        /**
-         * The member who accepted (`usr_…`).
-         */
-        signerUserId: string
-
-        /**
-         * The name they typed (`erased` once their account is erased).
-         */
-        signerName: string
-
-        /**
-         * Their role word in the academy when they accepted.
-         */
-        signerRole: string
-
-        /**
-         * console_role | signatory_letter
-         */
-        authority: src.AcceptanceAuthority
-
-        /**
-         * click_through | sign_up
-         */
-        method: src.AcceptanceMethod
-
-        /**
-         * The version this acceptance replaced (a re-acceptance); null for a first acceptance.
-         */
-        supersedesVersion: string | null
-
-        /**
-         * UTC, ISO 8601.
-         */
-        acceptedAt: string
-
-        /**
-         * The founding agreement is signed as an order form.
-         */
-        orderForm: boolean
-
-        /**
-         * The acceptance that counts for the version in force now (the latest one at that version).
-         */
-        inForce: boolean
-    }
-
-    /**
-     * An earlier version was accepted and a newer one is in force: the academy is asked again.
-     */
-    export interface AgreementRenewalWire {
-        previousVersion: string
-        previousAcceptedAt: string
-    }
-
-    export interface AgreementWire {
-        kind: src.AgreementKind
-        status: src.RequirementStatus
-        /**
-         * The version accepted now; null while it cannot be (the founding agreement before it is published).
-         */
-        version: string | null
-
-        available: boolean
-        /**
-         * The documents of that version, one per language.
-         */
-        documents: AgreementDocumentWire[]
-
-        /**
-         * The acceptance that satisfies the current version, as recorded (its own version and hash); null =
-         * to do. An older version's acceptance counts only across non-material corrections (v1.0 → v1.0.1).
-         */
-        acceptance: AgreementAcceptanceWire | null
-
-        /**
-         * Re-acceptance (T16): set while only an earlier version is accepted; null otherwise.
-         */
-        renewal: AgreementRenewalWire | null
-
-        /**
-         * Signed as an order form (the founding agreement).
-         */
-        orderForm: boolean
-    }
-
-    export interface AiTopUpPackOffer {
-        id: string
-        credits: number
-        price: {
-            amountMinor: number
-            currency: string
-        }
-    }
-
-    export interface AiTopUpsWire {
-        /**
-         * Purchased credits not yet spent and not expired.
-         */
-        remaining: number
-
-        /**
-         * When the next unspent credits expire; null with none left.
-         */
-        nextExpiresAt: string | null
-
-        /**
-         * Packs sold in the academy's billing currency ([] where none is priced).
-         */
-        packs: AiTopUpPackOffer[]
-    }
-
-    export interface ArchiveResultWire {
-        archived: string[]
-        failed: {
-            id: string
-            reason: string
-        }[]
-    }
-
-    export interface ArchiveStructureRequest {
-        idempotencyKey: string
-        ids: string[]
-    }
-
-    export interface BillingInvoiceWire {
-        id: string
-        number: string | null
-        status: string
-        amountDue: {
-            amountMinor: number
-            currency: string
-        }
-        amountPaid: {
-            amountMinor: number
-            currency: string
-        }
-        createdAt: string
-        /**
-         * Stripe-hosted invoice page / PDF (signed by Stripe, no login needed).
-         */
-        hostedUrl: string | null
-
-        pdfUrl: string | null
-    }
-
-    export interface BranchNotesWire {
-        notes: string
-        notesEditedBy: string | null
-        notesEditedAt: string | null
-    }
-
-    export interface BranchStaffWire {
-        staff: {
-            staffId: string
-            name: string
-            /**
-             * The console role granted at the branch (`branch_manager`, `coach` …).
-             */
-            role: string
-
-            email: string
-            teams: {
-                id: string
-                name: string
-                sportKey: string
-                ageGroup: string
-                level: string
-            }[]
-        }[]
-        notes: string
-        notesEditedBy: string | null
-        notesEditedAt: string | null
-    }
-
-    export interface BranchWire {
-        scopeId: string
-        organizationScopeId: string
-        regionId: string
-        name: string
-        address: string
-        city: string
-        sports: string[]
-        capacity: number | null
-        facilities: string[]
-        location: {
-            lat: number
-            lng: number
-        } | null
-    }
-
-    export type BrandImportPreviewWire = BrandImportProposal
-
-    export interface BrandImportProposal {
-        /**
-         * The domain the proposal came from (what the provider was asked about).
-         */
-        domain: string
-
-        /**
-         * The site's brand name, or null.
-         */
-        name: string | null
-
-        /**
-         * A logo for light backgrounds (or with its own background), https, or null.
-         */
-        logoUrl: string | null
-
-        /**
-         * A logo for dark backgrounds, https, or null.
-         */
-        logoDarkUrl: string | null
-
-        colors: {
-            hex: string
-            role: "primary" | "secondary" | "accent" | "other"
-        }[]
-        fonts: {
-            family: string
-            role: "heading" | "body"
-        }[]
-    }
-
-    export interface BulkEditTeamsRequest {
-        teamIds: string[]
-        /**
-         * The one field to change; only its value below is read.
-         */
-        field: TeamBulkField
-
-        /**
-         * `headCoach`: the staff member who becomes head coach (the previous head stays as assistant).
-         */
-        headCoachStaffId?: string
-
-        ageGroup?: string
-        level?: string
-        capacity?: number
-        idempotencyKey: string
-    }
-
-    export interface BulkEditTeamsResponse {
-        results: TeamBulkEditResult[]
-        updated: number
-    }
-
-    export interface BuyTopUpRequest {
-        idempotencyKey: string
-        pack: string
-        successUrl: string
-        cancelUrl: string
-    }
-
-    export interface BuyTopUpResponse {
-        /**
-         * Open this (Stripe Checkout) to pay; the credits arrive once Stripe confirms.
-         */
-        checkoutUrl: string
-
-        /**
-         * True when the credits were granted already (local / test fake provider).
-         */
-        granted: boolean
-
-        aiTopUps: AiTopUpsWire
-    }
-
-    export interface BuyVideoTopUpRequest {
-        idempotencyKey: string
-        pack: string
-        successUrl: string
-        cancelUrl: string
-    }
-
-    export interface BuyVideoTopUpResponse {
-        /**
-         * Open this (Stripe Checkout) to pay; the videos arrive once Stripe confirms.
-         */
-        checkoutUrl: string
-
-        /**
-         * True when the videos were granted already (local / test fake provider).
-         */
-        granted: boolean
-
-        videoTopUps: VideoTopUpsWire
-    }
-
-    export interface CancelWorkflowRunRequest {
-        idempotencyKey: string
-        system?: boolean
-    }
-
-    export interface ChoosePlanRequest {
-        idempotencyKey: string
-        plan: string
-    }
-
-    export interface CloseRequest {
-        idempotencyKey: string
-        /**
-         * The academy's name, typed by the owner as the confirmation.
-         */
-        academyName: string
-    }
-
-    export interface ClosureReceiptWire {
-        service: string
-        handledAt: string
-        /**
-         * Tables the service kept as statutory carve-outs (names only).
-         */
-        retained: string[]
-    }
-
-    export interface ClosureWire {
-        status: string
-        closingAt: string | null
-        eraseAfter: string | null
-        /**
-         * Each service's erasure receipt so far (`erasing` / `erased`); empty before.
-         */
-        receipts: ClosureReceiptWire[]
-
-        /**
-         * How many services report a receipt.
-         */
-        expectedServices: number
-
-        /**
-         * The certificate of erasure, for the owner recorded at closing only (ACA-854).
-         */
-        certificateFileId: string | null
-
-        certificateIssuedAt: string | null
-    }
-
-    export type CoachVerificationReason = "background_check_missing" | "background_check_expired" | "academy_not_verified"
-
-    export interface CoachVerificationWire {
-        staffId: string
-        name: string
-        /**
-         * Background check in date AND the academy's own verification approved.
-         */
-        verified: boolean
-
-        reason: CoachVerificationReason | null
-    }
-
-    export interface CopyToLiveWire {
-        copied: SandboxCopiedPart[]
-        /**
-         * Branding is left out when the live academy's plan doesn't include it.
-         */
-        skipped: SandboxCopiedPart[]
-
-        /**
-         * Settings keys written to live (a key the caller can't set, or already equal, is not counted).
-         */
-        settingsCopied: number
-
-        /**
-         * Settings keys left out because the caller can't set them on live (plan gate, lock, permission).
-         */
-        settingsSkipped: number
-
-        /**
-         * Catalogue definitions created on live; offers live already had are left as they are.
-         */
-        plansCopied: number
-
-        packsCopied: number
-        priceVersionsCopied: number
-    }
-
-    export interface CreateAcademyBody {
-        name: string
-        sports: string[]
-        country: string
-        language: string
-        slug: string
-        /**
-         * Operator-issued invitation code; required while sign-up is invite-only.
-         */
-        inviteCode?: string
-
-        idempotencyKey: string
-    }
-
-    export interface CreateAcademyRequest {
-        idempotencyKey: string
-        name: string
-        sports: string[]
-        country: string
-        language: string
-        slug: string
-        /**
-         * Where the academy's data is stored (ADR 0046): a region id. Optional — omitted means this
-         * cell's region. Any other region, or one that is not live, is refused
-         * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
-         */
-        dataRegion?: string
-
-        /**
-         * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
-         */
-        attribution?: SignupAttribution
-
-        /**
-         * Operator-issued invitation code: required while sign-up is by invitation only (the Ops setting
-         * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
-         */
-        inviteCode?: string
-
-        /**
-         * The language of the DPA the page linked (en | ar; T16): the acceptance records that text's hash.
-         * Omitted or any other value: Arabic for an Arabic academy, otherwise English.
-         */
-        documentLocale?: string
-
-        userAgent?: string
-    }
-
-    export interface CreateEntityRequest {
-        idempotencyKey: string
-        legalName: string
-        country: string
-        type: "company" | "individual"
-        vatNumber: string | null
-        crNumber: string | null
-        address: string
-    }
-
-    export interface CreatedAcademyWire {
-        tenantId: string
-        slug: string
-        name: string
-        plan: AcademyPlanWire
-        /**
-         * The ad conversion's dedupe id (a hash of the tenant id), only when the request carried the
-         * visitor's Advertising yes: the sign-up page fires its pixel with the same id, so the ad
-         * platform counts the browser and the server event once. Null otherwise.
-         */
-        conversionEventId: string | null
-    }
-
-    export interface CustomDomainList {
-        domains: CustomDomainView[]
-        /**
-         * The CNAME target every console domain points at.
-         */
-        target: string
-
-        /**
-         * The CNAME target website domains point at ("" = website domains not offered here).
-         */
-        siteTarget: string
-
-        /**
-         * False when Cloudflare for SaaS isn't set up here: domains stop at "DNS verified".
-         */
-        certificatesConfigured: boolean
-
-        canManage: boolean
-    }
-
-    export interface CustomDomainView {
-        /**
-         * cdo_…
-         */
-        id: string
-
-        hostname: string
-        purpose: DomainPurpose
-        status: "pending" | "verified"
-        /**
-         * The TXT record to add: name and value.
-         */
-        txtName: string
-
-        txtValue: string
-        lastProblem: DomainProblem | null
-        lastCheckedAt: string | null
-        verifiedAt: string | null
-        createdAt: string
-        /**
-         * Where the domain is on Added → DNS verified → Certificate issued → Live.
-         */
-        stage: DomainStage
-
-        /**
-         * The records to add (TXT ownership, CNAME routing), each with its status.
-         */
-        records: DomainRecordView[]
-
-        certificateIssuedAt: string | null
-        liveAt: string | null
-        /**
-         * Cloudflare's reason when the certificate is stuck; null otherwise.
-         */
-        certificateProblem: string | null
-
-        /**
-         * The name of the member who added it, as it was then ("Added … by Mariam Saleh").
-         */
-        createdByName: string | null
-
-        /**
-         * The member who added it erased their account: the name is gone, the id stays (finding 48 list).
-         */
-        addedByFormerMember: boolean
-
-        /**
-         * What the last check found at the routing name when it points elsewhere ("parking.registrar.example").
-         */
-        foundCname: string | null
-
-        /**
-         * When the certificate ends (ISO), once it is issued.
-         */
-        certificateValidUntil: string | null
-
-        /**
-         * A hub's main address: the free address forwards to it once it is live.
-         */
-        isMain: boolean
-
-        /**
-         * Not live yet: how often the background check runs, until when, and whether it is paused.
-         */
-        checkEveryMinutes: number
-
-        checkingUntil: string | null
-        checkingPaused: boolean
-        /**
-         * The daily check of a live domain; null until the first.
-         */
-        health: DomainHealthView | null
-    }
-
-    export type Decision = "approve" | "reject" | "cancel"
-
-    export interface DemoCoverageSummary {
-        /**
-         * Tenant-owned tables across every service.
-         */
-        tables: number
-
-        /**
-         * Of those, tables with at least one row in a demo tenant.
-         */
-        withRows: number
-
-        /**
-         * Rows across those tables in the demo tenants.
-         */
-        rows: number
-
-        /**
-         * `service.table` of every tenant-owned table still empty.
-         */
-        empty: string[]
-
-        /**
-         * Services whose count could not be read (the error, by service).
-         */
-        unreadable: string[]
-    }
-
-    export interface DemoPurgeSummary {
-        /**
-         * Services whose database was emptied.
-         */
-        services: number
-
-        /**
-         * Tenants (every academy, demo or not) whose rows were deleted.
-         */
-        tenants: number
-
-        /**
-         * Rows deleted across every service.
-         */
-        deleted: number
-
-        /**
-         * `service.table` left with rows: append-only by design (ledger, audit, signatures …).
-         */
-        retained: string[]
-    }
-
-    /**
-     * `review` = the App Store review academy only (tenancy/review-run.ts), the one production run.
-     * `top-up` = fills only the services added after the world was loaded, for the academies that exist
-     * (tenancy/demo-topup.ts, lib/seed/top-up.ts): never a wipe, never production.
-     */
-    export type DemoRunMode = "seed" | "reset" | "review" | "top-up"
-
-    export interface DemoRunQueued {
-        runId: string
-        mode: DemoRunMode
-        status: DemoRunStatus
-        /**
-         * GET this path (same X-Seed-Key) for the status.
-         */
-        statusPath: string
-    }
-
-    export interface DemoRunResult {
-        mode: DemoRunMode
-        purge: DemoPurgeSummary | null
-        tenants: {
-            slug: string
-            tenantId: string
-            created: boolean
-        }[]
-        /**
-         * Demo-world people (sign-in accounts and generated guardians).
-         */
-        users: number
-
-        /**
-         * Sign-in accounts given an email + password credential on this run.
-         */
-        passwordAccounts: number
-
-        steps: DemoRunStep[]
-        coverage: DemoCoverageSummary
-    }
-
-    export type DemoRunStatus = "queued" | "running" | "succeeded" | "failed"
-
-    export interface DemoRunStep {
-        /**
-         * e.g. `tenancy`, `development.goals`, `commerce`, `coverage`.
-         */
-        name: string
-
-        ok: boolean
-        /**
-         * A short summary (counts, or the error message). Never a credential or personal data.
-         */
-        detail: string
-    }
-
-    export interface DemoSeedRunRecord {
-        runId: string
-        mode: DemoRunMode
-        status: DemoRunStatus
-        requestedAt: string
-        startedAt: string | null
-        finishedAt: string | null
-        result: DemoRunResult | null
-        /**
-         * A failed run's message (never a credential); a failed step is named in it.
-         */
-        error: string | null
-
-        /**
-         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
-         */
-        currentStep: string | null
-
-        /**
-         * Steps finished so far, of `stepsTotal` (null while queued).
-         */
-        stepsDone: number
-
-        stepsTotal: number | null
-        /**
-         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
-         */
-        heartbeatAt: string | null
-
-        /**
-         * Every step finished so far, with its short summary (no credential, no personal data).
-         */
-        steps: DemoRunStep[]
-    }
-
-    export interface DemoWorldResult {
-        staff: number
-        seasons: number
-        plans: number
-        teams: number
-        athletes: number
-        /**
-         * Athletes linked to their own login (older and adult athletes).
-         */
-        athleteLogins: number
-
-        sessions: number
-        /**
-         * Today's sessions, starting in about 20 minutes (the U10s and Lina's swim squad).
-         */
-        todaySessions: number
-
-        /**
-         * Attendance registers saved / submitted on today's sessions.
-         */
-        registers: number
-
-        /**
-         * Front-desk arrivals recorded today.
-         */
-        arrivals: number
-
-        skipped: string[]
-        /**
-         * Steps that threw (in `skipped` too). Zero marks the academy finished.
-         */
-        failed: number
-    }
-
-    /**
-     * A run's record as the poll answers it: the ops record plus its timings.
-     */
-    export interface DevSeedRunRecord {
-        /**
-         * Seconds since the run started (until it finished).
-         */
-        durationSec: number
-
-        /**
-         * Seconds each finished step took, in order.
-         */
-        stepSeconds: {
-            name: string
-            seconds: number
-        }[]
-
-        runId: string
-        mode: DemoRunMode
-        status: DemoRunStatus
-        requestedAt: string
-        startedAt: string | null
-        finishedAt: string | null
-        result: DemoRunResult | null
-        /**
-         * A failed run's message (never a credential); a failed step is named in it.
-         */
-        error: string | null
-
-        /**
-         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
-         */
-        currentStep: string | null
-
-        /**
-         * Steps finished so far, of `stepsTotal` (null while queued).
-         */
-        stepsDone: number
-
-        stepsTotal: number | null
-        /**
-         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
-         */
-        heartbeatAt: string | null
-
-        /**
-         * Every step finished so far, with its short summary (no credential, no personal data).
-         */
-        steps: DemoRunStep[]
-    }
-
-    export interface DomainConnectOffer {
-        /**
-         * True when the member can set the records up at their provider with one click.
-         */
-        offered: boolean
-
-        /**
-         * The provider's own name (from its settings), when offered.
-         */
-        providerName: string | null
-
-        /**
-         * Where to send the member to approve the records; null when not offered.
-         */
-        applyUrl: string | null
-    }
-
-    /**
-     * The daily check of a live domain (board "Status afterwards").
-     */
-    export interface DomainHealthView {
-        status: "healthy" | "attention"
-        checkedAt: string
-        /**
-         * `found` records, or what is wrong with them.
-         */
-        dns: "found" | "changed" | "missing"
-
-        /**
-         * The value at the routing name when it changed.
-         */
-        foundCname: string | null
-
-        certificate: "valid" | "failed"
-        /**
-         * The domain keeps serving until then; null when healthy.
-         */
-        opensUntil: string | null
-    }
-
-    /**
-     * `taken`: an organization or authority holds the host (sign-in by realm, realms.ts).
-     */
-    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken"
-
-    /**
-     * What a domain serves: the academy's console (ADR-0014), its public website (ADR-0021) or its
-     * organisation's hub page (`hub`, sites revamp; managed by org-site-hub-domains.ts, never by the
-     * academy's own Settings → Domains).
-     */
-    export type DomainPurpose = "console" | "website" | "hub"
-
-    /**
-     * One DNS record the academy adds, with what the last check found for it.
-     */
-    export interface DomainRecordView {
-        purpose: "ownership" | "routing"
-        type: "TXT" | "CNAME"
-        name: string
-        value: string
-        status: "pending" | "verified"
-    }
-
-    export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live"
-
-    export interface EntityStatusRequest {
-        idempotencyKey: string
-        status: "active" | "archived"
-    }
-
-    export interface EntityVerificationRequest {
-        idempotencyKey: string
-    }
-
-    export interface ExportAgreementProofRequest {
-        /**
-         * csv | json
-         */
-        format: string
-    }
-
-    export interface FoundingDpaWire {
-        method: "sign_up"
-        /**
-         * The documents' version the word names ("1.0"); null for the pre-record word.
-         */
-        documentVersion: string | null
-
-        /**
-         * The public page of the DPA.
-         */
-        documentPath: string
-
-        /**
-         * Time and founder were recorded (false for academies founded before the record existed).
-         */
-        recorded: boolean
-
-        /**
-         * The version word recorded, e.g. "v1.0", or "v1.0 (pre-record)".
-         */
-        version: string
-
-        acceptedAt: string | null
-        /**
-         * `usr_…` of the founder; null for a pre-record academy.
-         */
-        acceptedByUserId: string | null
-    }
-
-    export interface HubDomainList {
-        domains: CustomDomainView[]
-        /**
-         * The CNAME target a hub domain points at ("" = not offered here).
-         */
-        siteTarget: string
-
-        certificatesConfigured: boolean
-        canManage: boolean
-        /**
-         * The own-domain add-on on one of the organisation's academies (the earliest start).
-         */
-        addOn: {
-            active: boolean
-            since: string | null
-        }
-    }
-
-    export interface Idem {
-        idempotencyKey: string
-    }
-
-    export interface ImportTeamsRequest {
-        idempotencyKey: string
-        csv: string
-        dryRun: boolean
-    }
-
-    export interface InvoiceLineWire {
-        kind: "plan" | "academy" | "branch"
-        tenantId: string | null
-        scopeId: string | null
-        label: string
-        addOn: boolean
-        amountMinor: number
-    }
-
-    export interface MyStaffPhotoWire {
-        /**
-         * The caller holds a staff role in this academy (only then may they add a photo).
-         */
-        eligible: boolean
-
-        /**
-         * Their staff record here; null until their first photo creates it (a founding owner).
-         */
-        staffId: string | null
-
-        status: src.StaffPhotoStatus
-        /**
-         * The approved photo (1024 px copy), while they hold a staff role here.
-         */
-        approved: {
-            url: string
-            expiresAt: string
-            approvedAt: string
-        } | null
-
-        /**
-         * The waiting photo: `url` once it is checked and its copy made (1024 px).
-         */
-        pending: {
-            url: string | null
-            state: "checking" | "ready" | "failed"
-            submittedAt: string
-        } | null
-
-        rejection: {
-            reason: string
-            rejectedAt: string
-        } | null
-        mode: src.StaffPhotoMode
-    }
-
-    export interface OnboardingStructureResult {
-        branchScopeIds: string[]
-        seasonId: string
-        teamsCreated: number
-        teamsSkipped: number
-    }
-
-    export interface OpsRequirementDetailWire {
-        item: {
-            itemId: string
-            tenantId: string
-            academyName: string
-            kind: src.RequirementsKind
-            key: src.ReviewKey
-            status: src.RequirementStatus
-            /**
-             * Submissions so far.
-             */
-            attempt: number
-
-            submittedAt: string | null
-            decidedAt: string | null
-            /**
-             * An identity number as the reviewer sees it: dots and the last four.
-             */
-            maskedNumber: string | null
-
-            /**
-             * The SMS sender name or the signatory's name, as typed.
-             */
-            text: string | null
-
-            /**
-             * The reason given at the last decision.
-             */
-            reason: string | null
-        }
-        academy: {
-            id: string
-            name: string
-            kind: src.RequirementsKind
-            verified: boolean
-        }
-        documents: OpsRequirementDocumentWire[]
-        trail: OpsRequirementTrailWire[]
-    }
-
-    export interface OpsRequirementDocumentWire {
-        fileId: string
-        /**
-         * A signed link, 5 minutes; null while the file is not ready (still being checked) and in a decision's answer.
-         */
-        url: string | null
-
-        expiresAt: string | null
-    }
-
-    export interface OpsRequirementRowWire {
-        itemId: string
-        tenantId: string
-        academyName: string
-        kind: src.RequirementsKind
-        key: src.ReviewKey
-        status: src.RequirementStatus
-        /**
-         * Submissions so far.
-         */
-        attempt: number
-
-        submittedAt: string | null
-        decidedAt: string | null
-    }
-
-    export interface OpsRequirementTrailWire {
-        action: "submitted" | src.ReviewDecision
-        attempt: number
-        /**
-         * The academy member who submitted, or the reviewer.
-         */
-        actorUserId: string
-
-        /**
-         * The reviewer's words, shown to the academy.
-         */
-        reason: string | null
-
-        at: string
-    }
-
-    export interface OpsResetRequest {
-        /**
-         * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
-         */
-        confirm?: string
-
-        seedKey?: string
-        idempotencyKey?: string
-    }
-
-    /**
-     * The answer: a queued run, or, for `testers`, the counts (no run, no address).
-     */
-    export interface OpsSeedAnswer {
-        mode: DemoRunMode | "testers"
-        testers?: TestersResult
-        runId: string
-        status: DemoRunStatus
-        statusPath: string
-    }
-
-    export interface OpsSeedDemoRequest {
-        /**
-         * `seed` (default): the demo world — never in production. `review`: create or refresh the App
-         * Store review academy only — the one mode production accepts. `top-up`: fill only the services
-         * added after the world was loaded, for the academies that exist (never a wipe, never production).
-         */
-        mode?: string
-
-        /**
-         * With mode `testers` (ACA-2016, demo-testers.ts): role -> email of real people to invite to the
-         * demo academy (admin, front_desk, coach). Never logged, stored or returned.
-         */
-        testers?: { [key: string]: string }
-
-        /**
-         * With mode `testers`: revoke the pending invites for these addresses instead of sending.
-         */
-        remove?: boolean
-
-        seedKey?: string
-        idempotencyKey?: string
-    }
-
-    export interface OrganizationAddressWire {
-        slug: string | null
-        host: string | null
-    }
-
-    export interface OrganizationBillingWire {
-        accountId: string
-        /**
-         * The organization's plan; null = no plan record (sales-provisioned: no limits, no add-ons).
-         */
-        plan: string | null
-
-        name: string
-        interval: "month" | "year"
-        currency: string
-        /**
-         * Organization-wide limits; null = none.
-         */
-        limits: {
-            academies: number | null
-            branches: number | null
-            activeAthletes: number | null
-            staffSeats: number | null
-        } | null
-
-        usage: {
-            academies: number
-            branches: number
-            activeAthletes: number
-            staffSeats: number
-            partial: boolean
-        }
-        /**
-         * Add-on seats billed now.
-         */
-        addOnSeats: Seats
-
-        /**
-         * What one more academy / branch would add per period — shown before it is created.
-         */
-        nextAddOn: {
-            academy: AddOnQuoteWire
-            branch: AddOnQuoteWire
-        }
-
-        /**
-         * The invoices the next period produces.
-         */
-        invoices: {
-            billingEntityId: string | null
-            lines: InvoiceLineWire[]
-            totalMinor: number
-        }[]
-    }
-
-    export interface OrganizationSeedResult {
-        /**
-         * The organisation's name, or null when the demo world has no account of several academies.
-         */
-        organization: string | null
-
-        accountId: string | null
-        /**
-         * Academies that were under another account and now sit under this one.
-         */
-        moved: string[]
-
-        members: string[]
-        hub: "saved" | "waiting" | "skipped" | "failed"
-        /**
-         * The hub's address label when saved.
-         */
-        slug: string | null
-
-        failures: string[]
-    }
-
-    export interface OrganizationSignInWire {
-        address: OrganizationAddressWire
-        policy: src.SignInPolicy
-        branding: SignInBranding
-        revision: number
-        hosts: RealmHostWire[]
-    }
-
-    export interface OrganizationWire {
-        scopeId: string
-        name: string
-        isDefault: boolean
-        brandColor: string | null
-    }
-
-    export interface PoliciesWire {
-        /**
-         * The platform allows starter texts (counsel approved).
-         */
-        starterAvailable: boolean
-
-        policies: PolicyWire[]
-    }
-
-    export interface PolicyDraftWire {
-        body: string
-        origin: PolicyOrigin
-        updatedAt: string
-        updatedByName: string
-    }
-
-    export type PolicyKind = "terms" | "refund" | "privacy"
-
-    export type PolicyOrigin = "blank" | "starter"
-
-    export interface PolicyVersionWire {
-        version: number
-        body: string
-        origin: PolicyOrigin
-        publishedAt: string
-        publishedByName: string
-    }
-
-    export interface PolicyWire {
-        kind: PolicyKind
-        draft: PolicyDraftWire | null
-        published: PolicyVersionWire | null
-    }
-
-    export type ProofFormat = "csv" | "json"
-
-    export interface ReadinessStep {
-        id: StepId
-        state: StepState
-        /**
-         * Go live needs every required step `done`.
-         */
-        required: boolean
-
-        /**
-         * The number the hint shows ("1 invite pending", "3 details needed", "12 sample records").
-         */
-        count: number | null
-
-        /**
-         * English fallback reason when the step isn't done (the console localises by `id` + `state`).
-         */
-        reason: string | null
-
-        /**
-         * Where in the console the step is finished.
-         */
-        link: string
-    }
-
-    export interface ReadinessWire {
-        /**
-         * False while in setup mode. Sandboxes and academies provisioned by us are always live.
-         */
-        live: boolean
-
-        liveAt: string | null
-        steps: ReadinessStep[]
-        doneCount: number
-        total: number
-        /**
-         * Go live is allowed now.
-         */
-        canGoLive: boolean
-
-        /**
-         * Why not (names the first missing required step); null when it can.
-         */
-        blockedReason: string | null
-    }
-
-    export interface RealmHostWire {
-        host: string
-        surface: src.RealmSurface
-        status: "pending" | "verified"
-        txtName: string
-        txtValue: string
-        cnameTarget: string
-        lastProblem: string | null
-        verifiedAt: string | null
-        live: boolean
-    }
-
-    export interface RegionBranchWire {
-        scopeId: string
-        name: string
-        city: string | null
-        billing: {
-            id: string
-            name: string
-            currency: string
-            taxBps: number
-            timezone: string
-        } | null
-        teamCount: number
-    }
-
-    export interface RegionRowWire {
-        node: contracts.ScopeNodeWire
-        /**
-         * The region's commercial profile (ISO-3166 country, ISO-4217 currency, tax, IANA zone).
-         */
-        country: string
-
-        currency: string
-        taxBps: number
-        timezone: string
-        parentName: string
-        branchCount: number
-        branches: RegionBranchWire[]
-        currencies: string[]
-    }
-
-    export interface RegionWire {
-        id: string
-        name: string
-        currency: string
-        locale: string
-        timezone: string
-        taxBps: number
-        countries: string[]
-    }
-
-    export interface RegionsBoardWire {
-        label: string
-        pluralLabel: string
-        levelEnabled: boolean
-        parents: {
-            id: string
-            name: string
-            type: string
-        }[]
-        regions: RegionRowWire[]
-        unassigned: RegionBranchWire[]
-        /**
-         * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
-         * nodes. `saved` is false for the one derived from the academy's country until it is edited.
-         */
-        billingRegions: {
-            region: RegionWire
-            saved: boolean
-            branches: {
-                scopeId: string
-                name: string
-            }[]
-        }[]
-
-        canManage: boolean
-    }
-
-    export type ReplyToStatus = "none" | "pending" | "verified"
-
-    export interface ReplyToVerificationView {
-        /**
-         * The saved address; null when none is saved or the caller can't manage branding.
-         */
-        address: string | null
-
-        /**
-         * none = no address saved; pending = saved, not proved yet; verified = on academy mail.
-         */
-        status: ReplyToStatus
-
-        /**
-         * When the code that can still be entered was mailed; null = no such code.
-         */
-        codeSentAt: string | null
-
-        /**
-         * When that code stops working; null = there is no usable code, send a new one.
-         */
-        codeExpiresAt: string | null
-
-        /**
-         * Wrong tries left on that code (0 without one).
-         */
-        attemptsLeft: number
-
-        /**
-         * When a new code can be sent; null = now.
-         */
-        resendAvailableAt: string | null
-
-        verifiedAt: string | null
-        /**
-         * Minutes a code works, for the screen's copy.
-         */
-        codeTtlMinutes: number
-
-        canManage: boolean
-    }
-
-    export type RequirementDetailWire = {
-        kind: "payout"
-        state: "not_started" | "onboarding" | "restricted" | "active"
-        dueCount: number
-    } | {
-        kind: "background_checks"
-        total: number
-        valid: number
-        expired: number
-        missing: number
-    } | {
-        kind: "safeguarding_lead"
-        leadCount: number | null
-    }
-
-    export interface RequirementItemWire {
-        key: src.RequirementKey
-        source: src.RequirementSource
-        /**
-         * Counts toward the go-live gate.
-         */
-        gates: boolean
-
-        status: src.RequirementStatus
-        /**
-         * The reviewer's reason on an asked-again or rejected item, as written; null otherwise.
-         */
-        reason: string | null
-
-        submittedAt: string | null
-        decidedAt: string | null
-        /**
-         * Submissions so far (review items).
-         */
-        attempt: number
-
-        /**
-         * The submitted documents' ids (`fil_…`), to open each through the document link; never names or bytes.
-         */
-        fileIds: string[]
-
-        fileCount: number
-        /**
-         * An identity number as the academy and the reviewer see it: dots and the last four.
-         */
-        maskedNumber: string | null
-
-        /**
-         * The SMS sender name or the signatory's name, as typed.
-         */
-        text: string | null
-
-        /**
-         * Derived items: the facts behind the status, counts and words only.
-         */
-        detail: RequirementDetailWire | null
-    }
-
-    export interface RequirementsWire {
-        kind: src.RequirementsKind
-        /**
-         * "Verified academy": every verification item its kind needs is approved.
-         */
-        verified: boolean
-
-        verifiedAt: string | null
-        /**
-         * A founding offer applies: the founding agreement is on the list, signed as an order form.
-         */
-        foundingOffer: boolean
-
-        gate: src.GoLiveGate
-        items: RequirementItemWire[]
-        agreements: AgreementWire[]
-        coaches: CoachVerificationWire[]
-    }
-
-    /**
-     * `RolloverItem` with plain-string ids (Encore's parser can't see through the brands).
-     */
-    export interface RolloverItemWire {
-        sourceTeamId: string
-        sourceName: string
-        action: "create" | "skip"
-        reason: string | null
-        name: string
-        ageGroup: string
-        sportKey: string
-        branchScopeId: string
-        level: string
-        capacity: number
-    }
-
-    export interface RolloverPreviewItemWire {
-        branchName: string
-        athletes: number
-        sourceTeamId: string
-        sourceName: string
-        action: "create" | "skip"
-        reason: string | null
-        name: string
-        ageGroup: string
-        sportKey: string
-        branchScopeId: string
-        level: string
-        capacity: number
-    }
-
-    export interface RunStatusRequest {
-        seedKey?: string
-    }
-
-    export interface SandboxAcademyWire {
-        tenantId: string
-        name: string
-        slug: string
-    }
-
-    export type SandboxCopiedPart = "branding" | "sports" | "levelLabels" | "settings" | "plans"
-
-    export interface SandboxStatusWire {
-        /**
-         * The active academy is a sandbox.
-         */
-        isSandbox: boolean
-
-        /**
-         * In a sandbox: the live academy it belongs to.
-         */
-        live: SandboxAcademyWire | null
-
-        /**
-         * In a live academy: its sandbox, once created.
-         */
-        sandbox: SandboxAcademyWire | null
-
-        /**
-         * The caller may create the sandbox and copy its settings to live.
-         */
-        canManage: boolean
-    }
-
-    export interface SaveBillingRegionRequest {
-        /**
-         * `reg_…` of the commercial region to edit; omitted creates one.
-         */
-        id?: string
-
-        name: string
-        currency: string
-        locale: string
-        timezone: string
-        taxBps: number
-        countries: string[]
-        /**
-         * Branches (scope ids) that bill under this region from now on; others keep theirs.
-         */
-        branchIds?: string[]
-
-        idempotencyKey: string
-    }
-
-    export interface SaveScopeNodeRequest {
-        idempotencyKey: string
-        /**
-         * Set to rename or move an existing node.
-         */
-        id?: string
-
-        type: string
-        parentId: string | null
-        name: string
-    }
-
-    export interface SaveTenantThemeRequest {
-        idempotencyKey: string
-        /**
-         * null resets to the Academorix defaults.
-         */
-        theme: contracts.TenantThemeInputWire | null
-    }
-
-    export interface ScopeSettingsWire {
-        key: string
-        values: { [key: string]: SettingsValue }
-    }
-
-    export interface SeasonWire {
-        id: string
-        organizationScopeId: string
-        name: string
-        status: string
-        startsOn: string
-        endsOn: string
-        ageCutoff: string
-        registrationOpensAt: string | null
-        registrationClosesAt: string | null
-    }
-
-    export interface Seats {
-        academy: number
-        branch: number
-    }
-
-    export interface SeedRequest {
-        demoPassword?: string
-    }
-
-    export interface SeedResult {
-        tenants: {
-            slug: string
-            tenantId: string
-            created: boolean
-            nodes: number
-        }[]
-        users: {
-            email: string
-            userId: string
-        }[]
-        grants: number
-        /**
-         * Sign-in accounts that got an email + password credential on this run.
-         */
-        passwordAccounts: number
-
-        /**
-         * The demo world loaded through the services (first run of Elite only).
-         */
-        world: DemoWorldResult | null
-
-        /**
-         * Each academy's website step (lib/seed/site-seed.ts).
-         */
-        websites: seed.WebsiteSeedResult[]
-
-        /**
-         * The demo organisation and its website hub (dev-seed-organization.ts), after the websites.
-         */
-        organization?: OrganizationSeedResult
-    }
-
-    export interface SeedWorldRequest {
-        /**
-         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
-         */
-        demoPassword?: string
-
-        /**
-         * Wipe EVERY app table of every service first.
-         */
-        reset?: boolean
-
-        /**
-         * With `reset`: this environment's name (`local` for `encore run`).
-         */
-        confirm?: string
-
-        /**
-         * Fill only the services added after the world was loaded (a top-up); never with `reset`.
-         */
-        topUp?: boolean
-    }
-
-    export interface SeedWorldRequest {
-        /**
-         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
-         */
-        demoPassword?: string
-
-        /**
-         * Wipe EVERY app table of every service first.
-         */
-        reset?: boolean
-
-        /**
-         * With `reset`: this environment's name (`local` for `encore run`).
-         */
-        confirm?: string
-
-        /**
-         * Fill only the services added after the world was loaded (a top-up); never with `reset`.
-         */
-        topUp?: boolean
-    }
-
-    export interface SetScopeLevelsRequest {
-        idempotencyKey: string
-        config: contracts.TenantScopeConfigWire
-        dryRun: boolean
-    }
-
-    export interface SetTeamsSeasonRequest {
-        teamIds: string[]
-        /**
-         * The season to put them in; null takes them out of any season.
-         */
-        seasonId: string | null
-
-        idempotencyKey: string
-    }
-
-    export interface SetTeamsSeasonResult {
-        /**
-         * Teams whose season changed.
-         */
-        updated: string[]
-
-        /**
-         * Teams already in that season (left alone).
-         */
-        unchanged: string[]
-    }
-
-    export interface SetVatStatusRequest {
-        idempotencyKey: string
-        status: "not_registered" | "registered"
-        /**
-         * `registered` only: the tax number (valid for the country). Omit to keep the stored one.
-         */
-        vatNumber?: string | null
-
-        /**
-         * `registered` only: VAT applies to invoices issued on or after this day. Default: today in the academy's zone.
-         */
-        effectiveFrom?: string | null
-    }
-
-    export type SettingsValue = string | number | boolean | string[] | null
-
-    export interface SignInBranding {
-        heading: string | null
-        welcome: string | null
-        privacyUrl: string | null
-        termsUrl: string | null
-        /**
-         * Language tags offered on the sign-in page; null = the realm's own.
-         */
-        languages: string[] | null
-    }
-
-    /**
-     * Wire shape: Encore needs one interface, so `unknown_host` is the same object with `outcome`
-     * set and every other field null.
-     */
-    export interface SignInContextWire {
-        outcome: "found" | "unknown_host"
-        realm: {
-            kind: src.RealmKind
-            /**
-             * The realm's display name ("Elite Sports Group").
-             */
-            name: string
-
-            shortName: string | null
-            /**
-             * For an authority host: which of its addresses this is.
-             */
-            surface: src.RealmSurface | null
-        } | null
-        brand: {
-            accent: string | null
-            logoUrl: string | null
-            logoDarkUrl: string | null
-        } | null
-        copy: {
-            heading: string | null
-            welcome: string | null
-        } | null
-        languages: string[]
-        defaultLocale: string | null
-        methods: {
-            allowed: string[]
-            required: string[] | null
-            sso: {
-                key: string
-                label: string
-                protocol: string
-            }[]
-        } | null
-        discovery: boolean
-        legal: {
-            privacyUrl: string | null
-            termsUrl: string | null
-        } | null
-        environment: string | null
-        host: string | null
-        /**
-         * An organization's live academies (name, country, logo); empty otherwise.
-         */
-        academies: {
-            name: string
-            country: string | null
-            logoUrl: string | null
-        }[]
-    }
-
-    /**
-     * What the sign-up client may send. Every field is untrusted input.
-     */
-    export interface SignupAttribution {
-        /**
-         * The visitor's Advertising consent answer on the sign-up page. Only `true` counts.
-         */
-        advertising?: boolean
-
-        /**
-         * Meta browser id cookie `_fbp` (`fb.1.<ms>.<random>`).
-         */
-        fbp?: string
-
-        /**
-         * Meta click id cookie `_fbc` (`fb.1.<ms>.<fbclid>`).
-         */
-        fbc?: string
-
-        /**
-         * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
-         */
-        gaClientId?: string
-
-        /**
-         * Google Ads click id (`gclid`), kept by the landing after the Advertising yes.
-         */
-        gclid?: string
-    }
-
-    export interface SignupDataRegionsWire {
-        /**
-         * This cell's region: the only one an academy created here can live in.
-         */
-        cellRegion: string
-
-        /**
-         * Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`).
-         */
-        pickerEnabled: boolean
-    }
-
-    export interface SlugAvailabilityWire {
-        slug: string
-        available: boolean
-        reason: "taken" | "reserved" | "invalid" | null
-        suggestion: string | null
-    }
-
-    export interface StackingOfferWire {
-        /**
-         * The higher plan that includes the add-ons.
-         */
-        plan: string
-
-        /**
-         * The academy's add-ons that plan includes (catalogue ids, catalogue order).
-         */
-        addOns: string[]
-
-        /**
-         * What those add-ons cost a month on the academy's plan, integer minor units.
-         */
-        stackedMonthlyMinor: number
-
-        /**
-         * How much more the higher plan costs a month, integer minor units (never below 0).
-         */
-        gapMonthlyMinor: number
-
-        /**
-         * The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price).
-         */
-        planMonthlyMinor: number
-
-        /**
-         * True when the add-ons cost at least the step up: upgrading is the better deal.
-         */
-        passesGap: boolean
-
-        currency: string
-    }
-
-    /**
-     * Plain strings at the boundary: Encore's parser does not accept the domain's branded ids.
-     */
-    export interface StaffAssignmentWire {
-        id: string
-        staffId: string
-        branchScopeId: string
-        branchName: string
-        role: src.StaffAssignmentRole
-        effectiveFrom: string
-        effectiveTo: string | null
-        transferId: string | null
-    }
-
-    export interface StaffAssignmentsWire {
-        staffId: string
-        /**
-         * Newest first.
-         */
-        assignments: StaffAssignmentWire[]
-
-        /**
-         * Newest first.
-         */
-        transfers: StaffTransferWire[]
-
-        current: StaffAssignmentWire | null
-        can: {
-            assign: boolean
-            requestTransfer: boolean
-        }
-    }
-
-    export interface StaffPhotoElsewhereWire {
-        /**
-         * The other academy (one of the caller's own memberships).
-         */
-        academyId: string
-
-        academyName: string
-        approvedAt: string
-        /**
-         * Their approved photo there, 256 px, signed for 5 minutes (null while it can't be signed).
-         */
-        url: string | null
-
-        expiresAt: string | null
-    }
-
-    export interface StaffPhotoLinkWire {
-        userId: string
-        staffId: string
-        url: string
-        expiresAt: string
-    }
-
-    export interface StaffPhotoQueueWire {
-        mode: src.StaffPhotoMode
-        counts: {
-            staff: number
-            approved: number
-            needed: number
-            pending: number
-        }
-        rows: StaffPhotoRowWire[]
-    }
-
-    export interface StaffPhotoRowWire {
-        staffId: string
-        userId: string
-        name: string
-        title: string
-        /**
-         * Their drawn character (preset ids): the picture to show while there is no photo.
-         */
-        avatar: lib.MemberAvatar | null
-
-        status: src.StaffPhotoStatus
-        hasApproved: boolean
-        submittedAt: string | null
-        /**
-         * The waiting file the reviewer saw; send it back with the decision (optimistic check).
-         */
-        pendingFileId: string | null
-
-        /**
-         * The waiting photo, 1024 px (null while it is checked).
-         */
-        pendingUrl: string | null
-
-        /**
-         * The approved photo, 256 px.
-         */
-        approvedUrl: string | null
-
-        rejection: {
-            reason: string
-            rejectedAt: string
-        } | null
-        /**
-         * Active teams they coach.
-         */
-        onTeams: number
-    }
-
-    export interface StaffPhotosElsewhereWire {
-        /**
-         * This academy's name (B), for the consent sentence.
-         */
-        academyName: string
-
-        consentVersion: string
-        photos: StaffPhotoElsewhereWire[]
-    }
-
-    export interface StaffSearchHitWire {
-        kind: "staff"
-        /**
-         * The staff id (opens Staff 360).
-         */
-        id: string
-
-        title: string
-        /**
-         * The title key (`head_coach`, `coach` …).
-         */
-        subtitle: string | null
-    }
-
-    export interface StaffTransferInboxItemWire {
-        staffName: string
-        /**
-         * The caller may approve or reject it (structure.edit on the target branch).
-         */
-        canDecide: boolean
-
-        /**
-         * The caller may cancel it (the requester, or structure.edit on either branch).
-         */
-        canCancel: boolean
-
-        id: string
-        staffId: string
-        fromAssignmentId: string
-        fromBranchScopeId: string
-        fromBranchName: string
-        toBranchScopeId: string
-        toBranchName: string
-        role: src.StaffAssignmentRole
-        effectiveOn: string
-        reason: string
-        status: src.TransferStatus
-        requestedBy: string
-        requestedAt: string
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        completedAt: string | null
-    }
-
-    export interface StaffTransferInboxWire {
-        /**
-         * Waiting for a decision, oldest request first.
-         */
-        requested: StaffTransferInboxItemWire[]
-
-        /**
-         * Approved and waiting for their date, soonest first.
-         */
-        approved: StaffTransferInboxItemWire[]
-    }
-
-    export interface StaffTransferWire {
-        id: string
-        staffId: string
-        fromAssignmentId: string
-        fromBranchScopeId: string
-        fromBranchName: string
-        toBranchScopeId: string
-        toBranchName: string
-        role: src.StaffAssignmentRole
-        effectiveOn: string
-        reason: string
-        status: src.TransferStatus
-        requestedBy: string
-        requestedAt: string
-        decidedBy: string | null
-        decidedAt: string | null
-        decisionNote: string | null
-        completedAt: string | null
-    }
-
-    export interface StaffWire {
-        id: string
-        userId: string
-        displayName: string
-        title: string
-        avatarUrl: string | null
-        /**
-         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
-         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
-         */
-        photoFileId: string | null
-
-        sports: string[]
-    }
-
-    export interface StageThemeRequest {
-        idempotencyKey: string
-        theme: contracts.TenantThemeInputWire
-        /**
-         * The `baseVersion` the editor read.
-         */
-        baseVersion: number
-    }
-
-    export interface StartAddOnTrialRequest {
-        idempotencyKey: string
-    }
-
-    export type StepId = "companyInfo" | "profile" | "plan" | "verification" | "agreements" | "safeguardingLead" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
-
-    export type StepState = "not_started" | "in_progress" | "done" | "blocked"
-
-    export interface StructureTerminologyWire {
-        organization: string
-        branch: string
-        branches: string
-        team: string
-        teams: string
-        athlete: string
-        athletes: string
-        coach: string
-        season: string
-    }
-
-    export interface SubmitRequirementRequest {
-        idempotencyKey: string
-        /**
-         * The documents: the caller's own clean `requirement_document` uploads (`fil_…`), at most five.
-         */
-        fileIds?: string[]
-
-        /**
-         * Identity items: the last four characters of the document's number; never the whole number.
-         */
-        numberLast4?: string
-
-        /**
-         * The SMS sender name, or the authorised signatory's name.
-         */
-        text?: string
-    }
-
-    export interface SubscribeRequest {
-        idempotencyKey: string
-        plan: string
-        interval: string
-        /**
-         * Where Checkout returns after payment, and after the payer backs out (our console).
-         */
-        successUrl: string
-
-        cancelUrl: string
-    }
-
-    export interface SubscribeResponse {
-        /**
-         * Open this (Stripe Checkout) to finish; null when the plan changed in place.
-         */
-        checkoutUrl: string | null
-
-        billing: AcademyBillingWire
-        plan: AcademyPlanWire
-    }
-
-    export interface SubscriptionWire {
-        plan: string | null
-        interval: src.BillingInterval | null
-        /**
-         * Stripe's status: trialing | active | past_due | unpaid | canceled | incomplete | …
-         */
-        status: string | null
-
-        currentPeriodEnd: string | null
-        cancelAtPeriodEnd: boolean
-        trialEnd: string | null
-        /**
-         * The last renewal failed and Stripe is retrying (cleared once an invoice is paid).
-         */
-        paymentFailed: boolean
-    }
-
-    export interface TeamBulkEditResult {
-        teamId: string
-        outcome: TeamBulkOutcome
-        /**
-         * Why a team was refused (coach-safe text); null otherwise.
-         */
-        reason: string | null
-    }
-
-    export type TeamBulkField = "headCoach" | "ageGroup" | "level" | "capacity"
-
-    export type TeamBulkOutcome = "updated" | "unchanged" | "not_found" | "refused"
-
-    export interface TeamImportResultWire {
-        dryRun: boolean
-        total: number
-        valid: number
-        invalid: number
-        fileErrors: string[]
-        ignoredColumns: string[]
-        rows: TeamImportRowWire[]
-        /**
-         * Public team ids a commit created inside the request (empty on a dry run or when queued).
-         */
-        created: string[]
-
-        /**
-         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
-         */
-        failed: {
-            line: number
-            reason: string
-        }[]
-
-        /**
-         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
-         */
-        jobId: string | null
-
-        /**
-         * True when the commit runs in the background: `created` is empty and the job reports the rest.
-         */
-        queued: boolean
-    }
-
-    export interface TeamImportRowWire {
-        line: number
-        raw: { [key: string]: string }
-        errors: {
-            field: string
-            message: string
-        }[]
-    }
-
-    export interface TeamWire {
-        id: string
-        scopeId: string
-        scopePath: string
-        branchScopeId: string
-        seasonId: string
-        name: string
-        sportKey: string
-        ageGroup: string
-        level: string
-        capacity: number
-        status: "active" | "archived"
-    }
-
-    export interface TenantContextWire {
-        tenant: contracts.TenantWire
-        regions: RegionWire[]
-        branches: BranchWire[]
-        seasons: SeasonWire[]
-        activeSeasonId: string | null
-    }
-
-    export interface TerminologyWire {
-        event: string
-        events: string
-        training: string
-        venue: string
-        score: string
-        mvp: string
-        squad: string
-        position: string
-    }
-
-    export interface TestersResult {
-        /**
-         * Invites sent.
-         */
-        invited: number
-
-        /**
-         * Listed people who already hold an open invite or a seat (nothing sent).
-         */
-        skipped: number
-
-        /**
-         * Pending invites revoked (`remove`).
-         */
-        removed: number
-    }
-
-    export interface ThemeDraftWire {
-        /**
-         * The staged theme, or null when nothing is staged.
-         */
-        draft: contracts.TenantThemeInputWire | null
-
-        /**
-         * The published brand's version: send it back with the next PATCH.
-         */
-        baseVersion: number
-
-        /**
-         * The caller may stage and publish brand changes (`settings.tenant.edit` + `academyBranding`).
-         */
-        canEdit: boolean
-
-        /**
-         * A draft exists and the published brand changed after it was staged (Publish would refuse it).
-         */
-        stale: boolean
-    }
-
-    export interface UpdateEntityRequest {
-        idempotencyKey: string
-        patch: {
-            legalName?: string
-            country?: string
-            type?: "company" | "individual"
-            vatNumber?: string | null
-            /**
-             * With a new tax number: VAT applies to invoices issued on or after this day (default today).
-             */
-            vatEffectiveFrom?: string | null
-
-            crNumber?: string | null
-            address?: string
-            bankName?: string | null
-            bankAccountName?: string | null
-            /**
-             * Write-only; null clears it.
-             */
-            iban?: string | null
-
-            /**
-             * The whole document list (`fil_…`, the caller's `entity_document` uploads); omit to keep it.
-             */
-            documentIds?: string[]
-
-            status?: "active" | "archived"
-            assignedScopeIds?: string[]
-        }
-    }
-
-    export interface UpdateMemberRequest {
-        role?: contracts.OrgRoleWire
-        /**
-         * Chosen academies; null = every academy. Omit to keep.
-         */
-        academyIds?: string[] | null
-
-        idempotencyKey: string
-    }
-
-    export interface VideoTopUpPackOffer {
-        id: string
-        videos: number
-        price: {
-            amountMinor: number
-            currency: string
-        }
-    }
-
-    export interface VideoTopUpsWire {
-        /**
-         * Purchased videos not yet spent and not expired.
-         */
-        remaining: number
-
-        /**
-         * When the next unspent videos expire; null with none left.
-         */
-        nextExpiresAt: string | null
-
-        /**
-         * Packs on sale in the academy's billing currency ([] with `billing.packs.video` off).
-         */
-        packs: VideoTopUpPackOffer[]
-    }
-
-    export type WindowScopeWire = {
-        kind: "season"
-    } | {
-        kind: "programme"
-        sportKey: string
-    } | {
-        kind: "team"
-        teamId: string
-    }
-
-    export interface WorkflowRunRequest {
-        system?: boolean
-    }
-
-    export interface WorkflowRunsRequest {
-        /**
-         * `stuck` (default): failed, or running / compensating and not moved for 15 minutes.
-         */
-        view?: "stuck" | "recent"
-
-        /**
-         * Platform operators only: runs without an academy.
-         */
-        system?: boolean
-    }
-
-    export interface WorkspaceSlugChange {
-        slug: string
-        /**
-         * The slug that still redirects, or null when nothing changed and none is live.
-         */
-        previousSlug: string | null
-
-        /**
-         * Until when `previousSlug` redirects (ISO).
-         */
-        redirectUntil: string | null
-    }
 
     export class ServiceClient {
         private baseClient: BaseClient
@@ -6360,5 +3428,2856 @@ export namespace tenancy {
     slug: string | null
 }
         }
+    }
+
+    export interface AcademyAddOnWire {
+        id: src.AddOnId
+        active: boolean
+        /**
+         * Start of the running stretch (ISO); null when not running.
+         */
+        since: string | null
+
+        source: AddOnSource | null
+        /**
+         * Not running: when its last stretch ended (ISO), so the Website editor can say "Add-on ended";
+         * null while it runs or when it never ran.
+         */
+        endedAt: string | null
+
+        /**
+         * Running with an end already scheduled (ISO): it runs, and is paid for, until then. Null when no
+         * end is scheduled or it is not running. A purchase while this is set cancels the end (start does
+         * it, audited), so the billing and the console can say so instead of looking like a no-op.
+         */
+        endsAt: string | null
+    }
+
+    export interface AcademyBillingWire {
+        /**
+         * Whether this environment can take subscription payments (false: Stripe isn't configured).
+         */
+        configured: boolean
+
+        canManage: boolean
+        subscription: SubscriptionWire | null
+        /**
+         * Newest first; only for `settings.billing.manage`.
+         */
+        invoices: BillingInvoiceWire[]
+
+        /**
+         * AI top-up packs (row 20.32): purchased credits left and the packs on sale here.
+         */
+        aiTopUps: AiTopUpsWire
+
+        /**
+         * Video Analytics packs (owner decision 2026-11-12): purchased videos left and the packs on
+         * sale (none with `billing.packs.video` off).
+         */
+        videoTopUps: VideoTopUpsWire
+    }
+
+    /**
+     * `GET /tenancy/plan`: the plan view plus what this caller may do about it.
+     */
+    export interface AcademyPlanForCaller {
+        /**
+         * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
+         * countdown and the "Choose plan" / "Update card" actions only to these people; the write
+         * endpoints check the permission again.
+         */
+        canManageBilling: boolean
+
+        plan: string | null
+        name: string
+        /**
+         * trialing | active | read_only; null with no plan record (sales-provisioned); `unknown_plan`
+         * (with `plan` null) when the record names a plan id this build does not know (PL-5a).
+         */
+        status: string | null
+
+        /**
+         * ISO time the trial ends (also kept after it ended); null when there was no trial.
+         */
+        trialEndsAt: string | null
+
+        /**
+         * Whole days left in a running trial; null when not trialing.
+         */
+        daysLeft: number | null
+
+        /**
+         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+         * nothing about what the academy pays; that stays in `offer`, for billing managers).
+         */
+        trialKind: "trial" | "founding" | null
+
+        limits: {
+            athletes: number | null
+            athletesHardCap: boolean
+            branches: number | null
+            staffLogins: number | null
+        } | null
+        usage: {
+            branches: number
+            athletes: number | null
+            staffLogins: number | null
+        }
+        /**
+         * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
+         * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
+         * (sales-provisioned): everything included.
+         */
+        entitlements: {
+            features: string[]
+            storageBytes: number | null
+            managedMessagesPerMonth: number | null
+        } | null
+
+        /**
+         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+         * the console warns); null before the academy subscribed.
+         */
+        billingStatus: string | null
+
+        /**
+         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
+         */
+        offer: {
+            key: string
+            plan: string
+            monthly: {
+                amountMinor: number
+                currency: string
+            } | null
+            yearly: {
+                amountMinor: number
+                currency: string
+            } | null
+            /**
+             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
+             */
+            lockMonths: number
+
+            lockedUntil: string | null
+            /**
+             * ACA-2135: true when the offer charges nothing during its months (the default).
+             */
+            free: boolean
+
+            /**
+             * When the first charge at list price falls (ISO), or null without a start date.
+             */
+            firstChargeAt: string | null
+
+            /**
+             * Days of notice before that charge (`foundingOffer.noticeDays`).
+             */
+            noticeDays: number
+
+            applies: boolean
+            notApplicable: "no_price_for_market" | "lock_ended" | null
+        } | null
+
+        /**
+         * The regional price book the academy is priced on (row 20.17): book, version and currency
+         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+         * `quotedPeriodMinor` in @academorix/domain.
+         */
+        pricing: {
+            billingCountry: string | null
+            priceBook: src.PriceBookId
+            version: number
+            currency: string
+        }
+
+        /**
+         * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
+         * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
+         * running subscription is on when its pinned price is below today's list (a grandfathered
+         * price kept while the academy stays on that plan). A founding offer, when it applies, is in
+         * `offer` and wins over these figures.
+         */
+        prices: {
+            plan: string
+            interval: src.BillingInterval
+            amountMinor: number | null
+            currency: string
+            held: boolean
+        }[]
+    }
+
+    export interface AcademyPlanWire {
+        plan: string | null
+        name: string
+        /**
+         * trialing | active | read_only; null with no plan record (sales-provisioned); `unknown_plan`
+         * (with `plan` null) when the record names a plan id this build does not know (PL-5a).
+         */
+        status: string | null
+
+        /**
+         * ISO time the trial ends (also kept after it ended); null when there was no trial.
+         */
+        trialEndsAt: string | null
+
+        /**
+         * Whole days left in a running trial; null when not trialing.
+         */
+        daysLeft: number | null
+
+        /**
+         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+         * nothing about what the academy pays; that stays in `offer`, for billing managers).
+         */
+        trialKind: "trial" | "founding" | null
+
+        limits: {
+            athletes: number | null
+            athletesHardCap: boolean
+            branches: number | null
+            staffLogins: number | null
+        } | null
+        usage: {
+            branches: number
+            athletes: number | null
+            staffLogins: number | null
+        }
+        /**
+         * What the plan includes (row 20.40): feature keys (`PlanFeatureKey`), file storage in bytes and
+         * managed-sender messages per month per channel (`null` = unlimited). Null with no plan record
+         * (sales-provisioned): everything included.
+         */
+        entitlements: {
+            features: string[]
+            storageBytes: number | null
+            managedMessagesPerMonth: number | null
+        } | null
+
+        /**
+         * The Academorix subscription's Stripe status (`past_due` while a renewal is being retried,
+         * the console warns); null before the academy subscribed.
+         */
+        billingStatus: string | null
+
+        /**
+         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
+         */
+        offer: {
+            key: string
+            plan: string
+            monthly: {
+                amountMinor: number
+                currency: string
+            } | null
+            yearly: {
+                amountMinor: number
+                currency: string
+            } | null
+            /**
+             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
+             */
+            lockMonths: number
+
+            lockedUntil: string | null
+            /**
+             * ACA-2135: true when the offer charges nothing during its months (the default).
+             */
+            free: boolean
+
+            /**
+             * When the first charge at list price falls (ISO), or null without a start date.
+             */
+            firstChargeAt: string | null
+
+            /**
+             * Days of notice before that charge (`foundingOffer.noticeDays`).
+             */
+            noticeDays: number
+
+            applies: boolean
+            notApplicable: "no_price_for_market" | "lock_ended" | null
+        } | null
+
+        /**
+         * The regional price book the academy is priced on (row 20.17): book, version and currency
+         * (pinned once subscribed), and the billing country it follows. Prices per plan come from
+         * `quotedPeriodMinor` in @academorix/domain.
+         */
+        pricing: {
+            billingCountry: string | null
+            priceBook: src.PriceBookId
+            version: number
+            currency: string
+        }
+
+        /**
+         * H1: what choosing each self-serve plan charges now, per interval, in integer minor units —
+         * the same quote `subscribeAcademyPlan` uses (`chargeQuote`). `held` is true on the plan a
+         * running subscription is on when its pinned price is below today's list (a grandfathered
+         * price kept while the academy stays on that plan). A founding offer, when it applies, is in
+         * `offer` and wins over these figures.
+         */
+        prices: {
+            plan: string
+            interval: src.BillingInterval
+            amountMinor: number | null
+            currency: string
+            held: boolean
+        }[]
+    }
+
+    export interface AcceptAgreementRequest {
+        idempotencyKey: string
+        /**
+         * terms | dpa | founding_agreement | privacy_notice
+         */
+        kind: string
+
+        /**
+         * The version the signer was shown.
+         */
+        version: string
+
+        /**
+         * The language of the text the signer was shown (en | ar).
+         */
+        locale: string
+
+        /**
+         * The SHA-256 of that text, as the page displayed it.
+         */
+        documentSha256: string
+
+        /**
+         * The signer's full name, typed.
+         */
+        signerName: string
+    }
+
+    export interface AddMemberRequest {
+        email: string
+        name: string
+        role: contracts.OrgRoleWire
+        /**
+         * Chosen academies (`ten_…`); null = every academy. Must be null for an owner.
+         */
+        academyIds: string[] | null
+
+        idempotencyKey: string
+    }
+
+    export interface AddOnQuoteWire {
+        seats: number
+        periodMinor: number
+        allowed: boolean
+    }
+
+    export type AddOnSource = "purchase" | "operator" | "contract" | "trial"
+
+    export interface AddOnStackingWire {
+        /**
+         * The plan the add-ons are priced on; null when there is nothing to compare.
+         */
+        plan: string | null
+
+        /**
+         * The comparison to show (`stackingOffer`), or null.
+         */
+        offer: StackingOfferWire | null
+
+        /**
+         * Every higher plan that includes at least one of the add-ons, cheapest first.
+         */
+        offers: StackingOfferWire[]
+    }
+
+    export interface AddOnTrialWire {
+        addOn: AcademyAddOnWire
+        /**
+         * How many days the trial runs.
+         */
+        days: number
+    }
+
+    export interface AdminSeasonRowWire {
+        season: SeasonWire
+        organizationName: string
+        teamCount: number
+        athleteCount: number
+        windowCount: number
+        registration: string | null
+        transitions: {
+            to: string
+            blockedReason: string | null
+        }[]
+    }
+
+    export interface AdminSportRowWire {
+        sportKey: string
+        name: string
+        capabilities: string[]
+        enabled: boolean
+        defaults: TerminologyWire
+        overrides: { [key: string]: string }
+        terminology: TerminologyWire
+        activeEnrollments: number
+        teamCount: number
+        branches: string[]
+        disableBlockedReason: string | null
+        /**
+         * The sport's attribute set, in registry order.
+         */
+        attributes: {
+            key: string
+            label: string
+            type: string
+            group: string
+        }[]
+
+        /**
+         * Keys switched on for new assessments (every key when the academy keeps the whole set).
+         */
+        activeAttributeKeys: string[]
+    }
+
+    export interface AdminTeamRowWire {
+        team: TeamWire
+        branchName: string
+        headCoach: string | null
+        athleteCount: number
+        attendanceRate: number | null
+    }
+
+    export interface AiTopUpPackOffer {
+        id: string
+        credits: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface AiTopUpsWire {
+        /**
+         * Purchased credits not yet spent and not expired.
+         */
+        remaining: number
+
+        /**
+         * When the next unspent credits expire; null with none left.
+         */
+        nextExpiresAt: string | null
+
+        /**
+         * Packs sold in the academy's billing currency ([] where none is priced).
+         */
+        packs: AiTopUpPackOffer[]
+    }
+
+    export interface ArchiveResultWire {
+        archived: string[]
+        failed: {
+            id: string
+            reason: string
+        }[]
+    }
+
+    export interface ArchiveStructureRequest {
+        idempotencyKey: string
+        ids: string[]
+    }
+
+    export interface BillingInvoiceWire {
+        id: string
+        number: string | null
+        status: string
+        amountDue: {
+            amountMinor: number
+            currency: string
+        }
+        amountPaid: {
+            amountMinor: number
+            currency: string
+        }
+        createdAt: string
+        /**
+         * Stripe-hosted invoice page / PDF (signed by Stripe, no login needed).
+         */
+        hostedUrl: string | null
+
+        pdfUrl: string | null
+    }
+
+    export interface BranchNotesWire {
+        notes: string
+        notesEditedBy: string | null
+        notesEditedAt: string | null
+    }
+
+    export interface BranchStaffWire {
+        staff: {
+            staffId: string
+            name: string
+            /**
+             * The console role granted at the branch (`branch_manager`, `coach` …).
+             */
+            role: string
+
+            email: string
+            teams: {
+                id: string
+                name: string
+                sportKey: string
+                ageGroup: string
+                level: string
+            }[]
+        }[]
+        notes: string
+        notesEditedBy: string | null
+        notesEditedAt: string | null
+    }
+
+    export interface BranchWire {
+        scopeId: string
+        organizationScopeId: string
+        regionId: string
+        name: string
+        address: string
+        city: string
+        sports: string[]
+        capacity: number | null
+        facilities: string[]
+        location: {
+            lat: number
+            lng: number
+        } | null
+    }
+
+    export type BrandImportPreviewWire = BrandImportProposal
+
+    export interface BulkEditTeamsRequest {
+        teamIds: string[]
+        /**
+         * The one field to change; only its value below is read.
+         */
+        field: TeamBulkField
+
+        /**
+         * `headCoach`: the staff member who becomes head coach (the previous head stays as assistant).
+         */
+        headCoachStaffId?: string
+
+        ageGroup?: string
+        level?: string
+        capacity?: number
+        idempotencyKey: string
+    }
+
+    export interface BulkEditTeamsResponse {
+        results: TeamBulkEditResult[]
+        updated: number
+    }
+
+    export interface BuyTopUpRequest {
+        idempotencyKey: string
+        pack: string
+        successUrl: string
+        cancelUrl: string
+    }
+
+    export interface BuyTopUpResponse {
+        /**
+         * Open this (Stripe Checkout) to pay; the credits arrive once Stripe confirms.
+         */
+        checkoutUrl: string
+
+        /**
+         * True when the credits were granted already (local / test fake provider).
+         */
+        granted: boolean
+
+        aiTopUps: AiTopUpsWire
+    }
+
+    export interface BuyVideoTopUpRequest {
+        idempotencyKey: string
+        pack: string
+        successUrl: string
+        cancelUrl: string
+    }
+
+    export interface BuyVideoTopUpResponse {
+        /**
+         * Open this (Stripe Checkout) to pay; the videos arrive once Stripe confirms.
+         */
+        checkoutUrl: string
+
+        /**
+         * True when the videos were granted already (local / test fake provider).
+         */
+        granted: boolean
+
+        videoTopUps: VideoTopUpsWire
+    }
+
+    export interface CancelWorkflowRunRequest {
+        idempotencyKey: string
+        system?: boolean
+    }
+
+    export interface ChoosePlanRequest {
+        idempotencyKey: string
+        plan: string
+    }
+
+    export interface CloseRequest {
+        idempotencyKey: string
+        /**
+         * The academy's name, typed by the owner as the confirmation.
+         */
+        academyName: string
+    }
+
+    export interface ClosureReceiptWire {
+        service: string
+        handledAt: string
+        /**
+         * Tables the service kept as statutory carve-outs (names only).
+         */
+        retained: string[]
+    }
+
+    export interface ClosureWire {
+        status: string
+        closingAt: string | null
+        eraseAfter: string | null
+        /**
+         * Each service's erasure receipt so far (`erasing` / `erased`); empty before.
+         */
+        receipts: ClosureReceiptWire[]
+
+        /**
+         * How many services report a receipt.
+         */
+        expectedServices: number
+
+        /**
+         * The certificate of erasure, for the owner recorded at closing only (ACA-854).
+         */
+        certificateFileId: string | null
+
+        certificateIssuedAt: string | null
+    }
+
+    export interface CopyToLiveWire {
+        copied: SandboxCopiedPart[]
+        /**
+         * Branding is left out when the live academy's plan doesn't include it.
+         */
+        skipped: SandboxCopiedPart[]
+
+        /**
+         * Settings keys written to live (a key the caller can't set, or already equal, is not counted).
+         */
+        settingsCopied: number
+
+        /**
+         * Settings keys left out because the caller can't set them on live (plan gate, lock, permission).
+         */
+        settingsSkipped: number
+
+        /**
+         * Catalogue definitions created on live; offers live already had are left as they are.
+         */
+        plansCopied: number
+
+        packsCopied: number
+        priceVersionsCopied: number
+    }
+
+    export interface CreateAcademyBody {
+        name: string
+        sports: string[]
+        country: string
+        language: string
+        slug: string
+        /**
+         * Operator-issued invitation code; required while sign-up is invite-only.
+         */
+        inviteCode?: string
+
+        idempotencyKey: string
+    }
+
+    export interface CreateAcademyRequest {
+        idempotencyKey: string
+        name: string
+        sports: string[]
+        country: string
+        language: string
+        slug: string
+        /**
+         * Where the academy's data is stored (ADR 0046): a region id. Optional — omitted means this
+         * cell's region. Any other region, or one that is not live, is refused
+         * (`tenancy_data_region_not_served`): a cell never stores another region's academy.
+         */
+        dataRegion?: string
+
+        /**
+         * Optional ad attribution from the sign-up page; ignored without `advertising: true`.
+         */
+        attribution?: SignupAttribution
+
+        /**
+         * Operator-issued invitation code: required while sign-up is by invitation only (the Ops setting
+         * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
+         */
+        inviteCode?: string
+
+        /**
+         * The language of the DPA the page linked (en | ar; T16): the acceptance records that text's hash.
+         * Omitted or any other value: Arabic for an Arabic academy, otherwise English.
+         */
+        documentLocale?: string
+
+        userAgent?: string
+    }
+
+    export interface CreateEntityRequest {
+        idempotencyKey: string
+        legalName: string
+        country: string
+        type: "company" | "individual"
+        vatNumber: string | null
+        crNumber: string | null
+        address: string
+    }
+
+    export interface CreatedAcademyWire {
+        tenantId: string
+        slug: string
+        name: string
+        plan: AcademyPlanWire
+        /**
+         * The ad conversion's dedupe id (a hash of the tenant id), only when the request carried the
+         * visitor's Advertising yes: the sign-up page fires its pixel with the same id, so the ad
+         * platform counts the browser and the server event once. Null otherwise.
+         */
+        conversionEventId: string | null
+    }
+
+    export interface CustomDomainList {
+        domains: CustomDomainView[]
+        /**
+         * The CNAME target every console domain points at.
+         */
+        target: string
+
+        /**
+         * The CNAME target website domains point at ("" = website domains not offered here).
+         */
+        siteTarget: string
+
+        /**
+         * False when Cloudflare for SaaS isn't set up here: domains stop at "DNS verified".
+         */
+        certificatesConfigured: boolean
+
+        canManage: boolean
+    }
+
+    export interface CustomDomainView {
+        /**
+         * cdo_…
+         */
+        id: string
+
+        hostname: string
+        purpose: DomainPurpose
+        status: "pending" | "verified"
+        /**
+         * The TXT record to add: name and value.
+         */
+        txtName: string
+
+        txtValue: string
+        lastProblem: DomainProblem | null
+        lastCheckedAt: string | null
+        verifiedAt: string | null
+        createdAt: string
+        /**
+         * Where the domain is on Added → DNS verified → Certificate issued → Live.
+         */
+        stage: DomainStage
+
+        /**
+         * The records to add (TXT ownership, CNAME routing), each with its status.
+         */
+        records: DomainRecordView[]
+
+        certificateIssuedAt: string | null
+        liveAt: string | null
+        /**
+         * Cloudflare's reason when the certificate is stuck; null otherwise.
+         */
+        certificateProblem: string | null
+
+        /**
+         * The name of the member who added it, as it was then ("Added … by Mariam Saleh").
+         */
+        createdByName: string | null
+
+        /**
+         * The member who added it erased their account: the name is gone, the id stays (finding 48 list).
+         */
+        addedByFormerMember: boolean
+
+        /**
+         * What the last check found at the routing name when it points elsewhere ("parking.registrar.example").
+         */
+        foundCname: string | null
+
+        /**
+         * When the certificate ends (ISO), once it is issued.
+         */
+        certificateValidUntil: string | null
+
+        /**
+         * A hub's main address: the free address forwards to it once it is live.
+         */
+        isMain: boolean
+
+        /**
+         * Not live yet: how often the background check runs, until when, and whether it is paused.
+         */
+        checkEveryMinutes: number
+
+        checkingUntil: string | null
+        checkingPaused: boolean
+        /**
+         * The daily check of a live domain; null until the first.
+         */
+        health: DomainHealthView | null
+    }
+
+    export type Decision = "approve" | "reject" | "cancel"
+
+    export interface DomainConnectOffer {
+        /**
+         * True when the member can set the records up at their provider with one click.
+         */
+        offered: boolean
+
+        /**
+         * The provider's own name (from its settings), when offered.
+         */
+        providerName: string | null
+
+        /**
+         * Where to send the member to approve the records; null when not offered.
+         */
+        applyUrl: string | null
+    }
+
+    /**
+     * The daily check of a live domain (board "Status afterwards").
+     */
+    export interface DomainHealthView {
+        status: "healthy" | "attention"
+        checkedAt: string
+        /**
+         * `found` records, or what is wrong with them.
+         */
+        dns: "found" | "changed" | "missing"
+
+        /**
+         * The value at the routing name when it changed.
+         */
+        foundCname: string | null
+
+        certificate: "valid" | "failed"
+        /**
+         * The domain keeps serving until then; null when healthy.
+         */
+        opensUntil: string | null
+    }
+
+    /**
+     * `taken`: an organization or authority holds the host (sign-in by realm, realms.ts).
+     */
+    export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken"
+
+    /**
+     * What a domain serves: the academy's console (ADR-0014), its public website (ADR-0021) or its
+     * organisation's hub page (`hub`, sites revamp; managed by org-site-hub-domains.ts, never by the
+     * academy's own Settings → Domains).
+     */
+    export type DomainPurpose = "console" | "website" | "hub"
+
+    /**
+     * One DNS record the academy adds, with what the last check found for it.
+     */
+    export interface DomainRecordView {
+        purpose: "ownership" | "routing"
+        type: "TXT" | "CNAME"
+        name: string
+        value: string
+        status: "pending" | "verified"
+    }
+
+    export type DomainStage = "added" | "dns_verified" | "certificate_issued" | "live"
+
+    export interface EntityStatusRequest {
+        idempotencyKey: string
+        status: "active" | "archived"
+    }
+
+    export interface EntityVerificationRequest {
+        idempotencyKey: string
+    }
+
+    export interface ExportAgreementProofRequest {
+        /**
+         * csv | json
+         */
+        format: string
+    }
+
+    export interface HubDomainList {
+        domains: CustomDomainView[]
+        /**
+         * The CNAME target a hub domain points at ("" = not offered here).
+         */
+        siteTarget: string
+
+        certificatesConfigured: boolean
+        canManage: boolean
+        /**
+         * The own-domain add-on on one of the organisation's academies (the earliest start).
+         */
+        addOn: {
+            active: boolean
+            since: string | null
+        }
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface ImportTeamsRequest {
+        idempotencyKey: string
+        csv: string
+        dryRun: boolean
+    }
+
+    export interface InvoiceLineWire {
+        kind: "plan" | "academy" | "branch"
+        tenantId: string | null
+        scopeId: string | null
+        label: string
+        addOn: boolean
+        amountMinor: number
+    }
+
+    export interface MyStaffPhotoWire {
+        /**
+         * The caller holds a staff role in this academy (only then may they add a photo).
+         */
+        eligible: boolean
+
+        /**
+         * Their staff record here; null until their first photo creates it (a founding owner).
+         */
+        staffId: string | null
+
+        status: src.StaffPhotoStatus
+        /**
+         * The approved photo (1024 px copy), while they hold a staff role here.
+         */
+        approved: {
+            url: string
+            expiresAt: string
+            approvedAt: string
+        } | null
+
+        /**
+         * The waiting photo: `url` once it is checked and its copy made (1024 px).
+         */
+        pending: {
+            url: string | null
+            state: "checking" | "ready" | "failed"
+            submittedAt: string
+        } | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        mode: src.StaffPhotoMode
+    }
+
+    export interface OnboardingStructureResult {
+        branchScopeIds: string[]
+        seasonId: string
+        teamsCreated: number
+        teamsSkipped: number
+    }
+
+    export interface OrganizationAddressWire {
+        slug: string | null
+        host: string | null
+    }
+
+    export interface OrganizationBillingWire {
+        accountId: string
+        /**
+         * The organization's plan; null = no plan record (sales-provisioned: no limits, no add-ons).
+         */
+        plan: string | null
+
+        name: string
+        interval: "month" | "year"
+        currency: string
+        /**
+         * Organization-wide limits; null = none.
+         */
+        limits: {
+            academies: number | null
+            branches: number | null
+            activeAthletes: number | null
+            staffSeats: number | null
+        } | null
+
+        usage: {
+            academies: number
+            branches: number
+            activeAthletes: number
+            staffSeats: number
+            partial: boolean
+        }
+        /**
+         * Add-on seats billed now.
+         */
+        addOnSeats: Seats
+
+        /**
+         * What one more academy / branch would add per period — shown before it is created.
+         */
+        nextAddOn: {
+            academy: AddOnQuoteWire
+            branch: AddOnQuoteWire
+        }
+
+        /**
+         * The invoices the next period produces.
+         */
+        invoices: {
+            billingEntityId: string | null
+            lines: InvoiceLineWire[]
+            totalMinor: number
+        }[]
+    }
+
+    export interface OrganizationSignInWire {
+        address: OrganizationAddressWire
+        policy: src.SignInPolicy
+        branding: SignInBranding
+        revision: number
+        hosts: RealmHostWire[]
+    }
+
+    export interface OrganizationWire {
+        scopeId: string
+        name: string
+        isDefault: boolean
+        brandColor: string | null
+    }
+
+    export interface PoliciesWire {
+        /**
+         * The platform allows starter texts (counsel approved).
+         */
+        starterAvailable: boolean
+
+        policies: PolicyWire[]
+    }
+
+    export interface PolicyDraftWire {
+        body: string
+        origin: PolicyOrigin
+        updatedAt: string
+        updatedByName: string
+    }
+
+    export type PolicyOrigin = "blank" | "starter"
+
+    export interface PolicyVersionWire {
+        version: number
+        body: string
+        origin: PolicyOrigin
+        publishedAt: string
+        publishedByName: string
+    }
+
+    export interface PolicyWire {
+        kind: PolicyKind
+        draft: PolicyDraftWire | null
+        published: PolicyVersionWire | null
+    }
+
+    export interface ReadinessWire {
+        /**
+         * False while in setup mode. Sandboxes and academies provisioned by us are always live.
+         */
+        live: boolean
+
+        liveAt: string | null
+        steps: ReadinessStep[]
+        doneCount: number
+        total: number
+        /**
+         * Go live is allowed now.
+         */
+        canGoLive: boolean
+
+        /**
+         * Why not (names the first missing required step); null when it can.
+         */
+        blockedReason: string | null
+    }
+
+    export interface RealmHostWire {
+        host: string
+        surface: src.RealmSurface
+        status: "pending" | "verified"
+        txtName: string
+        txtValue: string
+        cnameTarget: string
+        lastProblem: string | null
+        verifiedAt: string | null
+        live: boolean
+    }
+
+    export interface RegionBranchWire {
+        scopeId: string
+        name: string
+        city: string | null
+        billing: {
+            id: string
+            name: string
+            currency: string
+            taxBps: number
+            timezone: string
+        } | null
+        teamCount: number
+    }
+
+    export interface RegionRowWire {
+        node: contracts.ScopeNodeWire
+        /**
+         * The region's commercial profile (ISO-3166 country, ISO-4217 currency, tax, IANA zone).
+         */
+        country: string
+
+        currency: string
+        taxBps: number
+        timezone: string
+        parentName: string
+        branchCount: number
+        branches: RegionBranchWire[]
+        currencies: string[]
+    }
+
+    export interface RegionWire {
+        id: string
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+    }
+
+    export interface RegionsBoardWire {
+        label: string
+        pluralLabel: string
+        levelEnabled: boolean
+        parents: {
+            id: string
+            name: string
+            type: string
+        }[]
+        regions: RegionRowWire[]
+        unassigned: RegionBranchWire[]
+        /**
+         * The commercial regions branches bill under (currency, tax, locale, time zone) — not scope
+         * nodes. `saved` is false for the one derived from the academy's country until it is edited.
+         */
+        billingRegions: {
+            region: RegionWire
+            saved: boolean
+            branches: {
+                scopeId: string
+                name: string
+            }[]
+        }[]
+
+        canManage: boolean
+    }
+
+    export interface ReplyToVerificationView {
+        /**
+         * The saved address; null when none is saved or the caller can't manage branding.
+         */
+        address: string | null
+
+        /**
+         * none = no address saved; pending = saved, not proved yet; verified = on academy mail.
+         */
+        status: ReplyToStatus
+
+        /**
+         * When the code that can still be entered was mailed; null = no such code.
+         */
+        codeSentAt: string | null
+
+        /**
+         * When that code stops working; null = there is no usable code, send a new one.
+         */
+        codeExpiresAt: string | null
+
+        /**
+         * Wrong tries left on that code (0 without one).
+         */
+        attemptsLeft: number
+
+        /**
+         * When a new code can be sent; null = now.
+         */
+        resendAvailableAt: string | null
+
+        verifiedAt: string | null
+        /**
+         * Minutes a code works, for the screen's copy.
+         */
+        codeTtlMinutes: number
+
+        canManage: boolean
+    }
+
+    /**
+     * `RolloverItem` with plain-string ids (Encore's parser can't see through the brands).
+     */
+    export interface RolloverItemWire {
+        sourceTeamId: string
+        sourceName: string
+        action: "create" | "skip"
+        reason: string | null
+        name: string
+        ageGroup: string
+        sportKey: string
+        branchScopeId: string
+        level: string
+        capacity: number
+    }
+
+    export interface RolloverPreviewItemWire {
+        branchName: string
+        athletes: number
+        sourceTeamId: string
+        sourceName: string
+        action: "create" | "skip"
+        reason: string | null
+        name: string
+        ageGroup: string
+        sportKey: string
+        branchScopeId: string
+        level: string
+        capacity: number
+    }
+
+    export interface SandboxAcademyWire {
+        tenantId: string
+        name: string
+        slug: string
+    }
+
+    export type SandboxCopiedPart = "branding" | "sports" | "levelLabels" | "settings" | "plans"
+
+    export interface SandboxStatusWire {
+        /**
+         * The active academy is a sandbox.
+         */
+        isSandbox: boolean
+
+        /**
+         * In a sandbox: the live academy it belongs to.
+         */
+        live: SandboxAcademyWire | null
+
+        /**
+         * In a live academy: its sandbox, once created.
+         */
+        sandbox: SandboxAcademyWire | null
+
+        /**
+         * The caller may create the sandbox and copy its settings to live.
+         */
+        canManage: boolean
+    }
+
+    export interface SaveBillingRegionRequest {
+        /**
+         * `reg_…` of the commercial region to edit; omitted creates one.
+         */
+        id?: string
+
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+        /**
+         * Branches (scope ids) that bill under this region from now on; others keep theirs.
+         */
+        branchIds?: string[]
+
+        idempotencyKey: string
+    }
+
+    export interface SaveScopeNodeRequest {
+        idempotencyKey: string
+        /**
+         * Set to rename or move an existing node.
+         */
+        id?: string
+
+        type: string
+        parentId: string | null
+        name: string
+    }
+
+    export interface SaveTenantThemeRequest {
+        idempotencyKey: string
+        /**
+         * null resets to the Academorix defaults.
+         */
+        theme: contracts.TenantThemeInputWire | null
+    }
+
+    export interface ScopeSettingsWire {
+        key: string
+        values: { [key: string]: SettingsValue }
+    }
+
+    export interface SeasonWire {
+        id: string
+        organizationScopeId: string
+        name: string
+        status: string
+        startsOn: string
+        endsOn: string
+        ageCutoff: string
+        registrationOpensAt: string | null
+        registrationClosesAt: string | null
+    }
+
+    export interface Seats {
+        academy: number
+        branch: number
+    }
+
+    export interface SetScopeLevelsRequest {
+        idempotencyKey: string
+        config: contracts.TenantScopeConfigWire
+        dryRun: boolean
+    }
+
+    export interface SetTeamsSeasonRequest {
+        teamIds: string[]
+        /**
+         * The season to put them in; null takes them out of any season.
+         */
+        seasonId: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SetTeamsSeasonResult {
+        /**
+         * Teams whose season changed.
+         */
+        updated: string[]
+
+        /**
+         * Teams already in that season (left alone).
+         */
+        unchanged: string[]
+    }
+
+    export interface SetVatStatusRequest {
+        idempotencyKey: string
+        status: "not_registered" | "registered"
+        /**
+         * `registered` only: the tax number (valid for the country). Omit to keep the stored one.
+         */
+        vatNumber?: string | null
+
+        /**
+         * `registered` only: VAT applies to invoices issued on or after this day. Default: today in the academy's zone.
+         */
+        effectiveFrom?: string | null
+    }
+
+    export type SettingsValue = string | number | boolean | string[] | null
+
+    export interface SignInBranding {
+        heading: string | null
+        welcome: string | null
+        privacyUrl: string | null
+        termsUrl: string | null
+        /**
+         * Language tags offered on the sign-in page; null = the realm's own.
+         */
+        languages: string[] | null
+    }
+
+    /**
+     * Wire shape: Encore needs one interface, so `unknown_host` is the same object with `outcome`
+     * set and every other field null.
+     */
+    export interface SignInContextWire {
+        outcome: "found" | "unknown_host"
+        realm: {
+            kind: src.RealmKind
+            /**
+             * The realm's display name ("Elite Sports Group").
+             */
+            name: string
+
+            shortName: string | null
+            /**
+             * For an authority host: which of its addresses this is.
+             */
+            surface: src.RealmSurface | null
+        } | null
+        brand: {
+            accent: string | null
+            logoUrl: string | null
+            logoDarkUrl: string | null
+        } | null
+        copy: {
+            heading: string | null
+            welcome: string | null
+        } | null
+        languages: string[]
+        defaultLocale: string | null
+        methods: {
+            allowed: string[]
+            required: string[] | null
+            sso: {
+                key: string
+                label: string
+                protocol: string
+            }[]
+        } | null
+        discovery: boolean
+        legal: {
+            privacyUrl: string | null
+            termsUrl: string | null
+        } | null
+        environment: string | null
+        host: string | null
+        /**
+         * An organization's live academies (name, country, logo); empty otherwise.
+         */
+        academies: {
+            name: string
+            country: string | null
+            logoUrl: string | null
+        }[]
+    }
+
+    export interface SignupDataRegionsWire {
+        /**
+         * This cell's region: the only one an academy created here can live in.
+         */
+        cellRegion: string
+
+        /**
+         * Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`).
+         */
+        pickerEnabled: boolean
+    }
+
+    export interface SlugAvailabilityWire {
+        slug: string
+        available: boolean
+        reason: "taken" | "reserved" | "invalid" | null
+        suggestion: string | null
+    }
+
+    export interface StackingOfferWire {
+        /**
+         * The higher plan that includes the add-ons.
+         */
+        plan: string
+
+        /**
+         * The academy's add-ons that plan includes (catalogue ids, catalogue order).
+         */
+        addOns: string[]
+
+        /**
+         * What those add-ons cost a month on the academy's plan, integer minor units.
+         */
+        stackedMonthlyMinor: number
+
+        /**
+         * How much more the higher plan costs a month, integer minor units (never below 0).
+         */
+        gapMonthlyMinor: number
+
+        /**
+         * The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price).
+         */
+        planMonthlyMinor: number
+
+        /**
+         * True when the add-ons cost at least the step up: upgrading is the better deal.
+         */
+        passesGap: boolean
+
+        currency: string
+    }
+
+    /**
+     * Plain strings at the boundary: Encore's parser does not accept the domain's branded ids.
+     */
+    export interface StaffAssignmentWire {
+        id: string
+        staffId: string
+        branchScopeId: string
+        branchName: string
+        role: src.StaffAssignmentRole
+        effectiveFrom: string
+        effectiveTo: string | null
+        transferId: string | null
+    }
+
+    export interface StaffAssignmentsWire {
+        staffId: string
+        /**
+         * Newest first.
+         */
+        assignments: StaffAssignmentWire[]
+
+        /**
+         * Newest first.
+         */
+        transfers: StaffTransferWire[]
+
+        current: StaffAssignmentWire | null
+        can: {
+            assign: boolean
+            requestTransfer: boolean
+        }
+    }
+
+    export interface StaffPhotoElsewhereWire {
+        /**
+         * The other academy (one of the caller's own memberships).
+         */
+        academyId: string
+
+        academyName: string
+        approvedAt: string
+        /**
+         * Their approved photo there, 256 px, signed for 5 minutes (null while it can't be signed).
+         */
+        url: string | null
+
+        expiresAt: string | null
+    }
+
+    export interface StaffPhotoLinkWire {
+        userId: string
+        staffId: string
+        url: string
+        expiresAt: string
+    }
+
+    export interface StaffPhotoQueueWire {
+        mode: src.StaffPhotoMode
+        counts: {
+            staff: number
+            approved: number
+            needed: number
+            pending: number
+        }
+        rows: StaffPhotoRowWire[]
+    }
+
+    export interface StaffPhotoRowWire {
+        staffId: string
+        userId: string
+        name: string
+        title: string
+        /**
+         * Their drawn character (preset ids): the picture to show while there is no photo.
+         */
+        avatar: lib.MemberAvatar | null
+
+        status: src.StaffPhotoStatus
+        hasApproved: boolean
+        submittedAt: string | null
+        /**
+         * The waiting file the reviewer saw; send it back with the decision (optimistic check).
+         */
+        pendingFileId: string | null
+
+        /**
+         * The waiting photo, 1024 px (null while it is checked).
+         */
+        pendingUrl: string | null
+
+        /**
+         * The approved photo, 256 px.
+         */
+        approvedUrl: string | null
+
+        rejection: {
+            reason: string
+            rejectedAt: string
+        } | null
+        /**
+         * Active teams they coach.
+         */
+        onTeams: number
+    }
+
+    export interface StaffPhotosElsewhereWire {
+        /**
+         * This academy's name (B), for the consent sentence.
+         */
+        academyName: string
+
+        consentVersion: string
+        photos: StaffPhotoElsewhereWire[]
+    }
+
+    export interface StaffSearchHitWire {
+        kind: "staff"
+        /**
+         * The staff id (opens Staff 360).
+         */
+        id: string
+
+        title: string
+        /**
+         * The title key (`head_coach`, `coach` …).
+         */
+        subtitle: string | null
+    }
+
+    export interface StaffTransferInboxItemWire {
+        staffName: string
+        /**
+         * The caller may approve or reject it (structure.edit on the target branch).
+         */
+        canDecide: boolean
+
+        /**
+         * The caller may cancel it (the requester, or structure.edit on either branch).
+         */
+        canCancel: boolean
+
+        id: string
+        staffId: string
+        fromAssignmentId: string
+        fromBranchScopeId: string
+        fromBranchName: string
+        toBranchScopeId: string
+        toBranchName: string
+        role: src.StaffAssignmentRole
+        effectiveOn: string
+        reason: string
+        status: src.TransferStatus
+        requestedBy: string
+        requestedAt: string
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        completedAt: string | null
+    }
+
+    export interface StaffTransferInboxWire {
+        /**
+         * Waiting for a decision, oldest request first.
+         */
+        requested: StaffTransferInboxItemWire[]
+
+        /**
+         * Approved and waiting for their date, soonest first.
+         */
+        approved: StaffTransferInboxItemWire[]
+    }
+
+    export interface StaffTransferWire {
+        id: string
+        staffId: string
+        fromAssignmentId: string
+        fromBranchScopeId: string
+        fromBranchName: string
+        toBranchScopeId: string
+        toBranchName: string
+        role: src.StaffAssignmentRole
+        effectiveOn: string
+        reason: string
+        status: src.TransferStatus
+        requestedBy: string
+        requestedAt: string
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        completedAt: string | null
+    }
+
+    export interface StaffWire {
+        id: string
+        userId: string
+        displayName: string
+        title: string
+        avatarUrl: string | null
+        /**
+         * Deprecated (2026-11-14): always null. The old admin-set profile photo is no longer shown; a
+         * staff member's official photo is signed per read by `GET /tenancy/staff/photos/links`.
+         */
+        photoFileId: string | null
+
+        sports: string[]
+    }
+
+    export interface StageThemeRequest {
+        idempotencyKey: string
+        theme: contracts.TenantThemeInputWire
+        /**
+         * The `baseVersion` the editor read.
+         */
+        baseVersion: number
+    }
+
+    export interface StartAddOnTrialRequest {
+        idempotencyKey: string
+    }
+
+    export interface StructureTerminologyWire {
+        organization: string
+        branch: string
+        branches: string
+        team: string
+        teams: string
+        athlete: string
+        athletes: string
+        coach: string
+        season: string
+    }
+
+    export interface SubmitRequirementRequest {
+        idempotencyKey: string
+        /**
+         * The documents: the caller's own clean `requirement_document` uploads (`fil_…`), at most five.
+         */
+        fileIds?: string[]
+
+        /**
+         * Identity items: the last four characters of the document's number; never the whole number.
+         */
+        numberLast4?: string
+
+        /**
+         * The SMS sender name, or the authorised signatory's name.
+         */
+        text?: string
+    }
+
+    export interface SubscribeRequest {
+        idempotencyKey: string
+        plan: string
+        interval: string
+        /**
+         * Where Checkout returns after payment, and after the payer backs out (our console).
+         */
+        successUrl: string
+
+        cancelUrl: string
+    }
+
+    export interface SubscribeResponse {
+        /**
+         * Open this (Stripe Checkout) to finish; null when the plan changed in place.
+         */
+        checkoutUrl: string | null
+
+        billing: AcademyBillingWire
+        plan: AcademyPlanWire
+    }
+
+    export interface SubscriptionWire {
+        plan: string | null
+        interval: src.BillingInterval | null
+        /**
+         * Stripe's status: trialing | active | past_due | unpaid | canceled | incomplete | …
+         */
+        status: string | null
+
+        currentPeriodEnd: string | null
+        cancelAtPeriodEnd: boolean
+        trialEnd: string | null
+        /**
+         * The last renewal failed and Stripe is retrying (cleared once an invoice is paid).
+         */
+        paymentFailed: boolean
+    }
+
+    export interface TeamBulkEditResult {
+        teamId: string
+        outcome: TeamBulkOutcome
+        /**
+         * Why a team was refused (coach-safe text); null otherwise.
+         */
+        reason: string | null
+    }
+
+    export type TeamBulkField = "headCoach" | "ageGroup" | "level" | "capacity"
+
+    export type TeamBulkOutcome = "updated" | "unchanged" | "not_found" | "refused"
+
+    export interface TeamImportResultWire {
+        dryRun: boolean
+        total: number
+        valid: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: TeamImportRowWire[]
+        /**
+         * Public team ids a commit created inside the request (empty on a dry run or when queued).
+         */
+        created: string[]
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run or when queued).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
+
+        /**
+         * The commit's background job (row 20.14), to follow in the notification centre; null on a dry run.
+         */
+        jobId: string | null
+
+        /**
+         * True when the commit runs in the background: `created` is empty and the job reports the rest.
+         */
+        queued: boolean
+    }
+
+    export interface TeamImportRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+    }
+
+    export interface TeamWire {
+        id: string
+        scopeId: string
+        scopePath: string
+        branchScopeId: string
+        seasonId: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+        capacity: number
+        status: "active" | "archived"
+    }
+
+    export interface TenantContextWire {
+        tenant: contracts.TenantWire
+        regions: RegionWire[]
+        branches: BranchWire[]
+        seasons: SeasonWire[]
+        activeSeasonId: string | null
+    }
+
+    export interface TerminologyWire {
+        event: string
+        events: string
+        training: string
+        venue: string
+        score: string
+        mvp: string
+        squad: string
+        position: string
+    }
+
+    export interface ThemeDraftWire {
+        /**
+         * The staged theme, or null when nothing is staged.
+         */
+        draft: contracts.TenantThemeInputWire | null
+
+        /**
+         * The published brand's version: send it back with the next PATCH.
+         */
+        baseVersion: number
+
+        /**
+         * The caller may stage and publish brand changes (`settings.tenant.edit` + `academyBranding`).
+         */
+        canEdit: boolean
+
+        /**
+         * A draft exists and the published brand changed after it was staged (Publish would refuse it).
+         */
+        stale: boolean
+    }
+
+    export interface UpdateEntityRequest {
+        idempotencyKey: string
+        patch: {
+            legalName?: string
+            country?: string
+            type?: "company" | "individual"
+            vatNumber?: string | null
+            /**
+             * With a new tax number: VAT applies to invoices issued on or after this day (default today).
+             */
+            vatEffectiveFrom?: string | null
+
+            crNumber?: string | null
+            address?: string
+            bankName?: string | null
+            bankAccountName?: string | null
+            /**
+             * Write-only; null clears it.
+             */
+            iban?: string | null
+
+            /**
+             * The whole document list (`fil_…`, the caller's `entity_document` uploads); omit to keep it.
+             */
+            documentIds?: string[]
+
+            status?: "active" | "archived"
+            assignedScopeIds?: string[]
+        }
+    }
+
+    export interface UpdateMemberRequest {
+        role?: contracts.OrgRoleWire
+        /**
+         * Chosen academies; null = every academy. Omit to keep.
+         */
+        academyIds?: string[] | null
+
+        idempotencyKey: string
+    }
+
+    export interface VideoTopUpPackOffer {
+        id: string
+        videos: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export interface VideoTopUpsWire {
+        /**
+         * Purchased videos not yet spent and not expired.
+         */
+        remaining: number
+
+        /**
+         * When the next unspent videos expire; null with none left.
+         */
+        nextExpiresAt: string | null
+
+        /**
+         * Packs on sale in the academy's billing currency ([] with `billing.packs.video` off).
+         */
+        packs: VideoTopUpPackOffer[]
+    }
+
+    export interface WorkflowRunRequest {
+        system?: boolean
+    }
+
+    export interface WorkflowRunsRequest {
+        /**
+         * `stuck` (default): failed, or running / compensating and not moved for 15 minutes.
+         */
+        view?: "stuck" | "recent"
+
+        /**
+         * Platform operators only: runs without an academy.
+         */
+        system?: boolean
+    }
+
+    export interface WorkspaceSlugChange {
+        slug: string
+        /**
+         * The slug that still redirects, or null when nothing changed and none is live.
+         */
+        previousSlug: string | null
+
+        /**
+         * Until when `previousSlug` redirects (ISO).
+         */
+        redirectUntil: string | null
+    }
+
+    export interface AgreementAcceptanceWire {
+        kind: src.AgreementKind
+        version: string
+        locale: src.LegalLocale
+        documentSha256: string
+        signerName: string
+        signerRole: string
+        /**
+         * click_through | sign_up
+         */
+        method: src.AcceptanceMethod
+
+        /**
+         * console_role | signatory_letter
+         */
+        authority: src.AcceptanceAuthority
+
+        /**
+         * The version this acceptance replaced; null for a first acceptance.
+         */
+        supersedesVersion: string | null
+
+        acceptedAt: string
+        /**
+         * The founding agreement is signed as an order form.
+         */
+        orderForm: boolean
+    }
+
+    export interface AgreementArchiveWire {
+        /**
+         * Every acceptance, newest first.
+         */
+        acceptances: AgreementRecordWire[]
+
+        /**
+         * The founding DPA as the academy record has it, when no sign-up acceptance row exists; else null.
+         */
+        foundingDpa: FoundingDpaWire | null
+    }
+
+    /**
+     * One displayed document: the hash covers exactly the text the signer saw in this locale.
+     */
+    export interface AgreementDocumentWire {
+        locale: src.LegalLocale
+        sha256: string
+        /**
+         * The public page that shows the text.
+         */
+        path: string
+    }
+
+    export interface AgreementProofWire {
+        format: ProofFormat
+        /**
+         * `agreement-acceptances-<academy id>-<yyyymmdd>.<csv|json>` (ids only, never a name).
+         */
+        filename: string
+
+        contentType: string
+        /**
+         * The file, UTF-8 text.
+         */
+        content: string
+
+        /**
+         * The SHA-256 of `content` (hex), also in the export audit, so a copy can be checked later.
+         */
+        sha256: string
+
+        /**
+         * Acceptances in the file (the academy record's founding DPA line is not counted).
+         */
+        count: number
+
+        /**
+         * The acceptances the file holds (`agc_…`), in its order.
+         */
+        ids: string[]
+
+        generatedAt: string
+    }
+
+    /**
+     * One acceptance in the archive.
+     */
+    export interface AgreementRecordWire {
+        /**
+         * The acceptance (`agc_…`).
+         */
+        id: string
+
+        kind: src.AgreementKind
+        /**
+         * agreement | acknowledgement (the privacy notice is acknowledged, never consented to).
+         */
+        nature: src.AcceptanceNature
+
+        version: string
+        locale: src.LegalLocale
+        /**
+         * The SHA-256 of the exact text the member was shown.
+         */
+        documentSha256: string
+
+        /**
+         * Where that version's text is published; null when it is not a document this release knows.
+         */
+        documentPath: string | null
+
+        /**
+         * The member who accepted (`usr_…`).
+         */
+        signerUserId: string
+
+        /**
+         * The name they typed (`erased` once their account is erased).
+         */
+        signerName: string
+
+        /**
+         * Their role word in the academy when they accepted.
+         */
+        signerRole: string
+
+        /**
+         * console_role | signatory_letter
+         */
+        authority: src.AcceptanceAuthority
+
+        /**
+         * click_through | sign_up
+         */
+        method: src.AcceptanceMethod
+
+        /**
+         * The version this acceptance replaced (a re-acceptance); null for a first acceptance.
+         */
+        supersedesVersion: string | null
+
+        /**
+         * UTC, ISO 8601.
+         */
+        acceptedAt: string
+
+        /**
+         * The founding agreement is signed as an order form.
+         */
+        orderForm: boolean
+
+        /**
+         * The acceptance that counts for the version in force now (the latest one at that version).
+         */
+        inForce: boolean
+    }
+
+    /**
+     * An earlier version was accepted and a newer one is in force: the academy is asked again.
+     */
+    export interface AgreementRenewalWire {
+        previousVersion: string
+        previousAcceptedAt: string
+    }
+
+    export interface AgreementWire {
+        kind: src.AgreementKind
+        status: src.RequirementStatus
+        /**
+         * The version accepted now; null while it cannot be (the founding agreement before it is published).
+         */
+        version: string | null
+
+        available: boolean
+        /**
+         * The documents of that version, one per language.
+         */
+        documents: AgreementDocumentWire[]
+
+        /**
+         * The acceptance that satisfies the current version, as recorded (its own version and hash); null =
+         * to do. An older version's acceptance counts only across non-material corrections (v1.0 → v1.0.1).
+         */
+        acceptance: AgreementAcceptanceWire | null
+
+        /**
+         * Re-acceptance (T16): set while only an earlier version is accepted; null otherwise.
+         */
+        renewal: AgreementRenewalWire | null
+
+        /**
+         * Signed as an order form (the founding agreement).
+         */
+        orderForm: boolean
+    }
+
+    export interface BrandImportProposal {
+        /**
+         * The domain the proposal came from (what the provider was asked about).
+         */
+        domain: string
+
+        /**
+         * The site's brand name, or null.
+         */
+        name: string | null
+
+        /**
+         * A logo for light backgrounds (or with its own background), https, or null.
+         */
+        logoUrl: string | null
+
+        /**
+         * A logo for dark backgrounds, https, or null.
+         */
+        logoDarkUrl: string | null
+
+        colors: {
+            hex: string
+            role: "primary" | "secondary" | "accent" | "other"
+        }[]
+        fonts: {
+            family: string
+            role: "heading" | "body"
+        }[]
+    }
+
+    export type CoachVerificationReason = "background_check_missing" | "background_check_expired" | "academy_not_verified"
+
+    export interface CoachVerificationWire {
+        staffId: string
+        name: string
+        /**
+         * Background check in date AND the academy's own verification approved.
+         */
+        verified: boolean
+
+        reason: CoachVerificationReason | null
+    }
+
+    export interface FoundingDpaWire {
+        method: "sign_up"
+        /**
+         * The documents' version the word names ("1.0"); null for the pre-record word.
+         */
+        documentVersion: string | null
+
+        /**
+         * The public page of the DPA.
+         */
+        documentPath: string
+
+        /**
+         * Time and founder were recorded (false for academies founded before the record existed).
+         */
+        recorded: boolean
+
+        /**
+         * The version word recorded, e.g. "v1.0", or "v1.0 (pre-record)".
+         */
+        version: string
+
+        acceptedAt: string | null
+        /**
+         * `usr_…` of the founder; null for a pre-record academy.
+         */
+        acceptedByUserId: string | null
+    }
+
+    export type PolicyKind = "terms" | "refund" | "privacy"
+
+    export type ProofFormat = "csv" | "json"
+
+    export interface ReadinessStep {
+        id: StepId
+        state: StepState
+        /**
+         * Go live needs every required step `done`.
+         */
+        required: boolean
+
+        /**
+         * The number the hint shows ("1 invite pending", "3 details needed", "12 sample records").
+         */
+        count: number | null
+
+        /**
+         * English fallback reason when the step isn't done (the console localises by `id` + `state`).
+         */
+        reason: string | null
+
+        /**
+         * Where in the console the step is finished.
+         */
+        link: string
+    }
+
+    export type ReplyToStatus = "none" | "pending" | "verified"
+
+    export type RequirementDetailWire = {
+        kind: "payout"
+        state: "not_started" | "onboarding" | "restricted" | "active"
+        dueCount: number
+    } | {
+        kind: "background_checks"
+        total: number
+        valid: number
+        expired: number
+        missing: number
+    } | {
+        kind: "safeguarding_lead"
+        leadCount: number | null
+    }
+
+    export interface RequirementItemWire {
+        key: src.RequirementKey
+        source: src.RequirementSource
+        /**
+         * Counts toward the go-live gate.
+         */
+        gates: boolean
+
+        status: src.RequirementStatus
+        /**
+         * The reviewer's reason on an asked-again or rejected item, as written; null otherwise.
+         */
+        reason: string | null
+
+        submittedAt: string | null
+        decidedAt: string | null
+        /**
+         * Submissions so far (review items).
+         */
+        attempt: number
+
+        /**
+         * The submitted documents' ids (`fil_…`), to open each through the document link; never names or bytes.
+         */
+        fileIds: string[]
+
+        fileCount: number
+        /**
+         * An identity number as the academy and the reviewer see it: dots and the last four.
+         */
+        maskedNumber: string | null
+
+        /**
+         * The SMS sender name or the signatory's name, as typed.
+         */
+        text: string | null
+
+        /**
+         * Derived items: the facts behind the status, counts and words only.
+         */
+        detail: RequirementDetailWire | null
+    }
+
+    export interface RequirementsWire {
+        kind: src.RequirementsKind
+        /**
+         * "Verified academy": every verification item its kind needs is approved.
+         */
+        verified: boolean
+
+        verifiedAt: string | null
+        /**
+         * A founding offer applies: the founding agreement is on the list, signed as an order form.
+         */
+        foundingOffer: boolean
+
+        gate: src.GoLiveGate
+        items: RequirementItemWire[]
+        agreements: AgreementWire[]
+        coaches: CoachVerificationWire[]
+    }
+
+    /**
+     * What the sign-up client may send. Every field is untrusted input.
+     */
+    export interface SignupAttribution {
+        /**
+         * The visitor's Advertising consent answer on the sign-up page. Only `true` counts.
+         */
+        advertising?: boolean
+
+        /**
+         * Meta browser id cookie `_fbp` (`fb.1.<ms>.<random>`).
+         */
+        fbp?: string
+
+        /**
+         * Meta click id cookie `_fbc` (`fb.1.<ms>.<fbclid>`).
+         */
+        fbc?: string
+
+        /**
+         * GA4 client id from the `_ga` cookie (`<random>.<seconds>`).
+         */
+        gaClientId?: string
+
+        /**
+         * Google Ads click id (`gclid`), kept by the landing after the Advertising yes.
+         */
+        gclid?: string
+    }
+
+    export type StepId = "companyInfo" | "profile" | "plan" | "verification" | "agreements" | "safeguardingLead" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
+
+    export type StepState = "not_started" | "in_progress" | "done" | "blocked"
+
+    export interface DemoCoverageSummary {
+        /**
+         * Tenant-owned tables across every service.
+         */
+        tables: number
+
+        /**
+         * Of those, tables with at least one row in a demo tenant.
+         */
+        withRows: number
+
+        /**
+         * Rows across those tables in the demo tenants.
+         */
+        rows: number
+
+        /**
+         * `service.table` of every tenant-owned table still empty.
+         */
+        empty: string[]
+
+        /**
+         * Services whose count could not be read (the error, by service).
+         */
+        unreadable: string[]
+    }
+
+    export interface DemoPurgeSummary {
+        /**
+         * Services whose database was emptied.
+         */
+        services: number
+
+        /**
+         * Tenants (every academy, demo or not) whose rows were deleted.
+         */
+        tenants: number
+
+        /**
+         * Rows deleted across every service.
+         */
+        deleted: number
+
+        /**
+         * `service.table` left with rows: append-only by design (ledger, audit, signatures …).
+         */
+        retained: string[]
+    }
+
+    /**
+     * `review` = the App Store review academy only (tenancy/review-run.ts), the one production run.
+     * `top-up` = fills only the services added after the world was loaded, for the academies that exist
+     * (tenancy/demo-topup.ts, lib/seed/top-up.ts): never a wipe, never production.
+     */
+    export type DemoRunMode = "seed" | "reset" | "review" | "top-up"
+
+    export interface DemoRunQueued {
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        /**
+         * GET this path (same X-Seed-Key) for the status.
+         */
+        statusPath: string
+    }
+
+    export interface DemoRunResult {
+        mode: DemoRunMode
+        purge: DemoPurgeSummary | null
+        tenants: {
+            slug: string
+            tenantId: string
+            created: boolean
+        }[]
+        /**
+         * Demo-world people (sign-in accounts and generated guardians).
+         */
+        users: number
+
+        /**
+         * Sign-in accounts given an email + password credential on this run.
+         */
+        passwordAccounts: number
+
+        steps: DemoRunStep[]
+        coverage: DemoCoverageSummary
+    }
+
+    export type DemoRunStatus = "queued" | "running" | "succeeded" | "failed"
+
+    export interface DemoRunStep {
+        /**
+         * e.g. `tenancy`, `development.goals`, `commerce`, `coverage`.
+         */
+        name: string
+
+        ok: boolean
+        /**
+         * A short summary (counts, or the error message). Never a credential or personal data.
+         */
+        detail: string
+    }
+
+    export interface DemoSeedRunRecord {
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        requestedAt: string
+        startedAt: string | null
+        finishedAt: string | null
+        result: DemoRunResult | null
+        /**
+         * A failed run's message (never a credential); a failed step is named in it.
+         */
+        error: string | null
+
+        /**
+         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
+         */
+        currentStep: string | null
+
+        /**
+         * Steps finished so far, of `stepsTotal` (null while queued).
+         */
+        stepsDone: number
+
+        stepsTotal: number | null
+        /**
+         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
+         */
+        heartbeatAt: string | null
+
+        /**
+         * Every step finished so far, with its short summary (no credential, no personal data).
+         */
+        steps: DemoRunStep[]
+    }
+
+    export interface DemoWorldResult {
+        staff: number
+        seasons: number
+        plans: number
+        teams: number
+        athletes: number
+        /**
+         * Athletes linked to their own login (older and adult athletes).
+         */
+        athleteLogins: number
+
+        sessions: number
+        /**
+         * Today's sessions, starting in about 20 minutes (the U10s and Lina's swim squad).
+         */
+        todaySessions: number
+
+        /**
+         * Attendance registers saved / submitted on today's sessions.
+         */
+        registers: number
+
+        /**
+         * Front-desk arrivals recorded today.
+         */
+        arrivals: number
+
+        skipped: string[]
+        /**
+         * Steps that threw (in `skipped` too). Zero marks the academy finished.
+         */
+        failed: number
+    }
+
+    /**
+     * A run's record as the poll answers it: the ops record plus its timings.
+     */
+    export interface DevSeedRunRecord {
+        /**
+         * Seconds since the run started (until it finished).
+         */
+        durationSec: number
+
+        /**
+         * Seconds each finished step took, in order.
+         */
+        stepSeconds: {
+            name: string
+            seconds: number
+        }[]
+
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        requestedAt: string
+        startedAt: string | null
+        finishedAt: string | null
+        result: DemoRunResult | null
+        /**
+         * A failed run's message (never a credential); a failed step is named in it.
+         */
+        error: string | null
+
+        /**
+         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
+         */
+        currentStep: string | null
+
+        /**
+         * Steps finished so far, of `stepsTotal` (null while queued).
+         */
+        stepsDone: number
+
+        stepsTotal: number | null
+        /**
+         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
+         */
+        heartbeatAt: string | null
+
+        /**
+         * Every step finished so far, with its short summary (no credential, no personal data).
+         */
+        steps: DemoRunStep[]
+    }
+
+    export interface OpsResetRequest {
+        /**
+         * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
+         */
+        confirm?: string
+
+        seedKey?: string
+        idempotencyKey?: string
+    }
+
+    /**
+     * The answer: a queued run, or, for `testers`, the counts (no run, no address).
+     */
+    export interface OpsSeedAnswer {
+        mode: DemoRunMode | "testers"
+        testers?: TestersResult
+        runId: string
+        status: DemoRunStatus
+        statusPath: string
+    }
+
+    export interface OpsSeedDemoRequest {
+        /**
+         * `seed` (default): the demo world — never in production. `review`: create or refresh the App
+         * Store review academy only — the one mode production accepts. `top-up`: fill only the services
+         * added after the world was loaded, for the academies that exist (never a wipe, never production).
+         */
+        mode?: string
+
+        /**
+         * With mode `testers` (ACA-2016, demo-testers.ts): role -> email of real people to invite to the
+         * demo academy (admin, front_desk, coach). Never logged, stored or returned.
+         */
+        testers?: { [key: string]: string }
+
+        /**
+         * With mode `testers`: revoke the pending invites for these addresses instead of sending.
+         */
+        remove?: boolean
+
+        seedKey?: string
+        idempotencyKey?: string
+    }
+
+    export interface OrganizationSeedResult {
+        /**
+         * The organisation's name, or null when the demo world has no account of several academies.
+         */
+        organization: string | null
+
+        accountId: string | null
+        /**
+         * Academies that were under another account and now sit under this one.
+         */
+        moved: string[]
+
+        members: string[]
+        hub: "saved" | "waiting" | "skipped" | "failed"
+        /**
+         * The hub's address label when saved.
+         */
+        slug: string | null
+
+        failures: string[]
+    }
+
+    export interface RunStatusRequest {
+        seedKey?: string
+    }
+
+    export interface SeedRequest {
+        demoPassword?: string
+    }
+
+    export interface SeedResult {
+        tenants: {
+            slug: string
+            tenantId: string
+            created: boolean
+            nodes: number
+        }[]
+        users: {
+            email: string
+            userId: string
+        }[]
+        grants: number
+        /**
+         * Sign-in accounts that got an email + password credential on this run.
+         */
+        passwordAccounts: number
+
+        /**
+         * The demo world loaded through the services (first run of Elite only).
+         */
+        world: DemoWorldResult | null
+
+        /**
+         * Each academy's website step (lib/seed/site-seed.ts).
+         */
+        websites: seed.WebsiteSeedResult[]
+
+        /**
+         * The demo organisation and its website hub (dev-seed-organization.ts), after the websites.
+         */
+        organization?: OrganizationSeedResult
+    }
+
+    export interface SeedWorldRequest {
+        /**
+         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
+         */
+        demoPassword?: string
+
+        /**
+         * Wipe EVERY app table of every service first.
+         */
+        reset?: boolean
+
+        /**
+         * With `reset`: this environment's name (`local` for `encore run`).
+         */
+        confirm?: string
+
+        /**
+         * Fill only the services added after the world was loaded (a top-up); never with `reset`.
+         */
+        topUp?: boolean
+    }
+
+    export interface SeedWorldRequest {
+        /**
+         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
+         */
+        demoPassword?: string
+
+        /**
+         * Wipe EVERY app table of every service first.
+         */
+        reset?: boolean
+
+        /**
+         * With `reset`: this environment's name (`local` for `encore run`).
+         */
+        confirm?: string
+
+        /**
+         * Fill only the services added after the world was loaded (a top-up); never with `reset`.
+         */
+        topUp?: boolean
+    }
+
+    export interface TestersResult {
+        /**
+         * Invites sent.
+         */
+        invited: number
+
+        /**
+         * Listed people who already hold an open invite or a seat (nothing sent).
+         */
+        skipped: number
+
+        /**
+         * Pending invites revoked (`remove`).
+         */
+        removed: number
+    }
+
+    export interface AgeRuleWire {
+        id: string
+        seasonId: string
+        ageGroup: string
+        cutoff: string
+        minAge: number | null
+        maxAge: number
+    }
+
+    export type WindowScopeWire = {
+        kind: "season"
+    } | {
+        kind: "programme"
+        sportKey: string
+    } | {
+        kind: "team"
+        teamId: string
     }
 }

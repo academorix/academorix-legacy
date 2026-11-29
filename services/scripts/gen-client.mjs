@@ -9,6 +9,12 @@
 // few strings; they are normalised to "academorix" so the files are identical on every machine
 // and the check compares code, not whose laptop generated it. Needs the Encore CLI; no secrets.
 //
+// `encore gen client` names a type's namespace after the folder that declares it, so the types under
+// src/modules/<module>/actions|functions|... of every service would share ONE namespace each, and two
+// services' same-named types would merge into a wrong interface. The client is therefore read twice:
+// once for the whole app, and once per service whose namespace names such a folder
+// (`--services=<name>`); encore-client-fold puts each service's types back in its own namespace.
+//
 // Split per service so an app's first load carries only the services it calls before its first
 // screen (docs/plans/console-client-split-2026-11-12.md): the rest load on their first call.
 import { spawnSync } from "node:child_process";
@@ -17,6 +23,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { foldLayoutNamespaces } from "../../packages/academorix/cli/src/core/api/encore-client-fold.function.mjs";
 import {
   SPLIT_DIR,
   splitClient,
@@ -69,6 +76,29 @@ export function writeFiles(files, generatedDir) {
   for (const rel of leftovers(files, generatedDir)) rmSync(join(generatedDir, rel));
 }
 
+/**
+ * The Encore service named by a client namespace: the client writes a service's name with `_` where
+ * the service has `-` (`studio-sync` is `studio_sync`). Read from the `new Service("<name>")` of each
+ * services/<group>/<service>/encore.service.ts.
+ */
+export function serviceNameOf(servicesDir, namespace) {
+  for (const group of readdirSync(servicesDir, { withFileTypes: true })) {
+    if (!group.isDirectory() || group.name === "node_modules") continue;
+    for (const svc of readdirSync(join(servicesDir, group.name), { withFileTypes: true })) {
+      if (!svc.isDirectory()) continue;
+      let text = null;
+      try {
+        text = readFileSync(join(servicesDir, group.name, svc.name, "encore.service.ts"), "utf8");
+      } catch {
+        continue;
+      }
+      const name = /new\s+Service\s*\(\s*["'`]([^"'`]+)["'`]/.exec(text)?.[1];
+      if (name && name.replaceAll("-", "_") === namespace) return name;
+    }
+  }
+  return namespace;
+}
+
 export function normalise(src) {
   const slug = src.match(/Client is an API client for the (\S+) Encore application/)?.[1];
   if (!slug || slug === "academorix") return src;
@@ -91,27 +121,34 @@ function main() {
     // The CLI's own words are captured and printed when it fails: with inherited stdio a failed call reached the log as
     // `output: [ null, null, null ]` and the reason was hidden (train 8, full-checks gen:client:check, 6 s after the shared
     // daemon was replaced).
-    const args = ["gen", "client", "--lang=typescript", `--output=${out}`, "--env=local"];
-    const run = spawnSync("encore", args, {
-      cwd: servicesDir,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    if (run.stdout) process.stdout.write(run.stdout);
-    if (run.status !== 0) {
-      if (run.stderr) process.stderr.write(run.stderr);
-      console.error(
-        `gen-client: \`encore ${args.join(" ")}\` failed: ${
-          run.error
-            ? `could not run it (${run.error.code ?? run.error.message})`
-            : run.signal
-              ? `killed by signal ${run.signal}`
-              : `exit status ${run.status}`
-        }${run.stderr ? "" : "; the CLI printed nothing on stderr"} (cwd ${servicesDir}).`,
-      );
-      process.exit(1);
-    }
-    const { files } = splitClient(normalise(readFileSync(out, "utf8")), { eager: EAGER_SERVICES });
+    const generate = (only) => {
+      const args = ["gen", "client", "--lang=typescript", `--output=${out}`, "--env=local"];
+      if (only) args.push(`--services=${only}`);
+      const run = spawnSync("encore", args, {
+        cwd: servicesDir,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      if (run.stdout) process.stdout.write(run.stdout);
+      if (run.status !== 0) {
+        if (run.stderr) process.stderr.write(run.stderr);
+        console.error(
+          `gen-client: \`encore ${args.join(" ")}\` failed: ${
+            run.error
+              ? `could not run it (${run.error.code ?? run.error.message})`
+              : run.signal
+                ? `killed by signal ${run.signal}`
+                : `exit status ${run.status}`
+          }${run.stderr ? "" : "; the CLI printed nothing on stderr"} (cwd ${servicesDir}).`,
+        );
+        process.exit(1);
+      }
+      return normalise(readFileSync(out, "utf8"));
+    };
+    const { text } = foldLayoutNamespaces(generate(null), (namespace) =>
+      generate(serviceNameOf(servicesDir, namespace)),
+    );
+    const { files } = splitClient(text, { eager: EAGER_SERVICES });
     const rel = relative(process.cwd(), generatedDir);
     if (check) {
       const stale = staleFiles(files, generatedDir);

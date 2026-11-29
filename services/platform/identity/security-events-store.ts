@@ -115,8 +115,11 @@ export async function recordSecurityEvent(e: SecurityEventInput): Promise<void> 
  * failure throws, so the caller's transaction rolls back rather than spending without a record.
  */
 export async function recordSecurityEventIn(tx: Transaction, e: SecurityEventInput): Promise<void> {
+  // Bound as text and parsed by Postgres, as recordSecurityEventOrThrow does: JSON text bound
+  // straight to a jsonb parameter is stored as a jsonb STRING (ACA-2640).
+  const details = JSON.stringify(cleanDetails(e.details));
   await tx.exec`
     INSERT INTO security_events (id, action, actor_id, subject_id, realm_kind, realm_id, details)
     VALUES (${uuidv7()}, ${e.action}, ${e.actorId ?? null}, ${e.subjectId ?? null},
-      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${JSON.stringify(cleanDetails(e.details))}::jsonb)`;
+      ${e.realm?.kind ?? null}, ${e.realm?.id ?? null}, ${details}::text::jsonb)`;
 }

@@ -7,6 +7,7 @@ import { db } from "./db";
 import {
   cleanDetails,
   recordSecurityEvent,
+  recordSecurityEventIn,
   recordSecurityEventOrThrow,
 } from "./security-events-store";
 
@@ -168,6 +169,27 @@ describe("security event details (ACA-2640)", () => {
       ],
       ["step_up.failed", { reason: "wrong_code" }],
     ]);
+  });
+
+  it("stores the details as an object when written inside a transaction (recordSecurityEventIn)", async () => {
+    const me = await someone("sdt");
+    const tx = await db.begin();
+    try {
+      await recordSecurityEventIn(tx, {
+        action: "step_up.failed",
+        actorId: me,
+        details: { reason: "wrong_code", tries: 1 },
+      });
+      await tx.commit();
+    } catch (e) {
+      await tx.rollback();
+      throw e;
+    }
+    expect(await stored(me, "step_up.failed")).toEqual({
+      kind: "object",
+      reason: "wrong_code",
+      details: { reason: "wrong_code", tries: 1 },
+    });
   });
 
   it("reads a row stored the old way as its object, and any other value as no details", async () => {

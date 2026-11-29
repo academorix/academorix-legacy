@@ -5,7 +5,8 @@ import { createHash, randomBytes } from "node:crypto";
  * Encore (refresh-token-rule.test.ts). The store and endpoints are refresh-tokens.ts; the idle gate
  * every credential passes is session-idle.ts.
  *
- * What changes for a bearer client (the phone app; the desktop app once its shell adopts it):
+ * What changes for a bearer client (the phone app; the Electron desktop app in its wave after w0d,
+ * ACA-2854, per the CTO's 29 Nov ruling; the frozen Tauri console stays on its session token):
  *   - after a sign-in the app trades its Better Auth session token for a PAIR (POST
  *     /identity/tokens/start): an access JWT that lives ten minutes and a refresh token;
  *   - from then on the session is "refresh-bound": its session token is refused everywhere (the

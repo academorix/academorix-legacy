@@ -1,8 +1,10 @@
 import type { TokenStore } from "./client";
 
 /*
- * Rotating bearer credentials for an installed app (ACA-2783): the phone app today, the desktop app
- * when its shell adopts it. Shell-neutral: no native module, the app passes its secure storage in.
+ * Rotating bearer credentials for an installed app (ACA-2783): the phone app today; the Electron
+ * desktop app adopts it in its main process in the wave after w0d (ACA-2854, CTO ruling 29 Nov),
+ * while the frozen Tauri console keeps its session token. Shell-neutral: no native module, the app
+ * passes its secure storage in.
  *
  * After a sign-in the app holds Better Auth's session token. On first use it trades it
  * (`POST /identity/tokens/start`) for an access JWT (ten minutes, kept in memory only) and a

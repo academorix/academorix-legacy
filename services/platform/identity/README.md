@@ -756,7 +756,7 @@ console steps and, once its page exists, the cancel link.
 
 ## Session tokens hardened (ACA-2783)
 
-The phone app (and the desktop app once its shell adopts it) no longer rides one long-lived session token. After a
+The phone app (and the Electron desktop app in its wave, below) no longer rides one long-lived session token. After a
 sign-in it trades the session token for a ten-minute access JWT and a single-use refresh token, and rotates the pair
 as it goes. A member's own session also ends when idle. Rules and the threat model: `refresh-token-rule.ts`; the
 store: `refresh-token-store.ts`; the routes: `refresh-tokens.ts`; the idle gate: `session-idle.ts`; the /auth/* stand-in:
@@ -805,6 +805,13 @@ piece (the CTO's call).
 - **Older apps.** An app that only knows the session token never starts a family: its session stays unbound and works
   exactly as before (raw bearer, `/auth/token` mints, JWTs) until it ends, then the app's next call answers 401 and it
   signs in again.
+- **Desktop (CTO ruling, 29 Nov).** The installed Tauri console gets no change: it is frozen and ships as it is, on its
+  keychain session token (an unbound session, like an older app; the desktop idle window applies). The Electron app's
+  half is its own wave right after w0d (ACA-2854, sign-in through the system browser), on the desktop app, with its
+  own adversarial verify: `rotatingBearer` runs in the main process (one owner, so one refresh in flight for every
+  window), the keychain entry holds `rt1:<refresh token>` through the set_token latch, `auth.get_token` answers the
+  access JWT (which /auth/* translates), and sign-out revokes the family before the existing end-session flow. The
+  server already takes `client = desktop` sessions; this piece lands on the server and phone halves.
 
 ### Threat model
 

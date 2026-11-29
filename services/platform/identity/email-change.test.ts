@@ -31,7 +31,9 @@ import { sessionRotationGate } from "./session-rotation";
  * tests of the issue and the HIGH treatment:
  *   - the new address stays unconfirmed until its code is typed; the old address gets the notice with
  *     the 7-day undo link; the undo works within 7 days (the address back, every session ended,
- *     trusted devices forgotten, a reset link) and fails after, and works once;
+ *     trusted devices forgotten, a reset link) and fails after, and works once; after two changes in
+ *     a row the first link's undo is final (the later link is gone), and the later link undone first
+ *     leaves the first one working;
  *   - an address a single sign-on owns is refused (the current one and the new one);
  *   - no enumeration on a taken address: the same answer and the same mails to the asker, no code,
  *     the other account's owner told, and no code ever confirms it; an address held for an undo is
@@ -469,6 +471,60 @@ describe("This wasn't me: the undo from the previous address", () => {
     expect(
       await outcomeOf(identity.undoEmailChange({ idempotencyKey: idem(), token: "short" })),
     ).toBe("identity_email_undo_gone");
+  });
+
+  /** Two changes in a row (orig → first → second), with each change's undo link. */
+  async function chained(label: string) {
+    const p = await person(label);
+    const first = address(`${label}-a`);
+    const second = address(`${label}-b`);
+    // One AuthData for both: each confirm replaced the session's token (the session id stays).
+    const a = await p.auth();
+    await ask(fresh(a), first);
+    await confirm(a, codeFor(p.userId));
+    const firstToken = undoTokenFor(p.userId);
+    await ask(fresh(a), second);
+    await confirm(a, codeFor(p.userId));
+    const secondToken = undoTokenFor(p.userId);
+    expect(secondToken).not.toBe(firstToken);
+    expect((await emailOf(p.uuid))?.email).toBe(second);
+    return { p, first, second, firstToken, secondToken };
+  }
+
+  it("the owner's undo is final: a later change's link is gone and the address stays", async () => {
+    const { p, first, firstToken, secondToken } = await chained("ec-undo-chain");
+    const undone = await identity.undoEmailChange({ idempotencyKey: idem(), token: firstToken });
+    expect(undone.restored).toBe(true);
+    expect((await emailOf(p.uuid))?.email).toBe(p.email);
+    // The second change went with the first: its link (mailed to `first`) moves nothing.
+    expect(
+      await outcomeOf(identity.undoEmailChange({ idempotencyKey: idem(), token: secondToken })),
+    ).toBe("identity_email_undo_gone");
+    expect(await emailOf(p.uuid)).toEqual({ email: p.email, verified: true });
+    expect(await eventsOf(p.userId, "email.change_undone")).toHaveLength(1);
+    const open = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM email_changes
+       WHERE user_id = ${p.uuid} AND (status = 'confirmed' OR undo_token_hash IS NOT NULL)`;
+    expect(open?.n).toBe(0);
+    // Nothing holds either address any more, and the first link is spent too.
+    expect(await addressHeld(first)).toBe(false);
+    expect(await addressHeld(p.email)).toBe(false);
+    expect(
+      await outcomeOf(identity.undoEmailChange({ idempotencyKey: idem(), token: firstToken })),
+    ).toBe("identity_email_undo_gone");
+  });
+
+  it("undoing the later change first leaves the owner's earlier link working", async () => {
+    const { p, first, firstToken, secondToken } = await chained("ec-undo-chain-rev");
+    await identity.undoEmailChange({ idempotencyKey: idem(), token: secondToken });
+    expect((await emailOf(p.uuid))?.email).toBe(first);
+    const undone = await identity.undoEmailChange({ idempotencyKey: idem(), token: firstToken });
+    expect(undone.restored).toBe(true);
+    expect(await emailOf(p.uuid)).toEqual({ email: p.email, verified: true });
+    expect(
+      await outcomeOf(identity.undoEmailChange({ idempotencyKey: idem(), token: secondToken })),
+    ).toBe("identity_email_undo_gone");
+    expect((await emailOf(p.uuid))?.email).toBe(p.email);
   });
 
   it("works with the flag switched off (a change is never stranded)", async () => {

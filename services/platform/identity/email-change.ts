@@ -72,7 +72,9 @@ import {
  * operator trail).
  *
  * The undo (no session: the previous mailbox is the proof), in one transaction: the previous address
- * back, every session of the account ended, its trusted devices forgotten, a waiting change withdrawn.
+ * back, every later change of the account voided with it (its link gone: a chain of changes is never
+ * undone back to an address the attacker set), every session of the account ended, its trusted
+ * devices forgotten, a waiting change withdrawn.
  * Then recovery opens: a member gets a password-reset link at the restored address (a password the
  * attacker set is replaced; the self-serve recovery of ACA-2768 takes this over), an operator is sent
  * to Ops recovery. Not behind the flag (account-changes-flag.ts): a kill switch never strands a change.
@@ -595,14 +597,29 @@ type Undone = {
 };
 
 async function undoIn(tx: Transaction, hash: string): Promise<Undone | null> {
-  const row = await changeByUndoHash(tx, hash);
-  if (!row || undoVerdict(row, Date.now()) === "gone" || !row.previousEmail) return null;
+  // The account's row first, then its changes (the order confirmIn locks in): two undos of one
+  // account queue on the account instead of deadlocking on each other's change rows, and the second
+  // one then reads what the first one left (a voided link is no longer found by its hash).
+  const owner = await tx.queryRow<{ userId: string }>`
+    SELECT user_id AS "userId" FROM email_changes WHERE undo_token_hash = ${hash}`;
+  if (!owner) return null;
   const user = await tx.queryRow<{ email: string }>`
-    SELECT email FROM "user" WHERE id = ${row.userId} FOR UPDATE`;
+    SELECT email FROM "user" WHERE id = ${owner.userId} FOR UPDATE`;
   if (!user) return null;
+  const row = await changeByUndoHash(tx, hash);
+  if (!row || row.userId !== owner.userId) return null;
+  if (undoVerdict(row, Date.now()) === "gone" || !row.previousEmail) return null;
   await tx.exec`
     UPDATE "user" SET email = ${row.previousEmail}, "emailVerified" = true, "updatedAt" = now()
     WHERE id = ${row.userId}`;
+  // Every change made after this one goes with it: the address goes back to before this change, so a
+  // later change's link (mailed to an address the attacker set) must never move it again. Earlier
+  // changes keep their links: undoing a later change first never takes the owner's undo away.
+  await tx.exec`
+    UPDATE email_changes SET status = 'undone', ended_at = now(), undo_token_hash = NULL
+    WHERE user_id = ${row.userId} AND id <> ${row.id}::uuid AND status = 'confirmed'
+      AND confirmed_at >= COALESCE(
+        (SELECT confirmed_at FROM email_changes WHERE id = ${row.id}::uuid), '-infinity')`;
   await tx.exec`
     UPDATE email_changes SET status = 'undone', ended_at = now(), undo_token_hash = NULL
     WHERE id = ${row.id}::uuid`;

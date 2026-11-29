@@ -33,6 +33,9 @@ import { ROLE_ONLY_HOLDERS } from "@academorix/iam";
  *     for the current address and for the new one;
  *   - the undo link: single use, 7 days, kept only as its SHA-256, counted per network, never logged;
  *     it signs nobody in (it ends sessions and opens recovery);
+ *   - a chain of changes (the attacker moves the address on again, so the next link goes to a mailbox
+ *     they hold): undoing a change voids every later change of the account with it, so the owner's
+ *     undo is final; undoing a later change first leaves the earlier links working;
  *   - a support (impersonation) session, an API key or a job's AuthData: refused.
  * Out of model: a hostile database administrator; a compromised mailbox of the new address together
  * with the person's own fresh session (that is the person).

@@ -15,7 +15,7 @@ import {
   type AvatarConfig,
   type AvatarRole,
 } from "@academorix/domain";
-import { Button, Switch, Tabs } from "@heroui/react";
+import { Button, Checkbox, Tabs } from "@heroui/react";
 import { useState } from "react";
 
 import { ChoiceCards, notify } from "@/components/platform";
@@ -86,19 +86,20 @@ function AvatarBuilder({
     const label = t.dynamic(`avatar.field.${c.id}`, c.id);
     if (c.kind === "switch")
       return (
-        <Switch
+        // Nothing here saves until Save: a checkbox, never a switch (ACA-2627).
+        <Checkbox
           key={c.id}
           isDisabled={save.isPending}
           isSelected={value === "on"}
           onChange={(on) => setDraft(applyAvatarOption(draft, c, on ? "on" : "off"))}
         >
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
             <span className="type-small">{label}</span>
-          </Switch.Content>
-        </Switch>
+          </Checkbox.Content>
+        </Checkbox>
       );
     return (
       <fieldset key={c.id} className="space-y-2">

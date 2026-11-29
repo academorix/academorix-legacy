@@ -5223,5 +5223,12 @@
     "method": "GET",
     "path": "/organizations/:id/members",
     "resource": "organizations"
+  },
+  "people.heldInviteCount": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/people/invites/held-count",
+    "resource": "heldInvites"
   }
 }

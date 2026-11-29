@@ -18,6 +18,7 @@ export * from "./finance";
 export * from "./forms";
 export * from "./gate-credentials";
 export * from "./goals";
+export * from "./held-invites";
 export * from "./highlights";
 export * from "./hire";
 export * from "./identity";

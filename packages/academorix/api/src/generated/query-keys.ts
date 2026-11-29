@@ -2575,6 +2575,15 @@ export const endpointSpecs = {
       key: ["goals", "team"],
     },
   },
+  heldInvites: {
+    /** `GET /people/invites/held-count` (people.heldInviteCount) */
+    heldInviteCount: {
+      resource: "heldInvites",
+      op: "list",
+      method: "GET",
+      key: ["invites", "heldCount"],
+    },
+  },
   highlights: {
     /** `POST /video/highlights/:id/approve` (video-analysis.approveHighlight) */
     approveHighlight: {
@@ -6250,6 +6259,9 @@ export const endpointKeys = {
     goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
     teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
   },
+  heldInvites: {
+    heldInviteCount: () => endpointKey(endpointSpecs.heldInvites.heldInviteCount),
+  },
   highlights: {
     fixtureHighlights: (fixtureId: unknown) => endpointKey(endpointSpecs.highlights.fixtureHighlights, { fixtureId }),
     highlightQueue: () => endpointKey(endpointSpecs.highlights.highlightQueue),
@@ -6533,6 +6545,7 @@ export const resourceRoots = {
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
+  heldInvites: ["invites"],
   highlights: ["highlights"],
   hireExtras: ["hireExtras"],
   hireQuotes: ["hireQuotes"],

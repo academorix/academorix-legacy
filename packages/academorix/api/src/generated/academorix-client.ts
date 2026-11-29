@@ -711,7 +711,7 @@ export const CONTRACT_METHODS = {
   gradingReadiness: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/teams/:teamId/grading-readiness", encore: ["development.gradingReadiness"], idempotent: false, resource: "development", sensitive: false },
   gradings: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/gradings", encore: ["development.gradings"], idempotent: false, resource: "development", sensitive: false },
   grantEntitlementException: { part: "SessionUnitsApi", service: "commerce", endpoint: "POST /commerce/admin/entitlements/exception", encore: ["commerce.grantException"], idempotent: true, resource: null, sensitive: false },
-  heldInviteCount: { part: "HeldInvitesApi", service: "people", endpoint: "GET /people/invites/held-count", encore: ["people.heldInviteCount"], idempotent: false, resource: null, sensitive: false },
+  heldInviteCount: { part: "HeldInvitesApi", service: "people", endpoint: "GET /people/invites/held-count", encore: ["people.heldInviteCount"], idempotent: false, resource: "heldInvites", sensitive: false },
   helpForRoute: { part: "SupportApi", service: "support", endpoint: "GET /support/help", encore: ["support.help"], idempotent: false, resource: "support", sensitive: false },
   hideMessage: { part: "MessagingApi", service: "messaging", endpoint: "PUT /messages/:messageId/hide", encore: ["messaging.hideMessage"], idempotent: true, resource: null, sensitive: false },
   highlightQueue: { part: "HighlightsApi", service: "video-analysis", endpoint: "GET /video/highlights/queue", encore: ["video_analysis.highlightQueue"], idempotent: false, resource: null, sensitive: false },

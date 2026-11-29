@@ -3,7 +3,7 @@
 # Scope: apps/edge.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: edge
 kind: cloudflare-worker

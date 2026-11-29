@@ -3,7 +3,7 @@
 # Scope: apps/docs.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: docs
 kind: cloudflare-worker
@@ -21,8 +21,8 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/console/scripts/check-cursors.mjs
-    - ci/scripts/check-illustrations.mjs
-    - ci/scripts/check-rtl.mjs
+    - tools/ci/check-illustrations.mjs
+    - tools/ci/check-rtl.mjs
     - tools/scripts/worker-smoke.mjs
     - tools/scripts/ts-resolve.mjs
 

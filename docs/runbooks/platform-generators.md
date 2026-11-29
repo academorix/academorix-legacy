@@ -16,14 +16,14 @@ its step has landed.
 
 A later generator reads an earlier one's output, so after a change to services run them in this order:
 
-1. `node tools/scripts/api-inventory.mjs` (writes `tests/e2e/api/inventory.json`)
+1. `node tools/scripts/api-inventory.mjs` (writes `apps/e2e/api/inventory.json`)
 2. `pnpm api:catalogue` (`docs/api/actions.json`; refuses to write while a row is unread or a permission or audit
    count falls: regenerate the inventory first, or pass `--allow-drop` for a real drop)
 3. `pnpm events:catalogue`, `pnpm api:services` (later), `pnpm measures`, `pnpm privacy:field-classes`,
    `pnpm addons:facts`, `pnpm ai:tool-table` (later), `pnpm ids:types`
 4. `cd services && node scripts/gen-client.mjs` (the typed Encore client)
 5. `pnpm --filter @academorix/api gen:contract` (the contract client), then `pnpm gen:contract-part:check` (later)
-6. `pnpm gen:hooks:check`, and from `packages/academorix/api`: `node ../../../ci/scripts/check-query-keys.mjs src`
+6. `pnpm gen:hooks:check`, and from `packages/academorix/api`: `node ../../../tools/ci/check-query-keys.mjs src`
 7. `node tools/scripts/gen-service.mjs --all --check`
 8. `node tools/scripts/api-compat.mjs --base HEAD` (zero wire differences expected) and `pnpm repo:check`
 

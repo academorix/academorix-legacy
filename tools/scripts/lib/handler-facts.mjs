@@ -12,7 +12,7 @@ import { createOrgGuardReader, ORG_PERMISSION_PREFIX } from "./org-guard-facts.m
 
 /** The repository's TypeScript (the one the API inventory uses). */
 export function loadTypeScript(root) {
-  for (const from of ["tests/e2e/package.json", "services/package.json", "package.json"]) {
+  for (const from of ["apps/e2e/package.json", "services/package.json", "package.json"]) {
     try {
       return createRequire(join(root, from))("typescript");
     } catch {}

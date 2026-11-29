@@ -5,7 +5,7 @@
  *   node scripts/land-form-behaviour.mjs --form contact|enterprise|briefing --out <file.json>
  *        [--base http://localhost:4085] [--flows main,ref,already,e400,e429,e500,e503,e413,e415,abort,offline,sync]
  *
- * It drives a real Chromium (Playwright from tests/e2e) against a LOCAL dev server only (the base
+ * It drives a real Chromium (Playwright from apps/e2e) against a LOCAL dev server only (the base
  * must be http://localhost:<port>; nothing else is accepted) and never reaches a real endpoint:
  * every `/api/forms/<kind>` request is answered by `page.route` with a scripted answer, so nothing
  * is sent to anyone. It exists to prove that a refactor of a form (the move to `useLandForm`) did
@@ -630,7 +630,7 @@ async function main() {
 
 async function runForm(formName, base, flows) {
   const form = FORMS[formName];
-  const require = createRequire(resolve(here, "../../../tests/e2e/package.json"));
+  const require = createRequire(resolve(here, "../../../apps/e2e/package.json"));
   const { chromium } = require("@playwright/test");
   const browser = await chromium.launch();
   const result = { form: formName, flows: {} };

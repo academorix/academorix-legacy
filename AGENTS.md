@@ -1,6 +1,6 @@
 # Academorix — agent guide
 
-Read `README.md` and `REMAINING-TASKS.md` first.
+Read `README.md` and `docs/history/REMAINING-TASKS.md` first.
 
 ## Rules
 
@@ -57,7 +57,7 @@ pnpm --filter @academorix/mobile typecheck    # the app
 commit-msg): typecheck and tests run on the testbed (the `check` lane) and in CI. A heavy job on the
 build box goes through `box-heavy -- <command>` (it waits for a free slot). backend.yml (gate check
 "encore tests") runs the Encore tests a pull request into integrate/** reaches
-(`ci/scripts/encore-affected.mjs`) and the whole suite in 24 shards on pull
+(`tools/ci/encore-affected.mjs`) and the whole suite in 24 shards on pull
 requests into main and every push to main and integrate/**; ci.yml's "verify" checks the affected
 workspaces on pull requests into integrate/** and everything otherwise (docs/runbooks/ci.md). Agents push, then wait with
 `gh pr checks <n> --watch`; never start or re-run a CI run themselves.

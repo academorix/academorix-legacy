@@ -31,6 +31,11 @@
     "asNever": 1,
     "asUnknownAs": 1
    },
+   "apps/e2e": {
+    "asAny": 0,
+    "asNever": 3,
+    "asUnknownAs": 0
+   },
    "apps/edge": {
     "asAny": 0,
     "asNever": 0,
@@ -57,6 +62,11 @@
     "asUnknownAs": 2
    },
    "apps/oversight-mobile": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
+   "apps/shopify-app/academorix-app": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0

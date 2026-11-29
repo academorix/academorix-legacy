@@ -36,4 +36,4 @@ Copy into every spec 054 PR body. Tick each item or write why it doesn't apply.
 - [ ] `pnpm --filter @academorix/mobile typecheck` · `lint` · `test`
 - [ ] `encore test` for every service touched
 - [ ] The Maestro journey named in the task (S1–S8) on iPhone 17 Pro + iPad Pro 13"
-- [ ] The matching `REMAINING-TASKS.md` row is updated, or deleted when the work ships
+- [ ] The matching `docs/history/REMAINING-TASKS.md` row is updated, or deleted when the work ships

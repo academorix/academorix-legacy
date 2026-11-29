@@ -492,7 +492,7 @@
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "tests/e2e": {
+    "apps/e2e": {
       "product": "platform",
       "labels": ["os:unknown"],
       "note": "end-to-end tests of every product; sliced later if a product moves out"
@@ -2006,67 +2006,67 @@
       "note": "layout primitives and security dialogs"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^(api/scenarios/studio\\.spec\\.ts|console/studio-[a-z-]+\\.spec\\.ts|landing/coach-studio-layers\\.spec\\.ts|support/studio\\.ts)$",
       "product": "studio",
       "note": "Coach Studio: API scenario, board editor tests, landing layers, helper"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^(console/community\\.spec\\.ts|support/community\\.ts)$",
       "product": "community",
       "note": "the private feed"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^(api/scenarios/competition\\.spec\\.ts|console/matches\\.spec\\.ts)$",
       "product": "competitions",
       "note": "fixtures, match day"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^(api/scenarios/front-desk\\.spec\\.ts|console/(check-in-station|front-desk-access)\\.spec\\.ts)$",
       "product": "desk",
       "note": "front desk and the check-in station"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^(api/scenarios/(documents|medical|safety)\\.spec\\.ts|console/access-safety\\.spec\\.ts)$",
       "product": "care",
       "note": "documents, medical card, safeguarding, access log"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^api/scenarios/facilities\\.spec\\.ts$",
       "product": "venue",
       "note": "places and spaces"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^preview/webhooks/stripe-payment-intent-succeeded\\.json$",
       "product": "pay",
       "note": "the Stripe webhook fixture (the spec that replays it also replays Resend, Twilio, WhatsApp and Footbar)"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^api/scenarios/(assistant|attendance|commerce|development|enrollment|finance|marketing|messaging|people|reports|scheduling)\\.spec\\.ts$",
       "product": "academorix",
       "note": "the core's API scenarios (commerce.spec.ts also covers Stripe and shop orders; finance.spec.ts payroll)"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^journeys/",
       "product": "academorix",
       "note": "owner and family journeys that span products"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^landing/|^mobile-contract/",
       "product": "academorix",
       "note": "the public site and the mobile app contract"
     },
     {
-      "unit": "tests/e2e",
+      "unit": "apps/e2e",
       "match": "^console/(athletes|families|schedule|rsvp|finance|leads|assistant|coach-console|team-edit-layout|records|import-checking|invite-accept|apps-page|communication-settings|announcements)\\.spec\\.ts$",
       "product": "academorix",
       "note": "core console screens"

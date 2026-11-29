@@ -152,10 +152,10 @@ should appear. One screen recording per scenario, file name `<channel>-<nn>-<sce
    `docs/runbooks/integrations-and-secrets.md`). Deploy prod.
 3. Production assessment: repeat scenarios 1, 3, 9 on `https://console.academorix.com` and the store build.
 4. Record the UAE PASS **service-desk contact** (team name, email, portal link — no personal phone numbers) in
-   the owner-actions rows of `REMAINING-TASKS.md` section 18.
+   the owner-actions rows of `docs/history/REMAINING-TASKS.md` section 18.
 
 Redirect URIs to register: `https://staging.api.academorix.com/auth/oauth2/callback/uaepass` (staging) and
 `https://api.academorix.com/auth/oauth2/callback/uaepass` (production) — Better Auth generic-OAuth callback,
 provider id `uaepass`.
 
-Backlog: `REMAINING-TASKS.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).
+Backlog: `docs/history/REMAINING-TASKS.md` section 16 (16.1 onboarding, 16.2 ADR, 16.3–16.5 build, 16.8 assessment).

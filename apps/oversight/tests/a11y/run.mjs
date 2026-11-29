@@ -11,7 +11,7 @@
  *   node apps/oversight/tests/a11y/run.mjs --locales ar --themes dark --only overview,alerts
  *   node apps/oversight/tests/a11y/run.mjs --base http://localhost:3402 --json out.json
  *
- * No dependency of its own: axe and Playwright are the ones `tests/e2e` already installs
+ * No dependency of its own: axe and Playwright are the ones `apps/e2e` already installs
  * (`@axe-core/playwright`, `@playwright/test`), found through that package, so the lockfile does
  * not change for Oversight.
  */
@@ -21,7 +21,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const e2e = createRequire(join(here, "../../../../tests/e2e/package.json"));
+const e2e = createRequire(join(here, "../../../../apps/e2e/package.json"));
 const AxeBuilder = e2e("@axe-core/playwright").default ?? e2e("@axe-core/playwright");
 const { chromium } = e2e("@playwright/test");
 

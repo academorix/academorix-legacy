@@ -11,7 +11,7 @@
 //   empty-placeholder    info   a 0-byte .gitkeep in a folder that already holds other tracked files
 //   dead-markdown-link   warn   a relative [text](path) in a tracked .md (outside .agents/ and
 //                               docs/archive/) whose target is not a tracked file or folder
-//   unreferenced-script  info   a tools/scripts/*.mjs or ci/scripts/*.mjs (not a test, not a
+//   unreferenced-script  info   a tools/scripts/*.mjs or tools/ci/*.mjs (not a test, not a
 //                               library) whose file name no other tracked text file mentions
 //
 // Not covered, by design: dead source files and unused dependencies (needs an import graph, which
@@ -123,7 +123,7 @@ export function deadLinkFindings(path, text, exists) {
 /** Scripts whose file name no other text file mentions. `corpus` is [{ path, text }]. */
 export function unreferencedScriptFindings(files, corpus) {
   const scripts = files.filter(
-    (p) => /^(?:tools\/scripts|ci\/scripts)\/[^/]+\.mjs$/.test(p) && !p.endsWith(".test.mjs"),
+    (p) => /^(?:tools\/scripts|tools\/ci)\/[^/]+\.mjs$/.test(p) && !p.endsWith(".test.mjs"),
   );
   const out = [];
   for (const s of scripts) {

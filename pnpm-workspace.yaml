@@ -7,7 +7,6 @@ packages:
   - "packages/vision/*"
   - "packages/venue/*"
   - "services"
-  - "tests/*"
   - "infra/*"
 
 # One version per UI dependency for every app (`"<name>": "catalog:"` in a package.json).

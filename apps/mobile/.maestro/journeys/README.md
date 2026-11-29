@@ -21,7 +21,7 @@ native alerts stay addressed by their English text. On a failure, `state.error` 
 
 Written against labels that exist in the code on 2026-10-04 and checked with `maestro
 check-syntax`; running and stabilising them is tracked in
-[`REMAINING-TASKS.md`](../../../../REMAINING-TASKS.md) row 4.28.
+[`docs/history/REMAINING-TASKS.md`](../../../../docs/history/REMAINING-TASKS.md) row 4.28.
 They sign in through `subflows/sign-in-persona.yaml`: the dev account list when `EMAIL` is unset
 (development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
 EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through
@@ -123,7 +123,7 @@ when it is stale. Not part of `config.yaml`; run by hand:
   deletion journey may delete is Rami Saab (`rami@elite.academy`, a parent with no children) —
   re-seed to bring it back.
 - What every journey needs from the seed is listed in
-  `tests/e2e/mobile-contract/seed-expectations.ts`; run
+  `apps/e2e/mobile-contract/seed-expectations.ts`; run
   `pnpm --filter @academorix/e2e test:mobile-journeys-setup` first — it fails naming the missing
   data instead of a flow timing out on an empty screen.
 - The PaymentSheet is Stripe's native UI; the card entry relies on its auto-advance (number →

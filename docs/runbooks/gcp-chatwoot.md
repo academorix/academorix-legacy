@@ -186,7 +186,7 @@ That reading is **owner and counsel to confirm** before Chatwoot serves in produ
 
 **The period is a setting, not code.** `chatwoot_retention_days` has no default and is written in each
 `envs/*.tfvars` (730 today); the root's validation holds the only ceiling (the 24-month clause) and floor
-(30 days); the module and the job carry no number of their own (`ci/scripts/figentra-ops-chatwoot.test.mjs`).
+(30 days); the module and the job carry no number of their own (`tools/ci/figentra-ops-chatwoot.test.mjs`).
 Counsel's answer is one line in the tfvars and, if the ceiling moves, the policy first.
 
 **What the job does with the setting**: a conversation is deleted with its messages and attachments

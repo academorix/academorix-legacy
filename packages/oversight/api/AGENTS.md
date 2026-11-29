@@ -131,7 +131,7 @@ Read `README.md` and `docs/specs/oversight-api.md` first.
 
 ## Known gaps
 
-Open work is tracked only in `REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 21.3, 21.7); this says how the package behaves today.
+Open work is tracked only in `docs/history/REMAINING-TASKS.md` section 21 (rows 21.1, 21.2, 21.3, 21.7); this says how the package behaves today.
 
 - The HTTP adapter is built and tested against the mock server (`http.*.test.ts`), not against `services/oversight`, which
   does not exist. When it does, the shared suite of Wave 5 runs against it and any drift is fixed there.

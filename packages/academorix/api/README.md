@@ -51,7 +51,7 @@ registry (row 14.22).
 
 To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen:hooks`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline
-(`node ci/scripts/check-query-keys.mjs packages/academorix/api/src --write`).
+(`node tools/ci/check-query-keys.mjs packages/academorix/api/src --write`).
 
 ## The contract is generated
 

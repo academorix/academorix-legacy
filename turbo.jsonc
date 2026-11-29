@@ -16,9 +16,9 @@
     "tsconfig.base.json",
     ".oxlintrc.jsonc",
     ".oxfmtrc.jsonc",
-    "ci/scripts/check-rtl.mjs",
-    "ci/scripts/check-illustrations.mjs",
-    "ci/scripts/illustration-allowlist.json",
+    "tools/ci/check-rtl.mjs",
+    "tools/ci/check-illustrations.mjs",
+    "tools/ci/illustration-allowlist.json",
   ],
   "boundaries": {
     "tags": {

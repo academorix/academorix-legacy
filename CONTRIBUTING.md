@@ -4,7 +4,7 @@ This is the Academorix monorepo: apps in `apps/`, product and generic packages i
 the Encore backend in `services/`, scripts in `tools/` and `ci/`. Humans and agents follow the same
 rules. Start with these entry points and read them before changing anything:
 
-- [`README.md`](README.md) and [`REMAINING-TASKS.md`](REMAINING-TASKS.md): what the product is and
+- [`README.md`](README.md) and [`docs/history/REMAINING-TASKS.md`](docs/history/REMAINING-TASKS.md): what the product is and
   what is still open.
 - [`AGENTS.md`](AGENTS.md): the rules every change follows (hooks from `@academorix/api/react`,
   sport-agnostic wording, money in minor units, tenant and scope from the session, PII table).

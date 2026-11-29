@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # infra/gcp-vision/scripts/ci.sh: the shell behind .github/workflows/infra-gcp-vision.yml (ACA-847, ACA-841).
-# Same commands as the other GCP roots' ci.sh; testable without a cloud (ci/scripts/infra-gcp-vision.test.mjs).
+# Same commands as the other GCP roots' ci.sh; testable without a cloud (tools/ci/infra-gcp-vision.test.mjs).
 #
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan: the environment's own project, storage
 #                              in Doha (me-central1) only, the GPU job in europe-west4 with us-central1 as

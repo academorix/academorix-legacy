@@ -7,7 +7,7 @@ bootstrap (section 3), set the switch `GCP_VISION_APPLY` (section 5) and, for pr
 DPIA and answered `/approve`. The GPU job in the EU (section 10, owner decision 27 Nov, FIG-88) follows the same
 gate and needs, in production, the owner's signed EU / US processing addendum as well.
 
-Binding rules this root keeps (and `ci/scripts/infra-gcp-vision.test.mjs` plus
+Binding rules this root keeps (and `tools/ci/infra-gcp-vision.test.mjs` plus
 `infra/gcp-vision/tests/vision.tftest.hcl` check):
 
 - **Stored in Doha only.** Children's footage, job outputs, weights and keys are stored in GCP `me-central1`,
@@ -111,7 +111,7 @@ and `result.json` under `derived/` through V4 signed PUT URLs the API mints (cre
 a fallback either: if the API cannot sign (the `signBlob` permission, section 10 owner step 3), the job gets
 no input and fails, whatever this grant says. It stays only because removing it is a reviewed Terraform
 change (the `video_bindings` entry in `storage.tf`, its checks in `tests/vision.tftest.hcl` and the guard
-`ci/scripts/infra-gcp-vision.test.mjs` "the worker reads raw/ only"), not a documentation one, and it is
+`tools/ci/infra-gcp-vision.test.mjs` "the worker reads raw/ only"), not a documentation one, and it is
 narrow: `raw/` of the Doha bucket only, read only, and only while `enable_worker_job` is on. Least privilege
 says remove it: the follow-up is recorded on ACA-2506, for after the first staging run has proven the
 signed read path.
@@ -135,7 +135,7 @@ signed read path.
   reads back the registry's digest; then `images-pr` (GITHUB_TOKEN with `contents: write` and
   `pull-requests: write`, no Google access) opens or updates the pull request from `bot/vision-images-staging`
   that sets `worker_image` and `gpu_worker_image` in `envs/staging.tfvars` to `<repository>@sha256:<digest>`,
-  those two lines only (`ci/scripts/vision-image-pin.mjs`). It runs from `refs/heads/main` only: the gate
+  those two lines only (`tools/ci/vision-image-pin.mjs`). It runs from `refs/heads/main` only: the gate
   gives the deploy identity, the only one with `artifactregistry.admin` on the two vision repositories, to a
   job of this workflow on `main` in an Environment, and refuses the token exchange from any other ref. A pull
   request opened by GITHUB_TOKEN starts no workflow; the commit that switches the jobs on (section 5) runs
@@ -145,7 +145,7 @@ signed read path.
   `gh pr list`, `gh pr create` and `gh pr edit --body-file` and nothing else: no `gh pr review`, no
   `--approve`, no `gh pr merge`, no `--auto`, no `gh api` or other call to a review or merge endpoint, no
   label; its permissions are `contents: write` and `pull-requests: write` only
-  (`ci/scripts/infra-gcp-vision.test.mjs` pins all of this). GitHub's setting above cannot split create from
+  (`tools/ci/infra-gcp-vision.test.mjs` pins all of this). GitHub's setting above cannot split create from
   approve: once it is on, a token with `pull-requests: write` could approve. So the workflow is what keeps
   approve and merge out, and the pin pull request goes through the normal gate like any infra pull request:
   an independent review by a person or the attest review, green **verify** and **encore tests** on its
@@ -195,7 +195,7 @@ cd ~/Projects/figentra/products/academorix-legacy && gh variable set GCP_VISION_
 
 (and the same three with `PRODUCTION` / `academorix-prod`).
 
-IAM conditions (bootstrap and Terraform) use only `startsWith`, `endsWith`, `extract` and `==` on `resource.name`, e.g. `resource.name.extract("/jobs/{job}/") == "academorix-vision-gpu"`: IAM rejects `.contains()` / `.matches()` (the 28 Nov staging run stopped on it); the guard test is `ci/scripts/check-iam-conditions.test.mjs` (in `pnpm ci:scripts:test`).
+IAM conditions (bootstrap and Terraform) use only `startsWith`, `endsWith`, `extract` and `==` on `resource.name`, e.g. `resource.name.extract("/jobs/{job}/") == "academorix-vision-gpu"`: IAM rejects `.contains()` / `.matches()` (the 28 Nov staging run stopped on it); the guard test is `tools/ci/check-iam-conditions.test.mjs` (in `pnpm ci:scripts:test`).
 
 ### 3.1 Owner steps outside Terraform (production project)
 

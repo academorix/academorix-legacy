@@ -59,7 +59,7 @@ Regenerate the shared skills fixture after a deliberate change:
   face or an athlete field is invalid on both sides.
 - **No frames or video leave the job.** Frames are temporary files; the result is numbers only.
 - **Licences: Apache-2.0, MIT or BSD only.** Never `ultralytics` or BoxMOT (AGPL-3.0), LangChain /
-  LangGraph, Kafka clients, graph database drivers or vLLM. `ci/scripts/check-ai-deps.mjs` fails the
+  LangGraph, Kafka clients, graph database drivers or vLLM. `tools/ci/check-ai-deps.mjs` fails the
   build if any appears in `pyproject.toml` or a `package.json`.
 
 | Dependency | Licence |

@@ -9,7 +9,7 @@
 // Two modes, one verdict:
 //   static <env>  reads what the repository DECLARES: every app's wrangler.jsonc (top level =
 //                 production, `env.staging` = staging). No credential, no network. The test
-//                 ci/scripts/edge-domain-check.test.mjs runs it on the real repository, so it is part
+//                 tools/ci/edge-domain-check.test.mjs runs it on the real repository, so it is part
 //                 of `pnpm ci:scripts:test`.
 //   live <env>    reads what the zone HAS: the account's Workers Custom Domains and the zone's Workers
 //                 routes (the same read endpoints as cf-host-routes.mjs). Needs CLOUDFLARE_API_TOKEN

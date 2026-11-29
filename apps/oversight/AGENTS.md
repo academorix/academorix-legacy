@@ -331,7 +331,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 ## What the beta does and does not do
 
-Open work is never listed here: it is `REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
+Open work is never listed here: it is `docs/history/REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
 beta behaves today, so a reader is not surprised.
 
 - **Data.** The app runs on the fixture by default and can run on the real server. `src/lib/backend.ts` reads

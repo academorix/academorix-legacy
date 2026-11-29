@@ -13,7 +13,7 @@ node apps/oversight/tests/a11y/run.mjs --base http://localhost:3402 --json /tmp/
 
 - Routes behind the session are scanned after the sample official signs in (the demo's sign-in
   button); `"session": false` routes are scanned signed out.
-- No dependency of its own: axe and Playwright are the ones `tests/e2e` installs
+- No dependency of its own: axe and Playwright are the ones `apps/e2e` installs
   (`@axe-core/playwright`, `@playwright/test`); the script finds them through that package, so the
   lockfile does not change for Oversight. Browsers: `pnpm exec playwright install chromium` once.
 - `"wait"` in a route is the milliseconds to let it settle before the scan (the map spreads its marks after it loads; scanned earlier, two marks can still overlap and axe reports a target-size finding that is not there a second later).
@@ -23,6 +23,6 @@ node apps/oversight/tests/a11y/run.mjs --base http://localhost:3402 --json /tmp/
 ## What the build lane wires
 
 The scan is not part of `lint` or `build` (it needs a browser and a server). For CI:
-`figentra.yaml` `checks.config.a11y` (`package`, `routes`) and a Playwright project in `tests/e2e`
+`figentra.yaml` `checks.config.a11y` (`package`, `routes`) and a Playwright project in `apps/e2e`
 that starts `pnpm --filter @academorix/oversight preview` and runs this file's routes, as
-`tests/e2e/a11y/console.spec.ts` does for the console; until then run it by hand before a release.
+`apps/e2e/a11y/console.spec.ts` does for the console; until then run it by hand before a release.

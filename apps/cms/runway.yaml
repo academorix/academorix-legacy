@@ -3,7 +3,7 @@
 # Scope: apps/cms. Its typegen writes into apps/landing/lib/sanity.
 # Owner: landing (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: studio
 kind: external
@@ -29,7 +29,7 @@ paths:
     - apps/landing/lib/sanity/normalize.ts
     - apps/landing/scripts/land-i18n-assemble.mjs
     - apps/landing/scripts/company-name-rule.mjs
-    - ci/scripts/temporary-debts.mjs
+    - tools/ci/temporary-debts.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]
@@ -74,6 +74,6 @@ legacy:
 
 notes:
   - apps/cms/figentra.yaml declares production with approval reviewer; no approve-production job exists for it, so the approval here is none.
-  - The token is named SANITY_AUTH_TOKEN in apps/cms/figentra.yaml and SANITY_DEPLOY_TOKEN in ci/README.md and docs/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which the manifest does not declare). No workflow uses either.
+  - The token is named SANITY_AUTH_TOKEN in apps/cms/figentra.yaml and SANITY_DEPLOY_TOKEN in tools/ci/README.md and docs/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which the manifest does not declare). No workflow uses either.
   - No workflow, script, EAS or Cloudflare config deploys the studio.
   - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/landing/lib/marketing/content/schema/**, packages/academorix/brand/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/landing content and apps/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."

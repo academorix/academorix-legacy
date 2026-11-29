@@ -30,7 +30,7 @@ const nextConfig = {
   agentRules: false,
   // Local review through a tunnel: let the dev server answer the tunnel's host (dev only).
   allowedDevOrigins: ["*.ngrok-free.app", "*.trycloudflare.com"],
-  // tests/e2e builds into its own dir so it never collides with a running `next dev`.
+  // apps/e2e builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // System status lives on Better Stack (STATUS_URL in lib/marketing/site.ts). The old
   // "coming soon" hub redirects there in every locale.

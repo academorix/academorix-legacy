@@ -37,7 +37,7 @@ on:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
     # development (ACA-2356 step 3, CI speed): pull requests verify only the affected workspaces, so the full verify runs
-    # on every merge into it. ci/scripts/ci-speed.test.mjs pins it. This file deploys nothing.
+    # on every merge into it. tools/ci/ci-speed.test.mjs pins it. This file deploys nothing.
     branches: [main, development, "integrate/**", "!integrate/train-*"]
   # The merge queue (not available on our plan yet: it needs Enterprise Cloud for a private repository): a merge group is the
   # exact tree that would land on main, so it verifies everything (the scope step narrows only for a pull request), never
@@ -78,7 +78,7 @@ jobs:
       # turbo --affected only on a pull request (into development, staging or integrate/**) whose every non-note change sits in
       # a workspace tree (apps, packages, services, tests): turbo maps tools/**, .github/**, ci/**, root
       # manifests and docs data to no package, and would verify nothing. Into main, or for paths git
-      # would quote, everything (ci/scripts/changed-files.mjs verifyScope).
+      # would quote, everything (tools/ci/changed-files.mjs verifyScope).
       - name: Scope (affected workspaces, or everything)
         id: scope
         env:
@@ -86,7 +86,7 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^1 >/dev/null \
             && git rev-parse -q --verify HEAD^2 >/dev/null; then
-            node ci/scripts/changed-files.mjs verify-scope --base-ref "$BASE_REF" --github-output
+            node tools/ci/changed-files.mjs verify-scope --base-ref "$BASE_REF" --github-output
           else
             { echo "affected<<EOF_SCOPE"; echo false; echo "EOF_SCOPE"; } >> "$GITHUB_OUTPUT"
           fi
@@ -176,15 +176,15 @@ jobs:
           # one): a slow or changed dataset would fail or change a pull request's build. verify serves the local snapshot.
           SANITY_DISABLED: "1"
         # The console's build measures its bundle against the budget: build it as the deploy does, with
-        # the deploy's public variables (inert stand-ins, never a real key; ci/scripts/console-deploy-env.json).
+        # the deploy's public variables (inert stand-ins, never a real key; tools/ci/console-deploy-env.json).
         # A keyless measurement fails in CI (console-bundle-budget.mjs). This step only: tests never see them.
         run: |
-          eval "$(node ci/scripts/console-deploy-env.mjs --sh)"
+          eval "$(node tools/ci/console-deploy-env.mjs --sh)"
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (ci/scripts tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
-        # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
+      - name: Repository checks (tools/ci tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
+        # tools/ci is not a workspace, so turbo never runs its tests; the apps run the
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
         run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
@@ -210,7 +210,7 @@ jobs:
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
   hosted-production-path:
-    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (ci/scripts/prod-jobs-hosted.mjs).
+    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (tools/ci/prod-jobs-hosted.mjs).
     # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
     # (HeroUI Pro, Uniwind Pro) and builds the console and checks the mobile app, as a production deploy would.
     # Nothing deploys and no production secret is read here.
@@ -237,9 +237,9 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.touched.outputs.run == 'true'
         name: Build the console and check the mobile app on a hosted runner (no deploy)
-        # Deploy-like, as verify builds it (inert public variables; ci/scripts/console-deploy-env.json).
+        # Deploy-like, as verify builds it (inert public variables; tools/ci/console-deploy-env.json).
         run: |
-          eval "$(node ci/scripts/console-deploy-env.mjs --sh)"
+          eval "$(node tools/ci/console-deploy-env.mjs --sh)"
           pnpm turbo run build --filter=@academorix/console
           pnpm --filter @academorix/mobile typecheck
 
@@ -273,10 +273,10 @@ jobs:
           SHA: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
         run: |
           set +e
-          out=$(env PATH="$NOGH" WAIT_TRIES=1 bash ci/scripts/wait-for-check.sh "$SHA" verify 2>&1); rc=$?
+          out=$(env PATH="$NOGH" WAIT_TRIES=1 bash tools/ci/wait-for-check.sh "$SHA" verify 2>&1); rc=$?
           echo "$out"; echo "exit $rc"
           grep -qE "^check verify on $SHA: status=" <<<"$out" || { echo "::error::the wait did not read the check run"; exit 1; }
       - name: The gh installer works without gh
         run: |
-          env PATH="$NOGH" RUNNER_TOOL_CACHE="$RUNNER_TEMP/tool-cache-proof" GITHUB_PATH=/dev/null bash ci/scripts/ensure-gh.sh
+          env PATH="$NOGH" RUNNER_TOOL_CACHE="$RUNNER_TEMP/tool-cache-proof" GITHUB_PATH=/dev/null bash tools/ci/ensure-gh.sh
           "$RUNNER_TEMP"/tool-cache-proof/gh/*/*/bin/gh --version

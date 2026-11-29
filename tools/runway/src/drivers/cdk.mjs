@@ -10,7 +10,7 @@
 //   explain({ unit, doc, env, root, rootDoc, options }) -> { driver, commands, notes, equivalentTo }
 //   verifyEquivalence({ root, unit, doc, env, options }) -> { ok, problems }
 
-import { loadRoot } from "../../../../ci/scripts/runway-lib.mjs";
+import { loadRoot } from "../../../../tools/ci/runway-lib.mjs";
 import {
   envOf,
   literal,

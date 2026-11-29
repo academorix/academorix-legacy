@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const toolRepo = resolve(here, "../../..");
-const ts = createRequire(join(toolRepo, "tests/e2e/package.json"))("typescript");
+const ts = createRequire(join(toolRepo, "apps/e2e/package.json"))("typescript");
 
 const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
 const RESOLVE_EXT = [".ts", ".tsx", ".mts", ".cts", ".mjs", ".cjs", ".js", ".jsx", ".json"];

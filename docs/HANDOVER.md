@@ -1,10 +1,10 @@
 # Academorix: handover for the next agent
 
-> **Historical snapshot (18 Oct 2026, OpenCode takeover). Not the current state or rules.** Current state: `STATE.md`; verify and git rules: `AGENTS.md` ("Verify", rule 9); pipeline: `docs/runbooks/ci.md`; work: `REMAINING-TASKS.md`; lane rules and hand-overs: the box rules in `/work/worktrees/CLAUDE.md`. Where this file disagrees (all workflows disabled vs active, `--no-verify`, Mac-based hooks, "work in flight", open PR counts), those win. Kept in place because `.opencode/` loads it by path; archive target when `.opencode` is retired: `docs/archive/2026/HANDOVER-2026-10-18.md`.
+> **Historical snapshot (18 Oct 2026, OpenCode takeover). Not the current state or rules.** Current state: `STATE.md`; verify and git rules: `AGENTS.md` ("Verify", rule 9); pipeline: `docs/runbooks/ci.md`; work: `docs/history/REMAINING-TASKS.md`; lane rules and hand-overs: the box rules in `/work/worktrees/CLAUDE.md`. Where this file disagrees (all workflows disabled vs active, `--no-verify`, Mac-based hooks, "work in flight", open PR counts), those win. Kept in place because `.opencode/` loads it by path; archive target when `.opencode` is retired: `docs/archive/2026/HANDOVER-2026-10-18.md`.
 
 Written 2026-10-18 by the coordinator session; §1 refreshed 2026-10-18 (evening, wave-0 prep); §5.1 rewritten
 2026-11-10 (CI on GitHub-hosted runners only, the EC2 test boxes are retired). **Read it first, then
-REMAINING-TASKS.md and the Linear projects.**
+docs/history/REMAINING-TASKS.md and the Linear projects.**
 
 This file holds **no secret values**, only names and where each one lives.
 Update it when the state changes, and keep the date line current.
@@ -238,7 +238,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 2. Renumber colliding migrations (next free number per service) and ADRs. Keep i18n en, ar and ru complete; the i18n test requires `ru`.
 3. Regenerate: settings registry (`pnpm settings:gen`), Encore client, route inventories, query-key baseline.
 4. Typecheck and lint each touched package via `heavy.sh`. Tests run in CI on the pull request.
-5. Open the landing PR and merge it with `gh pr merge --admin --merge`. Then a tasks PR marks the rows "Landed (#N)" in REMAINING-TASKS.md.
+5. Open the landing PR and merge it with `gh pr merge --admin --merge`. Then a tasks PR marks the rows "Landed (#N)" in docs/history/REMAINING-TASKS.md.
 6. Post `academorix train X landed: <url>, main=<sha>` to Slack #claude-coord (C0C9WPEK0TX).
 7. Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`, `apps/landing/next-env.d.ts` or `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*` or `parked/*`.
 8. Commit trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. PR bodies end with the Claude Code line.
@@ -256,7 +256,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 | Coordination | Slack #claude-coord (C0C9WPEK0TX). Marketing: #acx-marketing. Blockers: #acx-blockers |
 | Release record | `docs/release/v1.0.0.md` |
 | Owner decisions (pricing, access and money flows, product; the only copy) | `docs/runbooks/owner-decisions-2026-10-18.md` (plus the memory file `owner-decisions-2026-10-18.md`) |
-| Phases and plan | Linear projects v1.0, v1.1, v1.2, Later; `REMAINING-TASKS.md`; sync report `docs/archive/2026/sync-report-2026-10-18.md` |
+| Phases and plan | Linear projects v1.0, v1.1, v1.2, Later; `docs/history/REMAINING-TASKS.md`; sync report `docs/archive/2026/sync-report-2026-10-18.md` |
 | Mobile publishing | `docs/blueprints/mobile-app-publishing.md`, `apps/mobile/store/PLAY-CONSOLE.md`, `apps/mobile/store/APP-PRIVACY.md` |
 | Settings audit | `docs/plans/settings-magento-audit-2026-10-18.md` |
 | Bots (figbot) | `docs/runbooks/bots.md`. The apps aren't created yet; that's the owner's click-through |

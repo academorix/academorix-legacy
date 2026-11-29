@@ -22,7 +22,7 @@
  *   node apps/oversight/tests/e2e-auth/run.mjs --mode mock --dist <dist> [--shots <dir>] [--only a,b]
  *   node apps/oversight/tests/e2e-auth/run.mjs --mode live --dist <dist> --api http://localhost:4170
  *
- * No dependency of its own: Playwright is the one `tests/e2e` installs (as `tests/a11y/run.mjs`).
+ * No dependency of its own: Playwright is the one `apps/e2e` installs (as `tests/a11y/run.mjs`).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,7 +33,7 @@ import { startAuthPage, startWorker } from "./harness.mjs";
 import { startMockIdentity } from "./mock-identity.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { chromium } = createRequire(join(here, "../../../../tests/e2e/package.json"))(
+const { chromium } = createRequire(join(here, "../../../../apps/e2e/package.json"))(
   "@playwright/test",
 );
 

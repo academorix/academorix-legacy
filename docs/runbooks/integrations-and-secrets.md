@@ -52,7 +52,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
-| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`REMAINING-TASKS.md` 18.15) |
+| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`docs/history/REMAINING-TASKS.md` 18.15) |
 | `PhoneHashKey` | notifications: HMAC key of the SMS / WhatsApp suppression list (`text_suppressions`, ACA-2203). A keyring `<kid>:<value>[,…]`, each value 32+ random characters (`openssl rand -base64 32`); the first entry writes, every entry matches. Unset: a development key writes and always matches, so entries made before it was set keep holding | never remove an entry that wrote entries: a number listed under it would be texted again after STOP; add a new first entry instead |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
@@ -305,7 +305,7 @@ Google verification before going beyond 100 test users).
 | `TwentyApiKey` / `TwentyBaseUrl` | Twenty (`crm.academorix.com`) → Settings → APIs & Webhooks → API key; the base URL is `https://crm.academorix.com` | — | website leads → Twenty (marketing `crm-twenty.ts`); either empty = nothing stored or sent. Also needs the flag `marketing.crm.twenty`. `--live` check reads one person |
 | `SentryDsn` | not read by any service (the backend has no error-reporting SDK) | — | the apps' DSNs are build values (`EXPO_PUBLIC_SENTRY_DSN`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`), pointed at GlitchTip by `docs/runbooks/glitchtip-errors.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
-| `SHOPIFY_API_KEY` (Worker secret, **not** an Encore secret) | Shopify Partner dashboard → the app "Academorix" → Settings → Credentials → Client ID; store it in Infisical `/apps/shopify-app` (env `staging` or `prod`) | none | the Shopify embedded app Worker `academorix-shopify-app` (`integrations/shopify/academorix-app`) puts it in the page (`shopify-api-key`) and checks it as the session token's audience; `bash tools/scripts/secrets/sync-shopify-app.sh <staging\|prod>` copies it to the Worker; unset: the Worker answers 503 and names it |
+| `SHOPIFY_API_KEY` (Worker secret, **not** an Encore secret) | Shopify Partner dashboard → the app "Academorix" → Settings → Credentials → Client ID; store it in Infisical `/apps/shopify-app` (env `staging` or `prod`) | none | the Shopify embedded app Worker `academorix-shopify-app` (`apps/shopify-app/academorix-app`) puts it in the page (`shopify-api-key`) and checks it as the session token's audience; `bash tools/scripts/secrets/sync-shopify-app.sh <staging\|prod>` copies it to the Worker; unset: the Worker answers 503 and names it |
 | `SHOPIFY_API_SECRET` (Worker secret, **not** an Encore secret) | same page → Client secret; Infisical `/apps/shopify-app`, same sync script | none | signs and verifies session tokens (HS256) and the privacy and `app/uninstalled` webhooks (HMAC SHA-256); never in the page, a log or a file; rotate in the Partner dashboard, then Infisical, then the sync script; unset: 503 |
 
 ## Secrets read by one service
@@ -397,7 +397,7 @@ CI or under a test runner. In a deployed environment, a Platform Operator can al
 
 ## Gaps to close
 
-Open work: `REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
+Open work: `docs/history/REMAINING-TASKS.md` rows 18.15 (missing staging / prod values, duplicate `IntercomToken`, expiry reminders,
 verify bulk-set values), 18.3 (provider ids and secrets) and 0.3 (deploy).
 
 ## Automated checks (row 15.39)

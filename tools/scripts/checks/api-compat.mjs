@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { BASELINE, compareApi } from "../api-compat.mjs";
 import { finding } from "../lib/findings.mjs";
 
-const INVENTORY = "tests/e2e/api/inventory.json";
+const INVENTORY = "apps/e2e/api/inventory.json";
 const CATALOGUE = "docs/api/actions.json";
 
 export async function run({ root }) {

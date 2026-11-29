@@ -1,7 +1,7 @@
 // Driver `encore` (the Encore backend): the dry-run of backend.yml's two stages, never running anything.
 // Imported by tools/runway/src/explain.mjs (`node tools/runway/bin/runway.mjs explain backend --env <env>`).
 //
-//   1. test selection: `node ci/scripts/encore-affected.mjs --github-output ...` as the `changes` job calls it, then the shard
+//   1. test selection: `node tools/ci/encore-affected.mjs --github-output ...` as the `changes` job calls it, then the shard
 //      command of the `test` job (`encore test`, in services/);
 //   2. rollout: the Encore API calls of the `deploy` job (OAuth token, POST .../rollouts with skip_tests, the poll), then
 //      tools/scripts/wait-for-revision.sh and tools/scripts/provider-smoke.mjs where the job runs them (and the dev seed).
@@ -35,7 +35,7 @@ const ENVIRONMENTS = {
 };
 
 /** The text of the Plan step's `plan()` helper that every test-selection command goes through. */
-const PLAN_HELPER = 'plan() { node ci/scripts/encore-affected.mjs --github-output "$@"; }';
+const PLAN_HELPER = 'plan() { node tools/ci/encore-affected.mjs --github-output "$@"; }';
 
 /** Where each rollout-time command is written, as the workflow writes it. */
 const TOKEN_CALL =
@@ -61,7 +61,7 @@ function testSteps({ env, options }) {
   const planDef = proof(WORKFLOW, PLAN_HELPER, "the plan() helper of the Plan step");
   const e = ENVIRONMENTS[env];
   const selection = (flags, call, what) =>
-    literal(`node ci/scripts/encore-affected.mjs --github-output${flags}`, [
+    literal(`node tools/ci/encore-affected.mjs --github-output${flags}`, [
       planDef,
       proof(WORKFLOW, call, what),
     ]);
@@ -218,14 +218,14 @@ export function plan({ unit, doc, env, options = {} }) {
   const sha = options.sha ?? "<sha>";
   // The selection script must still know the flags the workflow passes.
   checks.push(
-    proof("ci/scripts/encore-affected.mjs", 'opt("--full")', "the --full flag"),
+    proof("tools/ci/encore-affected.mjs", 'opt("--full")', "the --full flag"),
     proof(
-      "ci/scripts/encore-affected.mjs",
+      "tools/ci/encore-affected.mjs",
       'opt("--full-unless-notes")',
       "the --full-unless-notes flag",
     ),
     proof(
-      "ci/scripts/encore-affected.mjs",
+      "tools/ci/encore-affected.mjs",
       'argv.includes("--github-output")',
       "the --github-output flag",
     ),
@@ -297,7 +297,7 @@ export function plan({ unit, doc, env, options = {} }) {
             },
           ]),
       {
-        file: "ci/scripts/encore-affected.mjs",
+        file: "tools/ci/encore-affected.mjs",
         what: "the test selection (--full, --full-unless-notes, --github-output)",
       },
     ],

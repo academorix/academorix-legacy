@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Inventory of every Encore endpoint -> tests/e2e/api/inventory.json
+// Inventory of every Encore endpoint -> apps/e2e/api/inventory.json
 //
 //   pnpm api:inventory            write it
 //   pnpm api:inventory --check    fail if the committed file is stale (CI)
@@ -18,9 +18,9 @@ import { byCodePoint, orderMappedRuns, sortLiterals } from "./api-inventory-orde
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const servicesDir = join(root, "services");
-const target = join(root, "tests/e2e/api/inventory.json");
+const target = join(root, "apps/e2e/api/inventory.json");
 const check = process.argv.includes("--check");
-const ts = createRequire(join(root, "tests/e2e/package.json"))("typescript");
+const ts = createRequire(join(root, "apps/e2e/package.json"))("typescript");
 
 // ---- files ---------------------------------------------------------------------------------
 // Sorted: readdirSync order differs between file systems (APFS here, ext4 in CI), and the order
@@ -327,7 +327,7 @@ if (check) {
     cur = readFileSync(target, "utf8");
   } catch {}
   if (cur !== out) {
-    console.error("tests/e2e/api/inventory.json is stale: run `pnpm api:inventory`.");
+    console.error("apps/e2e/api/inventory.json is stale: run `pnpm api:inventory`.");
     process.exit(1);
   }
   console.log("inventory up to date");

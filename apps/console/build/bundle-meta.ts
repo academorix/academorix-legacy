@@ -1,4 +1,4 @@
-// What each emitted chunk holds, for the bundle budget (ci/scripts/console-bundle-budget.mjs; 27 Nov 2026).
+// What each emitted chunk holds, for the bundle budget (tools/ci/console-bundle-budget.mjs; 27 Nov 2026).
 //
 // The budget counts ONE language's download, not all fifteen (a member downloads the one language
 // they read, plus English, its fallback), and checks that no catalogue, English's included, rides
@@ -17,7 +17,7 @@
 // reads it before that (generateBundle, order "pre") and records the stylesheet under the language.
 //
 // The file also records whether the build was deploy-like (console bundle diet, gate fix): for every
-// variable ci/scripts/console-deploy-env.json lists, whether the build had it set, as a boolean, never
+// variable tools/ci/console-deploy-env.json lists, whether the build had it set, as a boolean, never
 // the value, plus the app env. The budget fails a CI measurement without the deploy's public keys
 // (posthog-js alone is ≈115 KiB gzip that a keyless build drops).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -90,7 +90,7 @@ export type BundleMeta = {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** The variable names ci/scripts/console-deploy-env.json lists (its `build` and `notSet`): names only. */
+/** The variable names tools/ci/console-deploy-env.json lists (its `build` and `notSet`): names only. */
 export function deployEnvNames(file: string): string[] {
   const list: unknown = JSON.parse(readFileSync(file, "utf8"));
   if (!isRecord(list) || !isRecord(list.build) || !Array.isArray(list.notSet))

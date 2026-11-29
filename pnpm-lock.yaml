@@ -1287,6 +1287,21 @@ importers:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
 
+  apps/e2e:
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 'catalog:'
+        version: 4.14.0(playwright-core@1.65.1)
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.65.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   apps/edge:
     devDependencies:
       '@types/node':
@@ -2132,6 +2147,8 @@ importers:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
 
+  apps/shopify-app: {}
+
   apps/sites:
     dependencies:
       '@academorix/api':
@@ -2177,6 +2194,8 @@ importers:
       wrangler:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
+
+  apps/wordpress-plugin: {}
 
   infra/platform:
     dependencies:
@@ -3090,21 +3109,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@20.19.43)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
-
-  tests/e2e:
-    devDependencies:
-      '@axe-core/playwright':
-        specifier: 'catalog:'
-        version: 4.14.0(playwright-core@1.65.1)
-      '@playwright/test':
-        specifier: 'catalog:'
-        version: 1.65.1
-      '@types/node':
-        specifier: 'catalog:'
-        version: 20.19.43
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
 
 packages:
 

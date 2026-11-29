@@ -171,7 +171,7 @@ jobs:
         # curl + jq only (ACA-1990): this job runs on either runner host and only box 2 has gh.
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: bash ci/scripts/wait-for-check.sh "$GITHUB_SHA" verify
+        run: bash tools/ci/wait-for-check.sh "$GITHUB_SHA" verify
       - id: guard
         run: |
           if [ "$DEPLOY_TARGET" = dev ]; then

@@ -1100,7 +1100,7 @@ Flags for the work that builds on these (on from launch since the 2026-11-14 own
 in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
 
-`ci/scripts/check-ai-deps.mjs` (in the backend lint; self-test `pnpm ai-deps:test`) fails the build
+`tools/ci/check-ai-deps.mjs` (in the backend lint; self-test `pnpm ai-deps:test`) fails the build
 when any `package.json` or the video worker's Python manifest names LangChain / LangGraph, a Kafka
 client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
 

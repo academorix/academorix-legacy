@@ -4,7 +4,7 @@ A multi-tenant sports-academy platform: one Encore.ts backend, a family / coach 
 an academy console, an operator console, public sites and a marketing site. pnpm + Turborepo monorepo.
 
 Read [`AGENTS.md`](AGENTS.md) (the rules every change follows), [`STATE.md`](STATE.md) (current state and
-agent index) and [`REMAINING-TASKS.md`](REMAINING-TASKS.md) (what is still open) first;
+agent index) and [`docs/history/REMAINING-TASKS.md`](docs/history/REMAINING-TASKS.md) (what is still open) first;
 [`CONTRIBUTING.md`](CONTRIBUTING.md) covers branches and commits.
 
 | Folder                | What it holds                                                                                                                                                  |

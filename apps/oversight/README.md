@@ -73,7 +73,7 @@ fixture; `check-no-fixtures --dist` treats it like `VITE_OVERSIGHT_MOCK=1`: neve
   start, callback, proxy, devices, headers; state mismatch, expired and used codes, bad host, origin and CSRF,
   cookie attributes, header stripping, open redirects) and `src/lib`.
 - `tests/e2e-auth/run.mjs`: Chromium through the real Worker handler, in two modes, no dependency of its own
-  (Playwright is `tests/e2e`'s):
+  (Playwright is `apps/e2e`'s):
 
   ```bash
   VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK_SERVICES=oversight \
@@ -188,7 +188,7 @@ the faults nobody caught (an uncaught script error, an unhandled rejection); it 
 Wiring Sentry later is one change in that file, with `VITE_OVERSIGHT_SENTRY_DSN`, the DSN host in `connect-src`, and
 ADR 0008's rules (no user, no address, no record's content).
 
-**Bundle.** The first load is measured by `ci/scripts/oversight-bundle-budget.mjs` after each build (it prints which
+**Bundle.** The first load is measured by `tools/ci/oversight-bundle-budget.mjs` after each build (it prints which
 mode it measured). One budget serves both modes: the production build is the smaller one, because the demo's screens,
 the fixture and the sample words are not in it. English is its own `catalog-en` chunk, the other languages load when
 picked, the HTTP adapter and the demo's screens are chunks of their own, the record drawers, charts and the map load
@@ -299,7 +299,7 @@ The app is **not in any workflow yet**. Nothing here deploys it; the build lane 
 | --- | --- |
 | Package filter | `@academorix/oversight` |
 | Checks | `pnpm --filter @academorix/oversight typecheck`, `lint`, `test`; `pnpm --filter @academorix/oversight-api typecheck`, `lint`, `test` |
-| Build command | `pnpm --filter @academorix/oversight build` (Vite, then `scripts/check-no-fixtures.mjs --dist`, then `ci/scripts/oversight-bundle-budget.mjs`). Demo: `VITE_OVERSIGHT_MODE=demo`; every other environment: `VITE_OVERSIGHT_MODE=production` and `OVERSIGHT_BUILD_ID=<commit short id>` |
+| Build command | `pnpm --filter @academorix/oversight build` (Vite, then `scripts/check-no-fixtures.mjs --dist`, then `tools/ci/oversight-bundle-budget.mjs`). Demo: `VITE_OVERSIGHT_MODE=demo`; every other environment: `VITE_OVERSIGHT_MODE=production` and `OVERSIGHT_BUILD_ID=<commit short id>` |
 | Output directory | `apps/oversight/dist` (static files; no source maps: `build.sourcemap` is `false`) |
 | Wrangler config | `apps/oversight/wrangler.jsonc` |
 | Deploy, demo address | `cd apps/oversight && pnpm exec wrangler deploy --env demo --var BUILD_ID:<id>` (Worker `academorix-oversight-demo`, a demo-mode build) |
@@ -332,7 +332,7 @@ For an authority's own host (not the demo address) the build lane also needs:
 None of it is in the repository yet (`.github` is the build lane's):
 
 1. **`.github/workflows/frontends.yml`:** the path filter `apps/oversight/**`, `packages/oversight/api/**`,
-   `packages/figentra/i18n/locales/*/oversight.json`, `ci/scripts/oversight-*`; jobs for the checks above, a build in each
+   `packages/figentra/i18n/locales/*/oversight.json`, `tools/ci/oversight-*`; jobs for the checks above, a build in each
    mode (`VITE_OVERSIGHT_MODE=demo` and `=production`, `OVERSIGHT_BUILD_ID` from `GITHUB_SHA`), the **bundle budget**
    (the build script runs it; the job also prints `--report`), the **accessibility scan** (`apps/oversight/tests/a11y/run.mjs`)
    and the authority-host journeys (`tests/e2e-auth/run.mjs`, mock mode).

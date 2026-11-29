@@ -7,7 +7,7 @@
 //
 // Runway files describe deploy units, so only the files in `deployUnits` of tools/scripts/data/product-units.json can
 // take a key (the backend is one unit for every service). An empty key writes nothing: no key means platform and core.
-// It refuses to write when the tree's schema (ci/schemas/runway.v2.schema.json) does not know `product` yet, and it
+// It refuses to write when the tree's schema (tools/ci/schemas/runway.v2.schema.json) does not know `product` yet, and it
 // is idempotent: a file that already has the key is left alone.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -18,7 +18,7 @@ const placement = JSON.parse(readFileSync(resolve(here, "data/product-units.json
 
 /** The edits for a tree: [{ file, action, line }]. Pure over the files it reads. */
 export function planKeys(root) {
-  const schema = resolve(root, "ci/schemas/runway.v2.schema.json");
+  const schema = resolve(root, "tools/ci/schemas/runway.v2.schema.json");
   let knows = false;
   try {
     knows = Boolean(JSON.parse(readFileSync(schema, "utf8")).properties?.product);

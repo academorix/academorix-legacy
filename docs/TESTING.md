@@ -43,7 +43,7 @@ pnpm --filter @academorix/backend seed:dev
 - **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
   (Maestro). Missing, against a LOCAL API only (localhost / 127.0.0.1 / [::1]): the Playwright console and journey
   setups sign the personas in through the passwordless `POST /dev/sign-in` and the console's own "Open in console"
-  hand-off (`tests/e2e/support/dev-session.ts`), so the browser holds the normal cookie session; specs about the
+  hand-off (`apps/e2e/support/dev-session.ts`), so the browser holds the normal cookie session; specs about the
   password form itself skip. Against any other API nothing is minted and the persona journeys skip.
 - **Other env:** `E2E_CONSOLE_URL` (default `http://localhost:3200`), `E2E_API_URL` (default `http://localhost:4000`).
 - Stripe: the **test** secret key is set on the backend by a human; the mobile build gets `pk_test_…` publishable
@@ -55,7 +55,7 @@ The persona list (names, emails, role grants, surface, what to test) lives in on
 
 ## Journeys
 
-### Playwright (`tests/e2e/journeys`, project `journeys`)
+### Playwright (`apps/e2e/journeys`, project `journeys`)
 
 | Spec | Persona | Journey |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ are trusted by the dev backend (`services/platform/identity/better-auth.ts`, `se
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
 
-### Pull-request previews (row 14.25, `tests/e2e/preview`, project `preview`)
+### Pull-request previews (row 14.25, `apps/e2e/preview`, project `preview`)
 
 A PR's Encore preview environment runs every provider as a fake (`services/lib/provider-mode.ts`): SMS, WhatsApp,
 email, push and Twilio Verify codes land in the recorded inbox (notifications `test_outbox`), Stripe, Stripe Billing,
@@ -146,7 +146,7 @@ E2E_PREVIEW_PR=123 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2
 ```
 
 `inbox.spec.ts` reads a phone code and a magic link from the inbox (`GET /ops/test/outbox`, operator only) and types
-them in; `webhooks.spec.ts` posts the recorded callbacks in `tests/e2e/preview/webhooks/` (Stripe
+them in; `webhooks.spec.ts` posts the recorded callbacks in `apps/e2e/preview/webhooks/` (Stripe
 `payment_intent.succeeded`, WhatsApp `delivered` / `read`, Twilio `failed`, Resend `bounced`, Footbar session upload)
 with a valid signature, and a forged copy of each that must be refused. The password is the preview's
 `DemoAccountPassword` secret (Encore, development type); without it the operator account is passwordless and the
@@ -236,7 +236,7 @@ deploy picks it up.
 - The console has no staff-invite UI on `/settings/users` ("arrives with the next release"); the invite journey uses
   `/coaches/invite`.
 
-## Notes carried over from the retired agent reports in `tests/e2e`
+## Notes carried over from the retired agent reports in `apps/e2e`
 
 The five stale reports (mission, QA, coverage, accessibility and cross-browser trackers) were deleted; they held
 "TBD" tables and no unique facts. What stays true: the fixture projects run Chromium, Firefox and WebKit plus a 375 px

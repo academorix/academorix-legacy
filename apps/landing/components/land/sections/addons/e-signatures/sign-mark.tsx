@@ -2,7 +2,7 @@
  * The drawn signature of the waiver (a stroke, decorative: the document's words say who signed). It
  * is the one drawing on the e-signatures page: a hand stroke that draws itself in the hero by an
  * SVG dash offset (the allowed exception of the motion rules) and sits finished in the family-app
- * form. Allow-listed in `ci/scripts/illustration-allowlist.json` as a signature (data).
+ * form. Allow-listed in `tools/ci/illustration-allowlist.json` as a signature (data).
  */
 export function SignMark({
   className,

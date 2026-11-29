@@ -12,7 +12,7 @@
  *   is reported as a warning, not a failure, so one broken screen does not hide the rest.
  *
  * shortcut: routes with a `[param]` are skipped (they need a seeded id); add per-persona ids when
- * the seed exports them (tests/e2e/mobile-contract/seed-expectations.ts).
+ * the seed exports them (apps/e2e/mobile-contract/seed-expectations.ts).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

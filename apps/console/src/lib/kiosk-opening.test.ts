@@ -25,7 +25,7 @@ import { endStationSession } from "./kiosk-signout";
  * state initialiser, `settleOpening` in its mount effect, `clearStationOpening` when a PIN is saved
  * or the station is left, `endStationSession` on sign-out) against two real storages. The console's
  * test setup is `node --test` with no DOM, so the view itself is not rendered here: the Playwright
- * spec tests/e2e/console/check-in-station.spec.ts covers the rendered flow.
+ * spec apps/e2e/console/check-in-station.spec.ts covers the rendered flow.
  */
 
 function memory(): LockStorage {

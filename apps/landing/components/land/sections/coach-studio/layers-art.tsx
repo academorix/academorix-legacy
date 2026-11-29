@@ -6,7 +6,7 @@
  * boards' own drawings (basketball, volleyball, football, handball, tennis, padel); the pool, the
  * track and the mat are the surfaces of the sports whose board is a set or a sequence, with their
  * upper layers left empty. A diagram of the mechanism (how the board is built from layers), so it
- * is drawn here, allow-listed in ci/scripts/illustration-allowlist.json.
+ * is drawn here, allow-listed in tools/ci/illustration-allowlist.json.
  *
  * A surface is content: it keeps its colours in light and dark, like a printed board, and it never
  * mirrors in right-to-left (the stage sets `dir="ltr"`). Styles: `.csl-art` in

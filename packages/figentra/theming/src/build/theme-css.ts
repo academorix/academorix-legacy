@@ -138,7 +138,7 @@ function glassNative(mode: ColorMode): Record<string, string> {
 
 /**
  * The one glass utility on the web: the only place a backdrop blur is written (a guard,
- * ci/scripts/check-glass.mjs, fails on any other). `glass` on a bar; `glass is-floating` adds the
+ * tools/ci/check-glass.mjs, fails on any other). `glass` on a bar; `glass is-floating` adds the
  * one overlay shadow. Solid without `backdrop-filter` and under reduced transparency; opaque with
  * the field edge under more contrast. Unprefixed only: a minifier drops one of a prefixed pair.
  * Text inside reads the glass's own colours: `--glass-muted`, `--glass-danger` and `--glass-link` are

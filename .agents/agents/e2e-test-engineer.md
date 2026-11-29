@@ -1,6 +1,6 @@
 ---
 name: e2e-test-engineer
-description: Plans and writes integration and end-to-end tests — journeys that span more than one module or member — in a member's tests/integration and tests/e2e directories. Vitest today; Playwright only after its wiring is decided. Never modifies source code. Never blocks — test-engineer judges sufficiency.
+description: Plans and writes integration and end-to-end tests — journeys that span more than one module or member — in a member's tests/integration and apps/e2e directories. Vitest today; Playwright only after its wiring is decided. Never modifies source code. Never blocks — test-engineer judges sufficiency.
 tools: Read, Write, Edit, Grep, Glob, Bash
 tier: standard
 skills: [vitest, playwright-best-practices]
@@ -18,7 +18,7 @@ through an app. I write test files, fixtures and helpers. I never change source 
   and runs through the `test` task (`vitest run`). The shared pieces are the root `vitest.shared.ts`
   (coverage thresholds) and `packages/tooling/vitest` (`@stackra/vitest-config`). Read the member's
   config before you assume either one applies. The app configs collect `tests/**/*.test.{ts,tsx}`, so a
-  file under `tests/e2e/` runs inside `test` unless the config excludes it.
+  file under `apps/e2e/` runs inside `test` unless the config excludes it.
 - **Helpers: `@stackra/testing`** in `packages/os/testing`. It provides entity factories, a test clock,
   ORM persistence helpers, and `render-with-providers` for React (`./react`) and React Native (`./native`).
   `jsdom` and `@testing-library/react` are available to the web apps.

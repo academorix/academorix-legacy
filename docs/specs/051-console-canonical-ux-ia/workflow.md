@@ -1,6 +1,6 @@
 # Spec 051 — Workflow
 
-How a spec 051 task (a row in [`REMAINING-TASKS.md`](../../../REMAINING-TASKS.md): 12.26–12.36, 15.40) goes from open to committed. It follows
+How a spec 051 task (a row in [`REMAINING-TASKS.md`](../../history/REMAINING-TASKS.md): 12.26–12.36, 15.40) goes from open to committed. It follows
 [ADR-0001](../../adr/0001-delegation-to-opencode.md) (the law; the older `docs/delegation.md` no longer exists).
 
 ```text

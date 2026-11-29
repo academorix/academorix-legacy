@@ -22,7 +22,7 @@ on:
       - docs/**
       - tools/**
       - tests/**
-      - ci/scripts/**
+      - tools/ci/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

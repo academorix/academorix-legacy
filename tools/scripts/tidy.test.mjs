@@ -89,12 +89,12 @@ test("a script nothing mentions is reported; its own test and a mention clear it
     "tools/scripts/used.test.mjs",
     "tools/scripts/lonely.mjs",
     "tools/scripts/lonely.test.mjs",
-    "ci/scripts/run.mjs",
+    "tools/ci/run.mjs",
   ];
   const corpus = [
     {
       path: "package.json",
-      text: '"x": "node tools/scripts/used.mjs", "run": "node ci/scripts/run.mjs"',
+      text: '"x": "node tools/scripts/used.mjs", "run": "node tools/ci/run.mjs"',
     },
     { path: "tools/scripts/lonely.test.mjs", text: 'import "./lonely.mjs"' },
   ];

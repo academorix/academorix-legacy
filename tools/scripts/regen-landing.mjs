@@ -86,11 +86,11 @@ export const GENERATORS = [
   },
   {
     name: "inventory",
-    what: "the endpoint inventory (tests/e2e/api/inventory.json)",
+    what: "the endpoint inventory (apps/e2e/api/inventory.json)",
     regen: ["node", "tools/scripts/api-inventory.mjs"],
     check: ["node", "tools/scripts/api-inventory.mjs", "--check"],
     heavy: true,
-    writes: ["tests/e2e/api/inventory.json"],
+    writes: ["apps/e2e/api/inventory.json"],
   },
   {
     name: "actions",
@@ -185,7 +185,7 @@ export const LANDING_CHECKS = [
   {
     name: "migrations",
     what: "migration numbers are unique per service (the PR 904 gate)",
-    check: ["node", "ci/scripts/check-migration-numbers.mjs"],
+    check: ["node", "tools/ci/check-migration-numbers.mjs"],
   },
 ];
 

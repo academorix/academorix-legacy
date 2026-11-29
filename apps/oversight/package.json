@@ -6,11 +6,11 @@
   "description": "Academorix Oversight: the command centre for sports authorities. Vite + React Router SPA with a demo build (sample data) and a production build (a real server only).",
   "scripts": {
     "dev": "vite --port 3400 --strictPort",
-    "build": "vite build && node scripts/check-no-fixtures.mjs --dist && node ../../ci/scripts/oversight-bundle-budget.mjs",
+    "build": "vite build && node scripts/check-no-fixtures.mjs --dist && node ../../tools/ci/oversight-bundle-budget.mjs",
     "preview": "vite preview --port 3400 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test src/lib/*.test.ts worker/*.test.ts",
-    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node scripts/check-no-fixtures.mjs && node scripts/check-strings.mjs && node scripts/check-pressables.mjs && node ../console/scripts/check-pickers.mjs --root src && node scripts/check-console-rules.mjs && node ../console/scripts/check-cursors.mjs --root src && node ../console/scripts/check-ai-mark.mjs --root src && node ../../ci/scripts/check-rtl.mjs src && node ../../ci/scripts/check-query-keys.mjs src && node ../../ci/scripts/check-illustrations.mjs src",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node scripts/check-no-fixtures.mjs && node scripts/check-strings.mjs && node scripts/check-pressables.mjs && node ../console/scripts/check-pickers.mjs --root src && node scripts/check-console-rules.mjs && node ../console/scripts/check-cursors.mjs --root src && node ../console/scripts/check-ai-mark.mjs --root src && node ../../tools/ci/check-rtl.mjs src && node ../../tools/ci/check-query-keys.mjs src && node ../../tools/ci/check-illustrations.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"

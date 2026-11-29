@@ -403,7 +403,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
-| Screen embedded in Shopify's admin (`integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
+| Screen embedded in Shopify's admin (`apps/shopify-app/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
@@ -572,11 +572,11 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   A sport's drawing and the drawing of where it is played come from `sport(key).illustration` in
   `@academorix/domain` (`sport-*`, `surface-*`), never from comparing a sport key. Academorix AI has its
   own subjects (`ai-sidekick`, `ai-credits`, `ai-paused`): the mark is a plain ball with three speed
-  bars, in the brand lime like every drawing. `ci/scripts/check-illustrations.mjs` (part of each app's
-  `lint`; `pnpm illustrations:check` for the shared packages' `src`, run by CI with the `ci/scripts`
+  bars, in the brand lime like every drawing. `tools/ci/check-illustrations.mjs` (part of each app's
+  `lint`; `pnpm illustrations:check` for the shared packages' `src`, run by CI with the `tools/ci`
   tests) fails when a file writes its own `<svg>` (or `<svg/>`), makes one with `createElement("svg")`,
   imports a `.svg` file or imports `react-native-svg` (any deep path) unless
-  `ci/scripts/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
+  `tools/ci/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
   renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
   glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
   96 pt), so a hero above a form never crowds it once the keyboard is up.
@@ -914,7 +914,7 @@ flow that replaces its page (paid, booked).
 - **MUST** No new art: only drawings already in the set. Where the set has no subject, the state takes
   the nearest drawing from the table below and the CTO decides before any new subject is drawn
   (section 4, "Illustrations": a new subject goes into the set first, never into a screen).
-- **MUST** `ci/scripts/check-state-illustrations.mjs`, part of each app's `lint`, fails when a state
+- **MUST** `tools/ci/check-state-illustrations.mjs`, part of each app's `lint`, fails when a state
   page is used without an illustration, when a state page component can render without one, and when a
   route-level state (a `not-found`, `error` or `global-error` file, an Expo `+not-found` route, an
   exported `ErrorBoundary`, a router `errorElement`) renders neither a state page nor an illustration.
@@ -2313,7 +2313,7 @@ stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
   transparency). A product picture that shows the app's own glass bar draws it with `@apply glass`.
 - **BLOCK** A review blocks glass on any surface outside the MUST list, and any `backdrop-blur` /
   `backdrop-filter` written outside the shared utility, the landing's `glass.css`, the scrim and a phone
-  frame's drawn iOS chrome. `ci/scripts/check-glass.mjs` (`pnpm glass:check`) fails the build on one.
+  frame's drawn iOS chrome. `tools/ci/check-glass.mjs` (`pnpm glass:check`) fails the build on one.
 
 A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
 either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
@@ -3369,7 +3369,7 @@ budget.
 ### 5g.13 Performance that the person feels
 
 - **MUST** The console's first load stays inside its gzip budget (locked at 1341 KiB and lowered 5 % per release;
-  total tripwire and largest chunk in `ci/scripts/console-bundle-budget.json`). A heavy part (maps, charts, the
+  total tripwire and largest chunk in `tools/ci/console-bundle-budget.json`). A heavy part (maps, charts, the
   editor) loads lazily on the screen that uses it.
 - **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
   practices warn under 0.9, `apps/landing/figentra.yaml`).
@@ -3414,7 +3414,7 @@ address and the help centre had none, so both showed a blank file icon.
   body in Barlow / Tajawal, the wordmark below; brand tokens only.
 - **MUST** No person, child, amount or document in a card; a share link's own card (`/s/<token>`) follows the
   privacy table in AGENTS.md.
-- **MUST** The release smoke checks it (`tests/e2e/smoke/og-images.spec.ts`).
+- **MUST** The release smoke checks it (`apps/e2e/smoke/og-images.spec.ts`).
 
 ### 5g.16 Links: one rule (ADR, owner 23 Nov 2026)
 
@@ -3458,12 +3458,12 @@ or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-214
 
 **Checks.**
 
-- `ci/scripts/check-links.mjs` (`pnpm links:check`, in CI's repository checks): fails on an outside-shortener domain
+- `tools/ci/check-links.mjs` (`pnpm links:check`, in CI's repository checks): fails on an outside-shortener domain
   in any code or template under `apps/`, `packages/`, `services/` and `workers/`, and on a tracking parameter or
   click / open tracking on a transactional or auth surface (`services/` outside marketing, the emails package, the
   identity package). A real exception goes in its `ALLOW` list with the reason.
 - `services/platform/notifications/short-links.test.ts`: a message link or a secure code redirects and records no scan.
-- `ci/scripts/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
+- `tools/ci/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
 
 ## 5h. Oversight (`apps/oversight`)
 
@@ -3523,7 +3523,7 @@ Native on mobile. These are the only written exceptions; anything else is added 
 
 - **The screen embedded in Shopify's admin (design lead, 18 Nov 2026).** An app that opens inside another
   product's admin must look like that admin. The embedded screen of the Shopify app
-  (`integrations/shopify/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
+  (`apps/shopify-app/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
   App Bridge, Shopify's tokens and spacing, Shopify's patterns for the page header, the banner, the empty
   state and the save bar. It means Shopify's components, not a hand-made set and not HeroUI restyled to
   look like them. What stays ours: the words (every string comes from the catalogue and is translated), the
@@ -3581,12 +3581,12 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
   console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
   console, operator and web).
-- Shared lints, part of each app's `lint`: `ci/scripts/check-rtl.mjs` (physical classes, unmirrored directional
-  icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
-  allow-list), `ci/scripts/check-state-illustrations.mjs` (every full-page state draws a brand illustration
+- Shared lints, part of each app's `lint`: `tools/ci/check-rtl.mjs` (physical classes, unmirrored directional
+  icons; web, console and every package), `tools/ci/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
+  allow-list), `tools/ci/check-state-illustrations.mjs` (every full-page state draws a brand illustration
   through the app's state page; console, Ops, mobile, landing, academy sites), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
-- Repository check in CI: `ci/scripts/check-links.mjs` (`pnpm links:check`; no outside shortener, no tracking on a
+- Repository check in CI: `tools/ci/check-links.mjs` (`pnpm links:check`; no outside shortener, no tracking on a
   transactional or auth link, 5g.16).
 - Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.

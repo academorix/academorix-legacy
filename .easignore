@@ -105,8 +105,8 @@ sbom.cdx.json
 !/apps/cms/package.json
 /apps/pitch/*
 !/apps/pitch/package.json
-/tests/e2e/*
-!/tests/e2e/package.json
+/apps/e2e/*
+!/apps/e2e/package.json
 /.claude/
 /.agents/
 /.github/

@@ -26,7 +26,7 @@ import { useOversightApi } from "./context";
 
 /*
  * The helpers every Oversight hook is made from, so the query keys and the idempotency keys of the
- * whole product are built in this one file (ci/scripts/check-query-keys.mjs).
+ * whole product are built in this one file (tools/ci/check-query-keys.mjs).
  */
 
 type Call = keyof OversightCalls;

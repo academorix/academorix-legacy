@@ -7,8 +7,8 @@
 #   tools/scripts/full-checks.sh static          the repository, catalogue and generator checks
 #   tools/scripts/full-checks.sh tools           the tools' own tests
 #   tools/scripts/full-checks.sh secrets         gitleaks over the train's own history and tree
-#                                                (ci/scripts/secret-scan.sh train, .gitleaks.toml)
-#   tools/scripts/full-checks.sh pilot           the two pilot specs (tests/e2e/pilot); needs `encore run`
+#                                                (tools/ci/secret-scan.sh train, .gitleaks.toml)
+#   tools/scripts/full-checks.sh pilot           the two pilot specs (apps/e2e/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
 #                                                `encore run --browser=never --namespace <own> --port 4600`,
@@ -105,11 +105,11 @@ secret_scan() {
   # HEAD tracks, never another branch (ACA-2237: CI's checkout fetches every branch, and one fixture
   # on another lane's branch turned every train red). The every-ref scan is secrets-all-refs.yml,
   # nightly and by hand. Findings name file, line, rule and commit; the value is redacted.
-  run "gitleaks (the train's own history and tree)" bash ci/scripts/secret-scan.sh train
+  run "gitleaks (the train's own history and tree)" bash tools/ci/secret-scan.sh train
   # The scan's own test, with gitleaks required: a scope change that lets another branch in again,
   # or a key inside the range out, fails here.
   if command -v node >/dev/null 2>&1; then
-    run "secret-scan test" env SECRET_SCAN_TEST_REQUIRE_GITLEAKS=1 node --test ci/scripts/secret-scan.test.mjs
+    run "secret-scan test" env SECRET_SCAN_TEST_REQUIRE_GITLEAKS=1 node --test tools/ci/secret-scan.test.mjs
   else
     echo "::notice::node not on PATH: the secret-scan test runs in ci.yml (pnpm ci:scripts:test)"
   fi

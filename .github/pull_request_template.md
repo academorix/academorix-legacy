@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- One paragraph. Link the REMAINING-TASKS.md row (and the spec, if any). -->
+<!-- One paragraph. Link the docs/history/REMAINING-TASKS.md row (and the spec, if any). -->
 
 ## Verify
 

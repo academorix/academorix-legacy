@@ -3,7 +3,7 @@
 # Scope: apps/landing.
 # Owner: landing (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: web
 kind: cloudflare-worker
@@ -25,12 +25,12 @@ paths:
     - .oxlintrc.jsonc
     - apps/console/scripts/check-cursors.mjs
     - apps/sites/lib/seo.ts
-    - ci/scripts/check-illustrations.mjs
-    - ci/scripts/check-rtl.mjs
+    - tools/ci/check-illustrations.mjs
+    - tools/ci/check-rtl.mjs
     - tools/scripts/heroui-pro-install.mjs
     - tools/scripts/ts-resolve.mjs
     - tools/scripts/worker-smoke.mjs
-    - ci/scripts/temporary-debts.mjs
+    - tools/ci/temporary-debts.mjs
     - tools/scripts/legal-v1.mjs
 
 ci:
@@ -149,4 +149,4 @@ notes:
   - previews.yml runs the web preview on any PR touching packages/** or the lockfile, not only apps/landing (its header says landing changes only).
   - The manifest apps/landing/figentra.yaml also lists SENTRY_AUTH_TOKEN and monitor web-home (every 5 minutes); no workflow passes the token or runs the monitor.
   - "Shadow mode (17 Nov): on a change in another frontend app or in a package this app does not depend on, frontends.yml still starts this unit, because it has no per-app split and deploys target all (fan-out). The shadow report calls that expected; this unit's derived triggers stay narrower on purpose."
-  - "Shadow mode (17 Nov): paths.extra gained tools/scripts/source-aliases.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: tools/scripts/worker-smoke.mjs (post-deploy smoke), tools/scripts/ts-resolve.mjs (a docs generator script run by hand), ci/scripts/check-rtl.mjs and check-illustrations.mjs (lint checkers), tools/scripts/heroui-pro-install.mjs (postinstall installer)."
+  - "Shadow mode (17 Nov): paths.extra gained tools/scripts/source-aliases.mjs, which next.config.mjs imports (a build input; frontends.yml's path filter does not list it, so the plan is wider than the workflow there, on purpose). Not added because they are not build inputs: tools/scripts/worker-smoke.mjs (post-deploy smoke), tools/scripts/ts-resolve.mjs (a docs generator script run by hand), tools/ci/check-rtl.mjs and check-illustrations.mjs (lint checkers), tools/scripts/heroui-pro-install.mjs (postinstall installer)."

@@ -70,6 +70,22 @@
    "tables": []
   },
   {
+   "id": "apps/e2e",
+   "kind": "app",
+   "name": "@academorix/e2e",
+   "product": "platform",
+   "labels": [
+    "os:unknown"
+   ],
+   "shell": false,
+   "files": 255,
+   "source": 0,
+   "tests": 231,
+   "lines": 70746,
+   "database": null,
+   "tables": []
+  },
+  {
    "id": "apps/edge",
    "kind": "app",
    "name": "@academorix/edge",
@@ -180,6 +196,20 @@
    "tables": []
   },
   {
+   "id": "apps/shopify-app",
+   "kind": "app",
+   "name": "@academorix/shopify-app",
+   "product": null,
+   "labels": [],
+   "shell": false,
+   "files": 84,
+   "source": 12,
+   "tests": 6,
+   "lines": 3644,
+   "database": null,
+   "tables": []
+  },
+  {
    "id": "apps/sites",
    "kind": "app",
    "name": "@academorix/sites",
@@ -192,6 +222,20 @@
    "source": 194,
    "tests": 34,
    "lines": 45457,
+   "database": null,
+   "tables": []
+  },
+  {
+   "id": "apps/wordpress-plugin",
+   "kind": "app",
+   "name": "@academorix/wordpress-plugin",
+   "product": null,
+   "labels": [],
+   "shell": false,
+   "files": 45,
+   "source": 4,
+   "tests": 1,
+   "lines": 1248,
    "database": null,
    "tables": []
   },
@@ -2167,22 +2211,6 @@
    ]
   },
   {
-   "id": "tests/e2e",
-   "kind": "tests",
-   "name": "@academorix/e2e",
-   "product": "platform",
-   "labels": [
-    "os:unknown"
-   ],
-   "shell": false,
-   "files": 255,
-   "source": 0,
-   "tests": 231,
-   "lines": 70748,
-   "database": null,
-   "tables": []
-  },
-  {
    "id": "workers/video-analysis",
    "kind": "worker",
    "name": null,
@@ -2259,7 +2287,7 @@
     "files": 4171,
     "source": 2248,
     "tests": 1084,
-    "lines": 543558
+    "lines": 543556
    },
    "shop": {
     "files": 69,
@@ -2286,10 +2314,10 @@
     "lines": 62643
    },
    "unplaced": {
-    "files": 301,
-    "source": 182,
-    "tests": 63,
-    "lines": 32838
+    "files": 430,
+    "source": 198,
+    "tests": 70,
+    "lines": 37730
    },
    "venue": {
     "files": 276,
@@ -2435,7 +2463,7 @@
     "files": 12744,
     "source": 6643,
     "tests": 2358,
-    "lines": 1806917
+    "lines": 1806915
    },
    "os:verification": {
     "files": 52,
@@ -38690,6 +38718,8 @@
  "shellMounts": 128,
  "unplaced": [
   "apps/oversight-mobile",
+  "apps/shopify-app",
+  "apps/wordpress-plugin",
   "infra/gcp-vision",
   "packages/academorix/iam",
   "packages/academorix/ui",

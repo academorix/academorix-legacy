@@ -3,7 +3,7 @@
 # Scope: apps/ops.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: operator
 kind: cloudflare-worker
@@ -23,11 +23,11 @@ paths:
     - apps/console/scripts/check-pickers.mjs
     - apps/console/scripts/radius-codemod.mjs
     - apps/landing/lib/i18n/locale.ts
-    - ci/scripts/check-illustrations.mjs
-    - ci/scripts/check-query-keys.mjs
-    - ci/scripts/check-rtl.mjs
+    - tools/ci/check-illustrations.mjs
+    - tools/ci/check-query-keys.mjs
+    - tools/ci/check-rtl.mjs
     - tools/scripts/heroui-pro-install.mjs
-    - ci/scripts/temporary-debts.mjs
+    - tools/ci/temporary-debts.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

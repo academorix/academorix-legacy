@@ -1,5 +1,5 @@
 /**
- * The drawn parts of the residency maps (allow-listed in `ci/scripts/illustration-allowlist.json`:
+ * The drawn parts of the residency maps (allow-listed in `tools/ci/illustration-allowlist.json`:
  * a diagram of where data is stored and processed, drawn from data): the dotted land, the arcs
  * from "Your academy" to each place, and the small legend keys that repeat those marks. Tokens
  * only (`styles/land/trust.css`); geography, so it never mirrors. Decorative: the places are

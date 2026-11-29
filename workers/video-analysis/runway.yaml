@@ -4,7 +4,7 @@
 #        on 27 Nov 2026; Vision runs on GCP (infra/gcp-vision), so nothing in this repository deploys this folder.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: none
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: video-analysis
 kind: external

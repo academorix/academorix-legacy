@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * The page builder's coverage gate (sites revamp, test wave 15, "w15-sections"). The matrix is
- * `tests/e2e/support/sites-revamp/matrix.ts`; this test fails when the matrix and the code
+ * `apps/e2e/support/sites-revamp/matrix.ts`; this test fails when the matrix and the code
  * disagree, so a section kind, a page or a language cannot be added to (or dropped from) the
  * domain without the public renderer, the editor's form, the library card, a seeded example and a
  * matrix row following.
@@ -26,7 +26,7 @@ import {
   STARTER_WORD_NAMES,
   buildStarterDocument,
 } from "../../../packages/academorix/domain/src/index.ts";
-import { KINDS, LANGUAGES, PAGES } from "../../../tests/e2e/support/sites-revamp/matrix.ts";
+import { KINDS, LANGUAGES, PAGES } from "../../../apps/e2e/support/sites-revamp/matrix.ts";
 import { LANGUAGES as EDITOR_LANGUAGES } from "../src/components/website/languages.ts";
 
 const ROOT = new URL("../../../", import.meta.url);

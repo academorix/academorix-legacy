@@ -207,7 +207,7 @@ never counted: a more specific route always wins over them, and they are the tab
 
 - `node tools/scripts/edge-domain-check.mjs static <staging|production>` reads what the repository
   declares (every app's `wrangler.jsonc`). It needs no credential and runs in `pnpm ci:scripts:test`
-  (`ci/scripts/edge-domain-check.test.mjs`), so a change that owns a host without detaching it fails
+  (`tools/ci/edge-domain-check.test.mjs`), so a change that owns a host without detaching it fails
   before review.
 - `box-secrets -- node tools/scripts/edge-domain-check.mjs live <staging|production>` reads what the
   zone has (Custom Domains and routes, read only). It needs `CLOUDFLARE_API_TOKEN` with Zone read and
@@ -322,10 +322,10 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
 | Table, routes it can own, fallbacks | `apps/edge/src/table.ts` |
 | Owned routes per environment | `apps/edge/src/owned.ts` |
 | Worker | `apps/edge/src/index.ts`, `apps/edge/wrangler.jsonc` |
-| Tests | `apps/edge/src/edge.test.ts`, `ci/scripts/edge-scripts.test.mjs` |
+| Tests | `apps/edge/src/edge.test.ts`, `tools/ci/edge-scripts.test.mjs` |
 | Route takeover and hand-back | `tools/scripts/cf-edge-routes.mjs` |
 | Latency and error check | `tools/scripts/edge-host-check.mjs` |
-| One host, one owner check (static and live) | `tools/scripts/edge-domain-check.mjs`, `apps/edge/src/detach.ts`, `ci/scripts/edge-domain-check.test.mjs` |
+| One host, one owner check (static and live) | `tools/scripts/edge-domain-check.mjs`, `apps/edge/src/detach.ts`, `tools/ci/edge-domain-check.test.mjs` |
 | ACA-2032 host check | `tools/scripts/cf-host-routes.mjs` |
 
 ## The API edge: WebSockets and `/config/bootstrap` caching (row 6.6)

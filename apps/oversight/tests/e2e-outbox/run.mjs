@@ -17,7 +17,7 @@
  *
  *   node apps/oversight/tests/e2e-outbox/run.mjs          (OUTBOX_E2E_TRACE=1 prints the timings)
  *
- * No dependency of its own: Playwright is the one `tests/e2e` installs (as `tests/e2e-auth/run.mjs`).
+ * No dependency of its own: Playwright is the one `apps/e2e` installs (as `tests/e2e-auth/run.mjs`).
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { createServer, defaultClientConditions } from "vite";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { chromium } = createRequire(join(here, "../../../../tests/e2e/package.json"))(
+const { chromium } = createRequire(join(here, "../../../../apps/e2e/package.json"))(
   "@playwright/test",
 );
 const PORT = Number(process.env.OUTBOX_E2E_PORT ?? 3407);

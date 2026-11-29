@@ -29,7 +29,7 @@ A train leaves with a piece only when every line below is true. A line that cann
 
 - **Quick checks**: `oxfmt`, `oxlint`, `pnpm --filter <package> typecheck`; unit tests with `lane-test <service>`, one service at a time.
 - **Verdicts**: `/work/state/train/verdicts/<ticket>.PASS`, `.BLOCK`, `.HIGH` (line 1 the full tip); review queues `/work/state/train/review-queue/<seat>.txt`; claim with `check-claim <seat>`; the classes of HIGH are in `/work/state/train/risk-class-v2-table.md`.
-- **CI plumbing**: workflows in `.github/workflows`, CI actions, `ci/scripts` and the scripts `repo-check` runs; the ticket says `ci-plumbing=yes` and names the step.
+- **CI plumbing**: workflows in `.github/workflows`, CI actions, `tools/ci` and the scripts `repo-check` runs; the ticket says `ci-plumbing=yes` and names the step.
 - **Privacy**: the PII table in the root `AGENTS.md`; every table of tenant data has row-level security enabled and forced.
 - **Settings**: a policy choice is an Ops setting with a default and an academy override.
 - **GitHub**: nothing here starts a CI run; the train does. Never merge on red; never push to `main`.

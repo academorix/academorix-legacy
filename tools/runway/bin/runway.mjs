@@ -23,9 +23,9 @@ import { fileURLToPath } from "node:url";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 const COMMANDS = {
-  validate: ["ci/scripts/check-runway.mjs", "--rules", "R1,R2,R3"],
-  check: ["ci/scripts/check-runway.mjs"],
-  plan: ["ci/scripts/deploy-plan.mjs"],
+  validate: ["tools/ci/check-runway.mjs", "--rules", "R1,R2,R3"],
+  check: ["tools/ci/check-runway.mjs"],
+  plan: ["tools/ci/deploy-plan.mjs"],
   shadow: ["tools/runway/src/shadow.mjs"],
   "secrets-check": ["tools/runway/src/secrets.mjs"],
   matrix: ["tools/runway/src/matrix.mjs"],

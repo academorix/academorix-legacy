@@ -73,8 +73,8 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test key-green.test.mjs",
-    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../ci/scripts/check-rtl.mjs .",
-    "check:rtl": "node ../../../ci/scripts/check-rtl.mjs .",
+    "lint": "oxlint -c ../../../.oxlintrc.jsonc . && node ../../../tools/ci/check-rtl.mjs .",
+    "check:rtl": "node ../../../tools/ci/check-rtl.mjs .",
     "format": "oxfmt -c ../../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },

@@ -118,7 +118,7 @@ can look at it.
 - No `<svg>` written in a component (the illustration lint): icons come from `@gravity-ui/icons`,
   pictograms from `<Pictogram>`, drawings from `SpotIllustration`, the AI mark from `<AiMark>`
   (never a sparkle, never purple). A diagram that explains a mechanism may be allow-listed in
-  `ci/scripts/illustration-allowlist.json` with its reason.
+  `tools/ci/illustration-allowlist.json` with its reason.
 - No `cursor-pointer`, no `onClick` on a `div`/`span` (the cursor lint): use a real `button` or link.
 - Every interactive element has an accessible name; colour is never the only signal (a status is an
   icon and a word); headings go h1 → h2 → h3 in order, one h1 per page (the hero's).

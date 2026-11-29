@@ -365,7 +365,7 @@ app_root() {
 }
 
 ops_root() {
-  # Names the Terraform root uses (infra/figentra-ops): keep in step with it (ci/scripts/figentra-ops-*.test.mjs).
+  # Names the Terraform root uses (infra/figentra-ops): keep in step with it (tools/ci/figentra-ops-*.test.mjs).
   local APPS=(glitchtip chatwoot twenty)
   local AR_REPOS=(figentra-glitchtip figentra-chatwoot figentra-twenty figentra-ops-shared)
   local SQL="projects/${PROJECT}/instances/figentra-ops"

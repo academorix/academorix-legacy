@@ -3,7 +3,7 @@
 # Scope: apps/console, without the desktop shell (apps/console/src-tauri has its own runway.yaml).
 # Owner: console-revamp (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: console
 kind: cloudflare-worker
@@ -14,9 +14,9 @@ owner:
 paths:
   own: [apps/console]
   extra:
-    - ci/scripts/console-bundle-budget.mjs
-    - ci/scripts/console-bundle-budget.json
-    - ci/scripts/console-no-fixtures.mjs
+    - tools/ci/console-bundle-budget.mjs
+    - tools/ci/console-bundle-budget.json
+    - tools/ci/console-no-fixtures.mjs
     - pnpm-lock.yaml
     - tools/scripts/deploy-frontends.sh
     - .github/workflows/frontends.yml
@@ -24,13 +24,13 @@ paths:
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
     - apps/ops/public/_headers
-    - ci/scripts/check-illustrations.mjs
-    - ci/scripts/check-query-keys.mjs
-    - ci/scripts/check-rtl.mjs
+    - tools/ci/check-illustrations.mjs
+    - tools/ci/check-query-keys.mjs
+    - tools/ci/check-rtl.mjs
     - tools/scripts/guide-anchors-gen.mjs
     - tools/scripts/heroui-pro-install.mjs
     - tools/scripts/ts-resolve.mjs
-    - ci/scripts/temporary-debts.mjs
+    - tools/ci/temporary-debts.mjs
     - tools/scripts/oryx-import-rehearsal.mjs
     - tools/scripts/oryx-prepare-athletes.mjs
 
@@ -103,7 +103,7 @@ health:
 legacy:
   build:
     command: pnpm --filter @academorix/console build
-    note: deploy-frontends.sh sets the VITE_* values per environment, builds, then runs wrangler deploy. The build chains ci/scripts/console-no-fixtures.mjs and console-bundle-budget.mjs.
+    note: deploy-frontends.sh sets the VITE_* values per environment, builds, then runs wrangler deploy. The build chains tools/ci/console-no-fixtures.mjs and console-bundle-budget.mjs.
 
   checks:
     - pnpm --filter @academorix/console typecheck
@@ -133,9 +133,9 @@ legacy:
     - packages/figentra/identity/**
     - packages/figentra/tenancy/**
     - packages/figentra/theming/**
-    - ci/scripts/console-bundle-budget.mjs
-    - ci/scripts/console-bundle-budget.json
-    - ci/scripts/console-no-fixtures.mjs
+    - tools/ci/console-bundle-budget.mjs
+    - tools/ci/console-bundle-budget.json
+    - tools/ci/console-no-fixtures.mjs
     - pnpm-lock.yaml
     - tools/scripts/deploy-frontends.sh
     - .github/workflows/frontends.yml

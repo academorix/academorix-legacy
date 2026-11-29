@@ -3,7 +3,7 @@
 # Scope: apps/oversight, with its own contract package packages/oversight/api (ADR 0060).
 # Owner: oversight (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
-# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+# yaml-language-server: $schema=../../tools/ci/schemas/runway.v2.schema.json
 version: 2
 unit: oversight
 kind: cloudflare-worker
@@ -14,17 +14,17 @@ owner:
 paths:
   own: [apps/oversight]
   extra:
-    - ci/scripts/oversight-bundle-budget.mjs
-    - ci/scripts/oversight-bundle-budget.json
+    - tools/ci/oversight-bundle-budget.mjs
+    - tools/ci/oversight-bundle-budget.json
     - pnpm-lock.yaml
     - apps/console/scripts/check-ai-mark.mjs
     - apps/console/scripts/check-cursors.mjs
     - apps/console/scripts/check-notices.mjs
     - apps/console/scripts/check-pickers.mjs
     - apps/console/scripts/check-toggles.mjs
-    - ci/scripts/check-illustrations.mjs
-    - ci/scripts/check-query-keys.mjs
-    - ci/scripts/check-rtl.mjs
+    - tools/ci/check-illustrations.mjs
+    - tools/ci/check-query-keys.mjs
+    - tools/ci/check-rtl.mjs
     - tools/scripts/heroui-pro-install.mjs
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
@@ -60,7 +60,7 @@ health:
 legacy:
   build:
     command: pnpm --filter @academorix/oversight build
-    note: vite build, then scripts/check-no-fixtures.mjs --dist and ci/scripts/oversight-bundle-budget.mjs. ci.yml verify builds and tests it; nothing deploys it.
+    note: vite build, then scripts/check-no-fixtures.mjs --dist and tools/ci/oversight-bundle-budget.mjs. ci.yml verify builds and tests it; nothing deploys it.
 
   checks:
     - pnpm --filter @academorix/oversight typecheck
@@ -80,8 +80,8 @@ legacy:
     - packages/oversight/api/**
     - packages/figentra/i18n/**
     - packages/figentra/theming/**
-    - ci/scripts/oversight-bundle-budget.mjs
-    - ci/scripts/oversight-bundle-budget.json
+    - tools/ci/oversight-bundle-budget.mjs
+    - tools/ci/oversight-bundle-budget.json
     - pnpm-lock.yaml
 
 notes:
@@ -90,4 +90,4 @@ notes:
   - wrangler.jsonc also defines env staging (academorix-oversight-staging) and production (academorix-oversight) with routes [] and placeholder vars for the build lane to confirm; they are not listed here because nothing deploys them.
   - EDGE_WORKER_SHARED_SECRET is an optional Worker secret for an authority host (the owner sets it); the demo needs none. The Cloudflare names come from the manifest; no workflow uses them for this unit.
   - apps/oversight/figentra.yaml has tier supporting, which policy.yaml does not define, and is not listed in the root figentra.yaml sources.
-  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, ci/scripts/check-rtl.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."
+  - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/scripts/check-notices.mjs and check-toggles.mjs through scripts/check-console-rules.mjs, tools/ci/check-rtl.mjs, check-query-keys.mjs, check-illustrations.mjs). They gate lint and build nothing, so they are not in paths.extra."

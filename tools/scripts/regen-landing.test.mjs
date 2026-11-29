@@ -229,7 +229,7 @@ test("a clean run: lockfile, then each generator's write and check, then the lan
     "node tools/scripts/id-types.mjs --check",
     "node tools/scripts/event-catalogue.mjs",
     "node tools/scripts/event-catalogue.mjs --check",
-    "node ci/scripts/check-migration-numbers.mjs",
+    "node tools/ci/check-migration-numbers.mjs",
   ]);
   assert.deepEqual(
     report.generators.map((g) => [g.name, g.status, g.changed]),
@@ -250,7 +250,7 @@ test("--check-only never runs a writer; --no-install skips the lockfile; --offli
   runPlan(parseArgs(["--check-only", "--only", "ids", "--no-install"]), w);
   assert.deepEqual(w.calls, [
     "node tools/scripts/id-types.mjs --check",
-    "node ci/scripts/check-migration-numbers.mjs",
+    "node tools/ci/check-migration-numbers.mjs",
   ]);
   const w2 = fakeWorld();
   runPlan(parseArgs(["--only", "ids", "--offline"]), w2);

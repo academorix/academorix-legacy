@@ -14,7 +14,7 @@ Sources read: the root `AGENTS.md` PII table and each service's `AGENTS.md`; the
 (`docs/legal/pilot-agreement.md`, clauses 3, 6 and Schedule 2); legal text v1.0 (`docs/legal/v1.0`); the backup runbook
 (`docs/runbooks/backups-and-restore.md`); the pilot threat model (`docs/security/threat-model-pilot.md`, ACA-106); the
 tenant erasure policy (`docs/policies/tenant-erasure.md`); the AI addendum (`docs/policies/dpia-ai-agent-addendum.md`);
-`REMAINING-TASKS.md` row 0.17 (the 21 Nov owner decisions). Where a fact needs a running environment, it says
+`docs/history/REMAINING-TASKS.md` row 0.17 (the 21 Nov owner decisions). Where a fact needs a running environment, it says
 **check in production**.
 
 ## 1. Scope
@@ -75,8 +75,8 @@ The assessment covers what a Founding Academy uses in the pilot (pilot agreement
 | Date | Decision | Where it shows |
 |---|---|---|
 | 12 Nov 2026 | AI is on for every academy, UAE included; processing outside the UAE (United States) is a recorded exception; storage stays put | `dpia-ai-agent-addendum.md` §1a |
-| 21 Nov 2026 | When a guardian's account is erased, safety revokes that guardian's own pickup authorisation (`revoked_at`, audit reason "account erased"); other people's rows stay | ACA-2018; `REMAINING-TASKS.md` row 0.17 |
-| 21 Nov 2026 | Medical handles `account-erased`: a guardian's ids on the child's card, profile and prompt are anonymised and the child's data kept; an adult athlete's own card, profile and prompt are erased; clinical notes, injuries and clearances stay under a recorded legal hold (`LEGAL_HOLD_CLINICAL`) | ACA-2018; `REMAINING-TASKS.md` row 0.17 |
+| 21 Nov 2026 | When a guardian's account is erased, safety revokes that guardian's own pickup authorisation (`revoked_at`, audit reason "account erased"); other people's rows stay | ACA-2018; `docs/history/REMAINING-TASKS.md` row 0.17 |
+| 21 Nov 2026 | Medical handles `account-erased`: a guardian's ids on the child's card, profile and prompt are anonymised and the child's data kept; an adult athlete's own card, profile and prompt are erased; clinical notes, injuries and clearances stay under a recorded legal hold (`LEGAL_HOLD_CLINICAL`) | ACA-2018; `docs/history/REMAINING-TASKS.md` row 0.17 |
 | 23 Nov 2026 | Interim hosting in Doha, with notice before a move to AWS UAE | Pilot agreement 6.6 to 6.11; DPA v1.0 section 8 |
 | 26 Nov 2026 | Apply all recommendations: this pack; backups 14 daily copies plus 7 days of point-in-time recovery; provider locations from ACA-1088 | This pack. Backups: on 27 Nov this pack states the 30 daily backups production keeps (section 7), as the setting was not lowered to 14 |
 

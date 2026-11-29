@@ -85,7 +85,7 @@ import {
 } from "../../landing/lib/sanity/normalize";
 import { BASE_LANGUAGE, LANGUAGES } from "../env";
 import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
-import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
+import { activeDebt } from "../../../tools/ci/temporary-debts.mjs";
 // The assembler's own integrity rule (`.mjs`: the web app's build scripts are plain Node).
 // @ts-expect-error TS7016: a plain JavaScript module with no declaration file
 import { skipReason } from "../../landing/scripts/land-i18n-assemble.mjs";
@@ -693,7 +693,7 @@ for (const [file, setIds] of Object.entries(CHANGE_SETS))
 
 for (const w of warnings) console.warn(`  warning: ${w}`);
 
-// Temporary, dated allowances for the Arabic gaps of the 16 Nov merge (ci/scripts/temporary-debts.json,
+// Temporary, dated allowances for the Arabic gaps of the 16 Nov merge (tools/ci/temporary-debts.json,
 // owner: the language pass, restore by 15 Dec 2026): a ceiling on the missing Arabic strings and on the
 // dictionary conflicts, so a new gap still fails. Past the date, or without a valid entry, nothing is allowed.
 const arabicGaps = errors.filter((e) => e.includes(": no Arabic for "));

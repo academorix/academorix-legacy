@@ -299,7 +299,7 @@ style-src 'self' 'unsafe-inline'
 ## Code Signing
 
 macOS (Developer ID + notarisation) and Windows signing: `src-tauri/README.md` → "Updater signing"; open work is
-`REMAINING-TASKS.md` row 3D.11.
+`docs/history/REMAINING-TASKS.md` row 3D.11.
 
 ## Resources
 

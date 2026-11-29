@@ -421,7 +421,7 @@ export default defineConfig(({ mode }) => {
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
-      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed),
+      // Which chunks are one language's strings, for tools/ci/console-bundle-budget.mjs (never deployed),
       // and which of the deploy's public build variables this build had (booleans only; the budget fails
       // a keyless measurement in CI). The list is read for its NAMES only: the build never fills a value.
       bundleMeta(
@@ -429,7 +429,7 @@ export default defineConfig(({ mode }) => {
         buildRecord(
           viteEnv,
           deployEnvNames(
-            fileURLToPath(new URL("../../ci/scripts/console-deploy-env.json", import.meta.url)),
+            fileURLToPath(new URL("../../tools/ci/console-deploy-env.json", import.meta.url)),
           ),
         ),
       ),

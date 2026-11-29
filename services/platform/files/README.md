@@ -73,7 +73,7 @@ users are code now (`infra/platform`, stack `AcademorixUploadScan-<stage>`, ADR 
 only creates each scan user's access key and syncs `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` from Infisical
 to the environment itself (`--env staging-aws` / `--env prod-aws`, never `--type production`):
 `docs/runbooks/infra-platform.md` §7. The Ireland environments (`staging` / `prod`) keep the manual steps of
-`REMAINING-TASKS.md` 18.5. Check afterwards:
+`docs/history/REMAINING-TASKS.md` 18.5. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 

@@ -4,7 +4,7 @@ The complete record of how the Academorix app (`apps/mobile`, Expo SDK 57 + EAS)
 Connect / TestFlight and Google Play Console, written so each manual step can be automated later.
 Compiled 2026-10-14 from `docs/MOBILE-RELEASE.md`, `apps/mobile/{eas.json,app.json,app.config.ts,
 store.config.json,store/**,.eas/workflows/**}`, `.github/workflows/release.yml`, ADR 0008, REMAINING-TASKS
-section 4, `REMAINING-TASKS.md` section 18, git history and earlier session transcripts.
+section 4, `docs/history/REMAINING-TASKS.md` section 18, git history and earlier session transcripts.
 
 Conventions: `TODO(verify)` marks a fact that could not be confirmed from the repo or history. No
 secret value appears here, only names and where each one lives. Run every `eas` command from
@@ -57,7 +57,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 - `docs/MOBILE-RELEASE.md` says `preview.yml` / `staging.yml` run on PR / push. Commit `bcf4f8e6`
   made them manual (`workflow_dispatch` only) to save EAS credits. Verified 2026-10-25:
   `apps/mobile/.eas/workflows/preview.yml` is `workflow_dispatch` only.
-- The old store checklist said there is no third-party login (section 19 of `REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
+- The old store checklist said there is no third-party login (section 19 of `docs/history/REMAINING-TASKS.md` replaces it). Apple and Google sign-in shipped (commit
   `778359f9`, `usesAppleSignIn: true`, ADR 0009). Update the review notes in `store.config.json`
   ("email and password only") and the 4.8 line.
 - Resolved: `store/APP-PRIVACY.md` (Diagnostics → Crash Data) and `store/PLAY-CONSOLE.md` (Families SDK
@@ -176,7 +176,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 
 ## 3. Store listing
 
-Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING-TASKS.md` section 19,
+Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `docs/history/REMAINING-TASKS.md` section 19,
 `store/APP-PRIVACY.md`, `store/PLAY-CONSOLE.md`.
 
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
@@ -585,7 +585,7 @@ GitHub Actions on `figentra` was also blocked by billing (REMAINING-TASKS 18.2),
 
 ### 6.3 Open work
 
-The ordered list that was here is in `REMAINING-TASKS.md`: 4.35 (verify the `TODO(verify)` facts, `ANDROID_CERT_SHA256`,
+The ordered list that was here is in `docs/history/REMAINING-TASKS.md`: 4.35 (verify the `TODO(verify)` facts, `ANDROID_CERT_SHA256`,
 the permanent build route, EAS ↔ GitHub, the `runtimeVersion` check), 18.6 (ASC key), 18.7 (FCM), 4.18 and 4.8
 (builds, Play first upload, service account), 19.1–19.12 (listing, screenshots, privacy, submit), 15.3 (Families
 SDK check), 1.3 / 4.16 / 4.21 (Sentry, Stripe key, PostHog), 4.9 (team transfer).

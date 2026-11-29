@@ -27,7 +27,7 @@ A pull request into `integrate/**` gets a fast, focused answer; everything that 
 push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
 discipline above). Pushes run
 backend.yml when anything an Encore test reads changes: `services/`, `packages/`, `apps/`, `docs/`, `tools/`,
-`tests/`, `ci/scripts/`, the root manifests and the backend CI.
+`tests/`, `tools/ci/`, the root manifests and the backend CI.
 
 **Deploys.** A push to `integrate/launch` rolls out to dev: the Encore environment named by the repository variable
 `DEV_ENCORE_ENV` (unset: the job skips with a notice; `staging` and production names are refused), GitHub Environment
@@ -44,9 +44,9 @@ The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on p
 
 ## 2. Which Encore tests a pull request into integrate runs
 
-The `changes` job runs `node ci/scripts/encore-affected.mjs --github-output` on GitHub's merge commit, so the change
+The `changes` job runs `node tools/ci/encore-affected.mjs --github-output` on GitHub's merge commit, so the change
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
-`git -c core.quotePath=false diff -z` (`ci/scripts/changed-files.mjs`), so a non-ASCII name is not turned into a
+`git -c core.quotePath=false diff -z` (`tools/ci/changed-files.mjs`), so a non-ASCII name is not turned into a
 quoted string that matches nothing; any path outside plain printable ASCII (or with a space, quote or backslash)
 runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI or in a hook calls `planEncoreTests` any more.)
 
@@ -69,7 +69,7 @@ scripts themselves.
    scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
    error-code / provider-mode / env-config scans) run on any backend change;
 3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
-   `docs/domain-connect/`, `tests/e2e/preview/support/`, `apps/landing/lib/marketing/` (the public help corpus),
+   `docs/domain-connect/`, `apps/e2e/preview/support/`, `apps/landing/lib/marketing/` (the public help corpus),
    `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
    test starts reading the file system beyond its folder without being listed;
 4. **imports**, at any depth: a file importing (static, re-export, side-effect or dynamic) an affected file is
@@ -94,7 +94,7 @@ A break that only shows three calls away is caught by the full suite on the push
 cancelled) and again on the pull request into `main`.
 
 **One job per service (ACA-2356 step 3, CI speed).** An affected selection runs as one parallel job per service:
-the planner (`testMatrix` in `ci/scripts/encore-affected.mjs`) groups the selected files by the nearest folder holding an
+the planner (`testMatrix` in `tools/ci/encore-affected.mjs`) groups the selected files by the nearest folder holding an
 `encore.service.ts` (a file outside every service, such as `lib/…`, by its top folder), so a new service gets a job of
 its own with nothing to edit. A service past ~5 minutes of measured tests is split into parts (`part` = Vitest
 `--shard=k/m` over that service's files only). Services under a minute of measured tests (`MIN_SERVICE_MS`: the
@@ -112,15 +112,15 @@ number of files. Every shard packs the same list by duration and takes its share
 `encore test affected (n/N)`; full-suite shards `encore test (n/9)`. Runners (ACA-2112): shards 1–7 on
 `vars.CI_TEST_RUNNER` (our machines: 7 runners online, so one wave), shards 8–9 on GitHub-hosted `ubuntu-latest`;
 the planner writes each shard's runner into the matrix (`SELF_HOSTED_SHARDS`, `HOSTED_SHARDS` in
-`ci/scripts/encore-affected.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
+`tools/ci/encore-affected.mjs`). Change those two numbers when the online runner count changes. Step outputs are written as
 `name<<delimiter` blocks and a value with a control character is refused.
 
 **Reading a run.** The `backend changes` job's summary shows the mode, the reason and the file list. Reproduce
 locally:
 
 ```bash
-node ci/scripts/encore-affected.mjs --base origin/integrate/launch   # this branch vs integrate
-git diff -z --name-only <base> <head> | node ci/scripts/encore-affected.mjs --changed-from -
+node tools/ci/encore-affected.mjs --base origin/integrate/launch   # this branch vs integrate
+git diff -z --name-only <base> <head> | node tools/ci/encore-affected.mjs --changed-from -
 ```
 
 **"encore tests" is green only when** the `changes` job succeeded and either every planned shard passed (full or
@@ -130,12 +130,12 @@ or cancelled shard, a planned shard that did not run, or a failed `changes` job 
 ## 3. verify on pull requests
 
 `ci.yml` checks out the merge commit with its first parent (`fetch-depth: 2`) and asks
-`node ci/scripts/changed-files.mjs verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
+`node tools/ci/changed-files.mjs verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
 `turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request (into `development`, `staging` or `integrate/**`) whose every
 non-note change sits under `apps/`, `packages/`, `services/` or `tests/`. Turbo maps anything else (`tools/**`, such
 as the backend lint's `guard-queries.mjs` and `event-versions.mjs`; `.github/**`; `ci/**`; root manifests; docs
 data) to no package and would verify nothing, so those, odd paths and every pull request into `main` verify
-everything. Turbo itself fails rather than narrows when it cannot read the base. Format, the `ci/scripts` tests and
+everything. Turbo itself fails rather than narrows when it cannot read the base. Format, the `tools/ci` tests and
 the illustration check always run in full. Pushes verify everything, including every merge into `development`
 (ACA-2356 step 3: the narrowed pull request answers early, the push after the merge proves the whole tree).
 
@@ -278,16 +278,16 @@ and then ran for 8–12, and the seven backend rows ran one at a time (`max-para
 machine). Every job of `e2e.yml` (a11y, landing 1–2, demo world, journeys 1–2, console 1–4, mobile-contract) now runs
 on GitHub-hosted `ubuntu-latest`: a fresh VM per job with Docker (Encore's Postgres) and passwordless sudo
 (`playwright install --with-deps chromium`), the Encore CLI from the shared `encore-cli` action, and only the HeroUI /
-Uniwind Pro licence secrets. No deploy credential (`node ci/scripts/prod-jobs-hosted.mjs`);
-`ci/scripts/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
+Uniwind Pro licence secrets. No deploy credential (`node tools/ci/prod-jobs-hosted.mjs`);
+`tools/ci/e2e-hosted.test.mjs` pins the shape. The Encore test shards stay on our machines except shards 8–9 (§2).
 
 **Hosted minutes of a run or a commit.** GitHub bills each hosted job from its start to its end, rounded up to the
 whole minute (queueing is free), times the OS multiplier (Linux 1, Windows 2, macOS 10); our own runners are free.
 
 ```bash
-node ci/scripts/hosted-minutes.mjs --run 45160537033          # one workflow run (every attempt)
-node ci/scripts/hosted-minutes.mjs --pr 1009                  # every run of the pull request's head commit
-node ci/scripts/hosted-minutes.mjs --sha <commit> --json      # machine-readable
+node tools/ci/hosted-minutes.mjs --run 45160537033          # one workflow run (every attempt)
+node tools/ci/hosted-minutes.mjs --pr 1009                  # every run of the pull request's head commit
+node tools/ci/hosted-minutes.mjs --sha <commit> --json      # machine-readable
 ```
 
 It only reads (`gh api` GETs): locally `gh auth login`; in a workflow, `GH_TOKEN: ${{ github.token }}` with
@@ -302,14 +302,14 @@ machines (a standard runner loaded the demo world in 15–30 minutes).
 ## 7. One automatic retry of a machine fault (owner, 18 Nov 2026: "factory OK")
 
 When a `ci`, `backend` or `e2e` run fails, `machine-fault-retry.yml` (on a GitHub-hosted runner, from `main`) reads
-the failed jobs' logs. If at least one shows a fault listed in `ci/machine-faults.json`, it re-runs the run's failed
+the failed jobs' logs. If at least one shows a fault listed in `tools/ci/machine-faults.json`, it re-runs the run's failed
 jobs once, with one "re-run failed jobs" call, so every machine-fault job gets its retry. A real failure in the same
 run runs again with them; the summary names it as real, and its second result is final. A run whose failures match no
 listed fault is never re-run, and a second attempt is never re-run again. A job that failed without a listed fault and passes only on the second attempt is written as flaky, and the retry job ends red, so a second-run pass never hides it. Each decision is in the retry run's summary:
 the job, the fault, the result. No person re-runs anything. Adding or widening a fault in the list is a pull request
 the lead reads.
 
-## 8. The check scripts in `ci/scripts`
+## 8. The check scripts in `tools/ci`
 
 Plain Node scripts (no workspace; their tests run in `ci.yml` "Repository checks" through `pnpm ci:scripts:test`).
 Each member's `lint` or `build` calls the ones it needs, so the gates above run them without a separate step.
@@ -329,7 +329,7 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 | `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
 
 **Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
-`open-next.config.ts` (the web apps) and `tests/e2e/playwright.config.ts`. The platform's `wrangler-config` check (listed under `checks.standard` in the console and web manifests) validates the wrangler file against the member's manifest; like the other manifest checks it runs only through `pnpm ci:gate`. There is no `lighthouserc.json` any more. What only CI reads lives in the member's
+`open-next.config.ts` (the web apps) and `apps/e2e/playwright.config.ts`. The platform's `wrangler-config` check (listed under `checks.standard` in the console and web manifests) validates the wrangler file against the member's manifest; like the other manifest checks it runs only through `pnpm ci:gate`. There is no `lighthouserc.json` any more. What only CI reads lives in the member's
 `figentra.yaml` under `checks.config`: `size` (the console's total and largest-chunk budgets, brotli, size-limit;
 `apps/console/figentra.yaml`), `a11y` (package `@academorix/e2e`, the `a11y` and `a11y-rtl` Playwright projects over
 `/sign-in`, `/sign-up` and `/forgot-password`) and `lighthouse` (`apps/landing/figentra.yaml`; its comment says it is not
@@ -361,7 +361,7 @@ commits or pushes:** read the list, then commit the files by path as `chore: reg
 | `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
 | `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
 | `settings` | api `generated/settings.ts` | `settings:gen:check` |
-| `inventory` | `tests/e2e/api/inventory.json` | `api-inventory.mjs --check` |
+| `inventory` | `apps/e2e/api/inventory.json` | `api-inventory.mjs --check` |
 | `actions`, `events`, `measures`, `addons`, `privacy` | `docs/api/*.json`, `docs/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
 | `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
 | `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |
@@ -418,8 +418,8 @@ Production never changes without the owner's explicit yes. The repository is pri
 GitHub Environment "required reviewers" (that needs GitHub Enterprise), so a job with
 `environment: production` would otherwise run unattended. Instead, every production deploy job `needs:` a
 job named `approve-production` that calls `.github/workflows/approve-production.yml`. That workflow opens
-an issue and waits for an approver's comment. Its logic and tests are `ci/scripts/production-approval.mjs`
-and `ci/scripts/production-approval.test.mjs`.
+an issue and waits for an approver's comment. Its logic and tests are `tools/ci/production-approval.mjs`
+and `tools/ci/production-approval.test.mjs`.
 
 ### What is gated
 

@@ -1178,7 +1178,7 @@ Run this once after step 13, to prove every link before the ops tools pause (ste
 - **The deploy path:** `backend.yml` with `env=staging` and `skip-tests`, a redeploy to Encore Cloud `staging`
   as today, which also runs its "Provider smoke test (staging)" step. Production's deploy path was proved in
   step 12.
-- **The smoke suite** (`tests/e2e/smoke`, `docs/standards/release-smoke-checklist.md`) runs from your Mac
+- **The smoke suite** (`apps/e2e/smoke`, `docs/standards/release-smoke-checklist.md`) runs from your Mac
   against **Encore Cloud staging**, with demo-world accounts (`docs/DEMO-ACCOUNTS.md`). No workflow runs it
   (Gaps, G16).
 - **Production (`prod-aws`): read-only checks only:** `/health` and `tools/scripts/provider-smoke.mjs` (two
@@ -1209,7 +1209,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws cloudwatch set-alarm-
   --alarm-name academorix-security-RootUsage --state-value ALARM --state-reason "end-to-end check, not a real event"
 node tools/runway/bin/runway.mjs check
 node tools/runway/bin/runway.mjs explain backend --env production-aws
-node ci/scripts/last-deployed-sha.mjs --workflow backend.yml --ref main --head "$(git rev-parse origin/main)" \
+node tools/ci/last-deployed-sha.mjs --workflow backend.yml --ref main --head "$(git rev-parse origin/main)" \
   --fallback "$(git rev-parse origin/main~1)"
 ```
 
@@ -1244,7 +1244,7 @@ Then, by hand:
   with the equivalence check holding. `last-deployed-sha.mjs` prints one SHA (its stderr says
   `last-deployed` or `fallback`).
 
-**Resetting the runway.** There is no stored state to reset. `ci/scripts/last-deployed-sha.mjs` reads GitHub's
+**Resetting the runway.** There is no stored state to reset. `tools/ci/last-deployed-sha.mjs` reads GitHub's
 run history each time: the base is the newest completed push run of the workflow on the branch whose
 `deploy …` jobs all succeeded, and only if that SHA is an ancestor of the head; otherwise it uses `--fallback`.
 So the first fully green push deploy of `backend.yml` on `main` after this proof is the new base. Nothing to
@@ -1425,7 +1425,7 @@ Found while writing this checklist against the code on `launch/merged-2026-11-16
   month) if Encore keeps one entry per secret; Encore's docs don't say.
 - **G14. Two stacks are outside me-central-1 by design.** The status page is in eu-west-1 and the budgets in
   us-east-1. Neither holds personal data (tested in `infra/platform/test`).
-- **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `ci/scripts/last-deployed-sha.mjs`,
+- **G15. Runway is not on `main` or the launch branch.** `tools/runway`, `tools/ci/last-deployed-sha.mjs`,
   `.github/workflows/deploy-plan.yml` and the `runway.yaml` files exist only on
   `backup/feat--deploy-units-2026-11-16`. Runway is report-only (shadow): it plans and explains, it deploys
   nothing, and no workflow uses `last-deployed-sha.mjs` yet.

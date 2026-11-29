@@ -11,7 +11,7 @@
  *   node --experimental-transform-types --no-warnings --import ../../tools/scripts/ts-resolve.mjs \
  *     scripts/og-cards.mjs            (from apps/docs; `pnpm --filter @academorix/docs og:cards`)
  *
- * Needs Chromium from Playwright (tests/e2e). The PNGs are committed: run this only when the words
+ * Needs Chromium from Playwright (apps/e2e). The PNGs are committed: run this only when the words
  * or the look change, then `scripts/og-cards.test.mjs` checks their size and that every language
  * has one.
  */
@@ -75,7 +75,7 @@ p{margin-top:28px;max-width:${lang === "ru" ? 980 : 880}px;color:${COLORS.muted}
 </div></body></html>`;
 }
 
-const need = createRequire(here("../../../tests/e2e/package.json"));
+const need = createRequire(here("../../../apps/e2e/package.json"));
 const { chromium } = need("@playwright/test");
 
 const out = here("../public/og/");

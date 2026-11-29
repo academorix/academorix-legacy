@@ -6,15 +6,15 @@
   "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
-    "build": "vite build && node ../../ci/scripts/console-no-fixtures.mjs && node scripts/no-dev-tools-in-prod.mjs && node scripts/no-desktop-in-web.mjs && node ../../ci/scripts/console-bundle-budget.mjs",
+    "build": "vite build && node ../../tools/ci/console-no-fixtures.mjs && node scripts/no-dev-tools-in-prod.mjs && node scripts/no-desktop-in-web.mjs && node ../../tools/ci/console-bundle-budget.mjs",
     "build:prod": "VITE_APP_ENV=production pnpm build",
     "build:staging": "VITE_APP_ENV=staging pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-node-tests.mjs",
-    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../../ci/scripts/console-hex-check.mjs && node scripts/check-pickers.mjs && node scripts/check-info-icons.mjs && node scripts/check-toggles.mjs && node scripts/check-platform.mjs && node scripts/check-notices.mjs && node scripts/check-cursors.mjs && node scripts/check-selected-ring.mjs && node scripts/check-ai-mark.mjs && node ../../ci/scripts/check-rtl.mjs src && node ../../ci/scripts/check-query-keys.mjs src && node ../../packages/figentra/i18n/scripts/check.mjs && node ../../ci/scripts/check-illustrations.mjs src && node ../../ci/scripts/check-state-illustrations.mjs console && node ../../tools/scripts/guide-anchors-gen.mjs --check && node scripts/heroui-pro-css.mjs --check",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../../tools/ci/console-hex-check.mjs && node scripts/check-pickers.mjs && node scripts/check-info-icons.mjs && node scripts/check-toggles.mjs && node scripts/check-platform.mjs && node scripts/check-notices.mjs && node scripts/check-cursors.mjs && node scripts/check-selected-ring.mjs && node scripts/check-ai-mark.mjs && node ../../tools/ci/check-rtl.mjs src && node ../../tools/ci/check-query-keys.mjs src && node ../../packages/figentra/i18n/scripts/check.mjs && node ../../tools/ci/check-illustrations.mjs src && node ../../tools/ci/check-state-illustrations.mjs console && node ../../tools/scripts/guide-anchors-gen.mjs --check && node scripts/heroui-pro-css.mjs --check",
     "check:deep-imports": "node ../../tools/scripts/check-console-deep-imports.mjs",
-    "check:rtl": "node ../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../tools/ci/check-rtl.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "preview:cf": "vite build && wrangler dev",
@@ -28,7 +28,7 @@
     "tauri:build": "VITE_APP_ENV=production tauri build --config \"$(node scripts/tauri-config.mjs)\"",
     "tauri:build:staging": "VITE_APP_ENV=staging tauri build --config src-tauri/tauri.staging.conf.json --config \"$(node scripts/tauri-config.mjs)\"",
     "check:platform": "node scripts/check-platform.mjs && node scripts/check-notices.mjs",
-    "size": "node ../../ci/scripts/console-bundle-budget.mjs",
+    "size": "node ../../tools/ci/console-bundle-budget.mjs",
     "postinstall": "node ../../tools/scripts/heroui-pro-install.mjs @heroui-pro/react"
   },
   "dependencies": {

@@ -30,7 +30,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 
-import { listFiles, loadSchema, matchesAny, validate } from "../../../ci/scripts/runway-lib.mjs";
+import { listFiles, loadSchema, matchesAny, validate } from "../../../tools/ci/runway-lib.mjs";
 
 // T1 and T2 need worker D's derive.mjs; without it (not written yet, or broken) only they are skipped.
 let deriveTriggers = null;
@@ -138,14 +138,14 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
       error(
         "R0",
         ROOT_FILE,
-        `${v2Any.length} unit file${v2Any.length === 1 ? " is" : "s are"} version 2 but the tree has no root runway.yaml; add it (schema ci/schemas/runway.root.schema.json)`,
+        `${v2Any.length} unit file${v2Any.length === 1 ? " is" : "s are"} version 2 but the tree has no root runway.yaml; add it (schema tools/ci/schemas/runway.root.schema.json)`,
       );
   } else if (rootFile.error) {
     error("R0", rootFile.file, `does not parse as YAML (${rootFile.error}); fix the syntax`);
   } else {
     const problems = validate(rootFile.doc, loadSchema(abs, "root"));
     for (const p of problems)
-      error("R0", rootFile.file, `${p} (see ci/schemas/runway.root.schema.json)`);
+      error("R0", rootFile.file, `${p} (see tools/ci/schemas/runway.root.schema.json)`);
     rootOk = problems.length === 0;
   }
 

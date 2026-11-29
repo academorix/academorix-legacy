@@ -7,8 +7,8 @@
 # value; the online check (--online) is never run here. The last step is the shadow comparison
 # (tools/runway/src/shadow.mjs): the plan against the units the real workflows' path filters would start
 # for the same change.
-# It reads the runway.yaml beside each unit (ci/scripts/check-runway.mjs checks them, and
-# ci/scripts/deploy-plan.mjs turns the changed files into a plan for the job summary).
+# It reads the runway.yaml beside each unit (tools/ci/check-runway.mjs checks them, and
+# tools/ci/deploy-plan.mjs turns the changed files into a plan for the job summary).
 # Switching the real deploys over to these files would mean frontends.yml and backend.yml read the
 # plan instead of their own path filters: details in docs/plans/deploy-units-report-2026-11-16.md.
 name: deploy-plan
@@ -49,7 +49,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node ci/scripts/check-runway.mjs > "$RUNNER_TEMP/runway-check.txt" 2>&1
+          node tools/ci/check-runway.mjs > "$RUNNER_TEMP/runway-check.txt" 2>&1
           status=$?
           cat "$RUNNER_TEMP/runway-check.txt"
           {
@@ -97,7 +97,7 @@ jobs:
               base="$(git rev-parse "$head^1" 2>/dev/null || echo "$head")"
             fi
           fi
-          node ci/scripts/deploy-plan.mjs --base "$base" --head "$head" --ref "$ref" \
+          node tools/ci/deploy-plan.mjs --base "$base" --head "$head" --ref "$ref" \
             --event "$EVENT_NAME" --format markdown >> "$GITHUB_STEP_SUMMARY"
       # Shadow: what the real workflows' path filters start for this change, against the plan above.
       # Report only, like the plan: it never blocks and changes no deploy.

@@ -4,7 +4,7 @@ Operational guide for the Academorix staging environment: local CI, one-time own
 world, the manual deploy and verification. Staging has been deployed since 2026-10-14 (the record is in
 `docs/runbooks/ci-fallback.md`); which URL shows what in every environment is in `docs/runbooks/review-loop.md`
 section 1, what runs when in `docs/runbooks/ci.md` section 1. The release checks live in
-`docs/standards/release-smoke-checklist.md`, the open items in `REMAINING-TASKS.md`.
+`docs/standards/release-smoke-checklist.md`, the open items in `docs/history/REMAINING-TASKS.md`.
 
 ## Domains
 

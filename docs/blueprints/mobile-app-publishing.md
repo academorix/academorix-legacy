@@ -14,7 +14,7 @@ How to read it:
 - "Not done in Academorix yet" marks a step Academorix has not completed. Treat it as unproven.
 - File paths are relative to the Academorix repo root. They exist on `origin/main` as of 2026-10-18.
 - Source of truth for Academorix details: `docs/runbooks/mobile-release.md` (the one runbook and record),
-  `REMAINING-TASKS.md` sections 4, 18, 19, `apps/mobile/store/`.
+  `docs/history/REMAINING-TASKS.md` sections 4, 18, 19, `apps/mobile/store/`.
 - This file also holds the generic EAS how-to that used to live in `docs/EAS-REACT-NATIVE-PLAYBOOK.md`
   (concepts in 3.0, upload hygiene in 3.5, the local device build in 8.1, rollback in 8.2, the extra
   troubleshooting rows in section 9).
@@ -63,7 +63,7 @@ code is written.
   creates the keys; an App Manager cannot. Check your own role in App Store Connect, Users and Access,
   People.
 - **Organisation first, always.** Academorix started on a temporary third-party Apple team and had to plan a
-  team transfer afterwards (`REMAINING-TASKS.md` row 4.9). A transfer needs both teams in good standing and
+  team transfer afterwards (`docs/history/REMAINING-TASKS.md` row 4.9). A transfer needs both teams in good standing and
   changes the Team ID in `eas.json`, the AASA file and every Apple-side secret. Start on the final team.
 - **Two humans per store.** The owner could not reach Firebase (the logged-in CLI account saw no projects,
   row 18.7) and the ASC key was created by someone who could not later be identified. Record, in your
@@ -700,7 +700,7 @@ device. Layout and sizes: `apps/mobile/store/screenshots/README.md`. Status in A
 
 ## 8. Release procedure
 
-Based on `REMAINING-TASKS.md` section 19 and `docs/runbooks/mobile-release.md` section 4.
+Based on `docs/history/REMAINING-TASKS.md` section 19 and `docs/runbooks/mobile-release.md` section 4.
 
 ### 8.1 Checklist
 

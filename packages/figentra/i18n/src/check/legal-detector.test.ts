@@ -41,9 +41,9 @@ const catalog = (rel: string): Record<string, string> => {
 };
 
 const review = parseLegalReview(readJson("legal-detector.json"));
+
 const en = catalog("locales/en.json");
 const machine = machineTranslatedLocales(ACADEMORIX_LOCALES);
-const PENDING = "pending CTO ruling 29 Nov (ACA-2523 conflict)";
 
 describe("the legal-text detector finds legal and consent text without the legalTexts list", () => {
   it("runs on every machine-translated catalogue", () => {
@@ -73,12 +73,11 @@ describe("the legal-text detector finds legal and consent text without the legal
     expect(seen.size).toBeGreaterThan(100);
   });
 
-  it("the exceptions are the two family consent points, pending the CTO ruling", () => {
-    expect(review.except).toEqual({
-      "familyConsent.point.storage.body": PENDING,
-      "familyConsent.point.processing.body": PENDING,
-    });
-    for (const key of Object.keys(review.except)) expect(looksLegal(key, en[key] ?? "")).toBe(true);
+  it("no exceptions: the CTO ruled the family consent points to English in these catalogues", () => {
+    // CTO ruling of 29 Nov 2026 on the ACA-2523 conflict.
+    expect(review.except).toEqual({});
+    for (const key of ["familyConsent.point.storage.body", "familyConsent.point.processing.body"])
+      expect(looksLegal(key, en[key] ?? ""), key).toBe(true);
   });
 
   it("a reviewed key names a known language, an existing key and its sign-off", () => {

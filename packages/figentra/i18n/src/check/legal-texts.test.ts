@@ -79,18 +79,16 @@ describe("legal and consent texts stay in the approved language in machine-trans
       expect(why.length, key).toBeGreaterThan(10);
   });
 
-  it("the exceptions are exactly the two family consent keys a ruling puts in every language", () => {
-    // Held to docs/policies/ai-consent-texts.md per language by family-consent-wording.test.ts.
-    expect(Object.keys(legal.except).sort()).toEqual(
-      Object.values(FAMILY_CONSENT_WORDING_KEYS).sort(),
-    );
-    for (const [key, why] of Object.entries(legal.except)) {
-      expect(key in en, key).toBe(true);
-      expect(why, key).toContain("CTO ruling");
-    }
+  it("no exceptions: the family consent points show English too until a native review", () => {
+    // CTO ruling of 29 Nov 2026 on the ACA-2523 conflict: every family still sees both points,
+    // in English while the catalogue is machine-translated (family-consent-wording.test.ts).
+    expect(legal.except).toEqual({});
+    const keys = new Set(legalTextKeys(en, legal));
+    for (const key of Object.values(FAMILY_CONSENT_WORDING_KEYS))
+      expect(keys.has(key), key).toBe(true);
   });
 
-  it("every catalogue key docs/policies/ai-consent-texts.md names is a legal text or an exception", () => {
+  it("every catalogue key docs/policies/ai-consent-texts.md names is a legal text", () => {
     const doc = readFileSync(join(ROOT, "docs/policies/ai-consent-texts.md"), "utf8");
     const named = [...new Set(doc.match(/[A-Za-z][\w-]*(?:\.[\w-]+)+/g) ?? [])].filter(
       (t) => t in en,
@@ -116,7 +114,7 @@ describe("legal and consent texts stay in the approved language in machine-trans
       "setting.legal.foundingAgreement.version",
     ])
       expect(keys.has(key), key).toBe(true);
-    expect(keys.has("familyConsent.point.storage.body")).toBe(false);
+    expect(keys.has("familyConsent.point.storage.body")).toBe(true);
   });
 
   it("the guard reports a legal key translated in a catalogue, and nothing else", () => {

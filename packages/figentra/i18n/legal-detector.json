@@ -855,8 +855,5 @@
       ]
     }
   ],
-  "except": {
-    "familyConsent.point.storage.body": "pending CTO ruling 29 Nov (ACA-2523 conflict)",
-    "familyConsent.point.processing.body": "pending CTO ruling 29 Nov (ACA-2523 conflict)"
-  }
+  "except": {}
 }

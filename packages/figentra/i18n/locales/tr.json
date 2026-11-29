@@ -33062,8 +33062,6 @@
   "console.assistant.mention.kind.team": "Takım",
   "console.assistant.mention.kind.session": "Seans",
   "console.assistant.dictation.start": "Dikte et (bu cihazda)",
-  "familyConsent.point.storage.body": "Verileriniz Katar’da (Doha) saklanır.",
-  "familyConsent.point.processing.body": "Bazı özellikler verileri Katar dışında işler: yapay zekâ özellikleri İsveç’te (Amazon Bedrock) ve ABD’de (Anthropic), video analizi ise Hollanda’da (Google Cloud). Yalnızca sonuçlar saklanır ve bunlar Katar’da depolanır.",
   "console.familyConsent.title": "Aile verileri onayı",
   "console.familyConsent.description": "Her ailenin, çocuklarının verilerinin nasıl kullanıldığını ve nerede işlendiğini onaylayıp onaylamadığı. Aileler uygulamada veya konsolda yanıt verir; personel bunu değiştiremez.",
   "console.familyConsent.version": "Güncel sürüm {version}",

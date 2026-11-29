@@ -6,6 +6,7 @@
  */
 export {
   defineLocales,
+  legalTextWords,
   machineTranslatedLocales,
   type LocaleDefinition,
   type LocaleReview,

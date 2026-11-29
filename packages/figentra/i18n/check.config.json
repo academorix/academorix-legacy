@@ -206,10 +206,7 @@
       "setting.marketing.website.showMe.description": "consent statement: a coach agrees to appear on the public website",
       "console.myProfile.website.showMe": "consent statement: a coach agrees to appear on the public website"
     },
-    "except": {
-      "familyConsent.point.storage.body": "CTO ruling of 28 Nov 2026 (ACA-2523): written in every app language; family-consent-wording.test.ts holds each language to the line docs/policies/ai-consent-texts.md copies, and data-hosting-claims.test.ts names exactly these two keys",
-      "familyConsent.point.processing.body": "CTO ruling of 28 Nov 2026 (ACA-2523): written in every app language; family-consent-wording.test.ts holds each language to the line docs/policies/ai-consent-texts.md copies, and data-hosting-claims.test.ts names exactly these two keys"
-    }
+    "except": {}
   },
   "allowIdentical": [
     "console.care.safety.kit.consentKind.ai",

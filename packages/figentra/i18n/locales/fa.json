@@ -33001,8 +33001,6 @@
   "console.assistant.mention.kind.team": "تیم",
   "console.assistant.mention.kind.session": "جلسه",
   "console.assistant.dictation.start": "دیکته (روی این دستگاه)",
-  "familyConsent.point.storage.body": "داده‌های شما در قطر (دوحه) ذخیره می‌شود.",
-  "familyConsent.point.processing.body": "برخی قابلیت‌ها داده‌ها را خارج از قطر پردازش می‌کنند: قابلیت‌های هوش مصنوعی در سوئد (Amazon Bedrock) و ایالات متحده (Anthropic)، و تحلیل ویدیو در هلند (Google Cloud). فقط نتایج نگه داشته می‌شوند و در قطر ذخیره می‌شوند.",
   "console.familyConsent.title": "موافقت با داده‌های خانواده",
   "console.familyConsent.description": "اینکه آیا هر خانواده با نحوهٔ استفاده از داده‌های فرزندانش و محل پردازش آن موافقت کرده است. خانواده‌ها در اپ یا کنسول پاسخ می‌دهند؛ کارکنان نمی‌توانند آن را تغییر دهند.",
   "console.familyConsent.version": "نسخهٔ فعلی {version}",

@@ -33062,8 +33062,6 @@
   "console.assistant.mention.kind.team": "Team",
   "console.assistant.mention.kind.session": "Einheit",
   "console.assistant.dictation.start": "Diktieren (auf diesem Gerät)",
-  "familyConsent.point.storage.body": "Ihre Daten werden in Katar (Doha) gespeichert.",
-  "familyConsent.point.processing.body": "Einige Funktionen verarbeiten Daten außerhalb von Katar: KI-Funktionen in Schweden (Amazon Bedrock) und den USA (Anthropic) sowie die Videoanalyse in den Niederlanden (Google Cloud). Nur die Ergebnisse werden aufbewahrt, und sie werden in Katar gespeichert.",
   "console.familyConsent.title": "Einwilligung zu Familiendaten",
   "console.familyConsent.description": "Ob jede Familie zugestimmt hat, wie die Daten ihrer Kinder verwendet und wo sie verarbeitet werden. Familien antworten in der App oder in der Konsole; Mitarbeitende können das nicht ändern.",
   "console.familyConsent.version": "Aktuelle Version {version}",

@@ -118,6 +118,16 @@ export function defineLocales<const D extends Readonly<Record<string, LocaleDefi
   };
 }
 
+/**
+ * Whose words a catalogue shows for legal and consent text (CTO ruling of 29 Nov 2026):
+ * "approved" (the approved language, English) while it is machine-translated, "own" (its own
+ * translation) once a native reader signed it off. A catalogue with nothing recorded keeps its own
+ * words: those translations predate the review mark (the family consent points, ACA-2523).
+ */
+export function legalTextWords(locale: Pick<ResolvedLocale, "review">): "approved" | "own" {
+  return locale.review === "machine" ? "approved" : "own";
+}
+
 /** The codes whose catalogue is machine-translated and waits for a native review, in list order. */
 export function machineTranslatedLocales<L extends string>(set: LocaleSet<L>): L[] {
   return set

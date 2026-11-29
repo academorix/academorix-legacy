@@ -33001,8 +33001,6 @@
   "console.assistant.mention.kind.team": "Team",
   "console.assistant.mention.kind.session": "Sesyon",
   "console.assistant.dictation.start": "Mag-dictate (sa device na ito)",
-  "familyConsent.point.storage.body": "Naka-store ang iyong data sa Qatar (Doha).",
-  "familyConsent.point.processing.body": "May ilang feature na nagpoproseso ng data sa labas ng Qatar: ang mga AI feature sa Sweden (Amazon Bedrock) at sa United States (Anthropic), at ang video analysis sa Netherlands (Google Cloud). Ang mga resulta lang ang itinatago, at naka-store ang mga ito sa Qatar.",
   "console.familyConsent.title": "Pahintulot sa data ng pamilya",
   "console.familyConsent.description": "Kung pumayag ang bawat pamilya kung paano ginagamit ang data ng kanilang mga anak at saan ito pinoproseso. Sumasagot ang mga pamilya sa app o sa console; hindi ito mababago ng staff.",
   "console.familyConsent.version": "Kasalukuyang bersyon {version}",

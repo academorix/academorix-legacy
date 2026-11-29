@@ -91,7 +91,16 @@ jobs:
           tar -xzf "$dir/$tgz" -C "$dir" gitleaks
           echo "$dir" >> "$GITHUB_PATH"
       - name: Secret scan
-        run: bash tools/scripts/full-checks.sh secrets
+        # tools/scripts/scan-train-commits.sh and ci/scripts/secret-scan.sh take their bases only as immutable shas (CTO
+        # hook ruling 28 Nov, ACA-2654): resolved here, in this fresh checkout, from the branches a train lands on.
+        # full-checks.sh secrets runs both scanners as the first base (origin/development) has them, never the train's.
+        # GITLEAKS: the binary checked above, by absolute path (the scanners never resolve it in the checkout).
+        run: |
+          bases=""
+          for ref in origin/development origin/main; do
+            if sha="$(git rev-parse --verify --quiet "${ref}^{commit}")"; then bases="$bases $sha"; fi
+          done
+          GITLEAKS="$RUNNER_TEMP/gitleaks/gitleaks" SECRETS_BASE="${bases# }" bash tools/scripts/full-checks.sh secrets
 
   pilot:
     name: full-checks pilot

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* Tests for tools/runway/src/secrets.mjs (node:test, temp-directory fixtures, a fake fetch).
- * Run: node --test tools/ci/runway-secrets.test.mjs
+/* Tests for packages/academorix/cli/src/core/runway/src/secrets.function.mjs (node:test, temp-directory fixtures, a fake fetch).
+ * Run: node --test packages/academorix/cli/__tests__/runway/runway-secrets.test.mjs
  * The point of the online cases: the fake API answers with VALUES and a token, and none of them may
  * appear in the returned object, the text or the JSON output, or in an error. */
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { loadRoot, loadUnits } from "./runway-lib.mjs";
+import { loadRoot, loadUnits } from "../../src/core/runway/runway-lib.function.mjs";
 import {
   checkSecretsOffline,
   checkSecretsOnline,
@@ -19,10 +19,25 @@ import {
   expectedByFolder,
   formatOffline,
   formatOnline,
-} from "../runway/src/secrets.mjs";
+} from "../../src/core/runway/src/secrets.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "..", "..", "tools", "runway", "src", "secrets.mjs");
+const script = join(
+  here,
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  "packages",
+  "academorix",
+  "cli",
+  "src",
+  "core",
+  "runway",
+  "src",
+  "secrets.function.mjs",
+);
 
 const VALUE_A = "sk-live-VALUE-aaaa-1111";
 const VALUE_B = "sk-live-VALUE-bbbb-2222";
@@ -69,7 +84,7 @@ const clean = () => ({
   "apps/landing/runway.yaml": unitFile(
     "web",
     "  folder: /apps/web\n  ci: [CLOUDFLARE_API_TOKEN]\n  runtime: [SANITY_API_READ_TOKEN]\n  manual: [ResendApiKey]",
-    "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n    script: tools/scripts/deploy-frontends.sh\n",
+    "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n    script: packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh\n",
   ),
   "services/runway.yaml": unitFile(
     "backend",
@@ -479,7 +494,7 @@ test("cli: a bad --env or --format is a usage error", () => {
 });
 
 test("the real tree passes offline", () => {
-  const repo = join(here, "..", "..");
+  const repo = join(here, "..", "..", "..", "..", "..");
   const r = run(["--root", repo]);
   assert.equal(r.code, 0, r.out);
 });

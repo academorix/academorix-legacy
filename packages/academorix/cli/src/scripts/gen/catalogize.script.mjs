@@ -3,10 +3,10 @@
  * Owner rule (16 Nov 2026): no package.json holds the version of any package. Every external dependency says "catalog:" and its version
  * lives once, in pnpm-workspace.yaml. Internal packages keep "workspace:".
  *
- *   node tools/scripts/catalogize.mjs --report   what would move, and every package that has more than one version (writes nothing)
- *   node tools/scripts/catalogize.mjs            move every version into pnpm-workspace.yaml (`catalog:`; a second version of the same package
+ *   node packages/academorix/cli/bin/academorix.mjs check catalog --report   what would move, and every package that has more than one version (writes nothing)
+ *   node packages/academorix/cli/bin/academorix.mjs check catalog            move every version into pnpm-workspace.yaml (`catalog:`; a second version of the same package
  *                                                goes to the named catalog `legacy`, a third to `legacy2`, and is reported)
- *   node tools/scripts/catalogize.mjs --check    exit 1 and list any package.json dependency that is not "catalog:" or "workspace:" (the guard)
+ *   node packages/academorix/cli/bin/academorix.mjs check catalog --check    exit 1 and list any package.json dependency that is not "catalog:" or "workspace:" (the guard)
  *
  * Covers dependencies, devDependencies, peerDependencies and optionalDependencies. Left as they are and reported: link:, file:, git and URL
  * specs (they cannot be in a catalog).
@@ -66,7 +66,7 @@ if (mode === "check") {
     console.error(
       `catalog rule broken: ${bad.length} dependencies hold a version in a package.json (must be "catalog:" or "workspace:"):\n  ${bad.slice(0, 40).join("\n  ")}${bad.length > 40 ? `\n  ... and ${bad.length - 40} more` : ""}`,
     );
-    console.error("Fix: node tools/scripts/catalogize.mjs");
+    console.error("Fix: node packages/academorix/cli/bin/academorix.mjs check catalog");
     process.exit(1);
   }
   console.log(

@@ -7,7 +7,7 @@
 // deployed; it stops only the processes it started.
 //
 // Each app has a small `scripts/worker-smoke.mjs` that calls `runWorkerSmoke` with its checks
-// (`pnpm --filter <app> smoke:cf`, after `build:cf`). tools/scripts/deploy-frontends.sh runs it
+// (`pnpm --filter <app> smoke:cf`, after `build:cf`). packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh runs it
 // between the build and the deploy; SKIP_WORKER_SMOKE=1 skips it there.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // RLS audit against the LOCAL databases of `encore run` (TASKLIST L.4 / BL 1.6).
 //
-//   node tools/scripts/rls-audit/run.mjs            # every database a service declares (new SQLDatabase("name"), found by content)
-//   node tools/scripts/rls-audit/run.mjs people iam # just these
+//   node packages/academorix/cli/bin/academorix.mjs check run            # every database a service declares (new SQLDatabase("name"), found by content)
+//   node packages/academorix/cli/bin/academorix.mjs check run people iam # just these
 //
 // Runs rls-verify.sql (catalog reads only) on each database and prints every table with a
 // tenant_id that lacks ENABLE, FORCE or an app.tenant_id policy. Exit 1 when any table fails.
@@ -16,9 +16,9 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { databaseNames } from "../lib/encore-databases.mjs";
+import { databaseNames } from "../../../core/api/encore-databases.function.mjs";
 
-const root = fileURLToPath(new URL("../../..", import.meta.url));
+const root = fileURLToPath(new URL("../../../../../../..", import.meta.url));
 const services = join(root, "services");
 const sql = readFileSync(fileURLToPath(new URL("rls-verify.sql", import.meta.url)), "utf8");
 const pg = createRequire(join(services, "package.json"))("pg");

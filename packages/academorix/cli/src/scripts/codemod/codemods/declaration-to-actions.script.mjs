@@ -2,9 +2,9 @@
 // Codemod: a service's inline `endpoints: [...]` -> one `*.action.ts` / `*.query.ts` file per endpoint
 // (docs/plans/encore-declaration-format-2026-11.md, section 4.2).
 //
-//   node tools/scripts/codemods/declaration-to-actions.mjs academy/structure platform/forms --dry-run
-//   node tools/scripts/codemods/declaration-to-actions.mjs --all --write
-//   node tools/scripts/codemods/declaration-to-actions.mjs --all --check
+//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions academy/structure platform/forms --dry-run
+//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --write
+//   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --check
 //
 // Modes (one of them; none = --dry-run):
 //   --dry-run  do everything, including the proof, and write nothing; print the key table and the files
@@ -50,20 +50,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { findDeclarations, generate, oxfmt } from "../gen-service.mjs";
-import { canonicalJson, parseDeclaration } from "../lib/gen-service/declaration.mjs";
-import { emitAll } from "../lib/gen-service/emit.mjs";
-import { loadTypeScript } from "../lib/handler-facts.mjs";
-import { camel, kebab, walkFolder } from "../lib/gen-service/read-service.mjs";
+import { findDeclarations, generate, oxfmt } from "../../gen/gen-service.script.mjs";
+import { canonicalJson, parseDeclaration } from "../../../core/gen/declaration.function.mjs";
+import { emitAll } from "../../../core/gen/emit.function.mjs";
+import { loadTypeScript } from "../../../core/api/handler-facts.function.mjs";
+import { camel, kebab, walkFolder } from "../../../core/gen/read-service.function.mjs";
 import {
   convertServiceFile,
   endpointComments,
   layoutDir,
   printEndpointFile,
   proposeKey,
-} from "../lib/gen-service/write-format.mjs";
+} from "../../../core/gen/write-format.function.mjs";
 
-const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 
 /**
  * The five corrections the reviewer asked for on the rule's proposals (Appendix A), by `<service>:<name>`.

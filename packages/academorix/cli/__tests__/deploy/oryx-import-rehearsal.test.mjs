@@ -16,7 +16,7 @@ import {
   guardiansCsv,
   staffCsv,
   teamsCsv,
-} from "../oryx-import-rehearsal.mjs";
+} from "../../src/scripts/deploy/oryx-import-rehearsal.script.mjs";
 
 const rows = (csv) => csv.split("\n").slice(1);
 
@@ -58,7 +58,9 @@ test("the script writes the five files into the folder it is given", () => {
   const dir = mkdtempSync(join(tmpdir(), "oryx-"));
   try {
     execFileSync("node", [
-      fileURLToPath(new URL("../oryx-import-rehearsal.mjs", import.meta.url)),
+      fileURLToPath(
+        new URL("../../src/scripts/deploy/oryx-import-rehearsal.script.mjs", import.meta.url),
+      ),
       "--out",
       dir,
     ]);

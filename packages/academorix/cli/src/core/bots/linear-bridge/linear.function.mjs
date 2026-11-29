@@ -2,8 +2,8 @@
 // It lists what is delegated to the bot, posts progress, moves status and links a PR. It never closes an
 // issue: moveState refuses Done, Completed and Canceled (by name and by the state's type); Done follows
 // the train landing, set by a human or the lead. Nothing here prints a token.
-import { getAppToken, forgetToken } from "./token.mjs";
-import { RefusedError, assertSendable, assertSendableUrl } from "./safety.mjs";
+import { getAppToken, forgetToken } from "./token.function.mjs";
+import { RefusedError, assertSendable, assertSendableUrl } from "./safety.function.mjs";
 
 export const GRAPHQL_URL = "https://api.linear.app/graphql";
 

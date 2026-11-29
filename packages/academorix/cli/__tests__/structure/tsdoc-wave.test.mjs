@@ -5,7 +5,11 @@
 // Governing contract: Stackra ADR 0007
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { docSentence, sentenceFor, withTsdoc } from "../tsdoc-wave.mjs";
+import {
+  docSentence,
+  sentenceFor,
+  withTsdoc,
+} from "../../src/scripts/structure/tsdoc-wave.script.mjs";
 
 const WITH_DOC =
   'import { defineQuery } from "x";\n\nexport const listPasses = defineQuery({\n  key: "pass.list",\n  doc: "`GET /wallet/passes` - the holder\'s passes. Newest first.",\n  endpoint: { method: "GET", path: "/wallet/passes" },\n});\n';

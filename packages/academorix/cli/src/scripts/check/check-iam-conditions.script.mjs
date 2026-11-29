@@ -15,8 +15,8 @@
 // attribute conditions (`--attribute-condition`, `assertion.*`) are a different CEL dialect and are not IAM
 // Conditions, so they are out of scope.
 //
-//   node tools/ci/check-iam-conditions.mjs [<root>] [--list]   (default root: the repository's infra/;
-//   --list prints every site; the test runs in `pnpm ci:scripts:test`)
+//   node packages/academorix/cli/bin/academorix.mjs check iam-conditions [<root>] [--list]   (default root: the repository's infra/;
+//   --list prints every site; the test runs in `pnpm academorix test ci`)
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -249,7 +249,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const list = args.includes("--list");
   const rootArg = args.find((a) => !a.startsWith("--"));
-  const root = resolve(rootArg ?? fileURLToPath(new URL("../../infra", import.meta.url)));
+  const root = resolve(
+    rootArg ?? fileURLToPath(new URL("../../../../../../infra", import.meta.url)),
+  );
   const sites = iamConditionSites(root);
   const bad = sites.filter((s) => s.rejected.length);
   for (const s of list ? sites : bad) {

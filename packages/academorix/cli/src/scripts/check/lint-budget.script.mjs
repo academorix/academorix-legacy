@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Lint warning ratchet: a per-package budget of oxlint warnings that may only go down.
 //
-//   node tools/ci/lint-budget.mjs                  check: a package over its budget fails
-//   node tools/ci/lint-budget.mjs --write          lower budgets to today's counts (never raises one); creates the file
-//   node tools/ci/lint-budget.mjs --diagnostics f  read oxlint's `--format json` output from a file (tests, dry runs)
-//   pnpm lint:budget                                 (verify and CI's repository checks run it)
+//   node packages/academorix/cli/bin/academorix.mjs check lint-budget                  check: a package over its budget fails
+//   node packages/academorix/cli/bin/academorix.mjs check lint-budget --write          lower budgets to today's counts (never raises one); creates the file
+//   node packages/academorix/cli/bin/academorix.mjs check lint-budget --diagnostics f  read oxlint's `--format json` output from a file (tests, dry runs)
+//   pnpm academorix check lint-budget                                 (verify and CI's repository checks run it)
 //
 // One oxlint run over the repository, with the root config every package's `lint` script uses, grouped by workspace
-// package (pnpm-workspace.yaml). The committed tools/ci/lint-budget.json holds today's count per package:
+// package (pnpm-workspace.yaml). The committed packages/academorix/cli/src/config/check/lint-budget.json holds today's count per package:
 //   - a package over its budget fails (a new warning, or a new package with any warning: a new package starts at 0);
 //   - a package under its budget passes and says so: lower the budget with --write in the same pull request;
 //   - a budget of 0 means every warning in that package is an error (the package is clean and stays clean).
@@ -18,8 +18,8 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const BUDGET_FILE = join(root, "tools/ci/lint-budget.json");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+const BUDGET_FILE = join(root, "packages/academorix/cli/src/config/check/lint-budget.json");
 
 /** Workspace package directories (relative to root) from pnpm-workspace.yaml's `packages:` globs. */
 export function workspaceDirs(dir = root) {

@@ -11,17 +11,21 @@ import {
   changedMigrations,
   report,
   statements,
-} from "./check-migration-safety.mjs";
+} from "../../src/scripts/check/check-migration-safety.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = join(here, "../..");
-const fx = (n) => join(here, "migration-safety-fixtures", n);
+const repo = join(here, "../../../../..");
+const fx = (n) => join(here, "../fixtures/check/migration-safety-fixtures", n);
 const read = (f) => readFileSync(f, "utf8");
 const rules = (f) => analyse(read(fx(f)), f).map((x) => x.rule);
 const cli = (...args) =>
-  spawnSync(process.execPath, [join(here, "check-migration-safety.mjs"), ...args], {
-    encoding: "utf8",
-  });
+  spawnSync(
+    process.execPath,
+    [join(here, "../../src/scripts/check/check-migration-safety.script.mjs"), ...args],
+    {
+      encoding: "utf8",
+    },
+  );
 
 test("every advisory kind is reported, with its line, and none of them blocks", () => {
   const found = analyse(read(fx("warn-only.up.sql")), "warn-only.up.sql");

@@ -1,4 +1,4 @@
-// node --test tools/scripts/cast-baseline.test.mjs  (pnpm casts:baseline:test)
+// node --test packages/academorix/cli/__tests__/check/cast-baseline.test.mjs  (pnpm academorix test check)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -14,11 +14,11 @@ import {
   stripComments,
   totals,
   workspaceOf,
-} from "./cast-baseline.mjs";
+} from "../../src/scripts/check/cast-baseline.script.mjs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 // ---- fixtures, in memory -------------------------------------------------------------------
 const FILES = {
@@ -146,7 +146,7 @@ test("a rise warns, a fall is info and fixable, a new workspace is info", () => 
   const fell = list.find((f) => f.rule === "cast-count-fell");
   assert.equal(fell.severity, "info");
   assert.equal(fell.fixable, true);
-  assert.match(fell.fix, /pnpm casts:baseline/);
+  assert.match(fell.fix, /pnpm academorix check casts/);
   assert.match(fell.message, /baseline 5, now 1/);
   const fresh = list.find((f) => f.rule === "workspace-new");
   assert.match(fresh.message, /apps\/console/);

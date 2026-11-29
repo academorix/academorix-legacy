@@ -8,11 +8,15 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { bannedReason, packageJsonDeps, pythonDeps } from "./check-ai-deps.mjs";
+import {
+  bannedReason,
+  packageJsonDeps,
+  pythonDeps,
+} from "../../src/scripts/check/check-ai-deps.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "check-ai-deps.mjs");
-const repo = join(here, "..", "..");
+const script = join(here, "../../src/scripts/check/check-ai-deps.script.mjs");
+const repo = join(here, "..", "..", "..", "..", "..");
 
 const run = (root) => {
   const r = spawnSync(process.execPath, [script, "--root", root], { encoding: "utf8" });

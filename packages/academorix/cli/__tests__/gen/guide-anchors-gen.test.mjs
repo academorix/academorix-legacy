@@ -7,8 +7,9 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const { buildManifest, collectAnchors, render } = await import("./guide-anchors-gen.mjs");
-const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const { buildManifest, collectAnchors, render } =
+  await import("../../src/scripts/gen/guide-anchors-gen.script.mjs");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 function fixture(files) {
   const dir = mkdtempSync(join(tmpdir(), "guide-anchors-"));

@@ -4,7 +4,7 @@
 // reason, in the words services/venue/facilities, academy/calendar-sync and platform/activity use in
 // their `handWritten` lists, plus a stable id the dry run counts by)?
 //
-// The standard shape (the order of the wrapper in tools/scripts/lib/gen-service/emit.mjs):
+// The standard shape (the order of the wrapper in packages/academorix/cli/src/core/gen/emit.function.mjs):
 //
 //   export const NAME = api(
 //     { expose: true, auth: true, method, path[, tags] },
@@ -28,9 +28,9 @@
 //
 // Everything else is "hand" with one reason. A reason is a sentence a person can act on.
 import { posix } from "node:path";
-import { readTypeText, unwrap } from "../../lib/gen-service/declaration.mjs";
-import { GLOBAL_TYPES, HTTP_TAGS, OP_PLACEHOLDER } from "../../lib/gen-service/registry.mjs";
-import { optionSensitive } from "./sensitive.mjs";
+import { readTypeText, unwrap } from "../../../gen/declaration.function.mjs";
+import { GLOBAL_TYPES, HTTP_TAGS, OP_PLACEHOLDER } from "../../../gen/registry.function.mjs";
+import { optionSensitive } from "./sensitive.function.mjs";
 
 // ---- the reasons --------------------------------------------------------------------------------
 
@@ -994,7 +994,10 @@ function analyseApi(ts, ctx) {
         const j = posix.normalize(
           posix.join(posix.dirname(ctx.rel) === "." ? "" : posix.dirname(ctx.rel), spec),
         );
-        from = j === ".." || j.startsWith("../") ? j : `./${j}`;
+        from =
+          j === ".." || j.startsWith("../")
+            ? j
+            : `../../../../scripts/codemod/codemods/to-declaration.script${j}`;
       }
       if (!fromImport.has(from)) fromImport.set(from, []);
       fromImport.get(from).push(n);

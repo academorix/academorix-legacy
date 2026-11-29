@@ -4,8 +4,8 @@
 # suite (the commit already passed it on main) and rolls that SHA out; prod waits for the
 # production environment's approval. Needs `gh` logged in with workflow scope.
 #
-#   bash tools/scripts/rollback-backend.sh staging <full-sha>
-#   bash tools/scripts/rollback-backend.sh prod <full-sha>      # asks you to type "prod"
+#   node packages/academorix/cli/bin/academorix.mjs deploy rollback-backend staging <full-sha>
+#   node packages/academorix/cli/bin/academorix.mjs deploy rollback-backend prod <full-sha>      # asks you to type "prod"
 #
 # Find the previous good SHA with the Encore MCP `rollout_list`, or the release notes.
 set -euo pipefail

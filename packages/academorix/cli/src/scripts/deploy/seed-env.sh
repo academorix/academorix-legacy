@@ -3,7 +3,7 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/lib/seed/policy.ts); this script refuses it too.
 #
-#   bash tools/scripts/seed-env.sh <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--no-wait]
+#   node packages/academorix/cli/bin/academorix.mjs deploy seed-env <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups

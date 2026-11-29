@@ -1,5 +1,5 @@
 // Self-check for figbot: argument parsing, JWT shape/signature, and that the manifests keep the
-// "no Actions, no webhook" rule. Throwaway key, no network. Run: node --test tools/bots/figbot.test.mjs
+// "no Actions, no webhook" rule. Throwaway key, no network. Run: node --test packages/academorix/cli/__tests__/bots/figbot.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const figbot = (args, input) =>
-  spawnSync(join(here, "figbot"), args, {
+  spawnSync(join(here, "../../src/scripts/bots/figbot"), args, {
     input,
     encoding: "utf8",
     env: { ...process.env, FIGBOT_ROOT: "/nonexistent" },
@@ -58,7 +58,7 @@ test("secret names match the runbook's list", () => {
   const names = figbot(["_names"]).stdout.trim().split("\n");
   assert.equal(names.length, 14);
   assert.ok(names.includes("FIGBOT_RETAIL_OS_GH_PRIVATE_KEY"));
-  const runbook = readFileSync(join(here, "../../docs/runbooks/bots.md"), "utf8");
+  const runbook = readFileSync(join(here, "../../../../../docs/runbooks/bots.md"), "utf8");
   for (const n of names)
     assert.match(
       runbook,
@@ -68,7 +68,9 @@ test("secret names match the runbook's list", () => {
 
 test("manifests: right permissions, no Actions/workflows, webhook inactive", () => {
   for (const p of PRODUCTS) {
-    const m = JSON.parse(readFileSync(join(here, `github-app-${p}.json`), "utf8"));
+    const m = JSON.parse(
+      readFileSync(join(here, "../../src/config/bots", `github-app-${p}.json`), "utf8"),
+    );
     assert.deepEqual(m.default_permissions, {
       contents: "write",
       pull_requests: "write",
@@ -83,8 +85,8 @@ test("manifests: right permissions, no Actions/workflows, webhook inactive", () 
 });
 
 test("figbot's icon table matches icons.json", () => {
-  const icons = JSON.parse(readFileSync(join(here, "icons.json"), "utf8"));
-  const src = readFileSync(join(here, "figbot"), "utf8");
+  const icons = JSON.parse(readFileSync(join(here, "../../src/config/bots/icons.json"), "utf8"));
+  const src = readFileSync(join(here, "../../src/scripts/bots/figbot"), "utf8");
   for (const p of PRODUCTS)
     assert.match(
       src,

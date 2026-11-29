@@ -2,9 +2,9 @@
 # Auth end to end: every sign-in, session, academy-switch, second-factor and operator-gate
 # scenario against a running local backend, with one pass / fail table and a findings report.
 #
-#   tools/scripts/auth-e2e.sh                 all auth scenarios (auth, identity, support specs)
-#   tools/scripts/auth-e2e.sh -g "email link" only the scenarios whose name matches
-#   tools/scripts/auth-e2e.sh --rate <url>    throttling check against STAGING only
+#   packages/academorix/cli/src/scripts/api/auth-e2e.sh                 all auth scenarios (auth, identity, support specs)
+#   packages/academorix/cli/src/scripts/api/auth-e2e.sh -g "email link" only the scenarios whose name matches
+#   packages/academorix/cli/src/scripts/api/auth-e2e.sh --rate <url>    throttling check against STAGING only
 #                                             (sign-in limits are off on a local backend)
 #
 # Environment
@@ -35,7 +35,7 @@
 # A case where every request was unreachable (000) fails; it never reads as "not throttled".
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
 
 # The staging API hosts (docs/runbooks/review-loop.md): staging today, staging-aws after the
 # cutover, and their Encore URLs. Nothing else, and never a production host.

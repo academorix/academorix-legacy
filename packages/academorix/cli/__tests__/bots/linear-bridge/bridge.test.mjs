@@ -5,12 +5,25 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 const read = readFileSync;
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clearTokenCache } from "../token.mjs";
-import { createSeenStore, nudgeText, parseLaneList, pickLane, poll } from "../bridge.mjs";
-import { createLinear } from "../linear.mjs";
-import { lanesFor } from "../roles.mjs";
-import { run } from "../cli.mjs";
-import { DUMMY, LANE_LIST, fakeDispatcher, fakeEnv, fakeLinear, issueNode } from "./fixtures.mjs";
+import { clearTokenCache } from "../../../src/core/bots/linear-bridge/token.function.mjs";
+import {
+  createSeenStore,
+  nudgeText,
+  parseLaneList,
+  pickLane,
+  poll,
+} from "../../../src/core/bots/linear-bridge/bridge.function.mjs";
+import { createLinear } from "../../../src/core/bots/linear-bridge/linear.function.mjs";
+import { lanesFor } from "../../../src/core/bots/linear-bridge/roles.function.mjs";
+import { run } from "../../../src/scripts/bots/linear-bridge/cli.script.mjs";
+import {
+  DUMMY,
+  LANE_LIST,
+  fakeDispatcher,
+  fakeEnv,
+  fakeLinear,
+  issueNode,
+} from "../../fixtures/bots/linear-bridge/__tests__/fixtures.mjs";
 
 beforeEach(() => clearTokenCache());
 
@@ -290,13 +303,23 @@ test("cli: refusal rules and usage errors exit 3 and 2 without a request", async
 });
 
 test("the package script exists and only bridge.mjs writes a file (seen.json)", () => {
-  const pkg = JSON.parse(read(new URL("../../../../package.json", import.meta.url), "utf8"));
-  assert.equal(pkg.scripts["bots:linear-bridge"], "node tools/bots/linear-bridge/cli.mjs");
+  const pkg = JSON.parse(read(new URL("../../../../../../package.json", import.meta.url), "utf8"));
+  assert.equal(
+    pkg.scripts["bots:linear-bridge"],
+    undefined,
+    "the root script is gone: bots linear-bridge is a command",
+  );
   // the only file the bridge writes is seen.json, from bridge.mjs
-  for (const f of ["token.mjs", "linear.mjs", "cli.mjs", "safety.mjs", "dispatcher.mjs"])
+  for (const f of [
+    "core/bots/linear-bridge/token.function.mjs",
+    "core/bots/linear-bridge/linear.function.mjs",
+    "scripts/bots/linear-bridge/cli.script.mjs",
+    "core/bots/linear-bridge/safety.function.mjs",
+    "core/bots/linear-bridge/dispatcher.function.mjs",
+  ])
     assert.ok(
       !/writeFile|appendFile|createWriteStream/.test(
-        read(new URL(`../${f}`, import.meta.url), "utf8"),
+        read(new URL(`../../../src/${f}`, import.meta.url), "utf8"),
       ),
       f,
     );

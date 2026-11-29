@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Move files or folders and rewrite every import that points at them (ADR 0010: moves are scripts).
 //
-//   node tools/scripts/codemods/move.mjs <moves.json> [--dry-run]
+//   node packages/academorix/cli/bin/academorix.mjs structure move <moves.json> [--dry-run]
 //
 // moves.json:
 //   {
@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const specFile = process.argv[2];
 const dry = process.argv.includes("--dry-run");
 if (!specFile || specFile.startsWith("--")) {
@@ -48,7 +48,11 @@ const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", maxB
 //   after({ root, dry, moves, mapPath, changed })                   once, after every file (string paths, configs, format)
 const rules = [];
 for (const name of spec.rules ?? [])
-  rules.push(await import(new URL(`./rules/${name}.mjs`, import.meta.url).href));
+  rules.push(
+    await import(
+      new URL(`../../../core/structure/codemods/rules/${name}.function.mjs`, import.meta.url).href
+    ),
+  );
 
 /** Old repo path → new repo path (longest matching move wins). */
 function mapPath(p) {

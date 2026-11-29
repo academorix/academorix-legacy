@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // The secrets manifest (manifest.yaml): which secret goes where. NAMES only, never a value.
 //
-//   node tools/scripts/secrets/manifest.mjs --check   exit 1 when the file is not what --write makes
+//   node packages/academorix/cli/bin/academorix.mjs secrets manifest --check   exit 1 when the file is not what --write makes
 //                                                      or a secret has no row (coverage below)
-//   node tools/scripts/secrets/manifest.mjs --write   add the Encore rows for every secret("…") in
+//   node packages/academorix/cli/bin/academorix.mjs secrets manifest --write   add the Encore rows for every secret("…") in
 //                                                      services/, drop those no code declares, sort
-//   node tools/scripts/secrets/manifest.mjs plan <dev|staging|prod> [--only NAME…] [--target T…]
+//   node packages/academorix/cli/bin/academorix.mjs secrets manifest plan <dev|staging|prod> [--only NAME…] [--target T…]
 //                                                      one |-separated line per sync call (sync.sh)
 //
 // Coverage: every secret("…") under services/, every Worker secret binding read by an app's runtime
@@ -17,7 +17,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
-export const MANIFEST_PATH = join(HERE, "manifest.yaml");
+export const MANIFEST_PATH = join(HERE, "../../config/secrets/manifest.yaml");
 export const ENVS = ["dev", "staging", "prod"];
 export const TARGETS = ["encore", "worker", "aws", "eas", "github", "box", "runtime"];
 const DEST_KEYS = ["target", "env", "at", "as", "path", "region", "min_length", "optional"];
@@ -345,9 +345,9 @@ function flow(obj, keys) {
 export const HEADER = `# Where every secret goes. NAMES only: no value is ever written here or anywhere in the repo.
 # Infisical (eu.infisical.com, project academorix-legacy) is the only place a value is typed.
 # Owner's page: docs/runbooks/secrets-sync.md
-#   bash tools/scripts/secrets/sync.sh <dev|staging|prod>           dry run: what would change
-#   bash tools/scripts/secrets/sync.sh <dev|staging|prod> --apply   copy Infisical -> every destination
-#   node tools/scripts/secrets/doctor.mjs <dev|staging|prod>        is every destination in step?
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod>           dry run: what would change
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod> --apply   copy Infisical -> every destination
+#   node packages/academorix/cli/bin/academorix.mjs secrets doctor <dev|staging|prod>        is every destination in step?
 #
 # One row per secret: name, Infisical path (\`infisical\`, per destination \`path\` when it differs), and
 # destinations: target (encore | worker | aws | eas | github | box | runtime), env (our environment:
@@ -357,7 +357,7 @@ export const HEADER = `# Where every secret goes. NAMES only: no value is ever w
 # differs), optional (unset is allowed), min_length.
 #
 # Encore rows are GENERATED from secret("…") in services/: after adding a secret run
-#   node tools/scripts/secrets/manifest.mjs --write
+#   node packages/academorix/cli/bin/academorix.mjs secrets manifest --write
 # and add its other destinations by hand. manifest.test.mjs fails while any secret("…"), Worker
 # secret binding, workflow \`secrets.X\` or sync-secrets.sh entry has no row.
 `;

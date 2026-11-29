@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Cost gate: wraps a paid command, prices it, asks the owner when the rule says so, and logs every action.
 #
-#   tools/scripts/cost-gate.sh [--who NAME] [--approval CODE] [--dry-run] -- eas build --platform ios --profile production
-#   tools/scripts/cost-gate.sh quote -- eas build --platform all       # price and question only; runs nothing, logs "quoted"
-#   tools/scripts/cost-gate.sh approve CODE                            # the OWNER, in the Build Box session; refused inside Claude Code
+#   packages/academorix/cli/src/scripts/deploy/cost-gate.sh [--who NAME] [--approval CODE] [--dry-run] -- eas build --platform ios --profile production
+#   packages/academorix/cli/src/scripts/deploy/cost-gate.sh quote -- eas build --platform all       # price and question only; runs nothing, logs "quoted"
+#   packages/academorix/cli/src/scripts/deploy/cost-gate.sh approve CODE                            # the OWNER, in the Build Box session; refused inside Claude Code
 #
 # The rule (budgets.yaml `rule`): an action above `per_action_limit_usd`, or any action once the service passed `alert_at` of its
 # monthly budget (or one that would take it past the budget), needs the owner's yes, asked as
@@ -212,7 +212,7 @@ if [ ${#reasons[@]} -gt 0 ]; then
       --arg exp "$(date -u -d "@$(( $(epoch_of "$(now_iso)") + ttl * 3600 ))" +%Y-%m-%dT%H:%M:%SZ)" \
       '{code: $code, action: $action, service: $service, cost: ($cost | tonumber), question: $q, asked_by: $who, asked_at: $at, expires: $exp}' \
       >"$approvals/pending/$code.json"
-    echo "cost-gate: refused. Owner: to approve, run in the Build Box session:  tools/scripts/cost-gate.sh approve $code"
+    echo "cost-gate: refused. Owner: to approve, run in the Build Box session:  packages/academorix/cli/src/scripts/deploy/cost-gate.sh approve $code"
     echo "cost-gate: then re-run with:  --approval $code"
     log refused "$code"
     exit 3

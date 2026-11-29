@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Backup restore drill check (backlog 1.1, docs/runbooks/backups-and-restore.md).
 //
-//   RESTORE_CHECK_URL=<staging branch URL> node tools/scripts/restore-check.mjs snapshot > snap.json
-//   RESTORE_CHECK_URL=<restored branch URL> node tools/scripts/restore-check.mjs verify snap.json
+//   RESTORE_CHECK_URL=<staging branch URL> node packages/academorix/cli/bin/academorix.mjs deploy restore-check snapshot > snap.json
+//   RESTORE_CHECK_URL=<restored branch URL> node packages/academorix/cli/bin/academorix.mjs deploy restore-check verify snap.json
 //
 // Per Encore database (names found by content under services/, or RESTORE_CHECK_DBS=a,b,c): runs ANALYZE, then
 // records every table's row estimate (pg_class.reltuples) and the latest applied migration. reltuples is read
@@ -14,7 +14,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { databaseNames } from "./lib/encore-databases.mjs";
+import { databaseNames } from "../../core/api/encore-databases.function.mjs";
 
 // ANALYZE reads every row of a table up to 300 x default_statistics_target (100) rows.
 export const SAMPLE_EXACT = 30_000;
@@ -94,7 +94,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     );
     process.exit(2);
   }
-  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const root = fileURLToPath(new URL("../../../../../..", import.meta.url));
   const dbs = process.env.RESTORE_CHECK_DBS?.split(",").filter(Boolean) ?? encoreDatabases(root);
   if (mode === "snapshot") {
     const snap = snapshot(url, dbs);

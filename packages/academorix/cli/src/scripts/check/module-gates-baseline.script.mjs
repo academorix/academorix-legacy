@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // The money catch-all's baseline, generated ONCE from the code (ACA-2583, CTO ruling 6, 28 Nov 2026).
 //
-//   node tools/scripts/module-gates-baseline.mjs           print the list it would write
-//   node tools/scripts/module-gates-baseline.mjs --write   write it, only while no baseline exists
+//   node packages/academorix/cli/bin/academorix.mjs check module-gates-baseline           print the list it would write
+//   node packages/academorix/cli/bin/academorix.mjs check module-gates-baseline --write   write it, only while no baseline exists
 //
 // Every exposed endpoint under money/commerce and money/finance must sit in a gated module row
 // (packages/academorix/api/src/flags.gates.ts: a `server` or `own` row's paths or openPaths) or be
 // one of the endpoints that already existed outside every row when the rule came in: this list.
-// tools/scripts/module-gates.mjs fails a money endpoint on neither (a new endpoint, or one in a new
+// packages/academorix/cli/src/scripts/check/module-gates.script.mjs fails a money endpoint on neither (a new endpoint, or one in a new
 // file) and a baseline entry that no longer names such an endpoint, so the list only shrinks. It is
 // never regenerated: `--write` refuses while the file exists, so the baseline can't be used to wave a
 // new endpoint through. An endpoint leaves the list by being gated (or named open in a row), moved
@@ -21,9 +21,9 @@ import {
   GATES_PATH,
   moneyEndpointsOutsideRows,
   readServiceFiles,
-} from "./module-gates.mjs";
+} from "./module-gates.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 
 /** The baseline document for the tree at `repoRoot`. */
 export async function baselineDocument(repoRoot = root) {
@@ -31,7 +31,7 @@ export async function baselineDocument(repoRoot = root) {
     pathToFileURL(join(repoRoot, GATES_PATH)).href
   );
   return {
-    rule: "ACA-2583, CTO ruling 6 (28 Nov 2026): money endpoints outside every module row on the day the rule came in. Generated once by tools/scripts/module-gates-baseline.mjs; never regenerated, only shrinks.",
+    rule: "ACA-2583, CTO ruling 6 (28 Nov 2026): money endpoints outside every module row on the day the rule came in. Generated once by packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs; never regenerated, only shrinks.",
     endpoints: moneyEndpointsOutsideRows({ gates, files: readServiceFiles(repoRoot) }),
   };
 }

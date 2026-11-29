@@ -50,7 +50,7 @@ set -euo pipefail
 # -----------------------------------------------------------------------------
 
 # Project root (two directories up from this script)
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
 
 # Infisical secrets path for developer/MCP tokens
 # See .infisical.json for folder layout:

@@ -21,15 +21,17 @@
  * check-query-keys: a file over its baseline (or a new file with any) fails; a file under it fails
  * too, so the baseline only ever shrinks (rerun with `--write`).
  *
- *   node tools/ci/check-shared-logic.mjs <dir> [<dir> …] [--write]
+ *   node packages/academorix/cli/bin/academorix.mjs check shared-logic <dir> [<dir> …] [--write]
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
 // SHARED_LOGIC_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/…).
-const repo = resolve(process.env.SHARED_LOGIC_ROOT ?? new URL("../..", import.meta.url).pathname);
+const repo = resolve(
+  process.env.SHARED_LOGIC_ROOT ?? new URL("../../../../../..", import.meta.url).pathname,
+);
 const baselinePath =
-  process.env.SHARED_LOGIC_BASELINE ?? join(repo, "tools/ci/shared-logic-baseline.json");
+  process.env.SHARED_LOGIC_BASELINE ?? join(repo, ".generated/shared-logic-baseline.json");
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const dirs = args.filter((a) => a !== "--write").map((d) => resolve(d));

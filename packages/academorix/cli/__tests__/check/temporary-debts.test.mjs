@@ -4,7 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { activeDebt, allDebts, debtReport, validateDebt } from "./temporary-debts.mjs";
+import {
+  activeDebt,
+  allDebts,
+  debtReport,
+  validateDebt,
+} from "../../src/scripts/check/temporary-debts.script.mjs";
 
 const good = {
   owner: "console-revamp",

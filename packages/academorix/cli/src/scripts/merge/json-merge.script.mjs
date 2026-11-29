@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Key-wise three-way merge for JSON objects: package.json files and the locale catalogues (goal 1, 18 Nov).
 //
-//   node tools/scripts/json-merge.mjs <base> <ours> <theirs> [-o <out>]   merge, print (or write) the result
-//   node tools/scripts/json-merge.mjs --driver %O %A %B %P               git merge driver: writes the result to %A
-//   node tools/scripts/json-merge.mjs --generated %O %A %B %P            git merge driver for generated files:
+//   node packages/academorix/cli/bin/academorix.mjs merge drivers <base> <ours> <theirs> [-o <out>]   merge, print (or write) the result
+//   node packages/academorix/cli/bin/academorix.mjs merge drivers --driver %O %A %B %P               git merge driver: writes the result to %A
+//   node packages/academorix/cli/bin/academorix.mjs merge drivers --generated %O %A %B %P            git merge driver for generated files:
 //                                                                        keeps ours, says to regenerate
-//   node tools/scripts/json-merge.mjs --install                          register both drivers in this clone's
+//   node packages/academorix/cli/bin/academorix.mjs merge drivers --install                          register both drivers in this clone's
 //                                                                        git config (attributes: .gitattributes)
 //
 // Rules, per key, recursing into objects present as objects on every side that has the key:
@@ -113,12 +113,15 @@ const read = (p) => {
 function main(argv) {
   const [mode, ...rest] = argv;
   if (mode === "--install") {
-    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-    const self = "node tools/scripts/json-merge.mjs";
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+    const self = "node packages/academorix/cli/bin/academorix.mjs merge drivers";
     const set = (k, v) => execFileSync("git", ["-C", root, "config", k, v]);
-    set("merge.json-keys.name", "key-wise JSON merge (tools/scripts/json-merge.mjs)");
+    set(
+      "merge.json-keys.name",
+      "key-wise JSON merge (packages/academorix/cli/src/scripts/merge/json-merge.script.mjs)",
+    );
     set("merge.json-keys.driver", `${self} --driver %O %A %B %P`);
-    set("merge.generated.name", "generated file: keep ours, then pnpm regen:after-merge");
+    set("merge.generated.name", "generated file: keep ours, then pnpm academorix merge regen");
     set("merge.generated.driver", `${self} --generated %O %A %B %P`);
     process.stdout.write("merge drivers json-keys and generated registered in this clone\n");
     return 0;
@@ -126,7 +129,7 @@ function main(argv) {
   if (mode === "--generated") {
     const [, , , name] = rest;
     process.stderr.write(
-      `generated file ${name ?? ""}: kept ours; run \`pnpm regen:after-merge\` before committing the merge\n`,
+      `generated file ${name ?? ""}: kept ours; run \`pnpm academorix merge regen\` before committing the merge\n`,
     );
     return 0;
   }

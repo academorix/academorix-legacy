@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Replay the generator conversion of the services on ANY base, with one command and a clean check.
 //
-//   node tools/scripts/codemods/replay-conversion.mjs [--write | --check] [--ref <base>] [service ...]
+//   node packages/academorix/cli/bin/academorix.mjs codemod replay-conversion [--write | --check] [--ref <base>] [service ...]
 //       the conversions come from the COMMITTED bundle: tools/scripts/codemods/conversions/ (one patch per service
 //       plus conversions.json: the list of ids and the parent commit the patches were cut from);
-//   node tools/scripts/codemods/replay-conversion.mjs --from <branch|sha> [--since <sha>] [--write | --check] ...
+//   node packages/academorix/cli/bin/academorix.mjs codemod replay-conversion --from <branch|sha> [--since <sha>] [--write | --check] ...
 //       the conversions come straight from the diff `--since..--from` of the lane's branch;
-//   node tools/scripts/codemods/replay-conversion.mjs --export --from <branch|sha> [--since <sha>]
+//   node packages/academorix/cli/bin/academorix.mjs codemod replay-conversion --export --from <branch|sha> [--since <sha>]
 //       cuts the committed bundle from the lane's branch (the service folder diffs, generated files included).
 //
 // What it does, per converted service (a folder holding service.declaration.ts at `--from`; or the services
@@ -46,9 +46,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../../..");
-const GEN = join(root, "tools/scripts/gen-service.mjs");
-const BUNDLE = join(here, "conversions");
+const root = resolve(here, "../../../../../../..");
+const GEN = join(root, "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs");
+const BUNDLE = join(here, "../../../config/codemod/codemods/conversions");
 const patchName = (id) => `${id.replace("/", "__")}.patch`;
 /** Test files outside the services that import a type a conversion moved (their one-line import fixes). */
 const LIB_PATHS = [

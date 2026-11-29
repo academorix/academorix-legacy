@@ -1,4 +1,4 @@
-// node --test tools/scripts/gen-service.test.mjs
+// node --test packages/academorix/cli/__tests__/gen/gen-service.test.mjs
 //
 // The generator on two fixture services (their expected output is under
 // lib/gen-service/fixtures/expected; UPDATE_FIXTURES=1 rewrites it), the three `--check`
@@ -31,15 +31,19 @@ import {
   oxfmt,
   surface,
   writeFiles,
-} from "./gen-service.mjs";
-import { KEY_FIXES, convertService, keyFor } from "./codemods/declaration-to-actions.mjs";
-import { loadTypeScript } from "./lib/handler-facts.mjs";
+} from "../../src/scripts/gen/gen-service.script.mjs";
+import {
+  KEY_FIXES,
+  convertService,
+  keyFor,
+} from "../../src/scripts/codemod/codemods/declaration-to-actions.script.mjs";
+import { loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
 import {
   canonicalJson,
   declarationHash,
   hashModel,
   parseDeclaration,
-} from "./lib/gen-service/declaration.mjs";
+} from "../../src/core/gen/declaration.function.mjs";
 import {
   camel,
   fromSpec,
@@ -48,21 +52,25 @@ import {
   readService,
   readServiceFrom,
   toSpec,
-} from "./lib/gen-service/read-service.mjs";
+} from "../../src/core/gen/read-service.function.mjs";
 import {
   layoutDir,
   lit as printLiteral,
   printEndpointFile,
   printServiceFile,
   proposeKey,
-} from "./lib/gen-service/write-format.mjs";
-import { renderSurface, surfaceOf } from "./lib/gen-service/surface.mjs";
-import { mergeRegistry, registryKey, registryRows } from "./lib/gen-service/registry-rows.mjs";
-import { applyPreset } from "./lib/gen-service/app.mjs";
-import { checkTopics, parseTopics } from "./event-versions.mjs";
+} from "../../src/core/gen/write-format.function.mjs";
+import { renderSurface, surfaceOf } from "../../src/core/gen/surface.function.mjs";
+import {
+  mergeRegistry,
+  registryKey,
+  registryRows,
+} from "../../src/core/gen/registry-rows.function.mjs";
+import { applyPreset } from "../../src/core/gen/app.function.mjs";
+import { checkTopics, parseTopics } from "../../src/scripts/events/event-versions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "../..");
+const root = join(here, "../../../../..");
 const fixtures = join(here, "lib/gen-service/fixtures");
 const ts = loadTypeScript(root);
 const temps = [];
@@ -3020,9 +3028,13 @@ describe("surface", () => {
 
 describe("command line", () => {
   const cli = (r, ...args) =>
-    spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
-      encoding: "utf8",
-    });
+    spawnSync(
+      process.execPath,
+      [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+      {
+        encoding: "utf8",
+      },
+    );
 
   test("write, check, hand edit, check; --out copies the folder; --all", () => {
     const r = goodRoot();
@@ -4051,7 +4063,7 @@ describe("the codemod declaration-to-actions", () => {
       assert.match(x.stdout, /skipped/);
       const gen = spawnSync(
         process.execPath,
-        [join(here, "gen-service.mjs"), "--root", r, "--all"],
+        [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, "--all"],
         { encoding: "utf8" },
       );
       assert.equal(gen.status, 0, gen.stdout + gen.stderr);
@@ -4074,9 +4086,13 @@ describe("the generator reads the split format from the command line", () => {
   test("--all --check on a split tree; a split service with a mistake exits 1 naming the endpoint file", () => {
     const r = splitRoot();
     const cli = (...args) =>
-      spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
-        encoding: "utf8",
-      });
+      spawnSync(
+        process.execPath,
+        [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+        {
+          encoding: "utf8",
+        },
+      );
     let x = cli("--all");
     assert.equal(x.status, 0, x.stdout + x.stderr);
     x = cli("--all", "--check");
@@ -4612,9 +4628,13 @@ describe("step G3: the new fields through the split layout", () => {
 
 describe("the command line refuses what could write outside a service or over hand-written files", () => {
   const cli = (r, ...args) =>
-    spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
-      encoding: "utf8",
-    });
+    spawnSync(
+      process.execPath,
+      [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+      {
+        encoding: "utf8",
+      },
+    );
   /** A hash of every file under a folder, names and bytes, in a fixed order. */
   function treeHash(dir) {
     const h = createHash("sha256");
@@ -4671,7 +4691,10 @@ describe("the command line refuses what could write outside a service or over ha
     assert.equal(read(db), "// hand-written\nexport const db = 1;\n", "the file is unchanged");
     x = cli(r, "academy/widgets", "--adopt");
     assert.equal(x.status, 0, x.stderr);
-    assert.match(read(db), /^\/\/ GENERATED by tools\/scripts\/gen-service\.mjs/);
+    assert.match(
+      read(db),
+      /^\/\/ GENERATED by packages\/academorix\/cli\/src\/scripts\/gen\/gen-service\.script\.mjs/,
+    );
     x = cli(r, "academy/widgets");
     assert.equal(x.status, 0, "a second write over generated files needs no flag: " + x.stderr);
   });
@@ -6041,9 +6064,13 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
 
   describe("--registry on the command line", () => {
     const cli = (r, ...args) =>
-      spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--root", r, ...args], {
-        encoding: "utf8",
-      });
+      spawnSync(
+        process.execPath,
+        [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--root", r, ...args],
+        {
+          encoding: "utf8",
+        },
+      );
     /** The gadgets fixture with `meta.resource` on two of its endpoints. */
     function gadgetsRoot() {
       const r = goodRoot();
@@ -6139,14 +6166,18 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
 
 describe("golden: the committed generated files of the repository", () => {
   test("every converted service is up to date: a changed generator or declaration without a regeneration fails here", () => {
-    const x = spawnSync(process.execPath, [join(here, "gen-service.mjs"), "--all", "--check"], {
-      cwd: root,
-      encoding: "utf8",
-    });
+    const x = spawnSync(
+      process.execPath,
+      [join(here, "../../src/scripts/gen/gen-service.script.mjs"), "--all", "--check"],
+      {
+        cwd: root,
+        encoding: "utf8",
+      },
+    );
     assert.equal(
       x.status,
       0,
-      `${x.stdout}${x.stderr}\nrun: node tools/scripts/gen-service.mjs --all`,
+      `${x.stdout}${x.stderr}\nrun: node packages/academorix/cli/src/scripts/gen/gen-service.script.mjs --all`,
     );
   });
 });
@@ -6578,7 +6609,15 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     for (const [rel, content] of Object.entries(APP("{ global_cors: {} }"))) put(r, rel, content);
     const res = spawnSync(
       process.execPath,
-      [join(here, "gen-service.mjs"), "--all", "--check", "--root", r, "--format", "json"],
+      [
+        join(here, "../../src/scripts/gen/gen-service.script.mjs"),
+        "--all",
+        "--check",
+        "--root",
+        r,
+        "--format",
+        "json",
+      ],
       { encoding: "utf8" },
     );
     assert.equal(res.status, 1, res.stderr);

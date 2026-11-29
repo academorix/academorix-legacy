@@ -1,6 +1,6 @@
 // repo-check adapter: product boundaries (17 Nov 2026), REPORT ONLY.
 //
-// Reads the unit placement (tools/scripts/data/product-units.json), the imports and the calls between
+// Reads the unit placement (packages/academorix/cli/src/config/structure/product-units.json), the imports and the calls between
 // services, and lists where one product reaches into another product's code, where the platform reaches
 // into a product, and every processor call outside the PaymentProvider seam. It never blocks: every
 // finding is `blocking: false`, and the build lane decides when a rule starts to block (PRODUCT-BOUNDARIES.md
@@ -11,10 +11,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { finding } from "../lib/findings.mjs";
-import { buildMap, foldProduct } from "../lib/product-map.mjs";
-import { isLink } from "../lib/product-map-summary.mjs";
-import { MAP_PATH, documentOf, render } from "../product-map.mjs";
+import { finding } from "./findings.function.mjs";
+import { buildMap, foldProduct } from "../structure/product-map.function.mjs";
+import { isLink } from "../structure/product-map-summary.function.mjs";
+import { MAP_PATH, documentOf, render } from "../../scripts/structure/product-map.script.mjs";
 
 const CHECK = "product-boundaries";
 
@@ -28,7 +28,7 @@ export async function run({ root }) {
         check: CHECK,
         rule: "no-placement",
         severity: "warn",
-        path: "tools/scripts/data/product-units.json",
+        path: "packages/academorix/cli/src/config/structure/product-units.json",
         message: "No unit is placed in a product.",
         fix: "Restore the placement table.",
       }),
@@ -44,7 +44,7 @@ export async function run({ root }) {
           severity: "warn",
           path: u.id,
           message: `${u.id} is not placed in a product.`,
-          fix: "Add it to tools/scripts/data/product-units.json.",
+          fix: "Add it to packages/academorix/cli/src/config/structure/product-units.json.",
         }),
       );
     else if (!placement.products.includes(p))
@@ -116,7 +116,7 @@ export async function run({ root }) {
         severity: "info",
         path: MAP_PATH,
         message: "The generated product map does not match the code.",
-        fix: "Run `node tools/scripts/product-map.mjs` and commit the file.",
+        fix: "Run `node packages/academorix/cli/bin/academorix.mjs structure product-map` and commit the file.",
         fixable: true,
       }),
     );

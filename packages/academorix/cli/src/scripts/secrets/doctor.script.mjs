@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Secrets doctor — NAMES only, never values.
 //
-//   node tools/scripts/secrets/doctor.mjs <dev|staging|prod> [--target T…] [--only NAME…]
+//   node packages/academorix/cli/bin/academorix.mjs secrets doctor <dev|staging|prod> [--target T…] [--only NAME…]
 //     For every row of manifest.yaml in that environment: is the name in Infisical (path + env), and
 //     is it at each destination (each target's list command: encore secret list, wrangler secret
 //     list, aws describe-secret, eas env:list, gh secret list)? Shows the last-updated time where the
@@ -11,15 +11,15 @@
 //     --target limits the destinations; Infisical is always checked for every row of the environment.
 //     Auth: INFISICAL_TOKEN (box-secrets, CI) or a signed-in infisical CLI; each target's own CLI.
 //
-//   node tools/scripts/secrets/doctor.mjs <dev|staging|prod> --apply-plan [--target T…] [--only NAME…]
+//   node packages/academorix/cli/bin/academorix.mjs secrets doctor <dev|staging|prod> --apply-plan [--target T…] [--only NAME…]
 //     sync.sh --apply's plan (manifest.mjs plan's lines) without the optional rows Infisical shows unset;
 //     those are named on stderr as left as they are. Asks Infisical only, for names.
 //
-//   node tools/scripts/secrets/doctor.mjs
+//   node packages/academorix/cli/bin/academorix.mjs secrets doctor
 //     Lists every application secret declared with secret("…") under services/, with the files
 //     that declare it. It reads source code only: no vault, no Encore store, no .env.
 //
-//   node tools/scripts/secrets/doctor.mjs --type development [--env staging]
+//   node packages/academorix/cli/bin/academorix.mjs secrets doctor --type development [--env staging]
 //     Also runs `encore secret list` (names and which environments have a value — never the
 //     values) and reports declared secrets that have no value for that environment type (or the
 //     named environment's override), plus stored names no code declares. Exit 1 when any is missing.
@@ -38,7 +38,7 @@ import {
   readManifest,
   repoRoot,
   validate,
-} from "./manifest.mjs";
+} from "./manifest.script.mjs";
 import {
   encoreHas,
   infisicalProject,
@@ -50,7 +50,7 @@ import {
   listInfisical,
   listWorker,
   parseSecretList,
-} from "./targets.mjs";
+} from "./targets.script.mjs";
 
 export { parseSecretList };
 
@@ -328,7 +328,7 @@ async function main() {
     const { gaps } = await runManifestMode(argv, { wording: dry ? "sync" : "doctor" });
     if (gaps.length && !dry) {
       console.log(
-        `${gaps.length} gaps: fix them in Infisical, then bash tools/scripts/secrets/sync.sh ${first} (docs/runbooks/secrets-sync.md)`,
+        `${gaps.length} gaps: fix them in Infisical, then node packages/academorix/cli/bin/academorix.mjs secrets sync ${first} (docs/runbooks/secrets-sync.md)`,
       );
       process.exitCode = 1;
     }

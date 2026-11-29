@@ -2,9 +2,9 @@
 # Owner-run: register the Figentra bots and store their credentials in Infisical /agents.
 # Agents never run this (docs/runbooks/bots.md). Prints only "stored <NAME>" and the next step.
 #
-#   tools/bots/register.sh github [product…]        create the GitHub Apps (all four by default)
-#   tools/bots/register.sh github-install <product> re-fetch the installation id after a late install
-#   tools/bots/register.sh linear                   OAuth-install the Linear app (actor=app)
+#   packages/academorix/cli/src/scripts/bots/register.sh github [product…]        create the GitHub Apps (all four by default)
+#   packages/academorix/cli/src/scripts/bots/register.sh github-install <product> re-fetch the installation id after a late install
+#   packages/academorix/cli/src/scripts/bots/register.sh linear                   OAuth-install the Linear app (actor=app)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 

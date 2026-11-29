@@ -2,7 +2,7 @@
 // Chained onto `pnpm --filter @academorix/console build`, so the CI `build` check fails on any fixture marker.
 // Console bundle fixture check. Run after `pnpm --filter @academorix/console build`.
 //
-//   node tools/ci/console-no-fixtures.mjs [--dist <dir>]...
+//   node packages/academorix/cli/bin/academorix.mjs check console-no-fixtures [--dist <dir>]...
 //
 // Scans built output directories for fixture and demo markers that must not ship.
 // Exit 0 on clean, 1 when a marker is found, 2 when a directory is missing.

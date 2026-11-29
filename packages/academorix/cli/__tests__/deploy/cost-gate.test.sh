@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proof of cost-gate.sh with fake prices, a fake ledger and a stub eas: pricing by platform x resource class, the per-action limit,
 # the 80% rule, Expo's own usage, single-use owner approvals (never from an agent session), failed builds charged, unpriced commands.
-#   bash tools/scripts/cost-gate.test.sh
+#   bash packages/academorix/cli/__tests__/deploy/cost-gate.test.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d /tmp/cg.XXXXXX); trap 'rm -rf "$work"' EXIT

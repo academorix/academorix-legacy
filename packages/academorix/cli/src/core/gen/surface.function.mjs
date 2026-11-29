@@ -8,7 +8,7 @@
 // handler's body (not Encore-visible), the Subscription's handler (not a wire fact), and the
 // layout of any text (types are printed by the TypeScript printer, then whitespace is collapsed).
 import { createHash } from "node:crypto";
-import { canonicalJson } from "./declaration.mjs";
+import { canonicalJson } from "./declaration.function.mjs";
 
 const API_CALLEES = new Set(["api", "api.raw", "api.streamIn", "api.streamOut", "api.streamInOut"]);
 const SKIP = /(\.test|\.spec|\.d)\.ts$|(^|\/)service\.declaration\.ts$/;

@@ -1,9 +1,14 @@
-// node --test tools/scripts/cf-cache-bindings.test.mjs
+// node --test packages/academorix/cli/__tests__/deploy/cf-cache-bindings.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { envBlockRange, missingIn, withIds, workerName } from "./cf-cache-bindings.mjs";
+import {
+  envBlockRange,
+  missingIn,
+  withIds,
+  workerName,
+} from "../../src/scripts/deploy/cf-cache-bindings.script.mjs";
 
 const SAMPLE = `// top comment with "quotes" and a { brace
 {
@@ -49,7 +54,10 @@ test("reports and fills only the bindings without ids", () => {
 });
 
 test("the landing's dev and preview blocks are ready for it", () => {
-  const text = readFileSync(new URL("../../apps/landing/wrangler.jsonc", import.meta.url), "utf8");
+  const text = readFileSync(
+    new URL("../../../../../apps/landing/wrangler.jsonc", import.meta.url),
+    "utf8",
+  );
   for (const env of ["dev", "preview"]) {
     const range = envBlockRange(text, env);
     assert.ok(range, env);

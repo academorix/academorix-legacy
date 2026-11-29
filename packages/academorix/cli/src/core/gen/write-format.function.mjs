@@ -6,8 +6,8 @@
 // The text is not formatted here (the repository's oxfmt is the caller's, like the generator's): pass
 // `format(virtualPath, text)` to get formatted text. Refs are written relative to the file that holds
 // them, like an import ("../custom-attributes" from actions/). A key holding `undefined` is never printed.
-import { camel, kebab, toSpec } from "./read-service.mjs";
-import { ENDPOINT_FILE_SUFFIX } from "./registry.mjs";
+import { camel, kebab, toSpec } from "./read-service.function.mjs";
+import { ENDPOINT_FILE_SUFFIX } from "./registry.function.mjs";
 
 export { camel, kebab };
 

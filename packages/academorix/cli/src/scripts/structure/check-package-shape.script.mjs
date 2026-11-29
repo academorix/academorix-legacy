@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Report packages that drift from docs/standards/package.md (ADR 0010).
 //
-//   node tools/scripts/check-package-shape.mjs [packages/<dir> …] [--strict] [--json]
+//   node packages/academorix/cli/bin/academorix.mjs check package-shape [packages/<dir> …] [--strict] [--json]
 //
 // Warnings by default (exit 0); --strict exits 1 on any finding — CI switches to it once every package
 // complies. Checks: required files, package.json fields and scripts, exports pointing at files that exist,
@@ -14,9 +14,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { familyOf, isAcademorixSpecifier, productLiterals } from "./package-families.mjs";
+import { familyOf, isAcademorixSpecifier, productLiterals } from "./package-families.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const strict = process.argv.includes("--strict");
 const asJson = process.argv.includes("--json");
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));

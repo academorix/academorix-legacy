@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Console bundle-size budget. Run after `pnpm --filter @academorix/console build`.
 //
-//   node tools/ci/console-bundle-budget.mjs            check against the budget (exit 1 if over)
-//   node tools/ci/console-bundle-budget.mjs --report   print sizes only
-//   node tools/ci/console-bundle-budget.mjs --lock     set the initial budget to the measured size
-//   node tools/ci/console-bundle-budget.mjs --ratchet  after a console version bump: initial budget -5%
+//   node packages/academorix/cli/bin/academorix.mjs check console-budget            check against the budget (exit 1 if over)
+//   node packages/academorix/cli/bin/academorix.mjs check console-budget --report   print sizes only
+//   node packages/academorix/cli/bin/academorix.mjs check console-budget --lock     set the initial budget to the measured size
+//   node packages/academorix/cli/bin/academorix.mjs check console-budget --ratchet  after a console version bump: initial budget -5%
 //
 // Measures gzip size of the emitted JS and CSS in apps/console/dist/assets (source maps,
 // the service worker and workbox runtime excluded). Three numbers:
@@ -34,22 +34,22 @@
 // language and English, behind the boot splash).
 // The numbers live in console-bundle-budget.json (with their history). Owner decision 2026-10-18
 // (row 3.8): the initial budget is locked at the current size and goes down 5% per console release.
-// `pnpm version-packages` runs --ratchet, so the "Version Packages" PR carries the new, lower
+// `pnpm academorix release version` runs --ratchet, so the "Version Packages" PR carries the new, lower
 // budget and its `build` check enforces it. Raise a number only in a reviewed change that says why.
 //
 // Deploy-like (console bundle diet, gate fix, 28 Nov 2026). The deploy builds with the public keys (PostHog, Sentry,
 // Google, Turnstile, ads, web push); without them their code folds away and the bundle is smaller (posthog-js alone is
 // ≈115 KiB gzip), so a keyless gate passed builds the deploy then failed. The build records which of the variables in
-// tools/ci/console-deploy-env.json it had (booleans only; bundle-meta.ts), every run prints `deploy-like yes|no`, and
+// packages/academorix/cli/src/config/ci/console-deploy-env.json it had (booleans only; bundle-meta.ts), every run prints `deploy-like yes|no`, and
 // in CI (CI set) a measurement without every public key FAILS. The gates export the list's inert values first
-// (`eval "$(node tools/ci/console-deploy-env.mjs --sh)"`); deploy-frontends.sh sets CONSOLE_BUDGET_DEPLOY=1, so a dev
+// (`eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"`); deploy-frontends.sh sets CONSOLE_BUDGET_DEPLOY=1, so a dev
 // or preview deploy whose key is really unset still passes (its bundle is smaller, never under-measured).
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
-import { deployLike, keylessProblem, readDeployEnv } from "./console-deploy-env.mjs";
+import { deployLike, keylessProblem, readDeployEnv } from "../ci/console-deploy-env.script.mjs";
 
 export const RATCHET = 0.95;
 
@@ -194,8 +194,17 @@ export function metaProblem(meta, files, initialNames) {
   return null;
 }
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const budgetFile = join(root, "tools", "ci", "console-bundle-budget.json");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
+const budgetFile = join(
+  root,
+  "packages",
+  "academorix",
+  "cli",
+  "src",
+  "config",
+  "check",
+  "console-bundle-budget.json",
+);
 const today = () => new Date().toISOString().slice(0, 10);
 const save = (b) => writeFileSync(budgetFile, `${JSON.stringify(b, null, 2)}\n`);
 

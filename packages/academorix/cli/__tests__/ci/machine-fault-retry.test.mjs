@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { decide, loadFaults, matchFault, retryRun } from "./machine-fault-retry.mjs";
+import {
+  decide,
+  loadFaults,
+  matchFault,
+  retryRun,
+} from "../../src/scripts/ci/machine-fault-retry.script.mjs";
 
 const faults = loadFaults();
 

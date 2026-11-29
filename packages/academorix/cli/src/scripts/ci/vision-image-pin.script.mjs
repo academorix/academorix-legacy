@@ -10,7 +10,7 @@
 //     digest, another project, region or repository; the same rules as variables.tf and `ci.sh ready`);
 //   - a tfvars where either line is missing, commented out or set more than once.
 //
-//   node tools/ci/vision-image-pin.mjs <path>/envs/staging.tfvars --worker <ref> --gpu <ref>
+//   node packages/academorix/cli/bin/academorix.mjs ci vision-image-pin <path>/envs/staging.tfvars --worker <ref> --gpu <ref>
 //   (prints one JSON line: { changed, worker_image, gpu_worker_image }; the test is vision-image-pin.test.mjs)
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname } from "node:path";

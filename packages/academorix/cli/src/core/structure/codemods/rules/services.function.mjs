@@ -16,7 +16,7 @@ import {
   filesNaming,
   packagePathEntries,
   rekeyPlacement,
-} from "../../product-move.mjs";
+} from "../../../../scripts/structure/product-move.script.mjs";
 
 const isUnit = (m) => /^(services|packages)\//.test(m.from) && /^(services|packages)\//.test(m.to);
 
@@ -63,14 +63,14 @@ export async function after({ root, dry, moves, changed = [] }) {
     else writeFileSync(tsconfig, next);
   }
   // 3. the placement table follows the units
-  const table = resolve(root, "tools/scripts/data/product-units.json");
+  const table = resolve(root, "packages/academorix/cli/src/config/structure/product-units.json");
   if (existsSync(table)) {
     const json = JSON.parse(readFileSync(table, "utf8"));
     const next = JSON.stringify(rekeyPlacement(json, units), null, 2) + "\n";
     if (dry) console.log(`  placement table: ${units.length} unit(s) re-keyed`);
     else {
       writeFileSync(table, next);
-      touched.add("tools/scripts/data/product-units.json");
+      touched.add("packages/academorix/cli/src/config/structure/product-units.json");
     }
   }
   // 4. the repository's formatter on what was rewritten

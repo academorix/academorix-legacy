@@ -25,7 +25,7 @@
 // fails the run (exit 1). Linux only (reads /proc and uses SIGUSR1 + the inspector for the
 // collection), the machines CI runs on.
 //
-//   node tools/scripts/check-backend-rss.mjs [--idle-mib 330] [--traffic-mib 360] [--heap-mib 110]
+//   node packages/academorix/cli/bin/academorix.mjs check backend-rss [--idle-mib 330] [--traffic-mib 360] [--heap-mib 110]
 //        [--traffic sweep|none] [--port 4199] [--namespace <name>]
 //        [--unlink-app] [--keep] [--json <file>]
 //
@@ -48,7 +48,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const services = path.join(root, "services");
 
 const args = process.argv.slice(2);
@@ -337,7 +337,7 @@ async function main() {
     console.error(`[rss-guard] FAIL\n  ${failures.join("\n  ")}`);
     console.error(
       "[rss-guard] Encore Cloud caps the whole backend at 512 MiB. Load a heavy library on first use (import(),\n" +
-        "            or lazyRequire in services/lib/lazy-require.ts; tools/scripts/check-lazy-imports.mjs names the\n" +
+        "            or lazyRequire in services/lib/lazy-require.ts; packages/academorix/cli/src/scripts/check/check-lazy-imports.script.mjs names the\n" +
         "            ones that must stay lazy), keep big tables out of module scope, and keep source-map decoding\n" +
         "            off (services/lib/runtime-memory.ts). Heap composition: start the backend with\n" +
         "            node --heap-snapshot-signal=SIGUSR2 and group the snapshot by constructor.",

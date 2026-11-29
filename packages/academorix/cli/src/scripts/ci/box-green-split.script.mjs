@@ -185,14 +185,19 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * The checks a box-green-only merge runs besides the Encore suite. CTO rulings of 28 Nov 2026 on
  * FIG-88: the hash proof of legal v1.0 was accepted on the condition that `legal:check`
- * (`tools/scripts/legal-v1.mjs --check`) runs on every train, and the frozen-hash test with it.
+ * (`packages/academorix/cli/src/scripts/gen/legal-v1.script.mjs --check`) runs on every train, and the frozen-hash test with it.
  *
  * `tool` is `pnpm` (`BOX_GREEN_PNPM`) or `node` (`BOX_GREEN_NODE`, this Node by default), `cwd` is
  * relative to the shard's worktree, and `expectPassed` (a test step) is the exact number of tests
  * the step must pass with none failing, so a name filter that selects nothing never passes.
  */
 export const GATE_STEPS = [
-  { id: "legal:check", tool: "pnpm", args: ["run", "--silent", "legal:check"], cwd: "." },
+  {
+    id: "legal:check",
+    tool: "pnpm",
+    args: ["run", "--silent", "academorix", "gen", "legal", "--check"],
+    cwd: ".",
+  },
   {
     id: "legal-v1 frozen v1.0 hash test",
     tool: "node",

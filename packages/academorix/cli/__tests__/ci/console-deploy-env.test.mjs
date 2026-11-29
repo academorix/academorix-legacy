@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The console's deploy-like gate (console bundle diet, 28 Nov 2026): tools/ci/console-deploy-env.json lists every public
+ * The console's deploy-like gate (console bundle diet, 28 Nov 2026): packages/academorix/cli/src/config/ci/console-deploy-env.json lists every public
  * build variable the deploy builds the console with (inert values), the gates export it, the deploy never fills a key the
  * console build lacks, and the budget fails a keyless measurement in CI.
  */
@@ -19,9 +19,9 @@ import {
   listedNames,
   readDeployEnv,
   shellExports,
-} from "./console-deploy-env.mjs";
+} from "../../src/scripts/ci/console-deploy-env.script.mjs";
 
-const root = fileURLToPath(new URL("../..", import.meta.url));
+const root = fileURLToPath(new URL("../../../../..", import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 const list = readDeployEnv();
 const listed = new Set(listedNames(list));
@@ -73,7 +73,7 @@ function consolePackages() {
 }
 
 test("every VITE_ variable the deploy builds the console with is listed, and its optional keys are public keys", () => {
-  const script = read("tools/scripts/deploy-frontends.sh");
+  const script = read("packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh");
   const block = /deploy_console\(\) \{[\s\S]*?\n\}/.exec(script)?.[0] ?? "";
   const set = [...block.matchAll(/(?<![A-Za-z0-9_])(VITE_[A-Z0-9_]+)=/g)].map((m) => m[1]);
   assert.ok(set.length >= 9, "deploy_console sets the console's URL variables");
@@ -148,7 +148,7 @@ test("a keyless measurement fails in CI, with what it drops; a deploy and a loca
     msg,
     /^not a deploy-like build: VITE_POSTHOG_KEY unset, so posthog-js \(about 115 KiB gzip\) is left out/,
   );
-  assert.match(msg, /tools\/ci\/console-deploy-env\.json/);
+  assert.match(msg, /packages\/academorix\/cli\/src\/config\/ci\/console-deploy-env\.json/);
   assert.equal(keylessProblem(bad, list, { CI: "1", CONSOLE_BUDGET_DEPLOY: "1" }), null);
   assert.equal(keylessProblem(bad, list, {}), null);
   assert.equal(keylessProblem(bad, list, { CI: "false" }), null);
@@ -180,7 +180,7 @@ test("--sh exports the inert values exactly, and never overwrites a variable alr
     "bash",
     [
       "-c",
-      `eval "$(node tools/ci/console-deploy-env.mjs --sh)"; printf '%s|%s|%s' "$VITE_POSTHOG_KEY" "$VITE_API_URL" "\${VITE_CONSOLE_URL-unset}"`,
+      `eval "$(node packages/academorix/cli/src/scripts/ci/console-deploy-env.script.mjs --sh)"; printf '%s|%s|%s' "$VITE_POSTHOG_KEY" "$VITE_API_URL" "\${VITE_CONSOLE_URL-unset}"`,
     ],
     { cwd: root, env: { ...withoutVite, VITE_API_URL: "https://kept.invalid" }, encoding: "utf8" },
   );
@@ -190,7 +190,8 @@ test("--sh exports the inert values exactly, and never overwrites a variable alr
 
 test("the gates export the list, the deploy and the desktop release pass as deploys, the console build never fills a key", () => {
   const ci = read(".github/workflows/ci.yml");
-  const evalLine = 'eval "$(node tools/ci/console-deploy-env.mjs --sh)"';
+  const evalLine =
+    'eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"';
   const verify =
     /name: Lint, typecheck, build[\s\S]*?pnpm turbo run lint typecheck build/.exec(ci)?.[0] ?? "";
   assert.ok(verify.includes(evalLine), "ci.yml verify exports the list before the build");
@@ -202,7 +203,8 @@ test("the gates export the list, the deploy and the desktop release pass as depl
     hosted.includes(evalLine),
     "ci.yml hosted-production-path exports the list before the build",
   );
-  const githubEnv = "node tools/ci/console-deploy-env.mjs --github-env";
+  const githubEnv =
+    "node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --github-env";
   const desktop = read(".github/workflows/desktop-e2e.yml");
   assert.ok(
     desktop.indexOf(githubEnv) > 0 &&
@@ -216,7 +218,9 @@ test("the gates export the list, the deploy and the desktop release pass as depl
       measure.indexOf(githubEnv) < measure.indexOf("exec vite build"),
   );
   const deploy =
-    /deploy_console\(\) \{[\s\S]*?\n\}/.exec(read("tools/scripts/deploy-frontends.sh"))?.[0] ?? "";
+    /deploy_console\(\) \{[\s\S]*?\n\}/.exec(
+      read("packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh"),
+    )?.[0] ?? "";
   assert.match(
     deploy,
     /CONSOLE_BUDGET_DEPLOY=1 \\\n\s+vault pnpm --filter @academorix\/console build/,

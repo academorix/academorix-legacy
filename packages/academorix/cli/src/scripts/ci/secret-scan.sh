@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The secret scan (gitleaks, .gitleaks.toml, findings redacted), in two scopes (ACA-2237):
 #
-#   tools/ci/secret-scan.sh train   the train's OWN history, then its tree. full-checks.yml's "full-checks secrets"
-#                                     job runs this (through tools/scripts/full-checks.sh secrets) on every train.
-#   tools/ci/secret-scan.sh all     every ref the clone has: every branch, tag and fetched pull request head.
+#   packages/academorix/cli/src/scripts/ci/secret-scan.sh train   the train's OWN history, then its tree. full-checks.yml's "full-checks secrets"
+#                                     job runs this (through packages/academorix/cli/src/scripts/ci/full-checks.sh secrets) on every train.
+#   packages/academorix/cli/src/scripts/ci/secret-scan.sh all     every ref the clone has: every branch, tag and fetched pull request head.
 #                                     .github/workflows/secrets-all-refs.yml runs it nightly and by hand; it blocks
 #                                     no train.
 #
@@ -37,7 +37,7 @@ mode="${1:-train}"
 case "$mode" in
 train | all) ;;
 *)
-  echo "usage: tools/ci/secret-scan.sh [train|all]" >&2
+  echo "usage: packages/academorix/cli/src/scripts/ci/secret-scan.sh [train|all]" >&2
   exit 2
   ;;
 esac

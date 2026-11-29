@@ -2,7 +2,7 @@
 // custom export condition (Turbopack in apps/landing and apps/sites). Vite, Metro, tsc, Vitest and Node read
 // the `academorix-source` condition itself; this is the same mapping, written out as aliases.
 //
-//   import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
+//   import { sourceAliases } from "./source-aliases.script.mjs";
 //   turbopack: { resolveAlias: { ...sourceAliases(import.meta.dirname) } }
 //
 // Returns one entry per export of every workspace package the app reaches (its own dependencies and
@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const CONDITION = "academorix-source";
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));

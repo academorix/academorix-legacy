@@ -9,8 +9,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "check-illustrations.mjs");
-const repo = resolve(here, "../..");
+const script = join(here, "../../src/scripts/check/check-illustrations.script.mjs");
+const repo = resolve(here, "../../../../..");
 
 function setup(files, allowed = []) {
   const dir = mkdtempSync(join(tmpdir(), "illustrations-"));
@@ -116,7 +116,7 @@ test("the repository's apps and shared packages pass with the committed allow-li
     "apps/sites/app",
     "apps/sites/components",
     "apps/sites/lib",
-    // The shared packages (`pnpm illustrations:check`).
+    // The shared packages (`pnpm academorix check illustrations`).
     ...["packages/academorix", "packages/figentra", "packages/oversight", "packages/venue"].flatMap(
       (root) => readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),
     ),

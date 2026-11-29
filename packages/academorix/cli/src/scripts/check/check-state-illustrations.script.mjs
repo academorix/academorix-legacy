@@ -23,13 +23,13 @@
  * `Illustration`, `IllustrationPanel`, `illustrationSvg`), so a hand-drawn SVG never counts (and
  * `check-illustrations` refuses one anyway).
  *
- *   node ../../tools/ci/check-state-illustrations.mjs <console|operator|mobile|web|sites>
- *   import { stateProblems } from "./check-state-illustrations.mjs"     (the tests)
+ *   node ../../../bin/academorix.mjs check state-illustrations <console|operator|mobile|web|sites>
+ *   import { stateProblems } from "./check-state-illustrations.script.mjs"     (the tests)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
-const repo = resolve(new URL("../..", import.meta.url).pathname);
+const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
 
 /**
  * Each app: its folder, what `@/` points at, the folders to read, the illustration renderers, the

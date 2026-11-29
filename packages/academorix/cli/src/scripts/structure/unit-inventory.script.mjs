@@ -6,16 +6,16 @@
 // Runtime: node
 // Governing contract: .claude/worktrees/MEMBER-STANDARD.md (step 1)
 //
-//   node tools/scripts/unit-inventory.mjs                  markdown tables to stdout
-//   node tools/scripts/unit-inventory.mjs --format json    the same facts as one JSON document
-//   node tools/scripts/unit-inventory.mjs --service platform/settings   one service, files listed
-//   node tools/scripts/unit-inventory.mjs --doc            the tables of docs/plans/member-standard-inventory-2026-11.md
+//   node packages/academorix/cli/bin/academorix.mjs units inventory                  markdown tables to stdout
+//   node packages/academorix/cli/bin/academorix.mjs units inventory --format json    the same facts as one JSON document
+//   node packages/academorix/cli/bin/academorix.mjs units inventory --service platform/settings   one service, files listed
+//   node packages/academorix/cli/bin/academorix.mjs units inventory --doc            the tables of docs/plans/member-standard-inventory-2026-11.md
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 const servicesDir = join(root, "services");
 
 export const SKIP = new Set(["node_modules", "encore.gen", ".encore", "dist", ".turbo"]);

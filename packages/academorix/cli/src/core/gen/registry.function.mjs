@@ -6,7 +6,7 @@
 /** Bumped when the templates change in a way that alters the text of a generated file. */
 export const GENERATOR_VERSION = "gen-service/1";
 export const DECLARATION_FILE = "service.declaration.ts";
-export const GENERATOR_PATH = "tools/scripts/gen-service.mjs";
+export const GENERATOR_PATH = "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs";
 
 /**
  * Middleware tokens -> where each comes from. `lib` is relative to `services/lib/`; `local` is
@@ -326,12 +326,12 @@ export const SUPERSEDES_KEYS = ["name", "removed"];
 
 /**
  * `workflows: true` (rows 14.15 and 14.22): the durable-workflow engine's two triggers, written into
- * `workflow-triggers.ts`. The engine itself is the service's own `workflows()` in `./workflows`
+ * `workflow-triggers.ts`. The engine itself is the service's own `workflows()` in `./workflows.function`
  * (packages/figentra/workflows). The names are the ones the hand-written services (tenancy,
  * notifications) already use, so a converted service keeps its Encore resources.
  */
 export const WORKFLOW_KEYS = ["title", "every", "maxConcurrency"];
-export const WORKFLOW_ENGINE = { file: "./workflows", export: "workflows" };
+export const WORKFLOW_ENGINE = { file: "./workflows.function", export: "workflows" };
 export const WORKFLOW_DEFAULTS = {
   title: "Run due workflow steps: timers, retries, crashed-worker leases and outbox leftovers",
   every: "1m",

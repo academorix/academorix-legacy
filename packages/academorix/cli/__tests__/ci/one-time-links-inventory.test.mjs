@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 
 /**
  * GUARDED    one-time links behind it are answered by a page on GET; only a POST consumes (tested per link type).
@@ -433,7 +433,7 @@ test("the scanner reads every endpoint call: nothing is skipped because it could
   assert.deepEqual(
     unreadable,
     [],
-    `write these options as literals (or teach the scanner in tools/ci/one-time-links-inventory.test.mjs): ${unreadable.join("; ")}`,
+    `write these options as literals (or teach the scanner in packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs): ${unreadable.join("; ")}`,
   );
 });
 
@@ -471,7 +471,7 @@ test("every public GET endpoint is classified: nothing new consumes a link on GE
   assert.deepEqual(
     unlisted,
     [],
-    `classify in tools/ci/one-time-links-inventory.test.mjs (and keep any consuming step behind a POST): ${unlisted.join(", ")}`,
+    `classify in packages/academorix/cli/__tests__/ci/one-time-links-inventory.test.mjs (and keep any consuming step behind a POST): ${unlisted.join(", ")}`,
   );
 });
 

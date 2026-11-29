@@ -12,13 +12,13 @@
 //      over BUDGET ms or the slowest over MAX ms (ACA-2183: one slow request in ten is tolerated
 //      by the p90, a hang is still caught by the max).
 //
-// Usage: node tools/scripts/edge-host-check.mjs <staging|production>
+// Usage: node packages/academorix/cli/bin/academorix.mjs deploy edge-host-check <staging|production>
 //        [--rounds 10] [--budget-ms 1500] [--max-ms 6000] [--wait-s 120]
 // No credential: plain HTTPS requests to public hosts. Prints host names, statuses and timings only.
 import { fileURLToPath } from "node:url";
 
-import { OWNED } from "../../apps/edge/src/owned.ts";
-import { ROUTES } from "../../apps/edge/src/table.ts";
+import { OWNED } from "../../../../../../apps/edge/src/owned.ts";
+import { ROUTES } from "../../../../../../apps/edge/src/table.ts";
 
 const EDGE_HEADER = "x-academorix-edge";
 

@@ -6,13 +6,13 @@
 // the chunks it imports, and collects every var(--x) without a fallback from those utilities and from
 // the web entry's code (inline styles). A variable is missing when nothing in the compiled CSS defines it.
 //
-//   node tools/codemods/stackra-ui/theme-bridge.mjs        prints the missing variables
+//   node packages/academorix/cli/bin/academorix.mjs codemod theme-bridge        prints the missing variables
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const consoleDir = path.join(repo, "apps/console");
 const srcDir = path.join(consoleDir, "src");
 

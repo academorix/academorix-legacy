@@ -8,7 +8,10 @@ import { join, dirname } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const script = join(dirname(fileURLToPath(import.meta.url)), "console-no-fixtures.mjs");
+const script = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/scripts/check/console-no-fixtures.script.mjs",
+);
 
 function run(dir) {
   const r = spawnSync(process.execPath, [script, "--dist", dir], {

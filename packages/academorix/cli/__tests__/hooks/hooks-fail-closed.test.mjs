@@ -1,4 +1,4 @@
-// node --test tools/scripts/hooks-fail-closed.test.mjs  (pnpm hooks:test, also in pnpm ci:scripts:test)
+// node --test packages/academorix/cli/__tests__/hooks/hooks-fail-closed.test.mjs  (pnpm academorix test hooks, also in pnpm academorix test ci)
 //
 // The secret scan (pre-commit gitleaks) and the message check (commit-msg commitlint) FAIL CLOSED (CTO ruling
 // 28 Nov, ACA-2654): before, a missing tool printed "NOT scanned" / "NOT checked" and exited 0, so a worktree without
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { parse } from "yaml";
 
-const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
+const text = readFileSync(new URL("../../../../../lefthook.yml", import.meta.url), "utf8");
 const config = parse(text);
 
 /** The `run:` script of the job called `name` in `<hook>.jobs`. */

@@ -1,4 +1,4 @@
-// node --test tools/codemods/stackra-ui/theme-bridge.test.mjs  (pnpm stackra-ui:test)
+// node --test packages/academorix/cli/__tests__/codemod/stackra-ui/theme-bridge.test.mjs  (pnpm academorix test codemod)
 //
 // Every Stackra token @stackra/ui's web components read is given an Academorix value by
 // apps/console/src/stackra-bridge.css (or the theme), apart from the Stackra-only families and the
@@ -6,7 +6,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { missingVariables, NOT_BRIDGED, unbridged } from "./theme-bridge.mjs";
+import {
+  missingVariables,
+  NOT_BRIDGED,
+  unbridged,
+} from "../../../src/scripts/codemod/stackra-ui/theme-bridge.script.mjs";
 
 test("every Stackra token the web components read has an Academorix value", async () => {
   const missing = await missingVariables();

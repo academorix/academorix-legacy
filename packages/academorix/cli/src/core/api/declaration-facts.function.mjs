@@ -1,8 +1,8 @@
 // What the encore-gen declarations say about each endpoint. Used by the action catalogue
-// (tools/scripts/action-catalogue.mjs).
+// (packages/academorix/cli/src/scripts/api/action-catalogue.script.mjs).
 //
 // This file is an adapter. The declarations themselves are read by encore-gen's `readServiceFrom`
-// (tools/scripts/lib/gen-service/read-service.mjs), which reads both formats (inline `endpoints`
+// (packages/academorix/cli/src/core/gen/read-service.function.mjs), which reads both formats (inline `endpoints`
 // array, and one `<kebab>.action.ts` / `<kebab>.query.ts` per endpoint) with the TypeScript parser,
 // literals only, nothing run. Here the model it returns (`value.endpoints[]`) is turned into the
 // shape the catalogue uses, and the catalogue keeps its own findings.
@@ -16,8 +16,8 @@
 //     usable and says so in its `problems`.
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { DECLARATION_FILE } from "./gen-service/registry.mjs";
-import { readServiceFrom, walkFolder } from "./gen-service/read-service.mjs";
+import { DECLARATION_FILE } from "../gen/registry.function.mjs";
+import { readServiceFrom, walkFolder } from "../gen/read-service.function.mjs";
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 

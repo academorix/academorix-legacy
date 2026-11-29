@@ -1,8 +1,13 @@
 // repo-check adapter: the action catalogue is fresh, and what it says about the code (F1).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CATALOGUE_PATH, buildFromDisk, catalogueFindings, render } from "../action-catalogue.mjs";
-import { finding } from "../lib/findings.mjs";
+import {
+  CATALOGUE_PATH,
+  buildFromDisk,
+  catalogueFindings,
+  render,
+} from "../../scripts/api/action-catalogue.script.mjs";
+import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {
   const declarationFindings = [];
@@ -20,7 +25,7 @@ export async function run({ root }) {
         severity: "error",
         path: CATALOGUE_PATH,
         message: "The committed action catalogue does not match the code.",
-        fix: "Run `pnpm api:catalogue` and commit the file.",
+        fix: "Run `pnpm academorix api catalogue` and commit the file.",
         fixable: true,
       }),
     );

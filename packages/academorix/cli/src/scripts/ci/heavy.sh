@@ -2,7 +2,7 @@
 # One heavy command at a time across every agent session on this machine (a 16 GB laptop and one
 # shared Encore test cluster).
 #
-#   tools/scripts/heavy.sh <command> [args...]
+#   packages/academorix/cli/src/scripts/ci/heavy.sh <command> [args...]
 #   HEAVY_PRIORITY=1  …   a priority ticket (launch pushes only): served before the others
 #   HEAVY_WAIT_MAX=<s> …  give up after <s> seconds of waiting: exit 75, the command never runs
 #   HEAVY_DIR=<dir>   …   where heavy.lock and heavy.queue/ live (below)

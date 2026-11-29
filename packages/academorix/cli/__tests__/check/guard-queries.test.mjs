@@ -1,6 +1,10 @@
-// node tools/scripts/guard-queries.test.mjs  (pnpm queries:test)
+// node packages/academorix/cli/__tests__/check/guard-queries.test.mjs  (pnpm academorix test check)
 import assert from "node:assert/strict";
-import { directQueries, isEndpointFile, MIN_COVERED_FILES } from "./guard-queries.mjs";
+import {
+  directQueries,
+  isEndpointFile,
+  MIN_COVERED_FILES,
+} from "../../src/scripts/check/guard-queries.script.mjs";
 
 // A planted direct query fails, wherever it sits.
 assert.deepEqual(

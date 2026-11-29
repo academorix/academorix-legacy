@@ -9,7 +9,7 @@
   `.generated/structure/<area>.json` (committed), `--apply` applies that map and is idempotent (a
   second run changes nothing), `--check` fails while the tree differs from the map. A newer base is
   handled with `--apply --replan`. Moves use `git mv` through the move engine
-  (`tools/scripts/lib/move-engine.mjs`), never `fs.rename`.
+  (`packages/academorix/cli/src/core/structure/move-engine.function.mjs`), never `fs.rename`.
 - Proof rule for every move: no behaviour change. The API inventory and the generated client stay
   unchanged and imports resolve.
 - Commands never read `.env*`, keys or tokens, never print a secret and never push or force.

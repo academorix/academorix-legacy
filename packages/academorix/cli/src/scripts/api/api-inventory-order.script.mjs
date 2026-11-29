@@ -1,4 +1,4 @@
-// Stable ordering helpers for tools/scripts/api-inventory.mjs (tested in api-inventory.test.mjs).
+// Stable ordering helpers for packages/academorix/cli/src/scripts/api/api-inventory.script.mjs (tested in api-inventory.test.mjs).
 //
 // The TypeScript checker keeps a union's members in type-id order, and a literal type gets its id
 // the first time anything mentions it. So `"full" | "read"` comes back as ["read", "full"] when

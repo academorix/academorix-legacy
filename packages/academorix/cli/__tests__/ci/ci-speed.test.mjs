@@ -12,7 +12,16 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-const workflows = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".github", "workflows");
+const workflows = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  ".github",
+  "workflows",
+);
 const text = (file) => readFileSync(join(workflows, file), "utf8");
 const read = (file) => parse(text(file));
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Load the demo world into a running local / CI backend as START and POLL, not as one request.
 #
-#   tools/scripts/seed-world.sh
+#   packages/academorix/cli/src/scripts/deploy/seed-world.sh
 #
 # POST /dev/seed-world/start answers at once with a run id; the world loads in the backend (15-30
 # minutes, the same run and the same world as POST /dev/seed-world: services/platform/tenancy/

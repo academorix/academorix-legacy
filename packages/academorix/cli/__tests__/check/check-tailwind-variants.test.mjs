@@ -11,9 +11,9 @@ import {
   extensionRanges,
   satisfies,
   workspacePackages,
-} from "./check-tailwind-variants.mjs";
+} from "../../src/scripts/check/check-tailwind-variants.script.mjs";
 
-const repo = fileURLToPath(new URL("../..", import.meta.url));
+const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 
 const write = (path, text) => {
   mkdirSync(join(path, ".."), { recursive: true });

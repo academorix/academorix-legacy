@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // API compatibility check (platform foundations, F2): what changed on the wire since a base.
 //
-//   pnpm api:compat                    against the ref in docs/api/baseline/release.json
-//   pnpm api:compat --base <git ref>   against any commit, tag or branch
-//   pnpm api:compat --base-file <f>    against an inventory file on disk
+//   pnpm academorix api compat                    against the ref in docs/api/baseline/release.json
+//   pnpm academorix api compat --base <git ref>   against any commit, tag or branch
+//   pnpm academorix api compat --base-file <f>    against an inventory file on disk
 //   --all            include endpoints that are not exposed (service to service)
 //   --format json    the findings document
 //   --strict         exit 1 when a breaking change is found (report-only without it)
@@ -34,10 +34,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "./lib/findings.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 const CHECK = "api-compat";
 const INVENTORY = "apps/e2e/api/inventory.json";
 const CATALOGUE = "docs/api/actions.json";

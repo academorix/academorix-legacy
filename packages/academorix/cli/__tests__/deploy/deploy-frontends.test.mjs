@@ -1,4 +1,4 @@
-// node --test tools/scripts/deploy-frontends.test.mjs  (also in pnpm ci:scripts:test)
+// node --test packages/academorix/cli/__tests__/deploy/deploy-frontends.test.mjs  (also in pnpm academorix test ci)
 //
 // Runs deploy-frontends.sh in a throwaway git checkout with pnpm, node, curl and infisical replaced
 // by stubs that only log their arguments: nothing is built, uploaded or fetched. Proves each Worker
@@ -20,7 +20,10 @@ import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const script = join(dirname(fileURLToPath(import.meta.url)), "deploy-frontends.sh");
+const script = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/scripts/deploy/deploy-frontends.sh",
+);
 let tmp;
 let repo;
 let bin;
@@ -59,8 +62,11 @@ before(() => {
   tmp = mkdtempSync(join(tmpdir(), "deploy-frontends-"));
   repo = join(tmp, "repo");
   bin = join(tmp, "bin");
-  mkdirSync(join(repo, "tools/scripts"), { recursive: true });
-  copyFileSync(script, join(repo, "tools/scripts/deploy-frontends.sh"));
+  mkdirSync(join(repo, "packages/academorix/cli/src/scripts/deploy"), { recursive: true });
+  copyFileSync(
+    script,
+    join(repo, "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh"),
+  );
   for (const app of ["console", "ops", "landing", "docs", "sites"]) {
     mkdirSync(join(repo, "apps", app), { recursive: true });
     writeFileSync(join(repo, "apps", app, "wrangler.jsonc"), "{}\n");
@@ -87,22 +93,26 @@ let runs = 0;
 function deploy(args, fail = "", env = {}) {
   const log = join(tmp, `calls-${++runs}.log`);
   writeFileSync(log, "");
-  const r = spawnSync("bash", ["tools/scripts/deploy-frontends.sh", ...args], {
-    cwd: repo,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: `${bin}:${process.env.PATH}`,
-      // vault() then takes the environment as already injected (no Infisical call).
-      GITHUB_ACTIONS: "1",
-      CLOUDFLARE_API_TOKEN: "stub-not-a-token",
-      GIT_CONFIG_NOSYSTEM: "1",
-      GIT_CONFIG_GLOBAL: "/dev/null",
-      STUB_LOG: log,
-      STUB_FAIL: fail,
-      ...env,
+  const r = spawnSync(
+    "bash",
+    ["packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh", ...args],
+    {
+      cwd: repo,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        // vault() then takes the environment as already injected (no Infisical call).
+        GITHUB_ACTIONS: "1",
+        CLOUDFLARE_API_TOKEN: "stub-not-a-token",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        STUB_LOG: log,
+        STUB_FAIL: fail,
+        ...env,
+      },
     },
-  });
+  );
   return { rc: r.status, out: r.stdout + r.stderr, calls: readFileSync(log, "utf8") };
 }
 
@@ -120,10 +130,7 @@ test("all pass: every step reports rc=0 and the script exits 0", () => {
 });
 
 test("landing over its size budget: the help centre still deploys, rc is non-zero", () => {
-  const { rc, out, calls } = deploy(
-    ["staging", "all"],
-    "node tools/scripts/check-worker-size\\.mjs apps/landing$",
-  );
+  const { rc, out, calls } = deploy(["staging", "all"], "deploy check-worker-size apps/landing$");
   assert.equal(rc, 1, out);
   assert.match(out, /== landing: STOPPED — the Worker is over its size budget\./);
   // The landing stops at its own check: no smoke, no upload.
@@ -132,7 +139,7 @@ test("landing over its size budget: the help centre still deploys, rc is non-zer
   // Every other step ran to its end.
   assert.match(calls, /@academorix\/docs smoke:cf/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
-  assert.match(calls, /cf-host-routes\.mjs academorix\.com/);
+  assert.match(calls, /deploy cf-host-routes academorix\.com/);
   assert.ok(summary(out, "landing", 1), out);
   for (const step of ["console", "operator", "help centre", "host routes"])
     assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
@@ -140,7 +147,7 @@ test("landing over its size budget: the help centre still deploys, rc is non-zer
 });
 
 test("the academy websites are their own step: a landing failure does not reach them", () => {
-  const { rc, out, calls } = deploy(["staging", "sites"], "check-worker-size\\.mjs apps/landing$");
+  const { rc, out, calls } = deploy(["staging", "sites"], "deploy check-worker-size apps/landing$");
   assert.equal(rc, 0, out);
   assert.match(calls, /^sites pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "sites", 0), out);
@@ -150,7 +157,7 @@ test("the academy websites are their own step: a landing failure does not reach 
 test("a step stops at its own first failure: a failed landing build is never size-checked", () => {
   const { rc, out, calls } = deploy(["staging", "all"], "@academorix/landing build:cf$");
   assert.equal(rc, 1, out);
-  assert.doesNotMatch(calls, /check-worker-size\.mjs apps\/landing/);
+  assert.doesNotMatch(calls, /deploy check-worker-size apps\/landing/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 0), out);
@@ -169,7 +176,7 @@ test("a failed console no longer stops the ops console, landing and help centre"
 });
 
 test("two failures: both reported, every other step still runs", () => {
-  const { rc, out } = deploy(["staging", "all"], "check-worker-size\\.mjs apps/(landing|docs)$");
+  const { rc, out } = deploy(["staging", "all"], "deploy check-worker-size apps/(landing|docs)$");
   assert.equal(rc, 1, out);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 1), out);
@@ -185,7 +192,7 @@ test("a failed landing build leaves a clean tree: the next staging sites run dep
   });
   assert.equal(first.rc, 1, first.out);
   assert.ok(summary(first.out, "landing", 1), first.out);
-  assert.doesNotMatch(first.calls, /check-worker-size\.mjs apps\/landing/);
+  assert.doesNotMatch(first.calls, /deploy check-worker-size apps\/landing/);
   // The build did rewrite the files; the failed step put them back.
   assert.equal(git("status", "--porcelain", "--untracked-files=no"), "");
   const second = deploy(["staging", "sites"]);

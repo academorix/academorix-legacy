@@ -8,9 +8,17 @@ import {
   SCOPES,
   MissingCredentialsError,
   TokenError,
-} from "../token.mjs";
-import { redact, createLogger, refusal } from "../safety.mjs";
-import { DUMMY, fakeEnv, fakeLinear } from "./fixtures.mjs";
+} from "../../../src/core/bots/linear-bridge/token.function.mjs";
+import {
+  redact,
+  createLogger,
+  refusal,
+} from "../../../src/core/bots/linear-bridge/safety.function.mjs";
+import {
+  DUMMY,
+  fakeEnv,
+  fakeLinear,
+} from "../../fixtures/bots/linear-bridge/__tests__/fixtures.mjs";
 
 beforeEach(() => clearTokenCache());
 

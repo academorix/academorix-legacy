@@ -1,4 +1,4 @@
-// node --test tools/scripts/check-worker-size.test.mjs  (also in pnpm ci:scripts:test)
+// node --test packages/academorix/cli/__tests__/deploy/check-worker-size.test.mjs  (also in pnpm academorix test ci)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ import {
   parseTotal,
   sourceMapKiB,
   verdict,
-} from "./check-worker-size.mjs";
+} from "../../src/scripts/deploy/check-worker-size.script.mjs";
 
 const MiB = 1024; // in KiB
 const budgets = { maxKiB: DEFAULT_MAX_KIB, maxMapKiB: DEFAULT_MAX_SOURCEMAP_KIB };

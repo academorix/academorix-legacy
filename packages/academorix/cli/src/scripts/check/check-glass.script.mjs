@@ -38,14 +38,16 @@
  * script that is missing, has no `--check` or does not declare that path, skips nothing: the file is
  * read like the rest.
  *
- *   pnpm glass:check                      (CI's "Repository checks" step)
- *   node tools/ci/check-glass.mjs <dir|file> [<dir|file> …]
+ *   pnpm academorix check glass                      (CI's "Repository checks" step)
+ *   node packages/academorix/cli/bin/academorix.mjs check glass <dir|file> [<dir|file> …]
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const repo = resolve(new URL("../..", import.meta.url).pathname);
+const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
+
+const CLI_PACKAGE = join(repo, "packages", "academorix", "cli");
 
 const SKIP_DIRS = new Set([
   "node_modules",
@@ -227,6 +229,7 @@ function* walk(dir) {
   for (const name of readdirSync(dir)) {
     if (SKIP_DIRS.has(name) || name.startsWith(".")) continue;
     const p = join(dir, name);
+    if (p === CLI_PACKAGE) continue; // the tools live here now: they write the words this check looks for
     const st = statOrNull(p);
     if (!st) continue;
     if (st.isDirectory()) yield* walk(p);

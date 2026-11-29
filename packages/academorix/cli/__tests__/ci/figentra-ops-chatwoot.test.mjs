@@ -13,7 +13,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const read = (p) => readFileSync(join(repo, p), "utf8");
 const stripComments = (t) =>
   t
@@ -117,7 +117,7 @@ test("private until behind Cloudflare Access (CTO 27 Nov), never serving without
 // variables.tf, `terraform console -input=false` with -var. Skipped where terraform is not installed.
 // `terraform console` reports a failed validation as an error but still exits 0, so the answer is read from
 // its output, not its status. (The missing-value case is covered above: the variable has no default, and
-// ci.sh ready refuses a tfvars without it, tools/ci/infra-gcp.test.mjs.)
+// ci.sh ready refuses a tfvars without it, packages/academorix/cli/__tests__/ci/infra-gcp.test.mjs.)
 const terraform = spawnSync("terraform", ["version"], { encoding: "utf8" }).status === 0;
 const consoleWith = (vars) => {
   const dir = mkdtempSync(join(tmpdir(), "figentra-ops-vars-"));

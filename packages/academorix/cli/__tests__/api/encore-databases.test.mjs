@@ -9,7 +9,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { databaseNames, declaredDatabases, MIN_DATABASES } from "../encore-databases.mjs";
+import {
+  databaseNames,
+  declaredDatabases,
+  MIN_DATABASES,
+} from "../../src/core/api/encore-databases.function.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "encore-databases-"));
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -54,6 +58,6 @@ test("fewer databases than the floor is an error, not a smaller answer", () => {
 });
 
 test("the real repository still declares at least the floor", () => {
-  const real = fileURLToPath(new URL("../../../..", import.meta.url));
+  const real = fileURLToPath(new URL("../../../../..", import.meta.url));
   assert.ok(databaseNames(real).length >= MIN_DATABASES);
 });

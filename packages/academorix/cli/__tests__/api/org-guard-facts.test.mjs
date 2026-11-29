@@ -1,13 +1,17 @@
-// node --test tools/scripts/lib/org-guard-facts.test.mjs  (pnpm repo:check:test)
+// node --test packages/academorix/cli/__tests__/api/org-guard-facts.test.mjs  (pnpm academorix test check)
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createFactsReader, loadTypeScript } from "./handler-facts.mjs";
-import { createOrgGuardReader, ORG_ACTIONS_FILE, ORG_GUARDS } from "./org-guard-facts.mjs";
+import { createFactsReader, loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+import {
+  createOrgGuardReader,
+  ORG_ACTIONS_FILE,
+  ORG_GUARDS,
+} from "../../src/core/api/org-guard-facts.function.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const ts = loadTypeScript(root);
 
 // ---- a fixture checkout, in memory ---------------------------------------------------------

@@ -11,10 +11,10 @@ import {
   renderTable,
   vaultPaths,
   writeDoc,
-} from "./check-infisical-folders.mjs";
+} from "../../src/scripts/check/check-infisical-folders.script.mjs";
 
 const rows = JSON.parse(
-  readFileSync(new URL("./infisical-folders.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../src/config/check/infisical-folders.json", import.meta.url), "utf8"),
 ).apps;
 const doc = (body = "") =>
   writeDoc(`# Secrets\n\n${body}## Change or add a value\n\n1. Infisical.\n`, rows);
@@ -29,9 +29,9 @@ function repo(extra = {}) {
     [DOC]: doc(),
     "runway.yaml":
       "infisical:\n  folders:\n    ci: /ci\n    web: /apps/web\n    infra: /infra\n\ndrivers:\n  x: y\n",
-    "tools/scripts/secrets/manifest.yaml":
+    "packages/academorix/cli/src/config/secrets/manifest.yaml":
       "  - name: A\n    infisical: /apps/operator\n  - { target: worker, env: prod, at: academorix-web, path: /apps/web }\n  - name: M\n    infisical: /apps/mobile\n",
-    "tools/scripts/secrets/sync-to-worker.sh":
+    "packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh":
       '    [[ -n "$vault_path" ]] || vault_path="/apps/web"\n    cd "$root/apps/landing"\n',
     ...extra,
   };
@@ -85,7 +85,7 @@ test("an unknown Infisical app folder fails; a test fixture is not a deploy file
     check(repo({ "tools/box/sync.sh": 'vault_path="/apps/nowhere"\n' })).join("\n"),
     /\/apps\/nowhere is neither an app folder nor a row/,
   );
-  assert.equal(isDeployFile("tools/scripts/secrets/manifest.test.mjs"), false);
+  assert.equal(isDeployFile("packages/academorix/cli/__tests__/secrets/manifest.test.mjs"), false);
   assert.deepEqual(
     check(repo({ "tools/scripts/secrets/x.test.mjs": "path: /apps/nowhere\n" })),
     [],

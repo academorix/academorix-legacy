@@ -3,8 +3,8 @@
 // State: seen.json holds issue ids, identifiers and timestamps only: no token, no issue text.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { BOTS, lanesFor } from "./roles.mjs";
-import { refusal } from "./safety.mjs";
+import { BOTS, lanesFor } from "./roles.function.mjs";
+import { refusal } from "./safety.function.mjs";
 
 export const DEFAULT_STATE_DIR = "/work/state/linear-bridge";
 const KEEP_MS = 120 * 24 * 3600 * 1000; // forget an issue 120 days after it was handed over

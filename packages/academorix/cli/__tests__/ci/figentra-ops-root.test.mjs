@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const root = join(repo, "infra/figentra-ops");
 const read = (p) => readFileSync(join(root, p), "utf8");
 const stripComments = (t) =>

@@ -1,6 +1,6 @@
 // Derived triggers for runway.yaml units (design docs/plans/runway-standard-design-2026-11-17.md section 6,
 // contract docs/plans/runway-standard-implementation-2026-11-17.md section 5). Imported by deploy-plan.mjs
-// and the shadow tool; not run by hand: `import { workspacePackages, deriveTriggers } from "./derive.mjs"`.
+// and the shadow tool; not run by hand: `import { workspacePackages, deriveTriggers } from "./derive.function.mjs"`.
 //
 //   - workspacePackages(root): every pnpm workspace package, from the `packages` globs of
 //     pnpm-workspace.yaml and each package.json, with the workspace packages it depends on;
@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { listFiles, matchesAny } from "../../../tools/ci/runway-lib.mjs";
+import { listFiles, matchesAny } from "../runway-lib.function.mjs";
 
 const DEP_FIELDS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 

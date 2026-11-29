@@ -16,8 +16,8 @@ import {
   parseManifests,
   readTree,
   serviceDirs,
-} from "../addon-facts.mjs";
-import { finding } from "../lib/findings.mjs";
+} from "../../scripts/gen/addon-facts.script.mjs";
+import { finding } from "./findings.function.mjs";
 
 const CHECK = "addon-manifest";
 const CODE = /\.(?:[mc]?[jt]sx?)$/;
@@ -152,7 +152,7 @@ export function manifestFindings({ manifests, dirs, catalogue, apps = {}, files 
             severity: "warn",
             path: SERVICE_APPS_PATH,
             message: `Service ${s.name} holds only add-on ${m.id} and is not mapped to it in service-apps.json.`,
-            fix: `Add "${s.name}": "${m.id}" to the services table, then run \`pnpm api:catalogue\`.`,
+            fix: `Add "${s.name}": "${m.id}" to the services table, then run \`pnpm academorix api catalogue\`.`,
           }),
         );
     }

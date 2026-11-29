@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Tidy scan: files and links that nothing needs (repo tidy, 17 Nov 2026). Report-only.
 //
-//   pnpm tidy                  report, text
-//   pnpm tidy --format json    the findings document (lib/findings.mjs)
-//   pnpm repo:check --only tidy   the same rules through the one findings list
+//   pnpm academorix structure tidy                  report, text
+//   pnpm academorix structure tidy --format json    the findings document (lib/findings.mjs)
+//   pnpm academorix check repo --only tidy   the same rules through the one findings list
 //
 // Reads `git ls-files`, so only tracked files count. Rules (check id "tidy"; nothing here blocks):
 //   left-over-file       warn   a tracked *.bak / *.orig / *.rej / *.swp / .DS_Store / Thumbs.db, or a
@@ -20,10 +20,10 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "./lib/findings.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 const CHECK = "tidy";
 
 export const LEFT_OVER = /(?:\.(?:bak|orig|rej|swp)|~)$|(?:^|\/)(?:\.DS_Store|Thumbs\.db)$/;

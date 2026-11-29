@@ -9,8 +9,8 @@
 // Two modes, one verdict:
 //   static <env>  reads what the repository DECLARES: every app's wrangler.jsonc (top level =
 //                 production, `env.staging` = staging). No credential, no network. The test
-//                 tools/ci/edge-domain-check.test.mjs runs it on the real repository, so it is part
-//                 of `pnpm ci:scripts:test`.
+//                 packages/academorix/cli/__tests__/deploy/edge-domain-check.test.mjs runs it on the real repository, so it is part
+//                 of `pnpm academorix test ci`.
 //   live <env>    reads what the zone HAS: the account's Workers Custom Domains and the zone's Workers
 //                 routes (the same read endpoints as cf-host-routes.mjs). Needs CLOUDFLARE_API_TOKEN
 //                 (Zone read, Workers Scripts read) and CLOUDFLARE_ACCOUNT_ID, e.g. through
@@ -28,19 +28,19 @@
 // yet. They are reported as pending (exit 0). A listed host that is no longer ambiguous fails the
 // static check (stale entry), and an ambiguity that is not listed fails both modes.
 //
-// Usage: node tools/scripts/edge-domain-check.mjs <static|live> <staging|production>
+// Usage: node packages/academorix/cli/bin/academorix.mjs deploy edge-domain-check <static|live> <staging|production>
 // Prints host names, route patterns and Worker names only, never a token or the account id.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DETACH_PENDING } from "../../apps/edge/src/detach.ts";
-import { OWNED } from "../../apps/edge/src/owned.ts";
-import { EDGE_WORKER, ZONE } from "../../apps/edge/src/table.ts";
-import { zoneLookupPath } from "./cf-edge-routes.mjs";
+import { DETACH_PENDING } from "../../../../../../apps/edge/src/detach.ts";
+import { OWNED } from "../../../../../../apps/edge/src/owned.ts";
+import { EDGE_WORKER, ZONE } from "../../../../../../apps/edge/src/table.ts";
+import { zoneLookupPath } from "./cf-edge-routes.script.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
 
 /** The host part of a route pattern (`staging.ops.academorix.com/*` → `staging.ops.academorix.com`). */
 export const hostOf = (pattern) => pattern.replace(/\/.*$/, "").toLowerCase();

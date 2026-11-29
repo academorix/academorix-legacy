@@ -5,7 +5,7 @@
 // when nothing else in the file uses them. Edits are made on the text, so every comment inside the
 // moved code survives; the repository's oxfmt formats the result afterwards.
 import { posix } from "node:path";
-import { topReturns, usesName } from "./analyse.mjs";
+import { topReturns, usesName } from "./analyse.function.mjs";
 
 /** The imports only the wrapper code used; removed from a file when nothing else in it mentions them. */
 export const WRAPPER_NAMES = new Set([

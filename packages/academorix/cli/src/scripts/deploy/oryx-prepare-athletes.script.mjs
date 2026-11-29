@@ -5,7 +5,7 @@
 // Runtime: node
 // Governing contract: docs/runbooks/oryx-import-rehearsal.md (gaps G1 and G2)
 //
-//   node tools/scripts/oryx-prepare-athletes.mjs --in athletes-export.csv --out athletes-for-import.csv
+//   node packages/academorix/cli/bin/academorix.mjs deploy oryx-prepare-athletes --in athletes-export.csv --out athletes-for-import.csv
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

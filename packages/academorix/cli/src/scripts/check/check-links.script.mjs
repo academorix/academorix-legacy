@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One link rule (ACA-2146, docs/standards/ui.md 5g.16).
 //
-//   node tools/ci/check-links.mjs [--root <dir>]
+//   node packages/academorix/cli/bin/academorix.mjs check links [--root <dir>]
 //
 // Fails when:
 //   1. Any code or template under apps/, packages/, services/ or workers/ names an outside URL
@@ -89,7 +89,8 @@ export const ALLOW = {
 
 const EXT = /\.(?:[cm]?[jt]sx?|json|html?|mdx|hbs|njk|liquid|txt|ya?ml)$/i;
 const TEST = /\.(?:test|spec)\.[^.]+$/i;
-const SELF = /(?:^|\/)tools\/ci\/check-links(?:\.test)?\.mjs$/;
+const SELF =
+  /(?:^|\/)packages\/academorix\/cli\/(?:src\/scripts\/check\/check-links\.script|__tests__\/check\/check-links\.test)\.mjs$/;
 
 const SKIP_DIRS = new Set([
   "node_modules",
@@ -185,7 +186,10 @@ export function scanTree(root) {
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const { values } = parseArgs({ options: { root: { type: "string" } } });
-  const root = resolve(values.root ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
+  const root = resolve(
+    values.root ??
+      join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", ".."),
+  );
   if (!existsSync(root)) {
     console.error(`check-links: no such directory ${root}`);
     process.exit(1);

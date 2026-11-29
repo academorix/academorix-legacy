@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Staging shortcut for tools/scripts/seed-env.sh (see there):
-#   bash tools/scripts/seed-staging.sh            # seed the demo world (idempotent)
-#   bash tools/scripts/seed-staging.sh --reset    # FULL wipe of staging, then the demo world
+# Staging shortcut for packages/academorix/cli/src/scripts/deploy/seed-env.sh (see there):
+#   node packages/academorix/cli/bin/academorix.mjs deploy seed-staging            # seed the demo world (idempotent)
+#   node packages/academorix/cli/bin/academorix.mjs deploy seed-staging --reset    # FULL wipe of staging, then the demo world
 set -euo pipefail
 exec bash "$(dirname "$0")/seed-env.sh" staging "$@"

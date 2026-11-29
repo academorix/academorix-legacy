@@ -1,7 +1,13 @@
 // ACA-2112: hosted-minutes.mjs sums GitHub-hosted job minutes, each job rounded up, self-hosted jobs apart.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isHosted, jobMinutes, jobOs, report, summarize } from "./hosted-minutes.mjs";
+import {
+  isHosted,
+  jobMinutes,
+  jobOs,
+  report,
+  summarize,
+} from "../../src/scripts/ci/hosted-minutes.script.mjs";
 
 const at = (m, s = 0) => new Date(Date.UTC(2026, 10, 23, 11, m, s)).toISOString();
 const job = (name, from, to, extra = {}) => ({

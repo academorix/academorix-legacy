@@ -5,7 +5,7 @@
 // real workflow / script and checks that the command it printed is written there (design
 // docs/plans/runway-standard-design-2026-11-17.md, section 11 step 4). Calls no network, reads no secret, runs nothing.
 //
-//   node tools/runway/src/explain.mjs [--root <dir>] <unit> --env <dev|preview|demo|staging|staging-aws|production|production-aws>
+//   node packages/academorix/cli/src/core/runway/src/explain.function.mjs [--root <dir>] <unit> --env <dev|preview|demo|staging|staging-aws|production|production-aws>
 //        [--target <word>] [--pr <n>] [--format text|json]
 //
 //   --target  the frontend deploy target (console, web, docs, operator, sites, all); default: the unit's own
@@ -29,7 +29,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-import { loadRoot, loadUnits } from "../../../tools/ci/runway-lib.mjs";
+import { loadRoot, loadUnits } from "../runway-lib.function.mjs";
 
 export const ENVS = [
   "dev",
@@ -59,7 +59,7 @@ export function accountRefusal(rootDoc, env, account) {
 /** The driver module for a name of the root file's `drivers` map; null when there is none. */
 async function loadDriver(name) {
   if (!/^[a-z][a-z0-9-]*$/.test(name ?? "") || name === "common") return null;
-  const file = join(here, "drivers", `${name}.mjs`);
+  const file = join(here, "drivers", `${name}.function.mjs`);
   if (!existsSync(file)) return null;
   return import(pathToFileURL(file).href);
 }
@@ -174,7 +174,7 @@ async function main() {
     console.error("--pr must be a pull request number");
     return 2;
   }
-  const root = resolve(values.root ?? resolve(here, "..", "..", ".."));
+  const root = resolve(values.root ?? resolve(here, "..", "..", "..", "..", "..", "..", ".."));
   const { code, error, result } = await runExplain({
     root,
     unit: positionals[0],

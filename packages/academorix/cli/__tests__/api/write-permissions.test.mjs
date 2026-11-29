@@ -1,4 +1,4 @@
-// node --test tools/scripts/write-permissions.test.mjs
+// node --test packages/academorix/cli/__tests__/api/write-permissions.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildCatalogue } from "./action-catalogue.mjs";
-import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
+import { buildCatalogue } from "../../src/scripts/api/action-catalogue.script.mjs";
+import { createFactsReader, loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
 import {
   BY_DESIGN,
   LEDGER_PATH,
@@ -18,11 +18,11 @@ import {
   readLedgerAt,
   writePermissionFindings,
   writePermissionSummary,
-} from "./write-permissions.mjs";
+} from "../../src/scripts/api/write-permissions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "write-permissions.mjs");
-const repoRoot = resolve(here, "../..");
+const script = join(here, "../../src/scripts/api/write-permissions.script.mjs");
+const repoRoot = resolve(here, "../../../../..");
 
 const row = (key, permissionSource, extra = {}) => ({
   key,

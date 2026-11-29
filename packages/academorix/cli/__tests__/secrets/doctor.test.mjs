@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compareSecrets, parseSecretList } from "./doctor.mjs";
+import { compareSecrets, parseSecretList } from "../../src/scripts/secrets/doctor.script.mjs";
 
 const listing = `
 Secret Key          Production  Development  Local  Preview  Specific Envs

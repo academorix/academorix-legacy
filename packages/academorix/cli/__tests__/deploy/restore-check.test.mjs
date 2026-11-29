@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { compare, encoreDatabases, pgEnv, SAMPLE_EXACT } from "./restore-check.mjs";
+import {
+  compare,
+  encoreDatabases,
+  pgEnv,
+  SAMPLE_EXACT,
+} from "../../src/scripts/deploy/restore-check.script.mjs";
 
 const src = { iam: { migration: 4, tables: { "public.grants": 10, "public.big": 100_000 } } };
 
@@ -38,6 +43,6 @@ test("pgEnv splits the URL and targets the named database", () => {
 });
 
 test("database names come from the declarations under services/", () => {
-  const dbs = encoreDatabases(fileURLToPath(new URL("../..", import.meta.url)));
+  const dbs = encoreDatabases(fileURLToPath(new URL("../../../../..", import.meta.url)));
   assert.ok(dbs.includes("medical") && dbs.includes("iam"));
 });

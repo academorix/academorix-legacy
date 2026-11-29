@@ -2,7 +2,7 @@
 # Weekly clean-up of the machine's pnpm store (the store of .github/actions/setup, "One pnpm store per machine"), with the
 # disk figure before and after, for the machine's own weekly clean-up job to call:
 #
-#   tools/scripts/ci-pnpm-store-prune.sh [store folder]      (default: PNPM_CI_STORE, else $HOME/.pnpm-ci-store)
+#   packages/academorix/cli/src/scripts/ci/ci-pnpm-store-prune.sh [store folder]      (default: PNPM_CI_STORE, else $HOME/.pnpm-ci-store)
 #
 # `pnpm store prune` removes the packages no project on the machine references. A job's node_modules is emptied with the
 # job, so almost every package is unreferenced between jobs: a prune empties the store and the next install downloads the

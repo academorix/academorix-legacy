@@ -1,7 +1,7 @@
 // Driver `wrangler` (Cloudflare Workers): the dry-run of what deploys a Worker unit, never running anything.
-// Imported by tools/runway/src/explain.mjs (`node tools/runway/bin/runway.mjs explain <unit> --env <env>`).
+// Imported by packages/academorix/cli/src/core/runway/src/explain.function.mjs (`node packages/academorix/cli/bin/academorix.mjs runway explain <unit> --env <env>`).
 //
-// Today a Worker is deployed by tools/scripts/deploy-frontends.sh, called by frontends.yml (dev, staging, staging-aws, prod) and
+// Today a Worker is deployed by packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh, called by frontends.yml (dev, staging, staging-aws, prod) and
 // previews.yml (preview). This driver prints that call for the unit and environment, the build/deploy lines inside the script for
 // the target (for information, read from the script text), and asserts that each of them is really written in the workflow / script.
 // A unit that deploys by hand (legacy.deploy.by: manual: pitch, oversight) prints its recorded command and nothing else.
@@ -24,9 +24,11 @@ import {
   toResult,
   verifyPlan,
   workflowNamed,
-} from "./common.mjs";
+} from "./common.function.mjs";
 
-const SCRIPT = "tools/scripts/deploy-frontends.sh";
+const SCRIPT = "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh";
+// frontends.yml runs the script through the CLI command, so the equivalence evidence is that text
+const CALL = "node packages/academorix/cli/bin/academorix.mjs deploy frontends";
 const DEPLOY_WORKFLOW = ".github/workflows/frontends.yml";
 const PREVIEW_WORKFLOW = ".github/workflows/previews.yml";
 const TARGETS = ["all", "console", "web", "docs", "operator", "sites"];
@@ -252,7 +254,7 @@ export function plan({ unit, doc, env, root, options = {} }) {
       problems.push(`previews.yml deploys console and web only, not ${target}`);
     steps.push(
       fromTemplate({
-        template: `bash ${SCRIPT} preview ${target} --pr "$PR"`,
+        template: `${CALL} preview ${target} --pr "$PR"`,
         vars: { PR: options.pr },
         file: workflow,
         what: `the ${target} preview step`,
@@ -263,7 +265,7 @@ export function plan({ unit, doc, env, root, options = {} }) {
     );
   } else {
     const targetText = target === "sites" ? "sites" : '"$TARGET_APPS"';
-    const template = `bash ${SCRIPT} "$SCRIPT_ENV" ${targetText}`;
+    const template = `${CALL} "$SCRIPT_ENV" ${targetText}`;
     const step = fromTemplate({
       template,
       vars: { SCRIPT_ENV: scriptEnv, TARGET_APPS: target },

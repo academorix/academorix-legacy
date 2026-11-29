@@ -5,8 +5,8 @@
 // Runtime: node
 // Governing contract: docs/runbooks/oryx-import-rehearsal.md
 //
-//   node tools/scripts/oryx-import-rehearsal.mjs --out /tmp/oryx-files [--gender-standin]
-//   node tools/scripts/oryx-import-rehearsal.mjs --run > /tmp/oryx.log 2>&1      (output to a file, never a pipe)
+//   node packages/academorix/cli/bin/academorix.mjs deploy oryx-import-rehearsal --out /tmp/oryx-files [--gender-standin]
+//   node packages/academorix/cli/bin/academorix.mjs deploy oryx-import-rehearsal --run > /tmp/oryx.log 2>&1      (output to a file, never a pipe)
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

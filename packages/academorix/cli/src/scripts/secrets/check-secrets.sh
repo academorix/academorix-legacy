@@ -2,9 +2,9 @@
 # Check the backend secrets in Infisical (/services/backend) WITHOUT printing any value.
 #
 # A HUMAN runs this, from the repository root:
-#   bash tools/scripts/secrets/check-secrets.sh <env> [--live]
-#   bash tools/scripts/secrets/check-secrets.sh staging        # format checks only
-#   bash tools/scripts/secrets/check-secrets.sh prod --live    # + one read-only call per provider
+#   node packages/academorix/cli/bin/academorix.mjs secrets check-secrets <env> [--live]
+#   node packages/academorix/cli/bin/academorix.mjs secrets check-secrets staging        # format checks only
+#   node packages/academorix/cli/bin/academorix.mjs secrets check-secrets prod --live    # + one read-only call per provider
 #
 # Output per name: OK, EMPTY (provider off), WRONG <reason>, MISSING (not in Infisical) or
 # LIVE <http status>. Values stay in shell variables, go to curl through stdin (-K -), and are
@@ -19,8 +19,8 @@ vault_path="/services/backend"
 root="$(git rev-parse --show-toplevel)"
 cd "$root/services" || exit 1
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
-# shellcheck source=tools/scripts/secrets/lib.sh
-. "$root/tools/scripts/secrets/lib.sh"
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
+. "$root/packages/academorix/cli/src/scripts/secrets/lib.sh"
 infisical_project_id || exit 1
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 

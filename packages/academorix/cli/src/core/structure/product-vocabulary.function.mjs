@@ -3,7 +3,7 @@
 // key, a purpose, a flag, a switch). Counts files, not lines; tests and generated files are left out.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { makeLocator } from "./product-map.mjs";
+import { makeLocator } from "./product-map.function.mjs";
 
 export const VOCABULARY = {
   venue: /\b(venue|facilit(?:y|ies))\b/i,

@@ -40,8 +40,14 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadTypeScript } from "../handler-facts.mjs";
-import { apiExports, literalReader, parseDeclaration, refusal, unwrap } from "./declaration.mjs";
+import { loadTypeScript } from "../api/handler-facts.function.mjs";
+import {
+  apiExports,
+  literalReader,
+  parseDeclaration,
+  refusal,
+  unwrap,
+} from "./declaration.function.mjs";
 import {
   ACTION_FILE_KEYS,
   ACTION_KEY,
@@ -51,10 +57,10 @@ import {
   FILE_STEM,
   FILE_TO_MODEL_KEY,
   QUERY_FILE_KEYS,
-} from "./registry.mjs";
+} from "./registry.function.mjs";
 
 /** The repository that holds this script (the TypeScript parser is loaded from it). */
-const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+const toolsRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const SKIP_DIRS = new Set(["node_modules", "encore.gen", ".encore"]);
 const DEFINE_KIND = { defineAction: "action", defineQuery: "query" };
 const DEFINE_TEXT = /\bdefine(?:Action|Query)\b/;
@@ -436,7 +442,7 @@ export function readServiceFrom(ts, { dir, read, list, legacy = true }) {
           declPath,
           locOf(locs, "endpoints"),
           "the declaration lists its endpoints inline (endpoints_inline): the format is one *.action.ts / *.query.ts file per endpoint",
-          `run node tools/scripts/codemods/declaration-to-actions.mjs ${dir.replace(/^services\//, "")} --write`,
+          `run node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions ${dir.replace(/^services\//, "")} --write`,
         ),
       );
     if (defineFiles > 0 || "order" in value)

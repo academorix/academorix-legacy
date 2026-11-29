@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Build the value of the `CloudflareStream` backend secret (community video, ADR 0034) and put it
 # on the clipboard, so a HUMAN can paste it into Infisical (/services/backend) and then run the
-# usual sync (tools/scripts/secrets/sync-to-encore.sh).
+# usual sync (packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh).
 #
 # The value is one line: accountId|customerCode|apiToken|keyId|pemBase64. It is never printed,
 # written to a file or put on a command line: the API token is read without echo, the signing
 # key comes back from Cloudflare into a shell variable, and the result goes to the clipboard.
 #
-#   bash tools/scripts/secrets/cloudflare-stream-setup.sh
+#   node packages/academorix/cli/bin/academorix.mjs secrets cloudflare-stream-setup
 #
 # You need: a Cloudflare API token with "Stream: Edit" on the account, the account id, and the
 # customer code (Cloudflare dashboard → Stream → any video or live input → the address reads
@@ -51,5 +51,5 @@ unset api_token pem_b64
 echo "Done. The value is on your clipboard (signing key id: ${key_id})."
 echo "1. Open Infisical → project Academorix → the environment → /services/backend."
 echo "2. Add or edit the secret named  CloudflareStream  and paste. Save."
-echo "3. Run: bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types> CloudflareStream"
+echo "3. Run: node packages/academorix/cli/bin/academorix.mjs secrets sync-to-encore <infisical-env> <encore-types> CloudflareStream"
 echo "4. Copy something else afterwards so the value leaves your clipboard."

@@ -14,7 +14,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { changedFiles, isOddPath, verifyScope, writeGithubOutputs } from "./changed-files.mjs";
+import {
+  changedFiles,
+  isOddPath,
+  verifyScope,
+  writeGithubOutputs,
+} from "../../src/scripts/ci/changed-files.script.mjs";
 import {
   ALWAYS,
   AUTH_HANDLER,
@@ -46,7 +51,7 @@ import {
   SMOKE_TEST,
   subscriptionTopics,
   testMatrix,
-} from "./encore-affected.mjs";
+} from "../../src/scripts/ci/encore-affected.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const json = (v) => `${JSON.stringify(v, null, 2)}\n`;
@@ -176,7 +181,7 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
     "services/scripts/test-weights.json",
     ".github/workflows/backend.yml",
     ".github/actions/setup/action.yml",
-    "tools/ci/encore-affected.mjs",
+    "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
     "packages/figentra/kit/src/index.ts",
     // reached only through @x/kit's own dependencies
     "packages/figentra/core/src/index.ts",
@@ -321,10 +326,14 @@ function readOutputs(file) {
 }
 
 const cli = (args, env = {}) =>
-  execFileSync(process.execPath, [join(here, "encore-affected.mjs"), "--repo", dir, ...args], {
-    env: { ...process.env, ...env },
-    encoding: "utf8",
-  });
+  execFileSync(
+    process.execPath,
+    [join(here, "../../src/scripts/ci/encore-affected.script.mjs"), "--repo", dir, ...args],
+    {
+      env: { ...process.env, ...env },
+      encoding: "utf8",
+    },
+  );
 
 test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t) => {
   const out = join(dir, "github-output");
@@ -536,7 +545,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
     "packages/figentra/i18n/locales/en.json",
     "docs/domain-connect/academorix.com.custom-domain.json",
     "apps/mobile/app/index.tsx",
-    "tools/scripts/guard-queries.mjs",
+    "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
     "services/academy/people/core.ts",
   ]) {
     const plan = gate(path, "docs/notes.md");
@@ -588,15 +597,15 @@ test("changed files come back as stored: non-ASCII and newlines, never quoted (M
 test("verify narrows to turbo --affected only inside the workspace trees, never into main (H2)", () => {
   const scope = (paths, baseRef = "integrate/launch") => verifyScope(paths, { baseRef });
   for (const path of [
-    "tools/scripts/guard-queries.mjs",
-    "tools/scripts/event-versions.mjs",
+    "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
+    "packages/academorix/cli/src/scripts/events/event-versions.script.mjs",
     ".github/actions/setup/action.yml",
     ".github/workflows/e2e.yml",
     "package.json",
     "pnpm-workspace.yaml",
     ".npmrc",
     "turbo.jsonc",
-    "tools/ci/check-rtl.mjs",
+    "packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
     "docs/domain-connect/academorix.com.custom-domain.json",
   ])
     assert.equal(scope([path, "apps/landing/page.tsx"]).affected, false, path);
@@ -663,7 +672,7 @@ test("the auth handler is a foundation: a change to it runs the full suite (M2)"
   assert.equal(AUTH_HANDLER, "services/platform/identity/auth.ts");
   // The real file: a rename must move the constant with it.
   assert.ok(
-    /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../..", AUTH_HANDLER), "utf8")),
+    /\bnew\s+Gateway\s*\(/.test(readFileSync(join(here, "../../../../..", AUTH_HANDLER), "utf8")),
     "AUTH_HANDLER no longer declares the Gateway",
   );
   const s = selectEncoreTests([AUTH_HANDLER], repo2);
@@ -716,14 +725,20 @@ test("the tool cap test reruns when the engine step call it reads changes (ACA-2
 });
 
 test("importing the selection needs no TypeScript loader (the pre-push hook on Node before 22.18)", () => {
-  const source = readFileSync(join(here, "encore-affected.mjs"), "utf8");
+  const source = readFileSync(
+    join(here, "../../src/scripts/ci/encore-affected.script.mjs"),
+    "utf8",
+  );
   assert.doesNotMatch(source, /^\s*import\s[^;]*?from\s*["'][^"']+\.ts["']/ms);
-  assert.match(source, /await import\("\.\.\/\.\.\/services\/scripts\/test-shards\.ts"\)/);
+  assert.match(
+    source,
+    /await import\("\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/services\/scripts\/test-shards\.ts"\)/,
+  );
 });
 
 test("every test in this repository that reads the file system beyond its folder is listed", () => {
-  const services = join(here, "../../services");
-  const real = scanRepo(join(here, "../.."));
+  const services = join(here, "../../../../../services");
+  const real = scanRepo(join(here, "../../../../.."));
   const listed = new Set([...ALWAYS, ...Object.keys(READS), ...OWN_SERVICE_READERS, ...SEPARATE]);
   const unlisted = real.tests.filter(
     (t) => readsRepo(readFileSync(join(services, t), "utf8")) && !listed.has(t),
@@ -732,5 +747,5 @@ test("every test in this repository that reads the file system beyond its folder
   const missing = [...listed].filter((t) => !real.tests.includes(t));
   assert.deepEqual(missing, [], "a listed test no longer exists");
   assert.equal(readsRepo('import { x } from "../../lib/x";\nreadFileSync("./own.json");'), false);
-  assert.equal(readsRepo('readdirSync(join(__dirname, "..", ".."));'), true);
+  assert.equal(readsRepo('readdirSync(join(__dirname, "..", "..", "..", "..", ".."));'), true);
 });

@@ -2,15 +2,15 @@
 // The product map (product boundaries, 17 Nov 2026): every unit placed in a product, every crossing
 // between products with file and line, every processor call outside the payments seam.
 //
-//   node tools/scripts/product-map.mjs              write tools/scripts/data/product-map.json
-//   node tools/scripts/product-map.mjs --check      exit 1 when that file is stale
-//   node tools/scripts/product-map.mjs --summary    print the tables, write nothing
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map              write .generated/product-map.json
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map --check      exit 1 when that file is stale
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map --summary    print the tables, write nothing
 //
 // Read-only for the product tree; the one file it writes is the generated map next to the check.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildMap, productSizes, splitReport } from "./lib/product-map.mjs";
+import { buildMap, productSizes, splitReport } from "../../core/structure/product-map.function.mjs";
 import {
   candidateTable,
   crossings,
@@ -18,10 +18,10 @@ import {
   matrix,
   processorsOutsideSeam,
   splitEdges,
-} from "./lib/product-map-summary.mjs";
+} from "../../core/structure/product-map-summary.function.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const MAP_PATH = "tools/scripts/data/product-map.json";
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+export const MAP_PATH = ".generated/product-map.json";
 
 /** The machine-readable map. Deterministic: no date, no duration, stable order. */
 export function documentOf(map) {
@@ -89,7 +89,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const base = arg("--root") ? resolve(arg("--root")) : root; // --root is for --split on another worktree (a lane's branch)
   const map = buildMap(base, {
-    placementPath: arg("--placement") ?? resolve(root, "tools/scripts/data/product-units.json"),
+    placementPath:
+      arg("--placement") ??
+      resolve(root, "packages/academorix/cli/src/config/structure/product-units.json"),
   });
   if (arg("--split")) {
     await new Promise((done) =>
@@ -124,7 +126,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (argv.includes("--check")) {
     const target = resolve(root, MAP_PATH);
     const same = existsSync(target) && readFileSync(target, "utf8") === render(doc);
-    if (!same) console.error(`${MAP_PATH} is stale: run node tools/scripts/product-map.mjs`);
+    if (!same)
+      console.error(
+        `${MAP_PATH} is stale: run node packages/academorix/cli/bin/academorix.mjs structure product-map`,
+      );
     process.exit(same ? 0 : 1);
   } else {
     writeFileSync(resolve(root, MAP_PATH), render(doc));

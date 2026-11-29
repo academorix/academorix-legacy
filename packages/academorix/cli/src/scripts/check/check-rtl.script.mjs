@@ -27,12 +27,12 @@
  *   - a pointing icon (arrow / chevron / undo / redo / side-panel) that does not mirror, either
  *     rendered (`<ArrowRight />`) or handed over as a component reference (`icon: ArrowRight`).
  *
- *   node ../../tools/ci/check-rtl.mjs <dir> [<dir> …]    (part of each member's `lint`)
+ *   node ../../../bin/academorix.mjs check rtl <dir> [<dir> …]    (part of each member's `lint`)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-const repo = resolve(new URL("../..", import.meta.url).pathname);
+const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
 const dirs = process.argv.slice(2).map((d) => resolve(d));
 if (!dirs.length) {
   console.error("usage: check-rtl.mjs <dir> [<dir> …]");

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // runway: the one tool CI calls, in SHADOW mode (it reports; it deploys nothing).
 //
-//   node tools/runway/bin/runway.mjs <command> [options]
+//   node packages/academorix/cli/bin/academorix.mjs runway <command> [options]
 //
 //   validate        root and unit files against their schemas, unique unit keys, every deployable folder owned
 //   check           every rule: schema, ownership, legacy facts against workflows and scripts, account, region
@@ -15,21 +15,25 @@
 //   explain         the exact commands a unit's driver would run for an environment; it never runs them
 //
 // Each command is a script that also runs on its own; this file only picks it. Exit code is the command's.
-// Design: docs/plans/runway-standard-design-2026-11-17.md. Why this folder exists: tools/runway/README.md.
+// Design: docs/plans/runway-standard-design-2026-11-17.md. Why this folder exists: packages/academorix/cli/src/scripts/runway/README.md.
 import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
 
 const COMMANDS = {
-  validate: ["tools/ci/check-runway.mjs", "--rules", "R1,R2,R3"],
-  check: ["tools/ci/check-runway.mjs"],
-  plan: ["tools/ci/deploy-plan.mjs"],
-  shadow: ["tools/runway/src/shadow.mjs"],
-  "secrets-check": ["tools/runway/src/secrets.mjs"],
-  matrix: ["tools/runway/src/matrix.mjs"],
-  explain: ["tools/runway/src/explain.mjs"],
+  validate: [
+    "packages/academorix/cli/src/scripts/check/check-runway.script.mjs",
+    "--rules",
+    "R1,R2,R3",
+  ],
+  check: ["packages/academorix/cli/src/scripts/check/check-runway.script.mjs"],
+  plan: ["packages/academorix/cli/src/scripts/ci/deploy-plan.script.mjs"],
+  shadow: ["packages/academorix/cli/src/core/runway/src/shadow.function.mjs"],
+  "secrets-check": ["packages/academorix/cli/src/core/runway/src/secrets.function.mjs"],
+  matrix: ["packages/academorix/cli/src/core/runway/src/matrix.function.mjs"],
+  explain: ["packages/academorix/cli/src/core/runway/src/explain.function.mjs"],
 };
 
 const [command, ...rest] = process.argv.slice(2);

@@ -1,4 +1,4 @@
-// node --test tools/scripts/git-hooks.test.mjs  (pnpm hooks:test)
+// node --test packages/academorix/cli/__tests__/hooks/git-hooks.test.mjs  (pnpm academorix test hooks)
 //
 // ACA-2147: a lefthook hook baked to a removed worktree, with no lefthook on PATH, falls through lefthook's runner
 // chain to `mint run`, which on a Mac is the Mintlify CLI and refuses every push. git-hooks.mjs finds such hooks,
@@ -6,7 +6,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { declaredHooks, findProblems, inspectHook, staleToMove } from "./git-hooks.mjs";
+import {
+  declaredHooks,
+  findProblems,
+  inspectHook,
+  staleToMove,
+} from "../../src/scripts/hooks/git-hooks.script.mjs";
 
 /** A hook as lefthook 2.2.2 writes it (trimmed to the parts the scan reads). */
 function lefthookHook(name, baked) {
@@ -56,7 +61,7 @@ function env(files, overrides = {}) {
 }
 
 test("declaredHooks reads this repository's lefthook.yml: pre-commit and commit-msg, no pre-push", () => {
-  const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
+  const text = readFileSync(new URL("../../../../../lefthook.yml", import.meta.url), "utf8");
   const declared = declaredHooks(text);
   assert.ok(declared.has("pre-commit"));
   assert.ok(declared.has("commit-msg"));
@@ -148,8 +153,10 @@ test("core.hooksPath set is a warning; a clean folder has no problems", () => {
 });
 
 test("package.json: prepare runs the hooks installer, and no script installs another hook manager", () => {
-  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-  assert.match(pkg.scripts.prepare, /tools\/scripts\/git-hooks\.mjs install/);
+  const pkg = JSON.parse(
+    readFileSync(new URL("../../../../../package.json", import.meta.url), "utf8"),
+  );
+  assert.match(pkg.scripts.prepare, /academorix\.mjs hooks install/);
   for (const [name, run] of Object.entries(pkg.scripts)) {
     assert.doesNotMatch(
       run,

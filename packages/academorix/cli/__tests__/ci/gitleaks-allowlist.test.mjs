@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
  * one-character variant is not allowed) and the Stripe placeholder words. RED FILE: this file and .gitleaks.toml are on the red
  * list of secret scanning; every change to either is judged by the lead.
  */
-const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const toml = readFileSync(join(root, ".gitleaks.toml"), "utf8");
 const block = toml.slice(
   toml.indexOf("# BEGIN lane fixtures"),
@@ -123,7 +123,9 @@ test("the one path allowed is this test file, for generic-api-key only, with no 
   assert.equal([...pathBlock.matchAll(/^\s*paths\s*=/gm)].length, 1);
   assert.match(pathBlock, /^targetRules = \["generic-api-key"\]$/m);
   assert.ok(
-    pathBlock.includes("paths = ['''^tools/ci/gitleaks-allowlist\\.test\\.mjs$''']"),
+    pathBlock.includes(
+      "paths = ['''^packages/academorix/cli/__tests__/ci/gitleaks-allowlist\\.test\\.mjs$''']",
+    ),
     "the exact, anchored path",
   );
   assert.doesNotMatch(pathBlock, /^\s*(regexes|commits|stopwords)\s*=/m);

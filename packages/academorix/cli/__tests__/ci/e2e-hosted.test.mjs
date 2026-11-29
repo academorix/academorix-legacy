@@ -7,9 +7,18 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { DEPLOY_CREDENTIAL } from "./prod-jobs-hosted.mjs";
+import { DEPLOY_CREDENTIAL } from "../../src/scripts/ci/prod-jobs-hosted.script.mjs";
 
-const workflows = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".github", "workflows");
+const workflows = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  ".github",
+  "workflows",
+);
 const read = (f) => parse(readFileSync(join(workflows, f), "utf8"));
 const e2e = read("e2e.yml");
 const E2E_JOBS = ["e2e", "e2e-world", "e2e-backend"];

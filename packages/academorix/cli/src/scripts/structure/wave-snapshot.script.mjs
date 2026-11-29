@@ -5,15 +5,15 @@
 // Runtime: node
 // Governing contract: encore-gen's rule for a moved service: `--surface` equal and `encore gen client` byte-identical before and after
 //
-//   box-heavy -- node tools/scripts/wave-snapshot.mjs client /tmp/before-client.ts
-//   node tools/scripts/wave-snapshot.mjs surface academy/structure /tmp/before-surface.txt
+//   box-heavy -- node packages/academorix/cli/bin/academorix.mjs structure wave-snapshot client /tmp/before-client.ts
+//   node packages/academorix/cli/bin/academorix.mjs structure wave-snapshot surface academy/structure /tmp/before-surface.txt
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 
 /** The client source with the machine's app slug replaced by `academorix`, as gen-client.mjs does. */
 export function normaliseClient(src) {
@@ -49,10 +49,14 @@ export function snapshotClient(out) {
 export function snapshotSurface(service, out) {
   writeFileSync(
     out,
-    execFileSync("node", ["tools/scripts/gen-service.mjs", service, "--surface"], {
-      cwd: repo,
-      encoding: "utf8",
-    }),
+    execFileSync(
+      "node",
+      ["packages/academorix/cli/src/scripts/gen/gen-service.script.mjs", service, "--surface"],
+      {
+        cwd: repo,
+        encoding: "utf8",
+      },
+    ),
   );
 }
 

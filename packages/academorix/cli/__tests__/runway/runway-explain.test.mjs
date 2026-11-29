@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for tools/runway/src/explain.mjs and its drivers (node:test; temp-directory trees, the CLI through spawnSync, and the real repository files). */
+/* Tests for packages/academorix/cli/src/core/runway/src/explain.function.mjs and its drivers (node:test; temp-directory trees, the CLI through spawnSync, and the real repository files). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,18 +9,33 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse, stringify } from "yaml";
 
-import { loadUnits } from "./runway-lib.mjs";
-import { runExplain } from "../runway/src/explain.mjs";
-import { checkEvidence, fromTemplate, squish, substitute } from "../runway/src/drivers/common.mjs";
-import * as cdk from "../runway/src/drivers/cdk.mjs";
-import * as eas from "../runway/src/drivers/eas.mjs";
-import * as encore from "../runway/src/drivers/encore.mjs";
-import * as none from "../runway/src/drivers/none.mjs";
-import * as wrangler from "../runway/src/drivers/wrangler.mjs";
+import { loadUnits } from "../../src/core/runway/runway-lib.function.mjs";
+import { runExplain } from "../../src/core/runway/src/explain.function.mjs";
+import {
+  checkEvidence,
+  fromTemplate,
+  squish,
+  substitute,
+} from "../../src/core/runway/src/drivers/common.function.mjs";
+import * as cdk from "../../src/core/runway/src/drivers/cdk.function.mjs";
+import * as eas from "../../src/core/runway/src/drivers/eas.function.mjs";
+import * as encore from "../../src/core/runway/src/drivers/encore.function.mjs";
+import * as none from "../../src/core/runway/src/drivers/none.function.mjs";
+import * as wrangler from "../../src/core/runway/src/drivers/wrangler.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = join(here, "..", "..");
-const cli = join(repo, "tools", "runway", "src", "explain.mjs");
+const repo = join(here, "..", "..", "..", "..", "..");
+const cli = join(
+  repo,
+  "packages",
+  "academorix",
+  "cli",
+  "src",
+  "core",
+  "runway",
+  "src",
+  "explain.function.mjs",
+);
 
 const run = (args) => {
   const r = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
@@ -80,7 +95,7 @@ const consoleUnit = stringify({
     deploy: {
       by: "workflow",
       workflows: ["frontends.yml", "previews.yml"],
-      script: "tools/scripts/deploy-frontends.sh",
+      script: "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
       target: "console",
     },
   },
@@ -94,7 +109,9 @@ const frontendTree = (edit = {}) => {
     "apps/console/wrangler.jsonc": read("apps/console/wrangler.jsonc"),
     ".github/workflows/frontends.yml": read(".github/workflows/frontends.yml"),
     ".github/workflows/previews.yml": read(".github/workflows/previews.yml"),
-    "tools/scripts/deploy-frontends.sh": read("tools/scripts/deploy-frontends.sh"),
+    "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh": read(
+      "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
+    ),
   };
   for (const [p, f] of Object.entries(edit)) files[p] = f(files[p]);
   return write(mkdtempSync(join(tmpdir(), "runway-explain-")), files);
@@ -121,25 +138,29 @@ test("a Worker unit explains staging, staging-aws, production and preview with t
     return JSON.parse(r.out);
   };
   assert.deepEqual(cmd("staging").commands, [
-    "bash tools/scripts/deploy-frontends.sh staging console",
+    "node packages/academorix/cli/bin/academorix.mjs deploy frontends staging console",
   ]);
   assert.deepEqual(cmd("staging-aws").commands, [
-    "bash tools/scripts/deploy-frontends.sh staging-aws console",
+    "node packages/academorix/cli/bin/academorix.mjs deploy frontends staging-aws console",
   ]);
   assert.deepEqual(cmd("production").commands, [
-    "bash tools/scripts/deploy-frontends.sh prod console",
+    "node packages/academorix/cli/bin/academorix.mjs deploy frontends prod console",
   ]);
   assert.deepEqual(cmd("preview", ["--pr", "7"]).commands, [
-    "bash tools/scripts/deploy-frontends.sh preview console --pr 7",
+    "node packages/academorix/cli/bin/academorix.mjs deploy frontends preview console --pr 7",
   ]);
   assert.deepEqual(cmd("staging", ["--target", "all"]).commands, [
-    "bash tools/scripts/deploy-frontends.sh staging all",
+    "node packages/academorix/cli/bin/academorix.mjs deploy frontends staging all",
   ]);
   const staging = cmd("staging");
   assert.equal(staging.driver, "wrangler");
   assert.equal(staging.equivalence.ok, true);
   assert.ok(
-    staging.notes.some((n) => /inside tools\/scripts\/deploy-frontends\.sh \(console\)/.test(n)),
+    staging.notes.some((n) =>
+      /inside packages\/academorix\/cli\/src\/scripts\/deploy\/deploy-frontends\.sh \(console\)/.test(
+        n,
+      ),
+    ),
   );
 });
 
@@ -148,7 +169,7 @@ test("text output lists the commands, the notes, the equivalent files and the ve
   assert.equal(r.code, 0, r.err);
   assert.match(
     r.out,
-    /commands \(nothing is run\):\n {2}1\. bash tools\/scripts\/deploy-frontends\.sh staging console/,
+    /commands \(nothing is run\):\n {2}1\. node packages\/academorix\/cli\/bin\/academorix\.mjs deploy frontends staging console/,
   );
   assert.match(r.out, /equivalent to:/);
   assert.match(r.out, /equivalence: ok/);
@@ -158,8 +179,8 @@ test("drift: a workflow that no longer runs the script the way the driver prints
   const root = frontendTree({
     ".github/workflows/frontends.yml": (t) =>
       t.replace(
-        'bash tools/scripts/deploy-frontends.sh "$SCRIPT_ENV" "$TARGET_APPS"',
-        "bash tools/scripts/deploy-frontends.sh staging all",
+        'node packages/academorix/cli/bin/academorix.mjs deploy frontends "$SCRIPT_ENV" "$TARGET_APPS"',
+        "node packages/academorix/cli/bin/academorix.mjs deploy frontends staging all",
       ),
   });
   const r = run(["--root", root, "console", "--env", "staging"]);
@@ -170,7 +191,8 @@ test("drift: a workflow that no longer runs the script the way the driver prints
 
 test("drift: the script losing an environment branch fails the equivalence", () => {
   const root = frontendTree({
-    "tools/scripts/deploy-frontends.sh": (t) => t.replaceAll("staging-aws)", "staging_aws)"),
+    "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh": (t) =>
+      t.replaceAll("staging-aws)", "staging_aws)"),
   });
   const r = run(["--root", root, "console", "--env", "staging-aws"]);
   assert.equal(r.code, 1);
@@ -338,7 +360,9 @@ test("real tree: console staging is the script call frontends.yml makes", () => 
   assert.deepEqual(v.problems, []);
   assert.equal(v.ok, true);
   const x = wrangler.explain({ unit: "console", doc, env: "staging", root: repo, options: {} });
-  assert.deepEqual(x.commands, ["bash tools/scripts/deploy-frontends.sh staging console"]);
+  assert.deepEqual(x.commands, [
+    "node packages/academorix/cli/bin/academorix.mjs deploy frontends staging console",
+  ]);
   for (const env of ["staging-aws", "production", "dev"])
     assert.deepEqual(
       wrangler.verifyEquivalence({ root: repo, unit: "console", doc, env }).problems,
@@ -365,7 +389,9 @@ test("real tree: backend staging is the test selection and the rollout backend.y
   assert.equal(v.ok, true);
   const x = encore.explain({ unit: "backend", doc, env: "staging", root: repo, options: {} });
   assert.ok(
-    x.commands.includes('node tools/ci/encore-affected.mjs --github-output --full "push to main"'),
+    x.commands.includes(
+      'node packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs --github-output --full "push to main"',
+    ),
   );
   assert.ok(x.commands.some((c) => c.includes("/envs/staging/rollouts")));
   assert.ok(x.commands.some((c) => c.includes("provider-smoke.mjs")));

@@ -1,6 +1,10 @@
-// node tools/scripts/event-versions.test.mjs  (pnpm events:test)
+// node packages/academorix/cli/__tests__/events/event-versions.test.mjs  (pnpm academorix test events)
 import assert from "node:assert/strict";
-import { checkTopics, parseTopics, typeImportFrom } from "./event-versions.mjs";
+import {
+  checkTopics,
+  parseTopics,
+  typeImportFrom,
+} from "../../src/scripts/events/event-versions.script.mjs";
 
 const v1 = `
 export interface ThingChangedV1 {

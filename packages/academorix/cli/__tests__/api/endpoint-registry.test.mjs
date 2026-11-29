@@ -1,6 +1,6 @@
-// node tools/scripts/endpoint-registry.test.mjs  (pnpm api:registry:test)
+// node packages/academorix/cli/__tests__/api/endpoint-registry.test.mjs  (pnpm academorix test api)
 import assert from "node:assert/strict";
-import { checkEndpointRegistry, isWrite } from "./endpoint-registry.mjs";
+import { checkEndpointRegistry, isWrite } from "../../src/scripts/api/endpoint-registry.script.mjs";
 
 assert.equal(isWrite({ method: "GET" }), false);
 assert.equal(isWrite({ method: "put" }), true);

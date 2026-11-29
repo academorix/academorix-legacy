@@ -43,7 +43,7 @@ product_info() {
 # Directory holding .infisical.json (gitignored, so worktrees and ~/.local/bin find the main checkout).
 find_root() {
   if [ -n "${FIGBOT_ROOT:-}" ]; then echo "$FIGBOT_ROOT"; return; fi
-  d=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd) || d=
+  d=$(cd "$(dirname "$0")/../../../../../.." 2>/dev/null && pwd) || d=
   if [ -n "$d" ] && [ -f "$d/.infisical.json" ]; then echo "$d"; return; fi
   c=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || die "run inside an academorix checkout or set FIGBOT_ROOT"
   dirname "$c"
@@ -85,7 +85,7 @@ const linear = async (query, variables) => {
   const r = await fetch("https://api.linear.app/graphql", { method: "POST",
     headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ query, variables }) });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401) fail("Linear rejected FIGBOT_LINEAR_TOKEN (expired or revoked) — rerun tools/bots/register.sh linear");
+  if (r.status === 401) fail("Linear rejected FIGBOT_LINEAR_TOKEN (expired or revoked) — rerun packages/academorix/cli/src/scripts/bots/register.sh linear");
   if (!r.ok || j.errors) fail(`Linear: ${r.status} ${(j.errors ?? []).map((e) => e.message).join("; ")}`);
   return j.data;
 };

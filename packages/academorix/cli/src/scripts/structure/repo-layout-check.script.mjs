@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Purpose: report where the tracked files drift from docs/standards/repo-layout.md (ADR 0052).
 // Boundary: reads `git ls-files` only; never writes, moves or edits a file.
-// Runtime: Node 24, no dependencies (`pnpm layout:check`, ci.yml step "Repository layout (report only …)").
+// Runtime: Node 24, no dependencies (`pnpm academorix structure check`, ci.yml step "Repository layout (report only …)").
 // Governing contract: docs/standards/repo-layout.md sections 1, 2, 7 and 9.
 //
-//   node tools/scripts/repo-layout-check.mjs                 a summary per rule, with counts
-//   node tools/scripts/repo-layout-check.mjs --json          every finding: [{ rule, path, message }]
-//   node tools/scripts/repo-layout-check.mjs --unit apps/console    findings under one path only
-//   node tools/scripts/repo-layout-check.mjs --strict        exit 1 on any finding
-//   node tools/scripts/repo-layout-check.mjs --root <dir>    another git checkout (the tests use it)
+//   node packages/academorix/cli/bin/academorix.mjs structure check                 a summary per rule, with counts
+//   node packages/academorix/cli/bin/academorix.mjs structure check --json          every finding: [{ rule, path, message }]
+//   node packages/academorix/cli/bin/academorix.mjs structure check --unit apps/console    findings under one path only
+//   node packages/academorix/cli/bin/academorix.mjs structure check --strict        exit 1 on any finding
+//   node packages/academorix/cli/bin/academorix.mjs structure check --root <dir>    another git checkout (the tests use it)
 //
 // REPORT-ONLY (stage 0 of the reorganising plan): the exit code is 0 whatever it finds, unless
 // --strict is given. The lead decides when CI turns --strict on.
@@ -396,7 +396,7 @@ function main() {
   }
   const root = opts.root
     ? resolve(opts.root)
-    : resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+    : resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   let findings = analyse(trackedFiles(root));
   if (opts.unit) findings = limitTo(findings, opts.unit);
   console.log(opts.json ? JSON.stringify(findings, null, 2) : summary(findings));

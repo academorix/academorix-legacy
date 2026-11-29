@@ -13,7 +13,10 @@ import { fileURLToPath } from "node:url";
  * Encore CLI writes it).
  */
 
-const script = resolve(dirname(fileURLToPath(import.meta.url)), "catalogize.mjs");
+const script = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/scripts/gen/catalogize.script.mjs",
+);
 
 const WORKSPACE = `packages:
   - "app"

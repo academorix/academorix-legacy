@@ -3,7 +3,7 @@
 // docs/plans/deploy-units-2026-11-16.md, section 4). REPORT ONLY: it reads every runway.yaml and
 // the git diff, prints a plan, exits 0, and never runs a deploy or any command a runway.yaml names.
 //
-//   node tools/ci/deploy-plan.mjs [--root <dir>] --base <rev> --head <rev> [--ref <branch>]
+//   node packages/academorix/cli/bin/academorix.mjs ci deploy-plan [--root <dir>] --base <rev> --head <rev> [--ref <branch>]
 //        [--event push|pull_request|workflow_dispatch] [--env <env>] [--format text|json|markdown]
 //        [--github-output]
 //
@@ -26,7 +26,7 @@
 //     unchanged: [unit keys], fanOut: { today: [units], plan: [units] } | null, notes: [] }
 //
 // Version 2 units (runway.yaml `version: 2`, docs/plans/runway-standard-implementation-2026-11-17.md section 5):
-//   - triggers are DERIVED (own folders, workspace dependency closure, paths.extra: tools/runway/src/derive.mjs),
+//   - triggers are DERIVED (own folders, workspace dependency closure, paths.extra: packages/academorix/cli/src/core/runway/src/derive.function.mjs),
 //     not read from paths.triggers; `today`, `via` and fan-out come from `legacy.deploy`;
 //   - the unit entry gains version, runtime, driver (the root file's `drivers` map), stages ([{ stage, command }],
 //     `pnpm --filter <package> <script>` from the root file's `stages` map; `checks` and `build` carry the same
@@ -45,9 +45,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { changedFiles, isOddPath, writeGithubOutputs } from "./changed-files.mjs";
-import { deriveTriggers, workspacePackages } from "../runway/src/derive.mjs";
-import { loadRoot, loadUnits, matchesAny } from "./runway-lib.mjs";
+import { changedFiles, isOddPath, writeGithubOutputs } from "./changed-files.script.mjs";
+import { deriveTriggers, workspacePackages } from "../../core/runway/src/derive.function.mjs";
+import { loadRoot, loadUnits, matchesAny } from "../../core/runway/runway-lib.function.mjs";
 
 const EVENTS = ["push", "pull_request", "workflow_dispatch"];
 const ENVS = ["dev", "preview", "staging", "staging-aws", "demo", "production", "production-aws"];
@@ -531,7 +531,10 @@ function main() {
     console.error(String(e.message));
     return usage();
   }
-  const root = resolve(values.root ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."));
+  const root = resolve(
+    values.root ??
+      resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", ".."),
+  );
   const event = values.event ?? "push";
   const format = values.format ?? "text";
   const env = values.env === "prod" ? "production" : values.env;

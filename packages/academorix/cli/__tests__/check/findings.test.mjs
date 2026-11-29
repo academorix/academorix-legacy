@@ -1,7 +1,14 @@
-// node --test tools/scripts/lib/findings.test.mjs
+// node --test packages/academorix/cli/__tests__/check/findings.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { finding, report, sortFindings, summarize, toJson, toText } from "./findings.mjs";
+import {
+  finding,
+  report,
+  sortFindings,
+  summarize,
+  toJson,
+  toText,
+} from "../../src/core/check/findings.function.mjs";
 
 const a = finding({
   check: "b-check",

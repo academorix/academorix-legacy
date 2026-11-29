@@ -9,8 +9,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "check-shared-logic.mjs");
-const repo = resolve(here, "../..");
+const script = join(here, "../../src/scripts/check/check-shared-logic.script.mjs");
+const repo = resolve(here, "../../../../..");
 
 function setup(files, baseline) {
   const dir = mkdtempSync(join(tmpdir(), "shared-logic-"));

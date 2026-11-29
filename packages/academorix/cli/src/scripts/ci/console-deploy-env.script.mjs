@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// The console deploy's public build variables, with inert values (tools/ci/console-deploy-env.json), for the places that
+// The console deploy's public build variables, with inert values (packages/academorix/cli/src/config/ci/console-deploy-env.json), for the places that
 // MEASURE the console bundle: a gate builds what the deploy builds, keys included, so the budget sees the same bundle.
 //
-//   eval "$(node tools/ci/console-deploy-env.mjs --sh)"   export them in this shell (a variable already set is kept)
-//   node tools/ci/console-deploy-env.mjs --github-env      append them to $GITHUB_ENV (later steps of the job)
+//   eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"   export them in this shell (a variable already set is kept)
+//   node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --github-env      append them to $GITHUB_ENV (later steps of the job)
 //
 // Never from the console's own build script: a dev or preview deploy with a key really unset must build without it.
 // console-bundle-budget.mjs reads `deployLike` to fail a keyless measurement in CI.
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const DEPLOY_ENV_FILE = join(
   dirname(fileURLToPath(import.meta.url)),
-  "console-deploy-env.json",
+  "../../config/ci/console-deploy-env.json",
 );
 
 /** The list: `build` (name → inert value), `publicKeys`, `notSet`, `dropped` (name → what a build without it leaves out). */
@@ -54,8 +54,8 @@ export function keylessMessage(status, list) {
     .map((k) => (list.dropped[k] ? `${k} unset, so ${list.dropped[k]}` : `${k} unset`))
     .join("; ");
   return (
-    `not a deploy-like build: ${why}. Build with the public variables in tools/ci/console-deploy-env.json ` +
-    `(eval "$(node tools/ci/console-deploy-env.mjs --sh)"), as deploy-frontends.sh builds with the real keys`
+    `not a deploy-like build: ${why}. Build with the public variables in packages/academorix/cli/src/config/ci/console-deploy-env.json ` +
+    `(eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"), as deploy-frontends.sh builds with the real keys`
   );
 }
 

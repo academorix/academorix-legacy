@@ -1,4 +1,4 @@
-// node --test tools/scripts/product-map.test.mjs  (pnpm repo:check:test)
+// node --test packages/academorix/cli/__tests__/structure/product-map.test.mjs  (pnpm academorix test check)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import {
   importsOf,
   makeLocator,
   makePlacer,
-} from "./lib/product-map.mjs";
+} from "../../src/core/structure/product-map.function.mjs";
 import {
   addPathEntries,
   applyMapping,
@@ -22,7 +22,7 @@ import {
   resolveIn,
   simulateRewrites,
   targetOf,
-} from "./product-move.mjs";
+} from "../../src/scripts/structure/product-move.script.mjs";
 
 test("importsOf finds static, type, dynamic and mocked imports with their line and names", () => {
   const text = [

@@ -2,8 +2,8 @@
 // Cloudflare WAF in front of the Encore API (row 7.7, runbook docs/runbooks/api-waf.md).
 // A HUMAN applies it; the rules live here so they are reviewed in PRs like any other config.
 //
-//   node tools/scripts/api-waf.mjs staging                 # print the rules (no network)
-//   infisical run --env=prod --path=/ci -- node tools/scripts/api-waf.mjs prod --plan pro --apply
+//   node packages/academorix/cli/bin/academorix.mjs api waf staging                 # print the rules (no network)
+//   infisical run --env=prod --path=/ci -- node packages/academorix/cli/bin/academorix.mjs api waf prod --plan pro --apply
 //
 // Only rules whose `ref` starts with `academorix-api-waf-<env>-` are ours: --apply reads each zone
 // phase entrypoint, swaps our rules and keeps every other rule (landing, other hosts) untouched.

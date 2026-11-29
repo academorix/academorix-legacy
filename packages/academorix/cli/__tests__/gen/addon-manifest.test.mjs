@@ -1,4 +1,4 @@
-// node --test tools/scripts/addon-manifest.test.mjs  (pnpm addons:check:test)
+// node --test packages/academorix/cli/__tests__/gen/addon-manifest.test.mjs  (pnpm academorix test gen)
 import assert from "node:assert/strict";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
@@ -9,9 +9,9 @@ import {
   importSpecifiers,
   manifestFindings,
   run,
-} from "./checks/addon-manifest.mjs";
+} from "../../src/core/check/addon-manifest.function.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 const manifest = (over = {}) => ({
   id: "wearables",

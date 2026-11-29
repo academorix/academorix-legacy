@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // API load / p95 check (backlog 6.5). No dependencies: Node 20+ fetch.
 //
-//   API_URL=http://localhost:4000 node tools/scripts/load-test.mjs [path ...]
+//   API_URL=http://localhost:4000 node packages/academorix/cli/bin/academorix.mjs deploy load-test [path ...]
 //
 // Env: LOAD_DURATION_S (10) · LOAD_CONCURRENCY (10) · LOAD_P95_MS (500 budget) · LOAD_MAX_ERROR_RATE (0.01)
 //      LOAD_TOKEN   optional bearer session token for `auth: true` paths (never printed)

@@ -2,8 +2,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BASELINE, compareApi } from "../api-compat.mjs";
-import { finding } from "../lib/findings.mjs";
+import { BASELINE, compareApi } from "../../scripts/api/api-compat.script.mjs";
+import { finding } from "./findings.function.mjs";
 
 const INVENTORY = "apps/e2e/api/inventory.json";
 const CATALOGUE = "docs/api/actions.json";

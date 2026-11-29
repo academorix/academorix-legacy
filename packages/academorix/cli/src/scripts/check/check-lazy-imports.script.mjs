@@ -7,10 +7,10 @@
 // the top of the bundle, so it would load at startup whether or not the path ever runs.
 //
 // `import type` is fine (erased). Tests and scripts are not part of the backend bundle.
-// The measured guard is tools/scripts/check-backend-rss.mjs; this one is the cheap, per-change
+// The measured guard is packages/academorix/cli/src/scripts/check/check-backend-rss.script.mjs; this one is the cheap, per-change
 // version that names the offending line.
 //
-//   node tools/scripts/check-lazy-imports.mjs [--root <repo root>]
+//   node packages/academorix/cli/bin/academorix.mjs check lazy-imports [--root <repo root>]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,7 +99,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const root =
     i >= 0
       ? path.resolve(process.argv[i + 1])
-      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const bad = scan(root);
   if (bad.length) {
     console.error(

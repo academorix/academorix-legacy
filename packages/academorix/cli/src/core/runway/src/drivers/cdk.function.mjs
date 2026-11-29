@@ -1,5 +1,5 @@
 // Driver `cdk` (AWS CDK apps and the container that has one): the dry-run of what deploys the stacks, never running anything.
-// Imported by tools/runway/src/explain.mjs (`node tools/runway/bin/runway.mjs explain infra-platform --env production`).
+// Imported by packages/academorix/cli/src/core/runway/src/explain.function.mjs (`node packages/academorix/cli/bin/academorix.mjs runway explain infra-platform --env production`).
 //
 //   infra-platform  .github/workflows/infra-platform.yml: infra/platform/scripts/ci-context.sh, then
 //                   infra/platform/scripts/deploy-stacks.sh <stacks> -- "${CTX[@]}" (which runs cdk diff and cdk deploy per stack)
@@ -10,7 +10,7 @@
 //   explain({ unit, doc, env, root, rootDoc, options }) -> { driver, commands, notes, equivalentTo }
 //   verifyEquivalence({ root, unit, doc, env, options }) -> { ok, problems }
 
-import { loadRoot } from "../../../../tools/ci/runway-lib.mjs";
+import { loadRoot } from "../../runway-lib.function.mjs";
 import {
   envOf,
   literal,
@@ -20,7 +20,7 @@ import {
   toResult,
   verifyPlan,
   workflowNamed,
-} from "./common.mjs";
+} from "./common.function.mjs";
 
 const INFRA = ".github/workflows/infra-platform.yml";
 const STACKS_SCRIPT = "infra/platform/scripts/deploy-stacks.sh";

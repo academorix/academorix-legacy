@@ -22,7 +22,7 @@
 // the encoded size Cloudflare counts: wrangler rewrites the `sources` paths before sending).
 //
 // Usage (from the repo root, after the app's build):
-//   node tools/scripts/check-worker-size.mjs <app-dir> [--env <wrangler-env>]
+//   node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size <app-dir> [--env <wrangler-env>]
 // Budgets (KiB), overridable per run:
 //   WORKER_MAX_KIB            default 51200 = 50 MiB (14 MiB under the 64 MiB limit)
 //   WORKER_MAX_SOURCEMAP_KIB  default 56320 = 55 MiB (5 MiB under the 60 MiB source-map limit)

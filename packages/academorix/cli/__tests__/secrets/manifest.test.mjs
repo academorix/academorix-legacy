@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { applyPlan, assess, formatLine, unmanaged } from "./doctor.mjs";
+import {
+  applyPlan,
+  assess,
+  formatLine,
+  unmanaged,
+} from "../../src/scripts/secrets/doctor.script.mjs";
 import {
   HERE,
   MANIFEST_PATH,
@@ -15,7 +20,7 @@ import {
   scan,
   serialize,
   validate,
-} from "./manifest.mjs";
+} from "../../src/scripts/secrets/manifest.script.mjs";
 import {
   encoreHas,
   listAws,
@@ -25,7 +30,7 @@ import {
   parseEasList,
   parseSecretList,
   runCommand,
-} from "./targets.mjs";
+} from "../../src/scripts/secrets/targets.script.mjs";
 
 const FAKE = "fake-value-for-tests-only";
 

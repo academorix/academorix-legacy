@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // AI and video infrastructure guard (plan ai-full-scope §18, ADR 0041 rule 8, ADR 0042).
 //
-//   node tools/ci/check-ai-deps.mjs [--root <dir>]
+//   node packages/academorix/cli/bin/academorix.mjs check ai-deps [--root <dir>]
 //
 // Fails when any package.json (dependencies of every kind) or a Python manifest under workers/
 // (pyproject.toml, requirements*.txt) names a dependency the infrastructure decisions rule out:
@@ -168,7 +168,7 @@ if (isMain) {
   const root = resolve(
     typeof values.root === "string"
       ? values.root
-      : join(dirname(fileURLToPath(import.meta.url)), "..", ".."),
+      : join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", ".."),
   );
   if (!existsSync(root)) {
     console.error(`check-ai-deps: no such directory ${root}`);

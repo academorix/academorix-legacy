@@ -16,7 +16,7 @@ import {
   renamedTypes,
   typeKeys,
   wrap,
-} from "../move-wave.mjs";
+} from "../../src/scripts/structure/move-wave.script.mjs";
 
 const BEFORE = `export namespace structure {
     export interface OrganizationWire {
@@ -114,7 +114,7 @@ test("a type is found in the file that declares it, exported or not", () => {
 });
 
 test("an import-specifier rewrite passes inside the fourteen, anything else in them is named", () => {
-  const root = fileURLToPath(new URL("../../..", import.meta.url));
+  const root = fileURLToPath(new URL("../../../../..", import.meta.url));
   const rewrite = [
     {
       spec: "../../academy/attendance/events",

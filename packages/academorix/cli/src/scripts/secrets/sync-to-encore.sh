@@ -5,10 +5,10 @@
 # printed, written to a file, or put on a command line. Names come from the secret("…")
 # declarations in services/, so a new secret is picked up without editing this script.
 #
-#   bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types | env=<name>> [NAME…]
-#   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr
-#   bash tools/scripts/secrets/sync-to-encore.sh prod prod
-#   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging TwilioAccountSid TwilioAuthToken
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-encore <infisical-env> <encore-types | env=<name>> [NAME…]
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-encore dev local,dev,pr
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-encore prod prod
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-encore staging env=staging TwilioAccountSid TwilioAuthToken
 # env=<name> targets one Encore environment (staging's values are pinned per environment, and a
 # per-environment value outranks a per-type one). Trailing NAMEs limit the sync to those secrets.
 set -euo pipefail
@@ -22,8 +22,8 @@ target=(--type "$encore_types")
 vault_path="/services/backend"
 
 root="$(git rev-parse --show-toplevel)"
-# shellcheck source=tools/scripts/secrets/lib.sh
-. "$root/tools/scripts/secrets/lib.sh"
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
+. "$root/packages/academorix/cli/src/scripts/secrets/lib.sh"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 infisical_project_id
 cd "$root/services"

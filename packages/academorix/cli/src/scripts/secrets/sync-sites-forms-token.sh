@@ -6,8 +6,8 @@
 # A HUMAN runs this. The value flows Infisical -> stdin of the Worker secret command; it is never
 # printed, written to a file, or put on a command line.
 #
-#   bash tools/scripts/secrets/sync-sites-forms-token.sh staging   # staging sites Worker
-#   bash tools/scripts/secrets/sync-sites-forms-token.sh prod      # production sites Worker
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-sites-forms-token staging   # staging sites Worker
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-sites-forms-token prod      # production sites Worker
 #
 # Set SitesFormsToken in Infisical first, run sync-to-encore.sh for the same environment (so the
 # API holds the same value), then run this.

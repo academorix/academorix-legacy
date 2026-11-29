@@ -4,7 +4,7 @@
 //
 // A unit is a service (a folder with encore.service.ts), a workspace package, an app, a worker, an
 // infra stack or a tests folder. The placement of each unit lives in
-// tools/scripts/data/product-units.json (a decision, edited by hand); everything else here is
+// packages/academorix/cli/src/config/structure/product-units.json (a decision, edited by hand); everything else here is
 // derived from the files git tracks.
 //
 // A crossing is one place where a unit reaches another unit's code: a relative import, a workspace
@@ -34,7 +34,7 @@ export const PRODUCTS = [
   "id",
 ];
 
-export const PLACEMENT_PATH = "tools/scripts/data/product-units.json";
+export const PLACEMENT_PATH = "packages/academorix/cli/src/config/structure/product-units.json";
 
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const TEST = /(\.|\/)(test|spec|int|contract|e2e)\.[a-z]+$|(^|\/)(__tests__|test|tests|e2e)\//;

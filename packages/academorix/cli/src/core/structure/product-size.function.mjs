@@ -1,7 +1,7 @@
 // How big is each product's isolation: files, the import statements a move rewrites, the crossings to resolve
 // and an estimate in days. The estimate is the lane's own, from the coefficients below; the counts are measured.
-import { isLink } from "./product-map-summary.mjs";
-import { targetOf } from "../product-move.mjs";
+import { isLink } from "./product-map-summary.function.mjs";
+import { targetOf } from "../../scripts/structure/product-move.script.mjs";
 
 /** Days with the lanes frozen. Counts are measured; these coefficients are the lane's judgement (stated in the report). */
 export const COEFFICIENTS = {

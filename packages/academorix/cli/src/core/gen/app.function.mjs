@@ -11,7 +11,7 @@
 //
 // The gateway and CORS stay in `services/encore.app` (one gateway per product, the file Encore reads):
 // the app declaration refuses those keys instead of writing them.
-import { literalReader, refusal, unwrap } from "./declaration.mjs";
+import { literalReader, refusal, unwrap } from "./declaration.function.mjs";
 import {
   APP_ENCORE_KEYS,
   APP_FILE,
@@ -24,7 +24,7 @@ import {
   PRESET_TOPIC_KEYS,
   RECORDERS,
   RETRY_POLICY_KEYS,
-} from "./registry.mjs";
+} from "./registry.function.mjs";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v !== "";

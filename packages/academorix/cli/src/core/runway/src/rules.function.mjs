@@ -18,7 +18,7 @@
 //   D3  E  `needs[].provided-by`, `uses[]` and the root's `shared:` entries all resolve
 //   D4  E  an image's tag and digest equal the ones in infra/platform/src/constructs/images.ts (skipped when absent)
 //   M1  E  a `managed:` entry with data other than none has a backup; W an unknown region on personal data
-//   T1  W  derived triggers differ from `legacy.triggers` (needs ./derive.mjs; skipped when it is missing)
+//   T1  W  derived triggers differ from `legacy.triggers` (needs ./derive.function.mjs; skipped when it is missing)
 //   T2  E  dependency closure: a unit with a package.json reads (relative import, `new URL(.., import.meta.url)`, a `../` path in a
 //          package.json script) a file outside its own folders that no derived trigger covers, or imports a workspace package that
 //          is not in its dependency closure; the fix is `paths.extra` (a unit that does not rebuild on its real inputs ships stale)
@@ -30,13 +30,13 @@
 import { readFileSync, statSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 
-import { listFiles, loadSchema, matchesAny, validate } from "../../../tools/ci/runway-lib.mjs";
+import { listFiles, loadSchema, matchesAny, validate } from "../runway-lib.function.mjs";
 
 // T1 and T2 need worker D's derive.mjs; without it (not written yet, or broken) only they are skipped.
 let deriveTriggers = null;
 let workspacePackages = null;
 try {
-  ({ deriveTriggers, workspacePackages } = await import("./derive.mjs"));
+  ({ deriveTriggers, workspacePackages } = await import("./derive.function.mjs"));
 } catch {
   /* T1 and T2 skipped */
 }
@@ -138,14 +138,18 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
       error(
         "R0",
         ROOT_FILE,
-        `${v2Any.length} unit file${v2Any.length === 1 ? " is" : "s are"} version 2 but the tree has no root runway.yaml; add it (schema tools/ci/schemas/runway.root.schema.json)`,
+        `${v2Any.length} unit file${v2Any.length === 1 ? " is" : "s are"} version 2 but the tree has no root runway.yaml; add it (schema packages/academorix/cli/src/config/runway/runway.root.schema.json)`,
       );
   } else if (rootFile.error) {
     error("R0", rootFile.file, `does not parse as YAML (${rootFile.error}); fix the syntax`);
   } else {
     const problems = validate(rootFile.doc, loadSchema(abs, "root"));
     for (const p of problems)
-      error("R0", rootFile.file, `${p} (see tools/ci/schemas/runway.root.schema.json)`);
+      error(
+        "R0",
+        rootFile.file,
+        `${p} (see packages/academorix/cli/src/config/runway/runway.root.schema.json)`,
+      );
     rootOk = problems.length === 0;
   }
 

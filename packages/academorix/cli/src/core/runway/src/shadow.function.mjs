@@ -3,7 +3,7 @@
 // REPORT ONLY: it reads the runway files, the workflow files and the git diff, prints, and exits 0.
 // It deploys nothing, calls no network and reads no secret.
 //
-//   node tools/runway/src/shadow.mjs [--root <dir>] --base <rev> --head <rev> [--ref <branch>]
+//   node packages/academorix/cli/src/core/runway/src/shadow.function.mjs [--root <dir>] --base <rev> --head <rev> [--ref <branch>]
 //        [--event push|pull_request] [--format text|json|markdown]
 //
 // Per unit (design docs/plans/runway-standard-design-2026-11-17.md, contract section 5 "Shadow"):
@@ -44,10 +44,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { parse } from "yaml";
 
-import { changedFiles } from "../../../tools/ci/changed-files.mjs";
-import { matchTriggers, planDeploys } from "../../../tools/ci/deploy-plan.mjs";
-import { loadRoot, loadUnits, matchesAny } from "../../../tools/ci/runway-lib.mjs";
-import { deriveTriggers, workspacePackages } from "./derive.mjs";
+import { changedFiles } from "../../../scripts/ci/changed-files.script.mjs";
+import { matchTriggers, planDeploys } from "../../../scripts/ci/deploy-plan.script.mjs";
+import { loadRoot, loadUnits, matchesAny } from "../runway-lib.function.mjs";
+import { deriveTriggers, workspacePackages } from "./derive.function.mjs";
 
 const EVENTS = ["push", "pull_request"];
 const FORMATS = ["text", "json", "markdown"];
@@ -426,7 +426,8 @@ function main() {
     return usage();
   }
   const root = resolve(
-    values.root ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", ".."),
+    values.root ??
+      resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..", ".."),
   );
   const event = values.event ?? "push";
   const format = values.format ?? "text";

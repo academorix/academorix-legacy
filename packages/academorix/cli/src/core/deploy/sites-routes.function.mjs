@@ -1,4 +1,4 @@
-// The academy-websites zone checks of tools/scripts/cf-host-routes.mjs (ACA-2095), as pure
+// The academy-websites zone checks of packages/academorix/cli/src/scripts/deploy/cf-host-routes.script.mjs (ACA-2095), as pure
 // functions so they are tested without Cloudflare.
 //
 // Academy sites live on domains of their own (ADR-0021 §4, 25 Nov launch): `<slug>.academorix.site`

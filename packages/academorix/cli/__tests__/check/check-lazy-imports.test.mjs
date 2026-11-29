@@ -4,7 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { HEAVY, scan, staticHeavyImports } from "./check-lazy-imports.mjs";
+import {
+  HEAVY,
+  scan,
+  staticHeavyImports,
+} from "../../src/scripts/check/check-lazy-imports.script.mjs";
 
 test("flags a static import of a heavy package, with its line", () => {
   const src = `import { a } from "./a";\nimport sharp from "sharp";\n`;
@@ -71,6 +75,6 @@ test("scan reads services and package sources, skipping tests and node_modules",
 });
 
 test("the repository itself has no static import of a heavy package", async () => {
-  const root = path.resolve(import.meta.dirname, "../..");
+  const root = path.resolve(import.meta.dirname, "../../../../..");
   assert.deepEqual(scan(root), []);
 });

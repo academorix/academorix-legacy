@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 // Academorix file contract:
 // Purpose: converts one kit service to encore-gen's per-action declaration files, under src/modules/<module>/, as ONE reversible commit proved against the generator, the generated surface and the typed Encore client.
-// Boundary: runs encore-gen's own codemod (tools/scripts/codemods/declaration-to-actions.mjs, layout modules) and its checks; never edits a file by hand, never pushes, merges or touches a path outside the service; resets only its own change when a gate fails.
+// Boundary: runs encore-gen's own codemod (packages/academorix/cli/src/scripts/codemod/codemods/declaration-to-actions.script.mjs, layout modules) and its checks; never edits a file by hand, never pushes, merges or touches a path outside the service; resets only its own change when a gate fails.
 // Runtime: node
 // Governing contract: docs/plans/encore-declaration-format-2026-11.md (section 4.2) and the move rule: --check exit 0, --surface equal, `encore gen client` byte-identical
 //
-//   node tools/scripts/split-wave.mjs platform/wallet > /tmp/split.log 2>&1     (write the output to a file, never through a pipe)
+//   node packages/academorix/cli/bin/academorix.mjs units split platform/wallet > /tmp/split.log 2>&1     (write the output to a file, never through a pipe)
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { wrap } from "./move-wave.mjs";
+import { wrap } from "./move-wave.script.mjs";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 
 /** Runs a command in the repository; returns status and output without throwing. */
 function run(cmd, args) {
@@ -37,7 +37,12 @@ function main(service) {
 
   const work = mkdtempSync(join(tmpdir(), "split-"));
   const snap = (...args) =>
-    run("box-heavy", ["--", "node", "tools/scripts/wave-snapshot.mjs", ...args]);
+    run("box-heavy", [
+      "--",
+      "node",
+      "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+      ...args,
+    ]);
   try {
     const before = {
       client: join(work, "client.before.ts"),
@@ -45,7 +50,14 @@ function main(service) {
     };
     if (snap("client", before.client).status)
       throw new Error("could not snapshot the typed client before");
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status)
+    if (
+      run("node", [
+        "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+        "surface",
+        service,
+        before.surface,
+      ]).status
+    )
       throw new Error("could not read the surface before");
     const fail = (message) => {
       run("git", ["reset", "-q", "--hard", "HEAD"]);
@@ -53,7 +65,7 @@ function main(service) {
       throw new Error(message);
     };
     const codemod = run("node", [
-      "tools/scripts/codemods/declaration-to-actions.mjs",
+      "packages/academorix/cli/src/scripts/codemod/codemods/declaration-to-actions.script.mjs",
       service,
       "--layout",
       "modules",
@@ -61,7 +73,11 @@ function main(service) {
     ]);
     if (codemod.status)
       fail(`the codemod refused or failed:\n${codemod.out.split("\n").slice(0, 8).join("\n")}`);
-    const check = run("node", ["tools/scripts/gen-service.mjs", service, "--check"]);
+    const check = run("node", [
+      "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs",
+      service,
+      "--check",
+    ]);
     if (check.status)
       fail(
         `gen-service --check fails after the split:\n${check.out.split("\n").slice(0, 8).join("\n")}`,
@@ -70,14 +86,23 @@ function main(service) {
       client: join(work, "client.after.ts"),
       surface: join(work, "surface.after.txt"),
     };
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, after.surface]).status)
+    if (
+      run("node", [
+        "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+        "surface",
+        service,
+        after.surface,
+      ]).status
+    )
       fail("could not read the surface after");
     if (readFileSync(before.surface, "utf8") !== readFileSync(after.surface, "utf8"))
       fail("the generated surface changed");
     if (snap("client", after.client).status) fail("could not snapshot the typed client after");
     if (readFileSync(before.client, "utf8") !== readFileSync(after.client, "utf8"))
       fail("the typed client changed");
-    const guard = run("node", ["tools/scripts/guard-queries.mjs"]);
+    const guard = run("node", [
+      "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
+    ]);
     if (guard.status) fail(`guard-queries fails after the split:\n${guard.out}`);
 
     const files = run("git", ["status", "--porcelain", "--untracked-files=all"])

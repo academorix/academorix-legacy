@@ -1,4 +1,4 @@
-// node --test tools/scripts/tidy.test.mjs  (pnpm tidy:test)
+// node --test packages/academorix/cli/__tests__/structure/tidy.test.mjs  (pnpm academorix test structure)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -7,7 +7,7 @@ import {
   leftOverFindings,
   relativeLinks,
   unreferencedScriptFindings,
-} from "./tidy.mjs";
+} from "../../src/scripts/structure/tidy.script.mjs";
 
 test("left-over names: backups, editor files and copies are found, real files are not", () => {
   const files = [

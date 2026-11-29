@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 // Every exposed write declares a permission, or says in writing why it needs none (ACA-2006).
 //
-//   node tools/scripts/write-permissions.mjs             the findings (report only, exit 0)
-//   node tools/scripts/write-permissions.mjs --check     exit 1 on an exposed write that is new
+//   node packages/academorix/cli/bin/academorix.mjs api write-permissions             the findings (report only, exit 0)
+//   node packages/academorix/cli/bin/academorix.mjs api write-permissions --check     exit 1 on an exposed write that is new
 //                                                         since the ledger and declares nothing,
 //                                                         or on a ledger entry that is wrong
-//   node tools/scripts/write-permissions.mjs --prune     drop ledger entries that are resolved
+//   node packages/academorix/cli/bin/academorix.mjs api write-permissions --prune     drop ledger entries that are resolved
 //   --root <dir>                                         read (and prune) another checkout
 //   --base <git-ref>                                     with --check: also exit 1 when pending
 //                                                         holds a key the ledger at <ref> did not
 //
-// Input: docs/api/actions.json (pnpm api:catalogue) and the ledger
-// tools/scripts/data/write-permissions.json:
+// Input: docs/api/actions.json (pnpm academorix api catalogue) and the ledger
+// .generated/write-permissions.json:
 //   public    { "<service>.<endpoint>": "why it has no permission" }  no account or session is
 //             needed (a sign-in step, a link whose token is the credential, a dev-only seed)
 //   own       { "<service>.<endpoint>": "how the server keeps it to the caller's own records" }
@@ -36,19 +36,19 @@
 // write the reason) or `"flag"` (permissions were read, but none gates the flow: each one only
 // fills a flag, is swallowed by a `.catch(() => null)` or by a try whose catch lets the refusal go
 // with nothing after the gate, is the alternative of a role name in one condition, or is skipped
-// by a role holder; tools/scripts/lib/handler-facts.mjs). Raw endpoints are not typed writes in
+// by a role holder; packages/academorix/cli/src/core/api/handler-facts.function.mjs). Raw endpoints are not typed writes in
 // the catalogue and are not counted.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATALOGUE_PATH } from "./action-catalogue.mjs";
-import { finding, report } from "./lib/findings.mjs";
+import { CATALOGUE_PATH } from "./action-catalogue.script.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 
-export const LEDGER_PATH = "tools/scripts/data/write-permissions.json";
+export const LEDGER_PATH = ".generated/write-permissions.json";
 /** The lists whose entries carry a written reason, in the order they are checked. */
 export const REASONED = ["public", "own", "operator"];
 const CHECK = "write-permissions";
@@ -215,7 +215,7 @@ export function writePermissionFindings(doc, ledger) {
         message: a
           ? `${key} now declares a permission; its ledger entry can go.`
           : `${key} is no longer an exposed write in the catalogue; its ledger entry can go.`,
-        fix: "Run `node tools/scripts/write-permissions.mjs --prune`.",
+        fix: "Run `node packages/academorix/cli/bin/academorix.mjs api write-permissions --prune`.",
         fixable: true,
       }),
     );

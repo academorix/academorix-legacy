@@ -4,14 +4,14 @@
  * (.github/workflows/content-import.yml). Never run by hand: a write to the live site's content store
  * is a deploy (owner rule: everything through the runway and CI).
  *
- *   node tools/ci/content-import.mjs plan <file.ndjson>     prints every document id and type the
+ *   node packages/academorix/cli/bin/academorix.mjs ci content-import plan <file.ndjson>     prints every document id and type the
  *                                                            import will replace; refuses a bad file
- *   node tools/ci/content-import.mjs summary <file.ndjson>  BEFORE the approval: writes sha256, count and a short
+ *   node packages/academorix/cli/bin/academorix.mjs ci content-import summary <file.ndjson>  BEFORE the approval: writes sha256, count and a short
  *                                                            line to $GITHUB_OUTPUT and the full list to
  *                                                            $GITHUB_STEP_SUMMARY, so the owner sees what he approves
- *   node tools/ci/content-import.mjs same <file> <sha256>   in the import job: fails unless the file written again
+ *   node packages/academorix/cli/bin/academorix.mjs ci content-import same <file> <sha256>   in the import job: fails unless the file written again
  *                                                            from the same commit is byte for byte the approved one
- *   node tools/ci/content-import.mjs verify <file.ndjson>   after the import: fetches each id from the
+ *   node packages/academorix/cli/bin/academorix.mjs ci content-import verify <file.ndjson>   after the import: fetches each id from the
  *                                                            dataset and fails unless it matches the file
  *
  * Environment (verify): SANITY_AUTH_TOKEN (the job's secret, never printed), SANITY_PROJECT_ID,

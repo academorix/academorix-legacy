@@ -49,7 +49,7 @@
  *   covers a test → endpoint → endpoint-that-reaches-the-change chain; anything deeper is caught by
  *   the full suite on the push to integrate/** that follows the merge (never cancelled).
  *
- * `node tools/ci/encore-affected.mjs [--repo <dir>] [--base <rev>] [--head <rev>]
+ * `node packages/academorix/cli/bin/academorix.mjs ci encore-affected [--repo <dir>] [--base <rev>] [--head <rev>]
  *  [--changed-from <file|->] [--full <reason>] [--full-unless-notes <reason>] [--github-output]` prints the plan as JSON (and writes the step outputs `mode`,
  *  `files`, `matrix`, `shards`, `reason` with --github-output). Without --base it compares HEAD^1
  *  with HEAD: on a pull request's merge commit, exactly what the tested tree changes on its base.
@@ -59,7 +59,7 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { changedFiles, isNote, isOddPath, writeGithubOutputs } from "./changed-files.mjs";
+import { changedFiles, isNote, isOddPath, writeGithubOutputs } from "./changed-files.script.mjs";
 
 /**
  * The full suite's shard count (backend.yml's matrix when the whole suite runs): the SELF_HOSTED_SHARDS our
@@ -525,7 +525,10 @@ export function foundationReason(path, backendPackages) {
     return `${path} (dependencies or workspace config)`;
   if (path === ".github/workflows/backend.yml" || path.startsWith(".github/actions/"))
     return `${path} (the backend CI itself)`;
-  if (path === "tools/ci/encore-affected.mjs" || path === "tools/ci/changed-files.mjs")
+  if (
+    path === "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs" ||
+    path === "packages/academorix/cli/src/scripts/ci/changed-files.script.mjs"
+  )
     return `${path} (the test selection itself)`;
   if (path.startsWith("services/lib/")) return `${path} (shared backend code)`;
   if (path.startsWith("services/scripts/")) return `${path} (test runner / shard packing)`;
@@ -858,10 +861,10 @@ export function testMatrix(selection, weights, serviceOf, selfRunner) {
 async function main() {
   // Loaded here, not at the top: the pre-push hook imports this module for planEncoreTests only, and
   // importing a .ts file needs Node 22.18+ (type stripping without a flag). CI runs Node 24.
-  const { loadWeights } = await import("../../services/scripts/test-shards.ts");
+  const { loadWeights } = await import("../../../../../../services/scripts/test-shards.ts");
   const argv = process.argv.slice(2);
   const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
-  const repo = opt("--repo") ?? join(dirname(fileURLToPath(import.meta.url)), "../..");
+  const repo = opt("--repo") ?? join(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const forced = opt("--full");
   let changed = [];
   const from = opt("--changed-from");

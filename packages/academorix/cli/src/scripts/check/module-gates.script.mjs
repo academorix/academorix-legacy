@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Every module the clients can hide is refused by the server too (ACA-2583).
 //
-//   pnpm modules:gates:check               report; exit 1 on any error finding (--strict)
-//   node tools/scripts/module-gates.mjs    report only
+//   pnpm academorix check module-gates               report; exit 1 on any error finding (--strict)
+//   node packages/academorix/cli/bin/academorix.mjs check module-gates    report only
 //   ... --format json                      the findings document (lib/findings.mjs)
 //
 // Reads (the TypeScript parser comes from the workspace install, `pnpm install`):
@@ -51,7 +51,7 @@
 //   money-endpoint-unlisted an exposed endpoint under money/commerce or money/finance (MONEY_DIRS)
 //                           whose file no `server` / `own` row lists (paths or openPaths) and that
 //                           is not in the baseline (BASELINE_PATH: today's such endpoints,
-//                           generated once by tools/scripts/module-gates-baseline.mjs, CTO ruling
+//                           generated once by packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs, CTO ruling
 //                           6, 28 Nov 2026). A new money endpoint, or one in a new file, is gated
 //                           or named open in a row, never silently ungated
 //   money-baseline-stale    a baseline entry that names no such endpoint any more (removed, moved,
@@ -60,11 +60,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { finding, report } from "./lib/findings.mjs";
-import { loadTypeScript } from "./lib/handler-facts.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
+import { loadTypeScript } from "../../core/api/handler-facts.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 
 export const FLAGS_PATH = "packages/academorix/api/src/flags.ts";
 export const GATES_PATH = "packages/academorix/api/src/flags.gates.ts";
@@ -72,7 +72,7 @@ export const SERVICES = "services";
 /** The money directories whose every exposed endpoint is in a gated row or the baseline. */
 export const MONEY_DIRS = ["money/commerce", "money/finance"];
 /** Today's money endpoints outside every row, generated once (module-gates-baseline.mjs). */
-export const BASELINE_PATH = "tools/scripts/data/money-endpoints-baseline.json";
+export const BASELINE_PATH = ".generated/money-endpoints-baseline.json";
 const CHECK = "module-gates";
 const KINDS = ["server", "own", "none", "on-everywhere"];
 
@@ -427,7 +427,7 @@ function checkMoneyBaseline({ gates, files, baseline, add }) {
     add(
       "money-baseline-invalid",
       `${BASELINE_PATH} is missing or is not { endpoints: ["money/<dir>/<file>.ts#<endpoint>", …] }.`,
-      "Restore it from git; it is generated once (tools/scripts/module-gates-baseline.mjs) and only shrinks.",
+      "Restore it from git; it is generated once (packages/academorix/cli/src/scripts/check/module-gates-baseline.script.mjs) and only shrinks.",
       BASELINE_PATH,
     );
     return;

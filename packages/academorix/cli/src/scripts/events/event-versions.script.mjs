@@ -1,5 +1,5 @@
 // Event versioning check (docs/standards/event-versioning.md, row 14.20).
-// node tools/scripts/event-versions.mjs   (pnpm events:check; pnpm events:test runs the self-test)
+// node packages/academorix/cli/bin/academorix.mjs events versions   (pnpm academorix events versions; pnpm academorix test events runs the self-test)
 //
 // Every Topic in services/**/*.ts is checked:
 //  - its payload interface (declared in the same file) carries `version: <N>`;
@@ -8,7 +8,7 @@
 //    is declared in the same file with version N-1, or the tag says `removed` once it is gone.
 // Internal job topics (only the owning service subscribes) are exempt with `@internal-job` in the JSDoc.
 // A payload imported from a sibling file (`import type { X } from "./events"`, as a topics file written by
-// tools/scripts/gen-service.mjs imports it) is read in that file.
+// packages/academorix/cli/src/scripts/gen/gen-service.script.mjs imports it) is read in that file.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -117,7 +117,7 @@ function* tsFiles(dir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const root = fileURLToPath(new URL("../../../../../..", import.meta.url));
   let failures = 0;
   let count = 0;
   for (const file of tsFiles(join(root, "services"))) {

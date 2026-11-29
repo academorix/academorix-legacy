@@ -1,6 +1,6 @@
 // Query guard (row 14.26, services/README.md "Conventions"): an endpoint file never queries
-// through the global EntityManager. node tools/scripts/guard-queries.mjs (pnpm queries:check;
-// pnpm queries:test runs the self-test; the services lint runs it in CI).
+// through the global EntityManager. node packages/academorix/cli/bin/academorix.mjs check queries (pnpm academorix check queries;
+// pnpm academorix test check runs the self-test; the services lint runs it in CI).
 //
 // In services/**/api*.ts (and, after the unit-standard move, *.action.ts and *.query.ts) every query runs on the `em` that withTenant / withScope hands its
 // callback. `orm.em` (the global manager: no tenant setting, no transaction) is a failure, unless
@@ -50,7 +50,7 @@ function* walk(dir) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL("../../services", import.meta.url));
+  const root = fileURLToPath(new URL("../../../../../../services", import.meta.url));
   const report = process.argv.includes("--report-uncovered");
   const problems = [];
   const uncovered = [];

@@ -1,7 +1,7 @@
 # Linear OAuth application — field values
 
 Linear → Settings → API → OAuth applications → **New OAuth application**. Then run
-`tools/bots/register.sh linear` (it asks for the client ID and secret; it never stores the secret).
+`packages/academorix/cli/src/scripts/bots/register.sh linear` (it asks for the client ID and secret; it never stores the secret).
 
 | Field | Value |
 | --- | --- |

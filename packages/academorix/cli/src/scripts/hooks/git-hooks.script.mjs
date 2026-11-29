@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Git hooks: lefthook owns them (ACA-2147).
 //
-//   pnpm hooks:install   lefthook install, then move aside dead stale hooks, then the check (also `prepare`)
-//   pnpm hooks:check     report hooks that would not run lefthook; --strict exits 1 when there is one
+//   pnpm academorix hooks install   lefthook install, then move aside dead stale hooks, then the check (also `prepare`)
+//   pnpm academorix hooks check     report hooks that would not run lefthook; --strict exits 1 when there is one
 //
 // Why: `lefthook install` writes one shell script per hook into the hooks folder that every worktree of a clone
 // shares (`git rev-parse --git-path hooks`). Each script bakes in the absolute path of the lefthook binary of the
@@ -35,7 +35,7 @@ import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 
 /** Every hook name git runs (githooks(5)); anything else in the hooks folder is not a hook. */
 export const GIT_HOOKS = new Set([
@@ -107,7 +107,7 @@ export function findProblems(env) {
     out.push({
       level: "warn",
       hook: null,
-      message: `core.hooksPath is set to ${env.hooksPath}: git ignores lefthook's hooks. Unset it (git config --unset core.hooksPath) and run pnpm hooks:install.`,
+      message: `core.hooksPath is set to ${env.hooksPath}: git ignores lefthook's hooks. Unset it (git config --unset core.hooksPath) and run pnpm academorix hooks install.`,
     });
   }
   const resolvesElsewhere = env.lefthookBinEnv || env.lefthookOnPath || env.localLefthook;
@@ -117,13 +117,13 @@ export function findProblems(env) {
       out.push({
         level: "warn",
         hook: name,
-        message: `${name} is declared in lefthook.yml but not installed. Run pnpm hooks:install.`,
+        message: `${name} is declared in lefthook.yml but not installed. Run pnpm academorix hooks install.`,
       });
     } else if (!inspectHook(text).lefthook) {
       out.push({
         level: "warn",
         hook: name,
-        message: `${name} is not lefthook's hook. Move it aside and run pnpm hooks:install.`,
+        message: `${name} is not lefthook's hook. Move it aside and run pnpm academorix hooks install.`,
       });
     }
   }
@@ -148,7 +148,7 @@ export function findProblems(env) {
       out.push({
         level: "warn",
         hook: name,
-        message: `${name} points at a lefthook that is gone (${hook.bakedBin}) and no lefthook is on PATH.${fallThrough} Run pnpm hooks:install.`,
+        message: `${name} points at a lefthook that is gone (${hook.bakedBin}) and no lefthook is on PATH.${fallThrough} Run pnpm academorix hooks install.`,
       });
     }
     if (!env.declared.has(name)) {

@@ -4,7 +4,7 @@
 // its secret is set (identity/secrets.ts), so a missing one means a secret is unset or broken.
 //
 //   API_URL=https://staging.api.academorix.com SMOKE_PROVIDERS=google,apple \
-//     node tools/scripts/provider-smoke.mjs
+//     node packages/academorix/cli/bin/academorix.mjs deploy provider-smoke
 //
 // Two requests, no writes, no credentials: GET /config/bootstrap and POST /identity/lookup with a
 // reserved example.com address (the answer is the same whether or not it exists). Exit 1 on a failure.

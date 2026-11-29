@@ -11,7 +11,10 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const DEBTS_FILE = join(dirname(fileURLToPath(import.meta.url)), "temporary-debts.json");
+export const DEBTS_FILE = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../config/check/temporary-debts.json",
+);
 
 /** Today as YYYY-MM-DD (UTC). */
 export const isoToday = () => new Date().toISOString().slice(0, 10);
@@ -72,7 +75,7 @@ export function debtReport({ today = isoToday(), file = DEBTS_FILE } = {}) {
     .sort((a, b) => a.restoreBy.localeCompare(b.restoreBy) || a.id.localeCompare(b.id));
 }
 
-// `node tools/ci/temporary-debts.mjs --report`: what is allowed, until when, and what it goes back to.
+// `node packages/academorix/cli/bin/academorix.mjs check debts --report`: what is allowed, until when, and what it goes back to.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (!process.argv.includes("--report")) {
     console.error("usage: temporary-debts.mjs --report");

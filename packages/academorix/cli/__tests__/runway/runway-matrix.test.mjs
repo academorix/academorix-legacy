@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for tools/runway/src/matrix.mjs (node:test; temp git trees with version 2 fixtures, the CLI through spawnSync). */
+/* Tests for packages/academorix/cli/src/core/runway/src/matrix.function.mjs (node:test; temp git trees with version 2 fixtures, the CLI through spawnSync). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -8,10 +8,30 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { computeMatrix, renderMarkdown, renderText, UsageError } from "../runway/src/matrix.mjs";
+import {
+  computeMatrix,
+  renderMarkdown,
+  renderText,
+  UsageError,
+} from "../../src/core/runway/src/matrix.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "..", "..", "tools", "runway", "src", "matrix.mjs");
+const script = join(
+  here,
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  "packages",
+  "academorix",
+  "cli",
+  "src",
+  "core",
+  "runway",
+  "src",
+  "matrix.function.mjs",
+);
 
 // ---------------------------------------------------------------------------------------------
 // Fixtures

@@ -8,10 +8,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { scanText } from "./check-links.mjs";
+import { scanText } from "../../src/scripts/check/check-links.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "check-links.mjs");
+const script = join(here, "../../src/scripts/check/check-links.script.mjs");
 
 const rules = (rel, text) => scanText(rel, text).map((f) => f.rule);
 

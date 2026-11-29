@@ -7,10 +7,10 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-import { planRoutes, zoneLookupPath } from "../scripts/cf-edge-routes.mjs";
-import { judge, percentile, statusOk } from "../scripts/edge-host-check.mjs";
+import { planRoutes, zoneLookupPath } from "../../src/scripts/deploy/cf-edge-routes.script.mjs";
+import { judge, percentile, statusOk } from "../../src/scripts/deploy/edge-host-check.script.mjs";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 
 const catalogue = [
   { pattern: "help.academorix.com/*", fallback: null },
@@ -85,8 +85,8 @@ test("an owned pattern outside the catalogue, or a doubled zone route, refuses t
 });
 
 test("the real table and owned lists plan cleanly against an empty zone", async () => {
-  const { ROUTES, EDGE_WORKER } = await import("../../apps/edge/src/table.ts");
-  const { OWNED } = await import("../../apps/edge/src/owned.ts");
+  const { ROUTES, EDGE_WORKER } = await import("../../../../../apps/edge/src/table.ts");
+  const { OWNED } = await import("../../../../../apps/edge/src/owned.ts");
   for (const env of ["staging", "production"]) {
     const { changes, errors } = planRoutes({
       zoneRoutes: [],
@@ -165,9 +165,9 @@ test("frontends.yml: the edge job deploys staging on main and production only be
   assert.match(job.if, /needs\.approve-production\.result == 'success'/);
   assert.match(job.if, /github\.ref == 'refs\/heads\/main'/);
   const runs = job.steps.map((s) => s.run ?? "").join("\n");
-  assert.match(runs, /cf-edge-routes\.mjs "\$EDGE_ENV"/);
-  assert.match(runs, /edge-host-check\.mjs "\$EDGE_ENV"/);
-  assert.match(runs, /cf-host-routes\.mjs academorix\.com --check-only/);
+  assert.match(runs, /deploy cf-edge-routes "\$EDGE_ENV"/);
+  assert.match(runs, /deploy edge-host-check "\$EDGE_ENV"/);
+  assert.match(runs, /deploy cf-host-routes academorix\.com --check-only/);
   assert.ok(wf.on.workflow_dispatch.inputs.target.options.includes("edge"));
   assert.match(wf.jobs.deploy.if, /inputs\.target != 'edge'/);
 });

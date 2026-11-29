@@ -17,7 +17,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const text = readFileSync(join(repo, ".github", "workflows", "infra-gcp.yml"), "utf8");
 const wf = parse(text);
 const steps = (job) => job.steps ?? [];

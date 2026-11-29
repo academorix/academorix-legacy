@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * `pnpm regen:landing`: regenerate every generated file a landing must not merge by hand, run the
+ * `pnpm academorix gen landing`: regenerate every generated file a landing must not merge by hand, run the
  * check each generator already has, and print which files changed.
  *
  * Why: a branch that lands gets its generated files (the API client, the contract and hooks, the
@@ -9,16 +9,16 @@
  * by hand is how a stale or half-merged generated file reaches the base. So after a merge: run this,
  * review the printed list of changed files, commit them as "chore: regenerate for landing".
  *
- *   pnpm regen:landing                    write every generated file, then check it
- *   pnpm regen:landing --check-only       do not write: only run the checks (what CI would say)
- *   pnpm regen:landing --list             print the generators and the commands, run nothing
- *   pnpm regen:landing --only ids,i18n    just these generators (names from --list)
- *   pnpm regen:landing --skip client      all but these
- *   pnpm regen:landing --include theming  also the off-by-default generators (theme files: HIGH RISK)
- *   pnpm regen:landing --no-install       skip the lockfile check
- *   pnpm regen:landing --offline          the lockfile check runs `pnpm install --offline`
- *   pnpm regen:landing --no-heavy-wrap    do not run heavy generators through `box-heavy`
- *   pnpm regen:landing --json             machine-readable report on stdout
+ *   pnpm academorix gen landing                    write every generated file, then check it
+ *   pnpm academorix gen landing --check-only       do not write: only run the checks (what CI would say)
+ *   pnpm academorix gen landing --list             print the generators and the commands, run nothing
+ *   pnpm academorix gen landing --only ids,i18n    just these generators (names from --list)
+ *   pnpm academorix gen landing --skip client      all but these
+ *   pnpm academorix gen landing --include theming  also the off-by-default generators (theme files: HIGH RISK)
+ *   pnpm academorix gen landing --no-install       skip the lockfile check
+ *   pnpm academorix gen landing --offline          the lockfile check runs `pnpm install --offline`
+ *   pnpm academorix gen landing --no-heavy-wrap    do not run heavy generators through `box-heavy`
+ *   pnpm academorix gen landing --json             machine-readable report on stdout
  *
  * It never edits the lockfile: the first step is `pnpm install --frozen-lockfile`, which only
  * verifies it. A stale lockfile is reported; fix it on the landing branch with a plain `pnpm install`.
@@ -33,7 +33,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const ROOT = resolve(here, "../..");
+export const ROOT = resolve(here, "../../../../../..");
 
 /**
  * The generators, in dependency order (a later one reads what an earlier one wrote). `regen` writes,
@@ -45,8 +45,8 @@ export const GENERATORS = [
   {
     name: "ids",
     what: "public id types (domain generated/id-types.ts)",
-    regen: ["node", "tools/scripts/id-types.mjs"],
-    check: ["node", "tools/scripts/id-types.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/gen/id-types.script.mjs"],
+    check: ["node", "packages/academorix/cli/src/scripts/gen/id-types.script.mjs", "--check"],
     writes: ["packages/academorix/domain/src/generated/id-types.ts"],
   },
   {
@@ -87,51 +87,63 @@ export const GENERATORS = [
   {
     name: "inventory",
     what: "the endpoint inventory (apps/e2e/api/inventory.json)",
-    regen: ["node", "tools/scripts/api-inventory.mjs"],
-    check: ["node", "tools/scripts/api-inventory.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/api/api-inventory.script.mjs"],
+    check: ["node", "packages/academorix/cli/src/scripts/api/api-inventory.script.mjs", "--check"],
     heavy: true,
     writes: ["apps/e2e/api/inventory.json"],
   },
   {
     name: "actions",
     what: "the action catalogue (docs/api/actions.json and the permission risk table)",
-    regen: ["node", "tools/scripts/action-catalogue.mjs"],
-    check: ["node", "tools/scripts/action-catalogue.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/api/action-catalogue.script.mjs"],
+    check: [
+      "node",
+      "packages/academorix/cli/src/scripts/api/action-catalogue.script.mjs",
+      "--check",
+    ],
     writes: ["docs/api/actions.json"],
   },
   {
     name: "events",
     what: "the event catalogue (docs/api/events.json, backend-events.md)",
-    regen: ["node", "tools/scripts/event-catalogue.mjs"],
-    check: ["node", "tools/scripts/event-catalogue.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs"],
+    check: [
+      "node",
+      "packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs",
+      "--check",
+    ],
     writes: ["docs/api/events.json", "docs/standards/backend-events.md"],
   },
   {
     name: "measures",
     what: "the measures file (docs/api/measures.json)",
-    regen: ["node", "tools/scripts/measure.mjs"],
-    check: ["node", "tools/scripts/measure.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/gen/measure.script.mjs"],
+    check: ["node", "packages/academorix/cli/src/scripts/gen/measure.script.mjs", "--check"],
     writes: ["docs/api/measures.json"],
   },
   {
     name: "addons",
     what: "the add-on facts (docs/api/addons.json)",
-    regen: ["node", "tools/scripts/addon-facts.mjs"],
-    check: ["node", "tools/scripts/addon-facts.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs"],
+    check: ["node", "packages/academorix/cli/src/scripts/gen/addon-facts.script.mjs", "--check"],
     writes: ["docs/api/addons.json"],
   },
   {
     name: "privacy",
     what: "the field classes (docs/privacy/field-classes.json)",
-    regen: ["node", "tools/scripts/field-classes.mjs"],
-    check: ["node", "tools/scripts/field-classes.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/gen/field-classes.script.mjs"],
+    check: ["node", "packages/academorix/cli/src/scripts/gen/field-classes.script.mjs", "--check"],
     writes: ["docs/privacy/field-classes.json"],
   },
   {
     name: "guides",
     what: "the guide anchor manifest (domain generated/guide-manifest.ts)",
-    regen: ["node", "tools/scripts/guide-anchors-gen.mjs"],
-    check: ["node", "tools/scripts/guide-anchors-gen.mjs", "--check"],
+    regen: ["node", "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs"],
+    check: [
+      "node",
+      "packages/academorix/cli/src/scripts/gen/guide-anchors-gen.script.mjs",
+      "--check",
+    ],
     writes: ["packages/academorix/domain/src/generated/guide-manifest.ts"],
   },
   {
@@ -185,7 +197,7 @@ export const LANDING_CHECKS = [
   {
     name: "migrations",
     what: "migration numbers are unique per service (the PR 904 gate)",
-    check: ["node", "tools/ci/check-migration-numbers.mjs"],
+    check: ["node", "packages/academorix/cli/src/scripts/check/check-migration-numbers.script.mjs"],
   },
 ];
 

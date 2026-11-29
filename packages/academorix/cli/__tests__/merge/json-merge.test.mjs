@@ -5,9 +5,17 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { mergeJson, mergeTexts, same, styleOf } from "./json-merge.mjs";
+import {
+  mergeJson,
+  mergeTexts,
+  same,
+  styleOf,
+} from "../../src/scripts/merge/json-merge.script.mjs";
 
-const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "json-merge.mjs");
+const SCRIPT = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/scripts/merge/json-merge.script.mjs",
+);
 const j = (v) => `${JSON.stringify(v, null, 2)}\n`;
 
 test("keys added on both sides merge; a sorted catalogue stays sorted", () => {

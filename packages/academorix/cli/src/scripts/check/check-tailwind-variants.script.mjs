@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tailwind-variants guard for every HeroUI and Stackra user in the workspace (ACA-1995, ACA-2379).
 //
-//   node tools/ci/check-tailwind-variants.mjs [--root <dir>]
+//   node packages/academorix/cli/bin/academorix.mjs check tailwind-variants [--root <dir>]
 //
 // heroui-native (peer ^3.2.2) and @heroui-pro/react (peer >=3.3.1) pass a custom `twMergeConfig`
 // to tailwind-variants when their modules load. tailwind-variants 4.x throws on that outside its
@@ -32,7 +32,7 @@
 // check is taught it.
 //
 // Exit 0 when every copy passes, 1 otherwise. Needs an installed workspace. Wired into `pnpm verify`
-// and the CI "Repository checks" step (pnpm tailwind-variants:check).
+// and the CI "Repository checks" step (pnpm academorix check tailwind-variants).
 
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -54,7 +54,7 @@ export const LIBRARIES = [
 
 /**
  * Licensed packages that import tailwind-variants while their registry stub declares no peer (the
- * real payload, written by tools/scripts/heroui-pro-install.mjs after pnpm resolved, is not what
+ * real payload, written by packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs after pnpm resolved, is not what
  * pnpm sees). Each needs `packageExtensions.<name>.peerDependencies.tailwind-variants` in
  * pnpm-workspace.yaml so pnpm links the app's copy next to it instead of leaving it to the hoist.
  */
@@ -273,7 +273,7 @@ export async function checkViteAlias(root, dir, shared, rows, problems, pinned =
   const nextToKit = /new URL\(\s*["']\.\/node_modules\/@heroui\/react["']/.test(text);
   if (!/sharedTailwindVariants/.test(text) || own === nextToKit) {
     problems.push(
-      `${name}: aliases tailwind-variants in a way this check does not know; teach tools/ci/check-tailwind-variants.mjs which copy it picks`,
+      `${name}: aliases tailwind-variants in a way this check does not know; teach packages/academorix/cli/src/scripts/check/check-tailwind-variants.script.mjs which copy it picks`,
     );
     return;
   }
@@ -441,7 +441,10 @@ export async function checkWorkspace(root) {
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const { values } = parseArgs({ options: { root: { type: "string" } } });
-  const root = resolve(values.root ?? join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
+  const root = resolve(
+    values.root ??
+      join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", ".."),
+  );
   const { rows, problems } = await checkWorkspace(root);
   for (const r of rows)
     console.log(

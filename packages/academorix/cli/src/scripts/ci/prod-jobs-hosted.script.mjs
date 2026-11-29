@@ -52,7 +52,7 @@
  * attribute.repository (any workflow, any ref), so verify's token could also reach that read-only
  * account until ACA-2440 pins the WIF pool to job_workflow_ref (an owner-run bootstrap step).
  *
- * Usage: node tools/ci/prod-jobs-hosted.mjs   (exit 1 and one line per violation)
+ * Usage: node packages/academorix/cli/bin/academorix.mjs ci prod-jobs-hosted   (exit 1 and one line per violation)
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -375,7 +375,7 @@ export function check(dir, actionsDir = join(dir, "..", "actions")) {
 
 const here = dirname(fileURLToPath(import.meta.url));
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const v = check(join(here, "..", "..", ".github", "workflows"));
+  const v = check(join(here, "..", "..", "..", "..", "..", "..", ".github", "workflows"));
   for (const line of v)
     console.error(`::error::production job not on a GitHub-hosted runner (ACA-2115): ${line}`);
   if (v.length) process.exit(1);

@@ -3,7 +3,7 @@
 // operator whose session token is in ACADEMORIX_OPS_TOKEN and prints one line per model.
 // docs/runbooks/ai-incidents.md §2 "Model tiers: staging smoke check".
 //
-//   ACADEMORIX_API_URL=https://<staging API host> node tools/scripts/ai-tier-smoke.mjs
+//   ACADEMORIX_API_URL=https://<staging API host> node packages/academorix/cli/bin/academorix.mjs deploy ai-tier-smoke
 //
 // The token is read from the environment only, sent once as the bearer token and never printed
 // or written anywhere. Exit 0: the run passed; 1: it did not; 2: the request itself failed.

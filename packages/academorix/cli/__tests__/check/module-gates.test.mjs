@@ -1,4 +1,4 @@
-// node --test tools/scripts/module-gates.test.mjs  (part of pnpm repo:check:test)
+// node --test packages/academorix/cli/__tests__/check/module-gates.test.mjs  (part of pnpm academorix test check)
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -19,9 +19,9 @@ import {
   parseModules,
   readServiceFiles,
   readsFlag,
-} from "./module-gates.mjs";
+} from "../../src/scripts/check/module-gates.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 // ---- fixtures, in memory -------------------------------------------------------------------
 const FLAGS = `import x from "y";
@@ -52,7 +52,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
     const m: ModuleFlag = MODULE_FLAGS[k];
     const def: FlagDefinition<"boolean"> = {
       label: m.label,
-      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583 D2 (b)).
+      // packages/academorix/cli/src/scripts/check/module-gates.script.mjs reads these two lines (ACA-2583 D2 (b)).
       tenantOverridable: m.tenantOverridable ?? true,
       userOverridable: false,
     };

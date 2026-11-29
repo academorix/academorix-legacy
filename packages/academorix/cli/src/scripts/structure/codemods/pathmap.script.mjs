@@ -9,8 +9,8 @@
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md section 9 (moves are scripts), ADR 0072
 //
-//   node tools/scripts/codemods/pathmap.mjs --base <sha> [--phases-dir <dir>] [--phase WB-n=<map.tsv> ...]
-//        [--out tools/scripts/codemods/move-plans/window-b-pathmap.json] [--check] [--self-test]
+//   node packages/academorix/cli/bin/academorix.mjs structure pathmap --base <sha> [--phases-dir <dir>] [--phase WB-n=<map.tsv> ...]
+//        [--out packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json] [--check] [--self-test]
 //
 // A phase report (map.tsv) has a header `kind<TAB>old<TAB>new<TAB>note` and one line per move. A unit line moves a folder or a file and
 // everything under it; a file line moves one file (a split folder lists its files). Lines starting with # are comments.
@@ -19,8 +19,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-export const DEFAULT_OUT = "tools/scripts/codemods/move-plans/window-b-pathmap.json";
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
+export const DEFAULT_OUT =
+  "packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json";
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 30 });
 
 /**
@@ -182,7 +183,7 @@ export function build({ base, phases, out = DEFAULT_OUT }) {
       .sort(([x], [y]) => (x < y ? -1 : 1)),
   );
   const doc = {
-    note: "Window B path map (ACA-694): every old path -> new path (a file line where one exists, else the longest unit line that holds it, else unchanged), made by tools/scripts/codemods/pathmap.mjs from the phase reports and `git diff -M100% --name-status <base>`. recut.mjs replays it on a branch cut before the window. Do not edit by hand.",
+    note: "Window B path map (ACA-694): every old path -> new path (a file line where one exists, else the longest unit line that holds it, else unchanged), made by packages/academorix/cli/src/scripts/structure/codemods/pathmap.script.mjs from the phase reports and `git diff -M100% --name-status <base>`. recut.mjs replays it on a branch cut before the window. Do not edit by hand.",
     base,
     phases: phases.map((p) => p.id),
     rules: readdirSync(join(ROOT, "tools/scripts/codemods/rules"))

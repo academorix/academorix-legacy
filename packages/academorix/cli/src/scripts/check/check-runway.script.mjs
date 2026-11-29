@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Consistency check for every `runway.yaml` (plan docs/plans/deploy-units-2026-11-16.md, section 3).
 //
-//   node tools/ci/check-runway.mjs [--root <dir>] [--json] [--rules <ids>]
+//   node packages/academorix/cli/bin/academorix.mjs check runway [--root <dir>] [--json] [--rules <ids>]
 //
 //   --rules R1,R2,R3   report only the findings whose id is listed (`runway validate`); the exit code follows
 //                      what is reported. Without it every rule is reported.
@@ -23,7 +23,7 @@
 // R4 to R9 and R12 read a version 1 view of every file (`normalizeUnit`: a version 2 file's `legacy` block and
 // `paths.triggers` from `legacy.triggers`), so both versions are checked the same way. R0, A1 to A6, D1 to D4,
 // M1, P1, T1 (root file, accounts, regions and data class, needs, image pins, managed services, derived triggers)
-// are in tools/runway/src/rules.mjs and run after these.
+// are in packages/academorix/cli/src/core/runway/src/rules.function.mjs and run after these.
 //
 // Exit 1 when there is an error. Nothing is changed or deployed: this only reads files.
 
@@ -41,8 +41,8 @@ import {
   loadUnits,
   matchesAny,
   validate,
-} from "./runway-lib.mjs";
-import { runRules, withoutImageDigests } from "../runway/src/rules.mjs";
+} from "../../core/runway/runway-lib.function.mjs";
+import { runRules, withoutImageDigests } from "../../core/runway/src/rules.function.mjs";
 
 const WORKFLOWS = ".github/workflows";
 const GATE = "approve-production.yml";
@@ -579,7 +579,7 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
         warn("R12", u.file, `paths.triggers "${t}" matches no file; fix or remove it`);
   }
 
-  // R0, A1 to A6, D1 to D4, M1, P1, T1, T2 (tools/runway/src/rules.mjs).
+  // R0, A1 to A6, D1 to D4, M1, P1, T1, T2 (packages/academorix/cli/src/core/runway/src/rules.function.mjs).
   const more = runRules({ root: abs, units: loaded, rootFile, today });
   errors.push(...more.errors);
   warnings.push(...more.warnings);
@@ -641,7 +641,7 @@ if (isMain) {
   const root = resolve(
     typeof values.root === "string"
       ? values.root
-      : join(dirname(fileURLToPath(import.meta.url)), "..", ".."),
+      : join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", ".."),
   );
   if (!existsSync(root)) {
     console.error(`check-runway: no such directory ${root}`);

@@ -6,8 +6,8 @@
 # A HUMAN runs this. The value flows Infisical -> stdin of the Worker secret command; it is never
 # printed, written to a file, or put on a command line.
 #
-#   bash tools/scripts/secrets/sync-edge-secret.sh staging   # staging Workers
-#   bash tools/scripts/secrets/sync-edge-secret.sh prod      # production Workers
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-edge-secret staging   # staging Workers
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-edge-secret prod      # production Workers
 #
 # The value must be EMPTY (proof off) or 32+ random characters. Never a placeholder: the API
 # reads anything shorter than 32 characters as unset.
@@ -24,8 +24,8 @@ case "$infisical_env" in
 esac
 
 root="$(git rev-parse --show-toplevel)"
-# shellcheck source=tools/scripts/secrets/lib.sh
-. "$root/tools/scripts/secrets/lib.sh"
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
+. "$root/packages/academorix/cli/src/scripts/secrets/lib.sh"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 infisical_project_id
 

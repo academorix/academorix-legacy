@@ -8,7 +8,7 @@
 // serve it. Those exclusions used to be made by hand; a host without one (staging.help on 22 Nov)
 // silently showed the console sign-in page.
 //
-// What it does, after a frontends deploy (tools/scripts/deploy-frontends.sh):
+// What it does, after a frontends deploy (packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh):
 //   1. lists the account's Workers Custom Domains on the zone;
 //   2. for each one served by a Worker other than the console's, adds the `<host>/*` route with no
 //      Worker when no route with exactly that pattern exists. It only ever adds: it never changes or
@@ -23,13 +23,17 @@
 // (`*.academorix.site/*` -> academorix-sites, `*.academorix.online/*` -> academorix-sites-staging;
 // a missing one is added unless --check-only, an existing one is never changed), and a slug host
 // (`routecheck.<apex>`) must answer from the sites Worker, not a console
-// (tools/scripts/lib/sites-routes.mjs). The Custom Domain pass above is for the console's
+// (packages/academorix/cli/src/core/deploy/sites-routes.function.mjs). The Custom Domain pass above is for the console's
 // catch-all routes on academorix.com and does not run on a sites zone.
 //
-// Usage: node tools/scripts/cf-host-routes.mjs <zone> [--check-only] [--sites prod|staging]
+// Usage: node packages/academorix/cli/bin/academorix.mjs deploy cf-host-routes <zone> [--check-only] [--sites prod|staging]
 // Needs CLOUDFLARE_API_TOKEN (the deploy's own token: Zone read, Workers Routes edit, Workers Scripts read) and
 // CLOUDFLARE_ACCOUNT_ID (optional: the zone's account otherwise). Prints host names and route patterns only, never a token.
-import { SITES_ENVS, sitesProbeProblems, sitesRouteProblems } from "./lib/sites-routes.mjs";
+import {
+  SITES_ENVS,
+  sitesProbeProblems,
+  sitesRouteProblems,
+} from "../../core/deploy/sites-routes.function.mjs";
 
 const API = "https://api.cloudflare.com/client/v4";
 const CONSOLE_WORKERS = /^academorix-console(-staging)?$/;

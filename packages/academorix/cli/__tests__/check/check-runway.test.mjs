@@ -9,11 +9,16 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 
-import { pnpmFilterCalls, runCheck, secretLooking, stripJsonComments } from "./check-runway.mjs";
+import {
+  pnpmFilterCalls,
+  runCheck,
+  secretLooking,
+  stripJsonComments,
+} from "../../src/scripts/check/check-runway.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "check-runway.mjs");
-const repo = join(here, "..", "..");
+const script = join(here, "../../src/scripts/check/check-runway.script.mjs");
+const repo = join(here, "..", "..", "..", "..", "..");
 
 const write = (dir, files) => {
   for (const [p, body] of Object.entries(files)) {
@@ -123,7 +128,7 @@ test("a minimal tree passes with no finding", () => {
 });
 
 test("R1: a schema violation, an unknown version and a YAML syntax error", () => {
-  // Version 2 files are checked against the version 2 schema (tools/ci/runway-rules.test.mjs); any other number is refused.
+  // Version 2 files are checked against the version 2 schema (packages/academorix/cli/__tests__/runway/runway-rules.test.mjs); any other number is refused.
   let r = runCheck({
     root: base({
       "apps/app/runway.yaml": doc((d) => {

@@ -2,7 +2,7 @@
 /* ACA-2016: .github/workflows/seed-staging.yml seeds (or wipes, on request) staging only. Reads the
    workflow, checks it can only be started by a person, runs in the staging GitHub Environment on a hosted
    runner and holds no secret but SEED_KEY, then runs the guard step's own shell with each environment value.
-   tools/scripts/seed-env.sh gets the same names (and refuses every production name). */
+   packages/academorix/cli/src/scripts/deploy/seed-env.sh gets the same names (and refuses every production name). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const text = readFileSync(join(repo, ".github", "workflows", "seed-staging.yml"), "utf8");
 const wf = parse(text);
 const job = wf.jobs.seed;
@@ -51,7 +51,7 @@ test("testers is a choice input, none by default, and only the seed step sees th
     ["Seed the demo world"],
   );
   const shell = stepsWithList[0].run;
-  assert.match(shell, /seed-env\.sh "\$ENV_NAME" --testers "\$TESTERS"/);
+  assert.match(shell, /deploy seed-env "\$ENV_NAME" --testers "\$TESTERS"/);
   assert.doesNotMatch(
     shell,
     /ACCEPTANCE_TESTERS|echo[^\n]*TESTERS/,
@@ -165,7 +165,16 @@ test("the seed step never puts the key on a command line or echoes it", () => {
 });
 
 test("seed-env.sh knows the two staging names, refuses plain staging and every production name", () => {
-  const script = join(repo, "tools", "scripts", "seed-env.sh");
+  const script = join(
+    repo,
+    "packages",
+    "academorix",
+    "cli",
+    "src",
+    "scripts",
+    "deploy",
+    "seed-env.sh",
+  );
   for (const name of ["prod", "prod-aws", "production", "production-gcp"]) {
     const r = spawnSync(bash, [script, name], {
       encoding: "utf8",
@@ -198,7 +207,16 @@ test("seed-env.sh knows the two staging names, refuses plain staging and every p
 });
 
 test("seed-env.sh --testers: nothing to do without the list, a bad list is named not echoed, never with reset", () => {
-  const script = join(repo, "tools", "scripts", "seed-env.sh");
+  const script = join(
+    repo,
+    "packages",
+    "academorix",
+    "cli",
+    "src",
+    "scripts",
+    "deploy",
+    "seed-env.sh",
+  );
   const env = { PATH: process.env.PATH, SEED_KEY: "x", SEED_API_URL: "http://127.0.0.1:9" };
   const none = spawnSync(bash, [script, "staging-gcp", "--testers", "add"], {
     encoding: "utf8",

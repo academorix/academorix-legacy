@@ -3,9 +3,9 @@
  * One automatic retry of a job that failed with a LISTED machine fault (owner, 18 Nov 2026: "factory OK").
  * Called by .github/workflows/machine-fault-retry.yml when a ci, backend or e2e run completes.
  *
- *   node tools/ci/machine-fault-retry.mjs <run-id>
+ *   node packages/academorix/cli/bin/academorix.mjs ci machine-fault-retry <run-id>
  *
- * On a first attempt that failed: if at least one failed job's log matches a fault in tools/ci/machine-faults.json, the
+ * On a first attempt that failed: if at least one failed job's log matches a fault in packages/academorix/cli/src/config/ci/machine-faults.json, the
  * run's failed jobs are re-run ONCE with a single call (POST /actions/runs/{id}/rerun-failed-jobs). GitHub starts one
  * new attempt for all of them; per-job re-runs cannot be stacked (the second call is refused while the first attempt
  * runs), so one call is the only way every machine-fault job gets its retry. A real failure in the same run runs
@@ -17,7 +17,7 @@
 import { readFileSync, appendFileSync } from "node:fs";
 
 /** The fault list, with each pattern compiled. */
-export function loadFaults(path = new URL("./machine-faults.json", import.meta.url)) {
+export function loadFaults(path = new URL("../../config/ci/machine-faults.json", import.meta.url)) {
   const { faults } = JSON.parse(readFileSync(path, "utf8"));
   return faults.map((f) => ({
     ...f,

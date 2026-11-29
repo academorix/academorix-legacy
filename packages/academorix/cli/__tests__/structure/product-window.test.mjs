@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CO_AUTHOR, commitMessage, findPnpm, orderUnits } from "./product-window.mjs";
+import {
+  CO_AUTHOR,
+  commitMessage,
+  findPnpm,
+  orderUnits,
+} from "../../src/core/structure/product-window.function.mjs";
 
 const mv = (unit, to, state = "todo", files = 3) => ({ unit, to, state, files, conflicts: [] });
 

@@ -4,21 +4,21 @@
 # A HUMAN runs this (or sync.sh --apply for them). Values flow Infisical -> stdin of
 # `wrangler secret put`; never printed, written to a file or put on a command line.
 #
-#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> [wrangler-env]
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker <infisical-env> [wrangler-env]
 #     the landing's three runtime secrets from /apps/web into apps/landing's Worker (as before)
-#   bash tools/scripts/secrets/sync-to-worker.sh prod
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker prod
 #
-#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> [wrangler-env] operator
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker <infisical-env> [wrangler-env] operator
 #     the Ops console's four from /apps/operator into apps/ops's Worker (ACA-2141): the Cloudflare
 #     Access AUD tag and team domain (not passwords, kept out of the repo), CF_ACCESS_AUD_OPS_ONLINE
 #     (optional: only when academorix.online is in another Cloudflare account) and OPS_CLAIM_SECRET (a
 #     secret: the key the Worker signs the Ops claim with; the API holds the same value as OpsClaimSecret)
-#   bash tools/scripts/secrets/sync-to-worker.sh prod "" operator
-#   bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker prod "" operator
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker staging staging-aws operator
 #
-#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> --worker <worker-name> --path <vault-path> NAME[:WORKER_NAME]…
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker <infisical-env> --worker <worker-name> --path <vault-path> NAME[:WORKER_NAME]…
 #     any Worker by its deployed name; NAME is the Infisical key, WORKER_NAME the binding (default NAME)
-#   bash tools/scripts/secrets/sync-to-worker.sh staging --worker academorix-sites-staging \
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-worker staging --worker academorix-sites-staging \
 #     --path /services/backend SitesRevalidateToken:SITES_REVALIDATE_TOKEN
 #
 # OPTIONAL_NAMES="NAME …" (sync.sh sets it from the manifest): an empty value for one of these is left as it is;
@@ -61,8 +61,8 @@ min_length="${MIN_LENGTH:-0}"
 [[ "$min_length" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "MIN_LENGTH must be a whole number" >&2; exit 2; }
 
 root="$(git rev-parse --show-toplevel)"
-# shellcheck source=tools/scripts/secrets/lib.sh
-. "$root/tools/scripts/secrets/lib.sh"
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
+. "$root/packages/academorix/cli/src/scripts/secrets/lib.sh"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 infisical_project_id
 # The app's wrangler.jsonc gives the account id (every Worker is in the one account) and its envs;

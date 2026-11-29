@@ -1,7 +1,7 @@
 // linear-bridge token: one Linear app token per bot, grant_type=client_credentials, held in memory only.
 // The client id and secret are read from the given env (the run-injection wrapper puts them there:
 // box-secrets -- <cmd> or infisical run) and never from a file. Nothing here prints or stores a value.
-import { BOTS } from "./roles.mjs";
+import { BOTS } from "./roles.function.mjs";
 
 export const TOKEN_URL = "https://api.linear.app/oauth/token";
 

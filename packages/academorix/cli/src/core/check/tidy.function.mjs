@@ -1,8 +1,8 @@
 // repo-check adapter: files and links that nothing needs (repo tidy, 17 Nov 2026). Report-only.
 // Rules: left-over-file, empty-placeholder, dead-markdown-link, unreferenced-script
-// (see tools/scripts/tidy.mjs).
-import { finding } from "../lib/findings.mjs";
-import { run as runTidy } from "../tidy.mjs";
+// (see packages/academorix/cli/src/scripts/structure/tidy.script.mjs).
+import { finding } from "./findings.function.mjs";
+import { run as runTidy } from "../../scripts/structure/tidy.script.mjs";
 
 export async function run({ root }) {
   try {

@@ -8,7 +8,7 @@
 //   _workflows                       cron `<service>-workflows`, every minute by default: timers, retries,
 //                                    crashed-worker leases and outbox leftovers
 //
-// The engine is the service's own `workflows()` in `./workflows` (packages/figentra/workflows); the generator
+// The engine is the service's own `workflows()` in `./workflows.function` (packages/figentra/workflows); the generator
 // never writes it. Pure: the folder half reads through the callbacks it is given.
 import {
   DURATION,
@@ -16,7 +16,7 @@ import {
   WORKFLOW_EXPORTS,
   WORKFLOW_KEYS,
   workflowNames,
-} from "./registry.mjs";
+} from "./registry.function.mjs";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v !== "";

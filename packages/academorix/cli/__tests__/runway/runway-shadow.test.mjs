@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for tools/runway/src/shadow.mjs (node:test, pure fixtures and temp directories). */
+/* Tests for packages/academorix/cli/src/core/runway/src/shadow.function.mjs (node:test, pure fixtures and temp directories). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -16,10 +16,25 @@ import {
   renderText,
   shadowCompare,
   workflowPathFilters,
-} from "../runway/src/shadow.mjs";
+} from "../../src/core/runway/src/shadow.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "..", "..", "tools", "runway", "src", "shadow.mjs");
+const script = join(
+  here,
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  "packages",
+  "academorix",
+  "cli",
+  "src",
+  "core",
+  "runway",
+  "src",
+  "shadow.function.mjs",
+);
 
 // A version 1 unit: triggers by hand, facts under `deploy`.
 const v1 = (unit, triggers, deploy) => ({
@@ -193,7 +208,7 @@ test("a unit that deploys by hand is never real", () => {
 test("fan-out: one real member starts the whole group", () => {
   const fan = {
     workflows: ["frontends.yml"],
-    script: "tools/scripts/deploy-frontends.sh",
+    script: "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
     fanOut: true,
   };
   const r = byUnit(

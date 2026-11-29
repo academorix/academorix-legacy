@@ -16,7 +16,7 @@ import {
   readMarker,
   safeLine,
   screenComment,
-} from "./production-approval.mjs";
+} from "../../src/scripts/ci/production-approval.script.mjs";
 
 let nextId = 1;
 const at = (minute) => new Date(Date.UTC(2026, 10, 13, 9, minute)).toISOString();

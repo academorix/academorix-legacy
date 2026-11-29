@@ -3,7 +3,7 @@
 // READ ONLY: it reads the runway files, the root file and the git diff, prints, and starts nothing. It never
 // runs a command a runway.yaml names.
 //
-//   node tools/runway/src/matrix.mjs [--root <dir>] --workflow <file.yml> --event push|pull_request|workflow_dispatch
+//   node packages/academorix/cli/src/core/runway/src/matrix.function.mjs [--root <dir>] --workflow <file.yml> --event push|pull_request|workflow_dispatch
 //        [--ref <branch>] [--env dev|preview|staging|production] [--target all|<target word>]
 //        [--base <rev> --head <rev>] [--github-output] [--format json|text|markdown]
 //
@@ -46,10 +46,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { changedFiles, writeGithubOutputs } from "../../../tools/ci/changed-files.mjs";
-import { planDeploys } from "../../../tools/ci/deploy-plan.mjs";
-import { loadRoot, loadUnits } from "../../../tools/ci/runway-lib.mjs";
-import { deriveTriggers, workspacePackages } from "./derive.mjs";
+import { changedFiles, writeGithubOutputs } from "../../../scripts/ci/changed-files.script.mjs";
+import { planDeploys } from "../../../scripts/ci/deploy-plan.script.mjs";
+import { loadRoot, loadUnits } from "../runway-lib.function.mjs";
+import { deriveTriggers, workspacePackages } from "./derive.function.mjs";
 
 const EVENTS = ["push", "pull_request", "workflow_dispatch"];
 const ENVS = ["dev", "preview", "staging", "production"];
@@ -315,7 +315,8 @@ function main() {
     return usage(String(e.message));
   }
   const root = resolve(
-    values.root ?? resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", ".."),
+    values.root ??
+      resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..", ".."),
   );
   const workflow = (values.workflow ?? "").replace(/^(\.github\/workflows\/)/, "");
   const event = values.event;

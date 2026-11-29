@@ -1,7 +1,11 @@
-// node --test tools/scripts/repo-check.test.mjs  (pnpm repo:check:test)
+// node --test packages/academorix/cli/__tests__/check/repo-check.test.mjs  (pnpm academorix test check)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CHECKS, findingsOfCommand, runChecks } from "./repo-check.mjs";
+import {
+  CHECKS,
+  findingsOfCommand,
+  runChecks,
+} from "../../src/scripts/check/repo-check.script.mjs";
 
 test("check ids are unique and each check is a module or a command", () => {
   const ids = CHECKS.map((c) => c.id);

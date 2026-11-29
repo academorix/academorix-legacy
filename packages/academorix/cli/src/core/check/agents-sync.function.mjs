@@ -4,13 +4,12 @@
 // `academorix agents sync` (packages/academorix/cli). If the yaml package cannot be loaded the check fails: it never skips itself.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { finding } from "../lib/findings.mjs";
+import { finding } from "./findings.function.mjs";
 
 const MODELS_FILE = ".agents/models.yaml";
 const FIX =
   "Edit the source in .agents and run `pnpm academorix agents sync`; never edit a generated file.";
-const LOAD = () =>
-  import("../../../packages/academorix/cli/src/commands/agents/agents-state.function.mjs");
+const LOAD = () => import("../../commands/agents/agents-state.function.mjs");
 
 export async function run({ root, load = LOAD }) {
   if (!existsSync(join(root, MODELS_FILE)) || !existsSync(join(root, ".agents/agents"))) return [];

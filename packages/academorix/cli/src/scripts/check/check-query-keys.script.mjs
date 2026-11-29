@@ -12,14 +12,14 @@
  *
  * Exempt: `**\/generated/**`, `*.test.*` / `*.spec.*`, and `idempotency.ts` (where the helper lives).
  *
- *   node ../../tools/ci/check-query-keys.mjs <dir> [<dir> …] [--write]   (part of each member's `lint`)
+ *   node ../../../bin/academorix.mjs check query-keys <dir> [<dir> …] [--write]   (part of each member's `lint`)
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-const repo = resolve(new URL("../..", import.meta.url).pathname);
+const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
 const baselinePath =
-  process.env.QUERY_KEYS_BASELINE ?? join(repo, "tools/ci/query-keys-baseline.json");
+  process.env.QUERY_KEYS_BASELINE ?? join(repo, ".generated/query-keys-baseline.json");
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const dirs = args.filter((a) => a !== "--write").map((d) => resolve(d));

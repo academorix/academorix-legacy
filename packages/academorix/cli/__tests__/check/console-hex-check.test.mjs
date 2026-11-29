@@ -4,7 +4,14 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { ALLOW, KINDS, allowedBy, hexLiterals, scan, stripComments } from "./console-hex-check.mjs";
+import {
+  ALLOW,
+  KINDS,
+  allowedBy,
+  hexLiterals,
+  scan,
+  stripComments,
+} from "../../src/scripts/check/console-hex-check.script.mjs";
 
 describe("console-hex-check (ACA-167)", () => {
   it("finds 3, 4, 6 and 8 digit hex colours with their line", () => {

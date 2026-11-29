@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // No exposed write is gated by a role NAME alone (role-gate sweep, CTO 28 Nov, FIG-88).
 //
-//   node tools/scripts/role-gate-guard.mjs           the findings (report only, exit 0)
-//   node tools/scripts/role-gate-guard.mjs --check   exit 1 on a write whose only gate is a role name
+//   node packages/academorix/cli/bin/academorix.mjs api role-gates           the findings (report only, exit 0)
+//   node packages/academorix/cli/bin/academorix.mjs api role-gates --check   exit 1 on a write whose only gate is a role name
 //   --root <dir>                                     read another checkout
 //
 // A role-name gate (`holdsRole`, `seesAll`, `seesAcademyGrants`, `isAcademyOwner`,
@@ -12,7 +12,7 @@
 // as a callback, `[a].every(seesAcademyGrants)`) admits a branch-scoped owner or admin as if it
 // held the whole academy: it asks which role the caller holds somewhere, never whether it holds a
 // permission on the record. The catalogue (docs/api/actions.json, `roleGates`, read by
-// tools/scripts/lib/handler-facts.mjs) lists the role-name gates each handler reaches.
+// packages/academorix/cli/src/core/api/handler-facts.function.mjs) lists the role-name gates each handler reaches.
 //
 // An exposed write that reaches one passes only when it also has, from the same catalogue row:
 //   - a permission that gates the flow: `permissionSource` literal, helper, dynamic, org or
@@ -23,17 +23,17 @@
 //     (`if (!seesAll(a) && !can(…)) throw`: the role alone passes) or is skipped by a
 //     role holder (`if (!seesAll(a)) requirePermission(…)`) gates nothing: the row reads "flag";
 //   - an operator guard: the row's actors include "operator" (the Ops roster, ADR 0015);
-//   - or a written reason in tools/scripts/data/write-permissions.json "public", "own" or
+//   - or a written reason in .generated/write-permissions.json "public", "own" or
 //     "operator" (the documented declaration mechanism: no session, the caller's own records, or
 //     the roster). "pending" is not a reason: a pending write that is role-gated fails here.
 // There is no allowlist: the fix is a permission on the node, an ownership check, or a reason.
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { finding, report } from "./lib/findings.mjs";
-import { LEDGER_PATH, REASONED, readCatalogue, readLedger } from "./write-permissions.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
+import { LEDGER_PATH, REASONED, readCatalogue, readLedger } from "./write-permissions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 const CHECK = "role-gate-guard";
 
 /** Permission sources that gate the flow beside (or instead of) a role name: not "none" or "flag". */
@@ -68,7 +68,7 @@ export function roleGateFindings(doc, ledger) {
         severity: "error",
         path: "docs/api/actions.json",
         message: "The action catalogue carries no `roleGates` facts, so the guard cannot read it.",
-        fix: "Run `pnpm api:catalogue`.",
+        fix: "Run `pnpm academorix api catalogue`.",
       }),
     );
   for (const a of roleOnlyWrites(doc, ledger))

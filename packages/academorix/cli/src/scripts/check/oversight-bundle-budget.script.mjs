@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Oversight bundle-size budget (modelled on console-bundle-budget.mjs). Run after `pnpm --filter @academorix/oversight build`.
 //
-//   node tools/ci/oversight-bundle-budget.mjs            check against the budget (exit 1 if over)
-//   node tools/ci/oversight-bundle-budget.mjs --report   print sizes only
-//   node tools/ci/oversight-bundle-budget.mjs --report --dist <dir>   measure another build output
-//   node tools/ci/oversight-bundle-budget.mjs --lock     set the initial budget to the measured size
-//   node tools/ci/oversight-bundle-budget.mjs --ratchet  after an Oversight version bump: initial budget -5%
+//   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget            check against the budget (exit 1 if over)
+//   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --report   print sizes only
+//   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --report --dist <dir>   measure another build output
+//   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --lock     set the initial budget to the measured size
+//   node packages/academorix/cli/bin/academorix.mjs check oversight-bundle-budget --ratchet  after an Oversight version bump: initial budget -5%
 //
 // Measures gzip size of the emitted JS and CSS in apps/oversight/dist/assets (source maps,
 // the service worker and workbox runtime excluded). Three numbers:
@@ -77,8 +77,17 @@ export function lock(budget, measuredInitialGzip, date) {
   };
 }
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const budgetFile = join(root, "tools", "ci", "oversight-bundle-budget.json");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
+const budgetFile = join(
+  root,
+  "packages",
+  "academorix",
+  "cli",
+  "src",
+  "config",
+  "check",
+  "oversight-bundle-budget.json",
+);
 const today = () => new Date().toISOString().slice(0, 10);
 const save = (b) => writeFileSync(budgetFile, `${JSON.stringify(b, null, 2)}\n`);
 

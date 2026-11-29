@@ -3,12 +3,12 @@
 # --check (the service declarations among them), the tools' own tests, a secret scan and the pilot specs. .github/workflows/full-checks.yml
 # runs exactly this script; box 2 runs it locally the same way.
 #
-#   tools/scripts/full-checks.sh                 static checks + tools tests + secret scan
-#   tools/scripts/full-checks.sh static          the repository, catalogue and generator checks
-#   tools/scripts/full-checks.sh tools           the tools' own tests
-#   tools/scripts/full-checks.sh secrets         gitleaks over the train's own history and tree
-#                                                (tools/ci/secret-scan.sh train, .gitleaks.toml)
-#   tools/scripts/full-checks.sh pilot           the two pilot specs (apps/e2e/pilot); needs `encore run`
+#   packages/academorix/cli/src/scripts/ci/full-checks.sh                 static checks + tools tests + secret scan
+#   packages/academorix/cli/src/scripts/ci/full-checks.sh static          the repository, catalogue and generator checks
+#   packages/academorix/cli/src/scripts/ci/full-checks.sh tools           the tools' own tests
+#   packages/academorix/cli/src/scripts/ci/full-checks.sh secrets         gitleaks over the train's own history and tree
+#                                                (packages/academorix/cli/src/scripts/ci/secret-scan.sh train, .gitleaks.toml)
+#   packages/academorix/cli/src/scripts/ci/full-checks.sh pilot           the two pilot specs (apps/e2e/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
 #                                                `encore run --browser=never --namespace <own> --port 4600`,
@@ -23,7 +23,7 @@
 # the other Playwright projects (e2e.yml).
 set -uo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
 cd "$root"
 
 failed=()
@@ -45,59 +45,59 @@ run() {
 }
 
 static_checks() {
-  run "catalog:check" pnpm catalog:check
-  run "repo:check" pnpm repo:check
-  run "structure:check" pnpm structure:check
-  run "settings:gen:check" pnpm settings:gen:check
+  run "catalog:check" pnpm academorix check catalog
+  run "repo:check" pnpm academorix check repo
+  run "structure:check" pnpm academorix check package-shape
+  run "settings:gen:check" pnpm academorix gen settings --check
   # Every module of MODULE_FLAGS that ships off somewhere is refused by the server too, not only hidden
   # by the clients (ACA-2583): MODULE_SERVER_GATES against the services' gate calls, both ways.
-  run "modules:gates:check" pnpm modules:gates:check
+  run "modules:gates:check" pnpm academorix check module-gates
   # Every service.declaration.ts against its generated files and the service's endpoints: an endpoint that is
   # neither generated nor listed under handWritten fails here (ACA-2464: the attendance outbox relay, ACA-197 x
   # ACA-1729, reached a train because nothing ran this).
-  run "gen:service:check" pnpm gen:service:check
-  run "gen:client:check" pnpm gen:client:check
-  run "gen:contract:check" pnpm gen:contract:check
-  run "gen:hooks:check" pnpm gen:hooks:check
+  run "gen:service:check" pnpm academorix gen service --check
+  run "gen:client:check" pnpm academorix gen client --check
+  run "gen:contract:check" pnpm academorix gen contract --check
+  run "gen:hooks:check" pnpm academorix gen hooks --check
   run "gen:spec:check (oversight-api)" pnpm --filter @academorix/oversight-api gen:spec:check
-  run "api:registry:check" pnpm api:registry:check
-  run "api:inventory --check" pnpm api:inventory --check
-  run "api:catalogue:check" pnpm api:catalogue:check
+  run "api:registry:check" pnpm academorix api registry
+  run "api:inventory --check" pnpm academorix api inventory --check
+  run "api:catalogue:check" pnpm academorix api catalogue --check
   # No exposed write gated by a role name alone (holdsRole, seesAll, raw role ===): the catalogue's roleGates.
-  run "api:role-gates:check" pnpm api:role-gates:check
-  run "events:catalogue:check" pnpm events:catalogue:check
-  run "events:check" pnpm events:check
-  run "queries:check" pnpm queries:check
-  run "ids:types:check" pnpm ids:types:check
-  run "measures:check" pnpm measures:check
-  run "privacy:field-classes:check" pnpm privacy:field-classes:check
-  run "addons:facts:check" pnpm addons:facts:check
-  run "guides:check" pnpm guides:check
-  run "ai-deps:check" pnpm ai-deps:check
+  run "api:role-gates:check" pnpm academorix api role-gates
+  run "events:catalogue:check" pnpm academorix events catalogue --check
+  run "events:check" pnpm academorix events versions
+  run "queries:check" pnpm academorix check queries
+  run "ids:types:check" pnpm academorix gen id-types --check
+  run "measures:check" pnpm academorix gen measures --check
+  run "privacy:field-classes:check" pnpm academorix gen field-classes --check
+  run "addons:facts:check" pnpm academorix gen addon-facts --check
+  run "guides:check" pnpm academorix gen guides --check
+  run "ai-deps:check" pnpm academorix check ai-deps
   # The legal texts (ACA-2547, CTO ruling on FIG-88): every version matches its SHA256SUMS, the served
   # modules are current, and the frozen v1.0 still renders to the exact modules production served. The
   # hash proof of v1.0 was accepted on the condition that this runs on every train.
-  # `pnpm legal:check` is `node tools/scripts/legal-v1.mjs --check`; regen-after-merge's `legal-v1` step
+  # `pnpm academorix gen legal --check` is `node packages/academorix/cli/bin/academorix.mjs gen legal --check`; regen-after-merge's `legal-v1` step
   # (legal:gen) regenerates what it checks, and the drift test sees this line.
-  run "legal:check" pnpm legal:check
+  run "legal:check" pnpm academorix gen legal --check
 }
 
 tools_tests() {
   # repo:check:test covers tools/scripts/lib and the repo-check, action- and event-catalogue,
   # api-compat, measure, id-types, cast-baseline, flag-expiry, addon-facts, addon-manifest and
   # field-classes tests.
-  run "repo:check:test" pnpm repo:check:test
-  run "structure:test" pnpm structure:test
-  run "api:registry:test" pnpm api:registry:test
-  run "api:inventory:test" pnpm api:inventory:test
-  run "events:test" pnpm events:test
-  run "queries:test" pnpm queries:test
-  run "guides:test" pnpm guides:test
-  run "ai-deps:test" pnpm ai-deps:test
-  run "hooks:test" pnpm hooks:test
+  run "repo:check:test" pnpm academorix test check
+  run "structure:test" pnpm academorix test structure
+  run "api:registry:test" pnpm academorix test api
+  run "api:inventory:test" pnpm academorix test api
+  run "events:test" pnpm academorix test events
+  run "queries:test" pnpm academorix test check
+  run "guides:test" pnpm academorix test gen
+  run "ai-deps:test" pnpm academorix test check
+  run "hooks:test" pnpm academorix test hooks
   # The merge tools' own tests, among them the drift test that every generated-file check above has
   # a regen-after-merge step (platform-foundations, the lead's train 6 finding).
-  run "merge:tools:test" pnpm merge:tools:test
+  run "merge:tools:test" pnpm academorix test merge
 }
 
 secret_scan() {
@@ -105,13 +105,13 @@ secret_scan() {
   # HEAD tracks, never another branch (ACA-2237: CI's checkout fetches every branch, and one fixture
   # on another lane's branch turned every train red). The every-ref scan is secrets-all-refs.yml,
   # nightly and by hand. Findings name file, line, rule and commit; the value is redacted.
-  run "gitleaks (the train's own history and tree)" bash tools/ci/secret-scan.sh train
+  run "gitleaks (the train's own history and tree)" node packages/academorix/cli/bin/academorix.mjs ci secret-scan train
   # The scan's own test, with gitleaks required: a scope change that lets another branch in again,
   # or a key inside the range out, fails here.
   if command -v node >/dev/null 2>&1; then
-    run "secret-scan test" env SECRET_SCAN_TEST_REQUIRE_GITLEAKS=1 node --test tools/ci/secret-scan.test.mjs
+    run "secret-scan test" env SECRET_SCAN_TEST_REQUIRE_GITLEAKS=1 node --test packages/academorix/cli/__tests__/ci/secret-scan.test.mjs
   else
-    echo "::notice::node not on PATH: the secret-scan test runs in ci.yml (pnpm ci:scripts:test)"
+    echo "::notice::node not on PATH: the secret-scan test runs in ci.yml (pnpm academorix test ci)"
   fi
 }
 
@@ -132,7 +132,7 @@ tools) tools_tests ;;
 secrets) secret_scan ;;
 pilot) pilot_specs ;;
 *)
-  echo "usage: tools/scripts/full-checks.sh [all|static|tools|secrets|pilot]" >&2
+  echo "usage: packages/academorix/cli/src/scripts/ci/full-checks.sh [all|static|tools|secrets|pilot]" >&2
   exit 2
   ;;
 esac

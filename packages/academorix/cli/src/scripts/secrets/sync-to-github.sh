@@ -5,9 +5,9 @@
 # repository. Values flow Infisical -> stdin of `gh secret set` (no --body, so gh reads stdin); they
 # are never printed, written to a file or put on a command line.
 #
-#   bash tools/scripts/secrets/sync-to-github.sh <infisical-env> <repo | env:<github-environment>> NAME…
-#   bash tools/scripts/secrets/sync-to-github.sh prod repo HEROUI_AUTH_TOKEN UNIWIND_AUTH_TOKEN
-#   bash tools/scripts/secrets/sync-to-github.sh staging env:staging CLOUDFLARE_API_TOKEN
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-github <infisical-env> <repo | env:<github-environment>> NAME…
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-github prod repo HEROUI_AUTH_TOKEN UNIWIND_AUTH_TOKEN
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-github staging env:staging CLOUDFLARE_API_TOKEN
 #
 # Options (environment variables):
 #   INFISICAL_PATH   default /ci
@@ -29,8 +29,8 @@ case "$scope" in
 esac
 
 root="$(git rev-parse --show-toplevel)"
-# shellcheck source=tools/scripts/secrets/lib.sh
-. "$root/tools/scripts/secrets/lib.sh"
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
+. "$root/packages/academorix/cli/src/scripts/secrets/lib.sh"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 infisical_project_id

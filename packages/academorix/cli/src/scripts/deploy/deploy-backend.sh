@@ -2,8 +2,8 @@
 # Roll out one commit of the backend to Encore Cloud — the same API call as .github/workflows/backend.yml,
 # for when GitHub Actions can't run. Encore's own deploy-on-push stays off; this is the only other path.
 #
-#   bash tools/scripts/deploy-backend.sh staging [sha]   # default sha: origin/main
-#   bash tools/scripts/deploy-backend.sh prod <sha>      # production: a HUMAN runs it and types the commit
+#   node packages/academorix/cli/bin/academorix.mjs deploy backend staging [sha]   # default sha: origin/main
+#   node packages/academorix/cli/bin/academorix.mjs deploy backend prod <sha>      # production: a HUMAN runs it and types the commit
 #
 # The Encore OAuth client (ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, app-wide) comes from Infisical
 # staging:/ci and lives only inside the `infisical run` child — never printed or written to a file.

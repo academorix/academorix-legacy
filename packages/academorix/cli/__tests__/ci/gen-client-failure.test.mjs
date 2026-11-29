@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const script = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../../services/scripts/gen-client.mjs",
+  "../../../../../services/scripts/gen-client.mjs",
 );
 
 function runWith(stub) {

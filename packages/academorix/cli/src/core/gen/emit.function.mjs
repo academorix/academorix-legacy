@@ -1,7 +1,7 @@
 // The templates: one function per generated file. Each returns the text without its header; the
 // caller adds the two header lines and runs the repository's formatter, so the files are what the
 // pre-commit hook would leave. Nothing here reads the clock or a random value.
-import { emittedMeta } from "./declaration.mjs";
+import { emittedMeta } from "./declaration.function.mjs";
 import {
   DEFAULT_TOPIC_FILE,
   FILES,
@@ -13,9 +13,9 @@ import {
   WORKFLOW_EXPORTS,
   servicesPrefix,
   workflowNames,
-} from "./registry.mjs";
-import { supersedesOf } from "./topic-versions.mjs";
-import { workflowOptions } from "./workflows.mjs";
+} from "./registry.function.mjs";
+import { supersedesOf } from "./topic-versions.function.mjs";
+import { workflowOptions } from "./workflows.function.mjs";
 
 const q = (s) => JSON.stringify(s);
 const WIDTH = 100;

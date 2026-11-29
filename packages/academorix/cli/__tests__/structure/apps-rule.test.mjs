@@ -12,7 +12,7 @@ import {
   rewriteJson,
   rewriteText,
   skipFile,
-} from "../codemods/rules/apps.mjs";
+} from "../../src/core/structure/codemods/rules/apps.function.mjs";
 
 const renames = [
   {
@@ -116,8 +116,8 @@ test("only whole app folders are app moves", () => {
 test("the files the rule leaves alone", () => {
   for (const f of [
     "pnpm-lock.yaml",
-    "tools/scripts/data/product-map.json",
-    "tools/scripts/codemods/move-plans/apps-ops.json",
+    ".generated/product-map.json",
+    "packages/academorix/cli/src/config/structure/codemods/move-plans/apps-ops.json",
     "tools/scripts/codemods/rules/__tests__/x.mjs",
     ".agents/skills/turborepo/SKILL.md",
     "docs/adr/0060-oversight.md",
@@ -138,7 +138,7 @@ test("the files the rule leaves alone", () => {
     "docs/runbooks/ci.md",
     "docs/runbooks/staging.md",
     "docs/api/measures.json",
-    "tools/scripts/deploy-frontends.sh",
+    "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
   ])
     assert.equal(skipFile(f), false, f);
 });

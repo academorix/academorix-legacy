@@ -1,4 +1,4 @@
-// node --test tools/scripts/role-gate-guard.test.mjs
+// node --test packages/academorix/cli/__tests__/api/role-gate-guard.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -6,14 +6,18 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildCatalogue } from "./action-catalogue.mjs";
-import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
-import { roleGateFindings, roleOnlyWrites } from "./role-gate-guard.mjs";
-import { LEDGER_PATH, readCatalogue, readLedger } from "./write-permissions.mjs";
+import { buildCatalogue } from "../../src/scripts/api/action-catalogue.script.mjs";
+import { createFactsReader, loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
+import { roleGateFindings, roleOnlyWrites } from "../../src/scripts/api/role-gate-guard.script.mjs";
+import {
+  LEDGER_PATH,
+  readCatalogue,
+  readLedger,
+} from "../../src/scripts/api/write-permissions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
-const script = join(here, "role-gate-guard.mjs");
+const root = resolve(here, "../../../../..");
+const script = join(here, "../../src/scripts/api/role-gate-guard.script.mjs");
 
 const row = (key, permissionSource, roleGates, extra = {}) => ({
   key,

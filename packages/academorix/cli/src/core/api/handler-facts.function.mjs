@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-import { createOrgGuardReader, ORG_PERMISSION_PREFIX } from "./org-guard-facts.mjs";
+import { createOrgGuardReader, ORG_PERMISSION_PREFIX } from "./org-guard-facts.function.mjs";
 
 /** The repository's TypeScript (the one the API inventory uses). */
 export function loadTypeScript(root) {
@@ -27,7 +27,7 @@ const MAX_DEPTH = 4;
  * Helpers that admit a caller by the NAME of a role it holds, not by a permission on a node:
  * a branch-scoped owner or admin passes them as if it held the whole academy (role-gate sweep,
  * 28 Nov). The catalogue lists each one a handler reaches as `roleGates`; the role-gate guard
- * (tools/scripts/role-gate-guard.mjs) refuses a write whose only gate is one of them.
+ * (packages/academorix/cli/src/scripts/api/role-gate-guard.script.mjs) refuses a write whose only gate is one of them.
  */
 export const ROLE_GATE_HELPERS = new Set([
   "holdsRole",

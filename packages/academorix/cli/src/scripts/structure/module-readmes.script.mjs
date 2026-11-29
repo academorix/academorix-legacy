@@ -5,13 +5,13 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md (section 3: a module README says what the module is for, its PII and its permissions)
 //
-//   node tools/scripts/module-readmes.mjs platform/wallet [--dry]
+//   node packages/academorix/cli/bin/academorix.mjs units readmes platform/wallet [--dry]
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CARVE_OUT } from "./move-wave.mjs";
+import { CARVE_OUT } from "./move-wave.script.mjs";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const KINDS = [
   "actions",
   "queries",
@@ -68,7 +68,7 @@ function readme(service, module, info, endpoints, counts, pii) {
     "<!--",
     "Academorix file contract:",
     `Purpose: what the ${module} module of ${service} is for, what it holds, its endpoints and permissions, and the personal data it touches.`,
-    "Boundary: generated from the reviewed module map and the module's files by tools/scripts/module-readmes.mjs; change the map or the code, then run it again.",
+    "Boundary: generated from the reviewed module map and the module's files by packages/academorix/cli/src/scripts/structure/module-readmes.script.mjs; change the map or the code, then run it again.",
     "Runtime: none (documentation read by agents and reviewers).",
     "Governing contract: docs/plans/member-standard-2026-11.md (section 3).",
     "-->",

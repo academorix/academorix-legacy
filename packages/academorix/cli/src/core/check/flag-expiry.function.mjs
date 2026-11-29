@@ -1,6 +1,6 @@
 // repo-check adapter: every feature flag has an owner and an expiry or a reason to stay (F8).
-import { filesExist, checkFromDisk } from "../flag-expiry.mjs";
-import { finding } from "../lib/findings.mjs";
+import { filesExist, checkFromDisk } from "../../scripts/check/flag-expiry.script.mjs";
+import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {
   if (!filesExist(root)) return [];
@@ -13,7 +13,7 @@ export async function run({ root }) {
         rule: "unreadable",
         severity: "error",
         message: String(error.message),
-        fix: "Keep flags.ts and flags.meta.ts in the shapes tools/scripts/flag-expiry.mjs reads.",
+        fix: "Keep flags.ts and flags.meta.ts in the shapes packages/academorix/cli/src/scripts/check/flag-expiry.script.mjs reads.",
       }),
     ];
   }

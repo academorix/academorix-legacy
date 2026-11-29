@@ -2,8 +2,8 @@
 // Migration safety check (advisory): reads every migration file added or changed against a base ref and prints
 // one line per risky statement, so a reviewer sees what a rollout will do to tables that already hold data.
 //
-//   node tools/ci/check-migration-safety.mjs [--base <ref>] [--files <a.sql> ...] [--quiet]
-//   pnpm repo:migration-safety                         (default base: origin/main)
+//   node packages/academorix/cli/bin/academorix.mjs check migration-safety [--base <ref>] [--files <a.sql> ...] [--quiet]
+//   pnpm academorix check migration-safety                         (default base: origin/main)
 //
 // Statements reported (WARN unless noted):
 //   DROP TABLE, DROP COLUMN, RENAME, TRUNCATE, DROP SCHEMA   BLOCK: exit 1 unless the line above is `-- migration-safety: allow <reason>`
@@ -347,7 +347,7 @@ export function report(findings) {
 }
 
 function main(argv) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const args = argv.slice(2);
   const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "origin/main";
   const quiet = args.includes("--quiet");

@@ -1,7 +1,7 @@
-// node --test tools/ci/secret-scan.test.mjs  (also in pnpm ci:scripts:test; full-checks.sh secrets runs it with
+// node --test packages/academorix/cli/__tests__/ci/secret-scan.test.mjs  (also in pnpm academorix test ci; full-checks.sh secrets runs it with
 // SECRET_SCAN_TEST_REQUIRE_GITLEAKS=1, where gitleaks is installed)
 //
-// tools/ci/secret-scan.sh (ACA-2237): a train is judged by its own history (HEAD's commits on none of the bases)
+// packages/academorix/cli/src/scripts/ci/secret-scan.sh (ACA-2237): a train is judged by its own history (HEAD's commits on none of the bases)
 // and its tree, never by another branch; the every-ref scan stays for the nightly workflow. Each test builds a small
 // repository in a temp folder that looks like CI's checkout (refs/remotes/origin/development and origin/main, other
 // lanes' branches beside them) and runs the real script with the real .gitleaks.toml.
@@ -16,8 +16,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const script = join(root, "tools/ci/secret-scan.sh");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
+const script = join(root, "packages/academorix/cli/src/scripts/ci/secret-scan.sh");
 const config = join(root, ".gitleaks.toml");
 
 const hasGitleaks = spawnSync("gitleaks", ["version"], { encoding: "utf8" }).status === 0;
@@ -208,5 +208,8 @@ test("an unknown scope is a usage error", (t) => {
   const r = fixtureRepo(t);
   const out = r.scan("everything");
   assert.equal(out.status, 2, out.out);
-  assert.match(out.out, /usage: tools\/ci\/secret-scan\.sh \[train\|all\]/);
+  assert.match(
+    out.out,
+    /usage: packages\/academorix\/cli\/src\/scripts\/ci\/secret-scan\.sh \[train\|all\]/,
+  );
 });

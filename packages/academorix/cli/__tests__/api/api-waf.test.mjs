@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLOUDFLARE_MANAGED, desiredRules, mergeRules, refPrefix } from "./api-waf.mjs";
+import {
+  CLOUDFLARE_MANAGED,
+  desiredRules,
+  mergeRules,
+  refPrefix,
+} from "../../src/scripts/api/api-waf.script.mjs";
 
 test("every rule is scoped to the environment's API host and carries our ref", () => {
   for (const env of ["staging", "prod"]) {

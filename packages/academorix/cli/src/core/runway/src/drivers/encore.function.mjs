@@ -1,10 +1,10 @@
 // Driver `encore` (the Encore backend): the dry-run of backend.yml's two stages, never running anything.
-// Imported by tools/runway/src/explain.mjs (`node tools/runway/bin/runway.mjs explain backend --env <env>`).
+// Imported by packages/academorix/cli/src/core/runway/src/explain.function.mjs (`node packages/academorix/cli/bin/academorix.mjs runway explain backend --env <env>`).
 //
-//   1. test selection: `node tools/ci/encore-affected.mjs --github-output ...` as the `changes` job calls it, then the shard
+//   1. test selection: `node packages/academorix/cli/bin/academorix.mjs ci encore-affected --github-output ...` as the `changes` job calls it, then the shard
 //      command of the `test` job (`encore test`, in services/);
 //   2. rollout: the Encore API calls of the `deploy` job (OAuth token, POST .../rollouts with skip_tests, the poll), then
-//      tools/scripts/wait-for-revision.sh and tools/scripts/provider-smoke.mjs where the job runs them (and the dev seed).
+//      packages/academorix/cli/src/scripts/deploy/wait-for-revision.sh and packages/academorix/cli/src/scripts/deploy/provider-smoke.script.mjs where the job runs them (and the dev seed).
 // The Encore environment comes from the unit's environment (staging, prod, or the AWS variants staging-aws / prod-aws, which
 // backend.yml reaches through the repository variables STAGING_ENCORE_ENV / PROD_ENCORE_ENV). Every command is read from
 // .github/workflows/backend.yml and asserted to be written there.
@@ -20,7 +20,7 @@ import {
   toResult,
   verifyPlan,
   workflowNamed,
-} from "./common.mjs";
+} from "./common.function.mjs";
 
 const WORKFLOW = ".github/workflows/backend.yml";
 const APP = "academorix-xt52";
@@ -35,7 +35,8 @@ const ENVIRONMENTS = {
 };
 
 /** The text of the Plan step's `plan()` helper that every test-selection command goes through. */
-const PLAN_HELPER = 'plan() { node tools/ci/encore-affected.mjs --github-output "$@"; }';
+const PLAN_HELPER =
+  'plan() { node packages/academorix/cli/bin/academorix.mjs ci encore-affected --github-output "$@"; }';
 
 /** Where each rollout-time command is written, as the workflow writes it. */
 const TOKEN_CALL =
@@ -44,9 +45,11 @@ const ROLLOUT_CALL =
   'rollout=$(curl -fsS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" -H "Authorization: Bearer $token" -H "Content-Type: application/json" -d "{\\"sha\\":\\"$SHA\\",\\"skip_tests\\":true}" | jq -r ".data.id // .id")';
 const POLL_CALL =
   'r=$(curl -fsS "$api/api/apps/$ENCORE_APP/rollouts/$rollout" -H "Authorization: Bearer $token" | jq ".data // .")';
-const WAIT_CALL = 'bash tools/scripts/wait-for-revision.sh "$HEALTH_URL" "$SHA" 600 10';
-const SMOKE_CALL = 'API_URL="$API_URL" node tools/scripts/provider-smoke.mjs';
-const SEED_CALL = "bash tools/scripts/seed-env.sh dev --no-wait";
+const WAIT_CALL =
+  'node packages/academorix/cli/bin/academorix.mjs deploy wait-for-revision "$HEALTH_URL" "$SHA" 600 10';
+const SMOKE_CALL =
+  'API_URL="$API_URL" node packages/academorix/cli/bin/academorix.mjs deploy provider-smoke';
+const SEED_CALL = "node packages/academorix/cli/bin/academorix.mjs deploy seed-env dev --no-wait";
 
 /** The health URL backend.yml builds for an Encore environment and its GitHub-side word. */
 function healthUrl(deployTarget, encoreEnv) {
@@ -61,10 +64,10 @@ function testSteps({ env, options }) {
   const planDef = proof(WORKFLOW, PLAN_HELPER, "the plan() helper of the Plan step");
   const e = ENVIRONMENTS[env];
   const selection = (flags, call, what) =>
-    literal(`node tools/ci/encore-affected.mjs --github-output${flags}`, [
-      planDef,
-      proof(WORKFLOW, call, what),
-    ]);
+    literal(
+      `node packages/academorix/cli/bin/academorix.mjs ci encore-affected --github-output${flags}`,
+      [planDef, proof(WORKFLOW, call, what)],
+    );
   if (env === "preview") {
     const n = options.pr ?? "<N>";
     steps.push(
@@ -218,14 +221,18 @@ export function plan({ unit, doc, env, options = {} }) {
   const sha = options.sha ?? "<sha>";
   // The selection script must still know the flags the workflow passes.
   checks.push(
-    proof("tools/ci/encore-affected.mjs", 'opt("--full")', "the --full flag"),
     proof(
-      "tools/ci/encore-affected.mjs",
+      "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
+      'opt("--full")',
+      "the --full flag",
+    ),
+    proof(
+      "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
       'opt("--full-unless-notes")',
       "the --full-unless-notes flag",
     ),
     proof(
-      "tools/ci/encore-affected.mjs",
+      "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
       'argv.includes("--github-output")',
       "the --github-output flag",
     ),
@@ -297,7 +304,7 @@ export function plan({ unit, doc, env, options = {} }) {
             },
           ]),
       {
-        file: "tools/ci/encore-affected.mjs",
+        file: "packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs",
         what: "the test selection (--full, --full-unless-notes, --github-output)",
       },
     ],

@@ -2,7 +2,7 @@
 // runway secrets-check: secret NAMES declared in runway files against the code (offline) or against
 // the names present in Infisical (online). It never reads, keeps, prints or returns a value.
 //
-//   node tools/runway/src/secrets.mjs [--root <dir>] [--env dev|preview|staging|production]
+//   node packages/academorix/cli/src/core/runway/src/secrets.function.mjs [--root <dir>] [--env dev|preview|staging|production]
 //                                     [--online] [--format text|json] [--strict]
 //
 // Offline (default): names are well formed and unique; every `sinks.encore` name is an Encore
@@ -22,7 +22,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { listFiles, loadRoot, loadUnits } from "../../../tools/ci/runway-lib.mjs";
+import { listFiles, loadRoot, loadUnits } from "../runway-lib.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -395,7 +395,7 @@ async function main() {
     process.stderr.write("--format must be text or json\n");
     return 2;
   }
-  const root = resolve(values.root ?? join(here, "..", "..", ".."));
+  const root = resolve(values.root ?? join(here, "..", "..", "..", "..", "..", "..", ".."));
   const units = loadUnits(root);
   const rootFile = loadRoot(root);
   const json = values.format === "json";

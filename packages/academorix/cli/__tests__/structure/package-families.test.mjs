@@ -1,6 +1,10 @@
-// node tools/scripts/package-families.test.mjs  (pnpm structure:test)
+// node packages/academorix/cli/__tests__/structure/package-families.test.mjs  (pnpm academorix test structure)
 import assert from "node:assert/strict";
-import { familyOf, isAcademorixSpecifier, productLiterals } from "./package-families.mjs";
+import {
+  familyOf,
+  isAcademorixSpecifier,
+  productLiterals,
+} from "../../src/scripts/structure/package-families.script.mjs";
 
 assert.equal(familyOf("packages/iam"), "figentra");
 assert.equal(familyOf("packages/figentra/iam"), "figentra");

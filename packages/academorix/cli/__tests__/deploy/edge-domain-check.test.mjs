@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DETACH_PENDING } from "../../apps/edge/src/detach.ts";
-import { OWNED } from "../../apps/edge/src/owned.ts";
-import { EDGE_WORKER } from "../../apps/edge/src/table.ts";
+import { DETACH_PENDING } from "../../../../../apps/edge/src/detach.ts";
+import { OWNED } from "../../../../../apps/edge/src/owned.ts";
+import { EDGE_WORKER } from "../../../../../apps/edge/src/table.ts";
 import {
   allPages,
   checkLive,
@@ -17,7 +17,7 @@ import {
   parseJsonc,
   readZone,
   staticDeclarations,
-} from "../scripts/edge-domain-check.mjs";
+} from "../../src/scripts/deploy/edge-domain-check.script.mjs";
 
 const edge = "academorix-edge-staging";
 const owned = ["staging.ops.academorix.com/*", "*.sites-staging.academorix.com/*"];

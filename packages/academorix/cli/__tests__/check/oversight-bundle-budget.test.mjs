@@ -2,7 +2,11 @@
 /* Tests for the ratchet / lock rules in oversight-bundle-budget.mjs (node:test). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { effective, lock, ratchet } from "./oversight-bundle-budget.mjs";
+import {
+  effective,
+  lock,
+  ratchet,
+} from "../../src/scripts/check/oversight-bundle-budget.script.mjs";
 
 const base = {
   version: "0.0.1",

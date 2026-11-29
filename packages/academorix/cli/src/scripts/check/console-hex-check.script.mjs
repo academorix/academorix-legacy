@@ -9,7 +9,7 @@
 //   - social icons (the providers' own brand colours).
 // Comments are not scanned (an issue number such as "#185" is not a colour). Tests are skipped.
 //
-//   node tools/ci/console-hex-check.mjs [--root <repo root>]
+//   node packages/academorix/cli/bin/academorix.mjs check console-hex-check [--root <repo root>]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,7 +86,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const root =
     i >= 0
       ? path.resolve(process.argv[i + 1])
-      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const bad = scan(root);
   if (bad.length) {
     console.error(
@@ -94,7 +94,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     );
     for (const b of bad) console.error(`  ${b.file}:${b.line} ${b.hex}`);
     console.error(
-      `Only ${KINDS.join(", ")} files may hold hex; add one to ALLOW in tools/ci/console-hex-check.mjs with its kind.`,
+      `Only ${KINDS.join(", ")} files may hold hex; add one to ALLOW in packages/academorix/cli/src/scripts/check/console-hex-check.script.mjs with its kind.`,
     );
     process.exit(1);
   }

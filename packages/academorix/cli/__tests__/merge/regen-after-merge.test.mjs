@@ -4,9 +4,15 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { availableSteps, pnpmArgs, regenerate, scriptsOf, STEPS } from "./regen-after-merge.mjs";
+import {
+  availableSteps,
+  pnpmArgs,
+  regenerate,
+  scriptsOf,
+  STEPS,
+} from "../../src/scripts/merge/regen-after-merge.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 
 test("the steps cover the generators named in the goal 1 order, in dependency order", () => {
   const ids = STEPS.map((s) => s.id);
@@ -46,8 +52,11 @@ test("a step runs only when its generator and its check exist on the branch", ()
     );
     assert.deepEqual(
       availableSteps(dir).map((s) => s.id),
-      ["settings", "oversight-spec"],
-      "gen:client without its check is skipped",
+      // every root generator is a CLI command now (always there); a package step needs its package script
+      STEPS.filter(
+        (s) => (s.pkg === null && s.id !== "contract-parts") || s.id === "oversight-spec",
+      ).map((s) => s.id),
+      "a package step without its scripts is skipped",
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -55,7 +64,7 @@ test("a step runs only when its generator and its check exist on the branch", ()
 });
 
 /*
- * The checks full-checks runs (tools/scripts/full-checks.sh, static_checks) that prove a committed generated file
+ * The checks full-checks runs (packages/academorix/cli/src/scripts/ci/full-checks.sh, static_checks) that prove a committed generated file
  * is current, and the ones it runs that check something else. Train 6: regen said "current" while catalog:check,
  * ids:types:check and privacy:field-classes:check failed, because regen had no step for them.
  */
@@ -100,19 +109,17 @@ test("every generated-file check full-checks runs has a regen step (the list can
       ([, cmd]) => cmd.endsWith(" --check") && byCommand.has(cmd.slice(0, -" --check".length)),
     )
     .map(([name]) => name);
-  assert.ok(rootGenerated.includes("catalog:check"), "the scan finds the root generators");
+  assert.ok(rootGenerated.includes("gen:client:check"), "the scan finds the root generators");
   // full-checks.sh (where present on the branch): every check it runs is classified here, so a new line there
   // cannot slip past as "not a generator".
-  const sh = join(root, "tools/scripts/full-checks.sh");
+  const sh = join(root, "packages/academorix/cli/src/scripts/ci/full-checks.sh");
   if (existsSync(sh)) {
     const text = readFileSync(sh, "utf8");
     const body = text.slice(
       text.indexOf("static_checks() {"),
       text.indexOf("\n}", text.indexOf("static_checks() {")),
     );
-    const run = [...body.matchAll(/^\s*run "[^"]*" pnpm (?:--filter \S+ )?(\S+)/gm)].map(
-      (m) => m[1],
-    );
+    const run = [...body.matchAll(/^\s*run "([^"\s]+)[^"]*" pnpm/gm)].map((m) => m[1]);
     assert.ok(run.length > 0, "the scan reads full-checks.sh's static checks");
     const known = new Set([...FULL_CHECKS_GENERATED, ...FULL_CHECKS_OTHER]);
     assert.deepEqual(
@@ -137,7 +144,13 @@ test("this repository has every step's scripts", () => {
 });
 
 test("pnpm arguments: root scripts, workspace scripts and a check with an extra argument", () => {
-  assert.deepEqual(pnpmArgs(null, "settings:gen"), ["run", "--silent", "settings:gen"]);
+  assert.deepEqual(pnpmArgs(null, "settings:gen"), [
+    "run",
+    "--silent",
+    "academorix",
+    "gen",
+    "settings",
+  ]);
   assert.deepEqual(pnpmArgs("@academorix/oversight-api", "gen:spec:check"), [
     "--filter",
     "@academorix/oversight-api",
@@ -148,7 +161,9 @@ test("pnpm arguments: root scripts, workspace scripts and a check with an extra 
   assert.deepEqual(pnpmArgs(null, ["api:inventory", "--check"]), [
     "run",
     "--silent",
-    "api:inventory",
+    "academorix",
+    "api",
+    "inventory",
     "--check",
   ]);
 });

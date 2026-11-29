@@ -1,27 +1,32 @@
 #!/usr/bin/env node
 // The move window as one command (product boundaries, 19 Nov 2026). Runs ONLY after the lead's words "open the window".
 //
-//   node tools/scripts/product-window.mjs                  the plan: units in window order, the commands, nothing changes
-//   node tools/scripts/product-window.mjs --run            move each unit in turn: apply, lockfile, check, one commit per unit
-//   node tools/scripts/product-window.mjs --only a,b       some units only (unit paths)
-//   node tools/scripts/product-window.mjs --root <dir>     another worktree (a lane's, or a scratch copy)
-//   node tools/scripts/product-window.mjs --no-lockfile    skip the lockfile regeneration (by hand)
-//   node tools/scripts/product-window.mjs --no-commit      leave the changes staged, uncommitted
-//   node tools/scripts/product-window.mjs --scratch        scratch copy only: no git hooks on the commits, dirty tree allowed
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window                  the plan: units in window order, the commands, nothing changes
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window --run            move each unit in turn: apply, lockfile, check, one commit per unit
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window --only a,b       some units only (unit paths)
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window --root <dir>     another worktree (a lane's, or a scratch copy)
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window --no-lockfile    skip the lockfile regeneration (by hand)
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window --no-commit      leave the changes staged, uncommitted
+//   node packages/academorix/cli/bin/academorix.mjs structure product-window --scratch        scratch copy only: no git hooks on the commits, dirty tree allowed
 //
 // One unit at a time, stop at the first failure: a conflict, an import left unresolved, a failed commit. It is re-runnable:
 // a unit already moved is `done` and skipped, so after a stop (or a fix) run the same command again.
-// The moves themselves are tools/scripts/product-move.mjs; this script adds the order, the lockfile and the commits.
+// The moves themselves are packages/academorix/cli/src/scripts/structure/product-move.script.mjs; this script adds the order, the lockfile and the commits.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOCKFILE_ARGS, commitMessage, findPnpm, orderUnits } from "./lib/product-window.mjs";
+import {
+  LOCKFILE_ARGS,
+  commitMessage,
+  findPnpm,
+  orderUnits,
+} from "../../core/structure/product-window.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const self = resolve(here, "../..");
-const MOVE = resolve(here, "product-move.mjs");
+const self = resolve(here, "../../../../../..");
+const MOVE = resolve(here, "./product-move.script.mjs");
 
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes(n);
@@ -39,7 +44,10 @@ function plan() {
 }
 
 const placement = JSON.parse(
-  readFileSync(resolve(root, "tools/scripts/data/product-units.json"), "utf8"),
+  readFileSync(
+    resolve(root, "packages/academorix/cli/src/config/structure/product-units.json"),
+    "utf8",
+  ),
 );
 const todo = () =>
   orderUnits(plan().moves, placement.windowOrder ?? []).filter(
@@ -56,7 +64,7 @@ if (!flag("--run")) {
     ),
   );
   console.log(
-    `per unit: node tools/scripts/product-move.mjs --apply --only <unit>; ${pnpm ? `${pnpm} ${LOCKFILE_ARGS.join(" ")}` : "lockfile by hand (no pnpm found)"}; check the unit is done with 0 unresolved imports; git add the moved and rewritten files; one commit`,
+    `per unit: node packages/academorix/cli/bin/academorix.mjs structure product-move --apply --only <unit>; ${pnpm ? `${pnpm} ${LOCKFILE_ARGS.join(" ")}` : "lockfile by hand (no pnpm found)"}; check the unit is done with 0 unresolved imports; git add the moved and rewritten files; one commit`,
   );
   process.exit(units.some((m) => m.conflicts.length) ? 3 : 0);
 }
@@ -74,11 +82,16 @@ const pnpm = flag("--no-lockfile") ? null : findPnpm({ miseWhich });
 let moved = 0;
 for (const m of todo()) {
   console.log(`\n== ${m.unit} -> ${m.to}`);
-  // One tool: the move is the shared tool's (tools/scripts/codemods/move.mjs of the tree being moved) with a one-unit plan
+  // One tool: the move is the shared tool's (packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs of the tree being moved) with a one-unit plan
   // generated from the placement table; this script adds the order, the lockfile, the checks and the commit.
-  const tool = resolve(root, "tools/scripts/codemods/move.mjs");
+  const tool = resolve(
+    root,
+    "packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs",
+  );
   if (!existsSync(tool)) {
-    console.error(`STOP: ${root} has no tools/scripts/codemods/move.mjs (the shared move tool).`);
+    console.error(
+      `STOP: ${root} has no packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs (the shared move tool).`,
+    );
     process.exit(8);
   }
   const planFile = join(tmpdir(), `product-window-${m.unit.replaceAll("/", "_")}.json`);

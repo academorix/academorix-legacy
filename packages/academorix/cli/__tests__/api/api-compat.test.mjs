@@ -1,4 +1,4 @@
-// node --test tools/scripts/api-compat.test.mjs  (pnpm api:compat:test)
+// node --test packages/academorix/cli/__tests__/api/api-compat.test.mjs  (pnpm academorix test api)
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -6,7 +6,7 @@ import {
   compareCatalogueRows,
   CONVERSION_FILLABLE_FIELDS,
   CONVERSION_FREE_FIELDS,
-} from "./api-compat.mjs";
+} from "../../src/scripts/api/api-compat.script.mjs";
 
 const str = { type: "string" };
 const num = { type: "number" };

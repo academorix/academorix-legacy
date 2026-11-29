@@ -45,10 +45,10 @@ import {
   testDbNames,
   verdictOf,
   verifyPlanDoc,
-} from "./box-green-split.mjs";
+} from "../../src/scripts/ci/box-green-split.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "box-green-split.mjs");
+const script = join(here, "../../src/scripts/ci/box-green-split.script.mjs");
 const tmp = () => mkdtempSync(join(tmpdir(), "box-green-"));
 
 /** A packer like test-shards.ts's, without importing a .ts file. */
@@ -140,7 +140,7 @@ test("plan: unweighted files are estimated at the median of the known weights", 
 });
 
 test("plan: the real packShards (test-shards.ts) passes the count check", async () => {
-  const { packShards } = await import("../../services/scripts/test-shards.ts");
+  const { packShards } = await import("../../../../../services/scripts/test-shards.ts");
   const files = Array.from({ length: 50 }, (_, i) => `s${i % 7}/f${i}.test.ts`);
   const weights = Object.fromEntries(files.slice(0, 30).map((f, i) => [f, (i + 1) * 100]));
   const p = buildPlan({
@@ -627,7 +627,10 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
   );
   const calls = readFileSync(join(tools, "calls.log"), "utf8").trim().split("\n");
   assert.equal(calls.length, 2, calls.join("\n"));
-  assert.ok(calls[0].startsWith(`pnpm ${resolve(w)} run --silent legal:check`), calls[0]);
+  assert.ok(
+    calls[0].startsWith(`pnpm ${resolve(w)} run --silent academorix gen legal --check`),
+    calls[0],
+  );
   assert.ok(
     calls[1].startsWith(`node ${resolve(w, "apps/landing")} scripts/run-node-tests.mjs`),
     calls[1],
@@ -653,7 +656,7 @@ test("run: blanks the id, records the worktree and test DB, restores encore.app 
 // ---------------------------------------------------------------------------------------------
 // Gate steps: legal:check and the frozen v1.0 hash test on every box-green run (FIG-88, 28 Nov)
 
-const repo = resolve(here, "../..");
+const repo = resolve(here, "../../../../..");
 
 test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, as the runner defines them", () => {
   assert.deepEqual(
@@ -666,11 +669,15 @@ test("gate steps: every plan carries legal:check and the frozen v1.0 hash test, 
   assert.deepEqual(verifyPlanDoc(p), []);
   // legal:check is the root script that runs legal-v1.mjs --check.
   const { scripts } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
-  assert.equal(scripts["legal:check"], "node tools/scripts/legal-v1.mjs --check");
+  assert.equal(
+    scripts["legal:check"],
+    undefined,
+    "the root script is gone: it is the command gen legal --check",
+  );
   assert.deepEqual(GATE_STEPS[0], {
     id: "legal:check",
     tool: "pnpm",
-    args: ["run", "--silent", "legal:check"],
+    args: ["run", "--silent", "academorix", "gen", "legal", "--check"],
     cwd: ".",
   });
 });

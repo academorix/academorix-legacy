@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Academorix file contract:
-// Purpose: the three proofs of a move made by tools/scripts/codemods/move.mjs: the endpoint inventory is unchanged, the generated
+// Purpose: the three proofs of a move made by packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs: the endpoint inventory is unchanged, the generated
 //   client is unchanged, the tests are green.
 // Boundary: reads and compares; writes only into the snapshot folder it is given; never commits; the tests run only with --tests
 //   (the testbed runs them once, not box 1).
@@ -8,8 +8,8 @@
 // Governing contract: the reorganising plan (handover/REORGANISING-PLAN.md), section 2: "the same inventory of endpoints and the
 //   same generated client before and after; every test green".
 //
-//   node tools/scripts/codemods/prove-move.mjs <plan.json> --before <dir>   on the UNMOVED tree: snapshot the inventory (and the client)
-//   node tools/scripts/codemods/prove-move.mjs <plan.json> --after <dir>    on the MOVED tree: compare, then the checks
+//   node packages/academorix/cli/bin/academorix.mjs structure prove-move <plan.json> --before <dir>   on the UNMOVED tree: snapshot the inventory (and the client)
+//   node packages/academorix/cli/bin/academorix.mjs structure prove-move <plan.json> --after <dir>    on the MOVED tree: compare, then the checks
 //   ... --client   include the generated client (needs the Encore CLI; slow: run it through box-heavy)
 //   ... --tests    also run the typecheck and the unit tests of what the plan moved (lane-test per service)
 //   ... --root <tree>   another worktree
@@ -60,7 +60,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null);
   const planFile = argv.find((a) => !a.startsWith("--") && a.endsWith(".json"));
   const root = resolve(
-    arg("--root") ?? resolve(dirname(fileURLToPath(import.meta.url)), "../../.."),
+    arg("--root") ?? resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../.."),
   );
   const before = arg("--before");
   const after = arg("--after");
@@ -84,7 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   /** The inventory the generator writes now, as a digest; the tracked file is put back so the proof leaves no trace. */
   const regenerated = () => {
-    run("node", ["tools/scripts/api-inventory.mjs"]);
+    run("node", ["packages/academorix/cli/src/scripts/api/api-inventory.script.mjs"]);
     const d = inventoryDigest(read(INVENTORY));
     run("git", ["checkout", "--", INVENTORY]);
     return d;
@@ -101,7 +101,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   if (before) {
     mkdirSync(resolve(before), { recursive: true });
-    const staleBefore = run("node", ["tools/scripts/api-inventory.mjs", "--check"]).status !== 0;
+    const staleBefore =
+      run("node", ["packages/academorix/cli/src/scripts/api/api-inventory.script.mjs", "--check"])
+        .status !== 0;
     writeFileSync(join(resolve(before), "inventory.sha"), regenerated());
     writeFileSync(join(resolve(before), "inventory.stale"), String(staleBefore));
     if (argv.includes("--client")) {
@@ -120,7 +122,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
   // 1. endpoint inventory
   const staleBefore = readFileSync(join(resolve(after), "inventory.stale"), "utf8") === "true";
-  const checkNow = run("node", ["tools/scripts/api-inventory.mjs", "--check"]).status === 0;
+  const checkNow =
+    run("node", ["packages/academorix/cli/src/scripts/api/api-inventory.script.mjs", "--check"])
+      .status === 0;
   const was = readFileSync(join(resolve(after), "inventory.sha"), "utf8");
   record("1a inventory unchanged (source lines aside)", regenerated() === was);
   if (staleBefore)
@@ -131,7 +135,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     record(
       "1b committed inventory matches the generator",
       checkNow,
-      checkNow ? "" : "the move left it stale: run pnpm api:inventory in the move commit",
+      checkNow
+        ? ""
+        : "the move left it stale: run pnpm academorix api inventory in the move commit",
     );
   // 2. generated client
   if (argv.includes("--client")) {

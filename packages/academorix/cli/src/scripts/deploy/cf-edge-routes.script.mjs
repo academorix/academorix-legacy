@@ -11,15 +11,15 @@
 // It never deletes a route, never touches a route outside ROUTES, and a second run changes nothing.
 // A move or a rollback is therefore one line in owned.ts and one deploy.
 //
-// Usage: node tools/scripts/cf-edge-routes.mjs <staging|production> [--check-only]
+// Usage: node packages/academorix/cli/bin/academorix.mjs deploy cf-edge-routes <staging|production> [--check-only]
 // Needs CLOUDFLARE_API_TOKEN (Zone read, Workers Routes edit) and CLOUDFLARE_ACCOUNT_ID (the edge
 // job's GitHub Environment sets both): the zone is looked up by name AND account, so a token that
 // also sees a same-named zone in another account can never move that zone's routes.
 // Prints route patterns and Worker names only, never a token or the account id.
 import { fileURLToPath } from "node:url";
 
-import { OWNED } from "../../apps/edge/src/owned.ts";
-import { EDGE_WORKER, ROUTES, ZONE } from "../../apps/edge/src/table.ts";
+import { OWNED } from "../../../../../../apps/edge/src/owned.ts";
+import { EDGE_WORKER, ROUTES, ZONE } from "../../../../../../apps/edge/src/table.ts";
 
 const API = "https://api.cloudflare.com/client/v4";
 

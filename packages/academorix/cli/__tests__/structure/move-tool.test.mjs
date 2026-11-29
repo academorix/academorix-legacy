@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
-const MOVE = new URL("../codemods/move.mjs", import.meta.url);
+const MOVE = new URL("../../src/scripts/structure/codemods/move.script.mjs", import.meta.url);
 
 /** A tiny repository holding a copy of the move tool, so the tool's own root is the fixture. */
 function repo(files) {
@@ -14,8 +14,13 @@ function repo(files) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     writeFileSync(join(root, f), text);
   };
-  mkdirSync(join(root, "tools/scripts/codemods"), { recursive: true });
-  copyFileSync(MOVE, join(root, "tools/scripts/codemods/move.mjs"));
+  mkdirSync(join(root, "packages/academorix/cli/src/scripts/structure/codemods"), {
+    recursive: true,
+  });
+  copyFileSync(
+    MOVE,
+    join(root, "packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs"),
+  );
   for (const [f, text] of Object.entries(files)) put(f, text);
   put("plan.json", JSON.stringify({ moves: [{ from: "apps/web", to: "apps/landing" }] }));
   const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8" });
@@ -35,7 +40,11 @@ test("a file and a folder of the same name: a specifier keeps naming the file af
     "apps/console/use.ts": 'import type { A } from "../web/schema/land";\n',
   });
   try {
-    execFileSync("node", ["tools/scripts/codemods/move.mjs", "plan.json"], { cwd: root });
+    execFileSync(
+      "node",
+      ["packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs", "plan.json"],
+      { cwd: root },
+    );
     // the importer moved with its target: the relative specifier is the same text as before
     assert.equal(
       read("apps/landing/schema/land/ai.ts"),

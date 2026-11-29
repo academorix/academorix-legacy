@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Product keys in the runway files (product boundaries). Dry run by default.
 //
-//   node tools/scripts/product-keys.mjs [--root <dir>]          what it would write
-//   node tools/scripts/product-keys.mjs [--root <dir>] --apply  write `product: <key>` into the unit files, and the
+//   node packages/academorix/cli/bin/academorix.mjs gen product-keys [--root <dir>]          what it would write
+//   node packages/academorix/cli/bin/academorix.mjs gen product-keys [--root <dir>] --apply  write `product: <key>` into the unit files, and the
 //                                                               root `products` list
 //
-// Runway files describe deploy units, so only the files in `deployUnits` of tools/scripts/data/product-units.json can
+// Runway files describe deploy units, so only the files in `deployUnits` of packages/academorix/cli/src/config/structure/product-units.json can
 // take a key (the backend is one unit for every service). An empty key writes nothing: no key means platform and core.
-// It refuses to write when the tree's schema (tools/ci/schemas/runway.v2.schema.json) does not know `product` yet, and it
+// It refuses to write when the tree's schema (packages/academorix/cli/src/config/runway/runway.v2.schema.json) does not know `product` yet, and it
 // is idempotent: a file that already has the key is left alone.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -18,7 +18,7 @@ const placement = JSON.parse(readFileSync(resolve(here, "data/product-units.json
 
 /** The edits for a tree: [{ file, action, line }]. Pure over the files it reads. */
 export function planKeys(root) {
-  const schema = resolve(root, "tools/ci/schemas/runway.v2.schema.json");
+  const schema = resolve(root, "packages/academorix/cli/src/config/runway/runway.v2.schema.json");
   let knows = false;
   try {
     knows = Boolean(JSON.parse(readFileSync(schema, "utf8")).properties?.product);
@@ -51,7 +51,7 @@ export function withKey(text, line) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   const root = resolve(
-    argv.includes("--root") ? argv[argv.indexOf("--root") + 1] : resolve(here, "../.."),
+    argv.includes("--root") ? argv[argv.indexOf("--root") + 1] : resolve(here, "../../../../../.."),
   );
   const plan = planKeys(root);
   for (const e of plan.edits) console.log(`${e.file}: ${e.action}${e.line ? ` (${e.line})` : ""}`);

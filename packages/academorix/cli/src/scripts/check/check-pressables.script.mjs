@@ -32,15 +32,17 @@
  * that rule only, and any other element or rule in it still counts. A new entry is reviewed like a
  * change to this check (it is one).
  *
- *   node tools/ci/check-pressables.mjs <dir> [<dir> …] [--write]
+ *   node packages/academorix/cli/bin/academorix.mjs check pressables <dir> [<dir> …] [--write]
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
 // PRESSABLES_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/…).
-const repo = resolve(process.env.PRESSABLES_ROOT ?? new URL("../..", import.meta.url).pathname);
+const repo = resolve(
+  process.env.PRESSABLES_ROOT ?? new URL("../../../../../..", import.meta.url).pathname,
+);
 const baselinePath =
-  process.env.PRESSABLES_BASELINE ?? join(repo, "tools/ci/pressables-baseline.json");
+  process.env.PRESSABLES_BASELINE ?? join(repo, ".generated/pressables-baseline.json");
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const dirs = args.filter((a) => a !== "--write").map((d) => resolve(d));

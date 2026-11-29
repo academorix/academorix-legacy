@@ -13,7 +13,7 @@ import {
   metaProblem,
   ratchet,
   staticGraph,
-} from "./console-bundle-budget.mjs";
+} from "../../src/scripts/check/console-bundle-budget.script.mjs";
 
 const base = {
   version: "0.0.1",
@@ -221,7 +221,7 @@ test("metadata from another build, or none, is refused (the total then counts ev
 
 test("the console build writes the metadata where this script reads it", () => {
   const config = readFileSync(
-    new URL("../../apps/console/vite.config.ts", import.meta.url),
+    new URL("../../../../../apps/console/vite.config.ts", import.meta.url),
     "utf8",
   );
   const rel = CHUNK_META.replace(/^apps\/console\//, "./");

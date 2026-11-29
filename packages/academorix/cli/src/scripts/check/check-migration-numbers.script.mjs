@@ -5,7 +5,7 @@
 // it happens. This check lists every `migrations` folder under services/ (41 today) and fails on a duplicate
 // number (up files and down files counted apart) or on a file name Encore would not read as `<n>_<name>.up.sql`.
 //
-//   node tools/ci/check-migration-numbers.mjs [<root>]     (default: the repository; runs in verify's repository checks)
+//   node packages/academorix/cli/bin/academorix.mjs check migrations [<root>]     (default: the repository; runs in verify's repository checks)
 import { existsSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,7 +56,9 @@ export function checkMigrations(root) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = resolve(process.argv[2] ?? fileURLToPath(new URL("../..", import.meta.url)));
+  const root = resolve(
+    process.argv[2] ?? fileURLToPath(new URL("../../../../../..", import.meta.url)),
+  );
   const services = existsSync(join(root, "services")) ? join(root, "services") : root;
   const { folders, problems } = checkMigrations(services);
   for (const p of problems) console.error(`check-migration-numbers: ${p}`);

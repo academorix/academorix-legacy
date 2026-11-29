@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Proof of ci-pnpm-store-prune.sh with a stub pnpm: it prints the disk figure before and after, passes the store folder to
 # pnpm through PNPM_CONFIG_STORE_DIR, and keeps pnpm's exit code.
-#   bash tools/scripts/ci-pnpm-store-prune.test.sh
+#   bash packages/academorix/cli/__tests__/ci/ci-pnpm-store-prune.test.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d /tmp/ps.XXXXXX); trap 'rm -rf "$work"' EXIT

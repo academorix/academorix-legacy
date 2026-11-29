@@ -6,7 +6,12 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { compare, countByPackage, lowered, workspaceDirs } from "./lint-budget.mjs";
+import {
+  compare,
+  countByPackage,
+  lowered,
+  workspaceDirs,
+} from "../../src/scripts/check/lint-budget.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const warn = (filename) => ({ severity: "warning", filename });
@@ -62,13 +67,15 @@ test("the CLI: a recorded run over budget exits 1, within budget exits 0; --writ
       diagnostics: Array.from({ length: n }, () => warn("apps/console/src/x.tsx")),
     });
   const dir = mkdtempSync(join(tmpdir(), "lint-budget-"));
-  const budget = JSON.parse(readFileSync(join(here, "lint-budget.json"), "utf8"));
+  const budget = JSON.parse(
+    readFileSync(join(here, "../../src/config/check/lint-budget.json"), "utf8"),
+  );
   const run = (n, ...extra) => {
     const f = join(dir, `d${n}.json`);
     writeFileSync(f, diag(n));
     return spawnSync(
       process.execPath,
-      [join(here, "lint-budget.mjs"), "--diagnostics", f, ...extra],
+      [join(here, "../../src/scripts/check/lint-budget.script.mjs"), "--diagnostics", f, ...extra],
       {
         encoding: "utf8",
       },
@@ -86,9 +93,15 @@ test("the CLI: a recorded run over budget exits 1, within budget exits 0; --writ
 
 test("the committed budget names every workspace package and the repository is within it (real oxlint)", () => {
   const dirsNow = workspaceDirs();
-  const budget = JSON.parse(readFileSync(join(here, "lint-budget.json"), "utf8"));
+  const budget = JSON.parse(
+    readFileSync(join(here, "../../src/config/check/lint-budget.json"), "utf8"),
+  );
   assert.deepEqual(Object.keys(budget).sort(), dirsNow);
-  const r = spawnSync(process.execPath, [join(here, "lint-budget.mjs")], { encoding: "utf8" });
+  const r = spawnSync(
+    process.execPath,
+    [join(here, "../../src/scripts/check/lint-budget.script.mjs")],
+    { encoding: "utf8" },
+  );
   if (/oxlint did not answer/.test(r.stderr)) return; // oxlint not installed here: CI runs it after pnpm install
   assert.equal(r.status, 0, r.stderr + r.stdout);
 });

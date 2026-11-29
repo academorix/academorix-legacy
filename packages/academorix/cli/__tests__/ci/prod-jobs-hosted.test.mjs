@@ -15,9 +15,9 @@ import {
   productionCondition,
   productionOnlyIf,
   SELF_HOSTED_OIDC,
-} from "./prod-jobs-hosted.mjs";
+} from "../../src/scripts/ci/prod-jobs-hosted.script.mjs";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 
 test("every production job in the repository runs on a GitHub-hosted runner", () => {
   assert.deepEqual(check(join(repo, ".github", "workflows")), []);

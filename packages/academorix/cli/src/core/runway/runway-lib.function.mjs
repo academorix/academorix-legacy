@@ -1,9 +1,9 @@
 // Shared helpers for `runway.yaml` (the deploy description beside every deployable unit; plan
 // docs/plans/deploy-units-2026-11-16.md). Imported by check-runway.mjs and the deploy-plan collector.
-// Not run by hand: `import { loadUnits, matchesAny } from "./runway-lib.mjs"`.
+// Not run by hand: `import { loadUnits, matchesAny } from "./runway-lib.function.mjs"`.
 //
 //   - finding and parsing the files (git when possible, a directory walk otherwise);
-//   - a small JSON Schema validator, no dependency: only the keywords tools/ci/schemas/runway.schema.json
+//   - a small JSON Schema validator, no dependency: only the keywords packages/academorix/cli/src/config/runway/runway.schema.json
 //     uses, so an unknown keyword is ignored rather than half-implemented;
 //   - the glob matcher behind `paths.triggers` (`**`, `*`, `?`, `{a,b}`), so the check and the
 //     collector agree on what "changed" means.
@@ -112,11 +112,11 @@ const SCHEMA_FILES = {
 export function loadSchema(root, kind = "unit") {
   const file = SCHEMA_FILES[kind];
   if (!file) throw new Error(`unknown runway schema kind ${kind}`);
-  for (const base of [resolve(root), resolve(here, "..", "..")]) {
-    const p = join(base, "tools", "ci", "schemas", file);
+  for (const base of [resolve(root), resolve(here, "..", "..", "..", "..", "..", "..")]) {
+    const p = join(base, "packages", "academorix", "cli", "src", "config", "runway", file);
     if (existsSync(p)) return JSON.parse(readFileSync(p, "utf8"));
   }
-  throw new Error(`tools/ci/schemas/${file} not found`);
+  throw new Error(`packages/academorix/cli/src/config/runway/${file} not found`);
 }
 
 /** The repo-root file (`runway.yaml` at the top: the whole project's needs, not a unit). */

@@ -1,5 +1,5 @@
 // Event versions of the generated topics (G22; row 14.20, docs/standards/event-versioning.md). The same rules
-// tools/scripts/event-versions.mjs applies to a hand-written `events.ts`, read from the declaration instead:
+// packages/academorix/cli/src/scripts/events/event-versions.script.mjs applies to a hand-written `events.ts`, read from the declaration instead:
 //
 //  - a topic declares `version: N` (a whole number, 1 or more): the literal `version: N` of its payload, which
 //    the folder check reads in the file the payload is imported from;
@@ -9,7 +9,7 @@
 //  - `internalJob: true` (only the owning service publishes and subscribes) is exempt, like `@internal-job`.
 //
 // Pure: no file is read here (`payloadVersion` takes the payload file's text).
-import { SUPERSEDES_KEYS, TOPIC_VERSION_SUFFIX } from "./registry.mjs";
+import { SUPERSEDES_KEYS, TOPIC_VERSION_SUFFIX } from "./registry.function.mjs";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v !== "";

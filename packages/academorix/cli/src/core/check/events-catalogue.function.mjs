@@ -1,8 +1,13 @@
 // repo-check adapter: the event catalogue is fresh, and what it says about the code (F3).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CATALOGUE_PATH, buildFromDisk, catalogueFindings, render } from "../event-catalogue.mjs";
-import { finding } from "../lib/findings.mjs";
+import {
+  CATALOGUE_PATH,
+  buildFromDisk,
+  catalogueFindings,
+  render,
+} from "../../scripts/events/event-catalogue.script.mjs";
+import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {
   const doc = buildFromDisk(root);
@@ -16,7 +21,7 @@ export async function run({ root }) {
         severity: "error",
         path: CATALOGUE_PATH,
         message: "The committed event catalogue does not match the code.",
-        fix: "Run `pnpm events:catalogue` and commit the file.",
+        fix: "Run `pnpm academorix events catalogue` and commit the file.",
         fixable: true,
       }),
     );

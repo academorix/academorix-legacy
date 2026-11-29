@@ -4,9 +4,9 @@
 # never from a working copy with local edits or an old branch (2026-10-18: a build from a stale
 # checkout shipped code ~970 commits behind main).
 #
-#   pnpm mobile:build   [ios|android|all] [profile]   build only            (default: all production)
-#   pnpm mobile:submit  [ios|android|all]             submit latest builds  (default: all)
-#   pnpm mobile:release [ios|android|all]             build + auto-submit   (default: all)
+#   pnpm academorix mobile build   [ios|android|all] [profile]   build only            (default: all production)
+#   pnpm academorix mobile submit  [ios|android|all]             submit latest builds  (default: all)
+#   pnpm academorix mobile release [ios|android|all]             build + auto-submit   (default: all)
 #
 # What it guarantees:
 #   - runs from a fresh worktree of origin/main at .claude/worktrees/mobile-release (created/updated
@@ -59,7 +59,7 @@ case "$cmd" in
       (cd "$wt/apps/mobile" && npx -y eas-cli build:list --platform "$p" --status finished --buildProfile "$profile" --limit 1 --json --non-interactive 2>/dev/null) \
         | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const b=JSON.parse(s)[0];console.log(`  ${b.platform}: build ${b.appBuildVersion}, commit ${String(b.gitCommitHash).slice(0,8)}, finished ${b.completedAt}`)}catch{console.log("  (could not read the latest build)")}})'
     done
-    echo "If that commit is old, cancel and run: pnpm mobile:build $platform" ;;
+    echo "If that commit is old, cancel and run: pnpm academorix mobile build $platform" ;;
   *) echo "unknown command: $cmd" >&2; exit 1 ;;
 esac
 read -r -p "Type yes to continue: " ok

@@ -22,8 +22,8 @@
 //   - no entity of the service is named anywhere in the endpoint.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { unwrap } from "../../lib/gen-service/declaration.mjs";
-import { FIELD_CLASSES_PATH } from "../../field-classes.mjs";
+import { unwrap } from "../../../gen/declaration.function.mjs";
+import { FIELD_CLASSES_PATH } from "../../../../scripts/gen/field-classes.script.mjs";
 
 /** Methods of an entity manager whose first argument is the entity class. */
 const ENTITY_FIRST = new Set([

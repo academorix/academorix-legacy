@@ -21,9 +21,11 @@ import {
   runPlan,
   selectGenerators,
   snapshotTree,
-} from "./regen-landing.mjs";
+} from "../../src/scripts/merge/regen-landing.script.mjs";
 
-const script = fileURLToPath(new URL("./regen-landing.mjs", import.meta.url));
+const script = fileURLToPath(
+  new URL("../../src/scripts/merge/regen-landing.script.mjs", import.meta.url),
+);
 
 test("arguments", () => {
   const o = parseArgs([
@@ -218,18 +220,18 @@ function fakeWorld({ fail = [], writes = {}, tools = ["box-heavy", "encore"] } =
 
 test("a clean run: lockfile, then each generator's write and check, then the landing checks", () => {
   const w = fakeWorld({
-    writes: { "id-types.mjs": ["ids.ts"], "event-catalogue": ["events.json"] },
+    writes: { "id-types.script.mjs": ["ids.ts"], "event-catalogue": ["events.json"] },
   });
   const report = runPlan(parseArgs(["--only", "ids,events"]), w);
   assert.equal(report.ok, true);
   assert.equal(report.lockfile.ok, true);
   assert.deepEqual(w.calls, [
     "pnpm install --frozen-lockfile",
-    "node tools/scripts/id-types.mjs",
-    "node tools/scripts/id-types.mjs --check",
-    "node tools/scripts/event-catalogue.mjs",
-    "node tools/scripts/event-catalogue.mjs --check",
-    "node tools/ci/check-migration-numbers.mjs",
+    "node packages/academorix/cli/src/scripts/gen/id-types.script.mjs",
+    "node packages/academorix/cli/src/scripts/gen/id-types.script.mjs --check",
+    "node packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs",
+    "node packages/academorix/cli/src/scripts/events/event-catalogue.script.mjs --check",
+    "node packages/academorix/cli/src/scripts/check/check-migration-numbers.script.mjs",
   ]);
   assert.deepEqual(
     report.generators.map((g) => [g.name, g.status, g.changed]),
@@ -249,8 +251,8 @@ test("--check-only never runs a writer; --no-install skips the lockfile; --offli
   const w = fakeWorld();
   runPlan(parseArgs(["--check-only", "--only", "ids", "--no-install"]), w);
   assert.deepEqual(w.calls, [
-    "node tools/scripts/id-types.mjs --check",
-    "node tools/ci/check-migration-numbers.mjs",
+    "node packages/academorix/cli/src/scripts/gen/id-types.script.mjs --check",
+    "node packages/academorix/cli/src/scripts/check/check-migration-numbers.script.mjs",
   ]);
   const w2 = fakeWorld();
   runPlan(parseArgs(["--only", "ids", "--offline"]), w2);
@@ -265,7 +267,7 @@ test("--check-only never runs a writer; --no-install skips the lockfile; --offli
 });
 
 test("a failing check is reported, the run goes on, and the exit is not ok", () => {
-  const w = fakeWorld({ fail: ["event-catalogue.mjs --check"] });
+  const w = fakeWorld({ fail: ["event-catalogue.script.mjs --check"] });
   const report = runPlan(parseArgs(["--only", "ids,events,measures"]), w);
   assert.equal(report.ok, false);
   assert.deepEqual(
@@ -278,11 +280,13 @@ test("a failing check is reported, the run goes on, and the exit is not ok", () 
 });
 
 test("a failing generator is not checked on top of a broken write", () => {
-  const w = fakeWorld({ fail: ["measure.mjs"] });
+  const w = fakeWorld({ fail: ["measure.script.mjs"] });
   const report = runPlan(parseArgs(["--only", "measures", "--no-install"]), w);
   assert.equal(report.generators[0].status, "failed");
   assert.match(report.generators[0].note, /the generator failed/);
-  assert.ok(!w.calls.includes("node tools/scripts/measure.mjs --check"));
+  assert.ok(
+    !w.calls.includes("node packages/academorix/cli/src/scripts/gen/measure.script.mjs --check"),
+  );
 });
 
 test("a stale lockfile is reported and fails the run, without being fixed", () => {
@@ -306,10 +310,16 @@ test("a generator whose tool is missing is skipped, not failed", () => {
 test("heavy generators go through box-heavy when the box has it", () => {
   const w = fakeWorld();
   runPlan(parseArgs(["--only", "inventory", "--no-install"]), w);
-  assert.equal(w.calls[0], "box-heavy -- node tools/scripts/api-inventory.mjs");
+  assert.equal(
+    w.calls[0],
+    "box-heavy -- node packages/academorix/cli/src/scripts/api/api-inventory.script.mjs",
+  );
   const w2 = fakeWorld();
   runPlan(parseArgs(["--only", "inventory", "--no-install", "--no-heavy-wrap"]), w2);
-  assert.equal(w2.calls[0], "node tools/scripts/api-inventory.mjs");
+  assert.equal(
+    w2.calls[0],
+    "node packages/academorix/cli/src/scripts/api/api-inventory.script.mjs",
+  );
 });
 
 test("with nothing changed the report says so", () => {

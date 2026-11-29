@@ -18,15 +18,16 @@
  *
  * Exempt: tests (`*.test.*`, `*.spec.*`), type declarations, generated and build folders.
  *
- *   node ../../tools/ci/check-illustrations.mjs <dir> [<dir> …]   (part of each app's `lint`)
- *   pnpm illustrations:check   (the shared packages; CI's "Repository checks" step)
+ *   node ../../../bin/academorix.mjs check illustrations <dir> [<dir> …]   (part of each app's `lint`)
+ *   pnpm academorix check illustrations   (the shared packages; CI's "Repository checks" step)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 
-const repo = resolve(new URL("../..", import.meta.url).pathname);
+const repo = resolve(new URL("../../../../../..", import.meta.url).pathname);
 const allowPath =
-  process.env.ILLUSTRATION_ALLOWLIST ?? join(repo, "tools/ci/illustration-allowlist.json");
+  process.env.ILLUSTRATION_ALLOWLIST ??
+  join(repo, "packages/academorix/cli/src/config/check/illustration-allowlist.json");
 const dirs = process.argv.slice(2).map((d) => resolve(d));
 if (!dirs.length) {
   console.error("usage: check-illustrations.mjs <dir> [<dir> …]");
@@ -106,11 +107,11 @@ if (unlisted.length || stale.length) {
       `check-illustrations: ${p} draws its own SVG (${drawing.get(p)}). Show a drawing of the brand set instead ` +
         `(SpotIllustration / BrandIllustration on web, Illustration on mobile; add a missing subject to ` +
         `packages/academorix/brand/illustrations.ts first). If it is not an illustration (a chart, a logo, ` +
-        `a QR code, a board), list it in tools/ci/illustration-allowlist.json with the reason.`,
+        `a QR code, a board), list it in packages/academorix/cli/src/config/check/illustration-allowlist.json with the reason.`,
     );
   for (const p of stale)
     console.error(
-      `check-illustrations: ${p} is listed in tools/ci/illustration-allowlist.json but no longer draws an SVG. Remove the entry.`,
+      `check-illustrations: ${p} is listed in packages/academorix/cli/src/config/check/illustration-allowlist.json but no longer draws an SVG. Remove the entry.`,
     );
   process.exit(1);
 }

@@ -11,10 +11,15 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { iamConditionSites, rejectedFunctions } from "./check-iam-conditions.mjs";
+import {
+  iamConditionSites,
+  rejectedFunctions,
+} from "../../src/scripts/check/check-iam-conditions.script.mjs";
 
-const repo = fileURLToPath(new URL("../..", import.meta.url));
-const script = fileURLToPath(new URL("./check-iam-conditions.mjs", import.meta.url));
+const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
+const script = fileURLToPath(
+  new URL("../../src/scripts/check/check-iam-conditions.script.mjs", import.meta.url),
+);
 
 /** A throwaway infra/ tree with `files` ({ path: text }); returns its root and a cleanup. */
 function tree(files) {

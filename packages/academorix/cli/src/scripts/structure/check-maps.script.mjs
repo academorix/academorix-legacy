@@ -5,16 +5,16 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md (section 5, rule 3: the script refuses a service with no reviewed map)
 //
-//   node tools/scripts/check-maps.mjs            table; exit 1 when any map is not ready
-//   node tools/scripts/check-maps.mjs --json     the same as JSON
+//   node packages/academorix/cli/bin/academorix.mjs units maps            table; exit 1 when any map is not ready
+//   node packages/academorix/cli/bin/academorix.mjs units maps --json     the same as JSON
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { planMove } from "./lib/move-engine.mjs";
-import { listServices } from "./unit-inventory.mjs";
+import { planMove } from "../../core/structure/move-engine.function.mjs";
+import { listServices } from "./unit-inventory.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const defaultRepo = resolve(here, "../..");
+const defaultRepo = resolve(here, "../../../../../..");
 
 /** The state of one map: `ready` only when reviewed, valid, nothing blocked or unresolved and no needless stub. */
 export function checkMap({ repo, file }) {

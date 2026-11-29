@@ -13,7 +13,10 @@ import { fileURLToPath } from "node:url";
  * the scratch repo so its `root` is that repo; gen-service.mjs is absent there, which only matters after a replay.
  */
 
-const tool = join(dirname(fileURLToPath(import.meta.url)), "replay-conversion.mjs");
+const tool = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../src/scripts/codemod/codemods/replay-conversion.script.mjs",
+);
 
 function sh(cwd, cmd, args) {
   const r = spawnSync(cmd, args, { cwd, encoding: "utf8" });
@@ -23,9 +26,9 @@ const git = (cwd, ...a) => sh(cwd, "git", a);
 
 function scratch() {
   const dir = mkdtempSync(join(tmpdir(), "replay-test-"));
-  const dest = join(dir, "tools/scripts/codemods");
+  const dest = join(dir, "packages/academorix/cli/src/scripts/codemod/codemods");
   mkdirSync(dest, { recursive: true });
-  copyFileSync(tool, join(dest, "replay-conversion.mjs"));
+  copyFileSync(tool, join(dest, "replay-conversion.script.mjs"));
   git(dir, "init", "-q", "-b", "main");
   git(dir, "config", "user.email", "t@example.test");
   git(dir, "config", "user.name", "t");
@@ -53,7 +56,7 @@ function scratch() {
   return {
     dir,
     base,
-    replay: (...a) => sh(dir, "node", [join(dest, "replay-conversion.mjs"), ...a]),
+    replay: (...a) => sh(dir, "node", [join(dest, "replay-conversion.script.mjs"), ...a]),
   };
 }
 

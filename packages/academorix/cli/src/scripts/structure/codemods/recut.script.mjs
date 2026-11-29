@@ -9,15 +9,15 @@
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md section 9 (moves are scripts), ADR 0072
 //
-//   node tools/scripts/codemods/recut.mjs --branch <ref> [--map <window-b-pathmap.json>] [--apply] [--json]
+//   node packages/academorix/cli/bin/academorix.mjs structure recut --branch <ref> [--map <window-b-pathmap.json>] [--apply] [--json]
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { unitMap } from "./pathmap.mjs";
+import { unitMap } from "./pathmap.script.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, "../../..");
+const ROOT = resolve(HERE, "../../../../../../..");
 const git = (...a) => execFileSync("git", a, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 30 });
 const TEXT =
   /\.(ts|tsx|mts|cts|js|mjs|cjs|json|jsonc|ya?ml|md|mdx|txt|sh|toml|html|css|sql)$|(^|\/)[^./]+$/;
@@ -123,7 +123,7 @@ function refuseHub() {
 
 function args(argv) {
   const o = {
-    map: "tools/scripts/codemods/move-plans/window-b-pathmap.json",
+    map: "packages/academorix/cli/src/config/structure/codemods/move-plans/window-b-pathmap.json",
     branches: [],
     apply: false,
     json: false,
@@ -152,7 +152,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const map = JSON.parse(readFileSync(resolve(ROOT, o.map), "utf8"));
   const rules = [];
   for (const name of map.rules ?? [])
-    rules.push({ name, mod: await import(new URL(`./rules/${name}.mjs`, import.meta.url).href) });
+    rules.push({
+      name,
+      mod: await import(
+        new URL(`../../../core/structure/codemods/rules/${name}.function.mjs`, import.meta.url).href
+      ),
+    });
   for (const r of rules)
     if (!r.mod.recutText)
       console.log(`  note: rule ${r.name} has no recutText; its string rewrites are not replayed`);

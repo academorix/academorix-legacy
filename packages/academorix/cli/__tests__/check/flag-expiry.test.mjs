@@ -1,4 +1,4 @@
-// node --test tools/scripts/flag-expiry.test.mjs  (pnpm flags:expiry:test)
+// node --test packages/academorix/cli/__tests__/check/flag-expiry.test.mjs  (pnpm academorix test check)
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -15,9 +15,9 @@ import {
   parseFlagMeta,
   parseOwners,
   summarize,
-} from "./flag-expiry.mjs";
+} from "../../src/scripts/check/flag-expiry.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const TODAY = "2026-11-16";
 
 // ---- fixtures, in memory -------------------------------------------------------------------

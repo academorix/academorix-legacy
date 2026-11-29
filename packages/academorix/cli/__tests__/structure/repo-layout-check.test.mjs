@@ -1,4 +1,4 @@
-// node --test tools/scripts/repo-layout-check.test.mjs  (pnpm layout:check:test)
+// node --test packages/academorix/cli/__tests__/structure/repo-layout-check.test.mjs  (pnpm academorix test structure)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -14,9 +14,12 @@ import {
   limitTo,
   parseArgs,
   summary,
-} from "./repo-layout-check.mjs";
+} from "../../src/scripts/structure/repo-layout-check.script.mjs";
 
-const script = resolve(dirname(fileURLToPath(import.meta.url)), "repo-layout-check.mjs");
+const script = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/scripts/structure/repo-layout-check.script.mjs",
+);
 const temps = [];
 after(() => {
   for (const d of temps) rmSync(d, { recursive: true, force: true });

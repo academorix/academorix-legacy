@@ -1,4 +1,4 @@
-// node --test tools/scripts/hooks-config.test.mjs  (pnpm hooks:test)
+// node --test packages/academorix/cli/__tests__/hooks/hooks-config.test.mjs  (pnpm academorix test hooks)
 //
 // The pre-commit hook (lefthook.yml, the Stackra neutral repository standard: `jobs` list, tools through
 // `mise exec npm:<tool>`) runs oxfmt and oxlint on the staged files only. A commit that stages nothing those tools
@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const text = readFileSync(new URL("../../lefthook.yml", import.meta.url), "utf8");
+const text = readFileSync(new URL("../../../../../lefthook.yml", import.meta.url), "utf8");
 
 /**
  * The `run:` text of the job called `name` in `<hook>.jobs` (plain text scan: the file is a hook, `jobs:`, then a

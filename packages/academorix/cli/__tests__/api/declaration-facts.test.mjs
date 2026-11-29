@@ -1,4 +1,4 @@
-// node --test tools/scripts/lib/declaration-facts.test.mjs
+// node --test packages/academorix/cli/__tests__/api/declaration-facts.test.mjs
 //
 // declaration-facts.mjs is an adapter over encore-gen's readService (tools/scripts/lib/gen-service/
 // read-service.mjs). These tests cover the adapter: the endpoint shape the catalogue uses, the
@@ -8,11 +8,15 @@ import { existsSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { declaredIndex, readDeclarations, readDeclarationsFrom } from "./declaration-facts.mjs";
-import { readService } from "./gen-service/read-service.mjs";
-import { loadTypeScript } from "./handler-facts.mjs";
+import {
+  declaredIndex,
+  readDeclarations,
+  readDeclarationsFrom,
+} from "../../src/core/api/declaration-facts.function.mjs";
+import { readService } from "../../src/core/gen/read-service.function.mjs";
+import { loadTypeScript } from "../../src/core/api/handler-facts.function.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const ts = loadTypeScript(root);
 
 // ---- the inline format: endpoints inside service.declaration.ts ------------------------------

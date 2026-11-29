@@ -5,7 +5,7 @@
 // Runtime: node
 // Governing contract: Stackra ADR 0007 (every exported symbol has TSDoc that says something the type does not)
 //
-//   node tools/scripts/tsdoc-wave.mjs platform/wallet > /tmp/tsdoc.log 2>&1     (output to a file, never a pipe)
+//   node packages/academorix/cli/bin/academorix.mjs units tsdoc platform/wallet > /tmp/tsdoc.log 2>&1     (output to a file, never a pipe)
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -19,9 +19,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { wrap } from "./move-wave.mjs";
+import { wrap } from "./move-wave.script.mjs";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const EXPORT = /^export const (\w+) = define(Action|Query)\(\{/m;
 
 function run(cmd, args) {
@@ -93,7 +93,12 @@ function main(service) {
   }
   const work = mkdtempSync(join(tmpdir(), "tsdoc-"));
   const snap = (...args) =>
-    run("box-heavy", ["--", "node", "tools/scripts/wave-snapshot.mjs", ...args]);
+    run("box-heavy", [
+      "--",
+      "node",
+      "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+      ...args,
+    ]);
   const fail = (message) => {
     run("git", ["reset", "-q", "--hard", "HEAD"]);
     throw new Error(message);
@@ -105,17 +110,37 @@ function main(service) {
     };
     if (snap("client", before.client).status)
       throw new Error("could not snapshot the typed client before");
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status)
+    if (
+      run("node", [
+        "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+        "surface",
+        service,
+        before.surface,
+      ]).status
+    )
       throw new Error("could not read the surface before");
     for (const f of targets) writeFileSync(f, withTsdoc(readFileSync(f, "utf8")));
     run("pnpm", ["exec", "oxfmt", ...targets]);
-    if (run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)
+    if (
+      run("node", [
+        "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs",
+        service,
+        "--check",
+      ]).status
+    )
       fail("gen-service --check fails after the TSDoc");
     const after = {
       client: join(work, "client.after.ts"),
       surface: join(work, "surface.after.txt"),
     };
-    if (run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, after.surface]).status)
+    if (
+      run("node", [
+        "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+        "surface",
+        service,
+        after.surface,
+      ]).status
+    )
       fail("could not read the surface after");
     if (readFileSync(before.surface, "utf8") !== readFileSync(after.surface, "utf8"))
       fail("the generated surface changed");

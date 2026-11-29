@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Regenerate every committed generated file after a merge, then prove each one is current (goal 1, 18 Nov).
 //
-//   pnpm regen:after-merge            run the generators in order, then every generator check; exit 1 if one differs
-//   pnpm regen:after-merge --check    only the checks (what CI asks): exit 1 if a generated file is stale
-//   pnpm regen:after-merge --list     print the steps this branch has
+//   pnpm academorix merge regen            run the generators in order, then every generator check; exit 1 if one differs
+//   pnpm academorix merge regen --check    only the checks (what CI asks): exit 1 if a generated file is stale
+//   pnpm academorix merge regen --list     print the steps this branch has
 //
 // The rule (docs/runbooks/merging-generated-files.md): nobody hand-merges a generated file. Take either side
 // (the `generated` merge driver keeps ours), run this, commit what it wrote.
@@ -14,6 +14,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { legacyScripts } from "../../config/legacy-scripts.config.mjs";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -77,7 +78,9 @@ export function scriptsOf(root, pkg) {
   const dir = pkg ? PACKAGE_DIRS[pkg] : ".";
   if (!dir) return {};
   try {
-    return JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")).scripts ?? {};
+    // the root scripts became commands: their old names still count, through the legacy table
+    const own = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8")).scripts ?? {};
+    return pkg ? own : { ...legacyScripts, ...own };
   } catch {
     return {};
   }
@@ -96,7 +99,10 @@ export function availableSteps(root, steps = STEPS) {
 /** The pnpm argument list for a step's script (`--filter <pkg>` for a workspace package). */
 export function pnpmArgs(pkg, script) {
   const [name, ...rest] = Array.isArray(script) ? script : [script];
-  return [...(pkg ? ["--filter", pkg] : []), "run", "--silent", name, ...rest];
+  // a root generator runs through the CLI: `pnpm run --silent academorix gen client --check`
+  const words =
+    !pkg && legacyScripts[name] ? ["academorix", ...legacyScripts[name].split(" ")] : [name];
+  return [...(pkg ? ["--filter", pkg] : []), "run", "--silent", ...words, ...rest];
 }
 
 /**
@@ -119,7 +125,7 @@ export function regenerate(steps, { checkOnly = false, run, log = () => {} }) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const argv = process.argv.slice(2);
   const steps = availableSteps(root);
   if (argv.includes("--list")) {

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // One list of findings from every repository check (platform foundations, F9).
 //
-//   pnpm repo:check                  every check, text
-//   pnpm repo:check --format json    the findings document (lib/findings.mjs)
-//   pnpm repo:check --only a,b       some checks
-//   pnpm repo:check --list           the check ids
-//   pnpm repo:check --strict         exit 1 on any error-severity finding
+//   pnpm academorix check repo                  every check, text
+//   pnpm academorix check repo --format json    the findings document (lib/findings.mjs)
+//   pnpm academorix check repo --only a,b       some checks
+//   pnpm academorix check repo --list           the check ids
+//   pnpm academorix check repo --strict         exit 1 on any error-severity finding
 //
 // Report-only: without --strict the exit code is 1 only for a finding marked `blocking`, and no
 // check here marks one. The build lane decides when a check blocks.
@@ -16,32 +16,47 @@
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { finding, report } from "./lib/findings.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 
 /** The registry. New checks are added here, in id order. */
 export const CHECKS = [
-  { id: "addon-manifest", module: "./checks/addon-manifest.mjs" },
-  { id: "agents-sync", module: "./checks/agents-sync.mjs" },
-  { id: "api-catalogue", module: "./checks/api-catalogue.mjs" },
-  { id: "api-compat", module: "./checks/api-compat.mjs" },
-  { id: "api-registry", command: ["node", "tools/scripts/endpoint-registry.mjs"] },
-  { id: "casts", module: "./checks/casts.mjs" },
-  { id: "events-catalogue", module: "./checks/events-catalogue.mjs" },
-  { id: "events-versions", command: ["node", "tools/scripts/event-versions.mjs"] },
-  { id: "field-classes", module: "./checks/field-classes.mjs" },
-  { id: "flag-expiry", module: "./checks/flag-expiry.mjs" },
-  { id: "id-types", module: "./checks/id-types.mjs" },
-  { id: "measures", module: "./checks/measures.mjs" },
-  { id: "module-gates", module: "./checks/module-gates.mjs" },
-  { id: "product-boundaries", module: "./checks/product-boundaries.mjs" },
-  { id: "queries-guard", command: ["node", "tools/scripts/guard-queries.mjs"] },
-  { id: "role-gates", module: "./checks/role-gates.mjs" },
-  { id: "structure", command: ["node", "tools/scripts/check-package-shape.mjs"] },
-  { id: "tidy", module: "./checks/tidy.mjs" },
-  { id: "write-permissions", module: "./checks/write-permissions.mjs" },
+  { id: "addon-manifest", module: "../../core/check/addon-manifest.function.mjs" },
+  { id: "agents-sync", module: "../../core/check/agents-sync.function.mjs" },
+  { id: "api-catalogue", module: "../../core/check/api-catalogue.function.mjs" },
+  { id: "api-compat", module: "../../core/check/api-compat.function.mjs" },
+  {
+    id: "api-registry",
+    command: ["node", "packages/academorix/cli/src/scripts/api/endpoint-registry.script.mjs"],
+  },
+  { id: "casts", module: "../../core/check/casts.function.mjs" },
+  { id: "events-catalogue", module: "../../core/check/events-catalogue.function.mjs" },
+  {
+    id: "events-versions",
+    command: ["node", "packages/academorix/cli/src/scripts/events/event-versions.script.mjs"],
+  },
+  { id: "field-classes", module: "../../core/check/field-classes.function.mjs" },
+  { id: "flag-expiry", module: "../../core/check/flag-expiry.function.mjs" },
+  { id: "id-types", module: "../../core/check/id-types.function.mjs" },
+  { id: "measures", module: "../../core/check/measures.function.mjs" },
+  { id: "module-gates", module: "../../core/check/module-gates.function.mjs" },
+  { id: "product-boundaries", module: "../../core/check/product-boundaries.function.mjs" },
+  {
+    id: "queries-guard",
+    command: ["node", "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs"],
+  },
+  { id: "role-gates", module: "../../core/check/role-gates.function.mjs" },
+  {
+    id: "structure",
+    command: [
+      "node",
+      "packages/academorix/cli/src/scripts/structure/check-package-shape.script.mjs",
+    ],
+  },
+  { id: "tidy", module: "../../core/check/tidy.function.mjs" },
+  { id: "write-permissions", module: "../../core/check/write-permissions.function.mjs" },
 ];
 
 /** Findings of an existing script: none when it exits 0, else one per output line (capped). */

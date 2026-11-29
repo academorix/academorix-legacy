@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Scaffold a workspace package in the shape of docs/standards/package.md (ADR 0010).
 //
-//   node tools/scripts/new-package.mjs <dir> <@academorix/name> "<one-line purpose>" [--testing] [--dry-run]
+//   node packages/academorix/cli/bin/academorix.mjs new package <dir> <@academorix/name> "<one-line purpose>" [--testing] [--dry-run]
 //
 // Writes package.json, tsconfig.json, tsdown.config.ts, vitest.config.ts, turbo.jsonc, README.md, AGENTS.md
 // and src/{index,contracts,core} (+ src/testing with --testing). Refuses to touch an existing directory. Prints what to do next
@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const testing = process.argv.includes("--testing");
 const dry = process.argv.includes("--dry-run");
@@ -128,5 +128,5 @@ const globs = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8")
   .filter(Boolean);
 const covered = globs.some((g) => (g.endsWith("/*") ? dirname(rel) === g.slice(0, -2) : rel === g));
 console.log(
-  `\nnext:${covered ? "" : `\n  - add "${dirname(rel)}/*" to pnpm-workspace.yaml packages (not covered yet)`}\n  - pnpm install\n  - node tools/scripts/check-package-shape.mjs ${rel}`,
+  `\nnext:${covered ? "" : `\n  - add "${dirname(rel)}/*" to pnpm-workspace.yaml packages (not covered yet)`}\n  - pnpm install\n  - node packages/academorix/cli/bin/academorix.mjs check package-shape ${rel}`,
 );

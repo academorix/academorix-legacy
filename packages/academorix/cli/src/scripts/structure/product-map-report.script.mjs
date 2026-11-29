@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-// Render tables of the product map (tools/scripts/data/product-map.json) as Markdown, for the report.
+// Render tables of the product map (.generated/product-map.json) as Markdown, for the report.
 //
-//   node tools/scripts/product-map-report.mjs units        every unit: product, labels, files, lines, tables
-//   node tools/scripts/product-map-report.mjs sizes        files and lines per product and per label
-//   node tools/scripts/product-map-report.mjs matrix       product to product links and sites
-//   node tools/scripts/product-map-report.mjs candidates   the closing table: candidate, units, in, out, three worst
-//   node tools/scripts/product-map-report.mjs crossings    every crossing of the accepted view with file and line
-//   node tools/scripts/product-map-report.mjs processors   every processor call outside the seam
-//   node tools/scripts/product-map-report.mjs leaks        product words inside platform units
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report units        every unit: product, labels, files, lines, tables
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report sizes        files and lines per product and per label
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report matrix       product to product links and sites
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report candidates   the closing table: candidate, units, in, out, three worst
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report crossings    every crossing of the accepted view with file and line
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report processors   every processor call outside the seam
+//   node packages/academorix/cli/bin/academorix.mjs structure product-map-report leaks        product words inside platform units
 //
 // Reads the generated map only; writes to stdout.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAP_PATH } from "./product-map.mjs";
+import { MAP_PATH } from "./product-map.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 const table = (head, rows) =>
   [
     `| ${head.join(" | ")} |`,

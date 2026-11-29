@@ -5,9 +5,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkMigrations, migrationFolders } from "./check-migration-numbers.mjs";
+import {
+  checkMigrations,
+  migrationFolders,
+} from "../../src/scripts/check/check-migration-numbers.script.mjs";
 
-const repo = fileURLToPath(new URL("../..", import.meta.url));
+const repo = fileURLToPath(new URL("../../../../..", import.meta.url));
 const folder = (root, svc, files) => {
   const dir = join(root, "services", svc, "migrations");
   mkdirSync(dir, { recursive: true });

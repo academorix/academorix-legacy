@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inventoryDigest, movedServices, sortedDigest } from "../codemods/prove-move.mjs";
+import {
+  inventoryDigest,
+  movedServices,
+  sortedDigest,
+} from "../../src/scripts/structure/codemods/prove-move.script.mjs";
 
 const inv = (source, extra = {}) =>
   JSON.stringify({

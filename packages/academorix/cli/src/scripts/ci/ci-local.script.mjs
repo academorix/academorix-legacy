@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /*
- * `pnpm ci:local` — the checks of .github/workflows/*.yml, run natively on this machine, in order,
+ * `pnpm academorix ci local` — the checks of .github/workflows/*.yml, run natively on this machine, in order,
  * with PASS / FAIL / SKIP per step and a summary. Runbook: docs/runbooks/staging.md → "Local CI".
  *
- *   pnpm ci:local                       every step
- *   pnpm ci:local --fast                no builds, no e2e, no backend suite
- *   pnpm ci:local --only lint,unit      just these (repeatable, comma-separated)
- *   pnpm ci:local --skip backend        everything but these
- *   pnpm ci:local --bail                stop at the first failure
- *   pnpm ci:local --list                print the steps
+ *   pnpm academorix ci local                       every step
+ *   pnpm academorix ci local --fast                no builds, no e2e, no backend suite
+ *   pnpm academorix ci local --only lint,unit      just these (repeatable, comma-separated)
+ *   pnpm academorix ci local --skip backend        everything but these
+ *   pnpm academorix ci local --bail                stop at the first failure
+ *   pnpm academorix ci local --list                print the steps
  *
  * Needs no secret. It assumes `pnpm install` already ran here (the paid packages' postinstall needs
  * HEROUI_AUTH_TOKEN / UNIWIND_AUTH_TOKEN only at install time). The console e2e signs in with a
@@ -19,7 +19,7 @@
  * :4000 local Encore API (the console's development default), :4100 landing (`next start`),
  * :4200 console (`vite preview`). The dev servers' :3100 / :3200 are never touched.
  *
- * Google Fonts: the web builds run under `tools/ci/google-fonts-mock.cjs --run` (stylesheets and
+ * Google Fonts: the web builds run under `packages/academorix/cli/src/scripts/ci/google-fonts-mock.script.cjs --run` (stylesheets and
  * font files fetched once into .cache/ci-local, served from loopback), because this machine's route
  * to fonts.googleapis.com is flaky. CI_LOCAL_FONTS=live disables it. Real CI never uses it.
  */
@@ -32,7 +32,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+  "..",
+);
 const services = path.join(root, "services");
 const consoleDir = path.join(root, "apps/console");
 const web = path.join(root, "apps/landing");
@@ -153,13 +161,23 @@ async function waitFor(url, { timeoutMs, anyStatus = false, server }) {
 
 /**
  * Runs a command that builds apps/landing with next/font/google served from the local cache
- * (tools/ci/google-fonts-mock.cjs --run): this machine's route to fonts.googleapis.com is flaky,
+ * (packages/academorix/cli/src/scripts/ci/google-fonts-mock.script.cjs --run): this machine's route to fonts.googleapis.com is flaky,
  * and one failed stylesheet fails the build. CI_LOCAL_FONTS=live runs it against Google instead.
  */
 function runWeb(cmd, args, opts) {
   if (process.env.CI_LOCAL_FONTS === "live" || process.env.NEXT_FONT_GOOGLE_MOCKED_RESPONSES)
     return run(cmd, args, opts);
-  return run("node", ["tools/ci/google-fonts-mock.cjs", "--run", "--", cmd, ...args], opts);
+  return run(
+    "node",
+    [
+      "packages/academorix/cli/src/scripts/ci/google-fonts-mock.script.cjs",
+      "--run",
+      "--",
+      cmd,
+      ...args,
+    ],
+    opts,
+  );
 }
 
 /**
@@ -262,7 +280,7 @@ async function startLocalBackend() {
 const steps = [
   {
     id: "format",
-    title: "verify › Lint & Typecheck: pnpm format:check",
+    title: "verify › Lint & Typecheck: pnpm academorix check format",
     async run() {
       run("pnpm", ["format:check"]);
     },
@@ -332,7 +350,8 @@ const steps = [
   {
     id: "bundle-size",
     heavy: true,
-    title: "verify › Bundle Size Budgets: console staging build + pnpm budget:console",
+    title:
+      "verify › Bundle Size Budgets: console staging build + pnpm academorix check console-budget",
     async run() {
       run("pnpm", ["--filter", "@academorix/console", "build"], {
         env: {
@@ -349,7 +368,8 @@ const steps = [
   {
     id: "console-size",
     heavy: true,
-    title: "Console Bundle Size Check: console production build + pnpm budget:console",
+    title:
+      "Console Bundle Size Check: console production build + pnpm academorix check console-budget",
     async run() {
       run("pnpm", ["--filter", "@academorix/console", "build"], {
         env: {
@@ -366,7 +386,7 @@ const steps = [
   {
     id: "e2e-landing",
     heavy: true,
-    title: "verify › E2E Landing: pnpm e2e:landing (next build + next start :4100)",
+    title: "verify › E2E Landing: pnpm academorix e2e landing (next build + next start :4100)",
     async run() {
       await requirePorts([4100], "the landing suite serves `next start` there");
       runWeb("pnpm", ["e2e:landing"], { env: { CI: "1", E2E_ONLY: "landing" } });
@@ -421,12 +441,13 @@ const steps = [
   {
     id: "api-e2e",
     heavy: true,
-    title: "api-e2e: inventory check + tools/scripts/api-e2e.sh (local Encore :4000, seeded)",
+    title:
+      "api-e2e: inventory check + packages/academorix/cli/src/scripts/api/api-e2e.sh (local Encore :4000, seeded)",
     async run() {
-      run("node", ["tools/scripts/api-inventory.mjs", "--check"]);
+      run("node", ["packages/academorix/cli/src/scripts/api/api-inventory.script.mjs", "--check"]);
       await requirePorts([4000], "api-e2e starts `encore run` there");
       unlinkEncoreApp();
-      run("tools/scripts/api-e2e.sh", [], {
+      run("packages/academorix/cli/src/scripts/api/api-e2e.sh", [], {
         env: {
           CI: "1",
           API_URL: "http://localhost:4000",
@@ -495,7 +516,7 @@ for (const id of [...only, ...skip]) {
 if (values.help || values.list) {
   if (values.help)
     console.log(
-      "pnpm ci:local [--fast] [--only <step>[,<step>]] [--skip <step>[,<step>]] [--bail] [--list]\n",
+      "pnpm academorix ci local [--fast] [--only <step>[,<step>]] [--skip <step>[,<step>]] [--bail] [--list]\n",
     );
   for (const s of steps) console.log(`  ${s.id.padEnd(14)} ${s.heavy ? "(heavy) " : ""}${s.title}`);
   process.exit(0);

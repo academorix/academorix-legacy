@@ -4,9 +4,13 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { LIST_PATH, render, residencyDocument } from "./residency-list.mjs";
+import {
+  LIST_PATH,
+  render,
+  residencyDocument,
+} from "../../src/scripts/gen/residency-list.script.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const registry = await import(
   pathToFileURL(join(root, "packages/academorix/domain/src/processors.ts")).href
 );

@@ -1,5 +1,5 @@
 /*
- * next/font/google offline shim for local builds (`pnpm ci:local`; docs/runbooks/staging.md → "Local CI").
+ * next/font/google offline shim for local builds (`pnpm academorix ci local`; docs/runbooks/staging.md → "Local CI").
  * Real CI never uses it: GitHub's runners download the fonts normally.
  *
  * When this machine can't reach fonts.googleapis.com from Node / Turbopack (IPv4 or IPv6 timing
@@ -19,12 +19,12 @@
  *     Node's fetch — into .cache/ci-local/google-fonts/ (gitignored; delete it to refetch).
  *
  * Usage:
- *   node tools/ci/google-fonts-mock.cjs --run -- pnpm --filter @academorix/landing build:cf
+ *   node packages/academorix/cli/bin/academorix.mjs ci google-fonts-mock --run -- pnpm --filter @academorix/landing build:cf
  *        serve the files on 127.0.0.1:<free port>, write the responses module, run the command
  *        with NEXT_FONT_GOOGLE_MOCKED_RESPONSES set, exit with its status (Turbopack, the default)
- *   NEXT_FONT_GOOGLE_MOCKED_RESPONSES=$PWD/tools/ci/google-fonts-mock.cjs next build --webpack
+ *   NEXT_FONT_GOOGLE_MOCKED_RESPONSES=$PWD/packages/academorix/cli/src/scripts/ci/google-fonts-mock.script.cjs next build --webpack
  *        webpack reads a mocked font URL that starts with "/" from disk; no server needed
- *   node tools/ci/google-fonts-mock.cjs        prefetch and list the stylesheet URLs
+ *   node packages/academorix/cli/bin/academorix.mjs ci google-fonts-mock        prefetch and list the stylesheet URLs
  */
 "use strict";
 
@@ -34,7 +34,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 
-const root = path.resolve(__dirname, "..", "..");
+const root = path.resolve(__dirname, "..", "..", "..", "..", "..", "..");
 const web = path.join(root, "apps", "landing");
 const FONT_FILES = [path.join(web, "components", "site", "fonts.ts")];
 const dir =

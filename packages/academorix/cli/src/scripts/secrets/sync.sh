@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy every secret from Infisical to where manifest.yaml says it goes. NAMES only on screen.
 #
-#   bash tools/scripts/secrets/sync.sh <dev|staging|prod> [--apply] [--only NAME…] [--target encore|worker|aws|eas|github]
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync <dev|staging|prod> [--apply] [--only NAME…] [--target encore|worker|aws|eas|github]
 #
 # Without --apply (the default) nothing is written: a DRY RUN prints, per secret and destination,
 #   would set            the destination lacks it, is older than Infisical, or cannot show a time
@@ -15,7 +15,7 @@
 # the local process, it has no stdin), never printing it. For staging and prod --apply asks you to
 # type the environment's name; SECRETS_SYNC_CONFIRM=<env> answers it in a script (then it runs unattended: only
 # the owner sets it). Runs on bash 3.2 (macOS) and later.
-# Then: node tools/scripts/secrets/doctor.mjs <env>. Owner's page: docs/runbooks/secrets-sync.md
+# Then: node packages/academorix/cli/bin/academorix.mjs secrets doctor <env>. Owner's page: docs/runbooks/secrets-sync.md
 set -euo pipefail
 
 env_name="${1:?usage: sync.sh <dev|staging|prod> [--apply] [--only NAME…] [--target T…]}"
@@ -28,8 +28,8 @@ for a in "$@"; do
 done
 
 root="$(git rev-parse --show-toplevel)"
-here="$root/tools/scripts/secrets"
-# shellcheck source=tools/scripts/secrets/lib.sh
+here="$root/packages/academorix/cli/src/scripts/secrets"
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
 . "$here/lib.sh"
 # Every Infisical call below (the dry run's and each script's) names the project.
 infisical_project_id
@@ -42,7 +42,7 @@ fi
 node "$here/doctor.mjs" "$env_name" --as-dry-run ${pass[@]+"${pass[@]}"}
 if (( ! apply )); then
   echo
-  echo "Dry run only: nothing was written. To copy: bash tools/scripts/secrets/sync.sh $env_name --apply ${pass[*]:-}"
+  echo "Dry run only: nothing was written. To copy: node packages/academorix/cli/bin/academorix.mjs secrets sync $env_name --apply ${pass[*]:-}"
   exit 0
 fi
 
@@ -90,5 +90,5 @@ while IFS='|' read -r -u 3 target at inf_env path region min items optional; do
 done 3<<<"$plan"
 
 echo
-echo "Now check: node tools/scripts/secrets/doctor.mjs $env_name"
+echo "Now check: node packages/academorix/cli/bin/academorix.mjs secrets doctor $env_name"
 exit "$failed"

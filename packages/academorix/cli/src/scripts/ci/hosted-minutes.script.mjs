@@ -7,9 +7,9 @@
  * Jobs on our own runners (self-hosted, any label of ours) are free and listed apart. Every attempt of a run counts:
  * a re-run is billed again.
  *
- *   node tools/ci/hosted-minutes.mjs --run <run id> [--run <run id> ...]   one or more workflow runs
- *   node tools/ci/hosted-minutes.mjs --sha <commit sha>                     every workflow run of that head commit
- *   node tools/ci/hosted-minutes.mjs --pr <number>                          every run of the pull request's head
+ *   node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <run id> [--run <run id> ...]   one or more workflow runs
+ *   node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --sha <commit sha>                     every workflow run of that head commit
+ *   node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --pr <number>                          every run of the pull request's head
  *   options: --repo <owner/name> (default $GITHUB_REPOSITORY, else the gh default), --json (machine-readable)
  *
  * Read-only: it only calls `gh api` GETs. Locally `gh auth login` is enough; in a workflow set GH_TOKEN to

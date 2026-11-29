@@ -5,17 +5,17 @@
 // Runtime: node
 // Governing contract: Stackra ADR 0007 (every authored file opens with a contract header), our prefix `Academorix file contract:`
 //
-//   node tools/scripts/headers-wave.mjs platform/wallet > /tmp/headers.log 2>&1     (output to a file, never a pipe)
+//   node packages/academorix/cli/bin/academorix.mjs units headers platform/wallet > /tmp/headers.log 2>&1     (output to a file, never a pipe)
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HEADER_MARK, headerFor } from "./lib/move-engine.mjs";
-import { wrap } from "./move-wave.mjs";
-import { actionFiles, sentenceFor } from "./tsdoc-wave.mjs";
+import { HEADER_MARK, headerFor } from "../../core/structure/move-engine.function.mjs";
+import { wrap } from "./move-wave.script.mjs";
+import { actionFiles, sentenceFor } from "./tsdoc-wave.script.mjs";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 
 function run(cmd, args) {
   const r = spawnSync(cmd, args, { cwd: repo, encoding: "utf8" });
@@ -102,7 +102,12 @@ function main(service, kitless = false) {
   }
   const work = mkdtempSync(join(tmpdir(), "headers-"));
   const snap = (...args) =>
-    run("box-heavy", ["--", "node", "tools/scripts/wave-snapshot.mjs", ...args]);
+    run("box-heavy", [
+      "--",
+      "node",
+      "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+      ...args,
+    ]);
   const fail = (message) => {
     run("git", ["reset", "-q", "--hard", "HEAD"]);
     throw new Error(message);
@@ -116,7 +121,12 @@ function main(service, kitless = false) {
       throw new Error("could not snapshot the typed client before");
     if (
       hasKit &&
-      run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, before.surface]).status
+      run("node", [
+        "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+        "surface",
+        service,
+        before.surface,
+      ]).status
     )
       throw new Error("could not read the surface before");
     for (const n of targets) {
@@ -130,7 +140,14 @@ function main(service, kitless = false) {
       writeFileSync(file, withHeader(text, n, purpose));
     }
     run("pnpm", ["exec", "oxfmt", ...targets.map((n) => `${unit}/${n}`)]);
-    if (hasKit && run("node", ["tools/scripts/gen-service.mjs", service, "--check"]).status)
+    if (
+      hasKit &&
+      run("node", [
+        "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs",
+        service,
+        "--check",
+      ]).status
+    )
       fail("gen-service --check fails after the headers");
     const after = {
       client: join(work, "client.after.ts"),
@@ -138,7 +155,12 @@ function main(service, kitless = false) {
     };
     if (hasKit) {
       if (
-        run("node", ["tools/scripts/wave-snapshot.mjs", "surface", service, after.surface]).status
+        run("node", [
+          "packages/academorix/cli/src/scripts/structure/wave-snapshot.script.mjs",
+          "surface",
+          service,
+          after.surface,
+        ]).status
       )
         fail("could not read the surface after");
       if (readFileSync(before.surface, "utf8") !== readFileSync(after.surface, "utf8"))

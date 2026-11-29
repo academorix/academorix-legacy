@@ -16,9 +16,9 @@ import {
   sha256,
   shortLine,
   summaryTable,
-} from "./content-import.mjs";
+} from "../../src/scripts/ci/content-import.script.mjs";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const line = (o) => JSON.stringify(o);
 
 test("a change set lists its documents", () => {
@@ -119,10 +119,8 @@ test("the workflow: main only, approval first, production environment, hosted, p
   assert.equal(wf.jobs["approve-production"].uses, "./.github/workflows/approve-production.yml");
   const runs = job.steps.map((s) => s.run ?? "").join("\n");
   const at = (re) => runs.search(re);
-  assert.ok(
-    at(/content-import\.mjs plan/) >= 0 && at(/content-import\.mjs plan/) < at(/dataset import/),
-  );
-  assert.ok(at(/dataset import/) < at(/content-import\.mjs verify/));
+  assert.ok(at(/content-import plan/) >= 0 && at(/content-import plan/) < at(/dataset import/));
+  assert.ok(at(/dataset import/) < at(/content-import verify/));
   assert.match(runs, /--replace/);
   assert.doesNotMatch(JSON.stringify(wf), /SANITY_WRITE_TOKEN[^}]*echo/);
 });
@@ -150,7 +148,7 @@ test("the workflow: plan before the approval, its line on the issue, and the imp
   assert.equal(plan["runs-on"], "ubuntu-latest");
   assert.equal(plan.environment, undefined);
   assert.doesNotMatch(JSON.stringify(plan), /secrets\./);
-  assert.ok(plan.steps.some((st) => /content-import\.mjs summary/.test(st.run ?? "")));
+  assert.ok(plan.steps.some((st) => /content-import summary/.test(st.run ?? "")));
   assert.ok(wf.jobs["approve-production"].needs.includes("plan"));
   assert.match(wf.jobs["approve-production"].with.what, /needs\.plan\.outputs\.short/);
   assert.match(wf.jobs["approve-production"].with.what, /#summary/);
@@ -158,7 +156,7 @@ test("the workflow: plan before the approval, its line on the issue, and the imp
   assert.ok(imp.needs.includes("plan"));
   assert.match(imp.env.APPROVED_SHA256, /needs\.plan\.outputs\.sha256/);
   const runs = imp.steps.map((st) => st.run ?? "");
-  const same = runs.findIndex((r) => /content-import\.mjs same/.test(r));
+  const same = runs.findIndex((r) => /content-import same/.test(r));
   const imported = runs.findIndex((r) => /dataset import/.test(r));
   assert.ok(same >= 0 && same < imported, "the sha256 check runs before the import");
 });

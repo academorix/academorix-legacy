@@ -11,7 +11,7 @@
 //   - a value import in a `.ts` module that node tests load: the index re-exports `.tsx`, which
 //     `node --test` cannot load.
 //
-//   node tools/scripts/check-console-deep-imports.mjs [--root <repo root>] [--json]
+//   node packages/academorix/cli/bin/academorix.mjs check console-deep-imports [--root <repo root>] [--json]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,7 +78,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const root =
     i >= 0
       ? path.resolve(process.argv[i + 1])
-      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+      : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const found = scan(root);
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(found, null, 2));

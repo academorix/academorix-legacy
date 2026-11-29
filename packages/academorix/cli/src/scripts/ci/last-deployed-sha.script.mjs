@@ -7,7 +7,7 @@
  * whose web / docs leg failed, would lose work that "deploy every unit" used to make up. Diffing from the last
  * fully deployed SHA re-reaches whatever was lost, so the plan only ever WIDENS.
  *
- *   node tools/ci/last-deployed-sha.mjs --workflow <file.yml> --ref <branch> --head <sha> --fallback <rev>
+ *   node packages/academorix/cli/bin/academorix.mjs ci last-deployed-sha --workflow <file.yml> --ref <branch> --head <sha> --fallback <rev>
  *        [--job-prefix "deploy "] [--limit 30] [--github-output]
  *
  * A run counts when it is a completed push run of the workflow on the branch, did not end cancelled or failed,
@@ -27,7 +27,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { writeGithubOutputs } from "./changed-files.mjs";
+import { writeGithubOutputs } from "./changed-files.script.mjs";
 
 const DEFAULT_PREFIX = "deploy ";
 const DEFAULT_LIMIT = 30;

@@ -44,7 +44,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
-const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const root = join(repo, "infra", "gcp-vision");
 const wfText = readFileSync(join(repo, ".github", "workflows", "infra-gcp-vision.yml"), "utf8");
 const wf = parse(wfText);
@@ -378,7 +378,7 @@ test("images-pr: GITHUB_TOKEN only (contents + pull-requests write), no Google, 
   const run = step.run;
   assert.match(
     run,
-    /node tools\/ci\/vision-image-pin\.mjs "\$TFVARS" --worker "\$WORKER_IMAGE" --gpu "\$GPU_WORKER_IMAGE"/,
+    /node packages\/academorix\/cli\/bin\/academorix\.mjs ci vision-image-pin "\$TFVARS" --worker "\$WORKER_IMAGE" --gpu "\$GPU_WORKER_IMAGE"/,
   );
   // the diff is exactly the staging tfvars, ready to plan, and the only path committed
   assert.ok(run.includes('[ "$changed" = "$TFVARS" ]'));

@@ -1,5 +1,5 @@
 // Driver `none` (kind `external`: the desktop shell, the Sanity studio): there is no driver, so there is nothing to print.
-// Imported by tools/runway/src/explain.mjs. It names what really deploys the unit (a legacy workflow, or a command a person
+// Imported by packages/academorix/cli/src/core/runway/src/explain.function.mjs. It names what really deploys the unit (a legacy workflow, or a command a person
 // runs by hand) and asserts that the workflow file exists or that the package script the manual command names exists.
 //
 //   explain({ unit, doc, env, root, rootDoc, options }) -> { driver: "none", commands: [], notes, equivalentTo }
@@ -7,7 +7,7 @@
 
 import { join } from "node:path";
 
-import { envOf, readText, verifyPlan } from "./common.mjs";
+import { envOf, readText, verifyPlan } from "./common.function.mjs";
 
 export function plan({ unit, doc, env, root }) {
   const e = envOf(doc, env);

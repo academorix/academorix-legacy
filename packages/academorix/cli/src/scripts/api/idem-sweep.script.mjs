@@ -8,7 +8,7 @@
 // has checked that, the callback carries the comment `idem-sweep: checked` and only a role check
 // lists it again (ACA-830). Where the check IS the write (a one-time code is verified and spent,
 // so a check in front would refuse the caller's own retry), the callback says
-// `idem-sweep: the check is the write` and is not listed. Usage: node tools/scripts/idem-sweep.mjs [--count] [path prefix]
+// `idem-sweep: the check is the write` and is not listed. Usage: node packages/academorix/cli/bin/academorix.mjs api idem-sweep [--count] [path prefix]
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

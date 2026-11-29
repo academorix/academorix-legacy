@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests for tools/runway/src/rules.mjs and the version 2 side of check-runway.mjs (node:test, temp-directory
+/* Tests for packages/academorix/cli/src/core/runway/src/rules.function.mjs and the version 2 side of check-runway.mjs (node:test, temp-directory
    fixture trees). One passing version 2 tree, then one failing case per rule. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -10,12 +10,25 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { stringify } from "yaml";
 
-import { normalizeUnit, runCheck, secretLooking } from "./check-runway.mjs";
-import { loadRoot, loadSchema, loadUnits, validate } from "./runway-lib.mjs";
-import { moduleSpecifiers, runRules, withoutImageDigests } from "../runway/src/rules.mjs";
+import {
+  normalizeUnit,
+  runCheck,
+  secretLooking,
+} from "../../src/scripts/check/check-runway.script.mjs";
+import {
+  loadRoot,
+  loadSchema,
+  loadUnits,
+  validate,
+} from "../../src/core/runway/runway-lib.function.mjs";
+import {
+  moduleSpecifiers,
+  runRules,
+  withoutImageDigests,
+} from "../../src/core/runway/src/rules.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const script = join(here, "check-runway.mjs");
+const script = join(here, "../../src/scripts/check/check-runway.script.mjs");
 
 const KS = "111111111111";
 const FIGENTRA = "222222222222";
@@ -662,9 +675,9 @@ test("M1: a managed service with data and no backup; no region on personal data 
 
 test("T1: triggers derived from the workspace against legacy.triggers (skipped when derive.mjs is missing)", async (t) => {
   try {
-    await import("../runway/src/derive.mjs");
+    await import("../../src/core/runway/src/derive.function.mjs");
   } catch {
-    t.skip("tools/runway/src/derive.mjs is not there");
+    t.skip("packages/academorix/cli/src/core/runway/src/derive.function.mjs is not there");
     return;
   }
   const r = check((m) => {
@@ -682,9 +695,9 @@ test("T1: triggers derived from the workspace against legacy.triggers (skipped w
 
 test("T1: a folder glob inside a folder glob of the other side is covered, not different", async (t) => {
   try {
-    await import("../runway/src/derive.mjs");
+    await import("../../src/core/runway/src/derive.function.mjs");
   } catch {
-    t.skip("tools/runway/src/derive.mjs is not there");
+    t.skip("packages/academorix/cli/src/core/runway/src/derive.function.mjs is not there");
     return;
   }
   const r = check((m) => {
@@ -742,7 +755,7 @@ test("T2: a ../ path in a package.json script, and new URL(.., import.meta.url) 
   const r = check(null, {
     "apps/app/package.json": JSON.stringify({
       name: "@x/app",
-      scripts: { lint: "x", build: "node ../../tools/ci/gate.mjs && cd ../.." },
+      scripts: { lint: "x", build: "node ../../tools/ci/gate.mjs && cd ../../../../.." },
     }),
     "tools/ci/gate.mjs": "export {};\n",
     "apps/app/src/a.mjs":
@@ -763,7 +776,7 @@ test("T2: a ../ path in a package.json script, and new URL(.., import.meta.url) 
       t2.some((m) => m.startsWith(`reads ${p} `)),
       p,
     );
-  // `cd ../..` is an ancestor of the unit, not an input.
+  // `cd ../../../../..` is an ancestor of the unit, not an input.
   assert.ok(!t2.some((m) => /^reads \.{1,2}( |\/)/.test(m)));
 });
 

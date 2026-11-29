@@ -5,9 +5,9 @@
 // Runtime: node
 // Governing contract: docs/plans/member-standard-2026-11.md (section 5)
 //
-//   node tools/scripts/move-unit.mjs academy/structure                 dry run from the module map in the service README
-//   node tools/scripts/move-unit.mjs academy/structure --apply         do it (git mv), then verify
-//   node tools/scripts/move-unit.mjs academy/structure --map map.json  a map from a file
+//   node packages/academorix/cli/bin/academorix.mjs units move academy/structure                 dry run from the module map in the service README
+//   node packages/academorix/cli/bin/academorix.mjs units move academy/structure --apply         do it (git mv), then verify
+//   node packages/academorix/cli/bin/academorix.mjs units move academy/structure --map map.json  a map from a file
 //   ... --rewrite-paths    also rewrite old file paths that appear as strings in code under services/ (reported by default)
 //   ... --rename-weights   also rename the moved tests' keys in services/scripts/test-weights.json (CI shard weights)
 //
@@ -17,10 +17,15 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyPlan, applyStringPaths, planMove, verifyResolves } from "./lib/move-engine.mjs";
-import { inspect } from "./unit-inventory.mjs";
+import {
+  applyPlan,
+  applyStringPaths,
+  planMove,
+  verifyResolves,
+} from "../../core/structure/move-engine.function.mjs";
+import { inspect } from "./unit-inventory.script.mjs";
 
-const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
 
 /**
  * The module map of a service: from a file, from the fenced `module-map` block of its README.md, or from

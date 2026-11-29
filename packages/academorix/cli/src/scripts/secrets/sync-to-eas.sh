@@ -9,8 +9,8 @@
 # local eas process for the moment it runs (visible only to this machine's own process list).
 # Infisical is the source of truth: change a value there, run this again.
 #
-#   bash tools/scripts/secrets/sync-to-eas.sh                 # all names, all three EAS environments
-#   bash tools/scripts/secrets/sync-to-eas.sh HEROUI_AUTH_TOKEN
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-eas                 # all names, all three EAS environments
+#   node packages/academorix/cli/bin/academorix.mjs secrets sync-to-eas HEROUI_AUTH_TOKEN
 #
 # Options (environment variables):
 #   EAS_PROJECT_DIR   a checkout's apps/mobile with node_modules installed (eas reads app.config.ts);
@@ -28,7 +28,7 @@ env_map="${EAS_ENV_MAP:-production:prod preview:staging development:dev}"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
 # The project id: INFISICAL_PROJECT_ID or the main checkout's .infisical.yaml (lib.sh); found before
 # leaving the repo, since a worktree or a release copy has no Infisical file of its own.
-# shellcheck source=tools/scripts/secrets/lib.sh
+# shellcheck source=packages/academorix/cli/src/scripts/secrets/lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 infisical_project_id
 project_dir="${EAS_PROJECT_DIR:-$(git rev-parse --show-toplevel)/apps/mobile}"

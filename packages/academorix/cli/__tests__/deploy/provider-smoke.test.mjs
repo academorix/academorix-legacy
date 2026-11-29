@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { missingProviders, parseList } from "./provider-smoke.mjs";
+import { missingProviders, parseList } from "../../src/scripts/deploy/provider-smoke.script.mjs";
 
 test("parses the expected provider list", () => {
   assert.deepEqual(parseList(" google, apple ,,"), ["google", "apple"]);

@@ -12,7 +12,7 @@
  *     .github/**, ci/**, docs/** data or a root manifest, which turbo would count as affecting nothing).
  *   - writeGithubOutputs: GITHUB_OUTPUT lines in the heredoc form, refusing control characters.
  *
- * `node tools/ci/changed-files.mjs verify-scope --base-ref <ref> [--base <rev>] [--head <rev>]
+ * `node packages/academorix/cli/bin/academorix.mjs ci changed-files verify-scope --base-ref <ref> [--base <rev>] [--head <rev>]
  *  [--github-output]` prints the decision as JSON (and writes `affected`, `reason`).
  */
 import { spawnSync } from "node:child_process";
@@ -56,7 +56,10 @@ export function verifyScope(changed, { baseRef }) {
   const odd = changed.filter(isOddPath);
   if (odd.length)
     return { affected: false, reason: `${odd.length} changed path(s) with unusual characters` };
-  const outside = changed.filter((p) => !isNote(p) && !WORKSPACE_TREE.test(p));
+  // the CLI package holds the repo's tools: a change to it counts as outside the workspaces (everything), as tools/** did
+  const outside = changed.filter(
+    (p) => !isNote(p) && (!WORKSPACE_TREE.test(p) || p.startsWith("packages/academorix/cli/")),
+  );
   if (outside.length)
     return {
       affected: false,
@@ -91,7 +94,7 @@ function main() {
     console.error("usage: changed-files.mjs verify-scope --base-ref <ref> [--github-output]");
     process.exit(2);
   }
-  const repo = opt("--repo") ?? join(dirname(fileURLToPath(import.meta.url)), "../..");
+  const repo = opt("--repo") ?? join(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
   const head = opt("--head") ?? "HEAD";
   const changed = changedFiles(repo, opt("--base") ?? `${head}^1`, head);
   const scope = verifyScope(changed, { baseRef: opt("--base-ref") ?? "" });

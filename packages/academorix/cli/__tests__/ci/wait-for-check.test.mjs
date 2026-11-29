@@ -9,7 +9,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const script = join(dirname(fileURLToPath(import.meta.url)), "wait-for-check.sh");
+const script = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../src/scripts/ci/wait-for-check.sh",
+);
 const which = (tool) =>
   spawnSync("bash", ["-c", `command -v ${tool}`], { encoding: "utf8" }).stdout.trim();
 const bash = which("bash");

@@ -3,12 +3,12 @@
 // "Production approval"). GitHub Environment required reviewers need GitHub Enterprise on a private
 // repository, so the human yes is a comment on an issue instead:
 //
-//   node tools/ci/production-approval.mjs request  opens "Approve production: …" (label production-approval,
+//   node packages/academorix/cli/bin/academorix.mjs ci production-approval request  opens "Approve production: …" (label production-approval,
 //                                                    assigned to the approvers); writes issue=, deadline=
-//   node tools/ci/production-approval.mjs wait     polls ISSUE every POLL_SECONDS until an approver answers,
+//   node packages/academorix/cli/bin/academorix.mjs ci production-approval wait     polls ISSUE every POLL_SECONDS until an approver answers,
 //                                                    this leg ends (LEG_MINUTES) or DEADLINE passes; writes
 //                                                    state=approved|pending (exit 0) or denied|timeout (exit 1)
-//   node tools/ci/production-approval.mjs abandon  closes ISSUE because the run was cancelled
+//   node packages/academorix/cli/bin/academorix.mjs ci production-approval abandon  closes ISSUE because the run was cancelled
 //
 // An answer counts only when ALL hold: the comment is exactly `/approve` or `/deny` (surrounding blank space
 // allowed), it was never edited, it was posted by a person (not a bot, not github-actions, not through a

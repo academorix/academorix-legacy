@@ -6,9 +6,9 @@
 // is then written and the generator replaces the file with its own text. A file that is not standard stays
 // by hand (its key is left out and the file named in `byHand`), except `encore.service.ts`, which the
 // generator always writes: when that one is not standard the service is blocked.
-import { exportsOf, unwrap } from "../../lib/gen-service/declaration.mjs";
-import { IMPERSONATION_TOKEN, MIDDLEWARES, RECORDERS } from "../../lib/gen-service/registry.mjs";
-import { docOf, isExported } from "./analyse.mjs";
+import { exportsOf, unwrap } from "../../../gen/declaration.function.mjs";
+import { IMPERSONATION_TOKEN, MIDDLEWARES, RECORDERS } from "../../../gen/registry.function.mjs";
+import { docOf, isExported } from "./analyse.function.mjs";
 
 const parse = (ts, text, file) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
 const str = (ts, n) => {
@@ -434,7 +434,11 @@ export function deriveServiceLevel(ts, { read, files, id }) {
         ) {
           const tn = str(ts, init.arguments?.[0]);
           if (tn)
-            topics.push({ name: tn, export: d.name.text, file: `./${f.replace(/\.ts$/, "")}` });
+            topics.push({
+              name: tn,
+              export: d.name.text,
+              file: `../../../../scripts/codemod/codemods/to-declaration.script${f.replace(/\.ts$/, "")}`,
+            });
         }
       }
     }

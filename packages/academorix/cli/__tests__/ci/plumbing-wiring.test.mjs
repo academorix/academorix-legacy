@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const read = (p) => readFileSync(resolve(root, p), "utf8");
 const backend = read(".github/workflows/backend.yml");
 const action = read(".github/actions/encore-cli/action.yml");

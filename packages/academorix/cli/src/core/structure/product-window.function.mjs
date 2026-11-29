@@ -1,5 +1,5 @@
 // The window runbook as code (product boundaries): the order of the whole-unit moves, the commit of each, the
-// files that commit stages. Pure functions; the CLI is tools/scripts/product-window.mjs. Nothing here moves a file.
+// files that commit stages. Pure functions; the CLI is packages/academorix/cli/src/scripts/structure/product-window.script.mjs. Nothing here moves a file.
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 
@@ -25,7 +25,7 @@ export function commitMessage(move) {
     subject.length > 100 ? `${subject.slice(0, 97)}...` : subject,
     "",
     `One whole unit of the product move: ${move.unit} to ${move.to} (${move.files} files), imports and file strings`,
-    "rewritten by tools/scripts/product-move.mjs, placement table re-keyed.",
+    "rewritten by packages/academorix/cli/src/scripts/structure/product-move.script.mjs, placement table re-keyed.",
     "",
     CO_AUTHOR,
     "",

@@ -2,8 +2,8 @@
 // A carve, as a dry-run report (product boundaries). Read only: it lists what leaves one service for another so a
 // person can check it before the carve is made. Nothing is written.
 //
-//   node tools/scripts/product-carve.mjs [--root <worktree>] [--json]      every clean carve of the placement table
-//   node tools/scripts/product-carve.mjs --only <unit>:<side>              one carve, e.g. services/comms/marketing:sites
+//   node packages/academorix/cli/bin/academorix.mjs structure product-carve [--root <worktree>] [--json]      every clean carve of the placement table
+//   node packages/academorix/cli/bin/academorix.mjs structure product-carve --only <unit>:<side>              one carve, e.g. services/comms/marketing:sites
 //
 // For each carve: files, tables with the migration files that create or touch them, endpoints (service.endpoint),
 // topics and who subscribes, subscriptions, crons, secrets, the shared helper files both sides use, the foreign keys
@@ -13,8 +13,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildMap, splitReport, tableLinks } from "./lib/product-map.mjs";
-import { carveTarget } from "./product-move.mjs";
+import { buildMap, splitReport, tableLinks } from "../../core/structure/product-map.function.mjs";
+import { carveTarget } from "./product-move.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CODE = /\.(ts|tsx|mts|js|mjs)$/;
@@ -323,7 +323,7 @@ export const CARVES = [
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   const arg = (n) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : null);
-  const root = resolve(arg("--root") ?? resolve(here, "../.."));
+  const root = resolve(arg("--root") ?? resolve(here, "../../../../../.."));
   const map = buildMap(root, { placementPath: resolve(here, "data/product-units.json") });
   const only = arg("--only");
   const list = CARVES.filter(([u, s]) => !only || only === `${u}:${s}`);

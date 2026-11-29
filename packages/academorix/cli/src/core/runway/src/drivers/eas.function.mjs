@@ -1,5 +1,5 @@
 // Driver `eas` (Expo apps): the dry-run of the mobile builds, store submissions and updates, never running anything.
-// Imported by tools/runway/src/explain.mjs (`node tools/runway/bin/runway.mjs explain mobile --env <env>`).
+// Imported by packages/academorix/cli/src/core/runway/src/explain.function.mjs (`node packages/academorix/cli/bin/academorix.mjs runway explain mobile --env <env>`).
 //
 //   production  release.yml, job mobile-build: expo-doctor, `eas build` (the unit's legacy.build.command), `eas submit`
 //   preview     previews.yml, job mobile: the JS-only `eas update` on the branch pr-<N> (needs --pr)
@@ -19,7 +19,7 @@ import {
   readText,
   toResult,
   verifyPlan,
-} from "./common.mjs";
+} from "./common.function.mjs";
 
 const RELEASE = ".github/workflows/release.yml";
 const PREVIEWS = ".github/workflows/previews.yml";
@@ -98,7 +98,7 @@ export function plan({ unit, doc, env, root, options = {} }) {
     );
     notes.push(
       "release.yml (workflow_dispatch on main, mobile ticked) waits for approve-production, then runs these three in the GitHub Environment mobile-production with EXPO_TOKEN (name only)",
-      "the same build can be started from the manual EAS workflow: cd apps/mobile && eas workflow:run .eas/workflows/production.yml (it also requires a green e2e run on the commit), or with tools/scripts/mobile-release.sh",
+      "the same build can be started from the manual EAS workflow: cd apps/mobile && eas workflow:run .eas/workflows/production.yml (it also requires a green e2e run on the commit), or with packages/academorix/cli/src/scripts/mobile/mobile-release.sh",
     );
     checks.push(
       proof(
@@ -107,7 +107,7 @@ export function plan({ unit, doc, env, root, options = {} }) {
         "the manual EAS production workflow",
       ),
       proof(
-        "tools/scripts/mobile-release.sh",
+        "packages/academorix/cli/src/scripts/mobile/mobile-release.sh",
         "profile=${3:-production}",
         "the by-hand release script",
       ),

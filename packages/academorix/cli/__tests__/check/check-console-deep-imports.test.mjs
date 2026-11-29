@@ -4,7 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { deepTarget, importSpecifiers, scan } from "./check-console-deep-imports.mjs";
+import {
+  deepTarget,
+  importSpecifiers,
+  scan,
+} from "../../src/scripts/check/check-console-deep-imports.script.mjs";
 
 describe("check-console-deep-imports (ACA-168)", () => {
   it("finds static, re-export, type and dynamic import specifiers with their line", () => {

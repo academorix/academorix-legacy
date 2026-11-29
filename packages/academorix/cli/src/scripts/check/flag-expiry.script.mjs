@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Feature flags carry an owner and an expiry date (platform foundations, F8).
 //
-//   pnpm flags:expiry                      report, text
-//   pnpm flags:expiry --format json        the findings document (lib/findings.mjs)
-//   pnpm flags:expiry --today 2026-12-01   use this date as today (default: the system date)
+//   pnpm academorix check flags                      report, text
+//   pnpm academorix check flags --format json        the findings document (lib/findings.mjs)
+//   pnpm academorix check flags --today 2026-12-01   use this date as today (default: the system date)
 //
 // Reads two files as text, with no TypeScript and no workspace install:
 //   packages/academorix/api/src/flags.ts       the flag keys (MODULE_FLAGS and CAPABILITY_FLAGS)
@@ -19,10 +19,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { finding, report } from "./lib/findings.mjs";
+import { finding, report } from "../../core/check/findings.function.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "../..");
+const root = resolve(here, "../../../../../..");
 
 export const FLAGS_PATH = "packages/academorix/api/src/flags.ts";
 export const META_PATH = "packages/academorix/api/src/flags.meta.ts";

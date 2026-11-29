@@ -88,7 +88,7 @@ async function github(path, { method = "GET", token } = {}) {
 async function storeInstallation(product, appId, pem, slug) {
   log(`install ${slug} on the ${product} repos: https://github.com/apps/${slug}/installations/new`);
   log(
-    "waiting for the installation (Ctrl-C to stop; rerun: tools/bots/register.sh github-install " +
+    "waiting for the installation (Ctrl-C to stop; rerun: packages/academorix/cli/src/scripts/bots/register.sh github-install " +
       product +
       ")",
   );
@@ -126,7 +126,7 @@ if (mode === "github") {
   listen(async (url, res, server) => {
     if (url.pathname === "/" || url.pathname === "/create-github-apps.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end(readFileSync(join(HERE, "create-github-apps.html")));
+      return res.end(readFileSync(join(HERE, "../../config/bots/create-github-apps.html")));
     }
     const m = url.pathname.match(/^\/(github-app-[a-z-]+\.json)$/);
     if (m && PRODUCTS.some((p) => m[1] === `github-app-${p}.json`)) {

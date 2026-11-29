@@ -15,19 +15,19 @@
 # staging-aws uses zone routes only (wrangler.jsonc): its deploy never creates DNS. Dev and previews
 # live on workers.dev only, where the console and the ops console serve the API on their own origin.
 #
-#   bash tools/scripts/deploy-frontends.sh staging            # console + landing
-#   bash tools/scripts/deploy-frontends.sh staging console    # console only
-#   bash tools/scripts/deploy-frontends.sh staging web        # landing only
-#   bash tools/scripts/deploy-frontends.sh staging docs       # help centre only (help.academorix.com)
-#   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
-#   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging            # console + landing
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging console    # console only
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging web        # landing only
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging docs       # help centre only (help.academorix.com)
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging operator   # ops console only (ops. host, ADR-0015)
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
 #                                                             #   routes on the sites zone, checked after: ACA-2095)
-#   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
-#   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
-#   bash tools/scripts/deploy-frontends.sh dev all            # console + ops console + landing on workers.dev
-#   bash tools/scripts/deploy-frontends.sh preview console --pr 123   # a version with alias pr-123
-#   bash tools/scripts/deploy-frontends.sh preview web --pr 123       # (landing; never on a route)
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends prod all           # production: asks you to type the commit
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends staging --ensure-keys   # only create missing optional keys
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends dev all            # console + ops console + landing on workers.dev
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends preview console --pr 123   # a version with alias pr-123
+#   node packages/academorix/cli/bin/academorix.mjs deploy frontends preview web --pr 123       # (landing; never on a route)
 #
 # Public URLs are fixed below (they are not secrets). Optional public keys (Google client id, PostHog,
 # GA, Sentry DSN) and the Cloudflare token come from Infisical `/ci` for that environment and are
@@ -161,7 +161,7 @@ if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
 fi
 
 # Structure Wave D: the Next apps read workspace packages from source through aliases
-# (tools/scripts/source-aliases.mjs). Their dist/ is built first as well, so the packages' default
+# (packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs). Their dist/ is built first as well, so the packages' default
 # export targets exist for anything that resolves without the aliases. The Vite apps need no dist/.
 build_workspace_deps() {
   pnpm turbo run build --filter="$1^..."
@@ -197,10 +197,10 @@ ensure_worker() {
 deploy_console() {
   echo "== console: build"
   # CONSOLE_BUDGET_DEPLOY=1: this is the deploy, built with the real keys from /ci. The bundle budget
-  # fails a CI measurement without every public key (tools/ci/console-deploy-env.json; the gates
+  # fails a CI measurement without every public key (packages/academorix/cli/src/config/ci/console-deploy-env.json; the gates
   # build with inert stand-ins), but a dev or preview deploy whose key is really unset builds a
   # smaller bundle, never an under-measured one, so it passes here. Every VITE_ name below is listed
-  # in console-deploy-env.json (tools/ci/console-deploy-env.test.mjs).
+  # in console-deploy-env.json (packages/academorix/cli/__tests__/ci/console-deploy-env.test.mjs).
   VITE_APP_ENV="$app_env" VITE_APP_VERSION="console-$sha" \
   VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" VITE_LANDING_URL="$site" \
   VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" VITE_SITES_APEX="$sites_apex" \
@@ -251,7 +251,7 @@ deploy_web() {
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
   # smoke and the upload, while there is still a margin (ACA-2031).
-  node tools/scripts/check-worker-size.mjs apps/landing || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
+  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/landing || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== landing: smoke run under workerd"
   pnpm --filter @academorix/landing smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
@@ -260,7 +260,7 @@ deploy_web() {
     (
       trap 'git -C "$root" checkout --quiet -- apps/landing/wrangler.jsonc' EXIT
       # `|| exit`: ends this subshell (and the landing step) even where errexit is off.
-      vault node tools/scripts/cf-cache-bindings.mjs apps/landing "$env_name" || exit 1
+      vault node packages/academorix/cli/bin/academorix.mjs deploy cf-cache-bindings apps/landing "$env_name" || exit 1
       web_ship
     )
     return
@@ -298,7 +298,7 @@ deploy_docs() {
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
   # smoke and the upload, while there is still a margin (ACA-2031).
-  node tools/scripts/check-worker-size.mjs apps/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
+  node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/docs || { echo "== help centre: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== help centre: smoke run under workerd"
   pnpm --filter @academorix/docs smoke:cf || { echo "== help centre: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== help centre: deploy"
@@ -337,7 +337,7 @@ deploy_sites() {
     # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
     # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
     # smoke and the upload, while there is still a margin (ACA-2031).
-    node tools/scripts/check-worker-size.mjs apps/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
+    node packages/academorix/cli/bin/academorix.mjs deploy check-worker-size apps/sites || { echo "== sites: STOPPED — the Worker is over its size budget." >&2; exit 1; }
     echo "== sites: smoke run under workerd"
     pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
     echo "== sites: deploy"
@@ -358,7 +358,7 @@ fi
 # help centre or the academy websites). A step runs in a subshell with errexit on, so it stops at its
 # OWN first failure (build, size budget, smoke, deploy) and nothing else; every step after it still
 # runs, each reports its rc, and the script exits non-zero once all have run if any step failed.
-# tools/scripts/deploy-frontends.test.mjs runs this with stubbed commands (no network).
+# packages/academorix/cli/__tests__/deploy/deploy-frontends.test.mjs runs this with stubbed commands (no network).
 status=0
 step_names=()
 step_rcs=()
@@ -372,7 +372,7 @@ step_work() {
     landing) deploy_web ;;
     "help centre") deploy_docs ;;
     sites) deploy_sites ;;
-    "host routes" | "sites routes") vault node tools/scripts/cf-host-routes.mjs "$@" ;;
+    "host routes" | "sites routes") vault node packages/academorix/cli/bin/academorix.mjs deploy cf-host-routes "$@" ;;
     *) echo "unknown step: $name" >&2; return 1 ;;
   esac
 }
@@ -418,7 +418,7 @@ case "$env_name" in
   staging | prod) run_step "host routes" academorix.com ;;
 esac
 # The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
-# Worker and a slug host answers from it, not from a console (tools/scripts/lib/sites-routes.mjs).
+# Worker and a slug host answers from it, not from a console (packages/academorix/cli/src/core/deploy/sites-routes.function.mjs).
 if [[ $target == sites ]]; then
   case "$env_name" in
     staging) run_step "sites routes" academorix.online --sites staging ;;

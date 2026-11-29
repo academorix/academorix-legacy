@@ -4,7 +4,7 @@
 // (G8). Encore sees a harmless file with no resource in it.
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
-import { finding } from "../findings.mjs";
+import { finding } from "../check/findings.function.mjs";
 import {
   ACTION_KEYS,
   AFTER_COMMIT_KEYS,
@@ -45,9 +45,9 @@ import {
   WRAPPER_LOCALS,
   WRITE_METHODS,
   WORKFLOW_ENGINE,
-} from "./registry.mjs";
-import { payloadVersion, topicVersionProblems } from "./topic-versions.mjs";
-import { workflowFolderProblems, workflowProblems } from "./workflows.mjs";
+} from "./registry.function.mjs";
+import { payloadVersion, topicVersionProblems } from "./topic-versions.function.mjs";
+import { workflowFolderProblems, workflowProblems } from "./workflows.function.mjs";
 
 export const CHECK = "gen-service";
 const IDENT = /^[A-Za-z_$][\w$]*$/;
@@ -1541,7 +1541,7 @@ export function validateFolder(d, ctx) {
       );
   });
 
-  // G23: `workflows: true` runs the service's own engine (`workflows()` in ./workflows), and its triggers are
+  // G23: `workflows: true` runs the service's own engine (`workflows()` in ./workflows.function), and its triggers are
   // written by the generator only
   if (d.workflows === true || isObj(d.workflows)) {
     needExport("workflows", WORKFLOW_ENGINE, "workflows: true engine");

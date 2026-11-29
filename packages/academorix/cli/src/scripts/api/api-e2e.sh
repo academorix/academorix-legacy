@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # API e2e: start the backend if needed, seed, run the Playwright "api" project, print the summary.
 #
-#   ACADEMORIX_DEMO_PASSWORD=... tools/scripts/api-e2e.sh [playwright args...]
+#   ACADEMORIX_DEMO_PASSWORD=... packages/academorix/cli/src/scripts/api/api-e2e.sh [playwright args...]
 #
 # Environment
 #   API_URL                   default http://localhost:4000
@@ -14,7 +14,7 @@
 # Exit code: 0 when every test passed, else Playwright's. Findings: apps/e2e/api/report/FINDINGS.md
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
 api="${API_URL:-${E2E_API_URL:-http://localhost:4000}}"
 api="${api%/}"
 export API_URL="$api"

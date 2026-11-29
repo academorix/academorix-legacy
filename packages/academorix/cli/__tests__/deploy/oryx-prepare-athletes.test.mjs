@@ -17,7 +17,7 @@ import {
   parseCsv,
   prepare,
   toCsv,
-} from "../oryx-prepare-athletes.mjs";
+} from "../../src/scripts/deploy/oryx-prepare-athletes.script.mjs";
 
 const HEAD = "first_name,last_name,date_of_birth,gender,guardian_last_name,team";
 
@@ -72,7 +72,9 @@ test("the script writes the prepared file and prints counts and line numbers, ne
     const stdout = execFileSync(
       "node",
       [
-        fileURLToPath(new URL("../oryx-prepare-athletes.mjs", import.meta.url)),
+        fileURLToPath(
+          new URL("../../src/scripts/deploy/oryx-prepare-athletes.script.mjs", import.meta.url),
+        ),
         "--in",
         join(dir, "in.csv"),
         "--out",
@@ -95,7 +97,9 @@ test("the script writes the prepared file and prints counts and line numbers, ne
   }
 });
 
-const SCRIPT = fileURLToPath(new URL("../oryx-prepare-athletes.mjs", import.meta.url));
+const SCRIPT = fileURLToPath(
+  new URL("../../src/scripts/deploy/oryx-prepare-athletes.script.mjs", import.meta.url),
+);
 const runScript = (args) => {
   try {
     return {

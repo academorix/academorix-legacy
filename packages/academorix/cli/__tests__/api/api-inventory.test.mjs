@@ -1,11 +1,15 @@
-// node --test tools/scripts/api-inventory.test.mjs  (pnpm api:inventory:test)
+// node --test packages/academorix/cli/__tests__/api/api-inventory.test.mjs  (pnpm academorix test api)
 //
 // The inventory's enum values must not follow the TypeScript checker's union order (type-id
 // order, which depends on which file mentioned a literal first): `"full" | "read"` flapped
 // between ["full","read"] and ["read","full"] and made `api:inventory --check` fail in CI.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byCodePoint, orderMappedRuns, sortLiterals } from "./api-inventory-order.mjs";
+import {
+  byCodePoint,
+  orderMappedRuns,
+  sortLiterals,
+} from "../../src/scripts/api/api-inventory-order.script.mjs";
 
 test("string literals sort the same whatever order the checker hands them in", () => {
   assert.deepEqual(sortLiterals(["read", "full"]), ["full", "read"]);

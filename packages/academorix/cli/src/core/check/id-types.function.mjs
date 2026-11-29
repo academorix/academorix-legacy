@@ -1,8 +1,8 @@
 // repo-check adapter: the generated typed public ids match ID_PREFIX in ids.ts (F6).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { OUTPUT_PATH, SOURCE_PATH, build } from "../id-types.mjs";
-import { finding } from "../lib/findings.mjs";
+import { OUTPUT_PATH, SOURCE_PATH, build } from "../../scripts/gen/id-types.script.mjs";
+import { finding } from "./findings.function.mjs";
 
 export async function run({ root }) {
   const source = join(root, SOURCE_PATH);
@@ -33,7 +33,7 @@ export async function run({ root }) {
       message: existsSync(target)
         ? "The generated id types do not match ID_PREFIX in ids.ts."
         : "The generated id types file does not exist yet.",
-      fix: "Run `pnpm ids:types` and commit the file.",
+      fix: "Run `pnpm academorix gen id-types` and commit the file.",
       fixable: true,
     }),
   ];

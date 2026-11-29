@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { SITES_ENVS, sitesProbeProblems, sitesRouteProblems } from "./sites-routes.mjs";
+import {
+  SITES_ENVS,
+  sitesProbeProblems,
+  sitesRouteProblems,
+} from "../../src/core/deploy/sites-routes.function.mjs";
 
 const prod = { pattern: "*.academorix.site/*", script: "academorix-sites" };
 const staging = { pattern: "*.academorix.online/*", script: "academorix-sites-staging" };
@@ -22,7 +26,7 @@ test("each environment names its own zone, wildcard, Worker and a probe host on 
 
 test("the routes match apps/sites/wrangler.jsonc (production and env.staging)", () => {
   const wrangler = readFileSync(
-    new URL("../../../apps/sites/wrangler.jsonc", import.meta.url),
+    new URL("../../../../../apps/sites/wrangler.jsonc", import.meta.url),
     "utf8",
   );
   for (const want of Object.values(SITES_ENVS))

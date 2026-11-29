@@ -1,0 +1,444 @@
+import type { AcademyPlanId } from "./academy-plans";
+import { ADD_ONS, type AddOnDefinition, type AddOnId } from "./pricing-catalogue";
+
+/*
+ * Installing an app of the Apps store (ACA-2606, board AppsStore F4): the store's Install hands
+ * off to the console at `/apps/<appId>`, and the console's drawer (Academy, Access, On) asks the
+ * server, which decides with the rules below. Pure, so the server, the console, the store and the
+ * tests read one answer:
+ *
+ *   address     the store's address segment of an add-on (`own-domain`) and back; the deep link
+ *               carries this id and nothing else (no tenant, price, plan or permission);
+ *   status      the one status source the landing's Coming badges use: the Ops status chip of the
+ *               add-on's landing page (`/pricing/add-ons/<slug>`) when one is set, else the owner's
+ *               Live list (every add-on page), else the price book's launch state. The landing's
+ *               `addOnStatus` and the server both call `addOnStoreStatus`, so they never disagree;
+ *   offer       how the add-on stands on a plan, from the price book only (`ADD_ONS[].perPlan`):
+ *               a price in integer minor units (flat, per unit, or both), included, sold under
+ *               contract, or not sold. Only a positive price is an offer the drawer shows; anything
+ *               else (contract, price on request) stays off the page;
+ *   first month the first partial month, computed from the price and the day the server says it
+ *               is (the invoice of the 1st carries it);
+ *   decision    install (who may manage billing), request (staff who may not), or why neither;
+ *   access      what each add-on reads, changes and never touches (the store's disclosure, written
+ *               once here so the store page and the console drawer say the same thing).
+ */
+
+// ── the address ─────────────────────────────────────────────────────────────────────────────
+
+/** The store's address segment of an add-on: `own_domain` → `own-domain`. */
+export const storeAppIdOfAddOn = (id: AddOnId): string => id.replaceAll("_", "-");
+
+const ADD_ON_IDS = Object.keys(ADD_ONS).filter((k): k is AddOnId => k in ADD_ONS);
+
+/** A store app id as the deep link may carry it: lower case letters, digits and single dashes. */
+export const STORE_APP_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+/**
+ * The add-on a store app id names, or null (a connection's slug, a typo, anything longer than 48
+ * characters or written in any other shape). Never throws: the console says "not found" instead.
+ */
+export function addOnOfStoreAppId(raw: string | null | undefined): AddOnId | null {
+  if (typeof raw !== "string" || raw.length > 48 || !STORE_APP_ID_PATTERN.test(raw)) return null;
+  return ADD_ON_IDS.find((id) => storeAppIdOfAddOn(id) === raw) ?? null;
+}
+
+// ── the status ──────────────────────────────────────────────────────────────────────────────
+
+/** What the store, the landing and the console say about an add-on's availability. */
+export type AddOnStoreStatus = "live" | "beta" | "coming";
+
+/** A status chip of the Ops status record (`website.status_chips`). */
+export type StatusChipValue = "live" | "beta_invite" | "coming";
+
+/**
+ * The landing page (and so the Ops status chip) of each add-on that has one. The landing's
+ * `ADDON_OF` (apps/web addons-prices.ts) is the same mapping read the other way; a test in the
+ * landing checks the two agree.
+ */
+export const ADD_ON_STATUS_SLUG: Readonly<Record<AddOnId, string | null>> = {
+  basic_look: null,
+  e_signatures: "e-signatures",
+  own_domain: "own-domain",
+  white_label: "white-label",
+  email_sender: "email-sender",
+  whatsapp_number: "whatsapp-number",
+  payroll: "payroll-wps",
+  live_streaming: "live-streaming",
+  developer_api: "developer-api",
+  branded_app: "store-app",
+  ads_connector: "ads-connector",
+  extra_academy: null,
+  extra_branch: null,
+  extra_staff_login: null,
+  premium_support: null,
+  guided_onboarding: null,
+  identity_checks: null,
+  background_checks: "background-check",
+  wearables: null,
+  sms_sender_ae: "sms-sender",
+  sms_sender_sa: null,
+};
+
+/** The Ops status chip key of an add-on's landing page, or null when it has none. */
+export function addOnStatusChipKey(id: AddOnId): string | null {
+  const slug = ADD_ON_STATUS_SLUG[id];
+  return slug === null ? null : `/pricing/add-ons/${slug}`;
+}
+
+const isChip = (v: unknown): v is StatusChipValue =>
+  v === "live" || v === "beta_invite" || v === "coming";
+
+/**
+ * An add-on's status. Order: the Ops status chip of its landing page when one is set (the pilot
+ * flags turn these on and off in production), then the owner's Live list (every add-on with a
+ * landing page, 16 Nov), then the price book's launch state. Null: unlisted, never shown.
+ */
+export function addOnStoreStatus(id: AddOnId, chip?: string | null): AddOnStoreStatus | null {
+  if (ADD_ON_STATUS_SLUG[id] !== null) {
+    if (isChip(chip)) return chip === "live" ? "live" : chip === "beta_invite" ? "beta" : "coming";
+    return "live";
+  }
+  const state = ADD_ONS[id].launchState;
+  if (state === "live") return "live";
+  if (state === "soon" || state === "after_launch") return "coming";
+  return null;
+}
+
+// ── the offer ───────────────────────────────────────────────────────────────────────────────
+
+/** How an add-on stands on one plan, as the install drawer may show it. */
+export type InstallOffer =
+  /**
+   * A price in integer minor units (AED), billed as the price book says: a flat `amountMinor` (0 for
+   * an add-on billed only by use), and `perUnitMinor` for each unit past `includedUnits` (payroll
+   * employees, connected athletes, checks). At least one of the two is positive.
+   */
+  | {
+      kind: "price";
+      currency: "AED";
+      amountMinor: number;
+      perUnitMinor: number | null;
+      includedUnits: number | null;
+      billing: AddOnDefinition["billing"];
+      setupMinor: number | null;
+    }
+  /** The plan includes it: nothing to install, nothing to pay. */
+  | { kind: "included" }
+  /** No price the drawer can show (contract, price on request, a zero or broken amount). */
+  | { kind: "unpriced" }
+  /** Not sold on this plan; `minimumPlan` is the first plan that sells it. */
+  | { kind: "not_sold"; minimumPlan: AcademyPlanId | null };
+
+const positiveMinor = (n: number | undefined): n is number =>
+  typeof n === "number" && Number.isSafeInteger(n) && n > 0;
+
+/** The add-on's offer on `plan`, from the price book only. */
+export function installOffer(id: AddOnId, plan: AcademyPlanId): InstallOffer {
+  const def = ADD_ONS[id];
+  const on = def.perPlan[plan];
+  if (on.kind === "included") return { kind: "included" };
+  if (on.kind === "not_sold") return { kind: "not_sold", minimumPlan: def.minimumPlan };
+  if (on.kind === "contract") return { kind: "unpriced" };
+  const flat = on.amount.AED;
+  const unit = on.perUnit?.AED;
+  const flatOk = positiveMinor(flat);
+  const unitOk = positiveMinor(unit);
+  // A broken amount (negative, fractional) or nothing to charge at all is no price to show.
+  if (!(flatOk || (flat === 0 && unitOk))) return { kind: "unpriced" };
+  return {
+    kind: "price",
+    currency: "AED",
+    amountMinor: flatOk ? flat : 0,
+    perUnitMinor: unitOk ? unit : null,
+    includedUnits:
+      typeof on.includedUnits === "number" && on.includedUnits > 0 ? on.includedUnits : null,
+    billing: def.billing,
+    setupMinor: on.setup && positiveMinor(on.setup.AED) ? on.setup.AED : null,
+  };
+}
+
+// ── the first partial month ─────────────────────────────────────────────────────────────────
+
+const daysInMonthUtc = (d: Date): number =>
+  new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+
+/**
+ * The first partial month of a monthly price started on `now`: the days left in the month (today
+ * included) over the month's days, rounded half up to a whole minor unit. Only a price billed with
+ * the plan's interval has one (a yearly or one-off price is billed whole); null otherwise.
+ */
+export function firstPartialMonthMinor(offer: InstallOffer, now: Date): number | null {
+  if (offer.kind !== "price" || offer.billing !== "plan_interval" || offer.amountMinor <= 0)
+    return null;
+  const days = daysInMonthUtc(now);
+  const left = days - now.getUTCDate() + 1;
+  return Math.floor((offer.amountMinor * left + Math.floor(days / 2)) / days);
+}
+
+/** The invoice that carries the first partial month: the 1st of the next month (UTC, `YYYY-MM-DD`). */
+export function firstInvoiceDate(now: Date): string {
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return next.toISOString().slice(0, 10);
+}
+
+// ── the decision ────────────────────────────────────────────────────────────────────────────
+
+/** Why the drawer offers neither Install nor Request. */
+export type InstallRefusal =
+  | "coming"
+  | "unlisted"
+  | "included"
+  | "not_sold"
+  | "unpriced"
+  | "running"
+  | "not_staff";
+
+export type InstallDecision =
+  | { kind: "install" }
+  | { kind: "request" }
+  | { kind: "refused"; why: InstallRefusal };
+
+/**
+ * What the caller may do: `canManage` is the server's answer (`settings.billing.manage`), `isStaff`
+ * whether they are staff at all. A Coming or unlisted app is never offered, nor a plan that
+ * includes it, does not sell it or has no price for it, nor an app already running.
+ */
+export function installDecision(input: {
+  status: AddOnStoreStatus | null;
+  offer: InstallOffer;
+  running: boolean;
+  canManage: boolean;
+  isStaff: boolean;
+}): InstallDecision {
+  const refuse = (why: InstallRefusal): InstallDecision => ({ kind: "refused", why });
+  if (input.status === null) return refuse("unlisted");
+  if (input.status === "coming") return refuse("coming");
+  if (input.running) return refuse("running");
+  if (input.offer.kind !== "price") return refuse(input.offer.kind);
+  if (input.canManage) return { kind: "install" };
+  return input.isStaff ? { kind: "request" } : refuse("not_staff");
+}
+
+/** Whether the store may show an Install for an add-on on a plan: Live or Beta, and priced. */
+export function storeShowsInstall(status: AddOnStoreStatus | null, offer: InstallOffer): boolean {
+  return (status === "live" || status === "beta") && offer.kind === "price";
+}
+
+// ── what it reads and changes ───────────────────────────────────────────────────────────────
+
+/**
+ * The kinds of data an app's disclosure names. The words for each are each surface's own (the
+ * store's catalogue in en and ar, the console's i18n); the ids are one list here.
+ */
+export type StoreDataKind =
+  | "academy_name"
+  | "academy_records"
+  | "academy_address"
+  | "ad_click_ids"
+  | "api_records"
+  | "app_listing"
+  | "brand_look"
+  | "busy_times"
+  | "calendar_entries"
+  | "card_numbers"
+  | "check_result"
+  | "check_subject"
+  | "children_data"
+  | "chosen_events"
+  | "community_posts"
+  | "domain_records"
+  | "email_recipients"
+  | "email_text"
+  | "hashed_contacts"
+  | "home_addresses"
+  | "identity_document"
+  | "imported_records"
+  | "invoices"
+  | "leads"
+  | "medical"
+  | "message_text"
+  | "names"
+  | "national_id_number"
+  | "passwords"
+  | "pay_runs"
+  | "payer_billing"
+  | "payments"
+  | "phone_numbers"
+  | "player_stats"
+  | "powered_by"
+  | "provider_account"
+  | "safeguarding"
+  | "sender_address"
+  | "sender_name"
+  | "staff_credentials"
+  | "staff_pay"
+  | "stream_video"
+  | "support_conversations"
+  | "verified_identity"
+  | "wearable_sessions";
+
+/* One entry per kind: the type makes the set name every kind, and only those. */
+const DATA_KIND_SET: Readonly<Record<StoreDataKind, true>> = {
+  academy_name: true,
+  academy_records: true,
+  academy_address: true,
+  ad_click_ids: true,
+  api_records: true,
+  app_listing: true,
+  brand_look: true,
+  busy_times: true,
+  calendar_entries: true,
+  card_numbers: true,
+  check_result: true,
+  check_subject: true,
+  children_data: true,
+  chosen_events: true,
+  community_posts: true,
+  domain_records: true,
+  email_recipients: true,
+  email_text: true,
+  hashed_contacts: true,
+  home_addresses: true,
+  identity_document: true,
+  imported_records: true,
+  invoices: true,
+  leads: true,
+  medical: true,
+  message_text: true,
+  names: true,
+  national_id_number: true,
+  passwords: true,
+  pay_runs: true,
+  payer_billing: true,
+  payments: true,
+  phone_numbers: true,
+  player_stats: true,
+  powered_by: true,
+  provider_account: true,
+  safeguarding: true,
+  sender_address: true,
+  sender_name: true,
+  staff_credentials: true,
+  staff_pay: true,
+  stream_video: true,
+  support_conversations: true,
+  verified_identity: true,
+  wearable_sessions: true,
+};
+
+/** Every kind, in the order written. */
+export const STORE_DATA_KINDS: readonly StoreDataKind[] = Object.keys(DATA_KIND_SET).filter(
+  (k): k is StoreDataKind => k in DATA_KIND_SET,
+);
+
+/** Reads / Changes / Never, as the store's app page and the console's drawer show it. */
+export interface StoreDataAccess {
+  reads: readonly StoreDataKind[];
+  changes: readonly StoreDataKind[];
+  never: readonly StoreDataKind[];
+}
+
+const NEVER_SHARED = ["card_numbers", "passwords"] as const;
+
+/**
+ * What each add-on of the store reads, changes and never touches. The store's catalogue
+ * (apps/web catalogue-source.ts) reads its add-on rows from here.
+ */
+export const ADD_ON_DATA_ACCESS = {
+  own_domain: {
+    reads: ["domain_records"],
+    changes: ["academy_address"],
+    never: [...NEVER_SHARED],
+  },
+  white_label: {
+    reads: ["brand_look"],
+    changes: ["powered_by"],
+    never: [...NEVER_SHARED],
+  },
+  email_sender: {
+    reads: ["domain_records"],
+    changes: ["sender_address"],
+    never: [...NEVER_SHARED],
+  },
+  whatsapp_number: {
+    reads: ["phone_numbers", "message_text"],
+    changes: [],
+    never: [...NEVER_SHARED, "medical"],
+  },
+  payroll: {
+    reads: ["staff_pay"],
+    changes: ["pay_runs"],
+    never: [...NEVER_SHARED, "medical"],
+  },
+  live_streaming: {
+    reads: ["stream_video"],
+    changes: ["community_posts"],
+    never: [...NEVER_SHARED, "medical"],
+  },
+  developer_api: {
+    reads: ["api_records"],
+    changes: ["api_records"],
+    never: [...NEVER_SHARED],
+  },
+  branded_app: {
+    reads: ["brand_look", "academy_records"],
+    changes: ["app_listing"],
+    never: [...NEVER_SHARED],
+  },
+  ads_connector: {
+    reads: ["hashed_contacts", "ad_click_ids"],
+    changes: ["leads"],
+    never: ["names", "children_data", "home_addresses"],
+  },
+  premium_support: {
+    reads: ["support_conversations"],
+    changes: [],
+    never: [...NEVER_SHARED],
+  },
+  guided_onboarding: {
+    reads: ["imported_records"],
+    changes: ["academy_records"],
+    never: [...NEVER_SHARED],
+  },
+  identity_checks: {
+    reads: ["identity_document"],
+    changes: ["check_result"],
+    never: [...NEVER_SHARED],
+  },
+  background_checks: {
+    reads: ["check_subject"],
+    changes: ["staff_credentials"],
+    never: [...NEVER_SHARED, "medical"],
+  },
+  wearables: {
+    reads: ["provider_account", "wearable_sessions"],
+    changes: ["player_stats"],
+    never: [...NEVER_SHARED, "medical", "safeguarding"],
+  },
+  sms_sender_ae: {
+    reads: ["phone_numbers", "message_text"],
+    changes: ["sender_name"],
+    never: [...NEVER_SHARED],
+  },
+  sms_sender_sa: {
+    reads: ["phone_numbers", "message_text"],
+    changes: ["sender_name"],
+    never: [...NEVER_SHARED],
+  },
+} as const satisfies Partial<Record<AddOnId, StoreDataAccess>>;
+
+/** The disclosure of an add-on, or null for one the store does not list. */
+export function addOnDataAccess(id: AddOnId): StoreDataAccess | null {
+  const table: Partial<Record<AddOnId, StoreDataAccess>> = ADD_ON_DATA_ACCESS;
+  return table[id] ?? null;
+}
+
+/**
+ * Add-ons whose data is about families' children, so the next step after turning one on is to ask
+ * the families for their consent (the consent record the console keeps under Health, Consents).
+ */
+export const ADD_ON_ASKS_FAMILY_CONSENT: ReadonlySet<AddOnId> = new Set<AddOnId>([
+  "wearables",
+  "live_streaming",
+]);

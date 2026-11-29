@@ -43,6 +43,7 @@ import { SITE_REVAMP_ROUTES } from "./routes-site-revamp";
 import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
 import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
 import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
+import { APP_INSTALL_ROUTES } from "./routes-app-install";
 import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
 import { WEBSITE_WORDS_ROUTES } from "./routes-website-words";
 import { INVITES_ROUTES } from "./routes-invites";
@@ -1960,6 +1961,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...SITE_OFFERS_ROUTES,
   ...SITE_TEAMS_ROUTES,
   ...WEBSITE_ASKS_ROUTES,
+  ...APP_INSTALL_ROUTES,
   ...WEBSITE_WORDS_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).

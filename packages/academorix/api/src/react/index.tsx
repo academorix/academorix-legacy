@@ -575,6 +575,7 @@ export * from "./ops-website";
 export * from "./site-offers";
 export * from "./site-teams";
 export * from "./website-asks";
+export * from "./app-install";
 export * from "./website-words";
 export * from "./security";
 export * from "./policies";

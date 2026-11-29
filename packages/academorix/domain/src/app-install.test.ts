@@ -1,0 +1,230 @@
+import { describe, expect, it } from "vitest";
+
+import { ACADEMY_PLAN_IDS } from "./academy-plans";
+import {
+  ADD_ON_DATA_ACCESS,
+  ADD_ON_STATUS_SLUG,
+  STORE_DATA_KINDS,
+  addOnDataAccess,
+  addOnOfStoreAppId,
+  addOnStatusChipKey,
+  addOnStoreStatus,
+  firstInvoiceDate,
+  firstPartialMonthMinor,
+  installDecision,
+  installOffer,
+  storeAppIdOfAddOn,
+  storeShowsInstall,
+  type InstallOffer,
+} from "./app-install";
+import { ADD_ONS, type AddOnId } from "./pricing-catalogue";
+
+const IDS = Object.keys(ADD_ONS).filter((k): k is AddOnId => k in ADD_ONS);
+const price = (amountMinor: number, billing: "plan_interval" | "year" = "plan_interval") =>
+  ({
+    kind: "price",
+    currency: "AED",
+    amountMinor,
+    perUnitMinor: null,
+    includedUnits: null,
+    billing,
+    setupMinor: null,
+  }) as const;
+
+describe("the deep link carries only the store app id", () => {
+  it("every add-on goes to its address and back", () => {
+    for (const id of IDS) expect(addOnOfStoreAppId(storeAppIdOfAddOn(id))).toBe(id);
+    expect(storeAppIdOfAddOn("own_domain")).toBe("own-domain");
+  });
+
+  it("anything that is not exactly an add-on's id is no add-on", () => {
+    for (const raw of [
+      "",
+      null,
+      undefined,
+      "own_domain",
+      "Own-Domain",
+      "own-domain?tenant=ten_1",
+      "own-domain/price/1",
+      "own--domain",
+      "-own-domain",
+      "stripe",
+      "x".repeat(49),
+      "own-domain ",
+    ])
+      expect(addOnOfStoreAppId(raw)).toBeNull();
+  });
+});
+
+describe("the status comes from the one status source", () => {
+  it("an add-on with a landing page follows its Ops chip, else the owner's Live list", () => {
+    expect(addOnStatusChipKey("own_domain")).toBe("/pricing/add-ons/own-domain");
+    expect(addOnStatusChipKey("branded_app")).toBe("/pricing/add-ons/store-app");
+    expect(addOnStoreStatus("live_streaming", "coming")).toBe("coming");
+    expect(addOnStoreStatus("live_streaming", "beta_invite")).toBe("beta");
+    expect(addOnStoreStatus("live_streaming", "live")).toBe("live");
+    expect(addOnStoreStatus("live_streaming", null)).toBe("live");
+    expect(addOnStoreStatus("live_streaming", "something else")).toBe("live");
+  });
+
+  it("an add-on without a page reads the price book's launch state and ignores any chip", () => {
+    expect(ADD_ON_STATUS_SLUG.wearables).toBeNull();
+    expect(addOnStatusChipKey("wearables")).toBeNull();
+    const state = ADD_ONS.wearables.launchState;
+    const want = state === "live" ? "live" : state === "unlisted" ? null : ("coming" as const);
+    expect(addOnStoreStatus("wearables", "coming")).toBe(want);
+  });
+});
+
+describe("the offer comes from the price book only", () => {
+  it("Own domain is AED 29.00 a month on Pro and included on Business", () => {
+    expect(installOffer("own_domain", "pro")).toEqual({
+      kind: "price",
+      currency: "AED",
+      amountMinor: ADD_ONS.own_domain.perPlan.pro.kind === "price" ? 2_900 : -1,
+      perUnitMinor: null,
+      includedUnits: null,
+      billing: "plan_interval",
+      setupMinor: null,
+    });
+    expect(installOffer("own_domain", "business")).toEqual({ kind: "included" });
+  });
+
+  it("a contract price is unpriced and a plan below the minimum is not sold", () => {
+    expect(installOffer("sms_sender_ae", "pro")).toEqual({ kind: "unpriced" });
+    expect(installOffer("white_label", "starter")).toEqual({
+      kind: "not_sold",
+      minimumPlan: "pro",
+    });
+  });
+
+  it("every price offer is whole minor units with something to charge", () => {
+    const broken = IDS.flatMap((id) =>
+      ACADEMY_PLAN_IDS.flatMap((plan) => {
+        const o = installOffer(id, plan);
+        if (o.kind !== "price") return [];
+        const whole =
+          Number.isSafeInteger(o.amountMinor) &&
+          o.amountMinor >= 0 &&
+          (o.perUnitMinor === null || Number.isSafeInteger(o.perUnitMinor));
+        const charges = o.amountMinor > 0 || (o.perUnitMinor ?? 0) > 0;
+        return whole && charges ? [] : [`${id} on ${plan}`];
+      }),
+    );
+    expect(broken).toEqual([]);
+  });
+
+  it("an add-on billed only by use carries its unit price and no first partial month", () => {
+    const o = installOffer("wearables", "pro");
+    expect(o.kind).toBe("price");
+    if (o.kind !== "price") return;
+    expect(o.amountMinor).toBe(0);
+    expect(o.perUnitMinor).toBeGreaterThan(0);
+    expect(firstPartialMonthMinor(o, new Date("2026-11-29T08:00:00Z"))).toBeNull();
+  });
+
+  it("payroll carries its flat price, the employees it includes and the price of each one more", () => {
+    const o = installOffer("payroll", "pro");
+    expect(o).toMatchObject({
+      kind: "price",
+      amountMinor: 5_900,
+      includedUnits: 5,
+      perUnitMinor: 900,
+    });
+  });
+});
+
+describe("the first partial month", () => {
+  it("is the days left, today included, over the month's days, rounded half up", () => {
+    // 1 Nov: the whole month.
+    expect(firstPartialMonthMinor(price(2_900), new Date("2026-11-01T08:00:00Z"))).toBe(2_900);
+    // 29 Nov: 2 of 30 days → 193.33 → 193.
+    expect(firstPartialMonthMinor(price(2_900), new Date("2026-11-29T08:00:00Z"))).toBe(193);
+    // 30 Nov: 1 of 30 days → 96.67 → 97.
+    expect(firstPartialMonthMinor(price(2_900), new Date("2026-11-30T23:00:00Z"))).toBe(97);
+    // 16 Feb 2027: 13 of 28 days → 1346.43 → 1346.
+    expect(firstPartialMonthMinor(price(2_900), new Date("2027-02-16T00:00:00Z"))).toBe(1_346);
+  });
+
+  it("a yearly price and anything that is not a price have none", () => {
+    const now = new Date("2026-11-29T08:00:00Z");
+    expect(firstPartialMonthMinor(price(74_900, "year"), now)).toBeNull();
+    const none: InstallOffer[] = [{ kind: "included" }, { kind: "unpriced" }];
+    for (const o of none) expect(firstPartialMonthMinor(o, now)).toBeNull();
+  });
+
+  it("lands on the invoice of the 1st of the next month", () => {
+    expect(firstInvoiceDate(new Date("2026-11-29T08:00:00Z"))).toBe("2026-12-01");
+    expect(firstInvoiceDate(new Date("2026-12-31T23:59:00Z"))).toBe("2027-01-01");
+  });
+});
+
+describe("the decision", () => {
+  const base = {
+    status: "live" as const,
+    offer: price(2_900),
+    running: false,
+    canManage: true,
+    isStaff: true,
+  };
+
+  it("an owner installs, staff who may not manage billing request, anyone else is refused", () => {
+    expect(installDecision(base)).toEqual({ kind: "install" });
+    expect(installDecision({ ...base, canManage: false })).toEqual({ kind: "request" });
+    expect(installDecision({ ...base, canManage: false, isStaff: false })).toEqual({
+      kind: "refused",
+      why: "not_staff",
+    });
+  });
+
+  it("a Coming, unlisted, running, included, unsold or unpriced app is refused, even for an owner", () => {
+    expect(installDecision({ ...base, status: "coming" })).toEqual({
+      kind: "refused",
+      why: "coming",
+    });
+    expect(installDecision({ ...base, status: null })).toEqual({
+      kind: "refused",
+      why: "unlisted",
+    });
+    expect(installDecision({ ...base, running: true })).toEqual({
+      kind: "refused",
+      why: "running",
+    });
+    expect(installDecision({ ...base, offer: { kind: "included" } })).toEqual({
+      kind: "refused",
+      why: "included",
+    });
+    expect(installDecision({ ...base, offer: { kind: "unpriced" } })).toEqual({
+      kind: "refused",
+      why: "unpriced",
+    });
+    expect(
+      installDecision({ ...base, offer: { kind: "not_sold", minimumPlan: "business" } }),
+    ).toEqual({ kind: "refused", why: "not_sold" });
+  });
+
+  it("the store shows Install only on a Live or Beta app with a price", () => {
+    expect(storeShowsInstall("live", price(2_900))).toBe(true);
+    expect(storeShowsInstall("beta", price(2_900))).toBe(true);
+    expect(storeShowsInstall("coming", price(2_900))).toBe(false);
+    expect(storeShowsInstall(null, price(2_900))).toBe(false);
+    expect(storeShowsInstall("live", { kind: "unpriced" })).toBe(false);
+  });
+});
+
+describe("what it reads and changes", () => {
+  it("every disclosure names known kinds and never shares card numbers or passwords twice", () => {
+    const known = new Set<string>(STORE_DATA_KINDS);
+    for (const [id, access] of Object.entries(ADD_ON_DATA_ACCESS)) {
+      for (const k of [...access.reads, ...access.changes, ...access.never])
+        expect(known.has(k), `${id}: ${k}`).toBe(true);
+      expect(access.reads.length + access.changes.length, id).toBeGreaterThan(0);
+    }
+    expect(new Set(STORE_DATA_KINDS).size).toBe(STORE_DATA_KINDS.length);
+  });
+
+  it("an add-on the store does not list has no disclosure", () => {
+    expect(addOnDataAccess("basic_look")).toBeNull();
+    expect(addOnDataAccess("own_domain")?.changes).toEqual(["academy_address"]);
+  });
+});

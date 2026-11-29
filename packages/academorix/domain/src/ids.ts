@@ -545,6 +545,8 @@ export const ID_PREFIX = {
   workforceTaskTemplate: "wtt",
   /** Import: one run of an import that wrote rows, so it can be undone (the ids it created, by table). */
   importBatch: "imb",
+  /** Tenancy: a staff member's request that the owners add an app of the Apps store (ACA-2606). */
+  addOnRequest: "aor",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

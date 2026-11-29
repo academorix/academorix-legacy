@@ -17,6 +17,16 @@ registerHooks({
         importAttributes: attrs,
       };
     }
+    // The services alias `#lib/*` (services/tsconfig.json paths): services/lib, whichever service file asks.
+    if (specifier.startsWith("#lib/")) {
+      const path = fileURLToPath(
+        new URL(`../../../../../../services/lib/${specifier.slice(5)}`, import.meta.url),
+      );
+      for (const cand of [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`]) {
+        if (existsSync(cand) && statSync(cand).isFile())
+          return next(new URL(`file://${cand}`).href, context);
+      }
+    }
     if ((specifier.startsWith(".") || specifier.startsWith("/")) && context.parentURL) {
       const base = new URL(specifier, context.parentURL);
       const path = fileURLToPath(base);

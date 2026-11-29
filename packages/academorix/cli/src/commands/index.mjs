@@ -41,6 +41,13 @@ export const commands = [
   },
   {
     group: "structure",
+    name: "services",
+    summary:
+      "plan and apply the services layout: src/infra, src/database, src/modules/<module>/<kind>, src/__tests__",
+    load: () => import("./structure/services.command.mjs"),
+  },
+  {
+    group: "structure",
     name: "check",
     summary: "report where tracked files drift from docs/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),

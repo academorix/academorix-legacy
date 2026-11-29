@@ -25,7 +25,7 @@
 # token. The gates of main (a pull request into main, a push to main) never READ the remote cache.
 #
 # The Figentra platform gate (figentra/platform gate.yml, @figentra/cli) is retired: no manifest file feeds it
-# any more. `pnpm ci:local` runs the checks of these workflows by hand.
+# any more. `pnpm academorix ci local` runs the checks of these workflows by hand.
 # Secrets (names only; a human sets each value in the repository's Actions secrets):
 # HEROUI_AUTH_TOKEN, UNIWIND_AUTH_TOKEN for the licensed installs (ADR-0005 §9); TURBO_API,
 # TURBO_TEAM, TURBO_READ_TOKEN for the remote cache.
@@ -37,7 +37,7 @@ on:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
     # development (ACA-2356 step 3, CI speed): pull requests verify only the affected workspaces, so the full verify runs
-    # on every merge into it. tools/ci/ci-speed.test.mjs pins it. This file deploys nothing.
+    # on every merge into it. packages/academorix/cli/__tests__/ci/ci-speed.test.mjs pins it. This file deploys nothing.
     branches: [main, development, "integrate/**", "!integrate/train-*"]
   # The merge queue (not available on our plan yet: it needs Enterprise Cloud for a private repository): a merge group is the
   # exact tree that would land on main, so it verifies everything (the scope step narrows only for a pull request), never
@@ -78,7 +78,7 @@ jobs:
       # turbo --affected only on a pull request (into development, staging or integrate/**) whose every non-note change sits in
       # a workspace tree (apps, packages, services, tests): turbo maps tools/**, .github/**, ci/**, root
       # manifests and docs data to no package, and would verify nothing. Into main, or for paths git
-      # would quote, everything (tools/ci/changed-files.mjs verifyScope).
+      # would quote, everything (packages/academorix/cli/src/scripts/ci/changed-files.script.mjs verifyScope).
       - name: Scope (affected workspaces, or everything)
         id: scope
         env:
@@ -86,7 +86,7 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^1 >/dev/null \
             && git rev-parse -q --verify HEAD^2 >/dev/null; then
-            node tools/ci/changed-files.mjs verify-scope --base-ref "$BASE_REF" --github-output
+            node packages/academorix/cli/bin/academorix.mjs ci changed-files verify-scope --base-ref "$BASE_REF" --github-output
           else
             { echo "affected<<EOF_SCOPE"; echo false; echo "EOF_SCOPE"; } >> "$GITHUB_OUTPUT"
           fi
@@ -166,7 +166,7 @@ jobs:
             pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
           fi
       - name: Format
-        run: pnpm format:check
+        run: pnpm academorix check format
       - name: Lint, typecheck, build
         # Two tasks at a time keeps memory within a standard runner (more OOM-kills the builds); a
         # larger runner (vars.CI_RUNNER) has the cores and memory for more.
@@ -176,30 +176,30 @@ jobs:
           # one): a slow or changed dataset would fail or change a pull request's build. verify serves the local snapshot.
           SANITY_DISABLED: "1"
         # The console's build measures its bundle against the budget: build it as the deploy does, with
-        # the deploy's public variables (inert stand-ins, never a real key; tools/ci/console-deploy-env.json).
+        # the deploy's public variables (inert stand-ins, never a real key; packages/academorix/cli/src/config/ci/console-deploy-env.json).
         # A keyless measurement fails in CI (console-bundle-budget.mjs). This step only: tests never see them.
         run: |
-          eval "$(node tools/ci/console-deploy-env.mjs --sh)"
+          eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (tools/ci tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
-        # tools/ci is not a workspace, so turbo never runs its tests; the apps run the
+      - name: Repository checks (CLI tool tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; glass only through the utility; one link rule; unique migration numbers; per-package lint warning budget)
+        # the CLI tests (test ci) are repeated here with the other repository checks; the apps run the
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
-        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm glass:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+        run: pnpm academorix test ci && pnpm academorix check tailwind-variants && pnpm academorix check illustrations && pnpm academorix check glass && pnpm academorix check links && pnpm academorix check migrations && pnpm academorix check lint-budget
       - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
         # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
-        run: pnpm layout:check
+        run: pnpm academorix structure check
       - name: Exposed writes declare a permission (ACA-2006) and none is gated by a role name alone
-        # tools/scripts/data/write-permissions.json: every exposed write names a permission or a written reason (public,
+        # .generated/write-permissions.json: every exposed write names a permission or a written reason (public,
         # own, operator, byDesign with its ruling); pending only shrinks. --check exits 1 on a new write that declares
         # neither, or a wrong entry; on a pull request --base HEAD^1 (the base it merges into) also fails a key that
         # joined pending. role-gate-guard: a write whose only gate is holdsRole / seesAll / a raw role === fails.
         run: |
           base=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then base=(--base HEAD^1); fi
-          node tools/scripts/write-permissions.mjs --check "${base[@]}" && node tools/scripts/role-gate-guard.mjs --check
+          node packages/academorix/cli/bin/academorix.mjs api write-permissions --check "${base[@]}" && node packages/academorix/cli/bin/academorix.mjs api role-gates --check
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
@@ -210,7 +210,7 @@ jobs:
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
   hosted-production-path:
-    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (tools/ci/prod-jobs-hosted.mjs).
+    # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (packages/academorix/cli/src/scripts/ci/prod-jobs-hosted.script.mjs).
     # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
     # (HeroUI Pro, Uniwind Pro) and builds the console and checks the mobile app, as a production deploy would.
     # Nothing deploys and no production secret is read here.
@@ -225,7 +225,7 @@ jobs:
         id: touched
         shell: bash
         run: |
-          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '^(\.github/(workflows|actions)/|tools/scripts/deploy-frontends\.sh$)'; then
+          if git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" | grep -qE '^(\.github/(workflows|actions)/|packages/academorix/cli/src/scripts/deploy/deploy-frontends\.sh$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "CI setup unchanged in this pull request: nothing to prove on a hosted runner"
@@ -237,9 +237,9 @@ jobs:
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
       - if: steps.touched.outputs.run == 'true'
         name: Build the console and check the mobile app on a hosted runner (no deploy)
-        # Deploy-like, as verify builds it (inert public variables; tools/ci/console-deploy-env.json).
+        # Deploy-like, as verify builds it (inert public variables; packages/academorix/cli/src/config/ci/console-deploy-env.json).
         run: |
-          eval "$(node tools/ci/console-deploy-env.mjs --sh)"
+          eval "$(node packages/academorix/cli/bin/academorix.mjs ci console-deploy-env --sh)"
           pnpm turbo run build --filter=@academorix/console
           pnpm --filter @academorix/mobile typecheck
 
@@ -273,10 +273,10 @@ jobs:
           SHA: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.sha }}
         run: |
           set +e
-          out=$(env PATH="$NOGH" WAIT_TRIES=1 bash tools/ci/wait-for-check.sh "$SHA" verify 2>&1); rc=$?
+          out=$(env PATH="$NOGH" WAIT_TRIES=1 node packages/academorix/cli/bin/academorix.mjs ci wait-for-check "$SHA" verify 2>&1); rc=$?
           echo "$out"; echo "exit $rc"
           grep -qE "^check verify on $SHA: status=" <<<"$out" || { echo "::error::the wait did not read the check run"; exit 1; }
       - name: The gh installer works without gh
         run: |
-          env PATH="$NOGH" RUNNER_TOOL_CACHE="$RUNNER_TEMP/tool-cache-proof" GITHUB_PATH=/dev/null bash tools/ci/ensure-gh.sh
+          env PATH="$NOGH" RUNNER_TOOL_CACHE="$RUNNER_TEMP/tool-cache-proof" GITHUB_PATH=/dev/null node packages/academorix/cli/bin/academorix.mjs ci ensure-gh
           "$RUNNER_TEMP"/tool-cache-proof/gh/*/*/bin/gh --version

@@ -14,9 +14,9 @@
 #   (seed)   idempotent: a rerun creates no duplicates, and a run already in flight is answered, not doubled.
 #
 # The run is a chain of short steps on the server (about half an hour); this job follows it and prints the
-# coverage. The key travels on curl's stdin (tools/scripts/seed-env.sh), never on a command line, in a file or
+# coverage. The key travels on curl's stdin (packages/academorix/cli/src/scripts/deploy/seed-env.sh), never on a command line, in a file or
 # in the log. Hosted runner (ubuntu-latest) like every job that holds a deploy-grade credential.
-# Test of the guard: tools/ci/seed-staging.test.mjs. Runbook: docs/runbooks/review-loop.md.
+# Test of the guard: packages/academorix/cli/__tests__/deploy/seed-staging.test.mjs. Runbook: docs/runbooks/review-loop.md.
 name: seed-staging
 
 on:
@@ -93,9 +93,9 @@ jobs:
             echo "::error::SEED_KEY is not set in the staging GitHub Environment."; exit 1
           fi
           if [ "${TESTERS:-none}" != none ]; then
-            bash tools/scripts/seed-env.sh "$ENV_NAME" --testers "$TESTERS"
+            node packages/academorix/cli/bin/academorix.mjs deploy seed-env "$ENV_NAME" --testers "$TESTERS"
           elif [ "$RESET" = true ]; then
-            SEED_RESET_CONFIRM="$ENV_NAME" bash tools/scripts/seed-env.sh "$ENV_NAME" --reset
+            SEED_RESET_CONFIRM="$ENV_NAME" node packages/academorix/cli/bin/academorix.mjs deploy seed-env "$ENV_NAME" --reset
           else
-            bash tools/scripts/seed-env.sh "$ENV_NAME"
+            node packages/academorix/cli/bin/academorix.mjs deploy seed-env "$ENV_NAME"
           fi

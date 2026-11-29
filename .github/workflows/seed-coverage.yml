@@ -20,9 +20,7 @@ on:
       - packages/**
       - apps/**
       - docs/**
-      - tools/**
       - tests/**
-      - tools/ci/**
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml

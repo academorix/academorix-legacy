@@ -44,7 +44,7 @@ jobs:
         env:
           FILE: ${{ inputs.file }}
         # ACA-2150: the whole string must match (`[[ =~ ]]`), not one line of it as `grep` would; the pattern is
-        # tools/ci/content-import.mjs FILE_NAME.
+        # packages/academorix/cli/src/scripts/ci/content-import.script.mjs FILE_NAME.
         run: |
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::content-import runs on main only (got $GITHUB_REF)"; exit 1; }
           re='^change-[a-z0-9][a-z0-9.-]*\.ndjson$'
@@ -83,7 +83,7 @@ jobs:
         run: pnpm --filter @academorix/cms seed
       - id: summary
         name: List every document the import will replace
-        run: node tools/ci/content-import.mjs summary "apps/cms/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import summary "apps/cms/seed/$FILE"
 
   approve-production:
     needs: [check, plan]
@@ -120,9 +120,9 @@ jobs:
       - *install
       - *seed
       - name: The approved change set, byte for byte
-        run: node tools/ci/content-import.mjs same "apps/cms/seed/$FILE" "$APPROVED_SHA256"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import same "apps/cms/seed/$FILE" "$APPROVED_SHA256"
       - name: Plan (every document this import replaces)
-        run: node tools/ci/content-import.mjs plan "apps/cms/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import plan "apps/cms/seed/$FILE"
       - name: Import into the production dataset
         working-directory: apps/cms
         env:
@@ -131,4 +131,4 @@ jobs:
       - name: Verify the dataset holds the imported documents
         env:
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
-        run: node tools/ci/content-import.mjs verify "apps/cms/seed/$FILE"
+        run: node packages/academorix/cli/bin/academorix.mjs ci content-import verify "apps/cms/seed/$FILE"

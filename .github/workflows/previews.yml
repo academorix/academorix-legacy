@@ -99,14 +99,14 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         id: console
         name: Console (version alias pr-${{ github.event.pull_request.number }})
-        run: bash tools/scripts/deploy-frontends.sh preview console --pr "$PR"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy frontends preview console --pr "$PR"
       # The landing build is long and stops when Google Fonts is unreachable: it never holds up
       # the console link.
       - if: steps.guard.outputs.ok == 'true' && needs.changes.outputs.web == 'true'
         id: web
         name: Website (version alias pr-${{ github.event.pull_request.number }})
         continue-on-error: true
-        run: bash tools/scripts/deploy-frontends.sh preview web --pr "$PR"
+        run: node packages/academorix/cli/bin/academorix.mjs deploy frontends preview web --pr "$PR"
 
   mobile:
     name: preview mobile (EAS Update)

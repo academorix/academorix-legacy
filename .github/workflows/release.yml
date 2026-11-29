@@ -55,7 +55,7 @@ jobs:
       - id: changesets
         uses: changesets/action@v1
         with:
-          version: pnpm version-packages
+          version: pnpm academorix release version
           commit: "chore(release): version packages"
           title: "chore(release): version packages"
         env:

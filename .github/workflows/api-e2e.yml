@@ -44,11 +44,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # No licence tokens here: the backend needs neither Pro package, and without a token the
-      # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
+      # installers skip (packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs), so this job spends no licence downloads.
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/encore-cli
       - name: Inventory is current
-        run: node tools/scripts/api-inventory.mjs --check
+        run: node packages/academorix/cli/bin/academorix.mjs api inventory --check
       - name: Unlink the app (a linked app fetches its secrets from Encore Cloud)
         working-directory: services
         # Block scalar: a plain one can't hold ": " (the workflow failed to parse).
@@ -63,7 +63,7 @@ jobs:
           ACADEMORIX_DEMO_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$ACADEMORIX_DEMO_PASSWORD"
           export ACADEMORIX_DEMO_PASSWORD
-          tools/scripts/api-e2e.sh
+          packages/academorix/cli/src/scripts/api/api-e2e.sh
       - name: Findings in the job summary
         if: always()
         run: |

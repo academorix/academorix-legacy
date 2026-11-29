@@ -242,6 +242,27 @@ test("rewriteRelativeRefs maps new URL, template prefixes and path joins from th
   assert.equal(r.changed, 4);
 });
 
+test("rewriteRelativeRefs maps a root written inline as dirname(fileURLToPath(import.meta.url))", () => {
+  const repo = join(base, `refs${(n += 1)}`);
+  mkdirSync(join(repo, "scripts/__tests__"), { recursive: true });
+  const text =
+    'const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nconst PUB = join(dirname(fileURLToPath(import.meta.url)), "../public");\n';
+  mkdirSync(join(repo, "public"), { recursive: true });
+  const r = rewriteRelativeRefs(
+    text,
+    urlRefs,
+    join(repo, "scripts"),
+    join(repo, "scripts/__tests__"),
+    () => undefined,
+  );
+  assert.match(r.text, /resolve\(dirname\(fileURLToPath\(import\.meta\.url\)\), "\.\.", "\.\."\)/);
+  assert.match(
+    r.text,
+    /join\(dirname\(fileURLToPath\(import\.meta\.url\)\), "\.\.", "\.\.", "public"\)/,
+  );
+  assert.equal(r.changed, 2);
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

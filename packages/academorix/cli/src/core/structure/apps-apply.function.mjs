@@ -93,7 +93,8 @@ export function rewriteRelativeRefs(text, refs, oldDir, newDir, newOf) {
 /**
  * Paths resolved against the file's own folder: `new URL("./x", import.meta.url)` (a template literal's static folder
  * prefix too: `new URL(`../src/${p}`, import.meta.url)`), and the literal segments of
- * `join(import.meta.dirname, "..", "x")` / `resolve(__dirname, …)` / `join(here, …)` where `here` is the file's folder.
+ * `join(import.meta.dirname, "..", "x")` / `resolve(__dirname, …)` / `resolve(dirname(fileURLToPath(import.meta.url)), …)` /
+ * `join(here, …)` where `here` is the file's folder.
  */
 export function urlRefs(text) {
   const out = [];
@@ -107,7 +108,12 @@ export function urlRefs(text) {
     const start = m.index + m[0].indexOf("`") + 1;
     out.push({ start, length: m[1].length, spec: m[1] });
   }
-  const ids = ["import\\.meta\\.dirname", "__dirname"];
+  // the file's own folder: import.meta.dirname, __dirname, or written inline (`resolve(dirname(fileURLToPath(import.meta.url)), "..")`)
+  const ids = [
+    "import\\.meta\\.dirname",
+    "__dirname",
+    "dirname\\(\\s*fileURLToPath\\(\\s*import\\.meta\\.url\\s*\\)\\s*\\)",
+  ];
   for (const m of text.matchAll(
     /\b(?:const|let)\s+(\w+)\s*=\s*(?:dirname\(\s*fileURLToPath\(\s*import\.meta\.url\s*\)\s*\)|import\.meta\.dirname|fileURLToPath\(\s*new\s+URL\(\s*["']\.\/?["']\s*,\s*import\.meta\.url\s*\)\s*\))/g,
   ))

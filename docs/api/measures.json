@@ -4,9 +4,9 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2104,
-  "sourceLines": 431983,
+  "sourceLines": 431989,
   "testFiles": 1214,
-  "testLines": 269328,
+  "testLines": 269334,
   "endpoints": 2466
  },
  "casts": {
@@ -322,7 +322,7 @@
   },
   "orm.ts": {
    "files": 44,
-   "lines": 724,
+   "lines": 728,
    "sharedLines": 132,
    "sharedShare": 43
   },
@@ -510,7 +510,7 @@
   },
   "commerce": {
    "sourceLines": 40310,
-   "testLines": 23302,
+   "testLines": 23304,
    "casts": {
     "asAny": 1,
     "asNever": 309,
@@ -568,7 +568,7 @@
   },
   "competition": {
    "sourceLines": 7207,
-   "testLines": 2791,
+   "testLines": 2792,
    "casts": {
     "asAny": 0,
     "asNever": 125,
@@ -626,7 +626,7 @@
   },
   "development": {
    "sourceLines": 15117,
-   "testLines": 5682,
+   "testLines": 5685,
    "casts": {
     "asAny": 0,
     "asNever": 301,
@@ -1408,7 +1408,7 @@
    }
   },
   "studio": {
-   "sourceLines": 7843,
+   "sourceLines": 7849,
    "testLines": 4012,
    "casts": {
     "asAny": 0,

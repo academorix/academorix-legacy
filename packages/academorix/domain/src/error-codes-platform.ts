@@ -817,6 +817,7 @@ export const PLATFORM_ERROR_CODES = [
   "identity_not_available_from_this_page",
   "identity_only_desktop_app_signs_out_here",
   // the OAuth authorization server (identity/oauth, ACA-2714)
+  "identity_oauth_academy_changed",
   "identity_oauth_browser_only",
   "identity_oauth_client_unreachable",
   "identity_oauth_grant_not_found",

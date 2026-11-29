@@ -65,6 +65,7 @@ export type AiPermissionId =
   | "answers.ask"
   | "schedule.read"
   | "schedule.drafts"
+  | "attendance.mark"
   | "athletes.read"
   | "athletes.drafts"
   | "messages.drafts"
@@ -117,6 +118,15 @@ export const AI_PERMISSIONS: readonly AiPermissionDef[] = [
     id: "schedule.drafts",
     group: "schedule",
     kind: "draft",
+    audiences: ["staff"],
+    feature: "chat",
+  },
+  // A coach (or an owner) marks attendance for a session they run, only after they approve the
+  // exact marks on the server-built card (ACA-2716: the connector scope `attendance.write`).
+  {
+    id: "attendance.mark",
+    group: "schedule",
+    kind: "act",
     audiences: ["staff"],
     feature: "chat",
   },
@@ -501,52 +511,4 @@ export function aiAllows(
 ): boolean {
   const p = map[name];
   return !!p && allowed.has(p);
-}
-
-// --- outside assistants (the billing MCP connector) -----------------------------------------------
-
-/** What an outside assistant may be granted. Paying is never a scope. */
-export type AiConnectorScope = "billing.read" | "bookings.with_confirmation";
-export const AI_CONNECTOR_SCOPES: readonly AiConnectorScope[] = [
-  "billing.read",
-  "bookings.with_confirmation",
-];
-
-/** A grant lasts this long, then the person connects again. */
-export const AI_CONNECTOR_GRANT_DAYS = 90;
-
-/** The billing MCP tools (services/insights/assistant/mcp.ts) → the scope each needs. */
-export const AI_CONNECTOR_TOOL_SCOPE: Readonly<Record<string, AiConnectorScope>> = {
-  child_balances: "billing.read",
-  explain_charges: "billing.read",
-  booking_quote: "billing.read",
-  book_session: "bookings.with_confirmation",
-  cancel_booking: "bookings.with_confirmation",
-};
-
-export const isAiConnectorScope = (v: unknown): v is AiConnectorScope =>
-  typeof v === "string" && (AI_CONNECTOR_SCOPES as readonly string[]).includes(v);
-
-/** Requested scopes: at least one, each known, no repeats. Anything about paying is refused. */
-export function validateConnectorScopes(v: unknown): string | null {
-  if (!Array.isArray(v) || !v.length) return "Choose what the assistant may do";
-  if (v.some((s) => typeof s === "string" && /pay/i.test(s))) return "Paying is never a scope";
-  if (!v.every(isAiConnectorScope)) return "Unknown scope";
-  if (new Set(v).size !== v.length) return "A scope is listed twice";
-  return null;
-}
-
-/** An outside assistant's client id: lower-case letters, digits, dot, dash, underscore. */
-export const CONNECTOR_CLIENT_ID = /^[a-z0-9][a-z0-9._-]{1,63}$/;
-
-/** A client name for the consent screen and Connected apps: one line, at most 60 characters. */
-export function cleanConnectorClientName(v: unknown, fallback: string): string {
-  const s =
-    typeof v === "string"
-      ? v
-          .replace(/[\p{C}<>]/gu, " ")
-          .replace(/\s+/g, " ")
-          .trim()
-      : "";
-  return (s || fallback).slice(0, 60);
 }

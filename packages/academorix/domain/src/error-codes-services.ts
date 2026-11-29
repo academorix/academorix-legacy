@@ -1034,6 +1034,10 @@ export const SERVICE_ERROR_CODES = [
   "assistant_confirm_full_time_first",
   "assistant_connector_invalid_input",
   "assistant_connector_token_already_shown",
+  // connector grants v2 (ACA-2716)
+  "assistant_connector_scope_not_offered",
+  "assistant_connectors_staff_off",
+  "assistant_only_academy_owner_can_change",
   "assistant_half_time_points_are_for_this_teams",
   "assistant_keep_captions_under_characters",
   "assistant_keep_english_caption",

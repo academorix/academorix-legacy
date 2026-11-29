@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing, the help centre (apps/docs) and/or the ops console (apps/operator) to Cloudflare. .github/workflows/frontends.yml
+# Deploy the console, the landing, the help centre (apps/docs), the ops console (apps/operator) and/or Oversight (apps/oversight) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
 # (docs/staging.md → "Manual deploy (Actions down)"). Which URL shows what: docs/runbooks/review-loop.md.
 #
@@ -20,6 +20,9 @@
 #   bash tools/scripts/deploy-frontends.sh staging web        # landing only
 #   bash tools/scripts/deploy-frontends.sh staging docs       # help centre only (help.academorix.com)
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
+#   bash tools/scripts/deploy-frontends.sh staging oversight  # Oversight only (ACA-2864). STAGING ONLY: it is in
+#                                                             #   `staging all` and nowhere else; prod, dev, staging-aws
+#                                                             #   and preview refuse it (the production entry is off)
 #   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
 #                                                             #   routes on the sites zone, checked after: ACA-2095)
@@ -38,7 +41,7 @@
 # Run it from a CLEAN checkout of the commit you mean to ship (e.g. a worktree at origin/main).
 set -euo pipefail
 
-env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|sites|all] [--pr <n>] [--ensure-keys]}"
+env_name="${1:?usage: deploy-frontends.sh <staging|staging-aws|prod|dev|preview> [console|web|docs|operator|oversight|sites|all] [--pr <n>] [--ensure-keys]}"
 target="${2:-all}"
 [[ "$target" == --* ]] && target=all
 root="$(git rev-parse --show-toplevel)"
@@ -98,6 +101,12 @@ case "$env_name" in
   *) echo "environment must be staging, staging-aws, prod, dev or preview" >&2; exit 1 ;;
 esac
 app_env="$([[ $env_name == prod ]] && echo production || echo staging)"
+# Oversight (ACA-2864) goes to staging only. Its wrangler.jsonc has env dev, staging and production but no
+# staging-aws or preview, and its production entry stays OFF until the owner's pilot decision: asking for it
+# anywhere else stops here, before any key lookup, the typed-commit prompt, a build or a deploy.
+if [[ "$target" == oversight && "$env_name" != staging ]]; then
+  echo "oversight deploys to staging only (ACA-2864); $env_name has no oversight deploy" >&2; exit 1
+fi
 # The web console a flow returns to from the desktop app (src/lib/return-origin.ts): its own
 # default on staging and prod; elsewhere the build names this environment's console.
 web_console=""
@@ -316,6 +325,21 @@ deploy_operator() {
   (cd apps/operator && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
+deploy_oversight() {
+  # Oversight: a Vite SPA behind one Worker (apps/oversight/worker). Staging only (guarded above), so
+  # `wrangler_env` is always `--env staging` (Worker academorix-oversight-staging, workers.dev off, no
+  # routes: authority hosts are Cloudflare for SaaS custom hostnames added later). A PRODUCTION-mode
+  # build: the default is the demo (sample data), and check-no-fixtures --dist fails a build that holds
+  # any of it. The Worker holds no secret; its origins are passed here so they cannot drift from this
+  # environment: the API is staging's, and the sign-in host is the staging console, which serves
+  # /custom-host (services/lib/env-config.ts, staging authUrl).
+  echo "== oversight: build"
+  VITE_OVERSIGHT_MODE=production OVERSIGHT_BUILD_ID="$sha" vault pnpm --filter @academorix/oversight build
+  echo "== oversight: deploy"
+  (cd apps/oversight && vault pnpm exec wrangler deploy "${wrangler_env[@]}" \
+    --var "BUILD_ID:$sha" --var "API_ORIGIN:$api" --var "AUTH_ORIGIN:$console_url")
+}
+
 deploy_sites() {
   # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
   # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
@@ -369,6 +393,7 @@ step_work() {
   case "$name" in
     console) deploy_console ;;
     operator) deploy_operator ;;
+    oversight) deploy_oversight ;;
     landing) deploy_web ;;
     "help centre") deploy_docs ;;
     sites) deploy_sites ;;
@@ -397,18 +422,21 @@ run_step() {
 }
 
 case "$target" in
-  console | web | docs | operator | sites | all) ;;
-  *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
+  console | web | docs | operator | oversight | sites | all) ;;
+  *) echo "target must be console, web, docs, operator, oversight, sites or all" >&2; exit 1 ;;
 esac
 case "$target" in
   console) run_step console ;;
   web) run_step landing ;;
   docs) run_step "help centre" ;;
   operator) run_step operator ;;
+  oversight) run_step oversight ;;
   sites) run_step sites ;;
   all)
     run_step console
     if [[ $env_name != preview ]]; then run_step operator; fi
+    # Oversight (ACA-2864): staging only. Production is deliberately NOT here (off until the owner turns it on).
+    if [[ $env_name == staging ]]; then run_step oversight; fi
     run_step landing
     if [[ $env_name != preview ]]; then run_step "help centre"; fi ;;
 esac

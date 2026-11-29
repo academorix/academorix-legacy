@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -31,6 +32,9 @@ let bin;
 const STUB = `#!/usr/bin/env bash
 line="$(basename "$PWD") $(basename "$0") $*"
 printf '%s\\n' "$line" >> "$STUB_LOG"
+if [ -n "\${VITE_OVERSIGHT_MODE:-}" ]; then
+  printf '%s mode=%s build=%s\\n' "$line" "$VITE_OVERSIGHT_MODE" "\${OVERSIGHT_BUILD_ID:-}" >> "$STUB_LOG.env"
+fi
 if [ -n "\${STUB_DIRTY:-}" ] && printf '%s' "$line" | grep -Eq -- "$STUB_DIRTY"; then
   for f in \${STUB_DIRTY_FILES:-}; do printf '%s\\n' "// rewritten by the build" >> "$f"; done
 fi
@@ -61,7 +65,7 @@ before(() => {
   bin = join(tmp, "bin");
   mkdirSync(join(repo, "tools/scripts"), { recursive: true });
   copyFileSync(script, join(repo, "tools/scripts/deploy-frontends.sh"));
-  for (const app of ["console", "operator", "web", "docs", "sites"]) {
+  for (const app of ["console", "operator", "oversight", "web", "docs", "sites"]) {
     mkdirSync(join(repo, "apps", app), { recursive: true });
     writeFileSync(join(repo, "apps", app, "wrangler.jsonc"), "{}\n");
   }
@@ -103,7 +107,13 @@ function deploy(args, fail = "", env = {}) {
       ...env,
     },
   });
-  return { rc: r.status, out: r.stdout + r.stderr, calls: readFileSync(log, "utf8") };
+  const envLog = `${log}.env`;
+  return {
+    rc: r.status,
+    out: r.stdout + r.stderr,
+    calls: readFileSync(log, "utf8"),
+    oversightEnv: existsSync(envLog) ? readFileSync(envLog, "utf8") : "",
+  };
 }
 
 const summary = (out, step, rc) =>
@@ -112,7 +122,7 @@ const summary = (out, step, rc) =>
 test("all pass: every step reports rc=0 and the script exits 0", () => {
   const { rc, out, calls } = deploy(["staging", "all"]);
   assert.equal(rc, 0, out);
-  for (const step of ["console", "operator", "landing", "help centre", "host routes"])
+  for (const step of ["console", "operator", "oversight", "landing", "help centre", "host routes"])
     assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
   assert.match(out, /^== summary \(staging, [0-9a-f]+\): rc=0$/m);
   assert.match(calls, /^web pnpm exec opennextjs-cloudflare deploy --env staging$/m);
@@ -208,6 +218,69 @@ test("a failed academy sites build puts its next-env.d.ts back too", () => {
 test("an unknown target stops before any step", () => {
   const { rc, out, calls } = deploy(["staging", "nope"]);
   assert.equal(rc, 1, out);
-  assert.match(out, /target must be console, web, docs, operator, sites or all/);
+  assert.match(out, /target must be console, web, docs, operator, oversight, sites or all/);
   assert.doesNotMatch(calls, /build/);
+});
+
+// ACA-2864: Oversight goes to staging, and only staging.
+const STAGING_OVERSIGHT_DEPLOY =
+  /^oversight pnpm exec wrangler deploy --env staging --var BUILD_ID:[0-9a-f]+ --var API_ORIGIN:https:\/\/staging\.api\.academorix\.com --var AUTH_ORIGIN:https:\/\/staging\.console\.academorix\.com$/m;
+
+test("staging oversight deploys the staging Worker from a production-mode build", () => {
+  const { rc, out, calls, oversightEnv } = deploy(["staging", "oversight"]);
+  assert.equal(rc, 0, out);
+  assert.match(calls, /^repo pnpm --filter @academorix\/oversight build$/m);
+  assert.match(calls, STAGING_OVERSIGHT_DEPLOY);
+  // The demo is the build's default: the production mode and the commit id are passed explicitly.
+  assert.match(oversightEnv, /mode=production build=[0-9a-f]+$/m);
+  assert.doesNotMatch(oversightEnv, /mode=demo/);
+  assert.ok(summary(out, "oversight", 0), out);
+  // Only Oversight (and the host-routes check every staging run ends with) ran.
+  assert.doesNotMatch(calls, /@academorix\/(console|operator|web|docs|sites) build/);
+  assert.doesNotMatch(calls, /opennextjs-cloudflare/);
+});
+
+test("staging all includes oversight, between the ops console and the landing", () => {
+  const { rc, out, calls } = deploy(["staging", "all"]);
+  assert.equal(rc, 0, out);
+  assert.match(calls, STAGING_OVERSIGHT_DEPLOY);
+  assert.ok(summary(out, "oversight", 0), out);
+  const steps = out.matchAll(/^== (console|operator|oversight|landing|help centre): ok$/gm);
+  const order = Array.from(steps, (m) => m[1]);
+  assert.deepEqual(order, ["console", "operator", "oversight", "landing", "help centre"]);
+});
+
+test("a failed oversight build stops that step only", () => {
+  const { rc, out, calls } = deploy(["staging", "all"], "@academorix/oversight build$");
+  assert.equal(rc, 1, out);
+  assert.doesNotMatch(calls, /^oversight pnpm exec wrangler deploy/m);
+  assert.ok(summary(out, "oversight", 1), out);
+  for (const step of ["console", "operator", "landing", "help centre", "host routes"])
+    assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
+});
+
+test("production keeps oversight off: not in prod all, and refused before anything runs", () => {
+  const all = deploy(["prod", "all"]);
+  assert.equal(all.rc, 0, all.out);
+  assert.doesNotMatch(all.calls, /oversight/);
+  assert.doesNotMatch(all.out, /== oversight/);
+  const asked = deploy(["prod", "oversight"]);
+  assert.equal(asked.rc, 1, asked.out);
+  assert.match(asked.out, /oversight deploys to staging only \(ACA-2864\)/);
+  assert.match(asked.out, /prod has no oversight deploy/);
+  assert.equal(asked.calls, "", "refused before any command ran");
+});
+
+test("oversight is refused on dev, staging-aws and preview, and is not in their all", () => {
+  for (const args of [["dev"], ["staging-aws"], ["preview", "--pr", "7"]]) {
+    const asked = deploy([args[0], "oversight", ...args.slice(1)]);
+    assert.equal(asked.rc, 1, asked.out);
+    assert.match(asked.out, /oversight deploys to staging only/);
+    assert.equal(asked.calls, "", "refused before any command ran");
+  }
+  for (const env of ["dev", "staging-aws"]) {
+    const all = deploy([env, "all"]);
+    assert.equal(all.rc, 0, all.out);
+    assert.doesNotMatch(all.calls, /oversight/);
+  }
 });

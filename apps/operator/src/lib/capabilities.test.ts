@@ -9,6 +9,7 @@ const BILLING: OpsAction[] = [
   "credit",
   "coupon",
   "foundingOffer",
+  "stackingException",
   "countryReview",
 ];
 const CONFIG: OpsAction[] = ["flags", "platformSettings", "announcement"];

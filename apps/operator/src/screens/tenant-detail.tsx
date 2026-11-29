@@ -47,6 +47,7 @@ import { OpsDialogFrame, OpsReasonField } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { FoundingOfferSection } from "@/components/founding-offer";
+import { StackingSection } from "@/components/stacking-section";
 import { ModuleFlags } from "@/components/module-flags";
 import { canDo } from "@/lib/capabilities";
 import { creditAmountMinor } from "@/lib/credit-amount";
@@ -322,6 +323,8 @@ export function TenantDetailScreen() {
       </div>
 
       <FoundingOfferSection detail={d} />
+
+      <StackingSection detail={d} />
 
       <LiveMoney detail={d} />
 

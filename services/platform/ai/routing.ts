@@ -58,6 +58,7 @@ export const TIER_MAP: Readonly<Record<string, TextModelTier>> = {
   "family.thread-summary": "fast",
   "family.week": "fast",
   "workflow.family-weekly": "fast",
+  "workflow.morning-brief": "fast",
   "coach.player-summary": "fast",
   "coach.session-notes": "fast",
   "coach.assessment-wording": "fast",

@@ -327,6 +327,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "onboarding.guide": "setup.drafts",
   "workflow.coach-brief": "briefs.scheduled",
   "workflow.family-weekly": "briefs.scheduled",
+  // The morning brief (ACA-2736, assistant brief/runner.ts): a scheduled brief like the two above.
+  "workflow.morning-brief": "briefs.scheduled",
   // Operator-triggered term report drafts for a coach (workflows/term-reports.ts).
   "workflow.term-report": "athletes.drafts",
   // Match Day (plan §16): the coach's half-time talk points and the per-role reports a coach

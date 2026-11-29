@@ -420,6 +420,16 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description:
       "Removes their passkeys, authenticator app and backup codes and signs them out everywhere. Needs your own fresh second step and a reason; recorded in the audit log.",
   },
+  // Propose a staff member's new sign-in address (ACA-2771,
+  // services/platform/identity/email-change-proposal.ts): owners and admins of the whole academy,
+  // through "*". Role-only (role-only.ts): never in a custom role, a direct permission grant or an
+  // API key. The address changes only when the staff member confirms it from the new mailbox.
+  "staff.email.propose": {
+    group: "Staff",
+    label: "Propose a staff member's new sign-in email",
+    description:
+      "Sends a code to the new address; nothing changes until the staff member confirms it themselves. Needs your own fresh second step; recorded in the audit log.",
+  },
   // Workforce (services/academy/workforce): the duty rota, swaps, availability, leave and
   // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
   "workforce.view": {

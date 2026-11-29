@@ -163,6 +163,8 @@ export const PERMISSION_RISK = {
   "staff.photos.review": "L2",
   // ACA-2767: another person's sign-in factors removed and their sessions ended (access, hard to undo).
   "staff.security.reset": "L3",
+  // ACA-2771: proposes another person's sign-in address (they confirm it; access, reversible).
+  "staff.email.propose": "L2",
   "workforce.view": "L1",
   "workforce.self": "L1",
   "workforce.manage": "L3",

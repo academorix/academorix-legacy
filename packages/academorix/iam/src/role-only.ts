@@ -1,7 +1,7 @@
 import type { AcademorixPermission } from "./permissions";
 
 /*
- * Role-only permissions (ACA-2767): held only through the owner and admin roles ("*" in roles.ts),
+ * Role-only permissions (ACA-2767, ACA-2771): held only through the owner and admin roles ("*" in roles.ts),
  * never by anyone else. "Never granted to guests or by API key" reads, in this catalogue:
  *
  *   - a custom role never holds one (services/platform/iam custom-roles-core.ts `allowedInCustomRole`);
@@ -13,7 +13,11 @@ import type { AcademorixPermission } from "./permissions";
  * (identity/staff-factor-reset.ts): this list keeps the permission from being handed out, the endpoint
  * keeps a session that somehow carried it from acting.
  */
-export const ROLE_ONLY_PERMISSIONS: readonly AcademorixPermission[] = ["staff.security.reset"];
+export const ROLE_ONLY_PERMISSIONS: readonly AcademorixPermission[] = [
+  "staff.security.reset",
+  // ACA-2771: propose a staff member's new sign-in address (identity/email-change-proposal.ts).
+  "staff.email.propose",
+];
 
 /** The built-in roles that hold every role-only permission. */
 export const ROLE_ONLY_HOLDERS: readonly string[] = ["owner", "admin"];

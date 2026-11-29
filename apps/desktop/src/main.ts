@@ -48,9 +48,8 @@ import { appIdentity, parseAppEnv } from "./functions/app-env.function.ts";
 import { buildCsp } from "./functions/build-csp.function.ts";
 import { admitSender } from "./functions/check-sender.function.ts";
 import { classifyLink, consoleApexes, type Link } from "./functions/classify-link.function.ts";
-import { endSession, settlePendingEnd, type EndDeps } from "./functions/end-session.function.ts";
 import { sessionKeychain } from "./functions/keychain.function.ts";
-import { guardStart, openThenSettle, pendingEnd } from "./functions/pending-end.function.ts";
+import { guardStart, openThenSettle } from "./functions/pending-end.function.ts";
 import {
   appMenu,
   menuCommand,
@@ -66,6 +65,7 @@ import {
   type DataFilePort,
 } from "./functions/shell-state.function.ts";
 import { callDesktopSignOut, type FetchLike } from "./functions/sign-out-call.function.ts";
+import { sessionWiring } from "./functions/session-wiring.function.ts";
 import { mainWindowOptions } from "./functions/window-options.function.ts";
 import type { MenuRow, MenuState, ShellPrefs } from "./types/shell.type.ts";
 import type { TrayEntry } from "./types/today.type.ts";
@@ -364,24 +364,17 @@ async function start(): Promise<void> {
     (service, account) => new keyring.AsyncEntry(service, account),
   );
   const fetchFn: FetchLike = (url, init) => net.fetch(url, init);
-  const endDeps: EndDeps = {
-    readToken: () => keychain.token.get(),
-    clear: () => keychain.clear(),
-    setEnding: (on) => keychain.ending.set(on),
-    getEnding: () => keychain.ending.get(),
+  // The end-session flow, the launch's pending settle (bounded, counted, never looping) and the fail-closed token port:
+  // a token marked "to be ended" never reaches the page (functions/session-wiring.function.ts).
+  const auth = sessionWiring({
+    keychain,
     callSignOut: (token) => callDesktopSignOut(fetchFn, env.apiUrl, token),
-    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
-  };
-  // A sign-out an earlier run could not finish: settled beside the window (bounded), and failed tries are counted in a
-  // value-free file so the marker can never loop (functions/pending-end.function.ts).
-  const pending = pendingEnd({
-    settle: () => settlePendingEnd(endDeps),
-    hasMarker: () => keychain.ending.get(),
-    drop: () => keychain.clear(),
     files,
     wait: (ms) => new Promise((done) => setTimeout(done, ms)),
+    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
     warn,
   });
+  const { pending } = auth;
 
   await app.whenReady();
 
@@ -440,22 +433,9 @@ async function start(): Promise<void> {
     { handle: (channel, listener) => ipcMain.handle(channel, listener) },
     [
       ...authBridges({
-        keychain: {
-          ...keychain,
-          token: {
-            // The console's first ask for its session waits for the launch's settle (bounded by SETTLE_TIMEOUT_MS).
-            get: async () => {
-              await pending.launch();
-              return keychain.token.get();
-            },
-            set: (token) => keychain.token.set(token),
-          },
-        },
-        endSession: async () => {
-          await pending.reset();
-          return endSession(endDeps);
-        },
-        settle: () => pending.settle(),
+        keychain: auth.keychain,
+        endSession: auth.endSession,
+        settle: auth.settle,
         onSignedOut: () => {
           launcher.clear();
           // Signed out, the menu offers nothing that needs a session and the badge clears, even if the page reloads.

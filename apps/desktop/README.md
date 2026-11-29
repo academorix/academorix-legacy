@@ -175,7 +175,21 @@ At launch (CTO launch fix, 29 Nov; `functions/pending-end.function.ts`) a failed
   value-free warning; a successful settle, or a new sign-out, clears the count;
 - the **third** failure in a row **drops** the marker (token and marker wiped as far as the keychain lets; the server
   session expires on its own). A dropped marker the keychain keeps is never settled again, by the launch or `auth.settle`;
-- a `start()` that rejects still opens the window and logs only the error's kind (its class name).
+- a `start()` that rejects still opens the window and logs only the error's kind (its class name);
+- `auth.get_token` **fails closed** (CTO launch fix r2, `functions/session-wiring.function.ts`): after the settle,
+  whatever it came to (settled, timeout, failed, dropped, skipped), it answers **null** while the marker is set, and
+  also when the marker can't be read. A token marked "to be ended" is never handed to the page;
+- `auth.set_token` (a fresh sign-in) writes the new token first (a refused write leaves the old token marked), then
+  clears the marker (deleted, or overwritten with the cleared value `0` when the keychain keeps the entry) and the
+  settle count, so a marker an earlier run left (dropped or skipped) never locks the new sign-in out.
+
+Runbook notes (known limits, accepted by the CTO, 29 Nov):
+
+- Only the settle call is bounded: readFailures, hasMarker, drop() and the count write run outside the 10 s race; a hung keychain could stall get_token (the window still opens).
+- After a timeout, auth.settle can start a second settlePendingEnd while the late launch attempt still runs: two sign-out POSTs with the same token and two clears (harmless, idempotent server side).
+- If the data folder refuses writes the failure count never grows; the settle retries on every launch (bounded, harmless) and the drop never happens.
+- If start() rejects before openMainWindow is defined (only prefs.get and welcome.forget await before it, both catch), the rescue hits a TDZ error, is reported as "window ReferenceError" and no window opens.
+- A rescue after a rejection before the app:// protocol handler is registered could open a blank window; the 10 s timer is not cleared after an early success (harmless in Electron main).
 
 ## The launcher
 

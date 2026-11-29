@@ -9,9 +9,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { ENDING_ACCOUNT, TOKEN_ACCOUNT } from "../../constants/keychain.constant.ts";
-import { isTokenShaped, sessionKeychain, type SecretEntry } from "../keychain.function.ts";
+import {
+  ENDING_CLEARED,
+  isTokenShaped,
+  sessionKeychain,
+  type SecretEntry,
+} from "../keychain.function.ts";
 
-function fakeStore(locked = false) {
+function fakeStore(locked = false, refuseDelete = false) {
   const values = new Map<string, string>();
   const opened: string[] = [];
   const entry = (service: string, account: string): SecretEntry => {
@@ -25,7 +30,10 @@ function fakeStore(locked = false) {
       setPassword: async (v) => {
         values.set(id, v);
       },
-      deleteCredential: async () => values.delete(id),
+      deleteCredential: async () => {
+        if (refuseDelete) throw new Error("denied");
+        return values.delete(id);
+      },
     };
   };
   return { values, opened, entry };
@@ -81,4 +89,32 @@ test("a locked keychain reads as no token and no marker", async () => {
   const k = sessionKeychain("app.test", fakeStore(true).entry);
   assert.equal(await k.token.get(), null);
   assert.equal(await k.ending.get(), false);
+});
+
+test("held fails closed: a marker that is there or can't be read is held; none or the cleared value is not", async () => {
+  const s = fakeStore();
+  const k = sessionKeychain("app.test", s.entry);
+  assert.equal(await k.ending.held(), false);
+  await k.ending.set(true);
+  assert.equal(await k.ending.held(), true);
+  s.values.set("app.test/session-ending", "something else");
+  assert.equal(await k.ending.held(), true);
+  s.values.set("app.test/session-ending", ENDING_CLEARED);
+  assert.equal(await k.ending.held(), false);
+  assert.equal(await sessionKeychain("app.test", fakeStore(true).entry).ending.held(), true);
+});
+
+test("unmark deletes the marker, or overwrites it with the cleared value when the keychain keeps it", async () => {
+  const s = fakeStore();
+  const k = sessionKeychain("app.test", s.entry);
+  await k.ending.set(true);
+  await k.ending.unmark();
+  assert.equal(s.values.has("app.test/session-ending"), false);
+  const kept = fakeStore(false, true);
+  const kk = sessionKeychain("app.test", kept.entry);
+  await kk.ending.set(true);
+  await kk.ending.unmark();
+  assert.equal(kept.values.get("app.test/session-ending"), ENDING_CLEARED);
+  assert.equal(await kk.ending.held(), false);
+  assert.equal(await kk.ending.get(), false);
 });

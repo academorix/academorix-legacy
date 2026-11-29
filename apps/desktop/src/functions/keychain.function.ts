@@ -22,10 +22,29 @@ export interface SessionKeychain {
     get(): Promise<string | null>;
     set(token: string): Promise<void>;
   };
-  ending: { get(): Promise<boolean>; set(on: boolean): Promise<void> };
+  ending: {
+    /** The marker is "1" (false when it can't be read: the settle's view, which must never loop). */
+    get(): Promise<boolean>;
+    set(on: boolean): Promise<void>;
+    /**
+     * The fail-closed view the token port uses: true unless the marker is surely absent or cleared (no entry, or the
+     * cleared value). A marker that can't be read counts as held.
+     */
+    held(): Promise<boolean>;
+    /**
+     * A fresh sign-in's clear: deletes the marker; when the keychain refuses the delete, overwrites it with the cleared
+     * value so the new token stays readable. Throws only when the keychain refuses both.
+     */
+    unmark(): Promise<void>;
+  };
   /** Forgets the token and the marker together. */
   clear(): Promise<void>;
 }
+
+/** The marker's value while a session is to be ended. */
+export const ENDING_SET = "1";
+/** The value a fresh sign-in leaves when the keychain keeps the marker entry (it refused the delete). */
+export const ENDING_CLEARED = "0";
 
 /** A value that can be a session token: a non-empty printable string under the cap. */
 export const isTokenShaped = (value: unknown): value is string =>
@@ -59,14 +78,31 @@ export function sessionKeychain(service: string, entry: EntryFactory): SessionKe
     ending: {
       get: async () => {
         try {
-          return (await ending.getPassword()) === "1";
+          return (await ending.getPassword()) === ENDING_SET;
         } catch {
           return false;
         }
       },
       set: async (on) => {
-        if (on) await ending.setPassword("1");
+        if (on) await ending.setPassword(ENDING_SET);
         else await forget(ending);
+      },
+      held: async () => {
+        try {
+          const v = await ending.getPassword();
+          return v !== null && v !== ENDING_CLEARED;
+        } catch {
+          return true;
+        }
+      },
+      unmark: async () => {
+        try {
+          await forget(ending);
+          return;
+        } catch {
+          // The keychain kept the entry: overwrite its value below, so the new token is readable.
+        }
+        await ending.setPassword(ENDING_CLEARED);
       },
     },
     clear: async () => {

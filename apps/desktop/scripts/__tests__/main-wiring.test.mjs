@@ -13,6 +13,10 @@ import { test } from "node:test";
 import { DESKTOP_ROOT } from "../gen-bridge.mjs";
 
 const main = readFileSync(join(DESKTOP_ROOT, "src", "main.ts"), "utf8");
+const sessionWiringSource = readFileSync(
+  join(DESKTOP_ROOT, "src", "functions", "session-wiring.function.ts"),
+  "utf8",
+);
 
 test("the main window's closed event detaches the launcher, so a palette or route waits for the new window", () => {
   assert.match(
@@ -138,8 +142,19 @@ test("the window opens first: a pending sign-out never holds it back, and a fail
     main,
     /rescueWindow = \(\) => \{\s*if \(main && !main\.isDestroyed\(\)\) return;\s*started = true;\s*openMainWindow\(\);/,
   );
-  // The console's ask for its session waits for the launch's settle; a new sign-out starts a fresh count.
-  assert.match(main, /await pending\.launch\(\);\s*return keychain\.token\.get\(\);/);
-  assert.match(main, /await pending\.reset\(\);\s*return endSession\(endDeps\);/);
-  assert.match(main, /settle: \(\) => pending\.settle\(\),/);
+  // The auth bridges get the session wiring (its fail-closed token port is tested in session-wiring.function.test.ts).
+  assert.match(main, /const auth = sessionWiring\(\{\s*keychain,/);
+  assert.match(
+    main,
+    /keychain: auth\.keychain,\s*endSession: auth\.endSession,\s*settle: auth\.settle,/,
+  );
+  assert.doesNotMatch(main, /keychain: \{\s*\.\.\.keychain,/);
+  // The console's ask for its session waits for the launch's settle and never gets a marked token; a new sign-out
+  // starts a fresh count.
+  assert.match(
+    sessionWiringSource,
+    /await pending\.launch\(\);\s*if \(await keychain\.ending\.held\(\)\) return null;\s*return keychain\.token\.get\(\);/,
+  );
+  assert.match(sessionWiringSource, /await pending\.reset\(\);\s*return endSession\(endDeps\);/);
+  assert.match(sessionWiringSource, /settle: \(\) => pending\.settle\(\),/);
 });

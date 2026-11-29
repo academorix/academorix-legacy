@@ -47,6 +47,10 @@ function fakeKeychain() {
       set: async (on) => {
         state.ending = on;
       },
+      held: async () => state.ending,
+      unmark: async () => {
+        state.ending = false;
+      },
     },
     clear: async () => {
       state.token = null;

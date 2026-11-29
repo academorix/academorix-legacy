@@ -24,6 +24,7 @@ const TENANT_TABLES = [
   "assistant_channel_providers",
   "assistant_channel_consents",
   "assistant_channel_links",
+  "assistant_outside_approvals",
 ];
 
 describe("assistant migrations", () => {

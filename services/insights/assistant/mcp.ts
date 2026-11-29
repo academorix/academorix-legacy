@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 
 import { AI_CONNECTOR_TOOL_SCOPE, type AiPermissionId } from "@academorix/domain";
 import { api } from "encore.dev/api";
-import { ai, commerce, people } from "~encore/clients";
+import { ai, commerce, people, scheduling } from "~encore/clients";
 
 import { coded } from "../../lib/errors";
 import { getAuthData } from "~encore/auth";
@@ -38,6 +38,34 @@ import {
 } from "./connectors";
 import { billingFacts, familyNames } from "./context";
 import { aiPermissionsFor, NOT_PERMITTED } from "./permissions";
+import {
+  acceptsEventStream,
+  clientSupportsElicitation,
+  MCP_SESSION_HEADER,
+  rpcResponseMessage,
+  sseEvent,
+  SSE_KEEPALIVE,
+} from "./approvals/elicitation-rule";
+import {
+  ELICITATION_WAIT_MS,
+  OUTSIDE_DECLINED,
+  OUTSIDE_WRITES_OFF,
+  elicitationAllowed,
+  requesterKey,
+  type OutsideApprovalMode,
+  type OutsidePreview,
+  type OutsideRequester,
+} from "./approvals/outside-rule";
+import {
+  answerElicitation,
+  awaitOutsideDecision,
+  mcpSessionElicits,
+  openMcpSession,
+  openOutsideApproval,
+  outsideApprovalMode,
+  outsideApprovalsOn,
+  startElicitation,
+} from "./approvals/outside-store";
 import { APPROVE_IN_ACADEMORIX } from "./security/approval-source";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "./security/deputy-rules";
 import { guardModelFacts } from "./security/tool-output";
@@ -76,6 +104,18 @@ import { guardModelFacts } from "./security/tool-output";
  * grant the person gave this app (connectors.ts), sent as `X-Academorix-Connector`. tools/list
  * shows only the tools its scopes cover; a call outside them is refused; each call is audited.
  *
+ * Approvals the model can't fake (ACA-2723, `ai.approvals.outside`; off = exactly the above): a
+ * write's preview opens one pending approval bound to that exact preview (approvals/outside-*.ts)
+ * and tells the person ("waiting for your approval" push and inbox item). The person approves it
+ * in Academorix (the console's `/ai/approvals` card or the app's, never from the asking
+ * credential), or, where the academy's mode (`ai.approvals.mode`, read on the server) allows it
+ * and the client declared elicitation at `initialize` (the MCP session id the server issued), in
+ * the host's own elicitation form: the tool call then answers on an event stream, sends
+ * `elicitation/create` with the server's card, waits up to two minutes for the person and, once
+ * they approved, runs the write in the same call. The host's answer is a JSON-RPC response of its
+ * own (never tool input): only `accept` with the tick approves, on the asking connection, once.
+ * Mode `off`: outside assistants make no changes (no preview token is issued).
+ *
  * AI permissions (`ai.permissions`, plan §14; off = no change): each tool needs its permission
  * (MCP_TOOL_PERMISSION: reads `billing.read`, writes `billing.book`), resolved like the chat's —
  * the academy's `familyBilling` ceiling, the caller's grants, their own choice. tools/list leaves
@@ -110,6 +150,59 @@ interface RpcRequest {
   method: string;
   params?: Record<string, unknown>;
 }
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const rpcIdOf = (v: unknown): string | number | null | undefined => {
+  if (!isRecord(v) || !("id" in v)) return undefined;
+  const id = v.id;
+  return typeof id === "string" || typeof id === "number" ? id : null;
+};
+
+/** A JSON-RPC request or notification, or null when the message is not one. */
+function rpcRequestOf(v: unknown): RpcRequest | null {
+  if (!isRecord(v) || v.jsonrpc !== "2.0" || typeof v.method !== "string") return null;
+  const id = rpcIdOf(v);
+  return {
+    jsonrpc: "2.0",
+    ...(id === undefined ? {} : { id }),
+    method: v.method,
+    ...(isRecord(v.params) ? { params: v.params } : {}),
+  };
+}
+
+/**
+ * The transport around one message (the raw endpoint). An outside approval's elicitation needs the
+ * call's event stream (`stream`) and the MCP session id the client sends back (`mcpSession`).
+ */
+export interface McpTransport {
+  connectorToken?: string;
+  /** The `Mcp-Session-Id` the client sent. */
+  mcpSession?: string;
+  /** Called at `initialize` with a new session id to send back in `Mcp-Session-Id`. */
+  onSession?: (id: string) => void;
+  /** The call's event stream; null / absent when the client takes JSON only. */
+  stream?: McpStream | null;
+  /** Tests: the wait between reads while the person decides. */
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export interface McpStream {
+  /** Open the call's event stream (once) and send one server message; false when it can't. */
+  send(message: unknown): boolean;
+  /** A keep-alive comment while the person decides. */
+  keepAlive(): void;
+}
+
+/** The asking credential an approval is bound to (null = none: no outside approval is opened). */
+interface CallContext {
+  requester: OutsideRequester | null;
+  clientName: string | null;
+  transport: McpTransport;
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type RpcResponse =
   | { jsonrpc: "2.0"; id: string | number | null; result: unknown }
@@ -213,16 +306,99 @@ const arg = (args: Record<string, unknown>, k: string): string | undefined => {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
 };
 
+/** Outside approvals for this call: off (null), or on with the academy's mode read now. */
+async function outsidePolicy(
+  a: AuthData & { tenantID: string; userID: string },
+  ctx: CallContext,
+): Promise<OutsideApprovalMode | null> {
+  if (!ctx.requester || !(await outsideApprovalsOn(a))) return null;
+  return outsideApprovalMode(a);
+}
+
 async function askToConfirm(
   a: AuthData & { tenantID: string; userID: string },
+  ctx: CallContext,
+  mode: OutsideApprovalMode | null,
   tool: ToolName,
   args: Record<string, unknown>,
   subject: Record<string, unknown>,
   preview: string,
   structured: unknown,
+  card: OutsidePreview,
+  run: (yes: ConfirmedWrite) => Promise<ToolResult>,
 ): Promise<ToolResult> {
-  const { token } = await issueConfirmation(a, mcpBinding(tool, args, subject));
-  return waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
+  // The academy turned outside writes off: no token, nothing to approve.
+  if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
+  const binding = mcpBinding(tool, args, subject);
+  const { token, expiresAt } = await issueConfirmation(a, binding);
+  const waiting = waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
+  if (!mode || !ctx.requester) return waiting;
+  const opened = await openOutsideApproval(a, {
+    tool,
+    token,
+    tokenExpiresAt: expiresAt,
+    binding,
+    preview: card,
+    requester: ctx.requester,
+    clientName: ctx.clientName,
+  });
+  const stream = ctx.transport.stream;
+  const elicits =
+    !!stream && (await mcpSessionElicits(a, ctx.transport.mcpSession, requesterKey(ctx.requester)));
+  if (!stream || !elicitationAllowed(mode, { clientSupports: elicits, stepUpRequired: false }))
+    return waiting;
+  // The host shows the person the server's card; the answer comes back as its own message.
+  const el = await startElicitation(a, opened);
+  if (!stream.send({ jsonrpc: "2.0", id: el.id, method: "elicitation/create", params: el.params }))
+    return waiting;
+  const decided = await awaitOutsideDecision(a, opened.id, {
+    until: Date.now() + ELICITATION_WAIT_MS,
+    sleep: ctx.transport.sleep ?? pause,
+    tick: () => stream.keepAlive(),
+  });
+  if (decided === "declined") return text(OUTSIDE_DECLINED, { declined: true });
+  if (decided === "approved") {
+    const yes = await consumeConfirmation(a, token, binding);
+    if (yes) return run(yes);
+  }
+  return waiting;
+}
+
+/** The book card the person approves: their child's first name, the session and the quote. */
+async function bookingCard(
+  a: AuthData & { tenantID: string; userID: string },
+  booking: { sessionId: string; athleteId: string },
+  q: Parameters<typeof quoteText>[0],
+): Promise<OutsidePreview> {
+  const as = { authData: a };
+  const [fam, ev] = await Promise.all([
+    people.family(as).catch(() => null),
+    scheduling.event({ id: booking.sessionId }, as).catch(() => null),
+  ]);
+  const child = fam?.children.find((c) => c.athlete.id === booking.athleteId)?.athlete.firstName;
+  const amount = quoteAmount(q);
+  return {
+    title: child ? `Book a session for ${child}?` : "Book this session?",
+    lines: [
+      ...(ev ? [`${ev.team.name}: ${ev.event.title}, starts ${ev.event.startsAt}`] : []),
+      quoteText(q),
+    ],
+    amount: amount ? { amountMinor: amount.amountMinor, currency: amount.currency } : null,
+  };
+}
+
+/** The cancel card: the child's first name and what cancelling does. */
+async function cancelCard(
+  a: AuthData & { tenantID: string; userID: string },
+  athleteId: string,
+): Promise<OutsidePreview> {
+  const fam = await people.family({ authData: a }).catch(() => null);
+  const child = fam?.children.find((c) => c.athlete.id === athleteId)?.athlete.firstName;
+  return {
+    title: child ? `Cancel ${child}'s booking?` : "Cancel this booking?",
+    lines: [CANCEL_PREVIEW],
+    amount: null,
+  };
 }
 
 /** A pending write as the outside assistant sees it: the preview and the id it waits under. */
@@ -278,6 +454,7 @@ async function callTool(
   a: AuthData & { tenantID: string; userID: string },
   name: string,
   args: Record<string, unknown>,
+  ctx: CallContext = { requester: null, clientName: null, transport: {} },
 ): Promise<ToolResult> {
   const as = { authData: a };
   switch (name as ToolName) {
@@ -351,6 +528,9 @@ async function callTool(
       const quoted = quoteAmount(q);
       const subject = bookingSubject(booking, quoted);
       const ask = `Book this session? ${quoteText(q)}`;
+      const mode = await outsidePolicy(a, ctx);
+      // Switched off since the preview: an earlier token books nothing either.
+      if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
       const yes = await mcpApproval(a, "book_session", args, subject);
       if (yes === "waiting")
         return waitingResult(
@@ -358,9 +538,24 @@ async function callTool(
           `${ask}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
           q,
         );
-      if (!yes) return askToConfirm(a, "book_session", args, subject, ask, q);
-      const b = await runBooking(a, booking, quoted, yes);
-      return text(`Booked (${b.id}).`, writeResult(b));
+      const book = async (confirmed: ConfirmedWrite) => {
+        const b = await runBooking(a, booking, quoted, confirmed);
+        return text(`Booked (${b.id}).`, writeResult(b));
+      };
+      if (!yes)
+        return askToConfirm(
+          a,
+          ctx,
+          mode,
+          "book_session",
+          args,
+          subject,
+          ask,
+          q,
+          mode ? await bookingCard(a, booking, q) : { title: ask, lines: [], amount: null },
+          book,
+        );
+      return book(yes);
     }
     case "cancel_booking": {
       const bookingId = arg(args, "bookingId");
@@ -368,8 +563,10 @@ async function callTool(
       // C9: no cancel through an outside AI assistant for a child without AI consent. Checked on
       // every call, so the preview is never shown and an earlier token cancels nothing once the
       // consent is gone. Someone else's booking answers not found before any consent is read.
-      await assertCancelAllowed(a, bookingId);
+      const athleteId = await assertCancelAllowed(a, bookingId);
       const subject = cancelSubject(bookingId);
+      const mode = await outsidePolicy(a, ctx);
+      if (mode === "off") return toolError(OUTSIDE_WRITES_OFF);
       const yes = await mcpApproval(a, "cancel_booking", args, subject);
       if (yes === "waiting")
         return waitingResult(
@@ -377,10 +574,26 @@ async function callTool(
           `${CANCEL_PREVIEW}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
           { bookingId },
         );
+      const cancel = async (confirmed: ConfirmedWrite) => {
+        const b = await runCancel(a, bookingId, confirmed);
+        return text(`Cancelled (${b.id}).`, writeResult(b));
+      };
       if (!yes)
-        return askToConfirm(a, "cancel_booking", args, subject, CANCEL_PREVIEW, { bookingId });
-      const b = await runCancel(a, bookingId, yes);
-      return text(`Cancelled (${b.id}).`, writeResult(b));
+        return askToConfirm(
+          a,
+          ctx,
+          mode,
+          "cancel_booking",
+          args,
+          subject,
+          CANCEL_PREVIEW,
+          { bookingId },
+          mode
+            ? await cancelCard(a, athleteId)
+            : { title: CANCEL_PREVIEW, lines: [], amount: null },
+          cancel,
+        );
+      return cancel(yes);
     }
     default:
       throw new RpcError(-32602, `Unknown tool: ${name}`);
@@ -397,19 +610,48 @@ class RpcError extends Error {
 }
 
 /**
+ * The host's answer to an `elicitation/create` the server sent (ACA-2723): recorded only on the
+ * connection that was asked, for the person's own pending approval, once (outside-store.ts).
+ */
+async function answerReply(
+  a: AuthData,
+  reply: NonNullable<ReturnType<typeof rpcResponseMessage>>,
+  opts: McpTransport,
+): Promise<void> {
+  const tenantID = a.tenantID;
+  if (!tenantID || !a.userID) return;
+  const caller = { ...a, tenantID, userID: a.userID };
+  if (!(await ai.availability({ authData: a })).on) return;
+  let requester: OutsideRequester | null = null;
+  if (await connectorsOn(caller)) {
+    const g = await liveConnectorGrant(caller, opts.connectorToken);
+    requester = g ? { kind: "connector", grantId: g.id } : null;
+  } else if (a.sessionID) requester = { kind: "session", sessionId: a.sessionID };
+  if (!requester) return;
+  await answerElicitation(caller, reply, requesterKey(requester));
+}
+
+/**
  * One JSON-RPC message → its response (null for a notification). Product errors from a tool
  * (not found, refused, permission) come back as a tool result with `isError`, as MCP expects.
  */
 export async function handleMcp(
   a: AuthData,
-  msg: RpcRequest,
-  opts: { connectorToken?: string } = {},
+  input: unknown,
+  opts: McpTransport = {},
 ): Promise<RpcResponse | null> {
-  const id = msg.id ?? null;
-  const isNotification = msg.id === undefined;
+  // The host's answer to an elicitation (a JSON-RPC response of its own, never tool input).
+  const reply = rpcResponseMessage(input);
+  if (reply && (await outsideApprovalsOn(a))) {
+    await answerReply(a, reply, opts).catch(() => undefined);
+    return null;
+  }
+  const rawId = rpcIdOf(input);
+  const id = rawId ?? null;
+  const isNotification = rawId === undefined;
   try {
-    if (msg?.jsonrpc !== "2.0" || typeof msg.method !== "string")
-      throw new RpcError(-32600, "Invalid request");
+    const msg = rpcRequestOf(input);
+    if (!msg) throw new RpcError(-32600, "Invalid request");
     if (!a.tenantID || !a.userID) throw new RpcError(-32001, "Sign in to an academy first");
     const caller = a as AuthData & { tenantID: string; userID: string };
     /** The person's consent for this app while `ai.connectors.consent` is on; null = not in force. */
@@ -440,9 +682,24 @@ export async function handleMcp(
       const p = (MCP_TOOL_PERMISSION as Readonly<Record<string, AiPermissionId | undefined>>)[tool];
       return !allowed || (!!p && allowed.has(p));
     };
+    /** The credential asking: a connector grant, else the person's own session (ACA-2723). */
+    const requester: OutsideRequester | null = grant
+      ? { kind: "connector", grantId: grant.id }
+      : a.sessionID
+        ? { kind: "session", sessionId: a.sessionID }
+        : null;
+    const ctx: CallContext = { requester, clientName: grant?.clientName ?? null, transport: opts };
     let result: unknown;
     switch (msg.method) {
       case "initialize":
+        // A client that declared elicitation gets an MCP session id to send back (ACA-2723).
+        if (
+          requester &&
+          opts.onSession &&
+          clientSupportsElicitation(msg.params) &&
+          (await outsideApprovalsOn(a))
+        )
+          opts.onSession(await openMcpSession(caller, requesterKey(requester), true));
         result = {
           protocolVersion: MCP_PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },
@@ -491,7 +748,7 @@ export async function handleMcp(
           await recordConnectorUse(caller, grant, name);
         }
         try {
-          result = await callTool(caller, name, args);
+          result = await callTool(caller, name, args, ctx);
         } catch (e) {
           if (e instanceof RpcError) throw e;
           result = toolError(e instanceof Error ? e.message : "The request failed");
@@ -530,12 +787,44 @@ async function readBody(req: IncomingMessage): Promise<string> {
 export const mcp = api.raw(
   { expose: true, auth: true, method: "POST", path: "/assistant/mcp", sensitive: true },
   async (req, res) => {
+    /** The MCP session id issued at `initialize` (ACA-2723), sent back in `Mcp-Session-Id`. */
+    let session: string | null = null;
+    /** The call answers on an event stream once an elicitation went out on it. */
+    let streaming = false;
+    const sessionHeader = (): Record<string, string> =>
+      session ? { [MCP_SESSION_HEADER]: session } : {};
     const send = (status: number, body: unknown) => {
+      if (streaming) {
+        if (body !== null && !res.writableEnded) res.write(sseEvent(body));
+        res.end();
+        return;
+      }
       res.writeHead(status, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "private, no-store",
+        ...sessionHeader(),
       });
       res.end(body === null ? "" : JSON.stringify(body));
+    };
+    const acceptsStream = acceptsEventStream(req.headers.accept);
+    const stream: McpStream = {
+      send: (message) => {
+        if (!acceptsStream || res.writableEnded) return false;
+        if (!streaming) {
+          res.writeHead(200, {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "private, no-store",
+            "X-Accel-Buffering": "no",
+            ...sessionHeader(),
+          });
+          streaming = true;
+        }
+        res.write(sseEvent(message));
+        return true;
+      },
+      keepAlive: () => {
+        if (streaming && !res.writableEnded) res.write(SSE_KEEPALIVE);
+      },
     };
     const a = getAuthData() as AuthData | null;
     if (!a)
@@ -563,9 +852,18 @@ export const mcp = api.raw(
       });
     const header = req.headers[CONNECTOR_HEADER];
     const connectorToken = typeof header === "string" ? header.trim() : undefined;
-    const r = await handleMcp(a, parsed as RpcRequest, { connectorToken });
+    const sessionIn = req.headers[MCP_SESSION_HEADER];
+    const r = await handleMcp(a, parsed, {
+      connectorToken,
+      mcpSession: typeof sessionIn === "string" ? sessionIn.trim() : undefined,
+      onSession: (id) => {
+        session = id;
+      },
+      stream,
+    });
     if (!r) {
-      res.writeHead(202);
+      if (streaming) return send(200, null);
+      res.writeHead(202, sessionHeader());
       res.end();
       return;
     }

@@ -20,7 +20,8 @@ import type { DraftChecks } from "./checks";
  * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql), auto
  * story drafts (11_story_drafts.up.sql), the academy's chat channel providers
  * (17_channel_providers.up.sql), channel consent records and channel links
- * (18_channel_consents.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
+ * (18_channel_consents.up.sql), approvals for writes outside assistants ask for
+ * (23_outside_approvals.up.sql) and the platform tours Ops manages (15_platform_guides.up.sql;
  * GLOBAL by design, no tenant column: access is code-enforced in guides-platform.ts).
  */
 
@@ -311,6 +312,43 @@ export const AssistantConnectorSwitchRow = defineEntity({
   },
 });
 
+/**
+ * A write an outside assistant asked for, waiting for the person's approval (ACA-2723,
+ * 23_outside_approvals.up.sql): bound to the exact preview, single use, ten minutes at most. The
+ * confirmation token and the asking credential are stored only as hashes; the card only while
+ * the approval waits.
+ */
+export const AssistantOutsideApprovalRow = defineEntity({
+  name: "AssistantOutsideApprovalRow",
+  tableName: "assistant_outside_approvals",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiOutsideApproval"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** mcp */
+    channel: p.text(),
+    tool: p.text(),
+    clientName: p.text().nullable(),
+    /** Hash of the asking credential (approvals/outside-rule.ts `requesterKey`). */
+    requester: p.text(),
+    oauthGrantId: p.text().nullable(),
+    stepUpRequired: p.boolean().default(false),
+    tokenHash: p.text(),
+    previewHash: p.text(),
+    previewTitle: p.text().nullable(),
+    previewLines: p.array().columnType("text[]").nullable(),
+    previewAmountMinor: p.bigint("number").nullable(),
+    previewCurrency: p.text().nullable(),
+    /** pending | approved | declined | expired */
+    state: p.text(),
+    decidedSource: p.text().nullable(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    decidedAt: ts().nullable(),
+  },
+});
+
 export const AssistantSavedGuideRow = defineEntity({
   name: "AssistantSavedGuideRow",
   tableName: "assistant_saved_guides",
@@ -442,6 +480,7 @@ export const ENTITIES = [
   AssistantChannelConsentRow,
   AssistantChannelLinkRow,
   AssistantConnectorSwitchRow,
+  AssistantOutsideApprovalRow,
   AssistantSavedGuideRow,
   AssistantPlatformGuideRow,
   MatchReportRow,

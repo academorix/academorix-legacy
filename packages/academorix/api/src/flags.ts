@@ -1283,6 +1283,16 @@ export const CAPABILITY_FLAGS = {
    * Production waits for the switch-on gates. Read on every use: off = every staff scope stops.
    */
   "ai.connectors.staff": offEverywhere("Academorix AI: staff connect outside assistants", true),
+  /**
+   * Approvals the model can't fake (ACA-2723, services/insights/assistant/approvals/outside-*): a
+   * write an outside assistant previews opens one pending approval bound to that exact preview; the
+   * person approves it in Academorix (console `/ai/approvals`, the app's Approvals screen, opened
+   * from the "waiting for your approval" push) or, where the academy's `ai.approvals.mode` allows
+   * it, in the host's MCP elicitation form. Off = outside writes stay at the preview, exactly as
+   * before. Off in every environment and out of every all-on list; staging turns it on for the demo
+   * academy only. Production waits for the switch-on gates.
+   */
+  "ai.approvals.outside": offEverywhere("Academorix AI: approvals for outside assistants", true),
   /** Persona additions (§2, phase 4 column): one switch per persona. */
   "ai.personas.coach": onFromLaunch("Academorix AI: coach additions (phase 4)", true),
   "ai.personas.family": onFromLaunch("Academorix AI: family additions (phase 4)", true),

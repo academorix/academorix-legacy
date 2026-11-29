@@ -539,6 +539,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "kill switch for staff connector grants (threat model R-6); off in production until the AI day-1 switch-on gates (ACA-2716)",
   },
+  "ai.approvals.outside": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "kill switch for approvals of outside assistants' writes (threat SA); off in production until the AI day-1 switch-on gates (ACA-2723)",
+  },
   "ai.oauth": {
     owner: "ai",
     permanent: true,

@@ -69,6 +69,8 @@ export type AuditTargetType =
   // an outside AI app's consent to read the member's data; a guide the assistant saved
   | "ai_connector_grant"
   | "ai_saved_guide"
+  // a write an outside AI app asked for, waiting for (or past) the member's approval (ACA-2723)
+  | "ai_outside_approval"
   // a member's switch for one assistant chat channel or the morning brief (id = the channel)
   | "ai_channel"
   // a member account (services/platform/identity): the id only, never the name or email
@@ -274,6 +276,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ai_workflow: "AI workflow",
   ai_connector_grant: "AI app connection",
   ai_saved_guide: "Saved guide",
+  ai_outside_approval: "Outside AI app approval",
   ai_channel: "AI chat channel",
   user: "Member",
   medical_card: "Medical card",
@@ -1268,6 +1271,32 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   // The assistant saved an app guide for the member: app and step count only (guides.ts)
   "assistant.guide_saved": a("AI guide saved", "settings", "ai_saved_guide", "create"),
+  // A write an outside assistant asked for and the person's approval of it (ACA-2723): ids, the
+  // tool, the control and the outcome or reason only, never the card (approvals/outside-store.ts).
+  "assistant.outside_approval_requested": a(
+    "Outside AI app asked for approval",
+    "settings",
+    "ai_outside_approval",
+    "create",
+  ),
+  "assistant.outside_approval_approved": a(
+    "Outside AI app change approved",
+    "settings",
+    "ai_outside_approval",
+    "update",
+  ),
+  "assistant.outside_approval_declined": a(
+    "Outside AI app change declined",
+    "settings",
+    "ai_outside_approval",
+    "update",
+  ),
+  "assistant.outside_approval_refused": a(
+    "Outside AI app approval refused",
+    "settings",
+    "ai_outside_approval",
+    "view",
+  ),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),

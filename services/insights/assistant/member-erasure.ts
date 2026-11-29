@@ -11,6 +11,7 @@ import {
   AssistantConnectorGrantRow,
   AssistantSavedGuideRow,
   AssistantMessageRow,
+  AssistantOutsideApprovalRow,
   AssistantRequestRow,
   AssistantThreadRow,
   AssistantWaitlistRow,
@@ -26,7 +27,8 @@ import { getOrm } from "./orm";
  * conversations (threads and their messages), their AI drafts and the feedback on them,
  * feedback they gave, their scheduled-workflow opt-ins and run records, and the consents they
  * gave outside assistants (connector grants), their chat channel links and channel consent records
- * (ACA-2755), and the match report drafts they made that no coach
+ * (ACA-2755), the approvals outside assistants asked them for (ACA-2723), and the match report
+ * drafts they made that no coach
  * approved (an approved report is the academy's record families read; it keeps ids only for who
  * made and approved it, and goes with its own retention). Idempotent (a redelivery deletes
  * nothing).
@@ -74,6 +76,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         // Their chat channel links and the consent records of their channel switches (ACA-2755).
         out.channels += await em.nativeDelete(AssistantChannelLinkRow, { userId: msg.userId });
         await em.nativeDelete(AssistantChannelConsentRow, { userId: msg.userId });
+        // The approvals they were asked for by outside assistants (ACA-2723).
+        await em.nativeDelete(AssistantOutsideApprovalRow, { userId: msg.userId });
         // Guides they saved stay with the academy (no personal data in them); their name goes.
         await em.nativeUpdate(
           AssistantSavedGuideRow,

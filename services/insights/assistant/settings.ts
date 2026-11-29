@@ -8,6 +8,12 @@ import {
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import {
+  DEFAULT_OUTSIDE_APPROVAL_MODE,
+  OUTSIDE_APPROVAL_MODE_KEY,
+  outsideApprovalModeError,
+} from "./approvals/outside-rule";
+
 /*
  * assistant's settings (spec 049 Definitions File: data and pure validators only, never an Encore
  * primitive; the Settings Service's registry and `pnpm settings:gen` import it).
@@ -34,6 +40,10 @@ import { defineSettings } from "@academorix/settings";
  *
  *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
  *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14)
+ *   ai.approvals.mode        how the person approves a change an outside assistant asked for
+ *                            (ACA-2723, read on the server at every request and press):
+ *                            elicitation_or_app (the host's own form or Academorix, default),
+ *                            app_only (Academorix only) or off (outside assistants change nothing)
  *   stories.autoPublishScoreCards   auto stories (plan ai-full-scope §17, read by
  *                            stories/generator.ts): a score card with no child in it (no tag, no
  *                            photo, no name) posts to the team's community stories without waiting
@@ -236,6 +246,31 @@ export default defineSettings("assistant", {
     keywords: ["ai", "academy", "features", "web search", "studio", "briefs"],
     order: 8,
     ui: { customPage: "sidekick" },
+  },
+  [OUTSIDE_APPROVAL_MODE_KEY]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "academy",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "enum",
+    default: DEFAULT_OUTSIDE_APPROVAL_MODE,
+    validate: outsideApprovalModeError,
+    i18n: {
+      label: "setting.ai.approvals.mode",
+      description: "setting.ai.approvals.mode.description",
+    },
+    keywords: ["ai", "approvals", "outside assistants", "mcp", "elicitation", "connected apps"],
+    order: 10,
+    ui: {
+      customPage: "sidekick",
+      options: [
+        { id: "elicitation_or_app", i18n: "setting.option.aiApprovalMode.elicitation_or_app" },
+        { id: "app_only", i18n: "setting.option.aiApprovalMode.app_only" },
+        { id: "off", i18n: "setting.option.aiApprovalMode.off" },
+      ],
+    },
   },
   "stories.autoPublishScoreCards": {
     type: "boolean",

@@ -13,10 +13,12 @@ import {
   aliasSpecPairs,
   applyApp,
   cssRefs,
+  folderRenames,
   escapedSpecPairs,
   pendingFixups,
   pendingMoves,
   replaceEscapedSpecs,
+  replaceFolderPaths,
   replaceQuotedSpecs,
   replacePathTokens,
   rewriteRelativeRefs,
@@ -428,6 +430,22 @@ test("literalRefs maps a relative folder prefix, from a moved file or to a moved
   assert.match(r.text, /const C = "\.\.\/\.\.\/src\/constants\/content";/);
   assert.match(r.text, /const D = "\.\.\/\.\.\/packages\/domain\/src";/);
   assert.match(r.text, /import x from "\.\.\/lib\/content";/);
+});
+
+test("folderRenames and replaceFolderPaths rename a folder that moved whole, and what is below it", () => {
+  const pairs = folderRenames("/r", "apps/x", ["lib/content", "lib"], (d) =>
+    d === "lib/content" ? "/r/apps/x/src/constants/content" : undefined,
+  );
+  assert.deepEqual(pairs, [["apps/x/lib/content", "apps/x/src/constants/content"]]);
+  const r = replaceFolderPaths(
+    "paths: apps/x/lib/content/** and apps/x/lib/content, not apps/x/lib/content-old or apps/x/lib/contents\n",
+    pairs,
+  );
+  assert.equal(
+    r.text,
+    "paths: apps/x/src/constants/content/** and apps/x/src/constants/content, not apps/x/lib/content-old or apps/x/lib/contents\n",
+  );
+  assert.equal(r.count, 2);
 });
 
 test("cssRefs finds @import, @source and url()", () => {

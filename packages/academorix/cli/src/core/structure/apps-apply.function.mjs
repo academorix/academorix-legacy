@@ -448,6 +448,32 @@ export function replaceQuotedSpecs(text, pairs) {
   return { text: out, count };
 }
 
+/** `[old, new]` repo paths of the gone folders that moved whole (`newOfDir(rel)` gives the new absolute folder or undefined). */
+export function folderRenames(repoRoot, appRel, goneDirs, newOfDir) {
+  const pairs = [];
+  for (const d of goneDirs) {
+    const to = newOfDir(d);
+    if (to) pairs.push([`${appRel}/${d}`, posix(relative(repoRoot, to))]);
+  }
+  return pairs.sort((a, b) => b[0].length - a[0].length);
+}
+
+/** Replaces repo paths of moved folders (and of anything below them), never a longer name: `…/content-x` stays. */
+export function replaceFolderPaths(text, pairs) {
+  if (!pairs.length) return { text, count: 0 };
+  const map = new Map(pairs);
+  const re = new RegExp(
+    `(?<![\\w@-])(?:${pairs.map(([from]) => escapeRe(from)).join("|")})(?![\\w-]|\\.[\\w])`,
+    "g",
+  );
+  let count = 0;
+  const out = text.replace(re, (hit) => {
+    count += 1;
+    return map.get(hit) ?? hit;
+  });
+  return { text: out, count };
+}
+
 const TEXT_EXT =
   /\.(?:[cm]?[jt]sx?|json|jsonc|ya?ml|md|mdx|css|html|sh|toml|txt|swift|py|rb|kt|gradle|plist|xml)$/;
 
@@ -641,6 +667,22 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
       if (f.startsWith(`${appRel}/`)) continue;
       const p = join(repoRoot, f);
       const r = replacePathTokens(readFileSync(p, "utf8"), crossPairs, name);
+      if (!r.count) continue;
+      writeFileSync(p, r.text);
+      touched.add(p);
+      report.strings += r.count;
+    }
+    // a folder that moved as a whole is renamed wherever the repo names it (an old `apps/<app>/lib/<folder>` path)
+    const folderPairs = folderRenames(repoRoot, appRel, [...gone], (d) => {
+      const abs = join(appDir, d);
+      return whole(abs) ? newOf(abs) : undefined;
+    });
+    for (const f of candidates(
+      repoRoot,
+      folderPairs.map((p) => p[0]),
+    )) {
+      const p = join(repoRoot, f);
+      const r = replaceFolderPaths(readFileSync(p, "utf8"), folderPairs);
       if (!r.count) continue;
       writeFileSync(p, r.text);
       touched.add(p);

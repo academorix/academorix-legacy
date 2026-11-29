@@ -1,10 +1,16 @@
 import {
+  ATTESTATION_KEYS,
+  ATTESTATIONS,
+  attestationChange,
+  attestationStatus,
+  attestationWriteProblem,
   FLAG_CATALOGUE,
   flagValueProblem,
   isTypeModule,
   isVersion,
   overrideRefusal,
   TYPE_MODULES,
+  type AttestationStatus,
   type ConfigPlatform,
   type FlagLayer,
   type PlatformStatus,
@@ -30,11 +36,14 @@ import {
   effectiveFlags,
   flagEnv,
   inLayer,
+  globalOverrides,
   isPlatform,
+  latestAttestationRows,
   listOverrides,
   platformStatus,
   releasePolicies,
   tenantOverrides,
+  writeAttestation,
   writeOverride,
   writePlatformStatus,
   writeReleasePolicy,
@@ -50,6 +59,12 @@ import {
  *   POST /internal/config/release-policy    one platform's minimum / force-update versions
  *   POST /internal/config/status            operational | maintenance (+ message, until)
  *   POST /internal/config/history           flag override history, or release / status history
+ *   POST /internal/config/attestations      the attestation flags: status and newest record
+ *
+ * An attestation flag (`ATTESTATIONS` in @academorix/api, ACA-2587) is switched on only with the
+ * version of the statement the operator confirmed (`attestedVersion`, the version in force); the
+ * write appends a `flag_attestations` row (who, when, which version) in the same transaction, and
+ * switching it off appends a withdrawal. It reads on only while that record holds (store.ts).
  *
  * Who may make which change (roster capability), the fresh second factor and the reason of a
  * flag (its length is the platform rule `ops.reason.*`, read by support) are decided where the
@@ -85,6 +100,18 @@ export interface WriteOverrideRequest extends Idem {
   /** The new value (catalogue type), or null to remove the override. */
   value: boolean | number | string | null;
   reason: string;
+  /**
+   * An attestation flag (`ATTESTATIONS`, ACA-2587) switched on: the version of the statement the
+   * operator was shown and confirmed. Required then, and it must be the version in force.
+   */
+  attestedVersion?: string;
+}
+
+/** The attestation row a write appended (ids and the version only). */
+export interface WrittenAttestation {
+  id: string;
+  state: "attested" | "withdrawn";
+  version: string;
 }
 
 export interface WriteOverrideResult {
@@ -93,6 +120,8 @@ export interface WriteOverrideResult {
   key: string;
   before: boolean | number | string | null;
   after: boolean | number | string | null;
+  /** The attestation row this write appended; null for every other flag, or when none was due. */
+  attestation: WrittenAttestation | null;
 }
 
 const scalar = (v: unknown): boolean | number | string | null =>
@@ -147,6 +176,24 @@ async function communityGate(
 export const GLOBAL_GEO_NEEDS_ASSESSMENT =
   "Inference in any geography needs the AI assessment revised first: turn on ai.anthropic.globalAssessed";
 
+/** ACA-2587: an attestation switched on names the version of the statement confirmed. */
+export const ATTESTATION_VERSION_REQUIRED =
+  "Confirm the attestation statement: switching this on records the version you confirmed";
+
+/** ACA-2587: the statement changed since the console loaded it. */
+export const ATTESTATION_VERSION_STALE =
+  "The attestation statement has a newer version. Reload the flags, read it, and confirm again";
+
+/** The attestation row a write appends (`attestationChange`), with its id; null when none is due. */
+function attestationRowDue(
+  key: string,
+  before: unknown,
+  value: unknown,
+): WrittenAttestation | null {
+  const change = attestationChange(key, before, value);
+  return change ? { id: uuidv7(), ...change } : null;
+}
+
 export const setFlagOverride = api(
   {
     expose: false,
@@ -200,6 +247,21 @@ export const setFlagOverride = api(
             GLOBAL_GEO_NEEDS_ASSESSMENT,
           );
       }
+      // ACA-2587: switching an attestation on records the version of the statement confirmed;
+      // a console showing an older statement is refused, so it reloads and shows the new one.
+      const attestationProblem = attestationWriteProblem(req.key, req.value, req.attestedVersion);
+      if (attestationProblem === "version_required")
+        throw withCode(
+          APIError.invalidArgument(ATTESTATION_VERSION_REQUIRED).withDetails({
+            fields: [{ field: "attestedVersion", message: ATTESTATION_VERSION_REQUIRED }],
+          }),
+          "config_attestation_version_required",
+        );
+      if (attestationProblem === "version_stale")
+        throw coded.failedPrecondition(
+          "config_attestation_version_stale",
+          ATTESTATION_VERSION_STALE,
+        );
       const who = subjectOf(req);
       await communityGate(a, req, who.tenantID);
       return idempotent(
@@ -211,25 +273,40 @@ export const setFlagOverride = api(
           key: req.idempotencyKey,
         },
         async (): Promise<WriteOverrideResult> => {
-          const { before } = await inLayer(req.layer, who.tenantID, (em) =>
-            writeOverride(em, {
+          const actorUuid = fromPublicId("user", a.userID);
+          const historyId = uuidv7();
+          const { before, attestation } = await inLayer(req.layer, who.tenantID, async (em) => {
+            const written = await writeOverride(em, {
               layer: req.layer,
               tenantUuid: who.tenantID ? fromPublicId("tenant", who.tenantID) : null,
               userUuid: who.userUuid,
               key: req.key,
               value: req.value,
-              actorUuid: fromPublicId("user", a.userID),
+              actorUuid,
               reason,
               idempotencyKey: req.idempotencyKey,
-              historyId: uuidv7(),
-            }),
-          );
+              historyId,
+            });
+            // The attestation row joins the same transaction: who, when, which version.
+            const due = attestationRowDue(req.key, written.before, req.value);
+            if (due)
+              await writeAttestation(em, {
+                id: due.id,
+                key: req.key,
+                state: due.state,
+                version: due.version,
+                historyId,
+                actorUuid,
+              });
+            return { before: written.before, attestation: due };
+          });
           const result: WriteOverrideResult = {
             layer: req.layer,
             subject: who.subject,
             key: req.key,
             before: scalar(before),
             after: req.value,
+            attestation,
           };
           await announce(a, result, reason, req.idempotencyKey);
           return result;
@@ -303,6 +380,64 @@ export const listFlagOverrides = api(
       const who = subjectOf(req);
       const rows = await listOverrides(req.layer, who.tenantID, who.userUuid);
       return { overrides: rows.map((r) => ({ ...r, value: scalar(r.value) })) };
+    }),
+);
+
+/** One attestation flag as it stands (ACA-2587): what it attests to, and the newest record. */
+export interface FlagAttestationState {
+  key: string;
+  /** The document it is about (repository path). */
+  document: string;
+  /** The version of the statement in force: what a new attestation confirms. */
+  version: string;
+  /** The statement the operator confirms, in English, exactly as shown. */
+  statement: string;
+  /** current · legacy (on before versioning, nobody named) · stale (asked again) · off. */
+  status: AttestationStatus;
+  /** The newest record; null when there is none (never attested, or legacy). */
+  record: {
+    id: string;
+    state: "attested" | "withdrawn";
+    version: string;
+    /** The operator who made it (`usr_…`). */
+    actorUserId: string;
+    at: string;
+  } | null;
+}
+
+/**
+ * Every attestation flag with its status and newest record, for the Ops console's flag list
+ * (support `operatorFlags`). Operators only. Ids, versions and times: no name, no reason (the
+ * reason stays in the override history).
+ */
+export const listFlagAttestations = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/attestations" },
+  async (): Promise<{ attestations: FlagAttestationState[] }> =>
+    guard(async () => {
+      operator();
+      const [global, rows] = await Promise.all([globalOverrides(), latestAttestationRows()]);
+      const latest = new Map(rows.map((r) => [r.key, r]));
+      const attestations = ATTESTATION_KEYS.map((key): FlagAttestationState => {
+        const def = ATTESTATIONS[key];
+        const row = latest.get(key) ?? null;
+        return {
+          key,
+          document: def.document,
+          version: def.version,
+          statement: def.statement,
+          status: attestationStatus(def, global[key], row),
+          record: row
+            ? {
+                id: row.id,
+                state: row.state,
+                version: row.version,
+                actorUserId: toPublicId("user", row.actor),
+                at: row.at,
+              }
+            : null,
+        };
+      });
+      return { attestations };
     }),
 );
 

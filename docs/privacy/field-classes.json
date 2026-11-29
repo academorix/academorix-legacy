@@ -11,8 +11,8 @@
  "summary": {
   "services": 45,
   "servicesWithClasses": 9,
-  "entities": 397,
-  "fields": 4654,
+  "entities": 398,
+  "fields": 4661,
   "classed": 804,
   "missing": 0,
   "unknown": 0,
@@ -1459,8 +1459,8 @@
   },
   "platform/config": {
    "file": null,
-   "entities": 7,
-   "fields": 45
+   "entities": 8,
+   "fields": 52
   },
   "platform/files": {
    "file": null,

@@ -18,8 +18,20 @@ read from the owning services through `~encore/clients`.
 | `readDeployRolls` | GET | `/internal/deploy/rolls` | **public path, token only** (ACA-2851 r3), `api.raw`, `sensitive`. This environment's ledger records, oldest first (`?after=<id>&limit=<1..500>`), with the file trees they name; read by the migration-order guard as each database's applied set. A retired record is served under `retired` and a row this build cannot read under `unreadable` (id + digest), never as a record (r4). Same token rules; 60 calls a minute per address; one audit line per call |
 | `setFlagOverride`    | POST   | `/internal/config/overrides`        | operator only; set / remove (`null`) one override at `global` / `tenant` / `user`; idempotent per operator                                                                 |
 | `listFlagOverrides`  | POST   | `/internal/config/overrides/list`   | operator only                                                                                                                                                               |
+| `listFlagAttestations` | POST | `/internal/config/attestations`     | operator only; every attestation flag (ACA-2587) with its statement, version, status (`current` · `legacy` · `stale` · `off`) and newest record (id, state, version, operator id, time) |
 | `setReleasePolicy`   | POST   | `/internal/config/release-policy`   | operator only; `minimumVersion` (notice below), `forceUpdateBelow` (update before use), `updateUrl`                                                                         |
 | `setPlatformStatus`  | POST   | `/internal/config/status`           | operator only; `operational` / `maintenance` + message + expected end                                                                                                       |
+
+**Attestation flags** (ACA-2587; `ATTESTATIONS` in `@academorix/api` attestations.ts:
+`video.privacy.assessmentSigned`, `ai.anthropic.globalAssessed`). Switching one on with
+`setFlagOverride` needs `attestedVersion`, the version of the statement the operator confirmed
+(missing: `config_attestation_version_required`; not the version in force:
+`config_attestation_version_stale`). The write appends a `flag_attestations` row (operator,
+time, version, the `override_history` row) in the same transaction; switching it off appends a
+withdrawal. The flag reads on only while its newest row is `attested` at the version in force
+(`effectiveFlags`), so changing the version in code asks for it again. An override switched on
+before versioning (no row) is "legacy, attested before versioning": nobody is named, and it
+holds only while the version is still `legacyCovers`.
 
 Both read endpoints return a strong `ETag` (SHA-256 of the canonical JSON, `generatedAt`
 excluded) and answer `If-None-Match` with an empty 304. CORS (`encore.app`) allows

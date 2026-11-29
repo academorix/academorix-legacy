@@ -945,7 +945,9 @@ export const CAPABILITY_FLAGS = {
    * The operator's acknowledgement that the AI assessment (DPIA) was revised for inference in any
    * geography. `ai.anthropic.inferenceGeo` may be set to "global" only while this is on, and ai
    * runs "global" only while both say so (DPIA condition 2: a change of location needs the
-   * assessment revised first). Global only; off everywhere.
+   * assessment revised first). Global only; off everywhere. An attestation (ACA-2587,
+   * `ATTESTATIONS` in attestations.ts): switched on only with the statement version confirmed,
+   * recorded with the operator and the time, and read off once that version is no longer in force.
    */
   "ai.anthropic.globalAssessed": {
     label: "Academorix AI: assessment revised for global inference",
@@ -1454,7 +1456,10 @@ export const CAPABILITY_FLAGS = {
   /**
    * Set only by a Platform Operator after the owner has signed the video privacy assessment
    * (`docs/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
-   * whatever else is configured. Off in every environment; never per academy or per member.
+   * whatever else is configured. Off in every environment; never per academy or per member. An
+   * attestation (ACA-2587, `ATTESTATIONS` in attestations.ts): switched on only with the statement
+   * version confirmed, recorded with the operator and the time, and read off once that version is
+   * no longer in force.
    */
   "video.privacy.assessmentSigned": {
     label:

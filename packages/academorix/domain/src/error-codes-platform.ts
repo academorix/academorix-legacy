@@ -102,6 +102,9 @@ export const PLATFORM_ERROR_CODES = [
   "config_updateurl_must_be_https",
   "config_userid_usr_is_required_for_user",
   "config_versions_must_be_version_numbers",
+  // attestations (ACA-2587)
+  "config_attestation_version_required",
+  "config_attestation_version_stale",
   // files
   "files_failed_precondition",
   "files_file_has_not_been_uploaded_yet",

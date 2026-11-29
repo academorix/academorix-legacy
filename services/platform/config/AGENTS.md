@@ -47,6 +47,10 @@
   a reviewed commit the CTO approves). A retire only takes proofs away on the guard side (`ledgerView`); keep it that way
   (`ci/scripts/migration-retire.test.mjs`). Migrations 4 and 5 never change once applied. `deploy-retire.test.ts` holds
   the rules; runbook `docs/runbooks/ci.md` 8a holds the recovery path.
+- Attestation flags (`ATTESTATIONS`, ACA-2587) are switched on only through `setFlagOverride` with
+  `attestedVersion`; never write one into `flag_overrides_global` by hand or by migration (it reads
+  off without a record). Bump `version` in attestations.ts when the statement or its document
+  changes; that asks every operator to confirm again.
 
 ## PII
 
@@ -54,6 +58,7 @@
 | ------------------------------------- | --------------------------------------- | -------- | ---------------------------------------------------------------------- |
 | User ids on user-level overrides      | `flag_overrides_user`                   | internal | ids only; no name or contact                                           |
 | Operator user ids, change reasons     | `*.updated_by`, `override_history`      | internal | reasons are operator-entered free text; may name an academy            |
+| Attestations (operator id, time, version) | `flag_attestations` (append-only)   | internal | ids, versions and times only; no reason, name or statement text (ACA-2587) |
 | Academy name, slug, logo, brand colour | none (composed from tenancy per request) | public   | public by design (Requirement 3.6); no members, plan or contact details |
 | Deploy roll ledger: commit shas, Encore deploy ids, migration file names, SHA-256 hashes, applied versions | `deploy_rolls`, `deploy_roll_trees` | internal | platform data, no person or academy; written / read only with DeployGuardToken; append-only |
 | Ledger retires: record id + digest, a staff-typed reason, the two approvers' handles, SSH key fingerprints and signatures | `deploy_roll_retires` | internal | staff handles only (no email, no academy); written / read only with DeployGuardToken; append-only; signatures and fingerprints are public by design |

@@ -644,8 +644,13 @@ export const useSetGlobalFlag = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (i: { key: string; value: boolean | number | string | null; reason: string }) =>
-      api.setGlobalFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
+    mutationFn: (i: {
+      key: string;
+      value: boolean | number | string | null;
+      reason: string;
+      /** An attestation flag switched on (ACA-2587): the statement version confirmed. */
+      attestedVersion?: string;
+    }) => api.setGlobalFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
     onSuccess: () => refresh(qc, opsWriteRefreshes("globalFlag")),
   });
 };

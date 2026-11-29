@@ -352,6 +352,37 @@ export interface OperatorFlag {
   override: OperatorFlagValue;
   tenantOverridable: boolean;
   plans: readonly string[] | null;
+  /** An attestation flag's statement, status and newest record (ACA-2587); null for the rest. */
+  attestation: OperatorAttestation | null;
+}
+
+/**
+ * current: on, attested at the version in force · legacy: on before versioning, nobody named ·
+ * stale: on, but the statement changed, so it reads off until confirmed again · off.
+ */
+export type OperatorAttestationStatus = "current" | "legacy" | "stale" | "off";
+
+/**
+ * An attestation flag (ACA-2587): what switching it on confirms, and who confirmed which version
+ * when. Ids, versions and times only.
+ */
+export interface OperatorAttestation {
+  /** The document it is about (repository path). */
+  document: string;
+  /** The version in force: what switching it on now confirms (sent as `attestedVersion`). */
+  version: string;
+  /** The statement confirmed, in English, exactly as shown (never translated). */
+  statement: string;
+  status: OperatorAttestationStatus;
+  /** The newest record; null when there is none (never attested, or legacy). */
+  record: {
+    id: string;
+    state: "attested" | "withdrawn";
+    version: string;
+    /** The operator (`usr_…`). */
+    actorUserId: string;
+    at: Iso;
+  } | null;
 }
 
 /** The platform status: an operational banner (`message`) or maintenance. */
@@ -1528,11 +1559,17 @@ export interface SupportApi {
   ): Promise<OperatorTypeModules>;
   operatorLeads(): Promise<readonly OperatorLead[]>;
   operatorFlags(): Promise<{ flags: readonly OperatorFlag[]; environment: string }>;
+  /**
+   * Roster `platform_config` + a fresh second factor. Switching an attestation flag on
+   * (`OperatorFlag.attestation`, ACA-2587) sends the version of the statement the operator
+   * confirmed; without it, or with a version no longer in force, the server refuses.
+   */
   setGlobalFlag(input: {
     idempotencyKey: string;
     key: string;
     value: OperatorFlagValue;
     reason: string;
+    attestedVersion?: string;
   }): Promise<{ key: string; value: OperatorFlagValue }>;
   /**
    * Roster `platform_config` (read too): the overrides one account has (`usr_…`). Only a key the

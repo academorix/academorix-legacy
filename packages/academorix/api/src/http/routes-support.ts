@@ -307,6 +307,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           key: i.key,
           value: i.value,
           reason: i.reason,
+          ...(i.attestedVersion === undefined ? {} : { attestedVersion: i.attestedVersion }),
         }),
       ),
   },

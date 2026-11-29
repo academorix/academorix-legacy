@@ -1,10 +1,14 @@
 import {
+  ATTESTATION_KEYS,
+  attestedOverrides,
   CONFIG_PLATFORMS,
   FLAG_CATALOGUE,
   layerFlags,
   legacyKeyOf,
   moveLegacyOverrides,
+  needsAttestationRecords,
   permissiveRelease,
+  type AttestationRecord,
   type AppEnv,
   type ConfigPlatform,
   type EffectiveFlags,
@@ -132,11 +136,16 @@ export async function effectiveFlags(
   const env = flagEnv();
   try {
     if (unreachableForTest) throw new Error("flag store unreachable (test seam)");
-    const [global, tenant, user] = await Promise.all([
+    const [stored, tenant, user] = await Promise.all([
       globalOverrides(),
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),
       who ? userOverrides(who.userID) : Promise.resolve({}),
     ]);
+    // ACA-2587: an attestation flag reads on only while a record holds it at the version in
+    // force. The records are read only when one of those flags is switched on (rare).
+    const global = needsAttestationRecords(stored)
+      ? attestedOverrides(stored, await latestAttestations())
+      : stored;
     return { source: "store", values: layerFlags(FLAG_CATALOGUE, env, { global, tenant, user }) };
   } catch (e) {
     warn("config: flag store unreachable, serving catalogue defaults", {
@@ -144,6 +153,79 @@ export async function effectiveFlags(
     });
     return { source: "defaults", values: layerFlags(FLAG_CATALOGUE, env) };
   }
+}
+
+// --- attestations (ACA-2587; migration 6) ---------------------------------------------------
+
+/** The newest attestation row of one key, with who and when. */
+export interface AttestationRow extends AttestationRecord {
+  id: string;
+  key: string;
+  /** The operator, a uuid. */
+  actor: string;
+  at: string;
+}
+
+const asState = (v: string): AttestationRecord["state"] =>
+  v === "attested" ? "attested" : "withdrawn";
+
+/** The newest row of every attestation key that has one. Global table, read through withGlobal. */
+export async function latestAttestationRows(): Promise<AttestationRow[]> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<
+      {
+        id: string;
+        key: string;
+        state: string;
+        version: string;
+        actor: string;
+        at: Date | string;
+      }[]
+    >(
+      `SELECT DISTINCT ON (key) id::text AS id, key, state, version, actor::text AS actor, at
+         FROM flag_attestations
+        WHERE key = ANY(?::text[])
+        ORDER BY key, at DESC, id DESC`,
+      [[...ATTESTATION_KEYS]],
+    ),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    key: r.key,
+    state: asState(r.state),
+    version: r.version,
+    actor: r.actor,
+    at: new Date(r.at).toISOString(),
+  }));
+}
+
+/** The newest record per key, as the flag layering reads it. */
+export async function latestAttestations(): Promise<Record<string, AttestationRecord>> {
+  return Object.fromEntries(
+    (await latestAttestationRows()).map((r) => [r.key, { state: r.state, version: r.version }]),
+  );
+}
+
+/**
+ * Append one attestation row inside the override write's transaction (`em`): who, when, which
+ * version, and the override_history row it belongs to. Never updates: the table is append-only.
+ */
+export async function writeAttestation(
+  em: EntityManager,
+  w: {
+    id: string;
+    key: string;
+    state: AttestationRecord["state"];
+    version: string;
+    historyId: string;
+    actorUuid: string;
+  },
+): Promise<void> {
+  await em.execute(
+    `INSERT INTO flag_attestations (id, key, state, version, history_id, actor, at)
+     VALUES (?, ?, ?, ?, ?, ?, now())`,
+    [w.id, w.key, w.state, w.version, w.historyId, w.actorUuid],
+  );
 }
 
 interface PolicyRow {

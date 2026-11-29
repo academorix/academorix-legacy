@@ -678,6 +678,35 @@ export interface OperatorFlagWire {
   tenantOverridable: boolean;
   /** Plans that include it; null = every plan. */
   plans: string[] | null;
+  /** An attestation flag's statement, status and newest record (ACA-2587); null for the rest. */
+  attestation: OperatorAttestationWire | null;
+}
+
+/**
+ * An attestation flag (ACA-2587): what switching it on confirms, and who confirmed which version
+ * when. Ids, versions and times only: the operator's reason stays in config's override history.
+ */
+export interface OperatorAttestationWire {
+  /** The document it is about (repository path). */
+  document: string;
+  /** The version in force: what switching it on now confirms (send it as `attestedVersion`). */
+  version: string;
+  /** The statement confirmed, in English, exactly as shown (never translated). */
+  statement: string;
+  /**
+   * current: on, attested at the version in force · legacy: on before versioning, nobody named ·
+   * stale: on, but the statement changed (reads off until confirmed again) · off.
+   */
+  status: "current" | "legacy" | "stale" | "off";
+  /** The newest record; null when there is none (never attested, or legacy). */
+  record: {
+    id: string;
+    state: "attested" | "withdrawn";
+    version: string;
+    /** The operator (`usr_…`). */
+    actorUserId: string;
+    at: string;
+  } | null;
 }
 
 export interface OperatorHealthWire {

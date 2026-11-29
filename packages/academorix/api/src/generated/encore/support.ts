@@ -377,6 +377,13 @@ export namespace support {
         value: boolean | number | string | null
 
         reason: string
+        /**
+         * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+         * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+         * with a version that is no longer in force.
+         */
+        attestedVersion?: string
+
         idempotencyKey: string
     }
 
@@ -613,6 +620,48 @@ export namespace support {
          * This operator holds `platform_config` (the server checks again on every write).
          */
         canEdit: boolean
+    }
+
+    /**
+     * An attestation flag (ACA-2587): what switching it on confirms, and who confirmed which version
+     * when. Ids, versions and times only: the operator's reason stays in config's override history.
+     */
+    export interface OperatorAttestationWire {
+        /**
+         * The document it is about (repository path).
+         */
+        document: string
+
+        /**
+         * The version in force: what switching it on now confirms (send it as `attestedVersion`).
+         */
+        version: string
+
+        /**
+         * The statement confirmed, in English, exactly as shown (never translated).
+         */
+        statement: string
+
+        /**
+         * current: on, attested at the version in force · legacy: on before versioning, nobody named ·
+         * stale: on, but the statement changed (reads off until confirmed again) · off.
+         */
+        status: "current" | "legacy" | "stale" | "off"
+
+        /**
+         * The newest record; null when there is none (never attested, or legacy).
+         */
+        record: {
+            id: string
+            state: "attested" | "withdrawn"
+            version: string
+            /**
+             * The operator (`usr_…`).
+             */
+            actorUserId: string
+
+            at: string
+        } | null
     }
 
     /**
@@ -863,6 +912,11 @@ export namespace support {
          * Plans that include it; null = every plan.
          */
         plans: string[] | null
+
+        /**
+         * An attestation flag's statement, status and newest record (ACA-2587); null for the rest.
+         */
+        attestation: OperatorAttestationWire | null
     }
 
     /**
@@ -4268,9 +4322,10 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                key:    params.key,
-                reason: params.reason,
-                value:  params.value,
+                attestedVersion: params.attestedVersion,
+                key:             params.key,
+                reason:          params.reason,
+                value:           params.value,
             }
 
             // Now make the actual call to the API
@@ -4349,6 +4404,13 @@ export namespace support {
     value: boolean | number | string | null
 
     reason: string
+    /**
+     * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+     * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+     * with a version that is no longer in force.
+     */
+    attestedVersion?: string
+
     idempotencyKey: string
 }): Promise<FlagWritten> {
             // Convert our params into the objects we need for the request
@@ -4358,9 +4420,10 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                key:    params.key,
-                reason: params.reason,
-                value:  params.value,
+                attestedVersion: params.attestedVersion,
+                key:             params.key,
+                reason:          params.reason,
+                value:           params.value,
             }
 
             // Now make the actual call to the API
@@ -4476,6 +4539,13 @@ export namespace support {
     value: boolean | number | string | null
 
     reason: string
+    /**
+     * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+     * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+     * with a version that is no longer in force.
+     */
+    attestedVersion?: string
+
     idempotencyKey: string
 }): Promise<FlagWritten> {
             // Convert our params into the objects we need for the request
@@ -4485,9 +4555,10 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                key:    params.key,
-                reason: params.reason,
-                value:  params.value,
+                attestedVersion: params.attestedVersion,
+                key:             params.key,
+                reason:          params.reason,
+                value:           params.value,
             }
 
             // Now make the actual call to the API

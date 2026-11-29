@@ -38,6 +38,7 @@ import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction, trailPlacesRefusal } from "./trail";
 import type {
+  OperatorAttestationWire,
   OperatorDpaAcceptanceWire,
   OperatorFlagWire,
   OperatorFoundingOfferWire,
@@ -1062,12 +1063,25 @@ export const operatorFlags = api(
   async (): Promise<{ flags: OperatorFlagWire[]; environment: string }> =>
     guard(async () => {
       await operatorFor(false);
-      const [{ overrides }, state] = await Promise.all([
+      const [{ overrides }, state, { attestations }] = await Promise.all([
         config.listFlagOverrides({ layer: "global" }),
         config.opsConfigState(),
+        config.listFlagAttestations(),
       ]);
       const env = state.env as AppEnv;
       const set = new Map(overrides.map((o) => [o.key, o.value]));
+      const attested = new Map(
+        attestations.map((x): [string, OperatorAttestationWire] => [
+          x.key,
+          {
+            document: x.document,
+            version: x.version,
+            statement: x.statement,
+            status: x.status,
+            record: x.record,
+          },
+        ]),
+      );
       const catalogue: FlagCatalogue = FLAG_CATALOGUE;
       const flags = Object.entries(catalogue).map(([key, def]): OperatorFlagWire => ({
         key,
@@ -1078,6 +1092,7 @@ export const operatorFlags = api(
         override: scalar(set.get(key)),
         tenantOverridable: def.tenantOverridable,
         plans: def.plans ? [...def.plans] : null,
+        attestation: attested.get(key) ?? null,
       }));
       return { flags, environment: state.env };
     }),
@@ -1088,9 +1103,28 @@ interface FlagWrite extends Idem {
   /** The value, or null to remove the override. */
   value: boolean | number | string | null;
   reason: string;
+  /**
+   * An attestation flag switched on (ACA-2587): the version of the statement the operator read
+   * and confirmed (`OperatorAttestationWire.version`). Config refuses the write without it, or
+   * with a version that is no longer in force.
+   */
+  attestedVersion?: string;
 }
 
 type FlagWritten = { key: string; value: boolean | number | string | null };
+
+/**
+ * The operator-trail line of an attestation (ACA-2587): the key, the record's id and the version.
+ * Ids only — no reason, no name, no statement text.
+ */
+export function attestationTrailBody(
+  key: string,
+  x: { id: string; state: "attested" | "withdrawn"; version: string },
+): string {
+  return x.state === "attested"
+    ? `${key} attested at version ${x.version} (attestation ${x.id})`
+    : `${key} withdrawn, version ${x.version} was in force (attestation ${x.id})`;
+}
 
 /**
  * One flag override (global, one academy, or one user). `platform_config` + a fresh second
@@ -1124,7 +1158,28 @@ async function writeFlag(
     key: req.key,
     value: req.value,
     reason,
+    ...(req.attestedVersion === undefined ? {} : { attestedVersion: req.attestedVersion }),
   });
+  if (r.attestation) {
+    // ACA-2587: an attestation's trail row carries ids and the version only, never the reason
+    // or a name; config's override history keeps the reason for those who may read it.
+    await logOperatorAction(
+      a,
+      null,
+      r.attestation.state === "attested"
+        ? "flag_attestation.attested"
+        : "flag_attestation.withdrawn",
+      attestationTrailBody(req.key, r.attestation),
+      { key: req.key, before: r.before, after: r.after },
+    );
+    info("support: operator recorded an attestation", {
+      operator: a.userID,
+      key: req.key,
+      state: r.attestation.state,
+      version: r.attestation.version,
+    });
+    return { key: r.key, value: r.after };
+  }
   await logOperatorAction(
     a,
     subject.tenantId ?? null,

@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 50,
-  "sourceFiles": 2314,
-  "sourceLines": 481982,
-  "testFiles": 1396,
-  "testLines": 314864,
-  "endpoints": 2643
+  "sourceFiles": 2322,
+  "sourceLines": 484867,
+  "testFiles": 1402,
+  "testLines": 318676,
+  "endpoints": 2648
  },
  "casts": {
   "services": {
@@ -199,12 +199,12 @@
   }
  },
  "ceremony": {
-  "apiError": 411,
+  "apiError": 412,
   "can": 451,
-  "coded": 4502,
+  "coded": 4503,
   "defineEndpoint": 0,
   "fromPublicId": 1798,
-  "guard": 2272,
+  "guard": 2273,
   "idempotent": 705,
   "recordAudit": 610,
   "recordSystemAudit": 81,
@@ -213,7 +213,7 @@
   "withTenant": 1873
  },
  "handlers": {
-  "endpoints": 2643,
+  "endpoints": 2648,
   "unmeasured": 2,
   "median": 32,
   "p90": 89,
@@ -280,8 +280,8 @@
   },
   "cache.ts": {
    "files": 49,
-   "lines": 1269,
-   "sharedLines": 190,
+   "lines": 1275,
+   "sharedLines": 191,
    "sharedShare": 37
   },
   "db.ts": {
@@ -316,8 +316,8 @@
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 3076,
-   "sharedLines": 651,
+   "lines": 3115,
+   "sharedLines": 653,
    "sharedShare": 26
   },
   "orm.ts": {
@@ -365,7 +365,7 @@
   },
   "ai": {
    "sourceLines": 11736,
-   "testLines": 10909,
+   "testLines": 10920,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -596,20 +596,20 @@
    }
   },
   "config": {
-   "sourceLines": 2953,
-   "testLines": 3333,
+   "sourceLines": 5754,
+   "testLines": 7014,
    "casts": {
     "asAny": 0,
     "asNever": 0,
     "asUnknownAs": 0
    },
    "ceremony": {
-    "apiError": 1,
+    "apiError": 2,
     "can": 0,
-    "coded": 34,
+    "coded": 35,
     "defineEndpoint": 0,
     "fromPublicId": 7,
-    "guard": 15,
+    "guard": 16,
     "idempotent": 3,
     "recordAudit": 1,
     "recordSystemAudit": 0,
@@ -618,10 +618,10 @@
     "withTenant": 2
    },
    "handlers": {
-    "endpoints": 20,
-    "median": 17,
+    "endpoints": 25,
+    "median": 20,
     "p90": 42,
-    "max": 90
+    "max": 120
    }
   },
   "development": {
@@ -1524,8 +1524,8 @@
    }
   },
   "support": {
-   "sourceLines": 15368,
-   "testLines": 8533,
+   "sourceLines": 15452,
+   "testLines": 8653,
    "casts": {
     "asAny": 0,
     "asNever": 118,
@@ -1547,7 +1547,7 @@
    },
    "handlers": {
     "endpoints": 133,
-    "median": 32,
+    "median": 33,
     "p90": 69,
     "max": 160
    }

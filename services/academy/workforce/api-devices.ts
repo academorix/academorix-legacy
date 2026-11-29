@@ -10,6 +10,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
+  assertStaffWrite,
   auditScopePath,
   checkId,
   managerCaller,
@@ -50,6 +51,10 @@ import { isUniqueViolation } from "./rules-swaps";
  * academy's only manager (audited as `selfDecided`). One active phone and one open request per person; a key already in use in the
  * academy cannot bind to a second account (the refusal does not say whose). The signed challenge that USES a bound phone (and the
  * clock reading it) is the presence proof (ACA-1975, `api-presence.ts`), shared with the inspection handshake.
+ *
+ * A manager's decision about someone's phone checks the person's own node (ACA-2649, CTO 28 Nov):
+ * `workforce.manage` on the academy root, or on a node of the staff member's branch
+ * (`assertStaffWrite`); anyone else's phone is not found. A person ending their own phone needs no more.
  */
 
 const NOTE_MAX = 500;
@@ -301,6 +306,8 @@ async function decide(req: DecideRequest, to: "active" | "rejected"): Promise<De
         em.findOne(DeviceRow, { id: req.id as never }),
       );
       if (!first) throw notFound();
+      // The phone's person's own node (ACA-2649): a phone of a branch the caller doesn't manage is not found.
+      await assertStaffWrite(a, "workforce.manage", String(first.staffId), notFound);
       const sole = await soleManager(a);
       const selfDecided = (first.staffId as string) === a.userID;
       if (
@@ -384,6 +391,13 @@ export const revokeDevice = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // Someone else's phone is decided on its person's own node (ACA-2649), before anything is locked.
+          const first = await withTenant(orm, a, (em) =>
+            em.findOne(DeviceRow, { id: req.id as never }),
+          );
+          if (!first) throw notFound();
+          if (String(first.staffId) !== a.userID)
+            await assertStaffWrite(a, "workforce.manage", String(first.staffId), notFound);
           const now = new Date();
           const out = await withTenant(orm, a, async (em) => {
             const row = await em.findOne(
@@ -393,6 +407,7 @@ export const revokeDevice = api(
             );
             if (
               !row ||
+              row.staffId !== first.staffId ||
               !mayRevoke({
                 callerId: a.userID,
                 ownerId: row.staffId as string,

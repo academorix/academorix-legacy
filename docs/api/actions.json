@@ -8,17 +8,17 @@
   "exposedWritesByPermissionSource": {
    "declared": 38,
    "dynamic": 3,
-   "flag": 38,
-   "helper": 387,
+   "flag": 19,
+   "helper": 406,
    "literal": 244,
    "none": 316,
    "org": 11
   },
-  "exposedWritesWithPermission": 670,
-  "exposedWritesWithGuardOnly": 205,
+  "exposedWritesWithPermission": 689,
+  "exposedWritesWithGuardOnly": 187,
   "exposedWritesWithAudit": 519,
   "exposedWritesIdempotent": 893,
-  "withRisk": 1069,
+  "withRisk": 1088,
   "withResource": 356,
   "withApp": 20,
   "live": 245,
@@ -40258,14 +40258,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
+   "permission": [
     "inspections.confirm"
    ],
+   "permissionSource": "helper",
+   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -119012,18 +119012,21 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueReach",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_task_template.applied"
@@ -119067,18 +119070,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_template.applied"
@@ -119118,17 +119123,19 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
-    "assertModuleOn"
+    "assertModuleOn",
+    "assertStaffWrite"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -119274,18 +119281,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_task_template.archived"
@@ -119327,18 +119336,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_template.archived"
@@ -119681,17 +119692,17 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
+   "permission": [
     "workforce.manage",
     "workforce.self"
    ],
+   "permissionSource": "helper",
+   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": "workforceTasks",
@@ -119840,17 +119851,17 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
+   "permission": [
     "workforce.manage",
     "workforce.self"
    ],
+   "permissionSource": "helper",
+   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": "workforceTasks",
@@ -119994,19 +120005,22 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertActiveStaff",
     "assertModuleOn",
-    "assertVenueReach"
+    "assertStaffWrite",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_task.created"
@@ -120050,19 +120064,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenue",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_task_template.created"
@@ -120104,18 +120119,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_template.created"
@@ -121174,17 +121191,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
-    "assertModuleOn"
+    "assertModuleOn",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_rota.published"
@@ -121273,17 +121293,19 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
-    "assertModuleOn"
+    "assertModuleOn",
+    "assertStaffWrite"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -121321,17 +121343,19 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
-    "assertModuleOn"
+    "assertModuleOn",
+    "assertStaffWrite"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -121421,17 +121445,17 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
-   "permissionChecks": [
+   "permission": [
     "workforce.manage",
     "workforce.self"
    ],
+   "permissionSource": "helper",
+   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": "workforceTasks",
@@ -121573,18 +121597,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.self",
     "workforce.view"
    ],
    "guards": [
-    "assertModuleOn"
+    "assertModuleOn",
+    "assertStaffWrite"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": "workforceDevices",
@@ -121768,20 +121794,21 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertActiveStaff",
-    "assertManagerReaches",
     "assertModuleOn",
-    "assertVenueReach"
+    "assertStaffWrite",
+    "assertTaskWrite"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_task.updated"
@@ -121825,19 +121852,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenue",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_task_template.updated"
@@ -121879,18 +121907,20 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "flag",
+   "permission": [
+    "workforce.manage"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [
-    "workforce.manage",
     "workforce.view"
    ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "workforce_template.updated"

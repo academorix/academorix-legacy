@@ -10,6 +10,7 @@ import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
   assertVenueReach,
+  assertVenueWrite,
   auditScopePath,
   checkId,
   inReach,
@@ -35,7 +36,7 @@ import {
   TASK_TEMPLATE_KINDS,
   type TaskTemplateKind,
 } from "./rules-task-templates";
-import { academyTimeZone, readAcademy } from "./venues";
+import { readAcademy } from "./venues";
 import { taskTemplateWire, taskWire, type TaskTemplateWire } from "./wire";
 
 /*
@@ -53,7 +54,9 @@ import { taskTemplateWire, taskWire, type TaskTemplateWire } from "./wire";
  *   POST  /workforce/task-templates/:id/apply     write its lines as tasks on one shift (manage)
  *
  * A template of a venue outside the caller's reach is `workforce_task_template_not_found`, never
- * permission_denied. The lines and the name are the academy's words: they never reach the audit log,
+ * permission_denied. Writes check the record's own node (ACA-2649, CTO 28 Nov), whatever
+ * `branchManagersSeeAll` says: a venue's template is the venue's, a template with no venue is the
+ * academy's (its root), and applying one writes on the shift, so the shift venue's node decides. The lines and the name are the academy's words: they never reach the audit log,
  * which records ids, the kind, the line count and the venue.
  */
 
@@ -65,12 +68,6 @@ const templateNotFound = () =>
 const shiftNotFound = () => coded.notFound("workforce_shift_not_found", "shift not found");
 const archived = () =>
   coded.failedPrecondition("workforce_task_template_archived", "that template was archived");
-
-/** A venue named on a template is one of the academy's scheduling venues. */
-async function assertVenue(venueId: string): Promise<void> {
-  if (!(await readAcademy()).venues.has(venueId))
-    throw coded.notFound("workforce_venue_not_found", "venue not found");
-}
 
 // --- create -----------------------------------------------------------------------------------------
 
@@ -97,12 +94,10 @@ export const createTaskTemplate = api(
       const venueId = req.venueId ? checkId("resource", req.venueId) : null;
       checkKindVenue(kind, venueId);
       const items = cleanItems(req.items);
-      if (venueId) {
-        await assertVenue(venueId);
-        assertVenueReach(await loadVenueReach(a, ["workforce.manage"]), venueId, () =>
-          coded.notFound("workforce_venue_not_found", "venue not found"),
-        );
-      }
+      // The record's own node (ACA-2649): the venue's, or the academy root for a template with none.
+      assertVenueWrite(a, "workforce.manage", (await readAcademy()).venues, venueId, () =>
+        coded.notFound("workforce_venue_not_found", "venue not found"),
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -231,8 +226,9 @@ export const updateTaskTemplate = api(
             : null;
       if (name === undefined && items === undefined && venueId === undefined)
         throw coded.invalidArgument("workforce_invalid_argument", "nothing to change");
-      if (venueId) await assertVenue(venueId);
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
+      if (venueId && !venues.has(venueId))
+        throw coded.notFound("workforce_venue_not_found", "venue not found");
       return idempotent(
         idempotencyStore,
         {
@@ -245,8 +241,13 @@ export const updateTaskTemplate = api(
           const done = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(TaskTemplateRow, { id: req.id as never }, LOCK);
             if (!row) throw templateNotFound();
-            if (row.venueId !== null)
-              assertVenueReach(reach, row.venueId as string, templateNotFound);
+            assertVenueWrite(
+              a,
+              "workforce.manage",
+              venues,
+              (row.venueId as string | null) ?? null,
+              templateNotFound,
+            );
             if (row.archivedAt) throw archived();
             const fields: string[] = [];
             if (name !== undefined && name !== row.name) {
@@ -259,7 +260,7 @@ export const updateTaskTemplate = api(
             }
             if (venueId !== undefined && venueId !== ((row.venueId as string | null) ?? null)) {
               checkKindVenue(row.kind as TaskTemplateKind, venueId);
-              if (venueId) assertVenueReach(reach, venueId, templateNotFound);
+              assertVenueWrite(a, "workforce.manage", venues, venueId, templateNotFound);
               row.venueId = venueId as never;
               fields.push("venueId");
             }
@@ -305,7 +306,7 @@ export const archiveTaskTemplate = api(
       const a = managerCaller(true);
       await assertModuleOn(a);
       checkId("workforceTaskTemplate", req.id);
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -318,8 +319,13 @@ export const archiveTaskTemplate = api(
           const done = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(TaskTemplateRow, { id: req.id as never }, LOCK);
             if (!row) throw templateNotFound();
-            if (row.venueId !== null)
-              assertVenueReach(reach, row.venueId as string, templateNotFound);
+            assertVenueWrite(
+              a,
+              "workforce.manage",
+              venues,
+              (row.venueId as string | null) ?? null,
+              templateNotFound,
+            );
             if (row.archivedAt) return { changed: false, wire: taskTemplateWire(row) };
             const now = new Date();
             row.archivedAt = now;
@@ -366,8 +372,9 @@ export const applyTaskTemplate = api(
       await assertModuleOn(a);
       checkId("workforceTaskTemplate", req.id);
       const shiftId = checkId("workforceShift", req.shiftId);
+      // The template is read within the caller's reach; the write is on the shift, on its venue's node.
       const reach = await loadVenueReach(a, ["workforce.manage"]);
-      const timeZone = await academyTimeZone();
+      const { timeZone, venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -389,7 +396,7 @@ export const applyTaskTemplate = api(
               // Locked: two applies on one shift can't both pass the cap or the "once" check.
               const shift = await em.findOne(ShiftRow, { id: shiftId as never }, LOCK);
               if (!shift) throw shiftNotFound();
-              assertVenueReach(reach, shift.venueId as string, shiftNotFound);
+              assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), shiftNotFound);
               if (shift.status === "cancelled")
                 throw coded.failedPrecondition(
                   "workforce_shift_cancelled",

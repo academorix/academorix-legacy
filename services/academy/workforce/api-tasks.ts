@@ -4,14 +4,16 @@ import { LockMode } from "@mikro-orm/core";
 import { api, type Header, type Query } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
-import { can, tenantCaller } from "../../lib/authz";
+import { can, ownNodeOf, tenantCaller } from "../../lib/authz";
 import type { WorkforceTaskState, WorkforceTaskWire } from "../../lib/contracts/workforce";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
-  assertVenueReach,
+  assertStaffWrite,
+  assertTaskWrite,
+  assertVenueWrite,
   auditScopePath,
   checkId,
   inReach,
@@ -21,6 +23,7 @@ import {
   pageOf,
   readCursor,
   readerCaller,
+  taskWriteAllowed,
   type Caller,
   type Page,
   type VenueReach,
@@ -37,7 +40,7 @@ import {
   TASKS_PER_SHIFT_MAX,
   type TaskAction,
 } from "./rules-tasks";
-import { academyTimeZone } from "./venues";
+import { readAcademy } from "./venues";
 import { taskWire } from "./wire";
 
 /*
@@ -55,9 +58,11 @@ import { taskWire } from "./wire";
  *
  * Whose a task is (`rules-tasks.ts` `isTaskFor`): the person it names, or with nobody named whoever has
  * a live assignment on its shift now. Someone else's task is `workforce_task_not_found`, never
- * permission_denied. Venue reach (`authz.ts`): a manager reaches a shift task only at a venue in reach;
- * a task with no shift is staff-level and is not narrowed (as leave and availability). Cancelling a
- * shift cancels its open tasks (`api-shifts.ts`). Audit carries ids, dates and states, never the title.
+ * permission_denied. Venue reach (`authz.ts`) narrows what a manager SEES. A manager's write checks the
+ * task's own node (ACA-2649, CTO 28 Nov), whatever `branchManagersSeeAll` says: a shift task is the
+ * shift venue's, a task with no shift is its staff member's branch (`assertTaskWrite`); outside the
+ * caller's grant the task (or shift, or person) is not found. Cancelling a shift cancels its open
+ * tasks (`api-shifts.ts`). Audit carries ids, dates and states, never the title.
  */
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
@@ -67,6 +72,7 @@ const Q_STATE: ReadonlySet<string> = new Set(TASK_STATES);
 
 const taskNotFound = () => coded.notFound("workforce_task_not_found", "task not found");
 const shiftNotFound = () => coded.notFound("workforce_shift_not_found", "shift not found");
+const staffNotFound = () => coded.notFound("workforce_staff_not_found", "staff member not found");
 const closed = () =>
   coded.failedPrecondition("workforce_task_closed", "that task can't change any more");
 const denied = (permission: string) =>
@@ -97,7 +103,7 @@ async function venuesOf(em: Em, shiftIds: readonly string[]): Promise<Map<string
 /** Only someone who holds a staff role in this academy now can be given a task. */
 async function assertActiveStaff(staffId: string): Promise<void> {
   if (!(await iam.activeStaff({ userIds: [staffId] })).userIds.includes(staffId))
-    throw coded.notFound("workforce_staff_not_found", "staff member not found");
+    throw staffNotFound();
 }
 
 /** Today's local date in the academy's zone. */
@@ -132,8 +138,11 @@ export const createTask = api(
         );
       const title = cleanTitle(req.title);
       if (staffId) await assertActiveStaff(staffId);
-      const timeZone = await academyTimeZone();
-      const reach = shiftId ? await loadVenueReach(a, ["workforce.manage"]) : null;
+      // The record's own node (ACA-2649): a task with no shift is the staff member's, whose branch
+      // the caller must manage; a shift task is the shift venue's (checked on the locked shift).
+      if (!shiftId && staffId)
+        await assertStaffWrite(a, "workforce.manage", staffId, staffNotFound);
+      const { timeZone, venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -150,7 +159,7 @@ export const createTask = api(
               // Locked: two creates on one shift can't both pass the cap.
               const shift = await em.findOne(ShiftRow, { id: shiftId as never }, LOCK);
               if (!shift) throw shiftNotFound();
-              assertVenueReach(reach, shift.venueId as string, shiftNotFound);
+              assertVenueWrite(a, "workforce.manage", venues, String(shift.venueId), shiftNotFound);
               if (shift.status === "cancelled")
                 throw coded.failedPrecondition(
                   "workforce_shift_cancelled",
@@ -339,7 +348,7 @@ export const updateTask = api(
       if (title === undefined && staffId === undefined)
         throw coded.invalidArgument("workforce_invalid_argument", "nothing to change");
       if (staffId) await assertActiveStaff(staffId);
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -353,7 +362,15 @@ export const updateTask = api(
           const done = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(TaskRow, { id: req.id as never }, LOCK);
             if (!row) throw taskNotFound();
-            await assertManagerReaches(em, reach, row);
+            // The task's own node (ACA-2649), and a person given a task with no shift is someone
+            // whose branch the caller manages too.
+            await assertTaskWrite(
+              a,
+              "workforce.manage",
+              venues,
+              await taskNode(em, row),
+              taskNotFound,
+            );
             if (row.state !== "open") throw closed();
             const fields: string[] = [];
             if (title !== undefined && title !== row.title) {
@@ -366,6 +383,8 @@ export const updateTask = api(
                   "workforce_task_target_required",
                   "a task with no shift needs a person",
                 );
+              if (staffId !== null && row.shiftId === null)
+                await assertStaffWrite(a, "workforce.manage", staffId, staffNotFound);
               row.staffId = staffId as never;
               fields.push("staffId");
             }
@@ -394,11 +413,16 @@ export const updateTask = api(
     }),
 );
 
-/** `workforce_task_not_found` when a shift task's venue is outside the manager's reach. */
-async function assertManagerReaches(em: Em, reach: VenueReach, row: TaskEntity): Promise<void> {
-  if (reach === null || row.shiftId === null) return;
-  const venue = (await venuesOf(em, [row.shiftId as string])).get(row.shiftId as string) ?? null;
-  assertVenueReach(reach, venue, taskNotFound);
+/** Where a task sits (`assertTaskWrite`): its shift's venue, or its staff member with no shift. */
+async function taskNode(
+  em: Em,
+  row: TaskEntity,
+): Promise<{ shiftVenueId: string | null; staffId: string | null }> {
+  const shiftId = (row.shiftId as string | null) ?? null;
+  const staffId = (row.staffId as string | null) ?? null;
+  if (shiftId === null) return { shiftVenueId: null, staffId };
+  // A shift that is gone leaves an unknown venue: assertVenueWrite answers not found.
+  return { shiftVenueId: (await venuesOf(em, [shiftId])).get(shiftId) ?? "", staffId };
 }
 
 // --- done / reopen / cancel -------------------------------------------------------------------------
@@ -410,20 +434,24 @@ const ACTIONS: Record<TaskAction, { audit: string; op: string }> = {
 };
 
 /**
- * One state change. `done` and `reopen`: the task's person (`workforce.self`) or a manager who reaches
- * it; `cancel`: a manager only. A task the caller may not act on is not found.
+ * One state change. `done` and `reopen`: the task's person (`workforce.self` on their own node) or a
+ * manager holding `workforce.manage` on the task's own node (ACA-2649: its shift's venue, or with no
+ * shift its staff member's branch); `cancel`: such a manager only. A task the caller may not act on
+ * is not found.
  */
 async function act(
   action: TaskAction,
   req: { id: string; idempotencyKey: string },
 ): Promise<WorkforceTaskWire> {
   const a: Caller = tenantCaller() as Caller;
+  // Held somewhere: only which door is worth trying; the task's own node decides below.
   const manage = can(a, "workforce.manage", null);
   if (action === "cancel" && !manage) throw denied("workforce.manage");
-  if (!manage && !can(a, "workforce.self", null)) throw denied("workforce.self");
+  const self = action !== "cancel" && can(a, "workforce.self", ownNodeOf(a, "workforce.self"));
+  if (!manage && !self) throw denied("workforce.self");
   await assertModuleOn(a);
   checkId("workforceTask", req.id);
-  const reach = manage ? await loadVenueReach(a, ["workforce.manage"]) : null;
+  const venues = manage ? (await readAcademy()).venues : null;
   return idempotent(
     idempotencyStore,
     {
@@ -439,11 +467,9 @@ async function act(
         if (!row) throw taskNotFound();
         const shiftId = (row.shiftId as string | null) ?? null;
         let allowed = false;
-        if (manage) {
-          const venue = shiftId ? ((await venuesOf(em, [shiftId])).get(shiftId) ?? null) : null;
-          allowed = shiftId === null || inReach(reach, venue);
-        }
-        if (!allowed && action !== "cancel")
+        if (venues)
+          allowed = await taskWriteAllowed(a, "workforce.manage", venues, await taskNode(em, row));
+        if (!allowed && self)
           allowed = isTaskFor(
             { staffId: (row.staffId as string | null) ?? null, shiftId },
             a.userID,

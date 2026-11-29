@@ -68,6 +68,12 @@ import { readAcademy } from "./venues";
  *       A staff-level write about another staff member (leave decisions, balances, a manual clock
  *       entry with no shift): `key` on the academy root, or on a node where the staff member holds
  *       a grant at or under it (iam `pathHolders`: their branch); anyone else is `notFound()`.
+ *   staffWriteAllowed(a, key, staffId): Promise<boolean>     the same answer as a boolean
+ *   assertTaskWrite(a, key, venues, { shiftVenueId, staffId }, notFound): Promise<void>
+ *       A duty task: on its shift's venue node, or (no shift) on its staff member's branch.
+ *   taskWriteAllowed(a, key, venues, { shiftVenueId, staffId }): Promise<boolean>   as a boolean
+ *   venueWriteReach(a, key, venues): VenueReach
+ *       A batch write (publish): the venues whose own node carries `key`; null on the root.
  *   selfCaller()
  *       A staff member's own records (leave, availability, their assignments and requests) sit on
  *       their own node: `workforce.self` is checked on their own grant's node.
@@ -185,14 +191,70 @@ export async function assertStaffWrite(
   staffId: string,
   notFound: () => Error,
 ): Promise<void> {
+  if (await staffWriteAllowed(a, key, staffId)) return;
+  throw notFound();
+}
+
+/** Whether `assertStaffWrite` passes: `key` on the root, or on a node of the staff member's branch. */
+export async function staffWriteAllowed(
+  a: Caller,
+  key: WorkforceKey,
+  staffId: string,
+): Promise<boolean> {
   const root = auditScopePath(a);
-  if (root && can(a, key, root)) return;
+  if (root && can(a, key, root)) return true;
   for (const node of new Set(a.grantedPaths)) {
     if (!can(a, key, node)) continue;
     const { holders } = await iam.pathHolders({ scopePath: node });
-    if (holders.some((h) => h.userId === staffId)) return;
+    if (holders.some((h) => h.userId === staffId)) return true;
   }
-  throw notFound();
+  return false;
+}
+
+/**
+ * A manager's write about a duty task: a task on a shift is the shift venue's
+ * (`assertVenueWrite`), a task with no shift is its staff member's (`assertStaffWrite`); else
+ * `notFound()`. `shiftVenueId` is the venue of the task's shift, or null for a task with no shift.
+ */
+export async function assertTaskWrite(
+  a: Caller,
+  key: WorkforceKey,
+  venues: ReadonlyMap<string, { scopePath: string }>,
+  task: { shiftVenueId: string | null; staffId: string | null },
+  notFound: () => Error,
+): Promise<void> {
+  if (!(await taskWriteAllowed(a, key, venues, task))) throw notFound();
+}
+
+/** Whether `assertTaskWrite` passes (see there). */
+export async function taskWriteAllowed(
+  a: Caller,
+  key: WorkforceKey,
+  venues: ReadonlyMap<string, { scopePath: string }>,
+  task: { shiftVenueId: string | null; staffId: string | null },
+): Promise<boolean> {
+  if (task.shiftVenueId !== null) {
+    const venue = venues.get(task.shiftVenueId);
+    return venue !== undefined && can(a, key, venue.scopePath || auditScopePath(a));
+  }
+  return task.staffId !== null && (await staffWriteAllowed(a, key, task.staffId));
+}
+
+/**
+ * The venues a batch write (publishing a period's rota) may change: those where the caller holds
+ * `key` on the venue's own node (an empty scope path is the academy root); null = every venue,
+ * for a caller holding it on the academy root. Never widened by `branchManagersSeeAll`.
+ */
+export function venueWriteReach(
+  a: Caller,
+  key: WorkforceKey,
+  venues: ReadonlyMap<string, { scopePath: string }>,
+): VenueReach {
+  const root = auditScopePath(a);
+  if (root && can(a, key, root)) return null;
+  const out = new Set<string>();
+  for (const [id, v] of venues) if (can(a, key, v.scopePath || root)) out.add(id);
+  return out;
 }
 
 // --- the module gate ----------------------------------------------------------------------------

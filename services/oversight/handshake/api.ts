@@ -3,7 +3,8 @@ import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { workforce } from "~encore/clients";
 
-import { authorityCaller, holdsAsStaff, tenantCaller } from "../../lib/authz";
+import type { AuthData } from "../../lib/auth-data";
+import { authorityCaller, can, ownNodeOf, tenantCaller } from "../../lib/authz";
 import { WORKFORCE_CONTRACT_VERSION } from "../../lib/contracts/workforce";
 import { coded, guard } from "../../lib/errors";
 import { sendContactCode } from "./mail";
@@ -58,7 +59,8 @@ import type {
  *   inspector    `authority` endpoints (an Oversight official's session; authorityCaller()): begin a
  *                handshake, read its state, keep the licence contact.
  *   academy      the academy's person on duty confirms in their own signed-in Academorix app; the
- *                academy is the session's active one, and the role must hold `inspections.confirm`.
+ *                academy is the session's active one, and the role must hold `inspections.confirm` on
+ *                the caller's own node.
  *                The inspector's device alone can never complete a handshake.
  *   public page  an academy off Academorix: a one-time code to the contact on its licence, then the
  *                confirmation with that code and the single-use token.
@@ -304,6 +306,15 @@ export const getHandshakeLicenceContact = api(
 // --- the academy's own app ----------------------------------------------------------------------
 
 /**
+ * Whether the signed-in member may confirm an inspector for their academy: `inspections.confirm`
+ * asked on the caller's own node (ACA-2649), never "held anywhere". The person on duty holds it on
+ * the grant they work under (front desk, a manager); the handshake itself is the academy's.
+ */
+export function mayConfirmVisit(a: AuthData): boolean {
+  return can(a, "inspections.confirm", ownNodeOf(a, "inspections.confirm"));
+}
+
+/**
  * `POST /inspections/handshake/confirm`: the academy's person on duty types the code on the inspector's
  * phone. The academy is the session's active one (never a parameter); the role must hold
  * `inspections.confirm`; an operator in a support session cannot confirm for the academy. With
@@ -325,7 +336,7 @@ export const confirmInspectionHandshake = api(
           "missing_permission",
           "A support session cannot confirm a visit.",
         );
-      if (!holdsAsStaff(a, "inspections.confirm"))
+      if (!mayConfirmVisit(a))
         throw coded.permissionDenied(
           "missing_permission",
           "Your role cannot confirm an inspector.",

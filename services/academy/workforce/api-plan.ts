@@ -9,13 +9,14 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
-  assertVenueReach,
+  assertVenueWrite,
   auditScopePath,
   checkId,
   inReach,
   loadVenueReach,
   managerCaller,
   readerCaller,
+  venueWriteReach,
   type Caller,
   type VenueReach,
 } from "./authz";
@@ -85,6 +86,10 @@ import {
  * The people told are only those holding the shifts newly published (event `workforce-rota-published`).
  *
  * Venue reach (authz.ts): templates and shifts of a venue outside the caller's reach are `not_found`.
+ * Writes (a template's create, change, archive and apply; publish) check the venue's own node
+ * (ACA-2649, CTO 28 Nov), whatever `branchManagersSeeAll` says: it widens what a branch manager
+ * sees, never what they change. Publish with no venue publishes only the venues whose node the
+ * caller manages (`venueWriteReach`).
  */
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
@@ -157,8 +162,14 @@ export const createTemplate = api(
       const name = cleanTemplateName(req.name);
       const note = cleanNote(req.note, "note");
       const slots = cleanSlots(req.slots);
-      if (!(await readAcademy()).venues.has(req.venueId)) throw venueNotFound();
-      assertVenueReach(await loadVenueReach(a, ["workforce.manage"]), req.venueId, venueNotFound);
+      // On the venue's own node (ACA-2649): a venue outside the caller's grant is not found.
+      assertVenueWrite(
+        a,
+        "workforce.manage",
+        (await readAcademy()).venues,
+        req.venueId,
+        venueNotFound,
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -274,7 +285,7 @@ export const updateTemplate = api(
           "workforce_invalid_argument",
           "send a name, a note or the slots to change",
         );
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -288,7 +299,7 @@ export const updateTemplate = api(
           const out = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(TemplateRow, { id: req.id as never }, LOCK);
             if (!row) throw templateNotFound();
-            assertVenueReach(reach, row.venueId as string, templateNotFound);
+            assertVenueWrite(a, "workforce.manage", venues, String(row.venueId), templateNotFound);
             if (row.archivedAt)
               throw coded.failedPrecondition(
                 "workforce_template_archived",
@@ -337,7 +348,7 @@ export const archiveTemplate = api(
       const a = managerCaller(true);
       await assertModuleOn(a);
       checkId("workforceTemplate", req.id);
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
+      const { venues } = await readAcademy();
       return idempotent(
         idempotencyStore,
         {
@@ -351,7 +362,7 @@ export const archiveTemplate = api(
           const done = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(TemplateRow, { id: req.id as never }, LOCK);
             if (!row) throw templateNotFound();
-            assertVenueReach(reach, row.venueId as string, templateNotFound);
+            assertVenueWrite(a, "workforce.manage", venues, String(row.venueId), templateNotFound);
             const changed = !row.archivedAt;
             if (changed) {
               row.archivedAt = now;
@@ -419,14 +430,13 @@ export const applyTemplate = api(
       if (typeof req.dryRun !== "boolean")
         throw coded.invalidArgument("workforce_invalid_argument", "dryRun is true or false");
       const { timeZone, venues } = await readAcademy();
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
       const run = async (): Promise<{ wire: ApplyTemplateWire; venueId: string }> => {
         const now = new Date();
         return withTenant(await getOrm(), a, async (em) => {
           // The template row is locked: two applies of one template can't both make the same shifts.
           const t = await em.findOne(TemplateRow, { id: req.id as never }, LOCK);
           if (!t) throw templateNotFound();
-          assertVenueReach(reach, t.venueId as string, templateNotFound);
+          assertVenueWrite(a, "workforce.manage", venues, String(t.venueId), templateNotFound);
           if (t.archivedAt)
             throw coded.failedPrecondition(
               "workforce_template_archived",
@@ -888,9 +898,11 @@ export const publishRota = api(
           "workforce_reason_required",
           `forcing a publish needs a reason of ${FORCE_REASON_MIN} to ${FORCE_REASON_MAX} characters`,
         );
-      const reach = await loadVenueReach(a, ["workforce.manage"]);
-      if (req.venueId && !inReach(reach, req.venueId)) throw venueNotFound();
-      const { timeZone } = await readAcademy();
+      const { timeZone, venues } = await readAcademy();
+      // The venue's own node (ACA-2649): one venue named is checked on it; with none, only the
+      // venues whose node the caller manages are planned and published.
+      if (req.venueId) assertVenueWrite(a, "workforce.manage", venues, req.venueId, venueNotFound);
+      const reach = venueWriteReach(a, "workforce.manage", venues);
       return idempotent(
         idempotencyStore,
         {

@@ -16,6 +16,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import {
   assertModuleOn,
+  assertStaffWrite,
   auditScopePath,
   checkId,
   managerCaller,
@@ -385,8 +386,12 @@ export const recordManualPresence = api(
           "workforce_missing_permission",
           "you can't record your own presence; ask another manager",
         );
+      const staffNotFound = () =>
+        coded.notFound("workforce_staff_not_found", "staff member not found");
       if (!(await iam.activeStaff({ userIds: [staffId] })).userIds.includes(staffId))
-        throw coded.notFound("workforce_staff_not_found", "staff member not found");
+        throw staffNotFound();
+      // The record's own node (ACA-2649): the staff member's, whose branch the caller must manage.
+      await assertStaffWrite(a, "workforce.manage", staffId, staffNotFound);
       return idempotent(
         idempotencyStore,
         {

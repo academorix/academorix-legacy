@@ -126,14 +126,18 @@ export function StepStrip({
                 key={b.id}
                 aria-current={b.onThisBoard ? "true" : undefined}
                 className={clsx(
-                  "shrink-0 rounded-control border px-2.5 py-1.5",
-                  b.onThisBoard ? "border-accent bg-accent-soft" : "border-separator bg-surface",
+                  "group shrink-0 rounded-control border px-2.5 py-1.5",
+                  b.onThisBoard
+                    ? "border-(--lit-edge) bg-accent-soft"
+                    : "border-separator bg-surface",
                 )}
               >
                 <p className="type-caption text-muted tabular-nums">
                   {phaseWord(t, b.phase)} · {minutesWord(t, b.durationMin)}
                 </p>
-                <p className="type-small max-w-48 truncate font-medium">{b.title}</p>
+                <p className="type-small max-w-48 truncate font-medium group-aria-[current=true]:font-semibold">
+                  {b.title}
+                </p>
                 {b.onThisBoard ? (
                   <p className="type-caption font-semibold">
                     {t("console.studio.strip.onThisBoard")}

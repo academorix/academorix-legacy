@@ -753,7 +753,7 @@ const declare = (extra = {}) =>
     readDeclarationsFrom({
       ts,
       files: {
-        "services/g/things/service.declaration.ts": SERVICE_FILE,
+        "services/g/things/src/service.declaration.ts": SERVICE_FILE,
         "services/g/things/actions/create.action.ts": CREATE_FILE,
         "services/g/things/queries/list.query.ts": LIST_FILE,
         ...extra,
@@ -991,7 +991,7 @@ test("declaration read problems become warn findings that never block", () => {
   const read = readDeclarationsFrom({
     ts,
     files: {
-      "services/g/things/service.declaration.ts": SERVICE_FILE,
+      "services/g/things/src/service.declaration.ts": SERVICE_FILE,
       "services/g/things/actions/create.action.ts": CREATE_FILE.replace(
         'key: "things.manage"',
         "key: KEY",

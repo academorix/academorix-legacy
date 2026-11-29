@@ -15,7 +15,7 @@
 // Inputs, all committed files, so this needs no running Encore, no type checker and no secrets:
 //   apps/e2e/api/inventory.json   the wire facts (pnpm academorix api inventory keeps it fresh)
 //   services/**/*.ts               the handlers, read with the TypeScript parser
-//   services/**/service.declaration.ts, **/*.action.ts, **/*.query.ts   the encore-gen declarations:
+//   services/**/src/service.declaration.ts, **/*.action.ts, **/*.query.ts   the encore-gen declarations:
 //                                  permission, audit action, idempotency and `meta` (risk, app, live,
 //                                  sensitive, tool, resource, invalidates, actors) of a declared endpoint
 //                                  (read as text by packages/academorix/cli/src/core/api/declaration-facts.function.mjs)

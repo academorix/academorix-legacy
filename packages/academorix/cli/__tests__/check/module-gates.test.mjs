@@ -92,12 +92,15 @@ const PAYMENTS_CALLER = `export async function paymentsCaller(): Promise<Caller>
 `;
 
 const FILES = {
-  "venue/facilities/endpoints.ts":
+  "venue/facilities/src/modules/facilities/actions/endpoints.ts":
     GATED + endpoint("facilitiesList", "") + internal("bookingSweep"),
   "academy/people/src/modules/trials/actions/trials.ts": endpoint("trialList", gateLine("trials")),
-  "coaching/studio/boards.ts":
+  "coaching/studio/src/modules/boards/actions/boards.ts":
     endpoint("boards", gateLine("studio")) + endpoint("studioLineups", ""),
-  "platform/person-registry/api.ts": endpoint("links", gateLine("globalIds")),
+  "platform/person-registry/src/modules/person_registry/actions/api.ts": endpoint(
+    "links",
+    gateLine("globalIds"),
+  ),
   // `paymentsCaller` is defined outside the payments paths: its gate call is mapped by `calls`
   "money/commerce/src/modules/commerce/services/shared.ts": PAYMENTS_CALLER,
   // one file, two modules: each endpoint is the module's that gates it
@@ -123,7 +126,7 @@ const GATES = {
   structure: { gate: "on-everywhere" },
   bookings: {
     gate: "server",
-    paths: ["venue/facilities/endpoints.ts"],
+    paths: ["venue/facilities/src/modules/facilities/actions/endpoints.ts"],
     open: { facilitiesList: "Spaces: the facilities module." },
   },
   globalIds: { gate: "server", paths: ["platform/person-registry"] },
@@ -340,7 +343,9 @@ test("gateCalls counts the money gate's desk variant as payments, with true line
 
 test("exposedEndpoints skips internal endpoints; gateCalls skips comments", () => {
   assert.deepEqual(
-    exposedEndpoints(FILES["venue/facilities/endpoints.ts"]).map((e) => e.name),
+    exposedEndpoints(FILES["venue/facilities/src/modules/facilities/actions/endpoints.ts"]).map(
+      (e) => e.name,
+    ),
     ["bookingList", "facilitiesList"],
   );
   assert.deepEqual(
@@ -375,7 +380,8 @@ test("a complete, gated map has no finding", () => {
 test("must fail: a module flag whose service has no server gate call (a client-only gate)", () => {
   const files = {
     ...FILES,
-    "venue/facilities/endpoints.ts": UNGATED + endpoint("facilitiesList", ""),
+    "venue/facilities/src/modules/facilities/actions/endpoints.ts":
+      UNGATED + endpoint("facilitiesList", ""),
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
@@ -383,14 +389,15 @@ test("must fail: a module flag whose service has no server gate call (a client-o
 });
 
 test("must fail: an ungated endpoint appended next to gated ones in facilities/endpoints.ts", () => {
-  const before = FILES["venue/facilities/endpoints.ts"];
+  const before = FILES["venue/facilities/src/modules/facilities/actions/endpoints.ts"];
   const files = {
     ...FILES,
-    "venue/facilities/endpoints.ts": before + endpoint("bookingExport", ""),
+    "venue/facilities/src/modules/facilities/actions/endpoints.ts":
+      before + endpoint("bookingExport", ""),
   };
   const f = run({ files });
   assert.deepEqual(rules(f), ["endpoint-not-gated"]);
-  assert.equal(f[0].path, "services/venue/facilities/endpoints.ts");
+  assert.equal(f[0].path, "services/venue/facilities/src/modules/facilities/actions/endpoints.ts");
   assert.equal(f[0].line, before.split("\n").length);
   assert.match(f[0].message, /`bookingExport`/);
 });
@@ -498,7 +505,10 @@ test("one file, two modules: an endpoint another row gates is that module's", ()
 test("must fail: a server path where every endpoint is open or another module's (stale)", () => {
   const files = { ...FILES, "venue/facilities/spaces.ts": endpoint("spaces", "") };
   const gates = withRow("bookings", {
-    paths: ["venue/facilities/endpoints.ts", "venue/facilities/spaces.ts"],
+    paths: [
+      "venue/facilities/src/modules/facilities/actions/endpoints.ts",
+      "venue/facilities/spaces.ts",
+    ],
     open: { facilitiesList: "Spaces.", spaces: "Spaces: the facilities module." },
   });
   assert.deepEqual(rules(run({ files, gates })), ["path-not-gated"]);
@@ -626,7 +636,10 @@ test("must fail: a row for no module, a missing path, a stale path", () => {
     rules(
       run({
         gates: withRow("bookings", {
-          paths: ["venue/facilities/endpoints.ts", "academy/staff/coaches.ts"],
+          paths: [
+            "venue/facilities/src/modules/facilities/actions/endpoints.ts",
+            "academy/staff/coaches.ts",
+          ],
         }),
       }),
     ),

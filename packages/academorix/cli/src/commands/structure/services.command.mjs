@@ -18,13 +18,14 @@ import {
 } from "../../core/structure/services-apply.function.mjs";
 import {
   applyDatabaseSplit,
+  databaseForm,
   pendingDatabaseSplit,
 } from "../../core/structure/services-infra.function.mjs";
 import {
   applyInfraExtraction,
   pendingInfraExtraction,
 } from "../../core/structure/services-infra-extract.function.mjs";
-import { buildServicesPlan } from "../../core/structure/services-plan.function.mjs";
+import { buildServicesPlan, flatServices } from "../../core/structure/services-plan.function.mjs";
 import {
   resourceInventory,
   toJsonText,
@@ -146,17 +147,26 @@ export default defineCommand({
     }
     return runStructure(ctx, {
       area: "services",
+      reportOnCheck: true,
       buildPlan: () => mergeApplied(repo, buildServicesPlan(repo), committed),
       pending: (plan) =>
         pendingServiceMoves(repo, plan).length +
         pendingLibAlias(repo) +
         pendingDatabaseSplit(repo) +
-        pendingInfraExtraction(repo),
+        pendingInfraExtraction(repo) +
+        databaseForm(repo).length +
+        flatServices(repo).length,
       apply: () => {},
-      summarize: (plan) => [
-        `services ${plan.summary.services}, moves ${plan.summary.moves}, undecided ${plan.summary.undecided}`,
-        `deferred (generator-managed): ${plan.summary.deferred.length}`,
-      ],
+      summarize: (plan) => {
+        const flat = flatServices(repo);
+        const form = databaseForm(repo);
+        return [
+          `services ${plan.summary.services}, moves ${plan.summary.moves}, undecided ${plan.summary.undecided}`,
+          `flat: ${flat.length} of ${plan.summary.services}${flat.length ? ` (${flat.map((f) => f.service).join(", ")})` : ""}`,
+          `database form: ${form.length} finding(s)`,
+          ...form.slice(0, 20).map((f) => `  ${f.path}: ${f.message}`),
+        ];
+      },
     });
   },
 });

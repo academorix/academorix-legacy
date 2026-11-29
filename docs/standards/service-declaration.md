@@ -5,18 +5,19 @@ Status: in force on the `encore-gen` branch (ADR 0050, amended 17 Nov 2026). Sou
 
 ## What a service declares
 
-A service folder (the one with `encore.service.ts`) holds one `service.declaration.ts` and, for every endpoint the generator
-writes, one file per action or query. Nothing in these files is run: the generator reads them as text, so every value is a literal.
+A service folder (the one with `encore.service.ts`) holds one `src/service.declaration.ts` and, for every endpoint the generator
+writes, one file per action or query (under `src/modules/<module>/actions` and `queries`). Nothing in these files is run: the generator reads them as text, so every value is a literal.
 
 | File                           | Holds                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `service.declaration.ts`       | `defineService({...})`: name, `preset`, middlewares, database, entities, idempotency, audit, erasure, topics/subscriptions/cron, `workflows`, `handWritten`, `order` |
-| `actions/<name>.action.ts`     | one write: `export const <camelName> = defineAction({...})`                                                                                 |
-| `queries/<name>.query.ts`      | one read: `export const <camelName> = defineQuery({...})`                                                                                   |
+| `src/service.declaration.ts`   | `defineService({...})`: name, `preset`, middlewares, database, entities, idempotency, audit, erasure, topics/subscriptions/cron, `workflows`, `handWritten`, `order` |
+| `src/modules/<m>/actions/<name>.action.ts` | one write: `export const <camelName> = defineAction({...})`                                                                                 |
+| `src/modules/<m>/queries/<name>.query.ts` | one read: `export const <camelName> = defineQuery({...})`                                                                                   |
 | the handlers, wire types, ...  | plain TypeScript, hand-written; handlers are plain functions `(ctx, req, prepared) => { out, audit }` and import nothing from `encore.dev` |
 
 An older single-file form (`endpoints: [...]` inside `service.declaration.ts`) is still read until every service has moved; mixing
-the two in one service is refused (G18).
+the two in one service is refused (G18). A reference in a declaration (`file`, `from`) is written from where the declaration sits, like an
+import: `./things` in `src/service.declaration.ts` is `src/things.ts`; the reader re-roots it to the service folder.
 
 ## App presets, workflow triggers and event versions (row 14.22, ACA-201)
 
@@ -36,8 +37,8 @@ the two in one service is refused (G18).
 ## One worked example (`academy/structure`, `createCustomAttribute`)
 
 ```ts
-// actions/create-custom-attribute.action.ts
-import { defineAction } from "../../../lib/kit/declaration";
+// src/modules/structure/actions/create-custom-attribute.action.ts
+import { defineAction } from "../../../../../../lib/kit/declaration";
 
 export const createCustomAttribute = defineAction({
   key: "custom_attribute.create",
@@ -46,17 +47,17 @@ export const createCustomAttribute = defineAction({
   permission: { key: "structure.edit", scope: null },
   idempotency: { op: "createCustomAttribute" },
   audit: { action: "custom_attribute.created" },
-  prepare: { file: "../custom-attributes", export: "prepareCreateCustomAttribute" },
+  prepare: { file: "../functions/custom-attributes", export: "prepareCreateCustomAttribute" },
   input: "Idem & CustomAttributeDraftWire",
   output: "CustomAttributeWire",
   typeImports: [
-    { from: "../custom-attributes", names: ["CustomAttributeDraftWire", "CustomAttributeWire"] },
+    { from: "../functions/custom-attributes", names: ["CustomAttributeDraftWire", "CustomAttributeWire"] },
   ],
-  handler: { file: "../custom-attributes", export: "createCustomAttributeHandler" },
+  handler: { file: "../functions/custom-attributes", export: "createCustomAttributeHandler" },
 });
 ```
 
-Run `pnpm academorix gen service academy/structure` and `api.ts` gets the wrapper: caller and tenant, permission **before** the
+Run `pnpm academorix gen service academy/structure` and `src/modules/structure/actions/api.ts` gets the wrapper: caller and tenant, permission **before** the
 replay, input check, idempotency (key required, replay), one tenant transaction around the handler, the audit entry only when the
 handler returned one. `--check` exits 1 when a generated file is stale, hand-edited or missing. `--surface [--ref <rev>]` prints every
 literal Encore reads, to prove nothing changed. An endpoint that cannot keep today's order (authorise inside the replay, a `dryRun`
@@ -65,24 +66,43 @@ bypass, several transactions, secrets before the transaction) stays hand-written
 Refusals have codes: G1 to G12 (write needs permission, idempotency and audit; query on a write method; unknown middleware or
 entity; unknown option; duplicate route; a tenant or scope field in a request; an undeclared `api(` export; a non-literal; a missing
 handler; an unknown type name; erasure mode; a changed keyspace pattern or migrations path), G13 to G19 (file kinds, names, keys,
-order, mixed formats) and G20 (a hand-written `cache.ts` that holds more than the idempotency keyspace). One line for each, the flags
+order, mixed formats), G20 (a hand-written `src/infra/cache.ts` that holds more than the idempotency keyspace), G21 to G24 (topic files, versions, workflows, presets)
+and G25 (`edgeProof: true` without `export const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret")` in `src/infra/secrets.ts`). One line for each, the flags
 (`--adopt`, `--out`, `--root`, `--unsplit`), the codemod and the proof gate: `packages/academorix/cli/src/scripts/gen/README-gen-service.md`.
 
-## Files the generator writes: they stay inside the service folder, at its root
+## Files the generator writes: the services layout
 
-The generator writes these files at the **service root**, never elsewhere. They carry the header
-`// GENERATED by pnpm academorix gen service from ./service.declaration.ts. Do not edit` and a declaration hash. A move script
-must skip them (they are rewritten by `gen-service`, not moved) and must leave them at the root:
+`gen service` writes the services layout (`packages/academorix/cli/src/core/gen/layout.function.mjs` is the table of places, and
+`academorix structure services` places the same files from the same table, so a moved service and a generated one agree). The root
+holds the entry file only. Every generated file carries the header
+`// GENERATED by pnpm academorix gen service from src/service.declaration.ts. Do not edit` and a declaration hash:
 
-`encore.service.ts`, `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts` (only with
-`impersonationGuard(supportRecorder)`), `erasure.ts` (standard mode), `api.ts`, and when the declaration asks: `topics.ts`,
-`subscriptions.ts`, `cron.ts`, `workflow-triggers.ts` (`workflows: true`).
+| File                                                                | When                                                           |
+| ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `encore.service.ts`                                                 | always (the service root)                                      |
+| `src/database/database.ts`, `src/infra/database.ts`, `src/database/orm.ts` | a database (the form of `repo-layout.md` section 3)       |
+| `src/infra/cache.ts`                                                | `idempotency`                                                  |
+| `src/infra/topics.ts` (or the file a topic's `file` names)          | `generated.topics`                                             |
+| `src/infra/cron.ts`                                                 | `generated.crons`                                              |
+| `src/modules/<m>/functions/audit-publish.ts`                        | `audit`                                                        |
+| `src/modules/<m>/functions/support-recorder.ts`                     | `impersonationGuard(supportRecorder)`                          |
+| `src/modules/<m>/listeners/erasure.ts`                              | `erasure: { mode: "standard" }`                                |
+| `src/modules/<m>/actions/api.ts`                                    | endpoints                                                      |
+| `src/modules/<m>/listeners/subscriptions.ts`                        | `generated.subscriptions`                                      |
+| `src/modules/<m>/listeners/workflow-triggers.ts`                    | `workflows: true`                                              |
 
-Also stay at the root, by Encore's rules (the typed client names a type by the directory that declares it, so moving a file that
-declares an endpoint-signature type changes the client): `service.declaration.ts`, `entities.ts` (the generator reads it), `migrations/`,
-and every file that declares a wire type used in an endpoint signature (`wire.ts`, or the original file of a hand-written endpoint).
-`actions/` and `queries/` files hold literals only and may move together under `src/modules/<module>/`, provided every `file:` and
-`from:` reference in them is relative to the declaring file (the reader re-roots them) and the check below stays green.
+`<m>` is the service's folder name in snake_case. A topic's `file` is `./infra/<name>` in the declaration (written from `src/`, a file of
+`src/infra`, never named like another file of it: G21).
+
+The hand-written files a generated file imports by a fixed name sit at fixed places too: the module gate (`src/modules/<m>/functions/gate.ts`),
+the no-store middleware (`.../functions/no-store.ts`), the workflow engine (`.../functions/workflows.function.ts`) and the service's
+secrets (`src/infra/secrets.ts`, where `edgeProof` finds `edgeWorkerSharedSecret`: G25). Generated files import `services/lib` as `#lib/…`.
+
+Also fixed, by Encore's rules (the typed client names a type by the directory that declares it, so moving a file that declares an
+endpoint-signature type changes the client): `src/service.declaration.ts`, `src/database/entities/entities.ts` (the generator reads it),
+`src/database/migrations/`, and every file that declares a wire type used in an endpoint signature. `actions/` and `queries/` files hold
+literals only and may sit anywhere below `src/`, usually `src/modules/<m>/`, provided every `file:` and `from:` reference in them is
+relative to the declaring file (the reader re-roots them) and the check below stays green.
 
 ## The endpoint registry (`services/endpoints.json`) is emitted from the declarations
 

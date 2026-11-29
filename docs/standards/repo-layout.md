@@ -43,11 +43,18 @@ A unit is an app, a service, a package or a worker. Each has at its top:
 
 ```
 encore.service.ts            the one Encore entry file; stays at the service root
-README.md  AGENTS.md  SPEC.md  CHANGELOG.md  package.json …
+README.md  AGENTS.md  SPEC.md  CHANGELOG.md  package.json …   (nothing else at the root)
 assets/lang/{en,ar}/<module>.json
 assets/seeds/<module>/*.json
-database/migrations/         Encore keeps one numbered list per database: the one place we differ from
+src/service.declaration.ts   generator-managed services only (docs/standards/service-declaration.md)
+src/infra/                   every Encore resource of the service, one file per kind:
+                             database.ts (re-exports the database, see below), cache.ts, cron.ts,
+                             buckets.ts, secrets.ts, topics.ts
+src/database/
+   database.ts               the one place the SQLDatabase is declared, beside its migrations
+   migrations/               Encore keeps one numbered list per database: the one place we differ from
                              the OS, which keeps migrations per module
+   orm.ts  entities/entities.ts  seeders/
 src/config/*.config.ts       settings with defaults
 src/contracts/{enums,types}/ + index.ts      what other services may use
 src/modules/<module>/
@@ -57,6 +64,22 @@ src/modules/<module>/
    models/  schemas/  events/  listeners/  errors/  access/  constants/  enums/  types/  services/
    __tests__/<name>.<kind>.test.ts
 ```
+
+### The database (ACA-2841, defect 8)
+
+Encore 1.58.8 reads a `migrations` path as a folder at or below the file that declares the database. The database therefore cannot be
+declared in `src/infra` while its migrations sit in `src/database`. The one form, for every service that has a database, is:
+
+- `src/database/database.ts` declares it, next to `src/database/migrations/`, and holds nothing else:
+  `export const db = new SQLDatabase("<name>", { migrations: "./migrations" });`
+- `src/infra/database.ts` re-exports it and holds nothing else: `export { db } from "../database/database";`, so `src/infra` still lists
+  every Encore resource of the service. The rest of the service imports the database from `src/infra/database`.
+- no other file declares a database (`SQLDatabase.named("<other>")`, a read of another service's database, is not a declaration);
+  no migration sits outside `src/database/migrations/`; no `db.ts` sits at the service root.
+
+This amends the ACA-2841 acceptance text, which said the database is declared in `src/infra/database.ts`. `academorix structure check --strict`
+(rule `service-database`: by path, and by the text of the two files) and `academorix structure services --check` accept exactly this form and
+nothing looser. A generator-managed service gets both files from `gen service` (`core/gen/layout.function.mjs` is the table of places).
 
 ## 4. An app (example: `apps/console`)
 
@@ -131,7 +154,8 @@ scripts/  runway.yaml  wrangler.jsonc  tsdown.config.ts
 - a banned folder (`lib/`, `utils/`, `helpers/`, a root folder not in section 1);
 - a file whose kind does not match its folder;
 - a missing required unit file (section 2);
-- a test outside `__tests__/`.
+- a test outside `__tests__/`;
+- a service whose database is not in the one form of section 3 (rule `service-database`).
 
 New units come from a template, never by hand (`tools/scripts/new-service.mjs` and its siblings). Moves are made
 by script (`packages/academorix/cli/src/scripts/structure/codemods/move.script.mjs`), never by hand, and each move is proven by an unchanged endpoint
@@ -142,5 +166,5 @@ inventory, an unchanged generated client and green tests.
 - `tests/` (cross-app Playwright journeys) is a root folder today and is not in the section 1 list: where it goes is
   decided before stage 1 (my recommendation: `tests/` becomes the `apps/e2e` unit). `policy.yaml` and `policy/` are
   gone: their rules live in `runway.yaml`, and machine-written repo-level files live in `.generated/`.
-- Migrations: Encore wants them under the service; `database/migrations/` needs Encore's migrations path to accept
-  it (checked in the stage 2 dry run before anything moves).
+- Migrations (settled): Encore reads a migrations path as a folder at or below the declaring file, so the migrations live in
+  `src/database/migrations/` beside `src/database/database.ts` (section 3, "The database").

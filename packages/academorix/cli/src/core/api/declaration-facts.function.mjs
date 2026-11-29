@@ -16,16 +16,10 @@
 //     usable and says so in its `problems`.
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { DECLARATION_FILE } from "../gen/registry.function.mjs";
+import { DECLARATION_PATH } from "../gen/layout.function.mjs";
 import { readServiceFrom, walkFolder } from "../gen/read-service.function.mjs";
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-
-/** `a/b/c.ts` -> `a/b`; `c.ts` -> ``. */
-const dirOf = (path) => {
-  const i = path.lastIndexOf("/");
-  return i < 0 ? "" : path.slice(0, i);
-};
 
 /** The 1-based line a `locs` entry names: a number (service file) or `{ file, line }` (endpoint file). */
 const lineOf = (loc) => (loc && typeof loc === "object" ? (loc.line ?? null) : (loc ?? null));
@@ -79,7 +73,7 @@ function endpointOf({ e, index, locs, extras, declFile, dir }) {
 
 /** Read one service folder through encore-gen's reader and adapt the result. */
 function readOne({ ts, dir, read, list }) {
-  const declFile = `${dir}/${DECLARATION_FILE}`;
+  const declFile = `${dir}/${DECLARATION_PATH}`;
   const result = readServiceFrom(ts, { dir, read, list });
   const service = {
     name: posix.basename(dir),
@@ -108,14 +102,14 @@ function readOne({ ts, dir, read, list }) {
 }
 
 /**
- * Read every service whose folder holds a `service.declaration.ts`. `paths` is every repository-
+ * Read every service whose folder holds a `src/service.declaration.ts`. `paths` is every repository-
  * relative posix path to consider, `read(path)` the text of one.
  */
 function readAll({ ts, paths, read }) {
   const sorted = [...paths].sort(byCodePoint);
   const dirs = sorted
-    .filter((p) => posix.basename(p) === DECLARATION_FILE)
-    .map(dirOf)
+    .filter((p) => p.endsWith(`/${DECLARATION_PATH}`))
+    .map((p) => p.slice(0, -`/${DECLARATION_PATH}`.length))
     .sort(byCodePoint);
   const services = dirs.map((dir) => {
     const prefix = `${dir}/`;

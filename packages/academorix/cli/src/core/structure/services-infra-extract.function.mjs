@@ -3,7 +3,7 @@
 // Boundary: moves the top-level `const x = new CronJob(...)`, `new Bucket(...)` and `secret("Name")` statements of a service's src and of its root encore.service.ts (not its tests, not src/infra); resource names and arguments are never touched; the old place imports or re-exports what other files still name; a second run changes nothing.
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
 import { codeFiles } from "./move-engine.function.mjs";
 import { listServices } from "./services-plan.function.mjs";
@@ -436,6 +436,24 @@ function readFiles(repo) {
   return files;
 }
 
+/** A text with no statement left: only comments and white space (a file whose one declaration moved to src/infra). */
+const holdsNoCode = (text) =>
+  text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "")
+    .trim() === "";
+
+/** True when no other file names `path` (without extension) in an import or re-export. */
+function unreferenced(files, path) {
+  const stem = path
+    .replace(/\.[cm]?tsx?$/, "")
+    .split("/")
+    .pop();
+  const re = new RegExp(`from\\s+["'][^"']*/${stem}(?:\\.[cm]?[jt]s)?["']`);
+  for (const [other, text] of files) if (other !== path && re.test(text)) return false;
+  return true;
+}
+
 /** Apply the extraction to every service with a src folder; returns the services changed. */
 export function applyInfraExtraction(repo, { dryRun = false } = {}) {
   const ts = loadTypescript();
@@ -444,13 +462,17 @@ export function applyInfraExtraction(repo, { dryRun = false } = {}) {
   for (const svc of listServices(repo)) {
     const dir = posixPath(join(repo, svc.dir));
     if (!existsSync(join(repo, svc.dir, "src"))) continue;
-    // generator-managed services keep their layout until `gen service` writes src/
-    if (existsSync(join(repo, svc.dir, "service.declaration.ts"))) continue;
     const { edits, moved } = planInfraExtraction(ts, dir, files);
     if (!moved.length) continue;
     changed.push(svc.key);
     if (dryRun) continue;
     for (const [path, text] of edits) {
+      // a file whose only declaration moved holds no code: it goes, unless something still imports it
+      if (!path.includes("/src/infra/") && holdsNoCode(text) && unreferenced(files, path)) {
+        if (existsSync(path)) unlinkSync(path);
+        files.delete(path);
+        continue;
+      }
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, text);
       files.set(path, text);

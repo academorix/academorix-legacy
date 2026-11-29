@@ -2,6 +2,7 @@
 // caller adds the two header lines and runs the repository's formatter, so the files are what the
 // pre-commit hook would leave. Nothing here reads the clock or a random value.
 import { emittedMeta } from "./declaration.function.mjs";
+import { ENTITIES_PATH, fixedHandFiles, places, ref, specifierFor } from "./layout.function.mjs";
 import {
   DEFAULT_TOPIC_FILE,
   FILES,
@@ -22,8 +23,13 @@ const WIDTH = 100;
 
 // ---- imports --------------------------------------------------------------------------------
 
-/** A set of imports: `add(module, name, { type })`; `render()` groups packages, `../`, then `./`. */
-export function imports() {
+/**
+ * A set of imports: `add(module, name, { type })`; `render()` groups packages, the `#lib` alias, `../`, then `./`.
+ * A module that starts with a dot is a reference relative to the SERVICE folder (`./src/database/orm`, or
+ * `../../platform/audit/src/infra/topics`); `from` is the path of the file being written, and render writes each
+ * reference as the specifier that file needs (`services/lib` as `#lib/…`).
+ */
+export function imports({ id = null, from = null } = {}) {
   const mods = new Map();
   const add = (module, name, { type = false } = {}) => {
     if (!mods.has(module)) mods.set(module, { values: new Set(), types: new Set() });
@@ -41,10 +47,28 @@ export function imports() {
     return `import ${values.size ? "" : "type "}{ ${names.join(", ")} } from ${q(module)};`;
   };
   const render = () => {
-    const groups = [[], [], []];
-    for (const module of sort(new Set(mods.keys()))) {
-      const g = module.startsWith("./") ? 2 : module.startsWith("../") ? 1 : 0;
-      groups[g].push(line(module, mods.get(module)));
+    const groups = [[], [], [], []];
+    const written = new Map(); // specifier -> { values, types }: two references that become one specifier share a line
+    for (const module of mods.keys()) {
+      const spec = id === null ? module : specifierFor(id, from, module);
+      if (!written.has(spec)) written.set(spec, { values: new Set(), types: new Set() });
+      const into = written.get(spec);
+      const m = mods.get(module);
+      for (const v of m.values) {
+        into.types.delete(v);
+        into.values.add(v);
+      }
+      for (const t of m.types) if (!into.values.has(t)) into.types.add(t);
+    }
+    for (const spec of sort(new Set(written.keys()))) {
+      const g = spec.startsWith("./")
+        ? 3
+        : spec.startsWith("../")
+          ? 2
+          : spec.startsWith("#")
+            ? 1
+            : 0;
+      groups[g].push(line(spec, written.get(spec)));
     }
     return groups
       .filter((g) => g.length)
@@ -75,26 +99,27 @@ const join = (...parts) => parts.filter((p) => p !== null && p !== "").join("\n\
 // ---- the small files ------------------------------------------------------------------------
 
 export function encoreService(d, id) {
+  const home = places(id);
   const lib = `${servicesPrefix(id)}lib/`;
-  const im = imports();
+  const im = imports({ id, from: home.service });
   im.add("encore.dev/service", "Service");
   const names = [];
   for (const token of d.middlewares) {
     const m = MIDDLEWARES[token];
-    im.add(m.local ?? `${lib}${m.lib}`, m.import);
-    if (m.needs) im.add(m.needs.local, m.needs.import);
+    const local = m.local === undefined ? null : fixedHandFiles(id).noStore;
+    im.add(local ?? `${lib}${m.lib}`, m.import);
+    if (m.needs) im.add(ref(home.supportRecorder), m.needs.import);
     names.push(token === IMPERSONATION_TOKEN ? "impersonationGuard(supportRecorder)" : m.import);
   }
-  // `edgeProof`: the block 13 services share byte for byte. It names the secret, never a value: the
-  // value is set by a human and read only through `readAppSecret`.
+  // `edgeProof`: the block 13 services share byte for byte. The secret is declared by hand in src/infra/secrets.ts
+  // with the service's other secrets (validateFolder refuses a service without it); this file registers it. It names
+  // the secret, never a value: the value is set by a human and read only through `readAppSecret`.
   let edge = null;
   if (d.edgeProof) {
-    im.add("encore.dev/config", "secret");
     im.add(`${lib}rate-limit`, "registerEdgeProof");
     im.add(`${lib}secrets`, "readAppSecret");
-    edge = `${blockComment(
-      "Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,\nread only through `readAppSecret`; unset = no forwarded IP is trusted.",
-    )}\nconst edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");\nregisterEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));`;
+    im.add(fixedHandFiles(id).secrets, "edgeWorkerSharedSecret");
+    edge = `registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));`;
   }
   return join(
     im.render(),
@@ -103,6 +128,10 @@ export function encoreService(d, id) {
   );
 }
 
+/**
+ * src/database/database.ts: the database is declared where its migrations are (Encore reads a migrations path as a
+ * folder at or below the declaring file, so the path is `./migrations`).
+ */
 export function db(d) {
   const name = d.database.name;
   return join(
@@ -111,11 +140,20 @@ export function db(d) {
   );
 }
 
-export function orm(d) {
-  const im = imports();
+/** src/infra/database.ts: the resource file the rest of the service imports; it re-exports the declaration. */
+export function infraDatabase() {
+  return join(
+    `// Encore reads a migrations path as a folder at or below the declaring file, so the database is declared in\n// ../database/database.ts, beside its migrations; this file is the resource file the rest of the service imports.`,
+    `export { db } from "../database/database";`,
+  );
+}
+
+export function orm(d, id) {
+  const home = places(id);
+  const im = imports({ id, from: home.orm });
   im.add("@academorix/db", "serviceOrm");
-  im.add("./db", "db");
-  for (const e of d.database.entities) im.add("./entities", e);
+  im.add(ref(home.infraDb), "db");
+  for (const e of d.database.entities) im.add(ref(ENTITIES_PATH), e);
   return join(
     im.render(),
     `export const getOrm = serviceOrm({\n  connectionString: () => db.connectionString,\n  entities: [${d.database.entities.join(", ")}],\n});`,
@@ -124,7 +162,7 @@ export function orm(d) {
 
 export function cache(d, id) {
   const lib = `${servicesPrefix(id)}lib/`;
-  const im = imports();
+  const im = imports({ id, from: places(id).cache });
   im.add("encore.dev/storage/cache", "StructKeyspace");
   im.add("encore.dev/storage/cache", "expireInHours");
   im.add(`${lib}cache-cluster`, "cluster");
@@ -139,8 +177,10 @@ export function cache(d, id) {
 
 export function auditPublish(d, id) {
   const events =
-    id === "platform/audit" ? "./events" : `${servicesPrefix(id)}platform/audit/src/infra/topics`;
-  const im = imports();
+    id === "platform/audit"
+      ? ref(places(id).topics)
+      : `${servicesPrefix(id)}platform/audit/src/infra/topics`;
+  const im = imports({ id, from: places(id).audit });
   im.add(events, "auditRecorded");
   im.add(`${servicesPrefix(id)}lib/kit/audit`, "makeAuditRecorders");
   return join(
@@ -158,7 +198,7 @@ export function auditPublish(d, id) {
 export function supportRecorder() {
   return `import { support } from "~encore/clients";
 
-import type { ImpersonationRecorder } from "../../lib/impersonation";
+import type { ImpersonationRecorder } from "#lib/impersonation";
 
 /**
  * Records every request this service serves inside an Impersonation Session (spec 046) through
@@ -176,16 +216,18 @@ export const supportRecorder: ImpersonationRecorder = {
 
 export function erasure(d, id) {
   const prefix = servicesPrefix(id);
+  const home = places(id);
+  const im = imports({ id, from: home.erasure });
+  im.add("encore.dev/pubsub", "Subscription");
+  im.add(`${prefix}lib/tenant-erasure`, "handleTenantErasure");
+  im.add(`${prefix}lib/tenant-erasure`, "TenantErasureResult", { type: true });
+  const tenancyTopics = `${prefix}platform/tenancy/src/infra/topics`;
+  im.add(tenancyTopics, "tenantErasureHandled");
+  im.add(tenancyTopics, "tenantErasureRequested");
+  im.add(tenancyTopics, "TenantErasureRequestedV1", { type: true });
+  im.add(ref(home.orm), "getOrm");
   return join(
-    `import { Subscription } from "encore.dev/pubsub";
-
-import { handleTenantErasure, type TenantErasureResult } from "${prefix}lib/tenant-erasure";
-import {
-  tenantErasureHandled,
-  tenantErasureRequested,
-  type TenantErasureRequestedV1,
-} from "${prefix}platform/tenancy/src/infra/topics";
-import { getOrm } from "./orm";`,
+    im.render(),
     `${blockComment(d.erasure.summary)}
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
@@ -207,7 +249,9 @@ export async function onTenantErasure(
 
 export function api(d, id) {
   const lib = `${servicesPrefix(id)}lib/`;
-  const im = imports();
+  const home = places(id);
+  const hand = fixedHandFiles(id);
+  const im = imports({ id, from: home.api });
   im.add("encore.dev/api", "api");
   im.add(`${lib}errors`, "guard");
   if (d.endpoints.some((e) => !noCaller(e))) im.add(`${lib}authz`, "tenantCaller");
@@ -216,7 +260,7 @@ export function api(d, id) {
   if (d.endpoints.some((e) => usesDb(e) && !noCaller(e)))
     im.add("@academorix/db", isGlobal(d) ? "withGlobal" : "withTenant");
   if (d.endpoints.some((e) => usesDb(e) && noCaller(e))) im.add("@academorix/db", "withGlobal");
-  if (d.endpoints.some(usesDb)) im.add("./orm", "getOrm");
+  if (d.endpoints.some(usesDb)) im.add(ref(home.orm), "getOrm");
   if (d.gate) im.add(d.gate.file, d.gate.export);
   if (d.endpoints.some((e) => anyGranted(e) || orKeys(e).length)) {
     im.add(`${lib}authz`, "can");
@@ -233,11 +277,11 @@ export function api(d, id) {
   if (d.endpoints.some((e) => e.kind === "action" && e.idempotency !== null)) {
     im.add(`${lib}idempotency`, "idempotent");
     im.add(`${lib}idempotency`, "idempotencyActor");
-    im.add("./cache", "idempotencyStore");
+    im.add(ref(home.cache), "idempotencyStore");
   }
   // a write that records no audit line (`audit: null`) needs no recorder
   if (d.endpoints.some((e) => e.kind === "action" && e.audit !== null))
-    im.add("./audit-publish", "recordAudit");
+    im.add(ref(home.audit), "recordAudit");
   for (const e of d.endpoints) {
     im.add(e.handler.file, e.handler.export);
     if (e.prepare) im.add(e.prepare.file, e.prepare.export);
@@ -249,7 +293,7 @@ export function api(d, id) {
     // `meta`: only what asks writes an import (`app`, `input`, and on a write `live`)
     const meta = emittedMeta(e);
     // `meta.module`: the service's own module gate (`./gate.ts`, makeModuleGate)
-    if (meta?.module) im.add("./gate", "gate");
+    if (meta?.module) im.add(hand.gate, "gate");
     if (meta?.app) {
       im.add(`${lib}app-gate`, "assertApp");
       im.add("~encore/clients", "tenancy");
@@ -262,7 +306,9 @@ export function api(d, id) {
       im.add(`${lib}realtime/changes`, "announce");
       im.add(`${lib}realtime/changes`, "recordChange");
       im.add(
-        id === "platform/live" ? "./events" : `${servicesPrefix(id)}platform/live/src/infra/topics`,
+        id === "platform/live"
+          ? ref(home.topics)
+          : `${servicesPrefix(id)}platform/live/src/infra/topics`,
         "recordChanged",
       );
     }
@@ -449,21 +495,22 @@ ${body}
 
 // ---- topics, extra subscriptions, cron jobs (not used by structure; tested on a fixture) -----
 
-/** The file (`topics.ts` or its `file`) each generated topic is written to, as `Map(file name -> topics)`. */
-export function topicFiles(d) {
+/** The file (src/infra/topics.ts, or its `file`) each generated topic is written to, as `Map(path inside the service -> topics)`. */
+export function topicFiles(d, id) {
   const out = new Map();
+  const first = places(id).topics;
   for (const t of d.generated?.topics ?? []) {
-    const name = `${(t.file ?? DEFAULT_TOPIC_FILE).slice(2)}.ts`;
-    if (!out.has(name)) out.set(name, []);
-    out.get(name).push(t);
+    const path = `${(t.file ?? DEFAULT_TOPIC_FILE).slice(2)}.ts`;
+    if (!out.has(path)) out.set(path, []);
+    out.get(path).push(t);
   }
-  // topics.ts first (as before), the named files in the order they first appear
-  const first = out.has(FILES.topics) ? [[FILES.topics, out.get(FILES.topics)]] : [];
-  return new Map([...first, ...[...out].filter(([name]) => name !== FILES.topics)]);
+  // src/infra/topics.ts first (as before), the named files in the order they first appear
+  const head = out.has(first) ? [[first, out.get(first)]] : [];
+  return new Map([...head, ...[...out].filter(([path]) => path !== first)]);
 }
 
-export function topics(d, list = d.generated.topics) {
-  const im = imports();
+export function topics(d, list = d.generated.topics, id = null, from = null) {
+  const im = imports({ id, from });
   im.add("encore.dev/pubsub", "Topic");
   const decls = list.map((t) => {
     for (const ti of t.typeImports ?? [])
@@ -488,22 +535,23 @@ function topicTag(t) {
  * `workflow-triggers.ts` (`workflows: true`, G23): the durable workflow engine's two triggers, as the
  * hand-written tenancy and notifications services write them. The engine is `workflows()` in ./workflows.
  */
-export function workflowTriggers(d) {
+export function workflowTriggers(d, id) {
   const w = workflowOptions(d.workflows);
+  const engineFile = fixedHandFiles(id).workflows;
   const n = workflowNames(d.name);
   const X = WORKFLOW_EXPORTS;
   const engine = WORKFLOW_ENGINE.export;
   const width = Math.max(n.topic.length, n.cron.length);
-  const im = imports();
+  const im = imports({ id, from: places(id).workflows });
   im.add("encore.dev/api", "api");
   im.add("encore.dev/cron", "CronJob");
   im.add("encore.dev/pubsub", "Subscription");
   im.add("encore.dev/pubsub", "Topic");
-  im.add(WORKFLOW_ENGINE.file, engine);
+  im.add(engineFile, engine);
   return join(
     im.render(),
     blockComment(
-      `Durable workflows (BL 14.15): the engine's two triggers, written for \`workflows: true\`. The engine\nis \`${engine}()\` in ${WORKFLOW_ENGINE.file}.\n\n  ${n.topic.padEnd(width)}  topic and subscription: a poke when a request could not drive its own run\n  ${n.cron.padEnd(width)}  cron, every ${w.every}: timers, retries, crashed-worker leases, outbox leftovers`,
+      `Durable workflows (BL 14.15): the engine's two triggers, written for \`workflows: true\`. The engine\nis \`${engine}()\` in ${engineFile.slice(2)}.ts.\n\n  ${n.topic.padEnd(width)}  topic and subscription: a poke when a request could not drive its own run\n  ${n.cron.padEnd(width)}  cron, every ${w.every}: timers, retries, crashed-worker leases, outbox leftovers`,
     ),
     `${docComment(`\`${n.topic}\`: a poke for this service's workflow engine. No payload beyond\nthe time; a lost poke only delays the work to the cron.`)}\nexport interface ${X.payload} {\n  version: 1;\n  at: string;\n}`,
     `/** @internal-job — only ${d.name} publishes and subscribes. */\nexport const ${X.topic} = new Topic<${X.payload}>(${q(n.topic)}, {\n  deliveryGuarantee: "at-least-once",\n});`,
@@ -513,8 +561,8 @@ export function workflowTriggers(d) {
   );
 }
 
-export function subscriptions(d) {
-  const im = imports();
+export function subscriptions(d, id) {
+  const im = imports({ id, from: places(id).subscriptions });
   im.add("encore.dev/pubsub", "Subscription");
   const decls = d.generated.subscriptions.map((s) => {
     im.add(s.topic.file, s.topic.export);
@@ -537,8 +585,8 @@ export function subscriptions(d) {
   return join(im.render(), ...decls);
 }
 
-export function cron(d) {
-  const im = imports();
+export function cron(d, id) {
+  const im = imports({ id, from: places(id).cron });
   im.add("encore.dev/cron", "CronJob");
   const decls = d.generated.crons.map((c) => {
     im.add(c.endpoint.file, c.endpoint.export);
@@ -548,19 +596,31 @@ export function cron(d) {
   return join(im.render(), ...decls);
 }
 
-/** Which files a declaration produces, as `[fileName, text]` in a fixed order. */
+/**
+ * Which files a declaration produces, as `[name, text, path]` in a fixed order: `name` is the logical file name
+ * (`FILES`; a named topics file is its own path), `path` where it is written, inside the service folder.
+ */
 export function emitAll(d, id) {
-  const out = [[FILES.service, encoreService(d, id)]];
-  if (d.database) out.push([FILES.db, db(d)], [FILES.orm, orm(d)]);
-  if (d.idempotency) out.push([FILES.cache, cache(d, id)]);
-  if (d.audit) out.push([FILES.audit, auditPublish(d, id)]);
+  const home = places(id);
+  const out = [[FILES.service, encoreService(d, id), home.service]];
+  if (d.database)
+    out.push(
+      [FILES.db, db(d), home.db],
+      [FILES.infraDb, infraDatabase(), home.infraDb],
+      [FILES.orm, orm(d, id), home.orm],
+    );
+  if (d.idempotency) out.push([FILES.cache, cache(d, id), home.cache]);
+  if (d.audit) out.push([FILES.audit, auditPublish(d, id), home.audit]);
   if (d.middlewares.includes(IMPERSONATION_TOKEN))
-    out.push([FILES.supportRecorder, supportRecorder()]);
-  if (d.erasure?.mode === "standard") out.push([FILES.erasure, erasure(d, id)]);
-  if (d.endpoints.length) out.push([FILES.api, api(d, id)]);
-  for (const [name, list] of topicFiles(d)) out.push([name, topics(d, list)]);
-  if (d.generated?.subscriptions?.length) out.push([FILES.subscriptions, subscriptions(d)]);
-  if (d.generated?.crons?.length) out.push([FILES.cron, cron(d)]);
-  if (workflowOptions(d.workflows)) out.push([FILES.workflows, workflowTriggers(d)]);
+    out.push([FILES.supportRecorder, supportRecorder(), home.supportRecorder]);
+  if (d.erasure?.mode === "standard") out.push([FILES.erasure, erasure(d, id), home.erasure]);
+  if (d.endpoints.length) out.push([FILES.api, api(d, id), home.api]);
+  for (const [path, list] of topicFiles(d, id))
+    out.push([path === home.topics ? FILES.topics : path, topics(d, list, id, path), path]);
+  if (d.generated?.subscriptions?.length)
+    out.push([FILES.subscriptions, subscriptions(d, id), home.subscriptions]);
+  if (d.generated?.crons?.length) out.push([FILES.cron, cron(d, id), home.cron]);
+  if (workflowOptions(d.workflows))
+    out.push([FILES.workflows, workflowTriggers(d, id), home.workflows]);
   return out;
 }

@@ -48,6 +48,7 @@ import {
   refusal,
   unwrap,
 } from "./declaration.function.mjs";
+import { DECLARATION_DIR, DECLARATION_PATH } from "./layout.function.mjs";
 import {
   ACTION_FILE_KEYS,
   ACTION_KEY,
@@ -98,6 +99,45 @@ export function fromSpec(spec, fileDir, { allowLeave = false } = {}) {
   const j = posix.normalize(posix.join(fileDir || ".", spec));
   if (j === ".." || j.startsWith("../")) return allowLeave ? j : null;
   return `./${j}`;
+}
+
+/**
+ * Re-roots every file reference of a declaration (a `file` or `from` string that starts with a dot) from the folder
+ * the declaration sits in to the service folder, the form the model, the hash and the checks use (`./x`, or
+ * `../../lib/x` for something that leaves the folder). A reference is written from where it stands, like an import,
+ * so the structure commands move a file and the reference follows.
+ */
+export function rerootRefs(value, dir) {
+  if (!dir) return value;
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (v === null || typeof v !== "object") return v;
+    const out = {};
+    for (const [k, x] of Object.entries(v))
+      out[k] =
+        (k === "file" || k === "from") && typeof x === "string" && x.startsWith(".")
+          ? fromSpec(x, dir, { allowLeave: true })
+          : walk(x);
+    return out;
+  };
+  return walk(value);
+}
+
+/**
+ * The inverse of `rerootRefs`: every file reference of a model (service-folder form) written relative to `dir`,
+ * the folder the declaration sits in (`./src/things` is `./things` in src/). For printing a declaration.
+ */
+export function unrootRefs(value, dir) {
+  if (!dir) return value;
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.map(walk);
+    if (v === null || typeof v !== "object") return v;
+    const out = {};
+    for (const [k, x] of Object.entries(v))
+      out[k] = (k === "file" || k === "from") && typeof x === "string" ? toSpec(x, dir) : walk(x);
+    return out;
+  };
+  return walk(value);
 }
 
 // ---- one file ------------------------------------------------------------------------------------
@@ -384,8 +424,8 @@ function fileFindings(ts, c, rel, repoFile) {
  */
 export function readServiceFrom(ts, { dir, read, list, legacy = true }) {
   const repo = (rel) => `${dir}/${rel}`;
-  const declPath = repo(DECLARATION_FILE);
-  const text = read(DECLARATION_FILE);
+  const declPath = repo(DECLARATION_PATH);
+  const text = read(DECLARATION_PATH);
   if (text === undefined)
     return {
       value: null,
@@ -395,20 +435,21 @@ export function readServiceFrom(ts, { dir, read, list, legacy = true }) {
     };
   const parsed = parseDeclaration(ts, text, declPath);
   if (!parsed.value) return { ...parsed, extras: null };
-  const { value, locs } = parsed;
+  const { locs } = parsed;
+  const value = rerootRefs(parsed.value, DECLARATION_DIR);
   const inline = "endpoints" in value;
 
   // the files this service owns: no folder that holds its own service.declaration.ts
   const files = list();
   const nested = files
-    .filter((f) => f.endsWith(`/${DECLARATION_FILE}`))
+    .filter((f) => f.endsWith(`/${DECLARATION_FILE}`) && f !== DECLARATION_PATH)
     .map((f) => f.slice(0, -DECLARATION_FILE.length));
   const mine = files.filter(
     (f) =>
       f.endsWith(".ts") &&
       !f.endsWith(".test.ts") &&
       !f.endsWith(".d.ts") &&
-      f !== DECLARATION_FILE &&
+      f !== DECLARATION_PATH &&
       !nested.some((n) => f.startsWith(n)),
   );
 

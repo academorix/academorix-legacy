@@ -24,6 +24,10 @@
 //   unit-file       a unit misses a section 2 file, has `turbo.json` (rename to `turbo.jsonc`), or has
 //                   a LICENSE while it is not a package
 //   test-location   a `*.test.*` / `*.spec.*` file outside a `__tests__/` folder (fixtures skipped)
+//   service-database  a service whose database is not in the one form: declared in src/database/database.ts beside
+//                   src/database/migrations, re-exported by src/infra/database.ts (core/structure/services-database-form.function.mjs);
+//                   judged by path always, and by the text of the two files and a second `new SQLDatabase(` when
+//                   the caller passes a reader (the command line does)
 //
 // What a unit is (decided from how the repo is laid out on 19 Nov 2026):
 //   - an app: `apps/<name>` with a package.json (a package.json deeper inside an app, such as
@@ -41,8 +45,10 @@
 //   tests/, infra/, tools/ and ci/ hold no units here: tests/ and ci/ are root-folder findings, infra/
 //   and tools/ are not units in the standard.
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { databaseFormFindings } from "../../core/structure/services-database-form.function.mjs";
 
 /** Rule ids, their summary labels and what each one reports. */
 export const RULES = [
@@ -65,6 +71,11 @@ export const RULES = [
   },
   { id: "unit-file", label: "unit-file", about: "a missing, misnamed or unwanted unit file" },
   { id: "test-location", label: "test-location", about: "a test outside __tests__/" },
+  {
+    id: "service-database",
+    label: "service-database",
+    about: "a database not in src/database/database.ts + the src/infra/database.ts re-export",
+  },
 ];
 
 /**
@@ -191,8 +202,11 @@ export function findUnits(files) {
   return units.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** Every finding for a list of tracked paths (repo-relative, forward slashes). */
-export function analyse(files) {
+/**
+ * Every finding for a list of tracked paths (repo-relative, forward slashes). `read(path)` (optional) gives the text
+ * of a tracked file: with it the database files are also held to their exact shape.
+ */
+export function analyse(files, { read = null } = {}) {
   const set = new Set(files);
   const out = [];
   const add = (rule, path, message) => out.push({ rule, path, message });
@@ -311,6 +325,14 @@ export function analyse(files) {
     add("test-location", f, "test outside a __tests__/ folder beside its subject");
   }
 
+  // (e) the database of a service: one form (services-database-form.function.mjs)
+  for (const f of databaseFormFindings({
+    services: units.filter((u) => u.kind === "service").map((u) => u.path),
+    files,
+    read,
+  }))
+    add("service-database", f.path, f.message);
+
   return out;
 }
 
@@ -397,7 +419,15 @@ function main() {
   const root = opts.root
     ? resolve(opts.root)
     : resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
-  let findings = analyse(trackedFiles(root));
+  let findings = analyse(trackedFiles(root), {
+    read: (path) => {
+      try {
+        return readFileSync(join(root, path), "utf8");
+      } catch {
+        return undefined;
+      }
+    },
+  });
   if (opts.unit) findings = limitTo(findings, opts.unit);
   console.log(opts.json ? JSON.stringify(findings, null, 2) : summary(findings));
   process.exit(opts.strict && findings.length > 0 ? 1 : 0);

@@ -15,9 +15,14 @@ import {
 } from "../../src/core/structure/services-apply.function.mjs";
 import {
   applyDatabaseSplit,
+  databaseForm,
   migrationPathEdits,
 } from "../../src/core/structure/services-infra.function.mjs";
-import { buildServicesPlan, groupKeys } from "../../src/core/structure/services-plan.function.mjs";
+import {
+  buildServicesPlan,
+  flatServices,
+  groupKeys,
+} from "../../src/core/structure/services-plan.function.mjs";
 import {
   declarationKinds,
   resourceInventory,
@@ -296,14 +301,54 @@ test("infra: the database is declared beside its migrations and src/infra/databa
   assert.deepEqual(applyDatabaseSplit(root), []);
 });
 
-test("plan: a service with a declaration is deferred, not moved", () => {
+test("plan: a service with a declaration is moved like any other, its declaration to src/", () => {
   const { root, s } = fixture();
   put(root, `${s}/service.declaration.ts`, "export const declaration = {};\n");
   const plan = buildServicesPlan(root);
   const demo = plan.services.find((x) => x.service === "care/demo");
-  assert.match(demo.deferred, /generator-managed/);
-  assert.deepEqual(demo.moves, []);
-  assert.deepEqual(plan.summary.deferred, ["care/demo"]);
+  assert.equal(demo.deferred, undefined);
+  assert.equal(plan.summary.deferred, undefined);
+  assert.ok(
+    demo.moves.some(
+      ([from, to]) => from === "service.declaration.ts" && to === "src/service.declaration.ts",
+    ),
+  );
+  assert.ok(demo.moves.length > 5);
+});
+
+test("flat: a service is flat while its root holds anything but the entry file, the notes and src/; an emptied folder is not source", () => {
+  const { root, s } = fixture();
+  assert.deepEqual(
+    flatServices(root).map((f) => f.service),
+    ["care/demo", "platform/other"],
+  );
+  applyServicesMove(root, buildServicesPlan(root));
+  assert.deepEqual(flatServices(root), []);
+  mkdirSync(join(root, s, "actions"), { recursive: true });
+  assert.deepEqual(flatServices(root), []);
+  put(root, `${s}/actions/a.ts`, "export const a = 1;\n");
+  assert.deepEqual(flatServices(root), [{ service: "care/demo", extra: ["actions"] }]);
+});
+
+test("database form: after the moves and the split every database is in the one form; a loose one is found", () => {
+  const { root, s } = fixture();
+  applyServicesMove(root, buildServicesPlan(root));
+  assert.ok(
+    databaseForm(root).length > 0,
+    "before the split the database is not beside its migrations",
+  );
+  applyDatabaseSplit(root);
+  assert.deepEqual(databaseForm(root), []);
+  // a second declaration in a module file
+  put(
+    root,
+    `${s}/src/modules/demo/services/extra.ts`,
+    'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const x = new SQLDatabase("x", { migrations: "./m" });\n',
+  );
+  assert.deepEqual(
+    databaseForm(root).map((f) => f.message),
+    ["a database is declared in src/database/database.ts only"],
+  );
 });
 
 test("infra: a database declared in a file with other code is extracted and re-exported in place", () => {
@@ -319,10 +364,16 @@ test("infra: a database declared in a file with other code is extracted and re-e
   assert.deepEqual(applyDatabaseSplit(root).sort(), ["care/demo", "platform/other"]);
   const decl = readFileSync(join(root, "services/platform/other/src/database/database.ts"), "utf8");
   assert.match(decl, /new SQLDatabase\("other", \{ migrations: "\.\/migrations" \}\)/);
+  // src/infra/database.ts is the resource file; the file the statement left re-exports that one
+  assert.match(
+    readFileSync(join(root, "services/platform/other/src/infra/database.ts"), "utf8"),
+    /\nexport \{ db \} from "\.\.\/database\/database";\n$/,
+  );
   const infra = readFileSync(
     join(root, "services/platform/other/src/modules/other/services/db.ts"),
     "utf8",
   );
-  assert.match(infra, /export \{ db \} from "\.\.\/\.\.\/\.\.\/database\/database"/);
+  assert.match(infra, /export \{ db \} from "\.\.\/\.\.\/\.\.\/infra\/database"/);
   assert.match(infra, /SQLDatabase\.named\("tenancy"\)/);
+  assert.deepEqual(databaseForm(root), []);
 });

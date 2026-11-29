@@ -67,11 +67,12 @@ import {
   registryRows,
 } from "../../src/core/gen/registry-rows.function.mjs";
 import { applyPreset } from "../../src/core/gen/app.function.mjs";
+import { places } from "../../src/core/gen/layout.function.mjs";
 import { checkTopics, parseTopics } from "../../src/scripts/events/event-versions.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../../../..");
-const fixtures = join(here, "lib/gen-service/fixtures");
+const fixtures = join(here, "../fixtures/gen/lib/gen-service/fixtures");
 const ts = loadTypeScript(root);
 const temps = [];
 after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -86,6 +87,13 @@ function put(dir, rel, text) {
   writeFileSync(join(dir, rel), text);
 }
 const read = (p) => readFileSync(p, "utf8");
+/** Every .ts file below a folder, as `{ name (path inside the folder), text }`. */
+const tsFiles = (dir) =>
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".ts"))
+    .map((e) => join(e.parentPath, e.name).slice(dir.length + 1))
+    .sort()
+    .map((name) => ({ name, text: read(join(dir, name)) }));
 function goodRoot() {
   const r = tempRoot();
   cpSync(join(fixtures, "good/services"), join(r, "services"), { recursive: true });
@@ -95,10 +103,10 @@ function goodRoot() {
 // ---- the fixtures: expected output, stability, check ------------------------------------------
 
 const GOOD = [
-  ["academy/widgets", 11],
-  ["platform/gadgets", 6],
-  ["platform/metas", 6],
-  ["platform/rosters", 7],
+  ["academy/widgets", 12],
+  ["platform/gadgets", 7],
+  ["platform/metas", 7],
+  ["platform/rosters", 8],
 ];
 
 describe("good fixtures", () => {
@@ -110,11 +118,14 @@ describe("good fixtures", () => {
       assert.equal(g.files.length, count);
       const dir = join(fixtures, "expected", id);
       if (process.env.UPDATE_FIXTURES) {
-        mkdirSync(dir, { recursive: true });
-        for (const f of g.files) writeFileSync(join(dir, f.name), f.text);
+        rmSync(dir, { recursive: true, force: true });
+        for (const f of g.files) put(dir, f.path, f.text);
       }
-      assert.deepEqual(readdirSync(dir).sort(), g.files.map((f) => f.name).sort());
-      for (const f of g.files) assert.equal(f.text, read(join(dir, f.name)), f.name);
+      const onDisk = readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((e) => e.isFile())
+        .map((e) => join(e.parentPath, e.name).slice(dir.length + 1));
+      assert.deepEqual(onDisk.sort(), g.files.map((f) => f.path).sort());
+      for (const f of g.files) assert.equal(f.text, read(join(dir, f.path)), f.path);
     });
 
     test(`${id}: a second run is byte-identical, every file carries the header`, () => {
@@ -213,19 +224,20 @@ describe("--check: three distinct findings", () => {
 
   test("edited by hand: same hash, different text", () => {
     const { r, g, dir } = setup();
-    writeFileSync(join(dir, "db.ts"), `${read(join(dir, "db.ts"))}// my change\n`);
-    assert.deepEqual(rules(r, g), ["hand-edited db.ts"]);
+    const db = join(dir, "src/database/database.ts");
+    writeFileSync(db, `${read(db)}// my change\n`);
+    assert.deepEqual(rules(r, g), ["hand-edited database.ts"]);
   });
 
   test("edited by hand: a file with no header at all", () => {
     const { r, g, dir } = setup();
-    writeFileSync(join(dir, "cache.ts"), "export const idempotencyStore = null;\n");
+    writeFileSync(join(dir, "src/infra/cache.ts"), "export const idempotencyStore = null;\n");
     assert.deepEqual(rules(r, g), ["hand-edited cache.ts"]);
   });
 
   test("stale: the declaration changed after the files were written", () => {
     const { r, dir } = setup();
-    const decl = join(dir, "service.declaration.ts");
+    const decl = join(dir, "src/service.declaration.ts");
     writeFileSync(decl, read(decl).replace("hours: 24", "hours: 12"));
     const g2 = generate({ root: r, id: "academy/widgets", ts });
     assert.deepEqual(g2.findings, []);
@@ -238,13 +250,13 @@ describe("--check: three distinct findings", () => {
 
   test("missing: a generated file was deleted", () => {
     const { r, g, dir } = setup();
-    rmSync(join(dir, "orm.ts"));
+    rmSync(join(dir, "src/database/orm.ts"));
     assert.deepEqual(rules(r, g), ["missing orm.ts"]);
   });
 
   test("orphan: a generated file the declaration no longer produces", () => {
     const { r, dir } = setup();
-    const decl = join(dir, "service.declaration.ts");
+    const decl = join(dir, "src/service.declaration.ts");
     // drop the cron job: cron.ts is still on disk, with a header
     writeFileSync(
       decl,
@@ -265,6 +277,31 @@ describe("--check: three distinct findings", () => {
 // ---- the negative fixtures: one refusal each ---------------------------------------------------
 
 const base = read(join(fixtures, "negative/base.declaration.ts"));
+/** Where the generator reads the entity classes from, and where it writes or reads a generated file of the layout. */
+const ENTITIES = "src/database/entities/entities.ts";
+/** The negative fixture's support files (entities, wire, hand-written code) in the layout of a service folder. */
+function putSupport(r, dir) {
+  for (const f of readdirSync(join(fixtures, "negative/support")))
+    put(
+      r,
+      `${dir}/${f === "entities.ts" ? ENTITIES : `src/${f}`}`,
+      read(join(fixtures, "negative/support", f)),
+    );
+}
+const placeOf = (id, name) => {
+  if (name === "entities.ts") return ENTITIES;
+  const p = places(id);
+  const by = {
+    "erasure.ts": p.erasure,
+    "cache.ts": p.cache,
+    "db.ts": p.db,
+    "orm.ts": p.orm,
+    "api.ts": p.api,
+    "audit-publish.ts": p.audit,
+    "support-recorder.ts": p.supportRecorder,
+  };
+  return by[name] ?? `src/${name}`;
+};
 const swap = (text, from, to) => {
   assert.ok(text.includes(from), `fixture text not found: ${from}`);
   return text.replace(from, to);
@@ -274,10 +311,10 @@ const swap = (text, from, to) => {
 function refuse(mutate, { extra = {}, unsplit = false } = {}) {
   const r = tempRoot();
   const dir = "services/academy/neg";
-  for (const f of readdirSync(join(fixtures, "negative/support")))
-    put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
-  put(r, `${dir}/service.declaration.ts`, mutate(base));
-  for (const [name, text] of Object.entries(extra)) put(r, `${dir}/${name}`, text);
+  putSupport(r, dir);
+  put(r, `${dir}/src/service.declaration.ts`, mutate(base));
+  for (const [name, text] of Object.entries(extra))
+    put(r, `${dir}/${placeOf("academy/neg", name)}`, text);
   const g = generate({ root: r, id: "academy/neg", ts, unsplit });
   return g;
 }
@@ -302,7 +339,7 @@ describe("the base negative fixture is valid", () => {
   test("no findings, files generated", () => {
     const g = refuse((t) => t);
     assert.deepEqual(g.findings, []);
-    assert.equal(g.files.length, 8);
+    assert.equal(g.files.length, 9);
   });
 });
 
@@ -529,7 +566,7 @@ describe("refusals", () => {
           `file: "./nowhere", export: "listThingsHandler"`,
         ),
       {},
-      "./nowhere does not exist",
+      "./src/nowhere does not exist",
     );
     // --unsplit: the handler files are not written yet, so the handler check is skipped
     assert.deepEqual(
@@ -752,7 +789,7 @@ describe("extensions: doc null, member writes, op placeholders, named requests, 
   test("named request: one imported interface that declares the Idempotency-Key header is accepted", () => {
     const api = apiOf(named("ThingKeyedWire"));
     assert.match(slice(api, "createThing"), /async \(req: ThingKeyedWire\): Promise<ThingWire>/);
-    assert.match(api, /import type \{ ThingKeyedWire, ThingWire \} from "\.\/wire";/);
+    assert.match(api, /import type \{ ThingKeyedWire, ThingWire \} from "\.\.\/\.\.\/\.\.\/wire";/);
     // no Idem alias is written when nothing uses it
     assert.ok(!api.includes("type Idem"));
     assert.match(apiOf(named("ThingKeyedWire")), /export const listThings/);
@@ -812,7 +849,12 @@ describe("extensions: doc null, member writes, op placeholders, named requests, 
         `{ from: "./wire", names: ["ThingDraftWire", "ThingWire"] }`,
         `{ from: "./moved", names: ["ThingMovedWire"] }, { from: "./wire", names: ["ThingWire"] }`,
       );
-    assertRefused("G1", mutate, { extra: { "old.ts": old } }, "must be an interface in ./moved");
+    assertRefused(
+      "G1",
+      mutate,
+      { extra: { "old.ts": old } },
+      "must be an interface in ./src/moved",
+    );
     assert.deepEqual(refuse(mutate, { extra: { "old.ts": old }, unsplit: true }).findings, []);
     // the old file must still declare the header
     assertRefused(
@@ -843,7 +885,7 @@ describe("extensions: doc null, member writes, op placeholders, named requests, 
       order,
       [...order].sort((x, y) => x - y),
     );
-    assert.match(api, /import \{[^}]*\bthingRoot\b[^}]*\} from "\.\/things";/);
+    assert.match(api, /import \{[^}]*\bthingRoot\b[^}]*\} from "\.\.\/\.\.\/\.\.\/things";/);
     // the literal permission key stays in the call, for the catalogue
     assert.ok(create.includes('"structure.edit"'));
     // the other endpoint, scope null, is written as before
@@ -1141,7 +1183,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
     },`,
       ),
     );
-    assert.match(api, /import \{ recordAudit \} from "\.\/audit-publish";/);
+    assert.match(api, /import \{ recordAudit \} from "\.\.\/functions\/audit-publish";/);
     assert.match(slice(api, "renameThing"), /action: "thing\.renamed"/);
     assert.ok(!slice(api, "createThing").includes("recordAudit"));
   });
@@ -1166,7 +1208,10 @@ describe("extensions of the second wave: audit null, finish, gate, global access
       "return finishThing(done.out);",
     ]);
     // the import follows
-    assert.match(apiOf(finish), /import \{[^}]*\bfinishThing\b[^}]*\} from "\.\/things";/);
+    assert.match(
+      apiOf(finish),
+      /import \{[^}]*\bfinishThing\b[^}]*\} from "\.\.\/\.\.\/\.\.\/things";/,
+    );
   });
 
   test("finish with audit null: the handler's answer goes straight to finish", () => {
@@ -1229,7 +1274,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
       "requirePermission(",
       "idempotent(",
     ]);
-    assert.match(api, /import \{[^}]*\bthingGate\b[^}]*\} from "\.\/things";/);
+    assert.match(api, /import \{[^}]*\bthingGate\b[^}]*\} from "\.\.\/\.\.\/\.\.\/things";/);
     // without a gate the wrappers start at the session, as before
     assert.ok(!apiOf((t) => t).includes("thingGate"));
   });
@@ -1239,7 +1284,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
       "G9",
       (t) => gate(t).replace(`export: "thingGate"`, `export: "gateNope"`),
       {},
-      "gate: ./things does not export gateNope",
+      "gate: ./src/things does not export gateNope",
     );
     assertRefused(
       "G9",
@@ -1328,11 +1373,8 @@ describe("extensions of the second wave: audit null, finish, gate, global access
     );
     assert.ok(!create.includes("requirePermission"));
     inOrder(create, ["tenantCaller()", "grantedPaths.some(", "idempotent("]);
-    assert.match(
-      api,
-      /import \{ can, requirePermission, tenantCaller \} from "\.\.\/\.\.\/lib\/authz";/,
-    );
-    assert.match(api, /import \{ coded, guard \} from "\.\.\/\.\.\/lib\/errors";/);
+    assert.match(api, /import \{ can, requirePermission, tenantCaller \} from "#lib\/authz";/);
+    assert.match(api, /import \{ coded, guard \} from "#lib\/errors";/);
     // the other endpoint keeps requirePermission, the literal key stays in the call for the catalogue
     assert.match(slice(api, "listThings"), /requirePermission\(a, "structure.view", null\)/);
     // a query takes it too; when no endpoint uses requirePermission, it is not imported
@@ -1542,7 +1584,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
     );
     const edit = (rp) => {
       const r = goodRoot();
-      const f = join(r, "services/platform/rosters/service.declaration.ts");
+      const f = join(r, "services/platform/rosters/src/service.declaration.ts");
       writeFileSync(f, read(f).replace(`retryPolicy: { maxRetries: 0 }`, `retryPolicy: ${rp}`));
       return generate({ root: r, id: "platform/rosters", ts });
     };
@@ -1573,12 +1615,7 @@ describe("extensions of the second wave: audit null, finish, gate, global access
     const g = generate({ root: r, id: "platform/rosters", ts });
     writeFiles({ root: r, id: "platform/rosters", generated: g, adopt: true });
     const dir = join(r, "services/platform/rosters");
-    const s = surfaceOf(
-      ts,
-      readdirSync(dir)
-        .filter((n) => n.endsWith(".ts"))
-        .map((name) => ({ name, text: read(join(dir, name)) })),
-    );
+    const s = surfaceOf(ts, tsFiles(dir));
     const sub = s.subscriptions.find((x) => x.name === "rosters-on-noted");
     assert.deepEqual(sub.options.retryPolicy, { maxRetries: 0 });
     assert.equal(sub.options.ackDeadline, "10m");
@@ -1698,7 +1735,7 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
     assert.ok(!list.includes("idempotent"));
     assert.match(
       apiOf((t) => swap(t, `      request: null,`, `${FIN}      request: null,`)),
-      /import \{[^}]*\bfinishThing\b[^}]*\} from "\.\/things";/,
+      /import \{[^}]*\bfinishThing\b[^}]*\} from "\.\.\/\.\.\/\.\.\/things";/,
     );
   });
 
@@ -2216,9 +2253,8 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
   test("http.tags: a tag is a fact of the surface, so the generated options carry it", () => {
     const r = tempRoot();
     const dir = "services/academy/neg";
-    for (const f of readdirSync(join(fixtures, "negative/support")))
-      put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
-    put(r, `${dir}/service.declaration.ts`, TAGS(`["safety-always"]`)(base));
+    putSupport(r, dir);
+    put(r, `${dir}/src/service.declaration.ts`, TAGS(`["safety-always"]`)(base));
     const g = generate({ root: r, id: "academy/neg", ts, unsplit: true });
     assert.deepEqual(g.findings, []);
     const s = surfaceOf(
@@ -2231,36 +2267,57 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
 
   // ---- edgeProof ---------------------------------------------------------------------------
 
-  test("edgeProof: the block names the secret and registers the proof, never a value", () => {
-    const text = fileOf("encore.service.ts", (t) =>
-      swap(t, `  idempotency: { keyspace`, `  edgeProof: true,\n  idempotency: { keyspace`),
-    );
-    assert.match(text, /import \{ secret \} from "encore\.dev\/config";/);
-    assert.match(text, /import \{ registerEdgeProof \} from "\.\.\/\.\.\/lib\/rate-limit";/);
-    assert.match(text, /import \{ readAppSecret \} from "\.\.\/\.\.\/lib\/secrets";/);
+  // the service declares the secret by hand, in src/infra/secrets.ts with its other secrets (G25 refuses a service without it)
+  const EDGE = (t) =>
+    swap(t, `  idempotency: { keyspace`, `  edgeProof: true,\n  idempotency: { keyspace`);
+  const SECRETS = `import { secret } from "encore.dev/config";\n\nexport const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");\n`;
+  const withSecrets = { extra: { "infra/secrets.ts": SECRETS } };
+
+  test("edgeProof: the file registers the proof with the secret of src/infra/secrets.ts, never a value", () => {
+    const text = fileOf("encore.service.ts", EDGE, withSecrets);
+    assert.match(text, /import \{ edgeWorkerSharedSecret \} from "\.\/src\/infra\/secrets";/);
+    assert.match(text, /import \{ registerEdgeProof \} from "#lib\/rate-limit";/);
+    assert.match(text, /import \{ readAppSecret \} from "#lib\/secrets";/);
     assert.match(
       text,
-      /\/\*\n \* Proof for the client IP our own Workers forward \(`lib\/rate-limit\.ts`\): value set by a human,\n \* read only through `readAppSecret`; unset = no forwarded IP is trusted\.\n \*\/\nconst edgeWorkerSharedSecret = secret\("EdgeWorkerSharedSecret"\);\nregisterEdgeProof\(\(\) => readAppSecret\(edgeWorkerSharedSecret\)\);\n\n\/\*\*\n \* neg/,
+      /registerEdgeProof\(\(\) => readAppSecret\(edgeWorkerSharedSecret\)\);\n\n\/\*\*\n \* neg/,
     );
-    // the secret is named, nothing else is written about it
-    assert.equal([...text.matchAll(/secret\(/g)].length, 1);
+    // the generated file declares no secret: it names the one of src/infra/secrets.ts
+    assert.equal([...text.matchAll(/\bsecret\(/g)].length, 0);
     // without it the file has none of this
     const plain = fileOf("encore.service.ts", (t) => t);
     assert.ok(!/secret|registerEdgeProof|readAppSecret/.test(plain));
   });
 
+  test("edgeProof: without the secret in src/infra/secrets.ts the service is refused (G25)", () => {
+    assertRefused("G25", EDGE, {}, "does not export `edgeWorkerSharedSecret");
+    // a secret of another name, or one that is not `secret("EdgeWorkerSharedSecret")`, is not the one
+    for (const wrong of [
+      `export const edgeWorkerSharedSecret = secret("Other");\n`,
+      `export const other = secret("EdgeWorkerSharedSecret");\n`,
+      `const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");\n`,
+    ])
+      assertRefused(
+        "G25",
+        EDGE,
+        { extra: { "infra/secrets.ts": `import { secret } from "encore.dev/config";\n${wrong}` } },
+        "edgeWorkerSharedSecret",
+      );
+    assert.deepEqual(refuse(EDGE, withSecrets).findings, []);
+  });
+
   test("edgeProof: shares the rate-limit import with retryAfterHeader; true or absent only", () => {
-    const text = fileOf("encore.service.ts", (t) =>
-      swap(
-        swap(t, `  idempotency: { keyspace`, `  edgeProof: true,\n  idempotency: { keyspace`),
-        `middlewares: ["principalGuard",`,
-        `middlewares: ["principalGuard", "retryAfterHeader",`,
-      ),
+    const text = fileOf(
+      "encore.service.ts",
+      (t) =>
+        swap(
+          EDGE(t),
+          `middlewares: ["principalGuard",`,
+          `middlewares: ["principalGuard", "retryAfterHeader",`,
+        ),
+      withSecrets,
     );
-    assert.match(
-      text,
-      /import \{ registerEdgeProof, retryAfterHeader \} from "\.\.\/\.\.\/lib\/rate-limit";/,
-    );
+    assert.match(text, /import \{ registerEdgeProof, retryAfterHeader \} from "#lib\/rate-limit";/);
     for (const bad of [`false`, `"yes"`, `1`, `{}`])
       refusedShape(
         (t) =>
@@ -2318,7 +2375,7 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
   test("retryPolicy: the backoffs are written first, in order, then the count; each optional, durations only", () => {
     const edit = (rp) => {
       const r = goodRoot();
-      const f = join(r, "services/platform/rosters/service.declaration.ts");
+      const f = join(r, "services/platform/rosters/src/service.declaration.ts");
       writeFileSync(f, read(f).replace(`retryPolicy: { maxRetries: 0 }`, `retryPolicy: ${rp}`));
       return generate({ root: r, id: "platform/rosters", ts });
     };
@@ -2356,7 +2413,7 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
 
   test("retryPolicy: the backoffs are a surface fact", () => {
     const r = goodRoot();
-    const f = join(r, "services/platform/rosters/service.declaration.ts");
+    const f = join(r, "services/platform/rosters/src/service.declaration.ts");
     writeFileSync(
       f,
       read(f).replace(
@@ -2367,12 +2424,7 @@ describe("extensions of the third wave: tags, edge proof, erasure name, backoff,
     const g = generate({ root: r, id: "platform/rosters", ts });
     writeFiles({ root: r, id: "platform/rosters", generated: g, adopt: true });
     const dir = join(r, "services/platform/rosters");
-    const s = surfaceOf(
-      ts,
-      readdirSync(dir)
-        .filter((n) => n.endsWith(".ts"))
-        .map((name) => ({ name, text: read(join(dir, name)) })),
-    );
+    const s = surfaceOf(ts, tsFiles(dir));
     const sub = s.subscriptions.find((x) => x.name === "rosters-on-noted");
     assert.deepEqual(sub.options.retryPolicy, {
       minBackoff: "30s",
@@ -2461,7 +2513,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
     ]);
     assert.ok(!create.includes("validateInput") && !create.includes("announce"));
     assert.match(api, /import \{ tenancy \} from "~encore\/clients";/);
-    assert.match(api, /import \{ assertApp \} from "\.\.\/\.\.\/lib\/app-gate";/);
+    assert.match(api, /import \{ assertApp \} from "#lib\/app-gate";/);
     assert.ok(!api.includes("validate-input") && !api.includes("realtime/changes"));
     // the other endpoint of the service is untouched
     assert.ok(!slice(api, "listThings").includes("assertApp"));
@@ -2478,7 +2530,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       "idempotent(",
       "recordAudit(",
     ]);
-    assert.match(api, /import \{ gate \} from "\.\/gate";/);
+    assert.match(api, /import \{ gate \} from "\.\.\/functions\/gate";/);
     assert.ok(!create.includes("assertApp") && !create.includes("validateInput"));
     // the other endpoint of the service is untouched, and the declaration hash moves
     assert.ok(!slice(api, "listThings").includes("requireModule"));
@@ -2515,8 +2567,8 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       "idempotent(",
       "recordAudit(",
     ]);
-    assert.match(api, /import \{ gate \} from "\.\/gate";/);
-    assert.match(api, /import \{[^}]*\bthingGate\b[^}]*\} from "\.\/things";/);
+    assert.match(api, /import \{ gate \} from "\.\.\/functions\/gate";/);
+    assert.match(api, /import \{[^}]*\bthingGate\b[^}]*\} from "\.\.\/\.\.\/\.\.\/things";/);
   });
 
   test("input only: validateInput after the permission check, before prepare and the replay", () => {
@@ -2536,8 +2588,8 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       "const prepared = prepareThingName(req);",
       "idempotent(",
     ]);
-    assert.match(api, /import \{ validateInput \} from "\.\.\/\.\.\/lib\/kit\/validate-input";/);
-    assert.match(api, /import \{ thingInput \} from "\.\/inputs";/);
+    assert.match(api, /import \{ validateInput \} from "#lib\/kit\/validate-input";/);
+    assert.match(api, /import \{ thingInput \} from "\.\.\/\.\.\/\.\.\/inputs";/);
     assert.ok(!api.includes("assertApp") && !IMPORT_CLIENTS.test(api) && !api.includes("announce"));
   });
 
@@ -2610,11 +2662,11 @@ describe("meta: app gate, input check and live notices written into the wrapper 
       `"thing", c.id, c.op`,
       "return finishThing(done.out);",
     ]);
+    assert.match(api, /import \{ announce, recordChange \} from "#lib\/realtime\/changes";/);
     assert.match(
       api,
-      /import \{ announce, recordChange \} from "\.\.\/\.\.\/lib\/realtime\/changes";/,
+      /import \{ recordChanged \} from "(?:\.\.\/){6}platform\/live\/src\/infra\/topics";/,
     );
-    assert.match(api, /import \{ recordChanged \} from "\.\.\/\.\.\/platform\/live\/events";/);
     assert.ok(!api.includes("assertApp") && !api.includes("validateInput"));
     assert.ok(!IMPORT_CLIENTS.test(api));
     assert.ok(!slice(api, "listThings").includes("announce"));
@@ -2704,10 +2756,9 @@ describe("meta: app gate, input check and live notices written into the wrapper 
     const folder = (mutate) => {
       const r = tempRoot();
       const dir = "services/academy/neg";
-      for (const f of readdirSync(join(fixtures, "negative/support")))
-        put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
-      put(r, `${dir}/inputs.ts`, INPUTS);
-      put(r, `${dir}/service.declaration.ts`, mutate(base));
+      putSupport(r, dir);
+      put(r, `${dir}/src/inputs.ts`, INPUTS);
+      put(r, `${dir}/src/service.declaration.ts`, mutate(base));
       const g = generate({ root: r, id: "academy/neg", ts });
       assert.deepEqual(g.findings, []);
       writeFiles({ root: r, id: "academy/neg", generated: g, adopt: true });
@@ -2809,7 +2860,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
   test("meta.input whose file or export does not exist (also with --unsplit)", () => {
     refusedMeta(
       onWrite(`{ risk: "L2", input: { file: "./nope", export: "thingInput" } }`),
-      "./nope does not exist",
+      "./src/nope does not exist",
       "G9",
     );
     refusedMeta(
@@ -2819,7 +2870,7 @@ describe("meta: app gate, input check and live notices written into the wrapper 
     );
     refusedMeta(
       onWrite(`{ risk: "L2", input: { file: "./nope", export: "thingInput" } }`),
-      "./nope does not exist",
+      "./src/nope does not exist",
       "G9",
       { unsplit: true },
     );
@@ -2893,9 +2944,7 @@ describe("declaration", () => {
 describe("surface", () => {
   const files = (r, id) => {
     const dir = join(r, "services", id);
-    return readdirSync(dir)
-      .filter((n) => n.endsWith(".ts"))
-      .map((name) => ({ name, text: read(join(dir, name)) }));
+    return tsFiles(dir);
   };
   const generated = (id) => {
     const r = goodRoot();
@@ -2988,7 +3037,7 @@ describe("surface", () => {
     );
     const s = surfaceOf(ts, [
       { name: "x.test.ts", text: `new Topic("t", {});` },
-      { name: "service.declaration.ts", text: `new Topic("t", {});` },
+      { name: "src/service.declaration.ts", text: `new Topic("t", {});` },
     ]);
     assert.deepEqual(s.topics, []);
   });
@@ -3016,7 +3065,7 @@ describe("surface", () => {
     assert.equal(surface({ root: r, id, ref: rev, ts }), onDisk);
     assert.equal(surface({ root: r, id, ref: rev, dir: `services/${id}`, ts }), onDisk);
     // a working-tree change shows up on disk and not at the revision
-    const f = join(r, "services", id, "cache.ts");
+    const f = join(r, "services", id, "src/infra/cache.ts");
     writeFileSync(f, read(f).replace("widgets/idem", "widgets/idem2"));
     assert.notEqual(surface({ root: r, id, ts }), onDisk);
     assert.equal(surface({ root: r, id, ref: rev, ts }), onDisk);
@@ -3040,11 +3089,11 @@ describe("command line", () => {
     const r = goodRoot();
     let x = cli(r, "academy/widgets");
     assert.equal(x.status, 0, x.stderr);
-    assert.match(x.stdout, /wrote 11 files/);
+    assert.match(x.stdout, /wrote 12 files/);
     x = cli(r, "academy/widgets", "--check");
     assert.equal(x.status, 0, x.stdout + x.stderr);
-    assert.match(x.stdout, /11 files up to date/);
-    const db = join(r, "services/academy/widgets/db.ts");
+    assert.match(x.stdout, /12 files up to date/);
+    const db = join(r, "services/academy/widgets/src/database/database.ts");
     writeFileSync(db, `${read(db)}// edited\n`);
     x = cli(r, "academy/widgets", "--check");
     assert.equal(x.status, 1);
@@ -3060,22 +3109,22 @@ describe("command line", () => {
     const out = join(fresh, "out");
     x = cli(fresh, "platform/gadgets", "--out", out);
     assert.equal(x.status, 0, x.stderr);
-    assert.ok(existsSync(join(out, "gadgets.ts")), "the folder was copied first");
-    assert.ok(existsSync(join(out, "api.ts")));
+    assert.ok(existsSync(join(out, "src/gadgets.ts")), "the folder was copied first");
+    assert.ok(existsSync(join(out, "src/modules/gadgets/actions/api.ts")));
     assert.ok(
-      !existsSync(join(fresh, "services/platform/gadgets/api.ts")),
+      !existsSync(join(fresh, "services/platform/gadgets/src/modules/gadgets/actions/api.ts")),
       "the source folder is untouched",
     );
   });
 
   test("a refusal exits 1 and writes nothing", () => {
     const r = goodRoot();
-    const decl = join(r, "services/academy/widgets/service.declaration.ts");
+    const decl = join(r, "services/academy/widgets/src/service.declaration.ts");
     writeFileSync(decl, read(decl).replace(`"principalGuard"`, `"fooGuard"`));
     const x = cli(r, "academy/widgets");
     assert.equal(x.status, 1);
     assert.match(x.stdout, /G3/);
-    assert.ok(!existsSync(join(r, "services/academy/widgets/api.ts")));
+    assert.ok(!existsSync(join(r, "services/academy/widgets/src/modules/widgets/actions/api.ts")));
   });
 
   test("--surface prints the JSON and its sha256", () => {
@@ -3101,7 +3150,7 @@ function splitRoot() {
 }
 const GADGETS = "platform/gadgets";
 const gadgetsRel = (rel) => `services/${GADGETS}/${rel}`;
-const rename = "actions/rename-gadget.action.ts";
+const rename = "src/modules/gadgets/actions/rename-gadget.action.ts";
 const rules = (g) => g.findings.map((f) => f.rule);
 function assertSplitRefused(rule, mutate, includes, { id = GADGETS, legacy } = {}) {
   const r = splitRoot();
@@ -3134,7 +3183,7 @@ describe("split format: the fixtures", () => {
       assert.equal(canonicalJson(g.declaration), canonicalJson(legacy.declaration));
       assert.deepEqual(g.files, legacy.files, "every generated file is byte-identical");
       const dir = join(fixtures, "expected", id);
-      for (const f of g.files) assert.equal(f.text, read(join(dir, f.name)), f.name);
+      for (const f of g.files) assert.equal(f.text, read(join(dir, f.path)), f.path);
       assert.equal(g.extras.format, "split");
       assert.deepEqual(
         g.extras.order,
@@ -3172,7 +3221,10 @@ describe("split format: the fixtures", () => {
         ["removeGadget", "remove_gadget.run"],
       ],
     );
-    assert.equal(g.extras.files.get("renameGadget"), "actions/rename-gadget.action.ts");
+    assert.equal(
+      g.extras.files.get("renameGadget"),
+      "src/modules/gadgets/actions/rename-gadget.action.ts",
+    );
     assert.ok(!canonicalJson(g.declaration).includes("gadgets.list"));
     assert.ok(!("order" in g.declaration) && !("key" in g.declaration.endpoints[0]));
   });
@@ -3198,8 +3250,8 @@ describe("split format: the fixtures", () => {
   test("a nested service folder is not part of its parent", () => {
     const r = splitRoot();
     const dir = join(r, "services", GADGETS);
-    put(dir, "inner/service.declaration.ts", "export const nope = 1;\n");
-    put(dir, "inner/actions/nope.action.ts", "export const nope = 1;\n");
+    put(dir, "inner/src/service.declaration.ts", "export const nope = 1;\n");
+    put(dir, "inner/src/actions/nope.action.ts", "export const nope = 1;\n");
     assert.deepEqual(generate({ root: r, id: GADGETS, ts }).findings, []);
   });
 
@@ -3208,7 +3260,7 @@ describe("split format: the fixtures", () => {
     const dir = join(r, "services", GADGETS);
     put(
       dir,
-      "actions/hand-gadget.action.ts",
+      "src/modules/gadgets/actions/hand-gadget.action.ts",
       `import { api } from "encore.dev/api";\nexport const handGadget = api({ expose: false, method: "GET", path: "/hand" }, async () => ({}));\n`,
     );
     const g = generate({ root: r, id: GADGETS, ts });
@@ -3216,10 +3268,10 @@ describe("split format: the fixtures", () => {
       g.findings.some((f) => f.rule === "G7"),
       "not listed: G7",
     );
-    edit(dir, "service.declaration.ts", (t) =>
+    edit(dir, "src/service.declaration.ts", (t) =>
       t.replace(
         "handWritten: { endpoints: [] }",
-        `handWritten: { endpoints: [{ export: "handGadget", file: "./actions/hand-gadget.action" }] }`,
+        `handWritten: { endpoints: [{ export: "handGadget", file: "./modules/gadgets/actions/hand-gadget.action" }] }`,
       ),
     );
     assert.deepEqual(generate({ root: r, id: GADGETS, ts }).findings, []);
@@ -3236,12 +3288,12 @@ describe("split format: the new refusals", () => {
     const hit = assertSplitRefused(
       "G13",
       (_r, d) =>
-        edit(d, "queries/list-gadgets.query.ts", (t) =>
+        edit(d, "src/modules/gadgets/queries/list-gadgets.query.ts", (t) =>
           t.replaceAll("defineQuery", "defineAction"),
         ),
       "*.query.ts",
     );
-    assert.equal(hit[0].path, gadgetsRel("queries/list-gadgets.query.ts"));
+    assert.equal(hit[0].path, gadgetsRel("src/modules/gadgets/queries/list-gadgets.query.ts"));
     assertSplitRefused(
       "G13",
       (_r, d) =>
@@ -3257,7 +3309,7 @@ describe("split format: the new refusals", () => {
   test("G14 no define call, both define and api(), two define calls, not `export const`, another export", () => {
     assertSplitRefused(
       "G14",
-      (_r, d) => put(d, "actions/ghost.action.ts", "export const ghost = 1;\n"),
+      (_r, d) => put(d, "src/modules/gadgets/actions/ghost.action.ts", "export const ghost = 1;\n"),
       "neither a define call nor api()",
     );
     assertSplitRefused(
@@ -3265,7 +3317,7 @@ describe("split format: the new refusals", () => {
       (_r, d) =>
         put(
           d,
-          "actions/both.action.ts",
+          "src/modules/gadgets/actions/both.action.ts",
           `import { api } from "encore.dev/api";\nimport { defineAction } from "../../../lib/kit/declaration";\nexport const both = defineAction({});\nexport const other = api({ expose: false, method: "GET", path: "/o" }, async () => ({}));\n`,
         ),
       "both a define call and api()",
@@ -3298,16 +3350,25 @@ describe("split format: the new refusals", () => {
     const hit = assertSplitRefused(
       "G15",
       (_r, d) => {
-        writeFileSync(join(d, "actions/rename-the-gadget.action.ts"), read(join(d, rename)));
+        writeFileSync(
+          join(d, "src/modules/gadgets/actions/rename-the-gadget.action.ts"),
+          read(join(d, rename)),
+        );
         rmSync(join(d, rename));
       },
       "kind_class_name",
     );
-    assert.equal(hit[0].path, gadgetsRel("actions/rename-the-gadget.action.ts"));
+    assert.equal(
+      hit[0].path,
+      gadgetsRel("src/modules/gadgets/actions/rename-the-gadget.action.ts"),
+    );
     assertSplitRefused(
       "G15",
       (_r, d) => {
-        writeFileSync(join(d, "actions/Rename_Gadget.action.ts"), read(join(d, rename)));
+        writeFileSync(
+          join(d, "src/modules/gadgets/actions/Rename_Gadget.action.ts"),
+          read(join(d, rename)),
+        );
         rmSync(join(d, rename));
       },
       "Rename_Gadget",
@@ -3316,7 +3377,7 @@ describe("split format: the new refusals", () => {
 
   test("G16 order is not a permutation: missing, unknown, twice; absent order sorts by path", () => {
     const setOrder = (list) => (_r, d) =>
-      edit(d, "service.declaration.ts", (t) =>
+      edit(d, "src/service.declaration.ts", (t) =>
         t.replace(/order: \[[^\]]*\]/, `order: ${JSON.stringify(list)}`),
       );
     assertSplitRefused(
@@ -3335,7 +3396,7 @@ describe("split format: the new refusals", () => {
       "listed twice: renameGadget",
     );
     const r = splitRoot();
-    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+    edit(join(r, "services", GADGETS), "src/service.declaration.ts", (t) =>
       t.replace(/ {2}order: \[[^\]]*\],\n/, ""),
     );
     const g = generate({ root: r, id: GADGETS, ts });
@@ -3373,7 +3434,7 @@ describe("split format: the new refusals", () => {
     assertSplitRefused(
       "G18",
       (_r, d) =>
-        edit(d, "service.declaration.ts", (t) =>
+        edit(d, "src/service.declaration.ts", (t) =>
           t.replace("  order:", "  endpoints: [],\n  order:"),
         ),
       "format_mixed",
@@ -3383,16 +3444,19 @@ describe("split format: the new refusals", () => {
     const d = join(r, "services", GADGETS);
     put(
       d,
-      "actions/extra.action.ts",
+      "src/modules/gadgets/actions/extra.action.ts",
       read(join(splitRoot(), "services", GADGETS, rename)).replaceAll("renameGadget", "extra"),
     );
     const g = generate({ root: r, id: GADGETS, ts });
     assert.ok(
-      g.findings.some((f) => f.rule === "G18" && f.message.includes("actions/extra.action.ts")),
+      g.findings.some(
+        (f) =>
+          f.rule === "G18" && f.message.includes("src/modules/gadgets/actions/extra.action.ts"),
+      ),
     );
     // the inline fixture plus an order list
     const r2 = goodRoot();
-    edit(join(r2, "services", GADGETS), "service.declaration.ts", (t) =>
+    edit(join(r2, "services", GADGETS), "src/service.declaration.ts", (t) =>
       t.replace("  endpoints: [", `  order: ["listGadgets"],\n  endpoints: [`),
     );
     assert.ok(
@@ -3408,7 +3472,7 @@ describe("split format: the new refusals", () => {
     assert.deepEqual(off.files, []);
     assert.deepEqual(rules(off), ["G19"]);
     assert.match(off.findings[0].message, /endpoints_inline/);
-    assert.match(off.findings[0].fix, /declaration-to-actions\.mjs platform\/gadgets/);
+    assert.match(off.findings[0].fix, /codemod declaration-to-actions platform\/gadgets/);
     assert.deepEqual(generate({ root: r, id: GADGETS, ts }).findings, []);
   });
 
@@ -3433,7 +3497,7 @@ describe("split format: the new refusals", () => {
     assertSplitRefused(
       "shape",
       (_r, d) =>
-        edit(d, "queries/list-gadgets.query.ts", (t) =>
+        edit(d, "src/modules/gadgets/queries/list-gadgets.query.ts", (t) =>
           t.replace("  doc: null,", '  doc: null,\n  idempotency: { op: "x" },'),
         ),
       'unknown key "idempotency"',
@@ -3462,8 +3526,8 @@ describe("split format: the new refusals", () => {
       (_r, d) =>
         put(
           d,
-          "queries/rename-gadget.query.ts",
-          read(join(d, "queries/list-gadgets.query.ts"))
+          "src/modules/gadgets/queries/rename-gadget.query.ts",
+          read(join(d, "src/modules/gadgets/queries/list-gadgets.query.ts"))
             .replace("listGadgets", "renameGadget")
             .replace('"gadgets.list"', '"gadgets.rename"'),
         ),
@@ -3484,8 +3548,8 @@ describe("split format: the new refusals", () => {
       (_r, d) =>
         edit(d, rename, (t) =>
           t.replace(
-            'file: "../gadgets", export: "renameGadgetHandler"',
-            'file: "../../../x", export: "renameGadgetHandler"',
+            'file: "../../../gadgets", export: "renameGadgetHandler"',
+            'file: "../../../../../x", export: "renameGadgetHandler"',
           ),
         ),
       "leaves the service folder",
@@ -3513,10 +3577,10 @@ describe("split format: the new refusals", () => {
     const h2 = assertSplitRefused(
       "G3",
       (_r, d) =>
-        edit(d, "service.declaration.ts", (t) => t.replace('"principalGuard"', '"fooGuard"')),
+        edit(d, "src/service.declaration.ts", (t) => t.replace('"principalGuard"', '"fooGuard"')),
       "unknown middleware",
     );
-    assert.equal(h2[0].path, gadgetsRel("service.declaration.ts"));
+    assert.equal(h2[0].path, gadgetsRel("src/service.declaration.ts"));
     // a missing handler is reported in the endpoint file too
     const h3 = assertSplitRefused(
       "G9",
@@ -3533,14 +3597,10 @@ describe("split format: the new refusals", () => {
     const e = before.declaration.endpoints.find((x) => x.name === "renameGadget");
     const moved = printEndpointFile(e, {
       serviceId: GADGETS,
-      dir: "src/modules/gadgets/actions",
+      dir: "src/actions",
       key: "rename_gadget.run",
     });
-    assert.match(
-      moved.text,
-      /file: "\.\.\/\.\.\/\.\.\/\.\.\/gadgets"/,
-      "four folders up to the service root",
-    );
+    assert.match(moved.text, /file: "\.\.\/gadgets"/, "one folder up to src/");
     rmSync(join(d, rename));
     put(d, `${moved.path}`, moved.text);
     const again = generate({ root: r, id: GADGETS, ts });
@@ -3766,7 +3826,7 @@ describe("split format: a key is added to the model only when the file writes it
         const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
         files.set(p.path, p.text);
       }
-      files.set("service.declaration.ts", printServiceFile(model, { serviceId: id }));
+      files.set("src/service.declaration.ts", printServiceFile(model, { serviceId: id }));
       const back = readServiceFrom(ts, {
         dir: `services/${id}`,
         read: (rel) => files.get(rel),
@@ -3854,21 +3914,25 @@ describe("the codemod declaration-to-actions", () => {
     const r = goodRoot();
     const dry = convertService({ root: r, id: widgets, ts });
     assert.equal(dry.status, "ready", dry.messages.join("\n"));
-    assert.ok(!existsSync(join(r, "services", widgets, "actions")));
+    assert.ok(!existsSync(join(r, "services", widgets, "src/modules/widgets/actions")));
     assert.match(dry.hash, /^[0-9a-f]{16}$/);
     const done = convertService({ root: r, id: widgets, ts, write: true });
     assert.equal(done.status, "converted");
     assert.deepEqual(
       done.table.map((t) => t.file),
       [
-        "queries/list-widgets.query.ts",
-        "queries/widget-summary.query.ts",
-        "actions/create-widget.action.ts",
-        "actions/rename-widget.action.ts",
+        "src/modules/widgets/queries/list-widgets.query.ts",
+        "src/modules/widgets/queries/widget-summary.query.ts",
+        "src/modules/widgets/actions/create-widget.action.ts",
+        "src/modules/widgets/actions/rename-widget.action.ts",
       ],
     );
-    assert.ok(existsSync(join(r, "services", widgets, "actions/create-widget.action.ts")));
-    const text = read(join(r, "services", widgets, "service.declaration.ts"));
+    assert.ok(
+      existsSync(
+        join(r, "services", widgets, "src/modules/widgets/actions/create-widget.action.ts"),
+      ),
+    );
+    const text = read(join(r, "services", widgets, "src/service.declaration.ts"));
     assert.ok(!/^ {2}endpoints: \[/m.test(text));
     assert.match(text, /order: \[/);
     assert.ok(
@@ -3885,7 +3949,7 @@ describe("the codemod declaration-to-actions", () => {
       );
     assert.equal(
       text,
-      read(join(fixtures, "good-split/services", widgets, "service.declaration.ts")),
+      read(join(fixtures, "good-split/services", widgets, "src/service.declaration.ts")),
     );
   });
 
@@ -3900,19 +3964,19 @@ describe("the codemod declaration-to-actions", () => {
 
   test("a service with endpoints: [] is converted to order: []", () => {
     const r = goodRoot();
-    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+    edit(join(r, "services", GADGETS), "src/service.declaration.ts", (t) =>
       t.replace(/ {2}endpoints: \[[\s\S]*?\n {2}\],\n/, "  endpoints: [],\n"),
     );
     const done = convertService({ root: r, id: GADGETS, ts, write: true });
     assert.equal(done.status, "converted", done.messages.join("\n"));
-    assert.match(read(join(r, "services", GADGETS, "service.declaration.ts")), /order: \[\]/);
+    assert.match(read(join(r, "services", GADGETS, "src/service.declaration.ts")), /order: \[\]/);
     assert.deepEqual(generate({ root: r, id: GADGETS, ts, legacy: false }).findings, []);
   });
 
   test("comments inside an endpoint go into its file; the header and a comment above endpoints stay", () => {
     const r = goodRoot();
     const d = join(r, "services", GADGETS);
-    edit(d, "service.declaration.ts", (t) =>
+    edit(d, "src/service.declaration.ts", (t) =>
       t
         .replace("  endpoints: [", "  // the endpoints of the gadget service\n  endpoints: [")
         .replace(
@@ -3926,11 +3990,11 @@ describe("the codemod declaration-to-actions", () => {
     );
     const done = convertService({ root: r, id: GADGETS, ts, write: true });
     assert.equal(done.status, "converted", done.messages.join("\n"));
-    const action = read(join(d, "actions/rename-gadget.action.ts"));
+    const action = read(join(d, "src/modules/gadgets/actions/rename-gadget.action.ts"));
     assert.match(action, /\/\/ above the doc\? no: above http\n\s+doc: null,/);
     assert.match(action, /permission: "member", \/\/ the rule is in the handler/);
     assert.match(
-      read(join(d, "service.declaration.ts")),
+      read(join(d, "src/service.declaration.ts")),
       /\/\/ the endpoints of the gadget service\n\s+order: \[/,
     );
     assert.equal(
@@ -3942,7 +4006,7 @@ describe("the codemod declaration-to-actions", () => {
   test("comments above an element, after a property and after the last property are kept", () => {
     const r = goodRoot();
     const d = join(r, "services", GADGETS);
-    edit(d, "service.declaration.ts", (t) => {
+    edit(d, "src/service.declaration.ts", (t) => {
       let n = 0;
       return t
         .replace(
@@ -3955,7 +4019,7 @@ describe("the codemod declaration-to-actions", () => {
     });
     const done = convertService({ root: r, id: GADGETS, ts, write: true });
     assert.equal(done.status, "converted", done.messages.join("\n"));
-    const text = read(join(d, "actions/remove-gadget.action.ts"));
+    const text = read(join(d, "src/modules/gadgets/actions/remove-gadget.action.ts"));
     assert.match(text, /\/\/ a removed gadget stays in the audit\nexport const removeGadget/);
     assert.match(text, /\/\/ after the last property\n\}\);/);
   });
@@ -3963,7 +4027,7 @@ describe("the codemod declaration-to-actions", () => {
   test("a comment in a nested value has no place in the file: the service is refused, nothing written", () => {
     const r = goodRoot();
     const d = join(r, "services", GADGETS);
-    edit(d, "service.declaration.ts", (t) =>
+    edit(d, "src/service.declaration.ts", (t) =>
       t.replace(
         'typeImports: [{ from: "./wire", names: ["GadgetWire", "ListGadgetsRequest"] }]',
         'typeImports: [\n        // why\n        { from: "./wire", names: ["GadgetWire", "ListGadgetsRequest"] },\n      ]',
@@ -3972,14 +4036,17 @@ describe("the codemod declaration-to-actions", () => {
     const c = convertService({ root: r, id: GADGETS, ts, write: true });
     assert.equal(c.status, "refused");
     assert.match(c.messages[0], /no counterpart/);
-    assert.ok(!existsSync(join(d, "actions")) && !existsSync(join(d, "queries")));
-    assert.ok(/^ {2}endpoints: \[/m.test(read(join(d, "service.declaration.ts"))));
+    assert.ok(
+      !existsSync(join(d, "src/modules/gadgets/actions")) &&
+        !existsSync(join(d, "src/modules/gadgets/queries")),
+    );
+    assert.ok(/^ {2}endpoints: \[/m.test(read(join(d, "src/service.declaration.ts"))));
   });
 
   test("a `//` inside a string is not a comment", () => {
     const r = goodRoot();
     const d = join(r, "services", GADGETS);
-    edit(d, "service.declaration.ts", (t) =>
+    edit(d, "src/service.declaration.ts", (t) =>
       t.replace(
         'doc: null,\n      http: { method: "PUT"',
         'doc: "see https://example.test/a // not a comment",\n      http: { method: "PUT"',
@@ -3991,7 +4058,7 @@ describe("the codemod declaration-to-actions", () => {
 
   test("a name that does not round-trip is refused, a wire name cannot change", () => {
     const r = goodRoot();
-    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+    edit(join(r, "services", GADGETS), "src/service.declaration.ts", (t) =>
       t.replace('name: "removeGadget"', 'name: "removeGIDs"'),
     );
     const c = convertService({ root: r, id: GADGETS, ts });
@@ -4001,19 +4068,23 @@ describe("the codemod declaration-to-actions", () => {
 
   test("an existing file is never overwritten", () => {
     const r = goodRoot();
-    put(join(r, "services", GADGETS), "actions/rename-gadget.action.ts", "// mine\n");
+    put(
+      join(r, "services", GADGETS),
+      "src/modules/gadgets/actions/rename-gadget.action.ts",
+      "// mine\n",
+    );
     const c = convertService({ root: r, id: GADGETS, ts, write: true });
     assert.equal(c.status, "refused");
     assert.match(c.messages[0], /already exists/);
     assert.equal(
-      read(join(r, "services", GADGETS, "actions/rename-gadget.action.ts")),
+      read(join(r, "services", GADGETS, "src/modules/gadgets/actions/rename-gadget.action.ts")),
       "// mine\n",
     );
   });
 
   test("a service that does not generate clean is refused", () => {
     const r = goodRoot();
-    edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+    edit(join(r, "services", GADGETS), "src/service.declaration.ts", (t) =>
       t.replace('"principalGuard"', '"fooGuard"'),
     );
     const c = convertService({ root: r, id: GADGETS, ts, write: true });
@@ -4031,18 +4102,21 @@ describe("the codemod declaration-to-actions", () => {
     const c = convertService({ root: r, id: GADGETS, ts, write: true, format: evil });
     assert.equal(c.status, "refused");
     assert.match(c.messages.join("\n"), /do not read back clean|proof failed/);
-    assert.ok(!existsSync(join(r, "services", GADGETS, "actions")));
+    assert.ok(!existsSync(join(r, "services", GADGETS, "src/modules/gadgets/actions")));
     const sneaky = (p, t) =>
       p.endsWith(".query.ts") ? oxfmt(p, t.replace("doc: null", 'doc: "x"')) : oxfmt(p, t);
     const c2 = convertService({ root: r, id: GADGETS, ts, write: true, format: sneaky });
     assert.equal(c2.status, "refused");
     assert.match(c2.messages.join("\n"), /proof failed/);
     assert.match(c2.messages.join("\n"), /declaration hash/);
-    assert.ok(!existsSync(join(r, "services", GADGETS, "queries")));
+    assert.ok(!existsSync(join(r, "services", GADGETS, "src/modules/gadgets/queries")));
   });
 
   describe("command line", () => {
-    const codemod = join(here, "codemods/declaration-to-actions.mjs");
+    const codemod = join(
+      here,
+      "../../src/scripts/codemod/codemods/declaration-to-actions.script.mjs",
+    );
     const cli = (r, ...args) =>
       spawnSync(process.execPath, [codemod, "--root", r, ...args], { encoding: "utf8" });
 
@@ -4071,7 +4145,7 @@ describe("the codemod declaration-to-actions", () => {
 
     test("a refusal exits 1; a bad option is a usage error", () => {
       const r = goodRoot();
-      edit(join(r, "services", GADGETS), "service.declaration.ts", (t) =>
+      edit(join(r, "services", GADGETS), "src/service.declaration.ts", (t) =>
         t.replace('"principalGuard"', '"fooGuard"'),
       );
       assert.equal(cli(r, GADGETS, "--dry-run").status, 1);
@@ -4327,7 +4401,10 @@ describe("step G3: liveResource, sensitive, a body-field idempotency key", () =>
     );
     const named = apiOf(namedBody("ThingStringKeyWire"));
     assert.match(slice(named, "createThing"), /async \(req: ThingStringKeyWire\)/);
-    assert.match(named, /import type \{ ThingStringKeyWire, ThingWire \} from "\.\/wire";/);
+    assert.match(
+      named,
+      /import type \{ ThingStringKeyWire, ThingWire \} from "\.\.\/\.\.\/\.\.\/wire";/,
+    );
     assert.ok(!named.includes("Header"));
     // the op may name the key field, like any other request field
     assert.match(
@@ -4573,7 +4650,7 @@ describe("step G3: the new fields through the split layout", () => {
         const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
         files.set(p.path, p.text);
       }
-      files.set("service.declaration.ts", printServiceFile(model, { serviceId: id }));
+      files.set("src/service.declaration.ts", printServiceFile(model, { serviceId: id }));
       // every new field is written in the file, not dropped
       const all = [...files.values()].join("\n");
       for (const w of WORDS[n]) assert.ok(all.includes(w), w);
@@ -4682,18 +4759,22 @@ describe("the command line refuses what could write outside a service or over ha
 
   test("writing over a hand-written file needs --adopt; a generated one never does", () => {
     const r = goodRoot();
-    const db = join(r, "services/academy/widgets/db.ts");
-    put(r, "services/academy/widgets/db.ts", "// hand-written\nexport const db = 1;\n");
+    const db = join(r, "services/academy/widgets/src/database/database.ts");
+    put(
+      r,
+      "services/academy/widgets/src/database/database.ts",
+      "// hand-written\nexport const db = 1;\n",
+    );
     let x = cli(r, "academy/widgets");
     assert.equal(x.status, 2, x.stdout + x.stderr);
-    assert.match(x.stderr, /db\.ts is hand-written/);
+    assert.match(x.stderr, /database\.ts is hand-written/);
     assert.match(x.stderr, /--adopt/);
     assert.equal(read(db), "// hand-written\nexport const db = 1;\n", "the file is unchanged");
     x = cli(r, "academy/widgets", "--adopt");
     assert.equal(x.status, 0, x.stderr);
     assert.match(
       read(db),
-      /^\/\/ GENERATED by packages\/academorix\/cli\/src\/scripts\/gen\/gen-service\.script\.mjs/,
+      /^\/\/ GENERATED by pnpm academorix gen service from src\/service\.declaration\.ts\./,
     );
     x = cli(r, "academy/widgets");
     assert.equal(x.status, 0, "a second write over generated files needs no flag: " + x.stderr);
@@ -4701,9 +4782,9 @@ describe("the command line refuses what could write outside a service or over ha
 
   test("a hand-written api.ts with an endpoint the declaration does not generate is refused, even with --adopt", () => {
     const r = goodRoot();
-    const api = join(r, "services/academy/widgets/api.ts");
+    const api = join(r, "services/academy/widgets/src/modules/widgets/actions/api.ts");
     const handWrittenApi = `import { api } from "encore.dev/api";\nexport const stray = api({ expose: false, method: "GET", path: "/stray" }, async () => ({}));\n`;
-    put(r, "services/academy/widgets/api.ts", handWrittenApi);
+    put(r, "services/academy/widgets/src/modules/widgets/actions/api.ts", handWrittenApi);
     for (const args of [[], ["--adopt"]]) {
       const x = cli(r, "academy/widgets", ...args);
       assert.equal(x.status, 1, args.join(" ") + x.stdout + x.stderr);
@@ -4711,7 +4792,11 @@ describe("the command line refuses what could write outside a service or over ha
       assert.equal(read(api), handWrittenApi, "the file is unchanged");
     }
     // an api.ts whose endpoints are all declared is the pre-conversion state: --adopt writes it, a bare write refuses
-    put(r, "services/academy/widgets/api.ts", "// hand-written, no endpoints left\nexport {};\n");
+    put(
+      r,
+      "services/academy/widgets/src/modules/widgets/actions/api.ts",
+      "// hand-written, no endpoints left\nexport {};\n",
+    );
     let x = cli(r, "academy/widgets");
     assert.equal(x.status, 2, x.stdout + x.stderr);
     assert.match(x.stderr, /api\.ts is hand-written/);
@@ -4722,9 +4807,9 @@ describe("the command line refuses what could write outside a service or over ha
   test("--check changes no file, whatever it finds", () => {
     const r = goodRoot();
     assert.equal(cli(r, "academy/widgets").status, 0);
-    const db = join(r, "services/academy/widgets/db.ts");
+    const db = join(r, "services/academy/widgets/src/database/database.ts");
     writeFileSync(db, `${read(db)}// edited\n`);
-    rmSync(join(r, "services/academy/widgets/cache.ts"));
+    rmSync(join(r, "services/academy/widgets/src/infra/cache.ts"));
     const before = treeHash(join(r, "services"));
     const x = cli(r, "academy/widgets", "--check");
     assert.equal(x.status, 1, x.stdout + x.stderr);
@@ -4746,7 +4831,7 @@ describe("check-3 finding 3: the fields of generated topics, subscriptions and c
   const WIDGETS = "academy/widgets";
   const editWidgets = (from, to) => {
     const r = goodRoot();
-    const f = join(r, `services/${WIDGETS}/service.declaration.ts`);
+    const f = join(r, `services/${WIDGETS}/src/service.declaration.ts`);
     const text = read(f);
     assert.ok(text.includes(from), `the fixture has ${from}`);
     writeFileSync(f, text.replace(from, to));
@@ -4869,7 +4954,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
       files.set(p.path, p.text);
     }
-    files.set("service.declaration.ts", printServiceFile(model, { serviceId: id }));
+    files.set("src/service.declaration.ts", printServiceFile(model, { serviceId: id }));
     const back = readServiceFrom(ts, {
       dir: `services/${id}`,
       read: (rel) => files.get(rel),
@@ -5479,7 +5564,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
   // ---- (d) generated.topics[].file --------------------------------------------------------------
 
   const topic = (name, exp, fileName) =>
-    `      { name: "${name}", export: "${exp}", payload: "ThingWire", version: 1, typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName)}`} },`;
+    `      { name: "${name}", export: "${exp}", payload: "ThingWire", version: 1, typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName.replace(/^\.\//, "./infra/"))}`} },`;
   const TOPICS =
     (...list) =>
     (t) =>
@@ -5492,7 +5577,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
 
   test("(d) a topic with no file is written to topics.ts, byte for byte as before", () => {
     const g = gen(TOPICS(topic("thing-changed", "thingChanged")));
-    assert.ok(names(g).includes("topics.ts") && !names(g).includes("events.ts"));
+    assert.ok(names(g).includes("topics.ts") && !names(g).includes("src/infra/events.ts"));
     assert.match(
       file(g, "topics.ts"),
       /export const thingChanged = new Topic<ThingWire>\("thing-changed", \{\n {2}deliveryGuarantee: "at-least-once",\n\}\);/,
@@ -5506,24 +5591,25 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
 
   test("(d) a named file holds the topic, is generated (header), and is the only topics file", () => {
     const g = gen(TOPICS(topic("thing-changed", "thingChanged", "./events")));
-    assert.ok(names(g).includes("events.ts") && !names(g).includes("topics.ts"));
-    const events = file(g, "events.ts");
+    assert.ok(names(g).includes("src/infra/events.ts") && !names(g).includes("topics.ts"));
+    const events = file(g, "src/infra/events.ts");
     assert.ok(events.startsWith(header(g.hash)));
     assert.equal(headerHash(events), g.hash);
-    assert.match(events, /import type \{ ThingWire \} from "\.\/wire";/);
+    assert.match(events, /import type \{ ThingWire \} from "\.\.\/wire";/);
     assert.match(events, /export const thingChanged = new Topic<ThingWire>\("thing-changed"/);
     assert.notEqual(g.hash, gen(TOPICS(topic("thing-changed", "thingChanged"))).hash);
     // the other generated files are in their usual order, the topics file where topics.ts was
     assert.deepEqual(names(g), [
       "encore.service.ts",
       "db.ts",
+      "database.ts",
       "orm.ts",
       "cache.ts",
       "audit-publish.ts",
       "support-recorder.ts",
       "erasure.ts",
       "api.ts",
-      "events.ts",
+      "src/infra/events.ts",
     ]);
   });
 
@@ -5536,8 +5622,12 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
         topic("thing-sold", "thingSold", "./sales-events"),
       ),
     );
-    assert.deepEqual(names(g).slice(-3), ["topics.ts", "events.ts", "sales-events.ts"]);
-    const events = file(g, "events.ts");
+    assert.deepEqual(names(g).slice(-3), [
+      "topics.ts",
+      "src/infra/events.ts",
+      "src/infra/sales-events.ts",
+    ]);
+    const events = file(g, "src/infra/events.ts");
     assert.ok(
       events.includes("thingChanged") &&
         events.includes("thingMoved") &&
@@ -5547,7 +5637,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       file(g, "topics.ts").includes("thingArchived") &&
         !file(g, "topics.ts").includes("thingChanged"),
     );
-    assert.ok(file(g, "sales-events.ts").includes("thingSold"));
+    assert.ok(file(g, "src/infra/sales-events.ts").includes("thingSold"));
     // a second run is byte-identical
     assert.deepEqual(
       gen(
@@ -5593,24 +5683,12 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
   });
 
   test("(d) another generated file's name, a hand-written topic's file and a hand-written file are refused (G21)", () => {
-    for (const other of [
-      "api",
-      "db",
-      "orm",
-      "cache",
-      "audit-publish",
-      "support-recorder",
-      "erasure",
-      "subscriptions",
-      "cron",
-      "encore",
-    ])
-      if (other !== "encore")
-        rejects(
-          TOPICS(topic("thing-changed", "thingChanged", `./${other}`)),
-          "name of another generated file",
-          "G21",
-        );
+    for (const other of ["database", "cache", "cron", "secrets", "buckets"])
+      rejects(
+        TOPICS(topic("thing-changed", "thingChanged", `./${other}`)),
+        "name of another file of src/infra",
+        "G21",
+      );
     // `encore.service` has a dot, so it is refused as a shape
     rejects(TOPICS(topic("thing-changed", "thingChanged", "./encore.service")), "file is", "shape");
     // a hand-written file by that name, even one that holds only topics, is not overwritten
@@ -5619,7 +5697,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       TOPICS(topic("thing-changed", "thingChanged", "./events")),
       "exists and is hand-written",
       "G21",
-      { extra: { "events.ts": handWritten } },
+      { extra: { "infra/events.ts": handWritten } },
     );
     assert.match(g.findings.find((f) => f.rule === "G21").fix, /delete it/);
     // the declaration's own resources.topics file is hand-written by definition
@@ -5629,12 +5707,12 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
           swap(
             t,
             `  handWritten:`,
-            `  resources: { topics: [{ name: "old", export: "old", file: "./events" }] },\n  handWritten:`,
+            `  resources: { topics: [{ name: "old", export: "old", file: "./infra/events" }] },\n  handWritten:`,
           ),
         ),
       "holds a hand-written topic",
       "G21",
-      { extra: { "events.ts": handWritten } },
+      { extra: { "infra/events.ts": handWritten } },
     );
   });
 
@@ -5642,9 +5720,8 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     const mutate = TOPICS(topic("thing-changed", "thingChanged", "./events"));
     const r = tempRoot();
     const dir = "services/academy/neg";
-    for (const f of readdirSync(join(fixtures, "negative/support")))
-      put(r, `${dir}/${f}`, read(join(fixtures, "negative/support", f)));
-    put(r, `${dir}/service.declaration.ts`, mutate(base));
+    putSupport(r, dir);
+    put(r, `${dir}/src/service.declaration.ts`, mutate(base));
     const g = generate({ root: r, id: "academy/neg", ts });
     assert.deepEqual(g.findings, []);
     writeFiles({ root: r, id: "academy/neg", generated: g, adopt: true });
@@ -5653,7 +5730,11 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     assert.deepEqual(g2.findings, []);
     assert.deepEqual(checkFolder({ root: r, id: "academy/neg", generated: g2 }), []);
     // the topic goes back to topics.ts: events.ts is an orphan, topics.ts is missing
-    put(r, `${dir}/service.declaration.ts`, TOPICS(topic("thing-changed", "thingChanged"))(base));
+    put(
+      r,
+      `${dir}/src/service.declaration.ts`,
+      TOPICS(topic("thing-changed", "thingChanged"))(base),
+    );
     const g3 = generate({ root: r, id: "academy/neg", ts });
     const found = checkFolder({ root: r, id: "academy/neg", generated: g3 }).map(
       (f) => `${f.rule} ${f.path.split("/").pop()}`,
@@ -5661,7 +5742,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     assert.ok(found.includes("orphan events.ts"), found.join(" | "));
     assert.ok(found.includes("missing topics.ts"), found.join(" | "));
     // a hand-written file is not an orphan: only a file with the header is
-    put(r, `${dir}/other.ts`, "export const x = 1;\n");
+    put(r, `${dir}/src/other.ts`, "export const x = 1;\n");
     assert.ok(
       !checkFolder({ root: r, id: "academy/neg", generated: g3 }).some((f) =>
         f.path.endsWith("other.ts"),
@@ -5676,13 +5757,20 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
         `    topics: [`,
         `    subscriptions: [\n      { name: "thing-sub", export: "_onThing", topic: { file: "${topicFile}", export: "thingChanged" }, handler: { file: "./things", export: "createThingHandler" } },\n    ],\n    topics: [`,
       );
-    const g = gen(sub("./events"));
-    assert.match(file(g, "subscriptions.ts"), /import \{ thingChanged \} from "\.\/events";/);
+    const g = gen(sub("./infra/events"));
+    assert.match(
+      file(g, "subscriptions.ts"),
+      /import \{ thingChanged \} from "\.\.\/\.\.\/\.\.\/infra\/events";/,
+    );
     // a topic the declaration does not generate is still looked up in the folder
-    rejects(sub("./topics"), "does not exist", "G9");
+    rejects(sub("./infra/topics"), "does not exist", "G9");
     rejects(
       (t) =>
-        swap(sub("./events")(t), `export: "thingChanged" }, handler`, `export: "nope" }, handler`),
+        swap(
+          sub("./infra/events")(t),
+          `export: "thingChanged" }, handler`,
+          `export: "nope" }, handler`,
+        ),
       "does not exist",
       "G9",
     );
@@ -5697,13 +5785,13 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     );
     const id = "academy/neg";
     const files = new Map([
-      ["service.declaration.ts", printServiceFile(g.declaration, { serviceId: id })],
+      ["src/service.declaration.ts", printServiceFile(g.declaration, { serviceId: id })],
     ]);
     for (const e of g.declaration.endpoints) {
       const p = printEndpointFile(e, { serviceId: id, dir: layoutDir(e.kind, "folders") });
       files.set(p.path, p.text);
     }
-    assert.match(files.get("service.declaration.ts"), /file: "\.\/events"/);
+    assert.match(files.get("src/service.declaration.ts"), /file: "\.\/infra\/events"/);
     const back = readServiceFrom(ts, {
       dir: `services/${id}`,
       read: (rel) => files.get(rel),
@@ -5721,7 +5809,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
 
   test("the codemod proves a service that uses keyless writes and internal endpoints", () => {
     const r = goodRoot();
-    const widgets = join(r, "services/academy/widgets/service.declaration.ts");
+    const widgets = join(r, "services/academy/widgets/src/service.declaration.ts");
     writeFileSync(
       widgets,
       read(widgets).replace(
@@ -5731,10 +5819,16 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
     );
     const done = convertService({ root: r, id: "academy/widgets", ts, write: true });
     assert.equal(done.status, "converted", done.messages.join("\n"));
-    const touch = read(join(r, "services/academy/widgets/actions/touch-widget.action.ts"));
+    const touch = read(
+      join(r, "services/academy/widgets/src/modules/widgets/actions/touch-widget.action.ts"),
+    );
     assert.match(touch, /idempotency: null/);
     assert.match(touch, /expose: false,\s+auth: true/);
-    assert.ok(!/auth/.test(read(join(r, "services/academy/widgets/queries/widget-ping.query.ts"))));
+    assert.ok(
+      !/auth/.test(
+        read(join(r, "services/academy/widgets/src/modules/widgets/queries/widget-ping.query.ts")),
+      ),
+    );
     // read back as split, generated, and checked: the same files
     const back = generate({ root: r, id: "academy/widgets", ts, legacy: false });
     assert.deepEqual(back.findings, []);
@@ -5867,18 +5961,24 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
   });
 });
 
-describe("review R1 warn 2: a generated topics file never collides by case or with the per-action folders", () => {
+describe("review R1 warn 2: a generated topics file is a file of src/infra and never collides with another one by case", () => {
   const editTopicsFile = (to) => {
     const r = goodRoot();
-    const f = join(r, "services/academy/widgets/service.declaration.ts");
+    const f = join(r, "services/academy/widgets/src/service.declaration.ts");
     const text = read(f);
     const from = `export: "widgetArchived",`;
     assert.ok(text.includes(from));
     writeFileSync(f, text.replace(from, `${from} file: ${JSON.stringify(to)},`));
     return generate({ root: r, id: "academy/widgets", ts });
   };
-  test("./Api, ./DB, ./actions and ./Queries are refused (G21); an unrelated name goes through", () => {
-    for (const bad of ["./Api", "./DB", "./actions", "./Queries", "./Cache"]) {
+  test("./infra/Database, ./infra/CRON and the other files of src/infra are refused (G21); an unrelated name goes through", () => {
+    for (const bad of [
+      "./infra/Database",
+      "./infra/CRON",
+      "./infra/Cache",
+      "./infra/Secrets",
+      "./infra/Buckets",
+    ]) {
       const x = editTopicsFile(bad);
       assert.deepEqual(x.files, [], bad);
       assert.ok(
@@ -5886,7 +5986,18 @@ describe("review R1 warn 2: a generated topics file never collides by case or wi
         `${bad}: ${x.findings.map((f) => f.message).join(" | ")}`,
       );
     }
-    assert.deepEqual(editTopicsFile("./widget-topics").findings, []);
+    assert.deepEqual(editTopicsFile("./infra/widget-topics").findings, []);
+  });
+
+  test("a topics file outside src/infra is a shape error, whatever its name", () => {
+    for (const elsewhere of ["./Api", "./actions", "./events", "./modules/widgets/events"]) {
+      const x = editTopicsFile(elsewhere);
+      assert.deepEqual(x.files, [], elsewhere);
+      assert.ok(
+        x.findings.some((f) => f.rule === "shape" && f.message.includes("a file of src/infra")),
+        `${elsewhere}: ${x.findings.map((f) => f.message).join(" | ")}`,
+      );
+    }
   });
 });
 
@@ -6074,7 +6185,7 @@ describe("registry rows: services/endpoints.json is emitted from the declaration
     /** The gadgets fixture with `meta.resource` on two of its endpoints. */
     function gadgetsRoot() {
       const r = goodRoot();
-      const decl = join(r, "services/platform/gadgets/service.declaration.ts");
+      const decl = join(r, "services/platform/gadgets/src/service.declaration.ts");
       let text = read(decl);
       text = text.replace(
         `handler: { file: "./gadgets", export: "listGadgetsHandler" },`,
@@ -6191,8 +6302,8 @@ describe("golden: the committed generated files of the repository", () => {
 
 describe("row 14.22: presets, workflows: true and event versions", () => {
   const WIDGETS = "academy/widgets";
-  const DECL = `services/${WIDGETS}/service.declaration.ts`;
-  const EVENTS = `services/${WIDGETS}/events.ts`;
+  const DECL = `services/${WIDGETS}/src/service.declaration.ts`;
+  const EVENTS = `services/${WIDGETS}/src/events.ts`;
   const APP_FILE = "services/app.declaration.ts";
   /** The widgets fixture with `[file, from, to]` edits and extra files, generated. */
   const run = (edits = [], files = {}) => {
@@ -6294,7 +6405,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
       /\/\*\* @supersedes widget-archived \*\/\nexport const widgetArchivedV2 = new Topic<WidgetArchivedV2>\("widget-archived-v2"/,
     );
     // the interim check (event-versions.mjs) reads the generated file the same way, payloads in ./events
-    const events = `${read(join(fixtures, "good/services/academy/widgets/events.ts"))}\n${V2_PAYLOAD}`;
+    const events = `${read(join(fixtures, "good/services/academy/widgets/src/events.ts"))}\n${V2_PAYLOAD}`;
     assert.deepEqual(checkTopics(parseTopics(topics, () => events)), []);
 
     refusedWith(gen([addTopic(`, version: 2`), V2_EVENTS]), "G22", "names its predecessor");
@@ -6345,7 +6456,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
   // ---- G23 workflows: true ----------------------------------------------------------------------------
 
   const ENGINE = {
-    [`services/${WIDGETS}/workflows.ts`]:
+    [`services/${WIDGETS}/src/modules/widgets/functions/workflows.function.ts`]:
       "export function workflows(): Promise<{ tickUntilIdle(): Promise<number> }> {\n  return Promise.resolve({ tickUntilIdle: async () => 0 });\n}\n",
   };
   const WF = (value = "true") => [DECL, "  generated: {", `  workflows: ${value},\n  generated: {`];
@@ -6362,7 +6473,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     const w = text(g, "workflow-triggers.ts");
     assert.ok(w.startsWith(header(g.hash)));
     assert.equal(headerHash(w), g.hash);
-    assert.match(w, /import \{ workflows \} from "\.\/workflows";/);
+    assert.match(w, /import \{ workflows \} from "\.\.\/functions\/workflows\.function";/);
     assert.match(w, /export interface WorkflowTickV1 \{\n {2}version: 1;\n {2}at: string;\n\}/);
     assert.match(
       w,
@@ -6409,9 +6520,16 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
   });
 
   test("G23 the engine must exist, and no other file or resource may hold a trigger", () => {
-    refusedWith(gen([WF()]), "G9", "workflows: true engine: ./workflows does not exist");
     refusedWith(
-      gen([WF()], { [`services/${WIDGETS}/workflows.ts`]: "export const engine = 1;\n" }),
+      gen([WF()]),
+      "G9",
+      "workflows: true engine: ./src/modules/widgets/functions/workflows.function does not exist",
+    );
+    refusedWith(
+      gen([WF()], {
+        [`services/${WIDGETS}/src/modules/widgets/functions/workflows.function.ts`]:
+          "export const engine = 1;\n",
+      }),
       "G9",
       "does not export workflows",
     );
@@ -6443,7 +6561,7 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     refusedWith(
       gen([WF()], {
         ...ENGINE,
-        [`services/${WIDGETS}/old-jobs.ts`]: `export const tickName = "widgets-workflow-tick";\n`,
+        [`services/${WIDGETS}/src/old-jobs.ts`]: `export const tickName = "widgets-workflow-tick";\n`,
       }),
       "G23",
       "still names a workflow trigger",
@@ -6451,7 +6569,8 @@ describe("row 14.22: presets, workflows: true and event versions", () => {
     refusedWith(
       gen([WF()], {
         ...ENGINE,
-        [`services/${WIDGETS}/workflow-triggers.ts`]: "export const x = 1;\n",
+        [`services/${WIDGETS}/src/modules/widgets/listeners/workflow-triggers.ts`]:
+          "export const x = 1;\n",
       }),
       "G23",
       "is hand-written",

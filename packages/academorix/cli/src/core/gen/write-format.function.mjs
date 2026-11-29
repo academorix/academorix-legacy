@@ -6,7 +6,8 @@
 // The text is not formatted here (the repository's oxfmt is the caller's, like the generator's): pass
 // `format(virtualPath, text)` to get formatted text. Refs are written relative to the file that holds
 // them, like an import ("../custom-attributes" from actions/). A key holding `undefined` is never printed.
-import { camel, kebab, toSpec } from "./read-service.function.mjs";
+import { DECLARATION_DIR, DECLARATION_PATH } from "./layout.function.mjs";
+import { camel, kebab, toSpec, unrootRefs } from "./read-service.function.mjs";
 import { ENDPOINT_FILE_SUFFIX } from "./registry.function.mjs";
 
 export { camel, kebab };
@@ -196,13 +197,17 @@ const SERVICE_ORDER = [
  */
 export function printServiceFile(model, { serviceId, order, header, format } = {}) {
   const { endpoints, ...rest } = model;
-  const o = { ...rest, order: order ?? (endpoints ?? []).map((e) => e.name) };
+  // the declaration sits in src/: a reference in it is written from there, like an import
+  const o = unrootRefs(
+    { ...rest, order: order ?? (endpoints ?? []).map((e) => e.name) },
+    DECLARATION_DIR,
+  );
   const keys = [...SERVICE_ORDER, ...Object.keys(o).filter((k) => !SERVICE_ORDER.includes(k))];
   const lines = keys.filter((k) => o[k] !== undefined).map((k) => `  ${k}: ${lit(o[k])},`);
-  const kit = `${"../".repeat(serviceId.split("/").length)}lib/kit/declaration`;
+  const kit = `${"../".repeat(serviceId.split("/").length + 1)}lib/kit/declaration`;
   const head = header ? `\n/*\n${header}\n */\n` : "";
   const text = `import { defineService } from "${kit}";\n${head}\nexport const declaration = defineService({\n${lines.join("\n")}\n});\n`;
-  return format ? format(`services/${serviceId}/service.declaration.ts`, text) : text;
+  return format ? format(`services/${serviceId}/${DECLARATION_PATH}`, text) : text;
 }
 
 /** The object literal of `export const declaration = defineService({...})` and its `endpoints` property. */

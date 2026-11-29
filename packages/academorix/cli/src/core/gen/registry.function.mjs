@@ -4,7 +4,8 @@
 // refusal (G3), never a guess.
 
 /** Bumped when the templates change in a way that alters the text of a generated file. */
-export const GENERATOR_VERSION = "gen-service/1";
+export const GENERATOR_VERSION = "gen-service/2";
+/** The declaration file's name; it sits at `src/service.declaration.ts` (layout.function.mjs). */
 export const DECLARATION_FILE = "service.declaration.ts";
 export const GENERATOR_PATH = "packages/academorix/cli/src/scripts/gen/gen-service.script.mjs";
 
@@ -31,10 +32,14 @@ export const MIDDLEWARES = {
 
 export const IMPERSONATION_TOKEN = "impersonationGuard(supportRecorder)";
 
-/** The generated files of a service, in the order they are written and checked. */
+/**
+ * The generated files of a service, in the order they are written and checked, by logical name. Where each one is
+ * written is `places(id)` in layout.function.mjs (`db` is src/database/database.ts, `infraDb` its re-export in src/infra).
+ */
 export const FILES = {
   service: "encore.service.ts",
   db: "db.ts",
+  infraDb: "database.ts",
   orm: "orm.ts",
   cache: "cache.ts",
   audit: "audit-publish.ts",
@@ -299,9 +304,11 @@ export const AFTER_COMMIT_KEYS = ["file", "export"];
 export const FINISH_KEYS = ["file", "export", "caller", "request"];
 
 /**
- * The keys of a generated topic. `file`: where the topic is written, relative to the service folder and
- * without extension (`"./events"` writes `events.ts`); absent = `topics.ts`. Topics that name the same file
- * share it. A named file is a generated file (header) and replaces nothing hand-written (G21).
+ * The keys of a generated topic. `file`: where the topic is written, a file of src/infra without extension
+ * (`"./src/infra/events"` writes src/infra/events.ts); absent = src/infra/topics.ts. As in every reference
+ * of a declaration, it is written from the declaration's own folder (`./infra/events` in src/service.declaration.ts)
+ * and read from the service folder. Topics that name the same file share it. A named file is a generated file
+ * (header) and replaces nothing hand-written (G21).
  */
 export const GENERATED_TOPIC_KEYS = [
   "name",
@@ -332,6 +339,7 @@ export const SUPERSEDES_KEYS = ["name", "removed"];
  */
 export const WORKFLOW_KEYS = ["title", "every", "maxConcurrency"];
 export const WORKFLOW_ENGINE = { file: "./workflows.function", export: "workflows" };
+/** The workflow engine's file in the layout is `fixedHandFiles(id).workflows` (layout.function.mjs). */
 export const WORKFLOW_DEFAULTS = {
   title: "Run due workflow steps: timers, retries, crashed-worker leases and outbox leftovers",
   every: "1m",
@@ -382,10 +390,12 @@ export const PRESET_TOPIC_KEYS = ["delivery"];
 export const PRESET_SUBSCRIPTION_KEYS = ["ackDeadline", "maxConcurrency", "retryPolicy"];
 /** A preset name: lower kebab case. */
 export const PRESET_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-/** `generated.topics[].file`: `./<stem>`, one segment of the service folder, no extension. */
-export const TOPIC_FILE = /^\.\/[A-Za-z][A-Za-z0-9-]*$/;
+/** `generated.topics[].file`: `./src/infra/<stem>`, no extension. */
+export const TOPIC_FILE = /^\.\/src\/infra\/[A-Za-z][A-Za-z0-9-]*$/;
 /** The default generated topics file (`FILES.topics`) without extension. */
-export const DEFAULT_TOPIC_FILE = "./topics";
+export const DEFAULT_TOPIC_FILE = "./src/infra/topics";
+/** The other generated files of src/infra: a topics file may not take one of their names. */
+export const INFRA_STEMS = ["database", "cache", "cron", "secrets", "buckets"];
 
 /** The keys of the `erasure` object; `name` is the word reported to tenancy when it is not the service name. */
 export const ERASURE_KEYS = ["mode", "summary", "name"];

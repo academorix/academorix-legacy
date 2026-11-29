@@ -6,8 +6,13 @@
  *   1. no string of the snapshot (every document, the navigation, the site settings), as English or
  *      drafted into Arabic and Russian by their dictionaries, claims storage in the UAE;
  *   2. no dictionary entry, used or not, claims it: Arabic, Russian and the twelve on-demand JSON
- *      languages (a dead entry is removed, not kept);
- *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae");
+ *      languages (a dead entry is removed, not kept), and no entry of the fourteen `public/i18n` JSON
+ *      dictionaries does either, judged by its English (stored, kept or backed up in the UAE, leaving
+ *      the UAE, or on AWS me-central-1 today);
+ *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae"),
+ *      and no dictionary entry or served string names a provider other than Google Cloud as where
+ *      data is stored, hosted or deployed (`providerHostingClaim`: "Stored here: AWS", Neon's
+ *      databases, Encore deploying into AWS);
  *   4. the landing's components, the share pictures' words and the product bar say it nowhere, and
  *      the residency line, the founding benefit and the demo privacy line draw the Qatar flag.
  *
@@ -37,7 +42,8 @@ const { RU } = await import(`${C}/ru/index.ts`);
 const CLAIMS = [
   {
     re: /(stored|kept|hosted|stay|stays|backed up|analysed|keeps|lives|store them)[^.;]{0,60}\b(in|inside) the (UAE|United Arab Emirates)\b/i,
-    not: /Doha|Qatar|planned|move/i,
+    // "move" as the planned move, never "Nothing moves" (the data staying put, in the UAE)
+    not: /Doha|Qatar|planned|\bmove\b/i,
   },
   { re: /Stored in the UAE|UAE hosting|Hosting region: UAE/i, not: null },
   {
@@ -51,8 +57,13 @@ const CLAIMS = [
   // A screenshot's words are claims too: backups, files or records "in the UAE", "Your region: UAE",
   // and apps "outside the UAE" (the console's switch is about the hosting region).
   {
-    re: /\b(backups?|files)\b[^.;]{0,80}\bin the (UAE|United Arab Emirates)\b|\b(Your|Hosting) region: (the )?(UAE|United Arab Emirates)|outside the (UAE|United Arab Emirates)/i,
+    re: /\b(backups?|files)\b[^.;]{0,80}\bin the (UAE|United Arab Emirates)\b|\b(Your|Hosting) region: (the )?(UAE|United Arab Emirates)|outside the (UAE|United Arab Emirates)|\b(leaves?|leaving) the (UAE|United Arab Emirates)\b|\bservers in the (UAE|United Arab Emirates)\b/i,
     not: /Doha|Qatar|planned|move/i,
+  },
+  // AWS me-central-1 (the UAE region) named as where records, files or backups are kept today
+  {
+    re: /\b(stored|hosted|kept|keeps|records|files|backups?)\b[^;]{0,80}\bme-central-1\b|\bme-central-1\b[.:,]?\s*(Records|Files|Backups|Video)\b/i,
+    not: /Doha|Qatar|planned|move|intend|opens|opening/i,
   },
   {
     re: /(نسخ احتياطي|النسخ الاحتياطية)[^.؛]{0,80}في الإمارات|منطقتك: الإمارات|خارج الإمارات/,
@@ -178,6 +189,131 @@ test("the dictionary guard catches the dead UAE storage keys it was written for"
 /** The UAE in each language of the twelve JSON dictionaries (and English). */
 const UAE_WORDS =
   /UAE|United Arab Emirates|VAE|Vereinigte Arabische|EAU|Émirats|Emiratos|Emirados|BAE|Birleşik Arap|अमीरात|امارات|আমিরাত|എമിറേറ്റ്|യുഎഇ|阿联酋/;
+
+test("no public/i18n dictionary entry claims storage in the UAE, used or not", () => {
+  const found = [];
+  const names = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.equal(names.length, 14, "the twelve on-demand languages, Arabic and Russian");
+  for (const f of names) {
+    const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
+    for (const [en, tr] of Object.entries(strings)) {
+      if (ALLOW.some(([re]) => re.test(en))) continue;
+      const c = claimOf(en) ?? claimOf(tr);
+      if (c) found.push(`${f}: "${en.slice(0, 80)}" (${c})`);
+    }
+  }
+  assert.deepEqual(found, []);
+});
+
+test("the storage check catches the dictionaries' old UAE and me-central-1 wording", () => {
+  for (const text of [
+    "Personal data is stored in the UAE.",
+    "Your application reaches our team as a request in our own system, stored in the UAE.",
+    "We use these details only to arrange your demo, and store them in the UAE.",
+    "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.",
+    "Email addresses and ID numbers are stripped before anything leaves the UAE.",
+    "Our own support chat, which runs on our servers in the UAE. Hosted in the EU.",
+    "Stored on Amazon Web Services in me-central-1.",
+    "AWS me-central-1. Records, files, video and backups.",
+    "Records, files, photos, video and backups. AWS me-central-1.",
+  ])
+    assert.ok(claimOf(text), text);
+  for (const text of [
+    "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
+    "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
+    "Hosting in Qatar means that academy data is stored outside the UAE.",
+    "An invitation you received before the places ran out still works until {date}, UAE time.",
+    "Let adults sign in with their UAE PASS.",
+    "Built in the UAE",
+  ])
+    assert.equal(claimOf(text), null, text);
+});
+
+/**
+ * A provider named as where academy data is kept or deployed (ACA-2623): stored data is on Google
+ * Cloud in Doha, Qatar, so a storage, hosting or deploy word beside any other provider (AWS, Neon,
+ * Encore Cloud deploying into AWS, Supabase, Vercel …) is false. Judged clause by clause: Google
+ * Cloud itself passes, and Encore Cloud passes only where the same clause deploys into Google Cloud.
+ */
+const NOT_THE_HOST =
+  /\b(AWS|Amazon Web Services|Amazon S3|Neon|Encore Cloud|Encore|Amazon Bedrock|Bedrock|Supabase|Vercel|Azure|Heroku|Fly\.io|Railway|DigitalOcean|PlanetScale|Firebase|MongoDB)\b/i;
+const HOSTING_WORD =
+  /\b(stored|stores?|storing|storage|hosted|hosting|hosts?|deploy|deploys|deployed|deploying|deployment|provision\w*|databases?|backups?|backed up|data cent(re|er)s?|servers?|accounts?)\b/i;
+const PROVIDER_HOSTING = new RegExp(
+  `${NOT_THE_HOST.source}[^.;]{0,60}?${HOSTING_WORD.source}|${HOSTING_WORD.source}[^.;]{0,60}?${NOT_THE_HOST.source}`,
+  "i",
+);
+
+/** The provider-hosting words of `text`, or null. */
+export function providerHostingClaim(text) {
+  for (const clause of text.split(/[.;](?=\s|$)/)) {
+    const m = clause.match(PROVIDER_HOSTING);
+    if (!m) continue;
+    const names = [...clause.matchAll(new RegExp(NOT_THE_HOST.source, "gi"))].map((n) => n[0]);
+    if (names.every((n) => /^Encore( Cloud)?$/i.test(n)) && /\bGoogle Cloud\b/.test(clause))
+      continue;
+    return m[0];
+  }
+  return null;
+}
+
+/**
+ * Served lines that state the planned move to AWS in the UAE, by exact English and nothing else
+ * (ACA-2623): the DPA v1.0 Annex C line, legal text, which changes only with a new DPA version.
+ * Exact both ways: it must still trip the check, and a reworded line leaves the list. The
+ * data-residency page's description left it when it was reworded (ACA-2543: "stored in Qatar
+ * (Doha). What leaves Qatar, and why.").
+ */
+const PLANNED_MOVE = new Map([
+  [
+    "Amazon Web Services — our planned hosting in its UAE region (me-central-1). It receives academy data only after we move, with the notice our DPA sets out.",
+    "DPA v1.0 Annex C names AWS as planned hosting; legal text, changed only by a new DPA version",
+  ],
+]);
+
+test("no public/i18n dictionary entry or served string names a provider other than Google Cloud as the host", () => {
+  const found = [];
+  const planned = new Set();
+  const check = (text, where) => {
+    const c = providerHostingClaim(text);
+    if (!c) return;
+    if (PLANNED_MOVE.has(text)) planned.add(text);
+    else found.push(`${where}: "${text.slice(0, 80)}" (${c})`);
+  };
+  const names = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.equal(names.length, 14, "the twelve on-demand languages, Arabic and Russian");
+  for (const f of names)
+    for (const en of Object.keys(JSON.parse(readFileSync(join(I18N, f), "utf8")).strings))
+      check(en, f);
+  for (const [id, doc] of snapshot()) walk(doc, id, check);
+  assert.deepEqual(found, []);
+  assert.deepEqual([...planned].sort(), [...PLANNED_MOVE.keys()].sort());
+});
+
+test("the provider-hosting check fails on AWS, Neon or Encore as the host and passes Google Cloud", () => {
+  for (const text of [
+    "Stored here: AWS, {cloudRegion}",
+    "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
+    "Encore deploys into Figentra's own AWS accounts",
+    "Encore Cloud, deploying into Figentra's own AWS accounts",
+    "Records, files and backups are hosted on Amazon Web Services in me-central-1.",
+    "Academy data is stored in Supabase.",
+    "The website is deployed on Vercel and files are kept in Amazon S3 storage.",
+    "Data centre: Google Cloud in Doha, Qatar. Backups on AWS.",
+  ])
+    assert.ok(providerHostingClaim(text), text);
+  for (const text of [
+    "Hosted here: Google Cloud, Doha (me-central1)",
+    "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
+    "Google Cloud — application hosting, databases, file storage and backups, in its Doha, Qatar region (me-central1).",
+    "Encore Cloud deploys the application into our Google Cloud project",
+    "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+    "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
+    "Assistant questions are processed by Amazon Bedrock in the EU (Sweden).",
+    "Staff calendar sync with Google and Microsoft",
+  ])
+    assert.equal(providerHostingClaim(text), null, text);
+});
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
   const found = [];
@@ -468,10 +604,12 @@ test("the screen guard catches the grabs' UAE wording", () => {
  *      Arabic and Russian by their dictionaries;
  *   2. the trust, security, data-residency and Enterprise pages never let "our / the hosting region"
  *      stand for the place, in English, Arabic or Russian: the place is Qatar (Doha);
- *   3. the home (/), AI, safety, trust, data-residency and Enterprise pages mention the UAE move
- *      only as "a move to the UAE is planned", with no date: no UAE rollout token (`{{opens:uae}}`
- *      turns into a date once the launch date is set), no other wording of the move, and no
- *      storage in the UAE (the claims above).
+ *   3. the home (/), AI, safety, trust, data-residency and Enterprise pages never mention a move of
+ *      data to the UAE (CTO ruling of 28 Nov 2026, ACA-2543: data is stored in Doha, Qatar, and no
+ *      move to the UAE is planned in served copy; "a move to the UAE is planned" fails too): no UAE
+ *      rollout token (`{{opens:uae}}` turns into a date once the launch date is set), no wording of
+ *      the move, and no storage in the UAE (the claims above). Every served string, in all fifteen
+ *      languages, is held by `data-location-copy.test.mjs` (`termIn`).
  */
 const STORED_IN_QATAR = {
   en: "Your data is stored in Qatar (Doha).",
@@ -485,7 +623,6 @@ const VAGUE_PLACE = {
   ru: /(?:наш[а-яё]*|том же|одном|в|из) регион[а-яё]* размещения/i,
 };
 const UAE_TOKEN = /\{\{opens(?:On)?:uae\}\}/;
-const UAE_PLANNED = /\ba move to the UAE is planned\b/i;
 const UAE_MOVE =
   /\b(?:mov(?:e|es|ed|ing)|relocat\w*|migrat\w*)\b[^.;]{0,80}\b(?:UAE|United Arab Emirates)\b/i;
 
@@ -500,14 +637,13 @@ export function vaguePlaces(docs, lang) {
   return found;
 }
 
-/** Where a document dates the UAE move or words it other than "a move to the UAE is planned". */
+/** Where a document dates or words a move of data to the UAE, in any form ("planned" too). */
 export function datedUaeMoves(docs) {
   const found = [];
   for (const [id, doc] of docs)
     walk(doc, id, (text, path) => {
       if (UAE_TOKEN.test(text)) found.push(`${path}: a UAE rollout token`);
-      else if (UAE_MOVE.test(text) && !UAE_PLANNED.test(text))
-        found.push(`${path}: "${text.match(UAE_MOVE)[0]}"`);
+      else if (UAE_MOVE.test(text)) found.push(`${path}: "${text.match(UAE_MOVE)[0]}"`);
     });
   return found;
 }
@@ -532,7 +668,7 @@ for (const [locale, dict] of Object.entries(LOCALES)) {
     assert.deepEqual(vaguePlaces(drafted(RESIDENCY_PAGES, dict), locale), []);
   });
 
-  test(`${locale}: the home, AI, safety, trust, data-residency and Enterprise pages give the UAE move no date`, () => {
+  test(`${locale}: the home, AI, safety, trust, data-residency and Enterprise pages never mention a UAE move`, () => {
     const docs = drafted(UNDATED_MOVE_PAGES, dict);
     assert.deepEqual(datedUaeMoves(docs), []);
     // and none of them says the data is stored in the UAE
@@ -571,20 +707,17 @@ test("the residency guards catch the wording they were written for", () => {
     assert.equal(datedUaeMoves(page(text)).length, 1, text);
   for (const text of ["Records are stored in the UAE.", "Hosting region: UAE"])
     assert.ok(claimOf(text), text);
-  assert.deepEqual(
-    datedUaeMoves(page("A move to the UAE is planned, with at least 14 days' written notice.")),
-    [],
-  );
-  assert.deepEqual(datedUaeMoves(page("Elite Sports Academy, UAE, 3 branches")), []);
-});
-
-test("no web dictionary keeps the retired Amazon Textract line (Textract is off)", () => {
-  const found = [];
-  for (const f of readdirSync(I18N).filter((n) => n.endsWith(".json"))) {
-    const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
-    for (const en of Object.keys(strings))
-      if (/Textract[^.]*\.\s*Processed in the EU \(Ireland\)/.test(en))
-        found.push(`${f}: "${en.slice(0, 80)}"`);
-  }
-  assert.deepEqual(found, []);
+  // no wording of the move passes, an undated "planned" one included (CTO ruling 28 Nov, ACA-2543)
+  for (const text of [
+    "A move to the UAE is planned, with at least 14 days' written notice.",
+    "Personal data is hosted on Google Cloud in Doha, Qatar; a move to the UAE is planned.",
+  ])
+    assert.equal(datedUaeMoves(page(text)).length, 1, text);
+  for (const text of [
+    "Elite Sports Academy, UAE, 3 branches",
+    "Academy data is stored in Qatar (Doha).",
+    "Built in the UAE for GCC academies",
+    "Sign in with UAE PASS",
+  ])
+    assert.deepEqual(datedUaeMoves(page(text)), [], text);
 });

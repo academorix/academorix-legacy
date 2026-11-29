@@ -24669,7 +24669,7 @@
   "familyConsent.point.storage.title": "এটি কোথায় সংরক্ষিত থাকে",
   "familyConsent.point.storage.body": "আপনার ডেটা কাতারে (দোহা) সংরক্ষিত থাকে।",
   "familyConsent.point.processing.title": "AI ও ভিডিও কোথায় প্রসেস হয়",
-  "familyConsent.point.processing.body": "কিছু ফিচার কাতারের বাইরে ডেটা প্রসেস করে: AI ফিচার আয়ারল্যান্ডে (Amazon Bedrock) ও মার্কিন যুক্তরাষ্ট্রে (Anthropic), আর ভিডিও বিশ্লেষণ নেদারল্যান্ডসে (Google Cloud)। শুধু ফলাফল রাখা হয়, এবং সেগুলো কাতারে সংরক্ষিত থাকে।",
+  "familyConsent.point.processing.body": "কিছু ফিচার কাতারের বাইরে ডেটা প্রসেস করে: AI ফিচার সুইডেনে (Amazon Bedrock) ও মার্কিন যুক্তরাষ্ট্রে (Anthropic), আর ভিডিও বিশ্লেষণ নেদারল্যান্ডসে (Google Cloud)। শুধু ফলাফল রাখা হয়, এবং সেগুলো কাতারে সংরক্ষিত থাকে।",
   "familyConsent.point.until.title": "আপনি সম্মতি না দেওয়া পর্যন্ত",
   "familyConsent.point.until.body": "আপনার সন্তানদের জন্য ভিডিও বিশ্লেষণ, Academorix AI এবং ওয়্যারেবল বন্ধ থাকে। আপনি সেটিংসে যেকোনো সময় আপনার সম্মতি প্রত্যাহার করতে পারেন।",
   "familyConsent.documents": "সম্পূর্ণ নথি",

@@ -606,7 +606,7 @@
       "items": [
         {
           "what": "Built in the UAE for GCC academies",
-          "detail": "Data is hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE; every academy is isolated at the database level.",
+          "detail": "Academy data is stored in Qatar (Doha). Some AI and video processing runs in the EU or the US, with consent. Every academy is isolated at the database level.",
           "status": "live"
         },
         {

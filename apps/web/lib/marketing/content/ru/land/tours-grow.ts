@@ -1,3 +1,8 @@
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_RU = DATA_LOCATION.ru;
+
 /**
  * Russian for the "tours-grow" area of the 2026-11 redesign. See `../index.ts` for the voice and the
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
@@ -684,8 +689,7 @@ export const STRINGS: Record<string, string> = {
   "The price comes first": "Сначала цена",
   "Every app shows what it costs a month, in AED, before you add it. A paid app joins the invoice you already get on the 1st.":
     "Каждое приложение показывает стоимость в месяц в дирхамах до подключения. Платное приложение попадает в счёт, который вы уже получаете первого числа.",
-  "Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data outside the hosting region.":
-    "Попросить может любой сотрудник. Запрос ждёт в «Запросах», а платное приложение или приложение, обрабатывающее данные за пределами региона размещения, добавляет или разрешает только владелец.",
+  [`Anyone on staff can ask. The request waits in Requests, and only an owner adds a paid app or allows one that processes data ${DL_EN.outside}.`]: `Попросить может любой сотрудник. Запрос ждёт в «Запросах», а платное приложение или приложение, обрабатывающее данные ${DL_RU.outside}, добавляет или разрешает только владелец.`,
   "Each app says what it reads and changes": "Каждое приложение указывает, что читает и меняет",
   "Read and change are listed in plain words, with the reason. An app can never read medical, safeguarding or messages, and can never move money.":
     "Чтение и изменения описаны простыми словами, с причиной. Приложение никогда не читает медицинские данные, данные по защите детей и сообщения и никогда не переводит деньги.",
@@ -696,8 +700,7 @@ export const STRINGS: Record<string, string> = {
     "Переход на тариф ниже сначала показывает, что изменится",
   "Before a move you see which apps become paid, which end and when, and what you can export. Nothing changes before the date you confirm.":
     "Перед переходом вы видите, какие приложения станут платными, какие закончатся и когда, и что можно выгрузить. До подтверждённой даты ничего не меняется.",
-  "Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps outside the hosting region":
-    "Бухгалтерские сервисы: Xero и QuickBooks обрабатывают данные в США и сначала требуют разрешения владельца; запрос сотрудника на QuickBooks ждёт владельца, рядом переключатель, разрешающий приложения за пределами региона размещения",
+  [`Accounting providers: Xero and QuickBooks process in the United States and need an owner to allow that first; and a staff request for QuickBooks waiting for the owner, with the switch that allows apps ${DL_EN.outside}`]: `Бухгалтерские сервисы: Xero и QuickBooks обрабатывают данные в США и сначала требуют разрешения владельца; запрос сотрудника на QuickBooks ждёт владельца, рядом переключатель, разрешающий приложения ${DL_RU.outside}`,
   "For developers": "Для разработчиков",
   "Your own tools can listen, and ask": "Ваши инструменты могут слушать и спрашивать",
   "Webhooks are live. The developer API is included from Business, with 100,000 requests, and 1,000,000 on Enterprise.":
@@ -740,8 +743,7 @@ export const STRINGS: Record<string, string> = {
   "Requests and approvals": "Запросы и одобрения",
   "Staff ask, an owner reviews, the audit log records who allowed what.":
     "Сотрудники просят, владелец проверяет, журнал аудита записывает, кто что разрешил.",
-  "Apps outside the hosting region need an owner's yes":
-    "Приложениям за пределами региона размещения нужно «да» владельца",
+  [`Apps ${DL_EN.outside} need an owner's yes`]: `Приложениям ${DL_RU.outside} нужно «да» владельца`,
   "Each names its country and what it receives. Off by default.":
     "Каждое называет свою страну и что получает. По умолчанию выключено.",
   "Access you can read": "Доступ, который можно прочитать",

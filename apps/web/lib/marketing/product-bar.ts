@@ -30,6 +30,9 @@
 import { stripLocale } from "../i18n/locale";
 
 import type { NavProductBar } from "./content/schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 export type ProductBarType =
   | "capability"
@@ -1772,7 +1775,7 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       },
     ],
     active: "Product",
-    brief: "Your data kept in one hosting region",
+    brief: `Your data, stored ${DL_EN.short}`,
     topicsProposed: true,
   },
   {

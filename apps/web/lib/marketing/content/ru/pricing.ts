@@ -156,8 +156,6 @@ export const STRINGS: Record<string, string> = {
     "Спортсмен с активным абонементом в этом месяце. Архивные спортсмены и их история не учитываются в лимите.",
   "Which currency will we be billed in, and is VAT included?":
     "В какой валюте нам выставят счёт и включён ли НДС?",
-  "Academies are billed in their local currency in the UAE (AED), Saudi Arabia (SAR), Qatar (QAR), Kuwait (KWD), Bahrain (BHD) and Oman (OMR), and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
-    "Академиям счета выставляются в местной валюте: в ОАЭ — в AED, в Саудовской Аравии — в SAR, в Катаре — в QAR, в Кувейте — в KWD, в Бахрейне — в BHD, в Омане — в OMR, в остальных странах — в USD. НДС в настоящее время не взимается: Figentra Technologies FZ-LLC не зарегистрирована в качестве плательщика НДС. В случае регистрации НДС будет добавляться к платежам, где это применимо.",
   "Is there a setup fee?": "Есть ли плата за подключение?",
   "No setup fee on any plan. Every plan includes self-serve onboarding and the help center. Guided onboarding (data import and two trainings) is included on Enterprise and is coming soon for the other plans.":
     "Ни на одном тарифе нет платы за подключение. Каждый тариф включает самостоятельное подключение и справочный центр. Подключение с сопровождением (импорт данных и два обучения) входит в Enterprise, а для других тарифов появится скоро.",

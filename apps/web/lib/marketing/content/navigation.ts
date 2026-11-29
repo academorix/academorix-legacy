@@ -36,6 +36,9 @@ import type {
   NavProductBar,
   NavigationDoc,
 } from "./schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 /* ------------------------------------------------------------------------- Product menu */
 
@@ -183,7 +186,7 @@ const PLATFORM_AND_SCALE: NavItem[] = [
   },
   {
     title: "Data residency",
-    description: "Your data kept in one hosting region",
+    description: `Your data, stored ${DL_EN.short}`,
     href: "/trust/data-residency",
     glyph: "pin",
   },
@@ -435,7 +438,7 @@ const BASE: NavigationDoc = {
         { label: "See the platform overview", href: "/product", glyph: "layers" },
         { label: "What's new", href: listed("changelog"), glyph: "bell", latest: "changelog" },
         {
-          label: "Your data stays in one hosting region",
+          label: `Your data stays ${DL_EN.short}`,
           href: "/trust/data-residency",
           glyph: "lock",
         },

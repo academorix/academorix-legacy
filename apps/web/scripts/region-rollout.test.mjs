@@ -135,7 +135,8 @@ function strings(node, path = "", out = []) {
 const SITE = strings(LOCAL_DOCS);
 /**
  * Places that are data regions not live yet and have a date, by key (the trust centre, residency
- * map, legend). The UAE (`uae`, `uae-aws`) is not one: its move is planned with no date (ACA-2523).
+ * map, legend). The UAE (`uae`) is not one: it is where an academy operates, never a data region to
+ * come (ACA-2543).
  */
 const FUTURE_REGIONS = new Set(["ksa", "eu", "eu-region"]);
 

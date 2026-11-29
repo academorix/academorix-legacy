@@ -225,6 +225,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
 | MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
@@ -1953,6 +1954,46 @@ goes to Activity. All of them are `Notice`.
   under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
+
+#### The app strip: one slot, most severe first
+
+The console has one app-strip slot above the top bar (CTO 27 Nov). Every app-wide banner competes for it and
+only the most severe one that is true is drawn; the rest wait for the next page. The order, most severe first
+(the console's `STRIP_ORDER` in `platform/shell/strip-model.ts` is tested against this list):
+
+<!-- strip-order:start -->
+1. `impersonation`: a support session is acting as the person (cannot be dismissed).
+2. `billing`: the academy is read-only after its trial, or a renewal failed (past due).
+3. `factor`: the academy requires a second factor and the person's grace period is running.
+4. `sandbox`: the academy is a sandbox (a non-production environment).
+5. `supportAccess`: a support grant on the whole academy is active (owners and admins).
+6. `sample`: the academy holds sample data, or is loading it.
+7. `setup`: set-up mode, nothing reaches families yet (people who manage the academy).
+8. `trial`: the trial or founding countdown (people who manage billing).
+9. `openInApp`: "Open in the app", a nudge for people who use the desktop app.
+<!-- strip-order:end -->
+
+- **Decided once per page visit, before it paints.** No strip pops in or swaps after paint. A new page takes
+  the reads' answer in the same render as the page; a read that is still out keeps the strip the last page had.
+- **Painted at once on repeat visits.** The last answer is kept on the device per member and academy (ids and
+  enums only, never text) and the strip paints from it straight away. If the reads disagree within the boot
+  wait, the strip is corrected in place (rare); past the wait nothing changes until the next page.
+- **Every banner keeps its box from the first paint.** The slot paints the kept banner before the banner's own
+  read answers, so each banner the slot can hold has a pending shape at its final size: the same frame,
+  controls and lines, its words under a skeleton, nothing in it reachable (`platform/shell/strip-pending.tsx`).
+  If the read then says the banner should not show, the box stays, empty, for the rest of the visit; the kept
+  answer is corrected for the next one. A count that answers after paint (held invites) shows on the next
+  page. The role home's set-up card holds its rows the same way while readiness is out.
+- **The pending shape is the variant that will show.** Where a banner has more than one look, the kept answer
+  holds which one (an enum, never text) and the pending shape paints it: billing manager or not from the
+  server's `canManageBilling` and past due or read-only from `billingStatus` (never a client role check), the
+  trial or the founding countdown, a sandbox with or without a live academy to go to, sample data loaded
+  (warning) or loading (info) with its progress row when the load is the person's. A first visit decides the
+  variant with the strip, so the sample strip waits for the job read while a load runs.
+- **Only the first visit on a device waits**, at most the boot wait (1.2 s, behind the loading screen). After
+  an academy switch the strip uses that academy's kept answer, or waits the same way when there is none.
+- A strip leaves when what it says stops being true (the person dismissed it, left the support session,
+  removed the sample data); the next one shows on the next page.
 
 ### Sample results
 

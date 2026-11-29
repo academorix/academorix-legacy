@@ -46,12 +46,17 @@ describe("each of the nine banners has exactly one new home", () => {
     for (const n of names) assert.ok(!mounts(shell, n), `${n} is still in the content area`);
   });
 
-  it("security and money notices stay visible: not in the one-at-a-time group", () => {
+  it("one slot for every app-strip banner: the host draws only the decided one", () => {
     const host = read("shell/strip-host.tsx");
-    const quiet = host.slice(host.indexOf('data-slot="strip-quiet"'));
-    for (const n of ["FactorBanner", "PlanBanner", "OpenInApp"])
-      assert.ok(!mounts(quiet, n), `${n} sits in the one-at-a-time group`);
-    assert.ok(host.indexOf("<FactorBanner") < host.indexOf('data-slot="strip-quiet"'));
-    assert.ok(host.indexOf("<PlanBanner") < host.indexOf('data-slot="strip-quiet"'));
+    // No stack and no one-at-a-time group by CSS: the slot holds one banner, chosen by severity.
+    assert.ok(!host.includes("strip-quiet"), "a stacked group is back in the strip");
+    assert.ok(host.includes('data-slot="app-strip"'));
+    const choice = host.slice(host.indexOf("function StripBanner("));
+    const strip = Object.values(NOTICE_HOMES).filter((e) => e.home === "app-strip");
+    for (const e of strip)
+      assert.ok(mounts(choice, e.mount), `${e.mount} is drawn outside the slot's one choice`);
+    const before = host.slice(0, host.indexOf("function StripBanner("));
+    for (const e of strip)
+      assert.ok(!mounts(before, e.mount), `${e.mount} is drawn beside the slot, not in it`);
   });
 });

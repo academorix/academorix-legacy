@@ -22,7 +22,7 @@ pages in `apps/landing/lib/marketing/content/{ar,ru}`, which await legal review,
 
 ## Interface
 
-The site's own words (`lib/copy.ts`: `COPY` and `UI_TRANSLATIONS`) and the section titles (`content/docs/**/meta.ar.json`,
+The site's own words (`src/constants/copy.ts`: `COPY` and `UI_TRANSLATIONS`) and the section titles (`content/docs/**/meta.ar.json`,
 `meta.ru.json`) are in Arabic and Russian already. Where the product catalogs had the same phrase (Help Centre, Search,
 Page not found, Contact support, Light / Dark …) their wording is reused; the rest was written for this site and
 **needs a native review** before launch. The theme switch's words (Appearance, Light, Dark, System) are the app's

@@ -1,8 +1,8 @@
 import { createMDX } from "fumadocs-mdx/next";
 
 import { sourceAliases } from "../../packages/academorix/cli/src/scripts/structure/source-aliases.script.mjs";
-import { articleRedirects } from "./lib/article-ids.mjs";
-import { SECURITY_HEADERS } from "./lib/edge.mjs";
+import { articleRedirects } from "./src/functions/article-ids.mjs";
+import { SECURITY_HEADERS } from "./src/functions/edge.mjs";
 
 /**
  * The help centre (help.academorix.com): Fumadocs + MDX, prerendered at build and served by a
@@ -24,7 +24,7 @@ const nextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   async redirects() {
     return [
-      // In-app help links (`<helpCentreUrl>/<lang>/articles/<id>`, lib/article-ids.mjs).
+      // In-app help links (`<helpCentreUrl>/<lang>/articles/<id>`, src/functions/article-ids.mjs).
       ...articleRedirects(),
       // The home and any path without a language: English. Temporary, so a later language
       // negotiation can change it without browsers having cached the answer.

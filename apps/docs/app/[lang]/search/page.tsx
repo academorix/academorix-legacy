@@ -2,10 +2,10 @@ import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { SearchPage } from "@/components/search-page";
-import { COPY } from "@/lib/copy";
-import { isLang, LANGS } from "@/lib/i18n";
-import { pageMetadata } from "@/lib/seo";
+import { SearchPage } from "@/src/components/search-page/search-page";
+import { COPY } from "@/src/constants/copy";
+import { isLang, LANGS } from "@/src/functions/i18n";
+import { pageMetadata } from "@/src/functions/seo";
 
 type Props = { params: Promise<{ lang: string }> };
 

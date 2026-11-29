@@ -9,14 +9,14 @@
     "start": "next start",
     "postinstall": "fumadocs-mdx",
     "typecheck": "fumadocs-mdx && tsc --noEmit",
-    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../console/scripts/check-cursors.mjs --root app --root components && node ../../packages/academorix/cli/bin/academorix.mjs check rtl app components lib styles && node ../../packages/academorix/cli/bin/academorix.mjs check illustrations app components lib",
+    "lint": "oxlint -c ../../.oxlintrc.jsonc . && node ../console/scripts/check-cursors.mjs --root app --root src/components && node ../../packages/academorix/cli/bin/academorix.mjs check rtl app src && node ../../packages/academorix/cli/bin/academorix.mjs check illustrations app src",
     "format": "oxfmt -c ../../.oxfmtrc.jsonc .",
     "format:check": "oxfmt -c ../../.oxfmtrc.jsonc --check .",
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "og:cards": "node --experimental-transform-types --no-warnings --import ../../packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs scripts/og-cards.mjs",
-    "test": "node --test scripts/*.test.mjs",
+    "test": "node --test scripts/__tests__/*.test.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {

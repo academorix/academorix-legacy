@@ -408,7 +408,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 
 ### Help centre visuals
 
-- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/docs/components/guide-frame.tsx`):
+- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/docs/src/components/guide-frame/guide-frame.tsx`):
   16:9, the 6 px surface corner, the illustration panel behind it, its content fitted inside and never cropped or
   stretched (ACA-2290, ACA-2303). Three kinds: a plain picture (a section or a concept), a console frame (a browser,
   for guides done in the console) and a phone frame (for guides done in the app); a short video adds a play disc.
@@ -417,7 +417,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
   (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
   never a real child, family or staff member, one per language and theme.
 - **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
-  (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
+  (`apps/docs/src/functions/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
 
 ### Base components: `@stackra/ui` (console; owner, 25 Nov 2026; ADR 0071)

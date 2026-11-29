@@ -1,5 +1,5 @@
 // The Worker entry of the help centre (wrangler.jsonc `main`, every environment): OpenNext's
-// generated worker behind one edge step (lib/edge.mjs).
+// generated worker behind one edge step (src/functions/edge.mjs).
 //   docs. docs.academorix.com answers a 301 to the same path on help.academorix.com (docsRedirect)
 //   in   the visitor's Cookie / Authorization are dropped before the app runs: the console's
 //        session cookie (Domain=academorix.com) also reaches help.academorix.com
@@ -13,7 +13,7 @@ import {
   withoutCredentials,
   withoutSetCookie,
   withResponseHeaders,
-} from "./lib/edge.mjs";
+} from "./src/functions/edge.mjs";
 
 // OpenNext's Durable Objects (queue, tag cache, purge) must be exported by the entry module.
 export * from "./.open-next/worker.js";

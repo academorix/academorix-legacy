@@ -1,0 +1,552 @@
+@import "tailwindcss";
+/* Fumadocs UI: layout, typography and components. Its colours are replaced below by the brand's. */
+@import "fumadocs-ui/css/preset.css";
+/* Academorix Brand System v1: HeroUI roles + brand scales, light (:root) and dark (.dark). */
+@import "@academorix/brand/tokens.css";
+/* THE semantic theme (light + dark), shared 1:1 with the console, the landing and the app. */
+@import "@academorix/theming/theme.css";
+/* The theme layer, as in the console, Ops and Oversight (docs/standards/theming.md; ACA-1021): corner
+   roles, the one field look (4 px corner, 1 px edge), the font stacks, density and the cursor block.
+   The help site has no HeroUI parts, so the component rules inside it match nothing here. */
+@import "@academorix/theming/roles.css";
+/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+@import "@academorix/brand/illustrations.css";
+/* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
+@import "./fonts.css";
+
+@source "../../node_modules/fumadocs-ui/dist";
+@source not "../.next";
+@source not "../.open-next";
+@source not "../.source";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Fumadocs reads its colours from --color-fd-*; each one is a brand role from the theme
+ * (docs/standards/ui.md §4: tokens only). `inline` keeps the var() in every utility, so the
+ * `.dark` theme (next-themes sets the class) swaps them all. Volt is a fill, never text on a
+ * light surface: links and the active page take `--mark`, the readable accent.
+ */
+@theme inline {
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--surface-secondary);
+  --color-fd-muted-foreground: var(--muted);
+  --color-fd-popover: var(--overlay);
+  --color-fd-popover-foreground: var(--overlay-foreground);
+  --color-fd-card: var(--surface);
+  --color-fd-card-foreground: var(--surface-foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--mark);
+  --color-fd-primary-foreground: var(--background);
+  --color-fd-secondary: var(--surface-secondary);
+  --color-fd-secondary-foreground: var(--surface-secondary-foreground);
+  --color-fd-accent: var(--accent-soft);
+  --color-fd-accent-foreground: var(--accent-soft-foreground);
+  --color-fd-ring: var(--focus);
+  /* The field and segment colours the sidebar switchers use (src/components/switcher-style/switcher-style.ts). */
+  --color-field-background: var(--field-background);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-focus: var(--focus);
+  --color-fd-overlay: var(--backdrop);
+  --color-fd-info: var(--link);
+  --color-fd-warning: var(--warning);
+  --color-fd-error: var(--danger);
+  --color-fd-success: var(--success);
+  --color-fd-idea: var(--warning);
+  --color-fd-diff-remove: var(--danger-soft);
+  --color-fd-diff-remove-symbol: var(--danger);
+  --color-fd-diff-add: var(--success-soft);
+  --color-fd-diff-add-symbol: var(--success);
+}
+
+/*
+ * The C3 segment's chosen item (src/components/theme-switch/theme-switch.tsx): the theme's `--segment` fill with one
+ * `--segment-edge`, read through var() so the theme package always wins. `--segment-edge` arrives with
+ * the C look (theming theme.css on launch); until then the fallbacks are launch's values, light and
+ * dark (`--segment` is in the theme already, so its fallback only guards a theme without it).
+ */
+:root {
+  --help-segment: var(--segment, oklch(0.95 0.08 130));
+  --help-segment-edge: var(--segment-edge, oklch(0.58 0.008 120));
+}
+.dark {
+  --help-segment: var(--segment, oklch(0.3 0.07 130));
+  --help-segment-edge: var(--segment-edge, oklch(0.58 0.006 125));
+}
+
+/* The font stacks (Barlow, Barlow Condensed, Geist Mono; Tajawal and Changa on /ar; the Roboto
+   Cyrillic fallback) and the field's 4 px corner come from the theme layer (roles.css); src/styles/fonts.css
+   self-hosts the faces those stacks name. */
+body {
+  font-family: var(--font-sans);
+}
+
+/* Page and section titles in the display face (Barlow Condensed / Changa), as on the landing. */
+h1,
+.help-display {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+/* An English article standing in on /ar or /ru reads left to right inside the right-to-left page. */
+[data-fallback="true"] {
+  unicode-bidi: isolate;
+}
+
+/*
+ * Bidi (docs/standards/console-conventions.md → RTL rules): shortcuts, emails and URLs keep
+ * their own left-to-right order inside Arabic.
+ */
+@layer base {
+  kbd,
+  a[href^="mailto:"],
+  .bidi-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+}
+
+/* Cursors (docs/standards/ui.md §4) come from the theme layer's cursor block (roles.css). */
+
+/*
+ * Cards on the help site (the home grid, MDX `<Card>`) take the 6 px surface corner (C9) instead of
+ * Fumadocs' 12 px `rounded-xl`; `[data-card]` is the one hook Fumadocs gives. The callout (a notice
+ * with a 2 px side line, not a chosen row) and the search dialog have no hook: they stay as Fumadocs
+ * draws them, because a selector on its utility classes would break on upgrade.
+ */
+[data-card][data-card] {
+  border-radius: 0.375rem;
+}
+
+/*
+ * The sidebar is 288 px wide (Fumadocs' 268 px is too tight for the wordmark, the label and the
+ * toggle). The id outranks the layout variant that sets the width at md and up.
+ */
+@media (min-width: 48rem) {
+  #nd-docs-layout {
+    --fd-sidebar-width: 288px;
+  }
+}
+
+/*
+ * The collapse toggle has its own slot at the end of the title row: it never shrinks and keeps a
+ * gap from the wordmark, so the hover fill can't cover "HELP CENTRE".
+ */
+#nd-sidebar [aria-controls="nd-sidebar"] {
+  flex: none;
+  margin-inline-start: 0.5rem;
+}
+
+/*
+ * The chosen page in the sidebar is lit and flat (docs/standards/ui.md, C2): no one-sided line beside
+ * the row. Fumadocs draws a 1 px bar with `data-[active=true]:before:*` utilities when the layout
+ * highlights the active link; the doubled attribute outranks them, and it names the value so the
+ * sidebar's own guide line (a `before` on the group container, never `data-active="true"`) stays.
+ */
+[data-active="true"][data-active="true"]::before {
+  content: none;
+}
+
+/*
+ * The surface ladder (SURFACE-LADDER.md): a table sits on the white surface with one fine edge and no
+ * shadow; its header is muted, small and on the same surface with a hairline below (no grey band);
+ * rows are divided by hairlines and the hovered row takes a tint of the surface, never grey.
+ */
+.help-table {
+  position: relative;
+  overflow: auto;
+  margin-block: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+}
+.help-table table {
+  margin: 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.help-table th {
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: start;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.help-table :is(th, td) {
+  border-inline: 0;
+  padding: 0.625rem 1rem;
+}
+.help-table td {
+  border-top: 1px solid var(--border);
+}
+.help-table tbody tr:first-child td {
+  border-top: 0;
+}
+.help-table tbody tr:hover td {
+  background: color-mix(in oklab, var(--accent) 8%, var(--surface));
+}
+:root:lang(ar) .help-table th {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Numbered steps (src/components/parts/parts.tsx): a counter on a surface disc, a hairline between steps. */
+.help-steps {
+  counter-reset: help-step;
+}
+.help-step {
+  position: relative;
+  counter-increment: help-step;
+  padding-inline-start: 2.75rem;
+  padding-block-end: 1.5rem;
+}
+.help-step::before {
+  content: counter(help-step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.help-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  top: 2rem;
+  bottom: 0.25rem;
+  width: 1px;
+  background: var(--border);
+}
+
+/*
+ * ONE selected and hover look for the help centre's own controls (ACA-2286, as the landing's
+ * styles/land/selection.css and ui-console's row tokens, with the same local fallbacks): the language
+ * button and its list, the theme group, guide cards and search results.
+ *   - selected (`aria-checked`, `aria-current`, `aria-selected`): a pale accent tint, a 1 px ring, the
+ *     strong text colour and weight; it keeps that look while pointed at;
+ *   - hover (devices that hover only): a neutral step of the text colour laid over the item's own fill,
+ *     no tint, no ring;
+ *   - pressed: one step further; focus visible: the 2 px focus ring (set on each control).
+ * Unlayered on purpose, so it wins over the utilities that draw the rest of the control.
+ */
+.help-row {
+  --help-row-hover: var(--row-hover, color-mix(in oklab, var(--foreground) 5%, transparent));
+  --help-row-pressed: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --help-row-selected: var(--row-selected, color-mix(in oklab, var(--accent) 10%, transparent));
+  --help-row-ring: color-mix(in oklab, var(--lit-edge, var(--mark)) 55%, transparent);
+  transition-property: background-color, background-image, box-shadow, color;
+  transition-duration: var(--motion-quick, 140ms);
+  transition-timing-function: var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
+}
+.help-row:is([aria-checked="true"], [aria-current="true"], [aria-selected="true"]) {
+  background-color: var(--help-row-selected);
+  box-shadow: inset 0 0 0 1px var(--help-row-ring);
+  color: var(--foreground);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .help-row:hover:not([aria-checked="true"], [aria-current="true"], [aria-selected="true"]) {
+    background-image: linear-gradient(var(--help-row-hover), var(--help-row-hover));
+    color: var(--foreground);
+  }
+}
+.help-row:active:not([aria-checked="true"], [aria-current="true"], [aria-selected="true"]) {
+  background-image: linear-gradient(var(--help-row-pressed), var(--help-row-pressed));
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-row {
+    transition-duration: 0s;
+  }
+}
+
+/*
+ * Help visuals (ACA-2351; docs/standards/ui.md "Help centre visuals"). ONE frame: 16:9, the 6 px
+ * surface corner, the illustration panel behind it; its content is fitted inside, never cropped or
+ * stretched, at every width (a 96 px search thumbnail, a card, a 176 px step, a 640 px lead). The
+ * console and phone frames are drawn in percentages of the frame, so they scale with it. Tokens only.
+ */
+.help-frame {
+  position: relative;
+  display: flex;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--illustration-panel);
+}
+.help-frame[data-size="thumb"] {
+  width: 6rem;
+}
+.help-frame-browser {
+  position: absolute;
+  inset: 9% 8% 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.help-frame-bar {
+  /* The frame hardware never mirrors (ui.md Frames); only .help-frame-screen does. */
+  direction: ltr;
+  display: flex;
+  height: 12%;
+  min-height: 0.375rem;
+  flex: none;
+  align-items: center;
+  gap: 4%;
+  padding-inline: 3%;
+  background: var(--surface-secondary);
+}
+.help-frame-bar > span {
+  width: 2.2%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--field-border);
+  opacity: 0.6;
+}
+.help-frame-bar > .help-frame-address {
+  width: auto;
+  height: 50%;
+  flex: 0 1 46%;
+  aspect-ratio: auto;
+  margin-inline: auto;
+  background: var(--background);
+  opacity: 1;
+}
+.help-frame-phone {
+  position: absolute;
+  top: 8%;
+  bottom: -6%;
+  width: 30%;
+  overflow: hidden;
+  border-radius: 14% / 7%;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--field-border);
+}
+.help-frame-phone::before {
+  content: "";
+  position: absolute;
+  top: 4%;
+  inset-inline: 35%;
+  height: 4%;
+  border-radius: 999px;
+  background: var(--foreground);
+  opacity: 0.85;
+}
+.help-frame-screen {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  background: var(--illustration-panel);
+}
+.help-frame-phone > .help-frame-screen {
+  position: absolute;
+  inset: 12% 6% 0;
+  border-radius: 8%;
+}
+.help-frame-play {
+  position: absolute;
+  bottom: 7%;
+  inset-inline-start: 4%;
+  display: flex;
+  width: 11%;
+  min-width: 1.25rem;
+  max-width: 2.75rem;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--illustration-backdrop);
+  color: var(--illustration-primary);
+}
+
+/* Guide cards: the frame, then the words; one link, the `.help-row` hover; stacked cards never touch. */
+.help-guide-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 40rem) {
+  .help-guide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 72rem) {
+  .help-guide-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.help-guide-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background-color: var(--surface);
+  padding: 0.5rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.help-guide-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.help-guide-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0 0.25rem 0.25rem;
+}
+.help-guide-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.help-guide-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+/* On a phone the Popular and New lists are rows: a 112 px frame at the inline start, words beside it. */
+@media (max-width: 39.99rem) {
+  .help-guide-grid[data-rows] {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .help-guide-grid[data-rows] .help-guide-card {
+    min-height: 2.75rem;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .help-guide-grid[data-rows] .help-frame {
+    width: 7rem;
+  }
+  .help-guide-grid[data-rows] .help-guide-text {
+    padding: 0;
+  }
+}
+.help-tag {
+  display: inline-flex;
+  height: 1.25rem;
+  align-items: center;
+  border-radius: 0.25rem;
+  background: var(--surface-secondary);
+  padding-inline: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.help-chip {
+  display: inline-flex;
+  height: 1.375rem;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mark) 45%, transparent);
+  padding-inline: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-soft-foreground);
+}
+
+/* A search result's thumbnail sits beside its words, never squeezed. */
+.help-result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/*
+ * Buttons on the help pages. `.help-cta` is the one main action of a view and the only button with
+ * the ledge (ui.md 5g.4): the accent fill, a keyline all round and a 3 px bottom edge in
+ * `--key-edge`, inside its 44 px; pressed, the face travels down onto the edge. `.help-button` is a
+ * quiet secondary: the surface, a 1 px edge, the neutral hover. Both 44 px, the 4 px control corner.
+ */
+.help-cta,
+.help-button {
+  display: inline-flex;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.25rem;
+  padding-inline: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition-property: background-color, background-image, box-shadow, transform;
+  transition-duration: var(--motion-quick, 140ms);
+}
+.help-cta {
+  --help-key-edge: var(--key-edge, var(--foreground));
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow:
+    inset 0 0 0 1.5px var(--help-key-edge),
+    inset 0 -3px 0 var(--help-key-edge);
+  padding-bottom: 3px;
+}
+.dark .help-cta {
+  --help-key-edge: var(--key-edge, color-mix(in oklab, var(--accent) 55%, black));
+}
+.help-cta:active {
+  box-shadow:
+    inset 0 0 0 1.5px var(--help-key-edge),
+    inset 0 -1px 0 var(--help-key-edge);
+  padding-bottom: 0;
+  padding-top: 2px;
+}
+.help-button {
+  background-color: var(--surface);
+  color: var(--foreground);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+@media (hover: hover) {
+  .help-cta:hover {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--foreground) 6%, transparent),
+      color-mix(in oklab, var(--foreground) 6%, transparent)
+    );
+  }
+  .help-button:hover {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--foreground) 5%, transparent),
+      color-mix(in oklab, var(--foreground) 5%, transparent)
+    );
+  }
+}
+.help-cta:focus-visible,
+.help-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .help-cta,
+  .help-button {
+    transition-duration: 0s;
+  }
+}

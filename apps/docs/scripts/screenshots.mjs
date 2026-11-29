@@ -7,8 +7,8 @@
  * Opens the preview console (CONSOLE_URL, default http://localhost:3200; the API on :4900 must
  * be up), signs in as each shot's demo person (docs/standards/DEMO-ACCOUNTS.md) with the preview password
  * from the environment (PREVIEW_DEMO_PASSWORD, handed in by `box-secrets`; it is never printed or
- * written), and captures every shot of lib/shots.catalogue.json in en and ar, light and dark, into
- * public/shots/<lang>/<mode>/<id>.png. Then it rewrites lib/shots.generated.json, the list of
+ * written), and captures every shot of src/constants/shots.catalogue.json in en and ar, light and dark, into
+ * public/shots/<lang>/<mode>/<id>.png. Then it rewrites src/constants/shots.generated.json, the list of
  * captures that exist (`<Screenshot>` shows a plain "not available yet" block for any other).
  *
  * PLAYWRIGHT_BROWSERS_PATH must point at an installed Chromium (/work/cache/ms-playwright on the box).
@@ -21,8 +21,10 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const catalogue = JSON.parse(readFileSync(join(root, "lib/shots.catalogue.json"), "utf8"));
-const manifestPath = join(root, "lib/shots.generated.json");
+const catalogue = JSON.parse(
+  readFileSync(join(root, "src/constants/shots.catalogue.json"), "utf8"),
+);
+const manifestPath = join(root, "src/constants/shots.generated.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 
 const base = process.env.CONSOLE_URL ?? "http://localhost:3200";

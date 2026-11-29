@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-import { SECTION_SLUGS } from "@/lib/guides";
-import { LANGS, langPath, type Lang } from "@/lib/i18n";
-import { languageAlternates } from "@/lib/seo";
-import { absoluteUrl } from "@/lib/site";
-import { isTranslated, source } from "@/lib/source";
+import { SECTION_SLUGS } from "@/src/functions/guides";
+import { LANGS, langPath, type Lang } from "@/src/functions/i18n";
+import { languageAlternates } from "@/src/functions/seo";
+import { absoluteUrl } from "@/src/functions/site";
+import { isTranslated, source } from "@/src/functions/source";
 
 export const revalidate = false;
 

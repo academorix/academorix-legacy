@@ -69,7 +69,10 @@ test("case studies and webinars are withdrawn and help is the Help Centre, whate
 
 test("the Help Centre address is the one apps/docs is served at", () => {
   const docsSite = readFileSync(join(WEB, "..", "docs", "lib", "site.ts"), "utf8");
-  assert.ok(docsSite.includes(`"${HELP_CENTRE_URL}"`), "apps/docs/lib/site.ts SITE_URL differs");
+  assert.ok(
+    docsSite.includes(`"${HELP_CENTRE_URL}"`),
+    "apps/docs/src/functions/site.ts SITE_URL differs",
+  );
 });
 
 test("withdrawn and help documents have no page here; their documents stay in the model", () => {

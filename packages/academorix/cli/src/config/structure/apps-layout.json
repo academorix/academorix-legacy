@@ -260,7 +260,44 @@
           "root": "."
         }
       ],
-      "testsInto": ["scripts/"]
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/docs/package.json",
+          "from": "--root app --root components &&",
+          "to": "--root app --root src/components &&"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": "check rtl app components lib styles",
+          "to": "check rtl app src"
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": "check illustrations app components lib\"",
+          "to": "check illustrations app src\""
+        },
+        {
+          "file": "apps/docs/package.json",
+          "from": "\"test\": \"node --test scripts/*.test.mjs\"",
+          "to": "\"test\": \"node --test scripts/__tests__/*.test.mjs\""
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/content.test.mjs",
+          "from": "for (const f of [\"search-dialog.tsx\", \"search-page.tsx\"])",
+          "to": "for (const f of [\"search-dialog/search-dialog.tsx\", \"search-page/search-page.tsx\"])"
+        },
+        {
+          "file": "apps/docs/scripts/__tests__/og-cards.test.mjs",
+          "from": "new URL(`../public/og/help-${lang}.png`, import.meta.url)",
+          "to": "new URL(`../../public/og/help-${lang}.png`, import.meta.url)"
+        },
+        {
+          "file": "apps/docs/scripts/check-worker-entry.mjs",
+          "from": "/from \"\\.\\/lib\\/edge\\.mjs\"/",
+          "to": "/from \"\\.\\/src\\/functions\\/edge\\.mjs\"/"
+        }
+      ]
     }
   }
 }

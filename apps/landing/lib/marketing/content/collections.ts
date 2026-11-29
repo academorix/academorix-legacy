@@ -19,7 +19,7 @@
  */
 import type { LibraryCollection, LibraryDoc, LibraryType, LibraryTypeMap, PostDoc } from "./schema";
 
-/** The public Help Centre (apps/docs; `SITE_URL` in apps/docs/lib/site.ts). */
+/** The public Help Centre (apps/docs; `SITE_URL` in apps/docs/src/functions/site.ts). */
 export const HELP_CENTRE_URL = "https://help.academorix.com";
 
 /** A type of the library gets its own index page from this many published items. */

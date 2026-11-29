@@ -260,7 +260,7 @@ For each row: the app Worker, then the DNS name.
    files): the four `custom_domain` entries out of the `env.staging` blocks of `apps/landing`,
    `apps/console`, `apps/ops` and `apps/docs` (`wrangler.jsonc`), the four hosts out of
    `DETACH_PENDING.staging`, and the two tests that read those entries
-   (`apps/docs/scripts/edge.test.mjs`, the app-host count in `apps/edge/src/__tests__/edge.test.ts`). Merge it
+   (`apps/docs/scripts/__tests__/edge.test.mjs`, the app-host count in `apps/edge/src/__tests__/edge.test.ts`). Merge it
    before any of the four apps deploys again.
 
 #### Production: the cut-over plan (ACA-2152 item 1 is the hold; this is its order)

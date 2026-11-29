@@ -22,7 +22,7 @@ secret: every page is prerendered at build and served from the Worker's own stat
 
 `docs.academorix.com` has no site of its own until a public API reference exists (ADR 0014 gives
 that name to the reference). The Worker answers it with a 301 to the same path on `help.`
-(`apps/docs/lib/edge.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
+(`apps/docs/src/functions/edge.mjs` `docsRedirect`), cached for an hour. Every other reserved name on the
 domain (`hub`, `developers`, `developer`, `downloads`, `status` …) that has no Custom Domain of its
 own answers a plain "Nothing here" page from the console Worker (`apps/console/worker/hosts.ts`
 `reservedHost`, `RESERVED_LABELS`), never the sign-in.
@@ -64,7 +64,7 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
      default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
      no Help Centre link and no article list). Once the checks above pass, set it to
      `https://help.academorix.com` (operator, platform scope); its `/<lang>/articles/<id>` and
-     `/<lang>/search` links land on the right pages (`apps/docs/lib/article-ids.mjs`).
+     `/<lang>/search` links land on the right pages (`apps/docs/src/functions/article-ids.mjs`).
 6. **Search engines (optional).** Google Search Console → the `academorix.com` domain property
    (verified by DNS) → **Sitemaps** → add `https://help.academorix.com/sitemap.xml`. Same in Bing
    Webmaster Tools.

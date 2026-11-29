@@ -17,13 +17,13 @@ pnpm --filter @academorix/docs test         # content, links, translations table
 
 - Articles are MDX in `content/docs/<section>/<article>.mdx`, with `title` and `description` in
   the frontmatter. Each folder's `meta.json` sets the section title and the order; every article
-  must be listed there (`scripts/content.test.mjs`).
+  must be listed there (`scripts/__tests__/content.test.mjs`).
 - Write for the current product only: check the code, the i18n catalogs and the specs before
   stating anything, and never describe a feature that doesn't ship. Plain, short, sentence case
   (docs/standards/ui.md §6).
 - Components: Fumadocs' defaults (`<Callout>`, `<Cards>`/`<Card>`, tables). No other markup.
 - Links between articles are absolute paths without a language (`/getting-started/roles`);
-  `components/mdx.tsx` sends each reader to the article in their language.
+  `src/components/mdx/mdx.tsx` sends each reader to the article in their language.
 - `assistant: false` in an article's frontmatter keeps it out of the assistant's corpus (it stays on
   the site). Use it for an article that is mostly special-category (medical, safeguarding), which
   the assistant's checks would strip to fragments.
@@ -41,7 +41,7 @@ A translation is a sibling file, `<article>.ar.mdx` / `<article>.ru.mdx`. Withou
 still exists in that language and shows the English article with a notice, left to right, with a
 canonical link to English, `noindex`, and outside the sitemap. `TRANSLATIONS.md` lists what is
 translated; the test checks it against the files. Section titles are in `meta.ar.json` /
-`meta.ru.json`, the site's own words in `lib/copy.ts`.
+`meta.ru.json`, the site's own words in `src/constants/copy.ts`.
 
 ## One source with the assistant's help answers
 
@@ -66,28 +66,28 @@ would be cut off.
 ## Look and feel
 
 docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
-(`styles/globals.css` maps every `--color-fd-*` to `@academorix/brand/tokens.css` and
+(`src/styles/globals.css` maps every `--color-fd-*` to `@academorix/brand/tokens.css` and
 `@academorix/theming/theme.css`), light and dark, the brand fonts self-hosted from `@fontsource`
 (Barlow, Barlow Condensed; Tajawal and Changa for Arabic; Roboto for Cyrillic), the brand wordmark
 (`public/brand`, copied from `packages/academorix/brand/assets/logos`) and the brand illustration set
-(`components/brand-illustration.tsx`).
+(`src/components/brand-illustration/brand-illustration.tsx`).
 
 ## Search, SEO, privacy
 
 - **Search**: Fumadocs' built-in static search. `app/api/search/route.ts` writes one
   multilingual index at build; the browser downloads it and searches locally, filtered to the
-  page's language (`components/search-dialog.tsx`, ⌘K). `/search` is the page the in-app Help panel
+  page's language (`src/components/search-dialog/search-dialog.tsx`, ⌘K). `/search` is the page the in-app Help panel
   opens.
-- **SEO**: per-page title, description, canonical, hreflang and Open Graph (`lib/seo.ts`);
+- **SEO**: per-page title, description, canonical, hreflang and Open Graph (`src/functions/seo.ts`);
   `app/sitemap.ts` and `app/robots.ts`. Only a production build (`NEXT_PUBLIC_APP_ENV=production`)
   is indexable.
 - **Privacy**: no analytics, no cookies. The Worker entry (`custom-worker.mjs`, checked by
   `scripts/check-worker-entry.mjs` before every `build:cf`) drops the visitor's Cookie and
   Authorization (the console's session cookie is `Domain=academorix.com`), removes any Set-Cookie,
-  and sets CSP, HSTS and `X-Robots-Tag: noindex` outside production (`lib/edge.mjs`). Theme and
+  and sets CSP, HSTS and `X-Robots-Tag: noindex` outside production (`src/functions/edge.mjs`). Theme and
   language choices stay in the browser.
 - **In-app links**: `/<lang>/articles/<id>` (the ids in `services/platform/support/help-articles.ts`)
-  redirect to the matching article (`lib/article-ids.mjs`).
+  redirect to the matching article (`src/functions/article-ids.mjs`).
 
 ## Environment
 

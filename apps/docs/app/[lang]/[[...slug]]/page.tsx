@@ -3,15 +3,20 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layo
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { BrandIllustration } from "@/components/brand-illustration";
-import { HelpBand, HomeLists } from "@/components/help-home";
-import { getMDXComponents } from "@/components/mdx";
-import { COPY } from "@/lib/copy";
-import { SECTION_ICONS } from "@/lib/nav-icons";
-import { isLang, LANGS, type Lang } from "@/lib/i18n";
-import { SectionCards, SectionIndex, isSection, sectionTitle } from "@/components/section-cards";
-import { pageMetadata } from "@/lib/seo";
-import { isTranslated, source } from "@/lib/source";
+import { BrandIllustration } from "@/src/components/brand-illustration/brand-illustration";
+import { HelpBand, HomeLists } from "@/src/components/help-home/help-home";
+import { getMDXComponents } from "@/src/components/mdx/mdx";
+import { COPY } from "@/src/constants/copy";
+import { SECTION_ICONS } from "@/src/functions/nav-icons";
+import { isLang, LANGS, type Lang } from "@/src/functions/i18n";
+import {
+  SectionCards,
+  SectionIndex,
+  isSection,
+  sectionTitle,
+} from "@/src/components/section-cards/section-cards";
+import { pageMetadata } from "@/src/functions/seo";
+import { isTranslated, source } from "@/src/functions/source";
 
 type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 

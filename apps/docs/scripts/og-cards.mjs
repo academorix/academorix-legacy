@@ -2,8 +2,8 @@
 /*
  * The help centre's link-preview cards: public/og/help-<lang>.png, 1200 x 630, one per language
  * (ACA-2093). Links pasted into X, WhatsApp, Slack and iMessage show these through `og:image`
- * (lib/seo.ts). Rendered in headless Chromium so Arabic is shaped by a real text engine, from the
- * help centre's own words (lib/copy.ts), the brand colours (apps/landing lib/marketing/og/tokens.ts:
+ * (src/functions/seo.ts). Rendered in headless Chromium so Arabic is shaped by a real text engine, from the
+ * help centre's own words (src/constants/copy.ts), the brand colours (apps/landing lib/marketing/og/tokens.ts:
  * sRGB conversions of @academorix/brand tokens.css) and the self-hosted brand fonts. The look
  * follows the console's card (apps/console/public/og.png): Night ground, Volt eyebrow and edge,
  * Barlow Condensed italic capitals for the place name, the speed bars, the wordmark below.
@@ -12,14 +12,14 @@
  *     scripts/og-cards.mjs            (from apps/docs; `pnpm --filter @academorix/docs og:cards`)
  *
  * Needs Chromium from Playwright (apps/e2e). The PNGs are committed: run this only when the words
- * or the look change, then `scripts/og-cards.test.mjs` checks their size and that every language
+ * or the look change, then `scripts/__tests__/og-cards.test.mjs` checks their size and that every language
  * has one.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { COPY } from "../lib/copy.ts";
+import { COPY } from "../src/constants/copy.ts";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const font = (pkg, file) =>

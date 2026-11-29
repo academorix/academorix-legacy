@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { absoluteUrl, INDEXABLE } from "@/lib/site";
+import { absoluteUrl, INDEXABLE } from "@/src/functions/site";
 
 /** Production may be crawled (not the search tool, not the index file); every other origin may not. */
 export default function robots(): MetadataRoute.Robots {

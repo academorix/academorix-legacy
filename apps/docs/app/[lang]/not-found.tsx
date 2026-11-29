@@ -5,9 +5,9 @@ import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import { usePathname } from "next/navigation";
 
-import { BrandIllustration } from "@/components/brand-illustration";
-import { COPY } from "@/lib/copy";
-import { isLang, langPath, type Lang } from "@/lib/i18n";
+import { BrandIllustration } from "@/src/components/brand-illustration/brand-illustration";
+import { COPY } from "@/src/constants/copy";
+import { isLang, langPath, type Lang } from "@/src/functions/i18n";
 
 /** A missing help page: say so, and lead back to the start (the layout keeps search and nav). */
 export default function NotFound() {

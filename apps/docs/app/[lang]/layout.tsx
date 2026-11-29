@@ -4,17 +4,17 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import "@/styles/globals.css";
+import "@/src/styles/globals.css";
 
-import { Logo } from "@/components/logo";
-import { SidebarFoot } from "@/components/preferences";
-import HelpSearchDialog from "@/components/search-dialog";
-import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
-import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
-import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
-import { shareImage } from "@/lib/seo";
-import { helpTree } from "@/lib/catalog";
-import { DEFAULT_THEME } from "@/lib/theme";
+import { Logo } from "@/src/components/logo/logo";
+import { SidebarFoot } from "@/src/components/preferences/preferences";
+import HelpSearchDialog from "@/src/components/search-dialog/search-dialog";
+import { COPY, UI_TRANSLATIONS } from "@/src/constants/copy";
+import { i18n, isLang, LANG_META, LANGS, langPath } from "@/src/functions/i18n";
+import { LANDING_URL, SITE_URL, STATUS_URL } from "@/src/functions/site";
+import { shareImage } from "@/src/functions/seo";
+import { helpTree } from "@/src/constants/catalog";
+import { DEFAULT_THEME } from "@/src/functions/theme";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
 export function generateStaticParams() {
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
       apple: "/apple-touch-icon.png",
     },
     formatDetection: { telephone: false, email: false, address: false },
-    // A page that sets its own openGraph (lib/seo.ts `pageMetadata`) carries the card itself; this
+    // A page that sets its own openGraph (src/functions/seo.ts `pageMetadata`) carries the card itself; this
     // is for the rest, such as the not-found page.
     openGraph: {
       type: "website",

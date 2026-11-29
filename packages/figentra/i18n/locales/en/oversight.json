@@ -9610,5 +9610,19 @@
   "oversight.mobile.record.branches": "Places",
   "oversight.mobile.today.emptyInspector": "Your route for today is clear. New {inspections} show here when they are planned.",
   "oversight.mobile.signIn.body": "This preview runs on sample data. Choose who to sign in as.",
-  "oversight.mobile.map.pinVisit": "Stop {stop}, {academy}, {time}, {status}"
+  "oversight.mobile.map.pinVisit": "Stop {stop}, {academy}, {time}, {status}",
+  "oversight.audit.text.read_audit_log": "{filtered, select, yes {Read the audit log, with filters} other {Read the audit log}}",
+  "oversight.audit.text.register_replaced": "{academies, plural, one {Imported the register: # academy} other {Imported the register: # academies}}",
+  "oversight.audit.text.stamp_silent": "Took a silent proof of presence for a mystery visit",
+  "oversight.audit.text.stamp_silent_hint_ignored": "The phone's own silent setting was not used",
+  "oversight.audit.text.handshake_refused_provisional": "Recorded the academy's refusal of the visitor, provisional until the authority confirms who the visitor was",
+  "oversight.audit.text.handshake_refusal_settled": "{outcome, select, obstruction {Confirmed the academy's refusal of the visitor as obstruction} other {Cleared the academy's refusal of the visitor}}",
+  "oversight.audit.text.answer_media_settings_changed": "Set video answers {video, select, on {on} other {off}} and voice notes {voice, select, on {on} other {off}}, kept {months, plural, one {# month} other {# months}}",
+  "oversight.audit.text.answer_media_settings_before": "Before: video answers {video, select, on {on} other {off}}, voice notes {voice, select, on {on} other {off}}, kept {months, plural, one {# month} other {# months}}",
+  "oversight.audit.text.answer_media_permitted": "{purpose, select, visit_video {Showed the recording notice and started a video answer} other {Showed the recording notice and started a voice-note answer}}",
+  "oversight.audit.text.answer_media_purged": "{count, plural, one {Deleted # recorded answer at the end of its retention} other {Deleted # recorded answers at the end of their retention}}",
+  "oversight.answerMedia.notice.video": "This answer is recorded on video, for up to 30 seconds. Tell the people present before you start. The authority keeps the clip privately for {months, plural, one {# month} other {# months}}, then deletes it.",
+  "oversight.answerMedia.notice.voice": "This answer is recorded as a voice note, for up to 30 seconds. Tell the people present before you start. The authority keeps the recording privately for {months, plural, one {# month} other {# months}}, then deletes it.",
+  "oversight.answerMedia.notice.toldPresent": "I have told the people present that I am recording",
+  "oversight.answerMedia.off": "Video and voice answers are off for your authority."
 }

@@ -52,6 +52,10 @@ describe("identity migrations", () => {
         "custom_host_codes",
         "email_verification_marks",
         "desktop_sign_in_codes",
+        // The device proof (ACA-810, ADR 0076): a person's device keys and their binding
+        // challenges, code-enforced by user id (device-proof-store.ts).
+        "device_binding_challenges",
+        "device_credentials",
         "jwks",
         "known_devices",
         "operator_sign_in_requests",

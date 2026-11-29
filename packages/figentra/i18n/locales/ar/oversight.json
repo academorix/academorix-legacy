@@ -9610,5 +9610,19 @@
   "oversight.mobile.map.openAcademyHint": "يعرض سجلّها",
   "oversight.mobile.today.yourRoute": "مسارك لهذا اليوم بالترتيب",
   "oversight.mobile.tab.map": "الخريطة",
-  "oversight.mobile.language.all": "كل اللغات"
+  "oversight.mobile.language.all": "كل اللغات",
+  "oversight.audit.text.read_audit_log": "{filtered, select, yes {اطّلع على سجل التدقيق مع تصفية} other {اطّلع على سجل التدقيق}}",
+  "oversight.audit.text.register_replaced": "{academies, plural, zero {استورد السجل: لا أكاديميات} one {استورد السجل: أكاديمية واحدة} two {استورد السجل: أكاديميتان} few {استورد السجل: # أكاديميات} many {استورد السجل: # أكاديمية} other {استورد السجل: # أكاديمية}}",
+  "oversight.audit.text.stamp_silent": "أخذ إثباتًا صامتًا للحضور لزيارة سرّية",
+  "oversight.audit.text.stamp_silent_hint_ignored": "لم يُعتمد إعداد الوضع الصامت المرسل من الهاتف",
+  "oversight.audit.text.handshake_refused_provisional": "سجّل رفض الأكاديمية للزائر، مؤقتًا إلى أن تؤكد الجهة هوية الزائر",
+  "oversight.audit.text.handshake_refusal_settled": "{outcome, select, obstruction {أكّد رفض الأكاديمية للزائر بوصفه عرقلة} other {أسقط رفض الأكاديمية للزائر}}",
+  "oversight.audit.text.answer_media_settings_changed": "ضبط إجابات الفيديو على {video, select, on {مفعّلة} other {متوقفة}} والملاحظات الصوتية على {voice, select, on {مفعّلة} other {متوقفة}}، مع الاحتفاظ بها {months, plural, zero {# شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}",
+  "oversight.audit.text.answer_media_settings_before": "قبل التغيير: إجابات الفيديو {video, select, on {مفعّلة} other {متوقفة}} والملاحظات الصوتية {voice, select, on {مفعّلة} other {متوقفة}}، مع الاحتفاظ بها {months, plural, zero {# شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}",
+  "oversight.audit.text.answer_media_permitted": "{purpose, select, visit_video {عرض إشعار التسجيل وبدأ إجابة بالفيديو} other {عرض إشعار التسجيل وبدأ إجابة بملاحظة صوتية}}",
+  "oversight.audit.text.answer_media_purged": "{count, plural, zero {لم يحذف أي إجابة مسجّلة} one {حذف إجابة مسجّلة واحدة عند انتهاء مدة الاحتفاظ بها} two {حذف إجابتين مسجّلتين عند انتهاء مدة الاحتفاظ بهما} few {حذف # إجابات مسجّلة عند انتهاء مدة الاحتفاظ بها} many {حذف # إجابة مسجّلة عند انتهاء مدة الاحتفاظ بها} other {حذف # إجابة مسجّلة عند انتهاء مدة الاحتفاظ بها}}",
+  "oversight.answerMedia.notice.video": "تُسجَّل هذه الإجابة بالفيديو لمدة أقصاها 30 ثانية. أخبر الحاضرين قبل أن تبدأ. تحتفظ الجهة بالمقطع بشكل خاص لمدة {months, plural, zero {# شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}، ثم تحذفه.",
+  "oversight.answerMedia.notice.voice": "تُسجَّل هذه الإجابة بملاحظة صوتية لمدة أقصاها 30 ثانية. أخبر الحاضرين قبل أن تبدأ. تحتفظ الجهة بالتسجيل بشكل خاص لمدة {months, plural, zero {# شهر} one {شهر واحد} two {شهرين} few {# أشهر} many {# شهرًا} other {# شهر}}، ثم تحذفه.",
+  "oversight.answerMedia.notice.toldPresent": "أخبرتُ الحاضرين بأنني أسجّل",
+  "oversight.answerMedia.off": "إجابات الفيديو والصوت متوقفة لدى جهتك."
 }

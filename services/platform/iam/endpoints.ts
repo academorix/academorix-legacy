@@ -33,6 +33,7 @@ import { GrantRow } from "./entities";
 import {
   bumpVersion,
   grantWire,
+  authorityOnlyIn,
   resolveGrants,
   restrictedIn,
   validateGrant,
@@ -177,9 +178,16 @@ export const createGrant = api(
         createdAt: now.toISOString(),
         revokedAt: null,
       };
+      // Oversight's keys belong to an authority's officials (ACA-878): never given inside an academy.
+      if (authorityOnlyIn(draft).length)
+        throw coded.invalidArgument(
+          "iam_not_an_academy_permission",
+          "this permission is not available in an academy",
+        );
       const problems = validateGrant(draft);
       if (problems.length) throw coded.invalidArgument("iam_invalid_argument", problems[0]!);
-      // No escalation: a restricted permission can only be given by someone who holds it there.
+      // No escalation (rank-bounded): a restricted permission can only be given by someone who
+      // holds it there.
       for (const p of restrictedIn(draft))
         if (!can(a, p as AcademorixPermission, scope.path))
           throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${p}`);

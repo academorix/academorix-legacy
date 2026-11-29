@@ -9,16 +9,16 @@
   "secret"
  ],
  "summary": {
-  "services": 43,
-  "servicesWithClasses": 7,
-  "entities": 377,
-  "fields": 4417,
-  "classed": 589,
+  "services": 44,
+  "servicesWithClasses": 8,
+  "entities": 383,
+  "fields": 4485,
+  "classed": 656,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 515,
+   "internal": 582,
    "personal": 38,
    "special": 28,
    "secret": 2
@@ -1089,6 +1089,121 @@
    "entities": 11,
    "fields": 144
   },
+  "oversight/oversight": {
+   "file": "services/oversight/oversight/field-classes.ts",
+   "entities": {
+    "AnswerMediaSettingsRow": {
+     "table": "authority_answer_media_settings",
+     "fields": {
+      "authorityId": "internal",
+      "retentionMonths": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "videoAnswers": "internal",
+      "voiceAnswers": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AnswerRecordingRow": {
+     "table": "visit_answer_recordings",
+     "fields": {
+      "academyRef": "internal",
+      "authorityId": "internal",
+      "itemKey": "internal",
+      "maxBytes": "internal",
+      "maxDurationMs": "internal",
+      "noticeShownAt": "internal",
+      "noticeVersion": "internal",
+      "permitExpiresAt": "internal",
+      "permittedAt": "internal",
+      "purpose": "internal",
+      "recordedBy": "internal",
+      "recorderRole": "internal",
+      "recordingId": "internal",
+      "retainUntil": "internal",
+      "toldPresent": "internal",
+      "visitRef": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AuthorityAuditLineRow": {
+     "table": "authority_audit_lines",
+     "fields": {
+      "academyKind": "internal",
+      "academyRef": "internal",
+      "actorKind": "internal",
+      "actorRole": "internal",
+      "actorUserId": "internal",
+      "at": "internal",
+      "authorityId": "internal",
+      "detailKey": "internal",
+      "detailParams": "internal",
+      "hash": "internal",
+      "kind": "internal",
+      "prevHash": "internal",
+      "reference": "internal",
+      "seq": "internal",
+      "whatKey": "internal",
+      "whatParams": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FigureCellRow": {
+     "table": "authority_figure_cells",
+     "fields": {
+      "academies": "internal",
+      "applicants": "internal",
+      "areaPaths": "internal",
+      "authorityId": "internal",
+      "cell": "internal",
+      "expiringIn30Days": "internal",
+      "lapsed": "internal",
+      "lateLastNight": "internal",
+      "licensed": "internal",
+      "officeIds": "internal",
+      "pausedOrSuspended": "internal",
+      "reportingThroughAcademorix": "internal",
+      "revoked": "internal",
+      "sports": "internal",
+      "workedOutAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "FigureRunRow": {
+     "table": "authority_figure_runs",
+     "fields": {
+      "authorityId": "internal",
+      "cells": "internal",
+      "registerRows": "internal",
+      "workedOutAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "RegisterAcademyRow": {
+     "table": "academy_register",
+     "fields": {
+      "academyRef": "internal",
+      "areaPaths": "internal",
+      "authorityId": "internal",
+      "lastReportedOn": "internal",
+      "licenceExpiresOn": "internal",
+      "licenceStatus": "internal",
+      "officeIds": "internal",
+      "reportsThrough": "internal",
+      "sports": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
+  },
   "platform/activity": {
    "file": null,
    "entities": 4,
@@ -1157,7 +1272,7 @@
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 111
+   "fields": 112
   },
   "platform/verification": {
    "file": null,

@@ -23,7 +23,7 @@ export const ERASE_AFTER_DAYS = RETENTION_WINDOWS["retention.account.deletionGra
  * For each user whose deletion was requested more than the grace period ago (30 days by default) and who is not erased yet,
  * in ONE transaction:
  * - name → "Deleted user", email → deleted+<usr_…>@invalid.academorix.com, image cleared;
- * - accounts (passwords, OAuth), passkeys, 2FA and any session deleted;
+ * - accounts (passwords, OAuth), passkeys, device keys (ACA-810), 2FA and any session deleted;
  * - unused sign-in links and codes that carry the id, address or number (`verification`), and
  *   Ops request rows, deleted (sign-in-residue.ts);
  * - `erased_at` stamped, so the account is never erased or announced again;
@@ -86,6 +86,8 @@ export const eraseDeletedAccounts = api(
             SELECT "accountId" FROM "account" WHERE "userId" = ${id} AND "providerId" = ${UAE_PASS_PROVIDER_ID})`;
         await tx.exec`DELETE FROM "account" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "passkey" WHERE "userId" = ${id}`;
+        await tx.exec`DELETE FROM device_credentials WHERE user_id = ${id}`;
+        await tx.exec`DELETE FROM device_binding_challenges WHERE user_id = ${id}`;
         await tx.exec`DELETE FROM "twoFactor" WHERE "userId" = ${id}`;
         await tx.exec`DELETE FROM "session" WHERE "userId" = ${id}`;
         // Unused links and codes that still carry the id, address or number (ACA-1450).

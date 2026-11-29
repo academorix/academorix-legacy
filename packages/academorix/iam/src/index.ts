@@ -90,3 +90,14 @@ export {
   type ConsoleArea,
   type ConsoleRoleKey,
 } from "./academy";
+
+// --- Oversight: authority-only keys and the authority roles' bundles (ACA-878) ----------------
+export {
+  AUTHORITY_PERMISSION_PREFIX,
+  AUTHORITY_PERMISSIONS,
+  AUTHORITY_ROLE_PERMISSIONS,
+  authorityGrants,
+  authorityKeysGained,
+  authorityRolePermissions,
+  isAuthorityOnlyPermission,
+} from "./oversight";

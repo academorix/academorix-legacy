@@ -4,8 +4,8 @@
  "totals": {
   "topics": 130,
   "subscriptions": 291,
-  "cronJobs": 124,
-  "services": 48
+  "cronJobs": 126,
+  "services": 49
  },
  "topics": [
   {
@@ -3817,6 +3817,20 @@
    "schedule": null,
    "every": "10m",
    "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "oversight-answer-media-purge",
+   "service": "oversight",
+   "schedule": "15 3 * * *",
+   "every": null,
+   "source": "services/oversight/oversight/answer-media-api.ts"
+  },
+  {
+   "name": "oversight-figures",
+   "service": "oversight",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/oversight/oversight/figures-job.ts"
   },
   {
    "name": "people-consent-legacy-export",

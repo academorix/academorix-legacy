@@ -88,8 +88,7 @@ checklist when a screen changed, delegated work).
 The root holds configuration and docs only. A root entry that is not part of the neutral
 repository template is declared in `package.json` `stackra.layout.allow` with the reason. Every
 dependency version lives in `pnpm-workspace.yaml` (`pnpm catalog:check`). Tools are pinned in
-`mise.toml`. `flow.config.json` and the `.flow/` lines in `.gitattributes` come from the neutral
-preset; nothing in this repository runs `fflow`, so leave them as they are.
+`mise.toml`.
 
 ## Formatting and spelling
 

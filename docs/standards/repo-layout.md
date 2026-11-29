@@ -17,9 +17,8 @@ moving existing files.
 ## 1. The repo root
 
 Keep at the root (tools look only there): `README.md`, `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`,
-`CLAUDE.md`, `STATE.md`, `llms.txt`, `package.json`, `pnpm-workspace.yaml`, `turbo.jsonc`, `lefthook.yml`,
-`mise.toml`, the lint and format configs, `.gitleaks*`, `osv-scanner.toml`, `figentra.yaml`, `flow.config.json`,
-`runway.yaml` (when deploy units land).
+`CLAUDE.md`, `llms.txt`, `package.json`, `pnpm-workspace.yaml`, `turbo.jsonc`, `lefthook.yml`,
+`mise.toml`, the lint and format configs, `.gitleaks*`, `osv-scanner.toml`, `runway.yaml` (when deploy units land).
 
 Moves: `REMAINING-TASKS.md` to `docs/history/` (Linear is the work list); `policy.yaml` to `policy/`.
 

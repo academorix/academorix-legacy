@@ -57,7 +57,6 @@ package the check and `pnpm agents:check` fail; they never skip. `pnpm agents:ch
 
 - `tools/scripts/agents-sync.mjs` does **not** exist, and `package.json` has no `agents:sync` or `agents:check` script. The commands above describe a sync that was never brought over.
 - `.claude/agents/` is a real directory with five hand-written files (`console-builder`, `mobile-builder`, `platform-reviewer`, `service-builder`, `test-engineer`), not a symlink to `.agents/agents`. `.claude/hooks` is a real directory too. Nothing checks that the two trees agree, so they can drift without CI noticing.
-- `flow.config.json` (`preset: neutral`) is present; the `fflow` command is **not installed on the build box**, so what `fflow sync` would do here could not be run or verified tonight.
 
 **Decision (the lead, 19 Nov 2026):** follow Stackra core, whose `.agents` keeps one small file that maps a tier to a model and one that routes work (`models.yaml`, `routing.yaml`; that tree is not on this box, so only the design is followed, not the files). For this product:
 

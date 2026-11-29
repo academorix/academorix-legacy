@@ -25,7 +25,7 @@ Cloud with a green gate.
    container model, the ZITADEL package, "every query is a tool by default", "merge now, test later", the Pro
    packages, the infrastructure packages.
 5. **D4 "no DI framework" is withdrawn as a standing rule.** It is not adopted either; a future record decides.
-6. **Revisit when one test of the decision study (section 5.3) is met.** The tests are in `STATE.md`; the next
+6. **Revisit when one test of the decision study (section 5.3) is met.** The tests are tracked in Linear; the next
    look is on 15 Dec 2026.
 
 ## Consequences

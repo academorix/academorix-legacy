@@ -2,7 +2,7 @@
 
 - Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane). Amended 17 Nov 2026: decisions 2 and 3 and the first
   Rejected item are replaced by the section "Amendment of 17 Nov 2026" below (owner chose option B). Amended 26 Nov 2026: the manifest
-  additions of row 14.22 are built into the generator ("Amendment of 26 Nov 2026"). Built state in `STATE.md`.
+  additions of row 14.22 are built into the generator ("Amendment of 26 Nov 2026"). Built state is tracked in Linear.
 - Date: 2026-11-16
 - Deciders: the owner (path A in full); Claude (design)
 - Supersedes: ADR 0019 (`defineEndpoint()` and one registry emitted by encore-compose); ADR 0018 in part (the
@@ -62,7 +62,7 @@ hand-written Encore backend, depend on nothing from Stackra, and rebuild its man
 
 ## Revival trigger
 
-The four tests of the decision study (section 5.3), looked at again on 15 Dec 2026, are written in `STATE.md`.
+The four tests of the decision study (section 5.3), looked at again on 15 Dec 2026, are tracked in Linear.
 
 ## Amendment of 17 Nov 2026: the Academorix generator (option B), chosen by the owner
 

@@ -6,8 +6,6 @@
 
 * text=auto eol=lf
 
-# Rendered by `fflow sync` and digest-locked in .flow/lock.json: folded in diffs and statistics.
-.flow/lock.json linguist-generated -diff
 .agents/** linguist-generated
 
 # Merges (docs/runbooks/merging-generated-files.md). The drivers live in each clone's git config: register them

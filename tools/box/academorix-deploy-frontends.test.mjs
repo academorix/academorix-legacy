@@ -737,6 +737,24 @@ test("the box deploy identity is the only one used: the caller's Infisical, Clou
   );
 });
 
+test("a caller that sets FE_CLEAN itself skips the restart, and still its Cloudflare token never stands in for the folder's", () => {
+  setup({ vault: { staging: HOSTILE } });
+  const r = refused(
+    {
+      target: "oversight",
+      callerEnv: {
+        FE_CLEAN: "1",
+        PATH: `${paths.bin}:/usr/local/bin:/usr/bin:/bin`,
+        HOME: paths.home,
+        CLOUDFLARE_API_TOKEN: "fake-token-from-the-caller",
+      },
+    },
+    /REFUSED missing in Infisical staging:\/box\/deploy \(required\): CLOUDFLARE_API_TOKEN$/,
+    { infisical: true },
+  );
+  assert.doesNotMatch(r.out + r.log + r.calls, /fake-token-from-the-caller/);
+});
+
 test("the identity file's own Infisical address is used when it names one; its lines are parsed, never executed", () => {
   setup({
     identity: {

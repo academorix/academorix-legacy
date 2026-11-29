@@ -209,6 +209,9 @@ cli_error() { tr '\n' ' ' <"$ERR" | sed -E 's/\x1b\[[0-9;]*m//g' | cut -c1-200; 
 
 # Log in with the box identity, read <env>:/box/deploy, export the names this target takes. Fails closed.
 load_secrets() {
+  # Whatever the caller left under a name this target takes is dropped first, so only the folder can fill it (even
+  # when FE_CLEAN came from the caller and the empty-environment restart above was skipped).
+  unset "${REQUIRED[@]}" ${OPTIONAL[@]+"${OPTIONAL[@]}"}
   read_identity
   command -v infisical >/dev/null || die "the Infisical CLI is not on PATH ($PATH)"
   local api="${ID_API:-$DEFAULT_INFISICAL_API}" token dump line key val missing=() n

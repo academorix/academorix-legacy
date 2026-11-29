@@ -2607,6 +2607,12 @@ h1,
   padding-inline: 16px;
   text-transform: uppercase;
 }
+/* Arabic: no capitals and no tracking (it would pull the joined letters apart), the Arabic face */
+:root:lang(ar) .help-api-label {
+  font: 600 13px/1 var(--font-arabic);
+  letter-spacing: 0;
+  text-transform: none;
+}
 .help-api-status {
   --help-icon-size: 12px;
   --help-icon-stroke: 2.6;

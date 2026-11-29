@@ -491,6 +491,8 @@
   "console.assistant.lookingAt.off": "Não está olhando esta página",
   "console.assistant.lookingAt.remove": "Parar de olhar {label}",
   "console.assistant.lookingAt.restore": "Olhar esta página de novo",
+  "console.assistant.pill.ask": "Perguntar ao Assistente",
+  "console.assistant.pill.askAbout": "Perguntar sobre {page}",
   "console.assistant.memory.cancel": "Manter",
   "console.assistant.memory.confirm": "Excluir {count} conversas",
   "console.assistant.memory.confirmBody": "As mensagens delas são removidas para sempre. Isso não pode ser desfeito.",

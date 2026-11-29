@@ -45,6 +45,57 @@ export function mentionHits<T extends { kind: string }>(hits: readonly T[], max 
   return hits.filter((h) => (MENTION_KINDS as readonly string[]).includes(h.kind)).slice(0, max);
 }
 
+/** The menu shows once two letters follow the "@" (the entity search answers from two). */
+export const MENTION_MIN_LETTERS = 2;
+
+/**
+ * Whether the "@" menu is on screen: a mention is open (not dismissed) with enough letters. The
+ * keys steer the menu only then, so Enter never picks a hit the person cannot see.
+ */
+export const mentionMenuShown = (open: boolean, term: string): boolean =>
+  open && term.trim().length >= MENTION_MIN_LETTERS;
+
+/** The next highlighted hit for an arrow key, wrapping at both ends; 0 when there are none. */
+export function nextMentionIndex(
+  active: number,
+  key: "ArrowDown" | "ArrowUp",
+  count: number,
+): number {
+  if (count <= 0) return 0;
+  const from = ((active % count) + count) % count;
+  return (from + (key === "ArrowDown" ? 1 : count - 1)) % count;
+}
+
+/** The DOM id of hit `i` in the menu `menuId` (what the textarea's `aria-activedescendant` names). */
+export const mentionOptionId = (menuId: string, i: number): string => `${menuId}-option-${i}`;
+
+/** The composer textarea's popup-list wiring (an ARIA textbox that controls a listbox). */
+export interface MentionInputAria {
+  "aria-autocomplete": "list";
+  "aria-controls": string | undefined;
+  "aria-activedescendant": string | undefined;
+}
+
+/**
+ * While the menu shows, the textarea says it controls the menu and which hit is highlighted, so a
+ * screen reader follows the arrow keys without the focus leaving the text.
+ */
+export function mentionInputAria(
+  shown: boolean,
+  menuId: string,
+  active: number,
+  count: number,
+): MentionInputAria {
+  return {
+    "aria-autocomplete": "list",
+    "aria-controls": shown ? menuId : undefined,
+    "aria-activedescendant":
+      shown && count > 0
+        ? mentionOptionId(menuId, Math.min(Math.max(active, 0), count - 1))
+        : undefined,
+  };
+}
+
 /*
  * On-device dictation. No audio ever leaves the device: recognition runs with `processLocally`
  * only, and a browser that can't do that (Safari and Firefox today) gets no microphone at all.

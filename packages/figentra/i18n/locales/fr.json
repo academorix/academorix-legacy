@@ -29930,6 +29930,8 @@
   "mobile.kit.code.progress": "Code, {entered} chiffres sur {total} saisis",
   "console.senders.email.replyTo": "Adresse de réponse",
   "console.assistant.lookingAt.restore": "Regarder de nouveau cette page",
+  "console.assistant.pill.ask": "Demander à l’Assistant",
+  "console.assistant.pill.askAbout": "Poser une question sur {page}",
   "console.shell.switchAcademyHint": "changer d’académie",
   "console.dev.title": "Outils de développement",
   "console.care.care.messages.voice.sendShort": "Envoyer",

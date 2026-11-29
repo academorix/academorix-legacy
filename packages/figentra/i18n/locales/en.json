@@ -535,6 +535,8 @@
   "console.assistant.lookingAt.off": "Not looking at this page",
   "console.assistant.lookingAt.remove": "Stop looking at {label}",
   "console.assistant.lookingAt.restore": "Look at this page again",
+  "console.assistant.pill.ask": "Ask the Assistant",
+  "console.assistant.pill.askAbout": "Ask about {page}",
   "console.assistant.memory.cancel": "Keep them",
   "console.assistant.memory.confirm": "Delete {count} conversations",
   "console.assistant.memory.confirmBody": "Their messages are removed for good. This cannot be undone.",

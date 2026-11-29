@@ -535,6 +535,8 @@
   "console.assistant.lookingAt.off": "لا ينظر في هذه الصفحة",
   "console.assistant.lookingAt.remove": "إيقاف النظر في {label}",
   "console.assistant.lookingAt.restore": "النظر في هذه الصفحة مجددًا",
+  "console.assistant.pill.ask": "اسأل المساعد",
+  "console.assistant.pill.askAbout": "اسأل عن {page}",
   "console.assistant.memory.cancel": "الإبقاء عليها",
   "console.assistant.memory.confirm": "حذف {count} محادثات",
   "console.assistant.memory.confirmBody": "تُحذف رسائلها نهائيًا. لا يمكن التراجع عن ذلك.",

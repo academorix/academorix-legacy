@@ -599,7 +599,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     both. `AiMark`: `size` (16 by default), `working` (the streak), `alone` (names it "Academorix
     AI"; otherwise decorative). `AiAction`: `action` (the words; the label adds "with Academorix
     AI"), `onPress` (console: or `to` for a router link), `used` (the caller says the person has used
-    it; the edge then stays still), `working`, `isDisabled`. Mobile adds a selection haptic and a
+    it; the edge then stays still), `working`, `isDisabled`; console only, `keyshortcuts` (the keys
+    that also press it, as `aria-keyshortcuts`; a phone has none). `compact` (the mark alone) is at
+    least 44 px on a phone. Mobile adds a selection haptic and a
     small press spring; both read reduced motion (console: `ai.css`; mobile: `useReducedMotion` from
     `@/lib/motion`).
   - **State wrappers** (same props on both apps; console `components/platform`, mobile
@@ -2465,6 +2467,18 @@ On desktop the slot opens 460 px wide at the inline end and pushes the page, nev
 resizes it by its inner edge (a separator with its value: drag, the arrow keys, Home for the default, End for
 the widest, double-click to reset) between 360 and 720 px, never leaving the page under 600 px, and the width
 is remembered per person on the device (ACA-2434). On a phone it is a sheet.
+
+- **The opener (`AssistantPill`, ACA-906).** The top bar's Assistant control, and the only one: there is no
+  floating pill, bar or button over the page (the board's floating "Ask about …" bar is not built). It is an
+  `AiAction` (one mark, one edge, no glow, no fill, no looping motion): from 1024 px it says "Ask about
+  <page>" with the page's name from the nav; below, the mark alone inside its edge, with the words in its
+  accessible name and tooltip, at least 44 px on a phone. `aria-pressed` while the panel is open, ⌘J /
+  Ctrl+J (`aria-keyshortcuts`). On a page the context sanitizer closes (medical, safeguarding, incidents,
+  the access log) it never names the page and says "Ask the Assistant". Search opens the same panel ("Ask
+  the assistant: …" in the command center).
+- **"Looking at".** The chip names the record the page registered ("Athlete · Omar"); on a page without one
+  it names the page ("Athletes", the screen icon); on a closed page it names nothing. Removing it sends the
+  next question with no page at all.
 
 ### Sign-in by realm (ADR 0056, 27 Nov 2026)
 

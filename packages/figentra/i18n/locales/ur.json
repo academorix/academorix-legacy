@@ -467,6 +467,8 @@
   "console.assistant.lookingAt.off": "یہ صفحہ زیرِ نظر نہیں",
   "console.assistant.lookingAt.remove": "{label} کو دیکھنا بند کریں",
   "console.assistant.lookingAt.restore": "یہ صفحہ دوبارہ دیکھیں",
+  "console.assistant.pill.ask": "اسسٹنٹ سے پوچھیں",
+  "console.assistant.pill.askAbout": "{page} کے بارے میں پوچھیں",
   "console.assistant.memory.cancel": "انہیں رہنے دیں",
   "console.assistant.memory.confirm": "{count} گفتگوئیں حذف کریں",
   "console.assistant.memory.confirmBody": "ان کے پیغامات ہمیشہ کے لیے ہٹا دیے جاتے ہیں۔ یہ واپس نہیں ہو سکتا۔",

@@ -536,6 +536,8 @@
   "console.assistant.lookingAt.off": "Не смотрит на эту страницу",
   "console.assistant.lookingAt.remove": "Больше не смотреть на {label}",
   "console.assistant.lookingAt.restore": "Снова смотреть на эту страницу",
+  "console.assistant.pill.ask": "Спросить ассистента",
+  "console.assistant.pill.askAbout": "Спросить про «{page}»",
   "console.assistant.memory.cancel": "Оставить",
   "console.assistant.memory.confirm": "Удалить беседы: {count}",
   "console.assistant.memory.confirmBody": "Их сообщения будут удалены навсегда. Это нельзя отменить.",

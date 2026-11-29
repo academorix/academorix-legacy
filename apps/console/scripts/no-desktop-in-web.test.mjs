@@ -17,6 +17,7 @@ import {
   DESKTOP_ONLY_SOURCES,
   desktopBuild,
   desktopLeaks,
+  desktopShell,
 } from "../build/desktop.ts";
 import { checkWebDist } from "./no-desktop-in-web.mjs";
 
@@ -35,11 +36,35 @@ function dist(files) {
 
 const quiet = () => {};
 
-test("only a build Tauri's CLI runs is the desktop app's", () => {
+test("only a build Tauri's CLI runs, or the Electron app's build, is the desktop app's", () => {
   for (const platform of ["linux", "macos", "windows", " windows "])
     assert.equal(desktopBuild({ TAURI_ENV_PLATFORM: platform }), true, platform);
-  for (const env of [{}, { TAURI_ENV_PLATFORM: "" }, { TAURI_ENV_PLATFORM: "  " }, { CI: "1" }])
+  for (const shell of ["electron", " Electron "])
+    assert.equal(desktopBuild({ ACADEMORIX_DESKTOP_SHELL: shell }), true, shell);
+  for (const env of [
+    {},
+    { TAURI_ENV_PLATFORM: "" },
+    { TAURI_ENV_PLATFORM: "  " },
+    { CI: "1" },
+    { ACADEMORIX_DESKTOP_SHELL: "" },
+    { ACADEMORIX_DESKTOP_SHELL: "tauri" },
+    { ACADEMORIX_DESKTOP_SHELL: "web" },
+  ])
     assert.equal(desktopBuild(env), false, JSON.stringify(env));
+  assert.equal(desktopShell({ TAURI_ENV_PLATFORM: "linux" }), "tauri");
+  assert.equal(desktopShell({ ACADEMORIX_DESKTOP_SHELL: "electron" }), "electron");
+  assert.equal(desktopShell({}), null);
+});
+
+test("the Electron build has its own script, hashed by turbo, and leaves its marker", () => {
+  const pkg = JSON.parse(read("../package.json"));
+  assert.equal(
+    pkg.scripts["build:desktop:electron"],
+    "ACADEMORIX_DESKTOP_SHELL=electron pnpm build && node scripts/desktop-shell-marker.mjs electron",
+  );
+  assert.match(read("../turbo.jsonc"), /"ACADEMORIX_DESKTOP_SHELL"/);
+  assert.ok(DESKTOP_ONLY_SOURCES.includes("src/lib/electron-shell.ts"));
+  assert.ok(DESKTOP_MARKERS.includes("academorixDesktop"));
 });
 
 test("a clean web dist passes, and so does a desktop build holding desktop code", () => {

@@ -131,5 +131,10 @@
   "console.desktop.signIn.timedOut": "لم يعد المتصفح. حاول مرة أخرى.",
   "console.desktop.signIn.network": "يتعذّر الوصول إلى Academorix الآن. تحقق من اتصالك وحاول مرة أخرى.",
   "console.desktop.security.passkeyInBrowser": "يُنشأ مفتاح المرور في متصفح الويب. لإضافة مفتاح، افتح لوحة Academorix في متصفحك وانتقل إلى «تسجيل الدخول والأمان».",
-  "console.prefs.desktop.sounds": "تشغيل الأصوات"
+  "console.prefs.desktop.sounds": "تشغيل الأصوات",
+  "console.desktop.signOut.alreadyEnded": "تم تسجيل خروجك. كانت جلستك الأخيرة على هذا الكمبيوتر قد انتهت بالفعل.",
+  "console.desktop.signOut.expired": "تم تسجيل خروجك. كانت صلاحية جلستك الأخيرة على هذا الكمبيوتر قد انتهت.",
+  "console.desktop.signOut.revoked": "تم تسجيل خروجك. كانت جلستك الأخيرة على هذا الكمبيوتر قد أُنهيت من جهاز آخر أو من أكاديميتك.",
+  "console.desktop.signOut.forgotOffline": "تم تسجيل خروجك على هذا الكمبيوتر. تعذّر الوصول إلى Academorix لإنهاء الجلسة هناك، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها.",
+  "console.desktop.signOut.forgotServer": "تم تسجيل خروجك على هذا الكمبيوتر. واجه Academorix مشكلة في إنهاء الجلسة، لذا ستنتهي من تلقاء نفسها عند انتهاء صلاحيتها."
 }

@@ -25,6 +25,15 @@ import {
 
 import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { invokeShell, isDesktop } from "./desktop-env";
+import { desktopText } from "./desktop-i18n";
+import {
+  endElectronSession,
+  settleElectronSession,
+  signOutNotice,
+  type ElectronEnd,
+} from "./electron-session";
+import { electronShell } from "./electron-shell";
+import { useI18n } from "./i18n";
 import {
   endDesktopSession,
   resumePendingEnd,
@@ -173,20 +182,34 @@ const desktopEnd = (): EndDeps => ({
 });
 
 /**
- * Ends the session on the server: Better Auth's sign-out on the web; in the desktop app its own
+ * Ends the session on the server: Better Auth's sign-out on the web; in the Tauri app its own
  * endpoint, tried a few times. If the server can't be reached the app's token stays in the
  * keychain, marked to be ended at the next launch or sign-in (`lib/desktop-session-end.ts`).
+ * In the Electron app main ends it under the sign-out rule (one retry, then the token is wiped:
+ * never pending) and answers why it is over (`lib/electron-session.ts`).
  */
-const endSession = async (): Promise<void> => {
-  if (!__DESKTOP__ || !isDesktop()) return identity.signOut();
+const endSession = async (): Promise<ElectronEnd | null> => {
+  const electron = __DESKTOP__ ? electronShell() : undefined;
+  if (electron) return endElectronSession(electron);
+  if (!__DESKTOP__ || !isDesktop()) {
+    await identity.signOut();
+    return null;
+  }
   await endDesktopSession(desktopEnd());
+  return null;
 };
 
 /**
  * The desktop app, at launch and before a new sign-in: ends a session a failed sign-out left in
- * the keychain. False while that still can't be done: the app stays signed out and waits.
+ * the keychain. False while that still can't be done (the Tauri app only): the app stays signed
+ * out and waits. The Electron app always settles, so a new sign-in always goes ahead.
  */
 export async function desktopSessionSettled(): Promise<boolean> {
+  const electron = __DESKTOP__ ? electronShell() : undefined;
+  if (electron) {
+    await settleElectronSession(electron);
+    return true;
+  }
   return !__DESKTOP__ || !isDesktop() || (await resumePendingEnd(desktopEnd())) !== "pending";
 }
 
@@ -222,6 +245,7 @@ const SessionContext = createContext<ConsoleSession | null>(null);
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const api = useApi();
   const qc = useQueryClient();
+  const { locale } = useI18n();
   // Signed in = the identity client has a session. Not "has a token": with Better Auth's
   // cookie session the token is always null — the page never sees it.
   // undefined = not checked yet (first client render).
@@ -238,6 +262,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // The desktop app first ends a session a failed sign-out left behind; one it could not
       // end, or has just ended, is never used to sign in.
       check: async () => {
+        const electron = __DESKTOP__ ? electronShell() : undefined;
+        if (electron && (await settleElectronSession(electron)) !== null) return false;
         if (__DESKTOP__ && isDesktop() && (await resumePendingEnd(desktopEnd())) !== "none")
           return false;
         return (await identity.session()) !== null;
@@ -485,8 +511,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     // A Website editor preview token this tab holds ends with the session (sites-builder §10). A
     // failed end is a danger toast (ACA-2463, rule 4); sign-out goes on either way.
     await endSitePreviewIfOpen(api, (e) => notify.apiError(e));
+    let electronEnd: ElectronEnd | null = null;
     try {
-      await endSession();
+      electronEnd = await endSession();
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
@@ -499,13 +526,18 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       clearMemberCaches();
       setLiveMember(null);
     }
+    // The Electron app says why its session is over when "Signed out" is not the whole story.
+    if (__DESKTOP__) {
+      const notice = signOutNotice(electronEnd);
+      if (notice) void desktopText(notice, locale).then((text) => notify.info(text));
+    }
     // A UAE PASS session also ends at UAE PASS, which sends the browser back to sign-in.
     const uaePassOut = takeUaePassLogout(
       APP_ENV === "production",
       `${window.location.origin}/sign-in`,
     );
     if (uaePassOut) window.location.assign(uaePassOut);
-  }, [api, clear, me]);
+  }, [api, clear, me, locale]);
 
   const status: ConsoleStatus = sessionStatus({
     signedIn,

@@ -193,7 +193,7 @@ export const readSitePicture = (asset: string): Uint8Array | null => readSiteFil
 /** A seed PDF's bytes (./assets/site/<asset>.pdf), or null when the file is not there. */
 export const readSitePdf = (asset: string): Uint8Array | null => readSiteFile(asset, "pdf");
 
-// --- the document builder (pure; ./site-world.test.ts) ----------------------------------------
+// --- the document builder (pure; ./__tests__/site-world.test.ts) ----------------------------------------
 
 /** The academy's records as the step found or made them, by the spec's keys. */
 export interface SiteIds {

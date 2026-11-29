@@ -137,7 +137,7 @@ export const ALWAYS = [
   "platform/ai/sensitive-endpoints.test.ts",
   "platform/audit/catalog-coverage.test.ts",
   "platform/config/catalog-coverage.test.ts",
-  "platform/config/sentinel.test.ts",
+  "platform/config/__tests__/sentinel.test.ts",
   "platform/iam/catalog-coverage.test.ts",
   // Pins the sender class at every send call site, including the family invite in academy/people.
   "platform/notifications/sender-class.test.ts",
@@ -180,8 +180,8 @@ export const READS = {
 export const OWN_SERVICE_READERS = [
   "insights/assistant/agent/studio.test.ts",
   "insights/assistant/agent/tools.test.ts",
-  "platform/config/api.test.ts",
-  "platform/config/migrations.test.ts",
+  "platform/config/__tests__/api.test.ts",
+  "platform/config/__tests__/migrations.test.ts",
 ];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;

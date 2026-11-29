@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  isRetentionWindowKey,
+  RETENTION_WINDOWS,
+  RETENTION_WINDOW_KEYS,
+  retentionDays,
+  retentionWindowProblem,
+} from "../retention";
+
+describe("retention windows", () => {
+  it("every default sits inside its own bounds, and the bounds are whole days", () => {
+    for (const k of RETENTION_WINDOW_KEYS) {
+      const w = RETENTION_WINDOWS[k];
+      expect(
+        Number.isInteger(w.min) && Number.isInteger(w.max) && Number.isInteger(w.default),
+      ).toBe(true);
+      expect(w.min).toBeGreaterThanOrEqual(1);
+      expect(w.default).toBeGreaterThanOrEqual(w.min);
+      expect(w.default).toBeLessThanOrEqual(w.max);
+    }
+  });
+
+  it("keeps today's numbers as the defaults", () => {
+    expect(RETENTION_WINDOWS["retention.account.deletionGraceDays"].default).toBe(30);
+    expect(RETENTION_WINDOWS["retention.academy.erasureGraceDays"].default).toBe(30);
+    expect(RETENTION_WINDOWS["retention.ai.workingCopyDays"].default).toBe(90);
+    expect(RETENTION_WINDOWS["retention.connectors.purgeDays"].default).toBe(30);
+    expect(RETENTION_WINDOWS["retention.stories.days"].default).toBe(90);
+  });
+
+  it("uses a stored number inside the bounds and the default for anything else", () => {
+    const k = "retention.ai.workingCopyDays";
+    expect(retentionDays(k, 60)).toBe(60);
+    expect(retentionDays(k, "45")).toBe(45);
+    for (const bad of [undefined, null, "", "x", 1.5, 6, 366, -1, NaN, {}, true])
+      expect(retentionDays(k, bad)).toBe(90);
+  });
+
+  it("the validator words the bounds", () => {
+    const k = "retention.ocr.fieldDays";
+    expect(retentionWindowProblem(k, 30)).toBeNull();
+    expect(retentionWindowProblem(k, 0)).toBe("Choose a whole number of days from 1 to 90");
+    expect(retentionWindowProblem(k, 2.5)).not.toBeNull();
+  });
+
+  it("knows its keys and nothing else", () => {
+    expect(isRetentionWindowKey("retention.ocr.fieldDays")).toBe(true);
+    expect(isRetentionWindowKey("retention.video.rawDays")).toBe(false);
+    for (const k of ["retention.financial.years", "constructor", "__proto__", null, 3])
+      expect(isRetentionWindowKey(k)).toBe(false);
+  });
+});

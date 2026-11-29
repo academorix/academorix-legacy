@@ -10,6 +10,8 @@ import { handleMetaCallback, loadMetaConnection } from "./meta-ads-core";
 import {
   createFakeMetaGraph,
   FAKE_AD_ACCOUNT_ID,
+  FAKE_INSTAGRAM_ID,
+  FAKE_INSTAGRAM_NAME,
   FAKE_PAGE_ID,
   type FakeMetaGraph,
 } from "./meta-ads-fake";
@@ -27,6 +29,9 @@ import { tid } from "./tenant-sql";
  *   tokens     sealed at rest (no plaintext in the row), never on the wire, purged on disconnect;
  *              the ad account and page ids stay on the server (the console sees "•••• 0400")
  *   tenants    another academy sees nothing; disconnect is never gated by a switch
+ *   instagram  the chosen page's Instagram account by its @username only (round 2, D5): never its id,
+ *              best effort (no answer from Meta never stops a connect or a choice), cleared on
+ *              disconnect
  */
 
 let A: TestWorld;
@@ -131,11 +136,15 @@ describe("connecting end to end", () => {
       maskedId: "•••• 0400",
     });
     expect(w.page).toEqual({ name: "Demo Academy" });
+    // The used page's Instagram account, by its name only.
+    expect(w.instagram).toEqual({ name: FAKE_INSTAGRAM_NAME });
     expect(w.accounts.map((x) => x.active)).toEqual([true, false]);
     const text = JSON.stringify(w);
     for (const secret of [
       FAKE_AD_ACCOUNT_ID,
       FAKE_PAGE_ID,
+      FAKE_INSTAGRAM_ID,
+      "followers",
       "fake-long-token",
       "fake-page-token",
       "fake-owner",
@@ -144,6 +153,15 @@ describe("connecting end to end", () => {
 
     const { c, raw } = await rowOf(A);
     expect(c?.status).toBe("connected");
+    expect(c?.instagramName).toBe(FAKE_INSTAGRAM_NAME);
+    expect(String(raw[0]?.choices ?? "")).not.toContain(FAKE_INSTAGRAM_ID);
+    // Meta was asked for the page's Instagram username and nothing else about the account.
+    const pageReads = fake.calls.filter((x) => x.path === `/${FAKE_PAGE_ID}`);
+    expect(pageReads.length).toBeGreaterThan(0);
+    for (const x of pageReads) {
+      expect(x.method).toBe("GET");
+      expect(x.params.fields).toBe("instagram_business_account{username}");
+    }
     expect(raw[0]?.token_blob ?? "").not.toContain("fake-long-token");
     expect(String(raw[0]?.choices ?? "")).not.toContain("fake-page-token");
     expect(String(raw[0]?.choices ?? "")).not.toContain("fake-owner");
@@ -272,6 +290,76 @@ describe("choosing the ad account and page", () => {
   });
 });
 
+describe("the Instagram account on the Meta card (round 2, D5)", () => {
+  async function chooseAgain() {
+    const w = await marketing.metaAdsConnection({ authData: A.owner });
+    const active = w.accounts.find((x) => x.active);
+    const page = w.pages[0];
+    if (!active || !page) throw new Error("connected, with an active account and a page");
+    return marketing.chooseMetaAdAccount(
+      {
+        idempotencyKey: idem(),
+        accountChoice: active.choice,
+        pageChoice: page.choice,
+        version: w.version,
+      },
+      { authData: A.owner },
+    );
+  }
+
+  it("choosing the page asks Meta again and shows its Instagram name only", async () => {
+    fake.setInstagram("elite.sports_academy");
+    const w = await chooseAgain();
+    expect(w.instagram).toEqual({ name: "elite.sports_academy" });
+    expect(JSON.stringify(w)).not.toContain(FAKE_INSTAGRAM_ID);
+    const { raw } = await rowOf(A);
+    expect(JSON.stringify(raw)).not.toContain(FAKE_INSTAGRAM_ID);
+    fake.setInstagram(FAKE_INSTAGRAM_NAME);
+  });
+
+  it("a page without an Instagram account shows none, and the choice still goes through", async () => {
+    fake.setInstagram(null);
+    const w = await chooseAgain();
+    expect(w.adAccount?.maskedId).toBe("•••• 0400");
+    expect(w.instagram).toBeNull();
+    expect((await rowOf(A)).c?.instagramName).toBeNull();
+    fake.setInstagram(FAKE_INSTAGRAM_NAME);
+  });
+
+  it("Meta failing the read never stops the choice: no name is shown", async () => {
+    fake.failNext(`/${FAKE_PAGE_ID}`, { code: 10, message: "Permission denied" });
+    const w = await chooseAgain();
+    expect(w.status).toBe("connected");
+    expect(w.instagram).toBeNull();
+  });
+
+  it("keeps only an Instagram username: anything else Meta answers is dropped", async () => {
+    for (const odd of ["<b>Elite</b>", "a name with spaces", "x".repeat(31), "élite"]) {
+      fake.setInstagram(odd);
+      const w = await chooseAgain();
+      expect(w.instagram).toBeNull();
+    }
+    fake.setInstagram(FAKE_INSTAGRAM_NAME);
+    expect((await chooseAgain()).instagram).toEqual({ name: FAKE_INSTAGRAM_NAME });
+  });
+
+  it("the database refuses a name that is not a username, or one without a page", async () => {
+    const orm = await getOrm();
+    for (const sql of [
+      "UPDATE meta_ad_connections SET instagram_name = 'not a username' WHERE tenant_id = ?::uuid",
+      "UPDATE meta_ad_connections SET page_id = NULL, page_name = NULL WHERE tenant_id = ?::uuid",
+    ])
+      await expect(
+        withTenant(orm, { tenantID: A.tenantId }, (em) => em.execute(sql, [tid(em)])),
+      ).rejects.toThrow(/meta_ad_connections_instagram_name_check/);
+  });
+
+  it("another academy never sees A's Instagram name", async () => {
+    const w = await marketing.metaAdsConnection({ authData: B.owner });
+    expect(w.instagram).toBeNull();
+  });
+});
+
 describe("tenant isolation", () => {
   it("another academy sees none of it, through the API or the database", async () => {
     const w = await marketing.metaAdsConnection({ authData: B.owner });
@@ -309,7 +397,13 @@ describe("disconnecting", () => {
     await setFlag(A.tenantId, "marketing.metaAds", false);
     const before = fake.calls.length;
     const w = await marketing.disconnectMetaAds({ idempotencyKey: idem() }, { authData: A.owner });
-    expect(w).toMatchObject({ status: "disconnected", adAccount: null, page: null, accounts: [] });
+    expect(w).toMatchObject({
+      status: "disconnected",
+      adAccount: null,
+      page: null,
+      instagram: null,
+      accounts: [],
+    });
     expect(
       fake.calls.slice(before).some((x) => x.method === "DELETE" && x.path === "/me/permissions"),
     ).toBe(true);
@@ -319,6 +413,7 @@ describe("disconnecting", () => {
       tokenBlob: null,
       tokenKeyId: null,
       adAccountId: null,
+      instagramName: null,
     });
     expect(c?.disconnectedBy).toBe(A.owner.userID);
   });

@@ -26,8 +26,9 @@ import {
  *   - the app secret, the code and every token travel in a POST body or the Authorization header,
  *     never in a URL; each call carries `appsecret_proof` (HMAC-SHA256 of the token with the app
  *     secret), so a token copied out of Academorix is useless without the secret;
- *   - parsers keep only what the connector stores (ids, business names, currency, status) and drop
- *     everything else Meta sends (a page access token, an owner, any person);
+ *   - parsers keep only what the connector stores (ids, business names, currency, status, the
+ *     chosen page's Instagram @username) and drop everything else Meta sends (a page access token,
+ *     an owner, an Instagram account's id, any person);
  *   - errors carry Graph's code and type only, never a response body or a token; code 190 means the
  *     token is gone (`MetaTokenInvalid`: the caller flags the connection to reconnect);
  *   - an advert's targeting is Meta's own (domain `metaTargeting`: the circle around the venue, from
@@ -211,6 +212,33 @@ export async function listMetaPages(token: string): Promise<MetaPage[]> {
     out.push({ id, name: (str(row.name) ?? "Page").slice(0, 120) });
   }
   return out;
+}
+
+/** An Instagram @username: letters, digits, "." and "_", at most 30 (Instagram's own rule). */
+export const INSTAGRAM_NAME = /^[A-Za-z0-9._]{1,30}$/;
+
+/**
+ * The Instagram account Meta links to a Facebook page, by its name only (the @username), for the Meta
+ * card. Asks for `instagram_business_account{username}` and keeps nothing else: not the account's id,
+ * not any other field Meta sends. Best effort and never throws: null when the page has no Instagram
+ * account, Meta does not share it under the connector's permissions, the answer is not a username, or
+ * the call fails (connecting and choosing never wait on it).
+ */
+export async function metaPageInstagramName(token: string, pageId: string): Promise<string | null> {
+  if (!/^\d{1,30}$/.test(pageId)) return null;
+  try {
+    const body = await call("GET", `/${pageId}`, token, {
+      fields: "instagram_business_account{username}",
+    });
+    const account =
+      isRecord(body) && isRecord(body.instagram_business_account)
+        ? body.instagram_business_account
+        : null;
+    const name = account ? str(account.username) : null;
+    return name && INSTAGRAM_NAME.test(name) ? name : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Remove the academy's grant from Meta (disconnect). Best effort: the token is purged anyway. */

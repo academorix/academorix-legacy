@@ -948,6 +948,11 @@ export interface MetaAdsView {
   /** The ad account and page in use, or null until chosen. */
   adAccount: { name: string; currency: string; maskedId: string } | null;
   page: { name: string } | null;
+  /**
+   * The Instagram account Meta links to the chosen page, by its @username only (never its id), or null
+   * while no page is chosen, the page has none, or Meta does not share it.
+   */
+  instagram: { name: string } | null;
   /** What Meta listed at connect (empty unless connected). */
   accounts: readonly MetaAdChoice[];
   pages: readonly MetaAdChoice[];

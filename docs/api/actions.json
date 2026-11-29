@@ -45928,7 +45928,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -46404,7 +46404,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -46475,6 +46475,7 @@
    ],
    "permissionSource": "helper",
    "permissionChecks": [
+    "marketing.approve",
     "marketing.manage"
    ],
    "guards": [],
@@ -46498,7 +46499,7 @@
    },
    "output": {
     "type": "BoostListWire",
-    "hash": "f97d23d39f5e"
+    "hash": "2163f5daa6b3"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -46685,7 +46686,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -46898,7 +46899,9 @@
     "marketing.manage"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "marketing.approve"
+   ],
    "guards": [
     "assertAdsApp",
     "requireConnectable"
@@ -46925,7 +46928,7 @@
    },
    "output": {
     "type": "MetaAdsWire",
-    "hash": "8a9c9daf42c8"
+    "hash": "c57db6991bf9"
    },
    "source": "services/comms/marketing/api-meta-ads.ts"
   },
@@ -47352,11 +47355,11 @@
    "input": {
     "type": "BoostInputWire",
     "fields": 8,
-    "hash": "1fae8de75223"
+    "hash": "0f84bdcc9950"
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -47943,7 +47946,9 @@
     "marketing.manage"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "marketing.approve"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -47969,7 +47974,7 @@
    },
    "output": {
     "type": "MetaAdsWire",
-    "hash": "8a9c9daf42c8"
+    "hash": "c57db6991bf9"
    },
    "source": "services/comms/marketing/api-meta-ads.ts"
   },
@@ -48207,7 +48212,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -49017,6 +49022,7 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [
+    "marketing.approve",
     "marketing.manage"
    ],
    "guards": [],
@@ -49040,7 +49046,7 @@
    },
    "output": {
     "type": "MetaAdsWire",
-    "hash": "8a9c9daf42c8"
+    "hash": "c57db6991bf9"
    },
    "source": "services/comms/marketing/api-meta-ads.ts"
   },
@@ -50970,7 +50976,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -52270,7 +52276,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -52362,7 +52368,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -55621,7 +55627,7 @@
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },
@@ -56167,11 +56173,11 @@
    "input": {
     "type": "BoostPatchWire",
     "fields": 10,
-    "hash": "fb69d22df0d9"
+    "hash": "4c3a32ee75ef"
    },
    "output": {
     "type": "BoostDetailWire",
-    "hash": "e18859c6978d"
+    "hash": "080b72464214"
    },
    "source": "services/comms/marketing/api-boost.ts"
   },

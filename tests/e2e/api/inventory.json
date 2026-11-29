@@ -153099,7 +153099,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/comms/marketing/api-meta-ads.ts:199"
+   "source": "services/comms/marketing/api-meta-ads.ts:217"
   },
   {
    "service": "marketing",
@@ -190960,6 +190960,18 @@
       ],
       "nullable": true
      },
+     "instagram": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "nullable": true
+     },
      "accounts": {
       "type": "array",
       "items": {
@@ -191090,6 +191102,7 @@
      "statusReason",
      "adAccount",
      "page",
+     "instagram",
      "accounts",
      "pages",
      "connectedByName",
@@ -191101,7 +191114,7 @@
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:219"
+   "source": "services/comms/marketing/api-meta-ads.ts:237"
   },
   {
    "service": "marketing",
@@ -191143,7 +191156,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:146"
+   "source": "services/comms/marketing/api-meta-ads.ts:164"
   },
   {
    "service": "marketing",
@@ -191234,217 +191247,7 @@
       ],
       "nullable": true
      },
-     "accounts": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "choice": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "currency": {
-         "type": "string",
-         "nullable": true
-        },
-        "maskedId": {
-         "type": "string",
-         "nullable": true
-        },
-        "active": {
-         "type": "boolean"
-        }
-       },
-       "required": [
-        "choice",
-        "name",
-        "currency",
-        "maskedId",
-        "active"
-       ],
-       "name": "MetaAdChoiceWire"
-      }
-     },
-     "pages": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "choice": {
-         "type": "string"
-        },
-        "name": {
-         "type": "string"
-        },
-        "currency": {
-         "type": "string",
-         "nullable": true
-        },
-        "maskedId": {
-         "type": "string",
-         "nullable": true
-        },
-        "active": {
-         "type": "boolean"
-        }
-       },
-       "required": [
-        "choice",
-        "name",
-        "currency",
-        "maskedId",
-        "active"
-       ],
-       "name": "MetaAdChoiceWire"
-      }
-     },
-     "connectedByName": {
-      "type": "string"
-     },
-     "connectedAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "accessEndsAt": {
-      "type": "string",
-      "nullable": true
-     },
-     "boostApproval": {
-      "type": "object",
-      "properties": {
-       "secondApproverRequired": {
-        "type": "boolean"
-       },
-       "canSelfApprove": {
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "secondApproverRequired",
-       "canSelfApprove"
-      ],
-      "name": "BoostApprovalWire"
-     },
-     "boostAudiences": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string",
-         "enum": [
-          "adults_18_plus",
-          "guardians_nearby"
-         ]
-        },
-        "ageMin": {
-         "type": "number"
-        }
-       },
-       "required": [
-        "id",
-        "ageMin"
-       ],
-       "name": "BoostAudienceChoiceWire"
-      }
-     },
-     "version": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "available",
-     "boostAvailable",
-     "configured",
-     "hasApp",
-     "canManage",
-     "status",
-     "statusReason",
-     "adAccount",
-     "page",
-     "accounts",
-     "pages",
-     "connectedByName",
-     "connectedAt",
-     "accessEndsAt",
-     "boostApproval",
-     "boostAudiences",
-     "version"
-    ],
-    "name": "MetaAdsWire"
-   },
-   "source": "services/comms/marketing/api-meta-ads.ts:292"
-  },
-  {
-   "service": "marketing",
-   "endpoint": "metaAdsConnection",
-   "kind": "typed",
-   "methods": [
-    "GET"
-   ],
-   "path": "/marketing/meta-ads",
-   "auth": true,
-   "expose": true,
-   "raw": false,
-   "tags": [],
-   "pathParams": [],
-   "idempotencyKey": false,
-   "fields": [],
-   "response": {
-    "type": "object",
-    "properties": {
-     "available": {
-      "type": "boolean"
-     },
-     "boostAvailable": {
-      "type": "boolean"
-     },
-     "configured": {
-      "type": "boolean"
-     },
-     "hasApp": {
-      "type": "boolean"
-     },
-     "canManage": {
-      "type": "boolean"
-     },
-     "status": {
-      "type": "string",
-      "enum": [
-       "connected",
-       "disconnected",
-       "needs_reconnect",
-       "never",
-       "pending"
-      ]
-     },
-     "statusReason": {
-      "type": "string",
-      "nullable": true
-     },
-     "adAccount": {
-      "type": "object",
-      "properties": {
-       "name": {
-        "type": "string"
-       },
-       "currency": {
-        "type": "string"
-       },
-       "maskedId": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "name",
-       "currency",
-       "maskedId"
-      ],
-      "nullable": true
-     },
-     "page": {
+     "instagram": {
       "type": "object",
       "properties": {
        "name": {
@@ -191586,6 +191389,7 @@
      "statusReason",
      "adAccount",
      "page",
+     "instagram",
      "accounts",
      "pages",
      "connectedByName",
@@ -191597,7 +191401,242 @@
     ],
     "name": "MetaAdsWire"
    },
-   "source": "services/comms/marketing/api-meta-ads.ts:115"
+   "source": "services/comms/marketing/api-meta-ads.ts:314"
+  },
+  {
+   "service": "marketing",
+   "endpoint": "metaAdsConnection",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/marketing/meta-ads",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "boostAvailable": {
+      "type": "boolean"
+     },
+     "configured": {
+      "type": "boolean"
+     },
+     "hasApp": {
+      "type": "boolean"
+     },
+     "canManage": {
+      "type": "boolean"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "connected",
+       "disconnected",
+       "needs_reconnect",
+       "never",
+       "pending"
+      ]
+     },
+     "statusReason": {
+      "type": "string",
+      "nullable": true
+     },
+     "adAccount": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "maskedId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "currency",
+       "maskedId"
+      ],
+      "nullable": true
+     },
+     "page": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "nullable": true
+     },
+     "instagram": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "nullable": true
+     },
+     "accounts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "choice": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string",
+         "nullable": true
+        },
+        "maskedId": {
+         "type": "string",
+         "nullable": true
+        },
+        "active": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "choice",
+        "name",
+        "currency",
+        "maskedId",
+        "active"
+       ],
+       "name": "MetaAdChoiceWire"
+      }
+     },
+     "pages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "choice": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "currency": {
+         "type": "string",
+         "nullable": true
+        },
+        "maskedId": {
+         "type": "string",
+         "nullable": true
+        },
+        "active": {
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "choice",
+        "name",
+        "currency",
+        "maskedId",
+        "active"
+       ],
+       "name": "MetaAdChoiceWire"
+      }
+     },
+     "connectedByName": {
+      "type": "string"
+     },
+     "connectedAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "accessEndsAt": {
+      "type": "string",
+      "nullable": true
+     },
+     "boostApproval": {
+      "type": "object",
+      "properties": {
+       "secondApproverRequired": {
+        "type": "boolean"
+       },
+       "canSelfApprove": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "secondApproverRequired",
+       "canSelfApprove"
+      ],
+      "name": "BoostApprovalWire"
+     },
+     "boostAudiences": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string",
+         "enum": [
+          "adults_18_plus",
+          "guardians_nearby"
+         ]
+        },
+        "ageMin": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "id",
+        "ageMin"
+       ],
+       "name": "BoostAudienceChoiceWire"
+      }
+     },
+     "version": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "available",
+     "boostAvailable",
+     "configured",
+     "hasApp",
+     "canManage",
+     "status",
+     "statusReason",
+     "adAccount",
+     "page",
+     "instagram",
+     "accounts",
+     "pages",
+     "connectedByName",
+     "connectedAt",
+     "accessEndsAt",
+     "boostApproval",
+     "boostAudiences",
+     "version"
+    ],
+    "name": "MetaAdsWire"
+   },
+   "source": "services/comms/marketing/api-meta-ads.ts:133"
   },
   {
    "service": "marketing",

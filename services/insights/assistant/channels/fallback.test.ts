@@ -152,6 +152,8 @@ describe("channelFallback", () => {
   it("keeps the email's subject and preheader inside the limits, never naming anyone", () => {
     for (const l of CHANNEL_LOCALES) {
       const { subject, preheader } = emailLines(l);
+      // The console previews the email with the kit's words: they are the template's, word for word.
+      expect({ subject, preheader }, l).toEqual(CHANNEL_COPY[l].email);
       expect(subject.length, l).toBeLessThanOrEqual(EMAIL_LIMITS.subject);
       expect(preheader.length, l).toBeLessThanOrEqual(EMAIL_LIMITS.preheader);
       expect(`${subject} ${preheader}`, l).not.toContain("Maya");

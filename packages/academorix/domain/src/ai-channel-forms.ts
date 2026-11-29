@@ -179,6 +179,11 @@ export interface ChannelCopy {
   minutes: (n: string) => string;
   /** Sent instead when the answer can't go to a channel. */
   held: string;
+  /**
+   * The email's subject and preheader, word for word as the brand email kit's "assistant-answer"
+   * writes them (the server's test holds the two together); never a name or any of the answer.
+   */
+  email: { subject: string; preheader: string };
 }
 
 export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
@@ -202,6 +207,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} to ${l}`,
     minutes: (n) => `${n} min`,
     held: "This answer can't be sent here. Open Academorix to read it.",
+    email: {
+      subject: "Your answer from Academorix AI",
+      preheader: "Academorix AI answered your question.",
+    },
   },
   ar: {
     footer: "كتبه Academorix AI",
@@ -223,6 +232,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `من ${f} إلى ${l}`,
     minutes: (n) => `${n} دقيقة`,
     held: "لا يمكن إرسال هذه الإجابة هنا. افتح Academorix لقراءتها.",
+    email: {
+      subject: "إجابتك من Academorix AI",
+      preheader: "أجاب Academorix AI عن سؤالك.",
+    },
   },
   hi: {
     footer: "Academorix AI ने लिखा",
@@ -244,6 +257,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} से ${l}`,
     minutes: (n) => `${n} मिनट`,
     held: "यह जवाब यहाँ नहीं भेजा जा सकता। इसे पढ़ने के लिए Academorix खोलें।",
+    email: {
+      subject: "Academorix AI से आपका जवाब",
+      preheader: "Academorix AI ने आपके सवाल का जवाब दिया।",
+    },
   },
   ur: {
     footer: "Academorix AI نے لکھا",
@@ -265,6 +282,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} سے ${l}`,
     minutes: (n) => `${n} منٹ`,
     held: "یہ جواب یہاں نہیں بھیجا جا سکتا۔ اسے پڑھنے کے لیے Academorix کھولیں۔",
+    email: {
+      subject: "Academorix AI سے آپ کا جواب",
+      preheader: "Academorix AI نے آپ کے سوال کا جواب دیا۔",
+    },
   },
   bn: {
     footer: "Academorix AI লিখেছে",
@@ -286,6 +307,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} থেকে ${l}`,
     minutes: (n) => `${n} মিনিট`,
     held: "এই উত্তরটি এখানে পাঠানো যাবে না। পড়তে Academorix খুলুন।",
+    email: {
+      subject: "Academorix AI থেকে আপনার উত্তর",
+      preheader: "Academorix AI আপনার প্রশ্নের উত্তর দিয়েছে।",
+    },
   },
   ml: {
     footer: "Academorix AI എഴുതിയത്",
@@ -307,6 +332,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} മുതൽ ${l} വരെ`,
     minutes: (n) => `${n} മിനിറ്റ്`,
     held: "ഈ മറുപടി ഇവിടെ അയയ്ക്കാൻ കഴിയില്ല. വായിക്കാൻ Academorix തുറക്കുക.",
+    email: {
+      subject: "Academorix AI-യിൽ നിന്നുള്ള നിങ്ങളുടെ മറുപടി",
+      preheader: "Academorix AI നിങ്ങളുടെ ചോദ്യത്തിന് മറുപടി നൽകി.",
+    },
   },
   fil: {
     footer: "Isinulat ng Academorix AI",
@@ -328,6 +357,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} hanggang ${l}`,
     minutes: (n) => `${n} min`,
     held: "Hindi maipapadala rito ang sagot na ito. Buksan ang Academorix para mabasa ito.",
+    email: {
+      subject: "Ang sagot mo mula sa Academorix AI",
+      preheader: "Sinagot ng Academorix AI ang tanong mo.",
+    },
   },
   fa: {
     footer: "نوشته‌شده توسط Academorix AI",
@@ -349,6 +382,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `از ${f} تا ${l}`,
     minutes: (n) => `${n} دقیقه`,
     held: "این پاسخ را نمی‌توان اینجا فرستاد. برای خواندن آن Academorix را باز کنید.",
+    email: {
+      subject: "پاسخ شما از Academorix AI",
+      preheader: "Academorix AI به پرسش شما پاسخ داد.",
+    },
   },
   ru: {
     footer: "Написано Academorix AI",
@@ -370,6 +407,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `с ${f} до ${l}`,
     minutes: (n) => `${n} мин`,
     held: "Этот ответ нельзя отправить сюда. Откройте Academorix, чтобы прочитать его.",
+    email: {
+      subject: "Ваш ответ от Academorix AI",
+      preheader: "Academorix AI ответил на ваш вопрос.",
+    },
   },
   "zh-Hans": {
     footer: "由 Academorix AI 撰写",
@@ -391,6 +432,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `从 ${f} 到 ${l}`,
     minutes: (n) => `${n} 分钟`,
     held: "此回答无法在这里发送。请打开 Academorix 阅读。",
+    email: {
+      subject: "来自 Academorix AI 的回答",
+      preheader: "Academorix AI 已回答你的问题。",
+    },
   },
   fr: {
     footer: "Rédigé par Academorix AI",
@@ -412,6 +457,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `de ${f} à ${l}`,
     minutes: (n) => `${n} min`,
     held: "Cette réponse ne peut pas être envoyée ici. Ouvrez Academorix pour la lire.",
+    email: {
+      subject: "Votre réponse d’Academorix AI",
+      preheader: "Academorix AI a répondu à votre question.",
+    },
   },
   es: {
     footer: "Escrito por Academorix AI",
@@ -433,6 +482,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `de ${f} a ${l}`,
     minutes: (n) => `${n} min`,
     held: "Esta respuesta no se puede enviar aquí. Abre Academorix para leerla.",
+    email: {
+      subject: "Tu respuesta de Academorix AI",
+      preheader: "Academorix AI ha respondido a tu pregunta.",
+    },
   },
   "pt-BR": {
     footer: "Escrito pelo Academorix AI",
@@ -454,6 +507,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `de ${f} a ${l}`,
     minutes: (n) => `${n} min`,
     held: "Esta resposta não pode ser enviada aqui. Abra o Academorix para lê-la.",
+    email: {
+      subject: "Sua resposta do Academorix AI",
+      preheader: "O Academorix AI respondeu à sua pergunta.",
+    },
   },
   de: {
     footer: "Geschrieben von Academorix AI",
@@ -475,6 +532,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `von ${f} auf ${l}`,
     minutes: (n) => `${n} Min.`,
     held: "Diese Antwort kann hier nicht gesendet werden. Öffnen Sie Academorix, um sie zu lesen.",
+    email: {
+      subject: "Ihre Antwort von Academorix AI",
+      preheader: "Academorix AI hat Ihre Frage beantwortet.",
+    },
   },
   tr: {
     footer: "Academorix AI tarafından yazıldı",
@@ -496,6 +557,10 @@ export const CHANNEL_COPY: Readonly<Record<ChannelLocale, ChannelCopy>> = {
     trend: (f, l) => `${f} → ${l}`,
     minutes: (n) => `${n} dk`,
     held: "Bu yanıt buraya gönderilemez. Okumak için Academorix’i açın.",
+    email: {
+      subject: "Academorix AI’dan yanıtınız",
+      preheader: "Academorix AI sorunuzu yanıtladı.",
+    },
   },
 };
 

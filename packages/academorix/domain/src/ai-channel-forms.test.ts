@@ -7,6 +7,7 @@ import {
   APPLE_LIMITS,
   CHANNEL_COPY,
   CHANNEL_LOCALES,
+  EMAIL_LIMITS,
   TELEGRAM_LIMITS,
   WHATSAPP_LIMITS,
   channelAnswerParts,
@@ -200,12 +201,15 @@ describe("channelLocale", () => {
       const c = CHANNEL_COPY[l];
       expect(c.footer.length, l).toBeGreaterThan(3);
       expect(channelHeldAnswer(l)).toEqual({ text: c.held, blocks: [] });
+      expect(c.email.subject.length, l).toBeLessThanOrEqual(EMAIL_LIMITS.subject);
+      expect(c.email.preheader.length, l).toBeLessThanOrEqual(EMAIL_LIMITS.preheader);
     }
     for (const l of CHANNEL_LOCALES.filter((x) => x !== "en")) {
       const c = CHANNEL_COPY[l];
       expect(c.openApp, l).not.toBe(CHANNEL_COPY.en.openApp);
       expect(c.held, l).not.toBe(CHANNEL_COPY.en.held);
       expect(c.nextSteps, l).not.toBe(CHANNEL_COPY.en.nextSteps);
+      expect(c.email.subject, l).not.toBe(CHANNEL_COPY.en.email.subject);
     }
   });
 });

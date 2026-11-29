@@ -23,7 +23,7 @@ export const STRINGS: Record<string, string> = {
   "All templates": "كل القوالب",
   "Shipped lately": "صدر حديثا",
   "The latest releases, newest first. The console's What's new panel shows the same entries.":
-    "أحدث الإصدارات، الأحدث أولا. لوحة «ما الجديد» في وحدة التحكم تعرض المدخلات نفسها.",
+    "أحدث الإصدارات، الأحدث أولا. نافذة «ما الجديد» في لوحة التحكم تعرض المدخلات نفسها.",
   "See the changelog": "اطلع على سجل التغييرات",
   RSS: "RSS",
   "Help Centre": "مركز المساعدة",
@@ -268,12 +268,12 @@ export const STRINGS: Record<string, string> = {
   Documents: "الوثائق",
   "Our legal documents": "وثائقنا القانونية",
   "Book a demo and we walk through the console and the app with your sports and your squads.":
-    "احجز عرضا توضيحيا ونمر معك على وحدة التحكم والتطبيق برياضاتك وفرقك.",
+    "احجز عرضا توضيحيا ونمر معك على لوحة التحكم والتطبيق برياضاتك وفرقك.",
   "Still have a question?": "ما زال لديك سؤال؟",
   "Until there is an article for it, our team answers every question directly.":
     "إلى أن يتوفر مقال عنه، يجيب فريقنا عن كل سؤال مباشرة.",
   "Every change to Academorix, newest first. The console's What's new panel shows the same entries.":
-    "كل تغيير في Academorix، الأحدث أولا. لوحة «ما الجديد» في وحدة التحكم تعرض المدخلات نفسها.",
+    "كل تغيير في Academorix، الأحدث أولا. نافذة «ما الجديد» في لوحة التحكم تعرض المدخلات نفسها.",
   "Get each release by email": "احصل على كل إصدار بالبريد",
   "One email per release. Unsubscribe in one click.":
     "رسالة واحدة لكل إصدار. إلغاء الاشتراك بنقرة واحدة.",

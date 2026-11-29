@@ -146,7 +146,7 @@ export const AssistantMessageRow = defineEntity({
     createdAt: ts(),
     /** The athletes (ath_…) whose records this message's turn read (C9: 6_message_athletes). */
     athleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
-    /** A question's attachments: file ids only (ACA-1513, 15_message_attachments). */
+    /** A question's attachments: file ids only (ACA-1513, 16_message_attachments). */
     attachmentIds: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });

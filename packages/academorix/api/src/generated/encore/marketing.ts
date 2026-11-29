@@ -2990,6 +2990,15 @@ export namespace marketing {
     }
 
     export interface StartRequest {
+        platform: string
+        shop: string
+        /**
+         * A path on the shop for "Back to your site" (optional).
+         */
+        returnPath?: string
+    }
+
+    export interface StartRequest {
         workerToken?: string
         forwardedFor?: string
         /**
@@ -3029,15 +3038,6 @@ export namespace marketing {
          * Set by the Worker when the form runs in a widget frame.
          */
         embed?: src.SiteFormEmbed | null
-    }
-
-    export interface StartRequest {
-        platform: string
-        shop: string
-        /**
-         * A path on the shop for "Back to your site" (optional).
-         */
-        returnPath?: string
     }
 
     export interface StartSitePolicyRequest {
@@ -3553,7 +3553,8 @@ export namespace marketing {
          * makes the advert in the academy's ad account and the own-channel campaign, then → active. Audited
          * (`boost.approved`: the approver, the moment and the step-up's reference, moment and way). A Meta
          * refusal leaves it `failed` with the reason (nothing half-made spends: meta-ads-graph.ts deletes
-         * what it made).
+         * what it made). A repeat with the same Idempotency-Key replays the answer (the boost as it is now);
+         * another key on a boost already approved is refused as stale.
          */
         public async approveBoost(boostId: string, params: TransitionWire): Promise<BoostDetailWire> {
             // Convert our params into the objects we need for the request

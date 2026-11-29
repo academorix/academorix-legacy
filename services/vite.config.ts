@@ -22,7 +22,10 @@ class DurationSequencer extends BaseSequencer {
 
 export default defineConfig({
   resolve: {
-    alias: { "~encore": path.resolve(import.meta.dirname, "./encore.gen") },
+    alias: {
+      "~encore": path.resolve(import.meta.dirname, "./encore.gen"),
+      "#lib": path.resolve(import.meta.dirname, "./lib"),
+    },
   },
   // Structure Wave D: workspace packages resolve to src/ in tests. No `module` condition: Vitest
   // also hands these to Node as --conditions, and @opentelemetry/semantic-conventions' `module`

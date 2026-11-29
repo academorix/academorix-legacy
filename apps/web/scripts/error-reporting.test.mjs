@@ -57,6 +57,16 @@ describe("scrubEvent", () => {
     assert.equal(share.request.url, "https://academorix.com/s/:token");
     assert.equal(share.transaction, "/s/:token");
   });
+
+  it("masks an account deletion token in the address and the transaction", () => {
+    const del = scrubEvent({
+      type: undefined,
+      transaction: "/ar/delete-account/Xk3_aB9-LmN0pQrStUvWxYz",
+      request: { url: "https://academorix.com/delete-account/Xk3_aB9-LmN0pQrStUvWxYz?x=1#y" },
+    });
+    assert.equal(del.request.url, "https://academorix.com/delete-account/:token");
+    assert.equal(del.transaction, "/ar/delete-account/:token");
+  });
 });
 
 describe("what crash reports collect (ADR 0008)", () => {

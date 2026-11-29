@@ -175,7 +175,8 @@ const nextConfig = {
   // is a credential, and an answer is about one certificate, so these addresses are never cached,
   // never indexed and never send a Referer (the page also says so in its metadata).
   // Every other address that carries a credential (the pay link, the join link, the share link, the
-  // document signing id, and the magic link whose token is in the query) also sends no Referer: a click
+  // document signing id, the account deletion link, and the magic link whose token is in the query)
+  // also sends no Referer: a click
   // from such a page to another site must not leak the full address. Response headers, in every
   // language prefix; the Worker applies `headers()` (OpenNext), there is no `public/_headers` file.
   // scripts/referrer-policy.test.mjs keeps this list and the locale list in step.
@@ -186,7 +187,8 @@ const nextConfig = {
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
     const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
-    // The token pages (a family invite, a sign link, a sign-in link): never cached, never indexed. A
+    // The token pages (a family invite, a sign link, a sign-in link, an account deletion link): never
+    // cached, never indexed. A
     // share page (`/s/:token`) is a public snapshot cached a minute by the page itself: noindex and no
     // Referer only. The pay link keeps its own caching: no Referer only.
     const tokenHeaders = private_.filter((h) => h.key !== "Cache-Control");
@@ -197,6 +199,7 @@ const nextConfig = {
         "/c/:token",
         "/join/:token",
         "/documents/sign/:id",
+        "/delete-account/:token",
         "/auth/magic",
       ].map((path) => ({ source: `${l}${path}`, headers: private_ })),
       { source: `${l}/s/:token`, headers: tokenHeaders },

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the planner of `academorix structure docs`: every tracked file under docs/ gets one decision (moves to its collection, is rescued to another home, merges into a duplicate, or is deleted), checked for collisions, as the reviewable map .generated/structure/docs.json.
+// Purpose: the planner of `academorix structure docs`: every tracked file under docs/ gets one decision (moves to its collection, is kept from a deleted folder, merges into a duplicate, or is deleted) unless its folder stays (the ADRs), checked for collisions, as the reviewable map .generated/structure/docs.json.
 // Boundary: pure; the caller passes the tracked paths and the committed map. A file already applied keeps its committed decision, so the map reads the same before, during and after the move.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
@@ -22,6 +22,10 @@ export function entryFor(path, cfg = defaults) {
   return null;
 }
 
+/** True for a file of a folder that stays where it is (docs/adr): it has no decision in the map. */
+export const staysPut = (path, cfg = defaults) =>
+  path.startsWith(`${cfg.DOCS_ROOT}/`) && Object.hasOwn(cfg.STAYS ?? {}, path.split("/")[1]);
+
 /** The collection (first folder under docs/) an old path belongs to. */
 export const collectionOf = (path) => path.split("/")[1];
 
@@ -35,7 +39,7 @@ export function buildDocsPlan({ tracked, committed = null, cfg = defaults }) {
   const files = {};
   const problems = [];
   for (const p of tracked) {
-    if (!p.startsWith(`${cfg.DOCS_ROOT}/`)) continue;
+    if (!p.startsWith(`${cfg.DOCS_ROOT}/`) || staysPut(p, cfg)) continue;
     const e = entryFor(p, cfg);
     if (e) files[p] = e;
     else problems.push(`unclassified (add its folder to docs-homes.config.mjs): ${p}`);
@@ -84,10 +88,14 @@ export function buildDocsPlan({ tracked, committed = null, cfg = defaults }) {
   const total = (k) => Object.values(collections).reduce((n, c) => n + c[k], 0);
   return {
     area: "docs",
-    note: "Window B (ACA-2841): the root docs/ folder moves into apps/docs/src/internal, a collection the public Help Centre build excludes; docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except what a tool or a test reads; duplicates merge. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
+    note: "Window B (ACA-2841): the root docs/ folders move into apps/docs/src/internal, a collection the public Help Centre build excludes, except docs/adr, which stays (repo-level decision records cited by path); docs/plans and docs/history are deleted (Linear holds the plans, git keeps the history) except the files live code, a test, an ADR or an AGENTS.md references, which are kept in the internal collection; duplicates merge. Nothing that is public today changes. A reference to a deleted document is written <removedAt>:<path>, which git show reads.",
     removedAt: cfg.REMOVED_AT,
     internalRoot: cfg.INTERNAL_ROOT,
     publicRoot: cfg.PUBLIC_ROOT,
+    stays: Object.entries(cfg.STAYS ?? {}).map(([folder, why]) => ({
+      folder: `${cfg.DOCS_ROOT}/${folder}`,
+      why,
+    })),
     summary: {
       files: Object.keys(sorted).length,
       moved: total("moved"),
@@ -98,7 +106,12 @@ export function buildDocsPlan({ tracked, committed = null, cfg = defaults }) {
     collections: Object.fromEntries(
       Object.entries(collections).sort(([a], [b]) => (a < b ? -1 : 1)),
     ),
-    rescues: cfg.RESCUES.map((r) => ({ from: r.from, to: r.to, why: r.why })),
+    rescues: cfg.RESCUES.map((r) => ({
+      from: r.from,
+      to: r.to,
+      why: r.why,
+      referencedBy: r.referencedBy ?? [],
+    })),
     merges: cfg.MERGES.map((m) => ({ from: m.from, into: m.into, why: m.why })),
     files: sorted,
   };

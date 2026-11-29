@@ -1,10 +1,10 @@
 // Academorix file contract:
-// Purpose: the decisions of `academorix structure docs` (Window B, ACA-2841): which root docs/ folder becomes which collection of apps/docs/src, what is deleted, what is rescued from the deleted folders because a tool or a test reads it, and which files merge into another.
+// Purpose: the decisions of `academorix structure docs` (Window B, ACA-2841): which root docs/ folder becomes which internal collection of apps/docs/src, which folders stay where they are (the ADRs), what is deleted, which files of the deleted folders are kept because live code, a test, an ADR or an AGENTS.md references them, and which files merge into another.
 // Boundary: data only; the planner (core/structure/docs-plan.function.mjs) turns it and the tracked tree into .generated/structure/docs.json.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md (structure commands)
 
-/** The folder that is emptied. */
+/** The folder whose files move (the folders in STAYS keep their place in it). */
 export const DOCS_ROOT = "docs";
 
 /** The internal collection: read in the repository, never part of the public Help Centre build. */
@@ -20,12 +20,14 @@ export const PUBLIC_ROOT = "apps/docs/content/docs";
 export const REMOVED_AT = "cbc6fc6270";
 
 /**
- * Every root docs/ folder that moves, as an internal collection, with what it holds. No root folder is public Help
- * Centre content: docs/guides/README.md says the pilot guides are handed to academy staff and are not the Help Centre.
- * A folder that is in neither this table nor DELETED stops the planner, so a new folder needs a decision here first.
+ * Every root docs/ folder that moves, as an internal collection, with what it holds. No root folder is served publicly
+ * today and none becomes public: the Help Centre is `apps/docs/content/docs`, the legal pages of the landing are
+ * generated into TypeScript modules from docs/policies/legal (the markdown itself is never served), and
+ * docs/guides/README.md says the pilot guides are handed to academy staff and are not the Help Centre. A restructure
+ * never changes what is public (apps/docs/scripts/public-pages.test.mjs pins it).
+ * A folder that is in none of this table, STAYS and DELETED stops the planner, so a new folder needs a decision first.
  */
 export const INTERNAL_COLLECTIONS = {
-  adr: "architecture decision records",
   api: "the generated API catalogues (actions, events, measures, add-ons, residency) and the release baseline",
   blueprints: "generic how-tos that are not Academorix-specific",
   "domain-connect": "the Domain Connect template for custom domains",
@@ -42,43 +44,81 @@ export const INTERNAL_COLLECTIONS = {
   standards: "engineering, UI and content standards",
 };
 
+/**
+ * Folders of docs/ that do not move. The ADRs are repo-level decision records cited by their path from code, from
+ * AGENTS.md files and from Linear (CTO ruling, 29 Nov, ACA-2841): they stay at docs/adr. Text inside a stay folder
+ * still has its references to moved files rewritten, so its links keep resolving.
+ */
+export const STAYS = {
+  adr: "architecture decision records: cited by path from code, AGENTS.md and Linear",
+};
+
 /** Folders that are deleted: Linear is their home and git keeps their history. */
 export const DELETED = ["plans", "history"];
 
 /**
- * Files and folders of the deleted folders that are not plans or history: a tool reads or writes them, or a test pins
- * them. Each moves to the home its kind belongs in; a folder entry covers every file under it.
+ * Files and folders of the deleted folders that are kept, because live code, a test, an ADR or an AGENTS.md names them
+ * (CTO ruling, 29 Nov, ACA-2841): everything else in docs/plans and docs/history is deleted, the plans live in Linear.
+ * A kept file goes to the internal collection, never to a public one. A folder entry covers every file under it.
+ * `referencedBy` names, for every entry, the files that read or pin it (the build record of the wave lists them again,
+ * and docs-plan.test.mjs checks that each of them exists and names the new home).
  */
 export const RESCUES = [
   {
     from: "docs/plans/member-standard-maps",
-    to: "packages/academorix/cli/src/config/structure/member-standard-maps",
-    why: "tool data: structure check-maps, move-unit, move-wave, module-readmes and product-move read the module maps",
+    to: `${INTERNAL_ROOT}/standards/member-standard-maps`,
+    why: "tool data: structure check-maps, move-unit, move-wave, module-readmes, unit-check, propose-map and product-move read the module maps",
+    referencedBy: [
+      "packages/academorix/cli/src/scripts/structure/check-maps.script.mjs",
+      "packages/academorix/cli/src/scripts/structure/module-readmes.script.mjs",
+      "packages/academorix/cli/src/scripts/structure/move-unit.script.mjs",
+      "packages/academorix/cli/src/scripts/structure/move-wave.script.mjs",
+      "packages/academorix/cli/src/scripts/structure/product-move.script.mjs",
+      "packages/academorix/cli/src/scripts/structure/propose-map.script.mjs",
+      "packages/academorix/cli/src/scripts/structure/unit-check.script.mjs",
+      "packages/academorix/cli/__tests__/structure/check-maps.test.mjs",
+      "packages/academorix/cli/__tests__/structure/unit-check.test.mjs",
+    ],
   },
   {
     from: "docs/plans/member-standard-2026-11.md",
     to: `${INTERNAL_ROOT}/standards/member-standard-2026-11.md`,
-    why: "the unit standard (version 2): the governing contract the file-contract headers name",
+    why: "the unit standard (version 2): the governing contract the file-contract headers of the services and CLI name",
+    referencedBy: [
+      "packages/academorix/cli/src/core/structure/move-engine.function.mjs",
+      "packages/academorix/cli/src/core/api/encore-databases.function.mjs",
+      "packages/academorix/cli/src/scripts/structure/unit-check.script.mjs",
+      "packages/academorix/cli/__tests__/structure/move-engine.test.mjs",
+      "packages/academorix/cli/__tests__/api/encore-databases.test.mjs",
+      "services/platform/support/src/contracts/testing/test-world.ts",
+    ],
   },
   {
     from: "docs/plans/member-standard-inventory-2026-11.md",
     to: `${INTERNAL_ROOT}/standards/member-standard-inventory-2026-11.md`,
     why: "the counts the unit standard cites; `units inventory --doc` writes its tables",
+    referencedBy: [
+      "AGENTS.md",
+      "packages/academorix/cli/src/scripts/structure/unit-inventory.script.mjs",
+    ],
   },
   {
     from: "docs/plans/structure-inventory.md",
     to: `${INTERNAL_ROOT}/standards/structure-inventory.md`,
-    why: "written by `structure inventory`, the read-only layout scan docs/standards/repository.md names",
+    why: "written by `structure inventory`, the read-only layout scan the repository standard names",
+    referencedBy: ["packages/academorix/cli/src/scripts/structure/structure-inventory.script.mjs"],
   },
   {
     from: "docs/plans/mobile-parity-screenshot-list-2026-11-17.md",
     to: `${INTERNAL_ROOT}/specs/050-mobile-e2e/mobile-parity-screenshot-list-2026-11-17.md`,
     why: "written by apps/mobile scripts/parity-list.mjs from the route inventory of spec 050",
+    referencedBy: ["apps/mobile/scripts/parity-list.mjs"],
   },
   {
     from: "docs/plans/landing-analytics-audit-2026-11-17.md",
     to: `${INTERNAL_ROOT}/security/landing-analytics-audit-2026-11-17.md`,
     why: "a privacy audit that apps/landing scripts/landing-ui-pins.test.mjs pins (row F3, its residual risk)",
+    referencedBy: ["apps/landing/scripts/landing-ui-pins.test.mjs"],
   },
 ];
 

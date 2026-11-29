@@ -138,7 +138,6 @@ const CAPABILITY_WRITES: [string, Call][] = [
           bedrock: false,
           platformDefault: null,
           byCapability: {},
-          bedrockModel: null,
           bedrockRegion: null,
           reason,
         },

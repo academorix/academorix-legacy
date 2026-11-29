@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  BEDROCK_MODEL,
-  BEDROCK_MODELS,
   BEDROCK_REGION,
   BEDROCK_REGIONS,
+  MODEL_TIER_DEFAULT,
   bedrockOffered,
 } from "./bedrock-policy";
 import { BEDROCK_NOTICE_FROM } from "./provider-policy";
@@ -18,23 +17,27 @@ import {
   switchRefusal,
   switchVersion,
   switchWrites,
+  tierOutOfRegion,
+  tierWriteRefusal,
   type OpsProviderSwitch,
   type SwitchInput,
+  type TierModels,
 } from "./provider-switch";
 
 /*
  * ACA-1386: the Ops provider switch's rules, pure. Bedrock can't be switched on while the AI notice
- * does not name it; the model and Region must be on the ACA-1383 allow-list; the writes come in a
- * safe order; the audit diff carries ids and enums only.
+ * does not name it; the Region must be on the ACA-1383 allow-list and offer every model tier's
+ * model (ACA-2616); the writes come in a safe order; the audit diff carries ids and enums only.
  */
 
 const OFF: OpsProviderSwitch = {
   bedrock: false,
   platformDefault: null,
   byCapability: {},
-  bedrockModel: null,
   bedrockRegion: null,
 };
+/** The tiers' defaults (Kimi K2.5, GLM-5, GLM-4.7 Flash), all offered in eu-north-1. */
+const TIERS: TierModels = { ...MODEL_TIER_DEFAULT };
 const OLD_NOTICE = "2026-11-11.1"; // names the Claude API (US) only
 const NOTICE = BEDROCK_NOTICE_FROM; // the first that names Amazon Bedrock
 
@@ -49,7 +52,7 @@ describe("the stored switch", () => {
         { key: "ai.provider.bedrock", value: true },
         { key: "ai.provider.default", value: "bedrock" },
         { key: "ai.provider.byCapability", value: '{"assistant.web":"anthropic","x":"gpt"}' },
-        { key: "ai.bedrock.model", value: " zai.glm-5 " },
+        { key: "ai.model.main", value: "zai.glm-5" },
         { key: "ai.bedrock.region", value: "" },
         { key: "ai.engine", value: true },
       ]),
@@ -57,7 +60,6 @@ describe("the stored switch", () => {
       bedrock: true,
       platformDefault: "bedrock",
       byCapability: { "assistant.web": "anthropic" },
-      bedrockModel: "zai.glm-5",
       bedrockRegion: null,
     });
     // An override of "true" as text, or a typo in the default, is not on.
@@ -81,15 +83,21 @@ describe("the stored switch", () => {
 
 describe("switching Bedrock on needs the AI notice to name it", () => {
   it("is refused while the notice names the Claude API only", () => {
-    expect(switchProblems({ ...OFF, bedrock: true }, OLD_NOTICE)).toEqual(["bedrock_notice_first"]);
-    expect(switchProblems({ ...OFF, bedrock: true }, null)).toEqual(["bedrock_notice_first"]);
-    expect(switchProblems({ ...OFF, bedrock: true }, "garbled")).toEqual(["bedrock_notice_first"]);
-    expect(switchRefusal("bedrock_notice_first", OFF).code).toBe("ai_bedrock_notice_first");
+    expect(switchProblems({ ...OFF, bedrock: true }, OLD_NOTICE, TIERS)).toEqual([
+      "bedrock_notice_first",
+    ]);
+    expect(switchProblems({ ...OFF, bedrock: true }, null, TIERS)).toEqual([
+      "bedrock_notice_first",
+    ]);
+    expect(switchProblems({ ...OFF, bedrock: true }, "garbled", TIERS)).toEqual([
+      "bedrock_notice_first",
+    ]);
+    expect(switchRefusal("bedrock_notice_first", OFF, TIERS).code).toBe("ai_bedrock_notice_first");
   });
 
   it("is allowed once the notice names Bedrock", () => {
-    expect(switchProblems({ ...OFF, bedrock: true }, NOTICE)).toEqual([]);
-    expect(switchProblems({ ...OFF, bedrock: true }, "2027-01-01.1")).toEqual([]);
+    expect(switchProblems({ ...OFF, bedrock: true }, NOTICE, TIERS)).toEqual([]);
+    expect(switchProblems({ ...OFF, bedrock: true }, "2027-01-01.1", TIERS)).toEqual([]);
   });
 
   it("never stops the rest of the switch while Bedrock stays off", () => {
@@ -98,46 +106,86 @@ describe("switching Bedrock on needs the AI notice to name it", () => {
       platformDefault: "bedrock",
       byCapability: { "assistant.web": "anthropic" },
     };
-    expect(switchProblems(rest, OLD_NOTICE)).toEqual([]);
+    expect(switchProblems(rest, OLD_NOTICE, TIERS)).toEqual([]);
   });
 });
 
-describe("the ACA-1383 allow-list", () => {
-  it("refuses a model or a Region that is not on it, whether Bedrock is on or not", () => {
+describe("the ACA-1383 allow-list and the model tiers (ACA-2616)", () => {
+  it("refuses a Region that is not on it, whether Bedrock is on or not", () => {
     for (const bedrock of [false, true]) {
-      expect(
-        switchProblems({ ...OFF, bedrock, bedrockModel: "anthropic.claude-x" }, NOTICE),
-      ).toEqual(["model_refused"]);
       // A Region we know of but where nothing is offered is refused too.
-      expect(switchProblems({ ...OFF, bedrock, bedrockRegion: "me-central-1" }, NOTICE)).toEqual([
-        "region_refused",
-      ]);
-      expect(switchProblems({ ...OFF, bedrock, bedrockRegion: "ap-south-1" }, NOTICE)).toEqual([
-        "region_refused",
-      ]);
+      expect(
+        switchProblems({ ...OFF, bedrock, bedrockRegion: "me-central-1" }, NOTICE, TIERS),
+      ).toEqual(["region_refused"]);
+      expect(
+        switchProblems({ ...OFF, bedrock, bedrockRegion: "ap-south-1" }, NOTICE, TIERS),
+      ).toEqual(["region_refused"]);
     }
-    expect(switchRefusal("model_refused", { ...OFF, bedrockModel: "x.y" })).toMatchObject({
+    expect(
+      switchRefusal("region_refused", { ...OFF, bedrockRegion: "us-east-9" }, TIERS),
+    ).toMatchObject({ code: "ai_bedrock_region_refused" });
+  });
+
+  it("allows the default Region, and refuses one that does not offer every tier's model", () => {
+    expect(switchProblems(OFF, NOTICE, TIERS)).toEqual([]);
+    expect(switchProblems({ ...OFF, bedrockRegion: BEDROCK_REGION }, NOTICE, TIERS)).toEqual([]);
+    for (const region of BEDROCK_REGIONS) {
+      const all = Object.values(TIERS).every((m) => m !== null && bedrockOffered(m, region));
+      const p = switchProblems({ ...OFF, bedrockRegion: region }, NOTICE, TIERS);
+      expect(p, region).toEqual(all ? [] : ["tier_not_in_region"]);
+    }
+    // The US Regions offer GLM-5 only: Kimi (deep) and GLM-4.7 Flash (fast) are not there.
+    expect(tierOutOfRegion(TIERS, "us-east-1")).toBe("deep");
+    expect(
+      tierOutOfRegion(
+        {
+          deep: "zai.glm-5",
+          main: "zai.glm-5",
+          fast: "zai.glm-4.7-flash",
+          vision: "moonshotai.kimi-k2.5",
+        },
+        "us-east-1",
+      ),
+    ).toBe("fast");
+    expect(tierOutOfRegion(TIERS, "eu-north-1")).toBeNull();
+    // A tier whose stored value is refused (null) holds every Region change.
+    expect(tierOutOfRegion({ ...TIERS, main: null }, "eu-north-1")).toBe("main");
+    const r = switchRefusal("tier_not_in_region", { ...OFF, bedrockRegion: "us-east-1" }, TIERS);
+    expect(r.code).toBe("ai_bedrock_model_not_in_region");
+    expect(r.message).toMatch(
+      /^the deep tier: Bedrock model moonshotai\.kimi-k2\.5 is not offered in us-east-1/,
+    );
+  });
+});
+
+describe("a tier flag through the Ops flag door (Ops → Flags → AI model tiers)", () => {
+  it("allows a tier's own models offered in the Region, and its default (removing the override)", () => {
+    expect(tierWriteRefusal("ai.model.main", "minimax.minimax-m2.5", "eu-north-1")).toBeNull();
+    expect(tierWriteRefusal("ai.model.deep", "zai.glm-5", "")).toBeNull();
+    expect(tierWriteRefusal("ai.model.fast", null, "eu-north-1")).toBeNull();
+    // GLM-5 is offered in the US: the main tier may stay on it there.
+    expect(tierWriteRefusal("ai.model.main", "zai.glm-5", "us-east-1")).toBeNull();
+  });
+
+  it("refuses a model off the tier's list, or one not offered (so not priced) in the Region", () => {
+    expect(tierWriteRefusal("ai.model.fast", "zai.glm-5", "eu-north-1")).toMatchObject({
       code: "ai_bedrock_model_refused",
     });
-    expect(switchRefusal("region_refused", { ...OFF, bedrockRegion: "us-east-9" })).toMatchObject({
-      code: "ai_bedrock_region_refused",
+    // gpt-oss-20b is on the fast list but has no offer anywhere until it is priced.
+    expect(tierWriteRefusal("ai.model.fast", "openai.gpt-oss-20b", "eu-north-1")).toEqual({
+      code: "ai_bedrock_model_not_in_region",
+      message:
+        "the fast tier: Bedrock model openai.gpt-oss-20b is not offered in eu-north-1: it runs in no Region only",
+    });
+    expect(tierWriteRefusal("ai.model.deep", "moonshotai.kimi-k2.5", "us-west-2")).toMatchObject({
+      code: "ai_bedrock_model_not_in_region",
     });
   });
 
-  it("allows the defaults (empty) and every offer, and refuses a model outside its Regions", () => {
-    expect(switchProblems(OFF, NOTICE)).toEqual([]);
-    expect(
-      switchProblems(
-        { ...OFF, bedrockModel: BEDROCK_MODEL, bedrockRegion: BEDROCK_REGION },
-        NOTICE,
-      ),
-    ).toEqual([]);
-    for (const model of BEDROCK_MODELS)
-      for (const region of BEDROCK_REGIONS) {
-        const p = switchProblems({ ...OFF, bedrockModel: model, bedrockRegion: region }, NOTICE);
-        expect(p).toEqual(bedrockOffered(model, region) ? [] : ["model_not_in_region"]);
-      }
-    expect(switchRefusal("model_not_in_region", OFF).code).toBe("ai_bedrock_model_not_in_region");
+  it("leaves every other key, and a non-text value, to config's own checks", () => {
+    expect(tierWriteRefusal("ai.engine", false, "eu-north-1")).toBeNull();
+    expect(tierWriteRefusal("ai.anthropic.model", "x", "eu-north-1")).toBeNull();
+    expect(tierWriteRefusal("ai.model.main", 5, "eu-north-1")).toBeNull();
   });
 });
 
@@ -145,7 +193,7 @@ describe("the other values", () => {
   it("refuses a malformed per-capability map or too many entries", () => {
     const bad = (byCapability: Record<string, string>) => {
       const s: SwitchInput = { ...OFF, byCapability };
-      return switchProblems(s, NOTICE);
+      return switchProblems(s, NOTICE, TIERS);
     };
     expect(bad({ "Assistant.Web": "anthropic" })).toEqual(["capability_invalid"]);
     expect(bad({ "assistant.web": "gpt" })).toEqual(["capability_invalid"]);
@@ -158,14 +206,15 @@ describe("the other values", () => {
 
   it("refuses a platform default that is not a provider", () => {
     const s: SwitchInput = { ...OFF, platformDefault: "openai" };
-    expect(switchProblems(s, NOTICE)).toEqual(["default_invalid"]);
+    expect(switchProblems(s, NOTICE, TIERS)).toEqual(["default_invalid"]);
   });
 
-  it("trims a write body: an empty model or Region means the default", () => {
-    expect(switchOf({ ...OFF, bedrockModel: "  ", bedrockRegion: " eu-north-1 " })).toEqual({
+  it("trims a write body: an empty Region means the default", () => {
+    expect(switchOf({ ...OFF, bedrockRegion: " eu-north-1 " })).toEqual({
       ...OFF,
       bedrockRegion: "eu-north-1",
     });
+    expect(switchOf({ ...OFF, bedrockRegion: "  " })).toEqual(OFF);
   });
 });
 
@@ -189,15 +238,16 @@ describe("the writes and the audit diff", () => {
       bedrock: true,
       platformDefault: "bedrock",
       byCapability: { "assistant.web": "anthropic" },
-      bedrockModel: BEDROCK_MODEL,
       bedrockRegion: BEDROCK_REGION,
     };
     const up = switchWrites(OFF, on).map((w) => w.key);
     expect(up.at(-1)).toBe("ai.provider.bedrock");
-    expect(up).toHaveLength(5);
+    expect(up).toHaveLength(4);
     const down = switchWrites(on, OFF);
     expect(down[0]).toEqual({ key: "ai.provider.bedrock", value: false });
-    expect(down).toHaveLength(5);
+    expect(down).toHaveLength(4);
+    // The tier flags are never the switch's (they are set on Ops → Flags).
+    expect(SWITCH_KEYS.some((k) => k.startsWith("ai.model."))).toBe(false);
   });
 
   it("audits ids and enums only, one line per changed flag", () => {

@@ -42,7 +42,9 @@ flag allows a per-user override.
 | `ai.agent.turnTokenCap` | Operator, global only | Lower it to cut the tokens one question may use (default 60000). |
 | `ai.anthropic.model` | Operator, global only, **owner decides** | Changes the model id. Run the model check first. |
 | `ai.anthropic.inferenceGeo` | Operator, global only, **owner decides** | `us` by owner decision. Never change it to work around an incident. |
-| `ai.provider.bedrock`, `ai.provider.default`, `ai.provider.byCapability`, `ai.bedrock.model` / `.smallModel` / `.region` | Operator, global only, **owner decides** | Bedrock off by default. When on, it runs Z.ai GLM-5 in eu-north-1 only (model and Region locked; anything else is refused). No web search, vision or prompt caching there. Not an incident fallback (`docs/AI.md` §11). |
+| `ai.provider.bedrock`, `ai.provider.default`, `ai.provider.byCapability`, `ai.bedrock.region` | Operator, global only, **owner decides** | Bedrock off by default. When on, it runs the model tiers in eu-north-1 (models and Region locked to allow-lists; anything else is refused). No web search, vision or prompt caching there. Not an incident fallback (`docs/AI.md` §11). |
+| `ai.model.deep` / `.main` / `.fast` (Ops → Flags → AI model tiers) | Operator, global only, **owner decides** | Which Bedrock model each tier runs (deep: Kimi K2.5 or GLM-5; main: GLM-5, MiniMax M2.5 or Kimi K2.5; fast: GLM-4.7 Flash, MiniMax M2.5, or gpt-oss-20b once priced). A throttled or failing model moves once to its tier's fallback by itself (fast: GLM-4.7 Flash → MiniMax M2.5). To take a misbehaving model out, set its tier to another allowed model. From 2027-01-29 Ops warns beside any tier still on GLM-4.7 Flash (end of life 2027-03-30). |
+| `ai.fallback.crossProvider` (Ops → Flags) | Operator, global only | On by default: a call that failed on the provider's side may run once more on the other provider (Bedrock ↔ Claude API), only where the legal text in force names it. Off: no call moves between providers (the model fallback inside Bedrock still runs). |
 | Planned flags (phases 2 and 3) | Operator | `ai.helpDocs`, `ai.webSearch` + `ai.webSearch.allowedDomains`, `ai.workflows.coachBrief` / `familyWeekly` / `termReports`, `ai.studio.agent`, `ai.promptCaching`, `ai.routing.smallModel`. Each can be switched off on its own once it lands. |
 | Rollback | On-call, `incident.md` §3 | For a bad prompt or code release. |
 
@@ -52,6 +54,54 @@ Fixed in code (a change needs a deploy): 20 calls a minute per person, 600 an ho
 **Model check:** a Platform Operator can run `POST /ai/operator/check-models`. It makes one tiny call per
 configured provider and reports `callable`, `key_rejected`, `no_credit`, `not_callable`, `not_configured`
 or `failed`. Settings → AI shows the last result. No academy data is sent.
+
+**Model tiers: staging smoke check** (ACA-2616). After a staging roll that changes the tiers, the
+Bedrock key or the IAM policy, a Platform Operator runs `POST /ai/operator/tier-smoke`. It calls every
+model on any tier's allow-list once, through the engine's real Bedrock path (the model's adapter, the
+Region in effect, the platform's `BedrockApiKey`), with the fixed prompt "ping" and no academy data,
+and answers per model `pass`, `fail` (with `key_rejected`, `no_credit`, `not_callable` or `failed`, the
+HTTP status and the provider's error type, never its text) or `skipped` (`not_offered`: no offer, so no
+price, in the Region; such a model is never called), plus each tier's model in effect and its fallback.
+`pass: true` means every tier has a model and every model in effect, and every offered fallback, passed.
+It is not metered (no `ai_usage` row, no credit) and records each outcome for the provider health line
+and the fallback. It needs `ai.engine` on and the Bedrock secret set, not `ai.provider.bedrock`; it
+obeys the AI route gate (legal v1.0: Bedrock in eu-north-1 only) in every environment. Three runs per
+operator per 10 minutes.
+
+**"Academorix AI is stopped: legal version … has no approved list"** (`ai_route_legal_version_unknown`):
+the legal version in force (`LEGAL_VERSION`) has no entry in `LEGAL_AI_ROUTES`
+(`services/platform/ai/bedrock-route-gate.ts`), so every AI call fails closed. Add the version's
+approved provider and Region list, exactly as its approved text names them, and deploy. A refusal
+naming a Region or an inference location (`ai_bedrock_route_region_refused`, `ai_claude_route_refused`)
+means a flag points outside what the legal text names: put `ai.bedrock.region` back to eu-north-1 or
+`ai.anthropic.inferenceGeo` back to `us`.
+
+How to run it, from the repo root (an operator's own session token, copied from the signed-in Ops
+console after a fresh second factor; never paste it into a file or a chat):
+
+```bash
+cd ~/Projects/figentra/products/academorix-legacy
+read -rs ACADEMORIX_OPS_TOKEN && export ACADEMORIX_OPS_TOKEN
+ACADEMORIX_API_URL=https://<staging API host> node tools/scripts/ai-tier-smoke.mjs
+unset ACADEMORIX_OPS_TOKEN
+```
+
+The script prints one line per model and exits 0 when the run passes, 1 when it does not, 2 on a
+request error. A `fail` with `not_callable` and HTTP 403 (`AccessDeniedException`) means the IAM user
+behind `BedrockApiKey` lacks that model or the `bedrock-mantle` actions (`infra/platform`
+`bedrock-access-stack.ts`, deployed through `infra-platform.yml`); 404 means the model is not served on
+Mantle in that Region.
+
+The probe is text only, so Kimi K2.5 is checked for the vision tier as a text call (key, access and
+model); no image is ever sent by the smoke check. The vision tier's fallback in the report is GLM-5,
+which answers without the image.
+
+After the first passing run on staging, narrow the IAM grant: the `MantleInference` statement allows
+`bedrock-mantle:CreateInference` on `arn:aws:bedrock-mantle:eu-north-1:<account>:project/*` (still
+pinned to the Region and the account) until the default project's exact ARN is confirmed. Read it from
+the passing call (CloudTrail `CreateInference` event's resource on the staging account), replace the
+wildcard in `bedrock-access-stack.ts` with that exact ARN, update its stack test, and roll it through
+`infra-platform.yml`.
 
 ## 3. Incidents
 

@@ -40,19 +40,42 @@ describe("flagValueProblem", () => {
       "claude-" + "a".repeat(200),
     ])
       expect(flagValueProblem(a, bad), bad).not.toBeNull();
-    const b = def("ai.bedrock.model");
-    // Bedrock runs GLM-5 only (bedrock-policy.ts): that id or empty (= GLM-5); nothing else.
-    expect(flagValueProblem(b, "zai.glm-5")).toBeNull();
-    expect(flagValueProblem(b, "")).toBeNull();
+    // Each Bedrock tier takes its own allow-list only (bedrock-offers.ts MODEL_TIER_ALLOW), or
+    // empty (= the tier's default); a model of another tier is refused at the door.
+    const deep = def("ai.model.deep");
+    const main = def("ai.model.main");
+    const fast = def("ai.model.fast");
+    const vision = def("ai.model.vision");
+    for (const ok of ["moonshotai.kimi-k2.5", "zai.glm-5", ""])
+      expect(flagValueProblem(deep, ok), ok).toBeNull();
+    for (const ok of ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5", ""])
+      expect(flagValueProblem(main, ok), ok).toBeNull();
+    // MiniMax M2.5 is on the fast list too (ACA-2616 r3: the fast tier's fallback).
+    for (const ok of ["zai.glm-4.7-flash", "minimax.minimax-m2.5", "openai.gpt-oss-20b", ""])
+      expect(flagValueProblem(fast, ok), ok).toBeNull();
+    // The vision tier takes Kimi K2.5 only (the one allow-listed model that reads images).
+    for (const ok of ["moonshotai.kimi-k2.5", ""])
+      expect(flagValueProblem(vision, ok), ok).toBeNull();
+    for (const bad of [
+      "zai.glm-5",
+      "minimax.minimax-m2.5",
+      "zai.glm-4.7-flash",
+      "openai.gpt-oss-20b",
+    ])
+      expect(flagValueProblem(vision, bad), bad).not.toBeNull();
     for (const bad of [
       "eu.anthropic.claude-sonnet-5-5",
       "anthropic.claude-3-haiku-20240307-v1:0",
       "claude-sonnet-5-5",
       "zai.glm-5.1",
+      "openai.gpt-oss-20b-1:0",
     ])
-      expect(flagValueProblem(b, bad), bad).not.toBeNull();
+      for (const d of [deep, main, fast, vision])
+        expect(flagValueProblem(d, bad), bad).not.toBeNull();
+    expect(flagValueProblem(deep, "zai.glm-4.7-flash")).not.toBeNull();
+    expect(flagValueProblem(main, "openai.gpt-oss-20b")).not.toBeNull();
+    expect(flagValueProblem(fast, "zai.glm-5")).not.toBeNull();
     // A small model may be unset.
-    expect(flagValueProblem(def("ai.bedrock.smallModel"), "")).toBeNull();
     expect(flagValueProblem(def("ai.anthropic.smallModel"), "")).toBeNull();
   });
 

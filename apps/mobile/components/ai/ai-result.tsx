@@ -1,4 +1,4 @@
-import type { AiFailure } from "@academorix/api";
+import type { AiFailure, AiNotice } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
 import { RotateCcw, Share2 } from "lucide-react-native";
@@ -35,8 +35,14 @@ export const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   notFound: "mobile.ai.error.notFound",
   unavailable: "mobile.ai.error.unavailable",
   noConsent: "mobile.ai.error.noConsent",
+  imageConsent: "mobile.ai.error.imageConsent",
   refused: "mobile.ai.error.refused",
   generic: "mobile.ai.error.generic",
+};
+
+/** Each notice an answer can carry (Idris r2: the image was not read), as one catalog key. */
+export const NOTICE_KEY: Record<AiNotice, AcademorixMessageKey> = {
+  ai_image_not_read: "mobile.ai.notice.imageNotRead",
 };
 
 export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () => void }) {

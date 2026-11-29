@@ -11,41 +11,42 @@
  *   platformDefault  `ai.provider.default` ("anthropic" | "bedrock"); null = no override, so the
  *                    environment's default applies (`environmentDefaultProvider`, ACA-2132).
  *   byCapability     `ai.provider.byCapability`, product capability → provider; empty = none.
- *   bedrockModel     `ai.bedrock.model`; null = the default (GLM-5).
  *   bedrockRegion    `ai.bedrock.region`; null = the default (eu-north-1).
  *
- * The model and the Region must be on the ACA-1383 allow-list (bedrock-policy.ts `BEDROCK_OFFERS`)
- * and the model must be offered in that Region, whether Bedrock is on or not: a value the engine
- * would refuse on every call is refused when it is saved instead. There is no second spend cap
- * here: spend stays ACA-2132's budget.
+ * The Bedrock models are the tier flags (`ai.model.deep` / `.main` / `.fast`, ACA-2616, and
+ * `ai.model.vision`, Idris r2), set
+ * on Ops → Flags, not here. The Region must be on the ACA-1383 allow-list (bedrock-policy.ts
+ * `BEDROCK_OFFERS`) and every tier's model in effect must be offered in it, whether Bedrock is on
+ * or not: a Region the engine would refuse for some tier on every call is refused when it is saved
+ * instead. There is no second spend cap here: spend stays ACA-2132's budget.
  *
  * The order of the writes is part of the rule: switching Bedrock OFF is written first and ON last,
- * so a half-applied change (one flag write failed) never runs Bedrock on a model, Region or
- * default the operator had not finished choosing.
+ * so a half-applied change (one flag write failed) never runs Bedrock on a Region or default the
+ * operator had not finished choosing.
  *
- * The Bedrock route gate (ACA-2523, bedrock-route-gate.ts): turning Bedrock on is also refused
- * unless the Region it would run in is eu-west-1 (Ireland) AND the legal version in force is 2.2
- * or later (`bedrockRouteProblems`). The switch is the one door for its flags: the operator
- * console's generic flag write refuses them (`switchOnlyWrite`), except switching Bedrock off.
+ * The AI route gate (ACA-2523, reshaped by ACA-2616 r3; bedrock-route-gate.ts): turning Bedrock on
+ * is also refused unless the legal text in force names the Region it would run in (legal v1.0 and
+ * v1.0.1: eu-north-1 only), and refused outright while the legal version in force has no approved
+ * list (`bedrockRouteProblems`). The switch is the one door for its flags: the operator console's
+ * generic flag write refuses them (`switchOnlyWrite`), except switching Bedrock off.
  */
 import type { ErrorCode } from "@academorix/domain";
 import { createHash } from "node:crypto";
 
 import {
-  bedrockModelFrom,
-  bedrockModelRefused,
   bedrockOffered,
   bedrockOfferRefused,
   bedrockRegionFrom,
   bedrockRegionRefused,
-  BEDROCK_MODEL,
+  tierModelFrom,
+  tierModelRefused,
+  tierProblem,
   BEDROCK_REGION,
+  MODEL_TIER_FLAG,
+  MODEL_TIERS,
+  type ModelTier,
 } from "./bedrock-policy";
-import {
-  BEDROCK_ROUTE_LEGAL_FIRST,
-  BEDROCK_ROUTE_REGION_REFUSED,
-  bedrockRouteRefusal,
-} from "./bedrock-route-gate";
+import { liveLegalVersion, routeOf, routeRefusal, routeRefusalOf } from "./bedrock-route-gate";
 import {
   byCapabilityFrom,
   CAPABILITY_KEY,
@@ -60,7 +61,6 @@ export type SwitchKey =
   | "ai.provider.bedrock"
   | "ai.provider.default"
   | "ai.provider.byCapability"
-  | "ai.bedrock.model"
   | "ai.bedrock.region";
 
 /** The flags the switch writes, in the order they are listed on the screen. */
@@ -68,9 +68,11 @@ export const SWITCH_KEYS: readonly SwitchKey[] = [
   "ai.provider.bedrock",
   "ai.provider.default",
   "ai.provider.byCapability",
-  "ai.bedrock.model",
   "ai.bedrock.region",
 ];
+
+/** Each tier's model in effect (the tier flags read through `tierModelFrom`; null = refused). */
+export type TierModels = Readonly<Record<ModelTier, string | null>>;
 
 /** The switch as stored: the global overrides of `SWITCH_KEYS` (null = no override). */
 export interface OpsProviderSwitch {
@@ -80,8 +82,6 @@ export interface OpsProviderSwitch {
   platformDefault: AiProviderId | null;
   /** `ai.provider.byCapability`: capability → provider (empty = none). */
   byCapability: Record<string, AiProviderId>;
-  /** `ai.bedrock.model`, or null for the default model. */
-  bedrockModel: string | null;
   /** `ai.bedrock.region`, or null for the default Region. */
   bedrockRegion: string | null;
 }
@@ -92,7 +92,7 @@ export interface SwitchFlagWrite {
   value: boolean | string | null;
 }
 
-/** One line of the audit diff: ids and enums only (a provider, a model id, a Region, a capability). */
+/** One line of the audit diff: ids and enums only (a provider, a Region, a capability). */
 export interface SwitchChange {
   field: SwitchKey;
   before: boolean | string | null;
@@ -111,11 +111,10 @@ export type SwitchInput = Omit<OpsProviderSwitch, "platformDefault" | "byCapabil
 /** Why a switch is refused (a stable code each; `switchRefusal` words it). */
 export type SwitchProblem =
   | "bedrock_notice_first"
-  | "bedrock_region_not_ireland"
-  | "bedrock_legal_first"
-  | "model_refused"
+  | "bedrock_region_not_approved"
+  | "legal_version_unknown"
   | "region_refused"
-  | "model_not_in_region"
+  | "tier_not_in_region"
   | "default_invalid"
   | "capability_invalid";
 
@@ -132,7 +131,6 @@ export function switchFromOverrides(
     bedrock: v.get("ai.provider.bedrock") === true,
     platformDefault: providerOf(v.get("ai.provider.default")),
     byCapability: byCapabilityFrom(typeof byCapability === "string" ? byCapability : ""),
-    bedrockModel: text(v.get("ai.bedrock.model")),
     bedrockRegion: text(v.get("ai.bedrock.region")),
   };
 }
@@ -149,7 +147,6 @@ function valuesOf(s: OpsProviderSwitch): Record<SwitchKey, boolean | string | nu
     "ai.provider.bedrock": s.bedrock,
     "ai.provider.default": s.platformDefault,
     "ai.provider.byCapability": byCapabilityText(s.byCapability) || null,
-    "ai.bedrock.model": text(s.bedrockModel),
     "ai.bedrock.region": text(s.bedrockRegion),
   };
 }
@@ -166,22 +163,31 @@ export function switchVersion(s: OpsProviderSwitch): string {
     .slice(0, 16);
 }
 
+/** The first tier whose model in effect is not offered in `region` (or refused), else null. */
+export function tierOutOfRegion(tiers: TierModels, region: string): ModelTier | null {
+  for (const t of MODEL_TIERS) {
+    const m = tiers[t];
+    if (m === null || tierProblem(t, m, region) !== null) return t;
+  }
+  return null;
+}
+
 /**
  * What is wrong with `next`, in the order the screen shows it (empty = it may be saved).
- * `noticeVersion` is the AI notice in force (`AI_NOTICE_VERSION`).
+ * `noticeVersion` is the AI notice in force (`AI_NOTICE_VERSION`); `tiers` each tier's model in
+ * effect (the Region must offer every one of them).
  */
 export function switchProblems(
   next: SwitchInput,
   noticeVersion: string | null | undefined,
+  tiers: TierModels,
 ): SwitchProblem[] {
   const problems: SwitchProblem[] = [];
   if (next.bedrock && !noticeNamesBedrock(noticeVersion)) problems.push("bedrock_notice_first");
-  const model = bedrockModelFrom(next.bedrockModel);
   const region = bedrockRegionFrom(next.bedrockRegion);
-  if (model === null) problems.push("model_refused");
   if (region === null) problems.push("region_refused");
-  if (model !== null && region !== null && !bedrockOffered(model, region))
-    problems.push("model_not_in_region");
+  if (region !== null && tierOutOfRegion(tiers, region) !== null)
+    problems.push("tier_not_in_region");
   if (next.platformDefault !== null && providerOf(next.platformDefault) === null)
     problems.push("default_invalid");
   const entries = Object.entries(next.byCapability);
@@ -194,17 +200,19 @@ export function switchProblems(
 }
 
 /**
- * The Bedrock route gate (ACA-2523): what stops `next` from turning Bedrock on, given the legal
- * version in force (`liveLegalVersion()`). Empty while Bedrock stays off, so the rest of the
- * switch can always be saved and Bedrock can always be switched off.
+ * The AI route gate (bedrock-route-gate.ts): what stops `next` from turning Bedrock on, given the
+ * legal version in force (`liveLegalVersion()`): a Region its text does not name, or a version
+ * with no approved list. Empty while Bedrock stays off, so the rest of the switch can always be
+ * saved and Bedrock can always be switched off.
  */
 export function bedrockRouteProblems(
   next: SwitchInput,
   legalVersion: string | null | undefined,
 ): SwitchProblem[] {
   if (!next.bedrock) return [];
-  const refusal = bedrockRouteRefusal({ region: next.bedrockRegion, legalVersion });
-  return refusal ? [refusal] : [];
+  const refusal = routeRefusal(routeOf("bedrock", next.bedrockRegion, ""), legalVersion);
+  if (refusal === "legal_version_unknown") return ["legal_version_unknown"];
+  return refusal === "route_not_approved" ? ["bedrock_region_not_approved"] : [];
 }
 
 /**
@@ -221,29 +229,38 @@ export function switchOnlyWrite(key: string, value: boolean | number | string | 
 export const SWITCH_ONLY_WRITE =
   "this AI provider flag is set through the Ops provider switch only (Ops → AI provider)";
 
-/** The refusal's stable error code and its English sentence (the screen words its own). */
+/**
+ * The refusal's stable error code and its English sentence (the screen words its own). A route
+ * refusal names the legal version in force and the Regions its text allows (`legalVersion`).
+ */
 export function switchRefusal(
   problem: SwitchProblem,
   next: OpsProviderSwitch,
+  tiers: TierModels,
+  legalVersion: string | null | undefined = liveLegalVersion(),
 ): { code: ErrorCode; message: string } {
-  const model = next.bedrockModel ?? BEDROCK_MODEL;
   const region = next.bedrockRegion ?? BEDROCK_REGION;
   switch (problem) {
     case "bedrock_notice_first":
       return { code: "ai_bedrock_notice_first", message: BEDROCK_SWITCH_NOTICE_FIRST };
-    case "bedrock_region_not_ireland":
-      return { code: "ai_bedrock_route_region_refused", message: BEDROCK_ROUTE_REGION_REFUSED };
-    case "bedrock_legal_first":
-      return { code: "ai_bedrock_route_legal_first", message: BEDROCK_ROUTE_LEGAL_FIRST };
-    case "model_refused":
-      return { code: "ai_bedrock_model_refused", message: bedrockModelRefused(model) };
+    case "bedrock_region_not_approved":
+    case "legal_version_unknown":
+      return (
+        routeRefusalOf(routeOf("bedrock", next.bedrockRegion, ""), legalVersion) ?? {
+          code: "ai_bedrock_route_region_refused",
+          message: `Amazon Bedrock can't be switched on in ${region}`,
+        }
+      );
     case "region_refused":
       return { code: "ai_bedrock_region_refused", message: bedrockRegionRefused(region) };
-    case "model_not_in_region":
+    case "tier_not_in_region": {
+      const tier = tierOutOfRegion(tiers, region) ?? "main";
+      const model = tiers[tier] ?? "";
       return {
         code: "ai_bedrock_model_not_in_region",
-        message: bedrockOfferRefused(model, region),
+        message: `the ${tier} tier: ${bedrockOfferRefused(model, region)}`,
       };
+    }
     case "default_invalid":
       return {
         code: "ai_provider_must_be_bedrock_or_anthropic",
@@ -291,13 +308,42 @@ export function switchChanges(before: OpsProviderSwitch, next: OpsProviderSwitch
   }));
 }
 
-/** The switch a write body describes, trimmed (an empty model or Region is the default). */
+/** The switch a write body describes, trimmed (an empty Region is the default). */
 export function switchOf(body: OpsProviderSwitch): OpsProviderSwitch {
   return {
     bedrock: body.bedrock === true,
     platformDefault: body.platformDefault ?? null,
     byCapability: { ...body.byCapability },
-    bedrockModel: text(body.bedrockModel),
     bedrockRegion: text(body.bedrockRegion),
+  };
+}
+
+/**
+ * The operator console's generic flag door for a tier flag (`ai.model.deep` / `.main` / `.fast` /
+ * `.vision`, Ops → Flags → AI model tiers, ACA-2616): config checks the value is on the tier's allow-list; this
+ * also refuses a model not offered (so not priced) in the Region in effect (`regionValue`, the
+ * `ai.bedrock.region` flag), so a save the engine would refuse on every call is refused at once.
+ * Removing the override (null) means the tier's default, checked the same way. Null for any other
+ * key, a non-text value (config's type check), or a refused stored Region (the engine refuses
+ * Bedrock on its Region already).
+ */
+export function tierWriteRefusal(
+  key: string,
+  value: boolean | number | string | null,
+  regionValue: string | null | undefined,
+): { code: ErrorCode; message: string } | null {
+  const tier = MODEL_TIERS.find((t) => MODEL_TIER_FLAG[t] === key);
+  if (!tier || (value !== null && typeof value !== "string")) return null;
+  const model = tierModelFrom(tier, value);
+  if (model === null)
+    return {
+      code: "ai_bedrock_model_refused",
+      message: tierModelRefused(tier, String(value).trim()),
+    };
+  const region = bedrockRegionFrom(regionValue);
+  if (region === null || bedrockOffered(model, region)) return null;
+  return {
+    code: "ai_bedrock_model_not_in_region",
+    message: `the ${tier} tier: ${bedrockOfferRefused(model, region)}`,
   };
 }

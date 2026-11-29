@@ -2,6 +2,8 @@ import {
   CONFIG_PLATFORMS,
   FLAG_CATALOGUE,
   layerFlags,
+  legacyKeyOf,
+  moveLegacyOverrides,
   permissiveRelease,
   type AppEnv,
   type ConfigPlatform,
@@ -55,9 +57,37 @@ type Overrides = Record<string, unknown>;
 const toMap = (rows: { key: string; value: unknown }[]): Overrides =>
   Object.fromEntries(rows.map((r) => [r.key, r.value]));
 
+/** The old-key values already logged as not carried over (once per process, not per read). */
+const loggedDrops = new Set<string>();
+
+/**
+ * The global layer with the renamed keys moved (`LEGACY_FLAG_MOVES` in @academorix/api, ACA-2616:
+ * `ai.bedrock.model` → `ai.model.main`, `ai.bedrock.smallModel` → `ai.model.fast`): a value stored
+ * under an old key reads as the new key's until the new key is written. A stored value the new
+ * flag refuses is not carried (the new key keeps its default) and is logged once: the keys and the
+ * value (a model id), never a person.
+ */
+export function movedGlobal(raw: Overrides): Overrides {
+  const moved = moveLegacyOverrides(raw);
+  for (const d of moved.dropped) {
+    const id = `${d.from}=${JSON.stringify(d.value)}`;
+    if (loggedDrops.has(id)) continue;
+    loggedDrops.add(id);
+    warn(
+      "config: a renamed flag's stored value is not allowed under its new key; the default applies",
+      {
+        from: d.from,
+        to: d.to,
+        value: typeof d.value === "string" ? d.value.slice(0, 120) : typeof d.value,
+      },
+    );
+  }
+  return moved.overrides;
+}
+
 export async function globalOverrides(): Promise<Overrides> {
   return withGlobal(await getOrm(), async (em) =>
-    toMap(await em.execute(`SELECT key, value FROM flag_overrides_global`)),
+    movedGlobal(toMap(await em.execute(`SELECT key, value FROM flag_overrides_global`))),
   );
 }
 
@@ -203,7 +233,19 @@ export async function writeOverride(
     `SELECT value FROM ${t} WHERE key = ?${where.sql} FOR UPDATE`,
     [w.key, ...where.args],
   );
-  const before = prev[0]?.value ?? null;
+  // A renamed flag (ACA-2616): until the new key is written, the old key's row is what applied,
+  // so it is the "before"; the write then removes the old row, in this transaction, so it can never
+  // read through again (not even after the new key's override is removed).
+  const legacy = w.layer === "global" ? legacyKeyOf(w.key) : null;
+  let before = prev[0]?.value ?? null;
+  if (legacy) {
+    const old = await em.execute<{ value: unknown }[]>(
+      `SELECT value FROM flag_overrides_global WHERE key = ? FOR UPDATE`,
+      [legacy],
+    );
+    if (before === null && old[0]) before = movedGlobal({ [legacy]: old[0].value })[w.key] ?? null;
+    if (old[0]) await em.execute(`DELETE FROM flag_overrides_global WHERE key = ?`, [legacy]);
+  }
   if (w.value === null) {
     await em.execute(`DELETE FROM ${t} WHERE key = ?${where.sql}`, [w.key, ...where.args]);
   } else if (w.layer === "global") {
@@ -272,11 +314,22 @@ export async function listOverrides(
       where.args,
     ),
   );
-  return rows.map((r) => ({
+  const list = rows.map((r) => ({
     key: r.key,
     value: r.value,
     updatedAt: new Date(r.updated_at).toISOString(),
   }));
+  if (layer !== "global") return list;
+  // The renamed keys as the flags read them (`movedGlobal`): a carried value under its new key.
+  const moved = movedGlobal(Object.fromEntries(list.map((r) => [r.key, r.value])));
+  const at = new Map(list.map((r) => [r.key, r.updatedAt]));
+  return Object.keys(moved)
+    .sort()
+    .map((key) => ({
+      key,
+      value: moved[key],
+      updatedAt: at.get(key) ?? at.get(legacyKeyOf(key) ?? "") ?? new Date(0).toISOString(),
+    }));
 }
 
 /** What a release-policy / platform-status write needs for its history row. */

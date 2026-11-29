@@ -269,7 +269,8 @@ describe("every Bedrock offer is priced per model and Region (AI-D7)", () => {
 });
 
 describe("price version 2026-11-27.1 (GLM-5 In-Region in the US, ACA-1383)", () => {
-  const at = new Date("2026-11-28T00:00:00Z");
+  // Inside 2026-11-27.1's window (2026-11-28.1 starts at midnight on the 28th).
+  const at = new Date("2026-11-27T12:00:00Z");
 
   it("is a new version; the earlier ones stay as they were", () => {
     expect(priceVersionAt(at)).toBe("2026-11-27.1");
@@ -307,5 +308,75 @@ describe("price version 2026-11-27.1 (GLM-5 In-Region in the US, ACA-1383)", () 
         { provider: "bedrock", geo: "us", at, region: "us-west-2" },
       ),
     ).toEqual({ costMicros: 2_600, priceVersion: "2026-11-27.1", priced: true });
+  });
+});
+
+describe("price version 2026-11-28.1 (the model tiers' Bedrock models in eu-north-1, ACA-2616)", () => {
+  const at = new Date("2026-11-28T00:00:00Z");
+  const per = (input: number, output: number) => ({
+    input,
+    output,
+    cacheRead: input,
+    cacheWrite: input,
+  });
+
+  it("is a new version; 2026-11-27.1 stays as it was and never priced the new models", () => {
+    expect(priceVersionAt(at)).toBe("2026-11-28.1");
+    expect(priceVersionAt(new Date("2026-11-27T23:59:59Z"))).toBe("2026-11-27.1");
+    for (const id of ["moonshotai.kimi-k2.5", "zai.glm-4.7-flash", "minimax.minimax-m2.5"])
+      expect(isPriced(id, new Date("2026-11-27T12:00:00Z"), "eu-north-1"), id).toBe(false);
+  });
+
+  it("prices each tier model in Stockholm from the Amazon Bedrock pricing page (USD per MTok)", () => {
+    expect(priceOf("moonshotai.kimi-k2.5", at, "eu-north-1")).toEqual(per(720_000, 3_600_000));
+    expect(priceOf("zai.glm-5", at, "eu-north-1")).toEqual(per(1_200_000, 3_840_000));
+    expect(priceOf("minimax.minimax-m2.5", at, "eu-north-1")).toEqual(per(360_000, 1_440_000));
+    expect(priceOf("zai.glm-4.7-flash", at, "eu-north-1")).toEqual(per(80_000, 480_000));
+  });
+
+  it("gpt-oss-20b has no confirmed price, so it can never run; the new models have no US price", () => {
+    for (const r of ["eu-north-1", "us-east-1", "ap-southeast-2"])
+      expect(isPriced("openai.gpt-oss-20b", at, r), r).toBe(false);
+    expect(BEDROCK_OFFERS.some((o) => o.model === "openai.gpt-oss-20b")).toBe(false);
+    for (const id of ["moonshotai.kimi-k2.5", "zai.glm-4.7-flash", "minimax.minimax-m2.5"]) {
+      expect(isPriced(id, at, "us-east-1"), id).toBe(false);
+      expect(priceOf(id, at)).toBeNull(); // no price without a Region
+    }
+  });
+
+  it("costs each model at its own price: 1,000 in + 1,000 out, no geo multiplier", () => {
+    const cost = (model: string) =>
+      costMicros(
+        model,
+        { inputTokens: 1_000, outputTokens: 1_000 },
+        { provider: "bedrock", geo: "us", at, region: "eu-north-1" },
+      );
+    // tokens × micro-US$ per MTok / 10^6: 0.72 + 3.60 = 4.32 thousandths of a cent per 1k, etc.
+    expect(cost("moonshotai.kimi-k2.5")).toEqual({
+      costMicros: 4_320,
+      priceVersion: "2026-11-28.1",
+      priced: true,
+    });
+    expect(cost("zai.glm-5").costMicros).toBe(5_040);
+    expect(cost("minimax.minimax-m2.5").costMicros).toBe(1_800);
+    expect(cost("zai.glm-4.7-flash").costMicros).toBe(560);
+    expect(cost("openai.gpt-oss-20b")).toEqual({
+      costMicros: 0,
+      priceVersion: "2026-11-28.1",
+      priced: false,
+    });
+  });
+
+  it("a million output tokens is 360 / 384 / 144 / 48 credits (1 credit = US$0.01 = 10,000 micros)", () => {
+    const credits = (model: string) =>
+      costMicros(
+        model,
+        { inputTokens: 0, outputTokens: 1_000_000 },
+        { provider: "bedrock", geo: "us", at, region: "eu-north-1" },
+      ).costMicros / 10_000;
+    expect(credits("moonshotai.kimi-k2.5")).toBe(360);
+    expect(credits("zai.glm-5")).toBe(384);
+    expect(credits("minimax.minimax-m2.5")).toBe(144);
+    expect(credits("zai.glm-4.7-flash")).toBe(48);
   });
 });

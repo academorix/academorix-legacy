@@ -327,18 +327,24 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
     );
   });
 
-  it("defaults to the Claude API, GLM-5 in eu-north-1, and no per-capability override (safe)", () => {
+  it("defaults to the Claude API, the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
       expect(f["ai.provider.default"], env).toBe("anthropic");
       expect(f["ai.provider.byCapability"], env).toBe("");
-      expect(f["ai.bedrock.model"], env).toBe("zai.glm-5");
+      expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
+      expect(f["ai.model.main"], env).toBe("zai.glm-5");
+      expect(f["ai.model.fast"], env).toBe("zai.glm-4.7-flash");
+      expect(f["ai.model.vision"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.bedrock.region"], env).toBe("eu-north-1");
     }
     for (const key of [
       "ai.provider.default",
       "ai.provider.byCapability",
-      "ai.bedrock.model",
+      "ai.model.deep",
+      "ai.model.main",
+      "ai.model.fast",
+      "ai.model.vision",
       "ai.bedrock.region",
     ])
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(
@@ -373,10 +379,10 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
     }
   });
 
-  it("names Haiku 5.5 as the Claude API small model and none on Bedrock", () => {
+  it("names Haiku 5.5 as the Claude API small model and GLM-4.7 Flash as Bedrock's fast tier", () => {
     for (const env of ["development", "staging", "production"] as const) {
       expect(defaultFlags(env)["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
-      expect(defaultFlags(env)["ai.bedrock.smallModel"]).toBe("");
+      expect(defaultFlags(env)["ai.model.fast"]).toBe("zai.glm-4.7-flash");
     }
   });
 });

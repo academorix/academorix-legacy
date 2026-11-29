@@ -18,7 +18,7 @@ import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
-import { SWITCH_ONLY_WRITE, switchOnlyWrite } from "../ai/provider-switch";
+import { SWITCH_ONLY_WRITE, switchOnlyWrite, tierWriteRefusal } from "../ai/provider-switch";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -960,6 +960,14 @@ async function writeFlag(
 ): Promise<FlagWritten> {
   if (switchOnlyWrite(req.key, req.value))
     throw coded.failedPrecondition("ai_provider_switch_only", SWITCH_ONLY_WRITE);
+  // A Bedrock tier's model (ACA-2616) must be offered, so priced, in the Region in effect.
+  if (layer === "global" && req.key.startsWith("ai.model.")) {
+    const region = (await config.capabilityValues({ keys: ["ai.bedrock.region"] })).text[
+      "ai.bedrock.region"
+    ];
+    const refused = tierWriteRefusal(req.key, req.value, region);
+    if (refused) throw coded.failedPrecondition(refused.code, refused.message);
+  }
   const reason = await reasonOf(req.reason);
   const r = await config.setFlagOverride({
     idempotencyKey: req.idempotencyKey,

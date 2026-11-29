@@ -373,8 +373,9 @@ the project secrets standard; see the top of this runbook). No `encore secret se
 | `ai.provider.bedrock` | off | Bedrock allowed at all. Off: Bedrock is hidden and refused everywhere |
 | `ai.provider.default` | `anthropic` | The provider for academies on "Platform default" (`anthropic` \| `bedrock`; `bedrock` only while the flag above is on) |
 | `ai.provider.byCapability` | empty | JSON of capability → provider, e.g. `{"assistant.web":"anthropic"}`; beats the academy's choice |
-| `ai.bedrock.model` | `zai.glm-5` | Locked: anything else is refused |
-| `ai.bedrock.smallModel` | empty (= GLM-5) | Locked to GLM-5: anything else is refused |
+| `ai.model.deep` | `moonshotai.kimi-k2.5` | Deep tier (planning): Kimi K2.5 or GLM-5 only (ACA-2616) |
+| `ai.model.main` | `zai.glm-5` | Main tier (chat, help): GLM-5, MiniMax M2.5 or Kimi K2.5 only; replaces `ai.bedrock.model` |
+| `ai.model.fast` | `zai.glm-4.7-flash` | Fast tier (summaries, labels): GLM-4.7 Flash, or gpt-oss-20b once it has a price; replaces `ai.bedrock.smallModel` |
 | `ai.bedrock.region` | `eu-north-1` | Locked: anything else is refused |
 | `ai.engine` | on | The kill switch for both providers |
 

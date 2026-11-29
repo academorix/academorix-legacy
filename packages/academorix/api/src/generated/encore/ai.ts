@@ -7,6 +7,7 @@
 /*jslint-disable*/
 
 import { makeRecord, BaseClient } from "./base";
+import type { src } from "./src";
 
 /**
  * ai — the platform AI engine (os tier, docs/adr/0007-ai-engine.md). Product-agnostic: it knows
@@ -453,11 +454,6 @@ export namespace ai {
         byCapability: { [key: string]: AiProviderId }
 
         /**
-         * `ai.bedrock.model`, or null for the default model.
-         */
-        bedrockModel: string | null
-
-        /**
          * `ai.bedrock.region`, or null for the default Region.
          */
         bedrockRegion: string | null
@@ -539,9 +535,14 @@ export namespace ai {
         platformProvider: AiProviderId
 
         /**
-         * The model and Region a Bedrock call would use; null when the stored value is refused.
+         * Each tier's Bedrock model and the Region calls would use; null when the stored value is refused.
          */
-        bedrockModel: string | null
+        tierModels: {
+            deep: string | null
+            main: string | null
+            fast: string | null
+            vision: string | null
+        }
 
         bedrockRegion: string | null
     }
@@ -578,7 +579,16 @@ export namespace ai {
          */
         offers: ProviderSwitchOffer[]
 
-        defaultModel: string
+        /**
+         * The model tiers (ACA-2616; vision: Idris r2): each tier's allowed models and its default.
+         */
+        tiers: {
+            deep: TierRule
+            main: TierRule
+            fast: TierRule
+            vision: TierRule
+        }
+
         defaultRegion: string
         /**
          * The provider this environment follows while `ai.provider.default` has no override.
@@ -629,6 +639,76 @@ export namespace ai {
          * Plan left + packs, never above the academy cap's room (null = no limit).
          */
         remaining: number | null
+    }
+
+    /**
+     * One tier's allow-list and default model.
+     */
+    export interface TierRule {
+        allowed: string[]
+        defaultModel: string
+    }
+
+    export interface TierSmokeModel {
+        model: string
+        /**
+         * The tiers whose allow-list names it.
+         */
+        tiers: src.ModelTier[]
+
+        /**
+         * The tiers whose flag runs it now.
+         */
+        inEffectFor: src.ModelTier[]
+
+        status: TierSmokeStatus
+        /**
+         * Why it failed or was skipped: "not_offered" (no offer, so no price, in the Region: never
+         * called), "key_rejected" · "no_credit" · "not_callable" (a lasting failure) or "failed" (any
+         * other: a throttle, an outage, a network error). Null on a pass.
+         */
+        reason: string | null
+
+        /**
+         * The provider's HTTP status (0: none, or not called).
+         */
+        httpStatus: number
+
+        /**
+         * The provider's error type (e.g. "ThrottlingException"), never its text; null when none.
+         */
+        errorType: string | null
+
+        /**
+         * How long the call took (0: not called).
+         */
+        latencyMs: number
+    }
+
+    export type TierSmokeStatus = "pass" | "fail" | "skipped"
+
+    export interface TierSmokeTier {
+        tier: src.ModelTier
+        /**
+         * The model the tier's flag runs now; null when the stored value is refused.
+         */
+        model: string | null
+
+        /**
+         * Where a throttle or an outage moves it; null when it has no fallback offered here. For the
+         * vision tier: GLM-5, which answers without the image.
+         */
+        fallback: string | null
+    }
+
+    export interface TierSmokeWire {
+        region: string
+        tiers: TierSmokeTier[]
+        models: TierSmokeModel[]
+        /**
+         * Every model in effect (and every offered fallback) passed.
+         */
+        pass: boolean
     }
 
     export interface UpdateAiSettingsRequest {
@@ -716,6 +796,7 @@ export namespace ai {
             this.setAcademyKey = this.setAcademyKey.bind(this)
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
             this.testAcademyKey = this.testAcademyKey.bind(this)
+            this.tierSmoke = this.tierSmoke.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
 
@@ -869,6 +950,12 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ai/academy-key/${encodeURIComponent(provider)}/test`, undefined, {headers})
             return await resp.json() as AcademyKeyTestWire
+        }
+
+        public async tierSmoke(): Promise<TierSmokeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/tier-smoke`)
+            return await resp.json() as TierSmokeWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {

@@ -1,10 +1,11 @@
+import { AI_IMAGE_CONSENT_MESSAGE, type AiNotice } from "@academorix/api";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { safety, tenancy } from "~encore/clients";
 import {
   byCapabilityFrom,
   capabilityExceptions,
@@ -26,17 +27,41 @@ import {
   type RequirableFeature,
 } from "./provider-features";
 import {
-  bedrockModelFrom,
-  bedrockModelRefused,
   bedrockOffered,
   bedrockOfferRefused,
   bedrockRegionFrom,
   bedrockRegionRefused,
+  tierFallbackModel,
+  tierModelFrom,
+  tierModelRefused,
+  VISION_TEXT_FALLBACK,
 } from "./bedrock-policy";
-import { bedrockRouteGateApplies, bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
+import {
+  IMAGE_NOT_READ_SYSTEM,
+  IMAGE_SHAPE_REFUSED,
+  IMAGE_TEXT_ONLY_REFUSED,
+  checkImages,
+  imageConsentProblem,
+  photoSubjects,
+  type AiImageInput,
+  type CheckedImage,
+  type EngineImage,
+} from "./image-input";
+import {
+  bedrockRouteGateApplies,
+  bedrockRouteOpen,
+  liveLegalVersion,
+  routeOf as aiRouteOf,
+  routeRefusalOf,
+} from "./bedrock-route-gate";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
-import { fallbackProvider, fallbackTrigger, type FallbackTrigger } from "./fallback";
+import {
+  fallbackProvider,
+  fallbackTrigger,
+  modelFallbackTrigger,
+  type FallbackTrigger,
+} from "./fallback";
 import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
@@ -66,6 +91,7 @@ import {
 } from "./config";
 import {
   ModelRefusedError,
+  assertRouteApproved,
   engineFor,
   providerFailure,
   type EngineTool,
@@ -75,7 +101,13 @@ import { AiSettingsRow, AiUsageRow } from "./entities";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
-import { pickModel, tierOf, type ModelTier } from "./routing";
+import {
+  anthropicTierFor,
+  bedrockCallTier,
+  pickAnthropicModel,
+  tierOf,
+  type ModelTier,
+} from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
 import {
   aiConfig,
@@ -140,9 +172,11 @@ export async function platformAiOn(): Promise<boolean> {
  * and the guardians' consent say Bedrock in the EU, the flag has no effect and saving "bedrock"
  * is refused. Every provider decision (calls, Settings → AI, a save) goes through here.
  *
- * In production the Bedrock route gate (ACA-2523, bedrock-route-gate.ts) is re-checked per call
- * too: Bedrock runs only in eu-west-1 (Ireland) under legal v2.2 or later, so a flag set any other
- * way than the Ops switch still never routes production against the legal text in force.
+ * In production the AI route gate (bedrock-route-gate.ts, ACA-2523 / ACA-2616 r3) is part of this
+ * decision too: Bedrock is picked only in a Region the legal text in force names (legal v1.0:
+ * eu-north-1 only), so a flag set any other way than the Ops switch routes production to the
+ * Claude API instead. In every environment the hard gate (`pickFor`, engine.ts `engineFor`)
+ * refuses a call the legal text does not allow, whatever decided it.
  */
 async function bedrockAllowed(): Promise<boolean> {
   if (!noticeNamesBedrock(AI_NOTICE_VERSION) || !(await bedrockFlagOn())) return false;
@@ -193,38 +227,66 @@ async function bedrockRegion(): Promise<string> {
 }
 
 /**
- * The model id a provider is called with: the operator's `ai.<provider>.model` flag, read per
- * call (switchable without a deploy), else the code default (config.ts MODEL_ID).
+ * The model id a provider's main tier is called with: the operator's `ai.model.main` (Bedrock) or
+ * `ai.anthropic.model` (the Claude API) flag, read per call (switchable without a deploy), else the
+ * code default (config.ts MODEL_ID). Not checked here: a caller that runs it checks the tier's
+ * allow-list (`routedModel`, `tierModelFrom`).
  */
 export async function modelIdFor(p: AiProvider): Promise<string> {
   const flag =
     p === "bedrock"
-      ? await flags.capabilityText({ key: "ai.bedrock.model" })
+      ? await flags.capabilityText({ key: "ai.model.main" })
       : await flags.capabilityText({ key: "ai.anthropic.model" });
   return flag.value.trim() || MODEL_ID[p];
 }
 
+/** A Bedrock tier's model flag (literal keys, so the flag catalogue check sees every read). */
+function tierFlag(tier: ModelTier): Promise<{ value: string }> {
+  if (tier === "deep") return flags.capabilityText({ key: "ai.model.deep" });
+  if (tier === "fast") return flags.capabilityText({ key: "ai.model.fast" });
+  if (tier === "vision") return flags.capabilityText({ key: "ai.model.vision" });
+  return flags.capabilityText({ key: "ai.model.main" });
+}
+
 /**
- * The model for a tier (item 8): the main model, unless the product asked for the small tier AND
- * the operator's `ai.routing.smallModel` flag is on AND a small model id is set (routing.ts).
- * With routing off the small-model flags are not even read.
+ * The model a call runs on, and the tier it was metered as (routing.ts, ACA-2616). Bedrock: the
+ * capability's tier (`TIER_MAP`), else the product's own; the tier's flag must name a model on the
+ * tier's allow-list, else the call is refused before anything is spent. The Claude API: the
+ * product's own tier, today's behaviour (fast = `ai.anthropic.smallModel`). Deep and fast only
+ * while the operator's `ai.routing.smallModel` flag is on; off, every text call runs on main. A
+ * Bedrock call that carries an image runs on the vision tier (`ai.model.vision`) whatever its tier
+ * and whatever the routing flag: an image never goes to a text-only model (image-input.ts). On the
+ * Claude API an image call keeps the product's tier (every Claude model reads images).
  */
-export async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
-  const mainId = await modelIdFor(p);
-  let id = mainId;
-  if (tier === "small" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on) {
-    // Literal keys (one per provider) so the flag catalogue check sees both reads.
-    const smallId = (
-      p === "bedrock"
-        ? await flags.capabilityText({ key: "ai.bedrock.smallModel" })
-        : await flags.capabilityText({ key: "ai.anthropic.smallModel" })
-    ).value;
-    id = pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
+export async function routedModel(
+  p: AiProvider,
+  asked: ModelTier,
+  capability: string | null = null,
+  /** The call needs vision (it carries an image, or asked for `needs: ["vision"]`). */
+  vision = false,
+): Promise<{ model: string; tier: ModelTier }> {
+  const want: ModelTier =
+    p === "bedrock" ? bedrockCallTier(capability, asked, vision) : anthropicTierFor(asked);
+  const routingOn =
+    want === "vision" ||
+    (want !== "main" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on);
+  const tier: ModelTier = routingOn ? want : "main";
+  if (p === "bedrock") {
+    // Bedrock runs allow-listed models only (bedrock-policy.ts): any other id is refused, never run.
+    const value = (await tierFlag(tier)).value;
+    const model = tierModelFrom(tier, value);
+    if (model === null)
+      throw coded.failedPrecondition(
+        "ai_bedrock_model_refused",
+        tierModelRefused(tier, value.trim()),
+      );
+    return { model, tier };
   }
-  // Bedrock runs allow-listed models only (bedrock-policy.ts): any other id is refused, never run.
-  if (p === "bedrock" && bedrockModelFrom(id) === null)
-    throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockModelRefused(id));
-  return id;
+  const mainId = await modelIdFor(p);
+  if (tier !== "fast") return { model: mainId, tier: "main" };
+  const smallId = (await flags.capabilityText({ key: "ai.anthropic.smallModel" })).value;
+  const picked = pickAnthropicModel({ tier, routingOn: true, mainId, smallId });
+  return { model: picked.modelId, tier: picked.tier };
 }
 
 /** Which provider, model, location and Region a call runs on, and that it can do what it needs. */
@@ -234,6 +296,8 @@ export interface ProviderPick {
   inferenceGeo: InferenceGeo;
   /** The Bedrock Region (eu-north-1); null for the Claude API (its location is `inferenceGeo`). */
   region: string | null;
+  /** The model tier the call runs on (routing.ts); stored on its ai_usage row. */
+  tier: ModelTier;
 }
 
 /**
@@ -250,7 +314,7 @@ export async function pickProvider(
   own: ReadonlySet<AiProvider> = new Set(),
 ): Promise<ProviderPick> {
   const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
-  return pickFor(provider, tier, needs, own);
+  return pickFor(provider, tier, needs, own, capability);
 }
 
 /**
@@ -260,23 +324,30 @@ export async function pickProvider(
  */
 async function pickFor(
   provider: AiProvider,
-  tier: ModelTier,
+  asked: ModelTier,
   needs: readonly RequirableFeature[],
   own: ReadonlySet<AiProvider> = new Set(),
+  capability: string | null = null,
 ): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
-  const model = await routedModel(provider, tier);
+  // A call that needs vision (every call with an image needs it, `prepare`) runs on a model that
+  // reads images: on Bedrock the vision tier.
+  const { model, tier } = await routedModel(provider, asked, capability, needs.includes("vision"));
   const region = provider === "bedrock" ? await bedrockRegion() : null;
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
     throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockOfferRefused(model, region));
+  // The AI route gate (bedrock-route-gate.ts): the legal text in force names this provider in this
+  // place (Bedrock's Region, the Claude API's inference location), or nothing is spent or sent.
+  const geo = await inferenceGeo();
+  assertRouteApproved(provider, region, geo);
   if (!own.has(provider) && !providerConfigured(provider))
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  return { provider, model, inferenceGeo: await inferenceGeo(), region };
+  return { provider, model, inferenceGeo: geo, region, tier };
 }
 
 /**
@@ -403,8 +474,9 @@ export interface GenerateRequest {
   /** How many records the product put in the context (audited as a count). */
   contextRecords?: number;
   /**
-   * "main" (default) or "small" (item 8: short tasks such as a title). The engine picks the
-   * model: the small one only while the operator's routing flag is on; otherwise the main one.
+   * "main" (default), "fast" (or the older "small": short tasks such as a title) or "deep" (item
+   * 8, ACA-2616). Only a hint: on Bedrock the engine's capability map (routing.ts `TIER_MAP`) wins,
+   * and deep / fast run only while the operator's routing flag is on; otherwise the main model.
    */
   tier?: string;
   /**
@@ -427,6 +499,16 @@ export interface GenerateRequest {
    * anything is spent or sent, never answered without it.
    */
   needs?: string[];
+  /**
+   * Images for the model (generate and stream; Idris r2, image-input.ts): at most 4, each a PNG,
+   * JPEG, WebP or GIF as base64, at most 3 MB, with its kind: "document" or "receipt" (no person;
+   * honoured only from a capability on `NO_PERSON_IMAGE_CAPABILITIES`, empty today, else treated as
+   * a photo), or "photo" (it may show a child: `athleteIds` names everyone it may show, and each
+   * needs BOTH a photo consent in force AND a current AI consent, else the call is refused with
+   * `ai_image_consent_missing` before anything is spent or sent). On Bedrock a call with an image
+   * runs on the vision tier (`ai.model.vision`); a text-only model is never sent one.
+   */
+  images?: AiImageInput[];
 }
 
 export interface AiToolDefinition {
@@ -457,9 +539,17 @@ export interface GenerateResult {
   toolCalls: AiToolCall[];
   /** Credits this call was charged (ADR 0038; from the ledger, never the model's text). */
   credits: number;
+  /**
+   * What the person should see next to the answer (@academorix/api `AiNotice`): "ai_image_not_read"
+   * when the vision model was busy or down and a text model answered without the image. Absent
+   * when none.
+   */
+  notices?: AiNotice[];
 }
 
 interface Prepared extends Admitted {
+  /** The SDK retries (engine.ts `EngineRequest.maxRetries`, set by `oneShotRequest`). */
+  maxRetries?: number;
   /** The question this call serves (GenerateRequest.turnId), metered as its step 0. */
   turn?: { id: string; step: number };
   system: string;
@@ -467,6 +557,8 @@ interface Prepared extends Admitted {
   maxOutputTokens: number;
   redactions: number;
   tools?: EngineTool[];
+  /** The checked images (consent passed); empty when none. */
+  images: EngineImage[];
 }
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -526,17 +618,33 @@ export const legacyOf = (
 /** The provider decision's inputs a call was admitted with (for the fallback, AI-D9). */
 export interface AdmittedRoute {
   stored: string | null;
+  /** The tier the product asked for (the provider's own rule picks the tier in effect). */
   tier: ModelTier;
   needs: readonly RequirableFeature[];
+  /** The product capability (the Bedrock tier map reads it). */
+  capability: string | null;
+  /**
+   * The call carries an image: it never moves to the other provider, and its vision tier's
+   * text-only fallback runs without the image (image-input.ts). A call that only `needs` vision,
+   * with no image, takes no fallback (it is never answered without vision).
+   */
+  images: boolean;
 }
 
 const routeOf = (
   stored: string | null | undefined,
-  opts: { tier?: ModelTier; needs?: readonly RequirableFeature[] },
+  opts: {
+    tier?: ModelTier;
+    needs?: readonly RequirableFeature[];
+    capability?: string | null;
+    images?: boolean;
+  },
 ): AdmittedRoute => ({
   stored: stored ?? null,
   tier: opts.tier ?? "main",
   needs: [...(opts.needs ?? [])],
+  capability: opts.capability ?? null,
+  images: opts.images ?? false,
 });
 
 /** What every model call needs before it may go ahead (generate, stream and each step). */
@@ -547,6 +655,8 @@ export interface Admitted {
   inferenceGeo: InferenceGeo;
   /** The Bedrock Region the call ran in; null on the Claude API. Stored on the ai_usage row. */
   region: string | null;
+  /** The model tier the call runs on (routing.ts). Stored on the ai_usage row. */
+  tier: ModelTier;
   fromTopUp: boolean;
   /**
    * What the provider decision read, so a failed call can take its one fallback (AI-D9) through
@@ -617,6 +727,8 @@ export async function admit(
     capability?: string | null;
     /** Provider features the call needs (refused before the credit when missing). */
     needs?: readonly RequirableFeature[];
+    /** The call carries an image (no provider fallback; a vision fallback drops it). */
+    images?: boolean;
   } = {
     chargesCredit: true,
     userLimit: true,
@@ -679,6 +791,7 @@ async function admitPriced(
     turnId?: string | null;
     capability?: string | null;
     needs?: readonly RequirableFeature[];
+    images?: boolean;
   },
 ): Promise<Admitted> {
   const legacy = await withTenant(await getOrm(), a, async (em) =>
@@ -773,6 +886,14 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
       "ai_web_search_runs_in_step_web_mode_only",
       "web search runs in ai.step's web mode only",
     );
+  // Images enter the engine here (Idris r2, image-input.ts): shape, then the photo + AI consent of
+  // everyone a photo may show, before any credit, limit or provider is touched.
+  const checked = checkImages(req.images, req.capability);
+  if (!checked.ok)
+    throw coded.invalidArgument("ai_image_invalid", IMAGE_SHAPE_REFUSED[checked.problem]);
+  await assertImageConsent(checked.images);
+  const hasImages = checked.images.length > 0;
+  if (hasImages && !needs.includes("vision")) needs.push("vision");
   const turn = sideTaskTurn(req.turnId);
   const x = await admit(a, {
     chargesCredit: true,
@@ -781,6 +902,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     ...(turn ? { turnId: turn.id } : {}),
     capability: req.capability,
     needs,
+    images: hasImages,
   });
 
   const s = redactPii(req.system);
@@ -793,7 +915,32 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     redactions: s.count + p.count,
     ...(tools ? { tools } : {}),
     ...(turn ? { turn } : {}),
+    images: checked.images.map((i) => ({ mediaType: i.mediaType, data: i.data })),
   };
+}
+
+/**
+ * The privacy rule for images (image-input.ts `imageConsentProblem`), with the consents read from
+ * safety on every call as the caller, in the caller's academy (so a withdrawal applies to the very
+ * next call): a photo goes to AI only when everyone it may show has BOTH a photo consent in force
+ * AND a current AI consent; a photo that names nobody is refused. Documents and receipts from a
+ * no-person capability need no athlete consent; from any other capability `checkImages` already
+ * made them photos. Fails closed: a safety error refuses the call.
+ */
+async function assertImageConsent(images: readonly CheckedImage[]): Promise<void> {
+  if (!images.some((i) => i.kind === "photo")) return;
+  const subjects = photoSubjects(images);
+  const [photo, aiOk] = subjects.length
+    ? await Promise.all([
+        safety.photoConsents({ athleteIds: subjects }),
+        safety.aiConsents({ athleteIds: subjects }),
+      ])
+    : [{ allowed: [] }, { allowed: [] }];
+  const problem = imageConsentProblem(images, {
+    photo: new Set(photo.allowed),
+    ai: new Set(aiOk.allowed),
+  });
+  if (problem) throw coded.failedPrecondition("ai_image_consent_missing", AI_IMAGE_CONSENT_MESSAGE);
 }
 
 /** A side task's question (GenerateRequest.turnId): a UUID, metered as step 0; absent = none. */
@@ -820,12 +967,15 @@ export async function meter(
   return (await meterRow(x, req, e, usage, outcome, turn, conversationId)).id;
 }
 
-/** How a metered row relates to the provider fallback (AI-D9, ACA-1388). */
+/** How a metered row relates to a fallback (AI-D9, ACA-1388; the Bedrock model fallback, ACA-2616). */
 export interface MeterOptions {
   /** The first attempt of a call that falls back: its credit hold stays for the fallback. */
   keepHold?: boolean;
-  /** This row is the fallback: the provider the first attempt ran on, and why it moved. */
-  fallback?: { from: string; trigger: FallbackTrigger };
+  /**
+   * This row is the fallback: the provider and model the first attempt ran on, and why it moved.
+   * The row's own `model` is the fallback model; `fromModel` goes to `ai_usage.fallback_from`.
+   */
+  fallback?: { from: string; fromModel: string; trigger: FallbackTrigger };
 }
 
 /** What one metered row cost and was charged (ADR 0038). */
@@ -925,6 +1075,9 @@ export async function meterRow(
       conversationId: conversation,
       source: ownKey ? ACADEMY_KEY_SOURCE : charged.source,
       region: x.region,
+      tier: x.tier,
+      fallbackFrom: opts.fallback?.fromModel ?? null,
+      fallbackTrigger: opts.fallback?.trigger ?? null,
     });
     await em.flush();
   });
@@ -954,6 +1107,7 @@ export async function meterRow(
     changes: [
       { field: "capability", after: req.capability, class: "internal" },
       { field: "model", after: e.model, class: "internal" },
+      { field: "tier", after: x.tier, class: "internal" },
       { field: "outcome", after: outcome, class: "internal" },
       { field: "contextRecords", after: contextRecords, class: "internal" },
       { field: "redactions", after: x.redactions, class: "internal" },
@@ -968,6 +1122,11 @@ export async function meterRow(
       ...(opts.fallback
         ? [
             { field: "fallbackFrom", after: opts.fallback.from, class: "internal" as const },
+            {
+              field: "fallbackFromModel",
+              after: opts.fallback.fromModel,
+              class: "internal" as const,
+            },
             { field: "fallbackTrigger", after: opts.fallback.trigger, class: "internal" as const },
           ]
         : []),
@@ -987,35 +1146,84 @@ export const AI_ACADEMY_KEY_FAILED =
 const NO_USAGE: EngineUsage = { inputTokens: 0, outputTokens: 0 };
 
 /**
- * The one fallback a failed call may take (AI-D9, ACA-1388; fallback.ts): only on a timeout, an
- * overload or a server error, only to the other provider and never to one the academy turned
- * down, and only through the same checks as the first pick: the kill switch and the capability
- * switch, the features the call needs, the model and Region allow-list, the price (token pricing
- * on), the secret, and a provider not remembered as failing. Null: the first failure stands.
- * Never throws (a fallback that can't run is no fallback). The call keeps what it was admitted
- * with: the redacted text, its credit hold and the rate limits it already spent. Both attempts
- * get their own `ai_usage` row and `ai.generated` audit record (the fallback's names the provider
- * it moved from and why), and both count toward the academy's cap and credits whichever provider
- * ran them, since both run on the platform's own keys. `ai.step` (step.ts) takes it too, before
- * any part of the step's answer reached the product. A call on the academy's own key (AI-D11)
- * never falls back: the platform's keys would bill Academorix for the academy's call.
+ * The one fallback a failed call may take (fallback.ts). Tried in this order, and never more than
+ * one per call:
+ *
+ *  1. The Bedrock MODEL fallback (ACA-2616): a Bedrock call that was throttled (429), timed out,
+ *     overloaded or hit a 5xx moves to its tier's fallback model (`MODEL_TIER_FALLBACK`): same
+ *     provider, same Region, same tier, so the academy's choice and where its data goes are
+ *     unchanged. Only to a model offered (so priced) in the Region, priced when token pricing is
+ *     on, and not remembered as failing.
+ *  2. The provider fallback (AI-D9, ACA-1388): only on a timeout, an overload or a server error
+ *     (never a 429), only to the other provider and never to one the academy turned down; only
+ *     while the operator's `ai.fallback.crossProvider` switch is on (default on, ACA-2616 r3); and
+ *     only when it passes what a first call passes (`fallbackProvider`): the AI route gate for the
+ *     place the other provider would run in, and the academy's AI consent read again (AI on and
+ *     the current notice accepted).
+ *
+ * Both go through the same checks as the first pick: the kill switch and the capability switch,
+ * the features the call needs, the model and Region allow-list, the price (token pricing on), the
+ * secret, and a model not remembered as failing. Null: the first failure stands. Never throws (a
+ * fallback that can't run is no fallback). The call keeps what it was admitted with: the redacted
+ * text, its credit hold and the rate limits it already spent. Both attempts get their own
+ * `ai_usage` row and `ai.generated` audit record (the fallback's names the provider and model it
+ * moved from and why; `ai_usage.fallback_from` / `fallback_trigger`), and both count toward the
+ * academy's cap and credits, since both run on the platform's own keys. `ai.step` (step.ts) takes
+ * it too, before any part of the step's answer reached the product. A call on the academy's own
+ * key (AI-D11) never falls back: the platform's keys would bill Academorix for the academy's call.
  */
 export async function fallbackFor(
   x: Admitted,
   e: unknown,
   capability: string,
-): Promise<{ pick: ProviderPick; trigger: FallbackTrigger } | null> {
-  const trigger = fallbackTrigger(e);
-  if (!trigger || !x.route || x.keySource === "academy") return null;
+): Promise<{
+  pick: ProviderPick;
+  trigger: FallbackTrigger;
+  kind: "model" | "provider";
+  /** The fallback reads text only: send it WITHOUT the images and add the notice (vision). */
+  dropsImages: boolean;
+} | null> {
+  if (!x.route || x.keySource === "academy") return null;
   try {
     if (!(await platformAiOn()) || (await capabilityOff(capability))) return null;
+    const byModel = await modelFallbackFor(x, e);
+    if (byModel) {
+      warn("ai model fallback", {
+        provider: x.provider,
+        from: x.model,
+        to: byModel.pick.model,
+        tier: x.tier,
+        capability,
+        trigger: byModel.trigger,
+        dropsImages: byModel.dropsImages,
+      });
+      return { ...byModel, kind: "model" };
+    }
+    // A call with an image (or one that needs vision) never moves to the other provider: its one
+    // fallback is the text model without the image (Idris r2 addendum), so the image never goes
+    // anywhere else.
+    if (x.route.images || x.route.needs.includes("vision")) return null;
+    const trigger = fallbackTrigger(e);
+    if (!trigger) return null;
+    const [picked, crossProvider, academyConsent, regionFlag, geo] = await Promise.all([
+      providerFlags(),
+      crossProviderFallbackOn(),
+      academyAiConsent(x.a),
+      flags.capabilityText({ key: "ai.bedrock.region" }),
+      inferenceGeo(),
+    ]);
     const target = fallbackProvider({
       primary: x.provider,
       stored: x.route.stored,
-      bedrockAllowed: (await providerFlags()).bedrockAllowed,
+      bedrockAllowed: picked.bedrockAllowed,
+      crossProvider,
+      academyConsent,
+      legalVersion: liveLegalVersion(),
+      bedrockRegion: regionFlag.value,
+      inferenceGeo: geo,
     });
     if (!target) return null;
-    const pick = await pickFor(target, x.route.tier, x.route.needs);
+    const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
     if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
     const status = await modelStatusOf(pick.provider, pick.model);
     if (status !== "unknown" && status !== "callable") return null;
@@ -1026,11 +1234,115 @@ export async function fallbackFor(
       capability,
       trigger,
     });
-    return { pick, trigger };
+    return { pick, trigger, kind: "provider", dropsImages: false };
   } catch {
     return null;
   }
 }
+
+/**
+ * The operator's cross-provider fallback switch (`ai.fallback.crossProvider`, ACA-2616 r3): on by
+ * default; off, a failed call never moves between Amazon Bedrock and the Claude API (the Bedrock
+ * model fallback inside one provider still runs). Read from the store only: an outage reads as off.
+ */
+async function crossProviderFallbackOn(): Promise<boolean> {
+  return flagOnFromStore(await flags.capabilityFlag({ key: "ai.fallback.crossProvider" }));
+}
+
+/**
+ * The academy's AI consent as a first call reads it (`admit`): its switch on and the current AI
+ * notice accepted, read again for a provider fallback. Fails closed: an error reads as no consent.
+ */
+async function academyAiConsent(a: AuthData & { tenantID: string }): Promise<boolean> {
+  try {
+    const legacy = await withTenant(await getOrm(), a, async (em) =>
+      legacyOf(await em.findOne(AiSettingsRow, {})),
+    );
+    return aiRuns(await aiConfig(a.tenantID, legacy));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The Bedrock model a call on its tier would move to (`modelFallbackFor`), from what is known
+ * before the call: a Bedrock call, the tier's fallback model (a vision call WITH an image: GLM-5),
+ * offered and (token-priced) priced in the Region. Null when it has none.
+ */
+function modelFallbackTarget(x: Admitted): { to: string; vision: boolean; region: string } | null {
+  if (x.provider !== "bedrock" || x.region === null) return null;
+  const vision = x.tier === "vision";
+  // A vision call with no image (it only `needs` vision) is never answered without vision.
+  if (vision && !x.route?.images) return null;
+  const to = vision ? VISION_TEXT_FALLBACK : tierFallbackModel(x.tier, x.model);
+  if (to === null || to === x.model || !bedrockOffered(to, x.region)) return null;
+  if (x.tokenPriced && !isPriced(to, new Date(), x.region)) return null;
+  return { to, vision, region: x.region };
+}
+
+/**
+ * The engine request for a one-shot call (ai.generate / ai.stream) with its SDK retries. A call
+ * that may take a Bedrock model fallback runs ONE attempt (`maxRetries: 0`) and then the tier's
+ * fallback, as ai.step does (step.ts calls doStream, which never retries): with the SDK's retries
+ * a throttle or an outage is answered on the same model and the fallback (for a vision call,
+ * GLM-5 without the image and `ai_image_not_read`) never runs. A model fallback's own attempt is
+ * final, one attempt too. Every other call keeps the SDK's default retries.
+ */
+function oneShotRequest(x: Prepared, fallback?: "model" | "provider"): Prepared {
+  const once =
+    fallback === undefined
+      ? !!x.route && x.keySource !== "academy" && modelFallbackTarget(x) !== null
+      : fallback === "model";
+  return once ? { ...x, maxRetries: 0 } : x;
+}
+
+/**
+ * The Bedrock model fallback a failed call may take (`fallbackFor` step 1), or null. A vision call
+ * (Idris r2 addendum) moves to GLM-5 (`VISION_TEXT_FALLBACK`), which reads text only: it runs as a
+ * main-tier call WITHOUT the image (`dropsImages`), and the answer carries `ai_image_not_read`.
+ */
+async function modelFallbackFor(
+  x: Admitted,
+  e: unknown,
+): Promise<{ pick: ProviderPick; trigger: FallbackTrigger; dropsImages: boolean } | null> {
+  const target = modelFallbackTarget(x);
+  if (!target) return null;
+  const trigger = modelFallbackTrigger(e);
+  if (!trigger) return null;
+  const { to, vision, region } = target;
+  const status = await modelStatusOf(x.provider, to);
+  if (status !== "unknown" && status !== "callable") return null;
+  return {
+    pick: {
+      provider: x.provider,
+      model: to,
+      inferenceGeo: x.inferenceGeo,
+      region,
+      tier: vision ? "main" : x.tier,
+    },
+    trigger,
+    dropsImages: vision,
+  };
+}
+
+/**
+ * The request a fallback runs: the same redacted request, and for a text-only fallback of a vision
+ * call the same text WITHOUT the images plus one system line, so the answer says it could not see
+ * the image. Never the image to a text-only model.
+ */
+function fallbackRequest(first: Prepared, pick: ProviderPick, dropsImages: boolean): Prepared {
+  if (!dropsImages) return { ...first, ...pick };
+  return {
+    ...first,
+    ...pick,
+    images: [],
+    system: `${first.system}\n\n${IMAGE_NOT_READ_SYSTEM}`,
+  };
+}
+
+/** The notices an answer carries (a fallback that dropped the image). */
+const noticesOf = (dropsImages: boolean): { notices?: AiNotice[] } =>
+  dropsImages ? { notices: ["ai_image_not_read"] } : {};
 
 /**
  * Logs why the provider failed and returns what the caller sees. Neither carries the provider's
@@ -1045,6 +1357,9 @@ export const logFailure = (
   /** The call ran on the academy's own key (AI-D11): its failure is the academy's alone. */
   academyKey = false,
 ) => {
+  // The engine's own refusal to send an image to a text-only model (engine.ts `promptFor`): a typed
+  // answer, never a provider failure (nothing was sent).
+  if (e instanceof APIError && e.message === IMAGE_TEXT_ONLY_REFUSED) return e;
   const f = providerFailure(e);
   const kind = classifyProviderFailure(f);
   warn("ai provider call failed", {
@@ -1093,8 +1408,9 @@ export const generate = api(
         );
         let res: Awaited<ReturnType<typeof engine.generate>>;
         let moved: MeterOptions = {};
+        let dropped = false;
         try {
-          res = await engine.generate(x);
+          res = await engine.generate(oneShotRequest(x));
         } catch (e) {
           const err = logFailure(e, engine, req.capability, x.keySource === "academy");
           const fb = await fallbackFor(x, e, req.capability);
@@ -1102,14 +1418,16 @@ export const generate = api(
             await meter(x, req, engine, NO_USAGE, "error", x.turn);
             throw err;
           }
-          // AI-D9: the first attempt is metered as an error and its credit hold kept; the same
-          // redacted request runs once more on the other provider.
+          // AI-D9 / ACA-2616: the first attempt is metered as an error and its credit hold kept;
+          // the same redacted request runs once more on the fallback model or provider (a vision
+          // call's text-only fallback without the image, Idris r2).
           await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, { keepHold: true });
-          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
-          x = { ...first, ...fb.pick };
+          moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
+          dropped = fb.dropsImages;
+          x = fallbackRequest(first, fb.pick, fb.dropsImages);
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
           try {
-            res = await engine.generate(x);
+            res = await engine.generate(oneShotRequest(x, fb.kind));
           } catch (e2) {
             // A fallback's own failure is final.
             const err2 = logFailure(e2, engine, req.capability);
@@ -1129,6 +1447,7 @@ export const generate = api(
           model: engine.model,
           redactions: x.redactions,
           toolCalls: res.toolCalls,
+          ...noticesOf(dropped),
         };
       }),
     ),
@@ -1247,6 +1566,8 @@ export interface StreamFrame {
   redactions?: number;
   code?: string;
   message?: string;
+  /** On `done`: the notices the answer carries (`GenerateResult.notices`); absent when none. */
+  notices?: AiNotice[];
 }
 
 export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
@@ -1274,7 +1595,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           x.region ?? undefined,
           callKeyOf(x),
         );
-        let out = engine.stream(x);
+        let out = engine.stream(oneShotRequest(x));
         let sent = 0;
         const pump = async () => {
           for await (const d of out.deltas) {
@@ -1284,6 +1605,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
         };
         let moved: MeterOptions = {};
+        let dropped = false;
         try {
           await pump();
         } catch (e) {
@@ -1296,10 +1618,11 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             break;
           }
           await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
-          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
-          x = { ...first, ...fb.pick };
+          moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
+          dropped = fb.dropsImages;
+          x = fallbackRequest(first, fb.pick, fb.dropsImages);
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
-          out = engine.stream(x);
+          out = engine.stream(oneShotRequest(x, fb.kind));
           try {
             await pump();
           } catch (e2) {
@@ -1320,6 +1643,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           provider: engine.provider,
           model: engine.model,
           redactions: x.redactions,
+          ...noticesOf(dropped),
         });
       } catch (e) {
         const err = e instanceof APIError ? e : APIError.internal("generation failed");
@@ -1441,7 +1765,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
             // A refused Bedrock model or Region can't be called: say so instead of "Ready".
             modelStatus:
               id === "bedrock" &&
-              (bedrockModelFrom(model) === null ||
+              (tierModelFrom("main", model) === null ||
                 region === null ||
                 !bedrockOffered(model, region))
                 ? ("not_callable" as const)
@@ -1714,17 +2038,21 @@ async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResul
     provider === "bedrock"
       ? bedrockRegionFrom((await flags.capabilityText({ key: "ai.bedrock.region" })).value)
       : null;
+  const geo = await inferenceGeo();
   let out: ModelCheckResult;
   if (
     provider === "bedrock" &&
-    (bedrockModelFrom(model) === null || region === null || !bedrockOffered(model, region))
+    (tierModelFrom("main", model) === null || region === null || !bedrockOffered(model, region))
   )
+    out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
+  // Where the legal text in force does not name it (the AI route gate): never called either.
+  else if (routeRefusalOf(aiRouteOf(provider, region, geo), liveLegalVersion()) !== null)
     out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
   else if (!providerConfigured(provider))
     out = { provider, model, status: "not_configured", httpStatus: 0, errorType: null };
   else
     try {
-      await engineFor(provider, model, await inferenceGeo(), region ?? undefined).generate({
+      await engineFor(provider, model, geo, region ?? undefined).generate({
         system: "Reply with one word.",
         prompt: "ping",
         maxOutputTokens: 16,
@@ -1915,7 +2243,10 @@ export const providerHealthLines = api(
           const allowed = provider !== "bedrock" || allowBedrock;
           const configured = providerConfigured(provider);
           const refused =
-            provider === "bedrock" && (bedrockModelFrom(model) === null || region === null);
+            provider === "bedrock" &&
+            (tierModelFrom("main", model) === null ||
+              region === null ||
+              !bedrockOffered(model, region));
           const saved = await modelStatusStore.get({ provider, model }).catch(() => undefined);
           const status: ModelStatus = refused ? "not_callable" : (saved?.status ?? "unknown");
           const checkedAt = saved?.checkedAt ?? null;

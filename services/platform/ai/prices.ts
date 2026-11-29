@@ -120,6 +120,40 @@ const GLM_5_US: ModelPrice = {
   cacheWrite: 1_000_000,
 };
 
+/*
+ * The model tiers' new Bedrock models in eu-north-1 (ACA-2616), Standard on-demand, from the
+ * Amazon Bedrock pricing page (https://aws.amazon.com/bedrock/pricing/, read 2026-11-28), USD per
+ * million tokens, the row that lists "Europe (Stockholm)" for each model:
+ *   Kimi K2.5        US$0.72 in / US$3.60 out ("Europe (Stockholm), Asia Pacific (Jakarta)")
+ *   GLM-4.7 Flash    US$0.08 in / US$0.48 out (the Jakarta, Mumbai, Tokyo, Frankfurt, Ireland,
+ *                    Milan, Stockholm, São Paulo row)
+ *   MiniMax M2.5     US$0.36 in / US$1.44 out ("Europe (Frankfurt), Europe (Stockholm), Asia
+ *                    Pacific (Jakarta)")
+ * GLM-5 there is unchanged at US$1.20 / US$3.84. gpt-oss-20b had no Stockholm price that day (the
+ * page listed Sydney only), so it is not priced and has no offer: it cannot run. Owner step: check
+ * these against the eu-north-1 AmazonBedrock Price List offer file (`EUN1-…-mantle-…-standard`
+ * usage types), as was done for GLM-5. Cache rates equal the input rate, as for GLM-5 (Bedrock
+ * gets no cache markers).
+ */
+const KIMI_K2_5_EU_NORTH_1: ModelPrice = {
+  input: 720_000,
+  output: 3_600_000,
+  cacheRead: 720_000,
+  cacheWrite: 720_000,
+};
+const GLM_4_7_FLASH_EU_NORTH_1: ModelPrice = {
+  input: 80_000,
+  output: 480_000,
+  cacheRead: 80_000,
+  cacheWrite: 80_000,
+};
+const MINIMAX_M2_5_EU_NORTH_1: ModelPrice = {
+  input: 360_000,
+  output: 1_440_000,
+  cacheRead: 360_000,
+  cacheWrite: 360_000,
+};
+
 /** The Claude API models (list cached 2026-11-03). */
 const CLAUDE_API: Readonly<Record<string, ModelPrice>> = {
   "claude-sonnet-5-5": SONNET_5_5,
@@ -186,6 +220,27 @@ export const PRICE_TABLES: readonly PriceTable[] = [
         "us-east-2": GLM_5_US,
         "us-west-2": GLM_5_US,
       },
+    },
+    serverToolUse: 10_000,
+    gpuSecondMicros: GPU_SECOND_MICROS_L4,
+  },
+  {
+    // The model tiers (ACA-2616): Kimi K2.5, GLM-4.7 Flash and MiniMax M2.5 In-Region in
+    // eu-north-1 (Amazon Bedrock pricing page, read 2026-11-28). Everything else as 2026-11-27.1.
+    version: "2026-11-28.1",
+    sourceDate: "2026-11-28",
+    effectiveFrom: "2026-11-28T00:00:00.000Z",
+    models: { ...CLAUDE_API, "claude-haiku-5-5": HAIKU_5_5_LONG },
+    regional: {
+      "zai.glm-5": {
+        "eu-north-1": GLM_5_EU_NORTH_1,
+        "us-east-1": GLM_5_US,
+        "us-east-2": GLM_5_US,
+        "us-west-2": GLM_5_US,
+      },
+      "moonshotai.kimi-k2.5": { "eu-north-1": KIMI_K2_5_EU_NORTH_1 },
+      "zai.glm-4.7-flash": { "eu-north-1": GLM_4_7_FLASH_EU_NORTH_1 },
+      "minimax.minimax-m2.5": { "eu-north-1": MINIMAX_M2_5_EU_NORTH_1 },
     },
     serverToolUse: 10_000,
     gpuSecondMicros: GPU_SECOND_MICROS_L4,

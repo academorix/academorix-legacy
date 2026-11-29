@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_GITHUB_SUB_PREFIX,
   BEDROCK_MODEL_ID,
+  BEDROCK_MODEL_IDS,
   BEDROCK_REGION,
   bucketNames,
   COMPONENTS,
@@ -774,26 +775,50 @@ describe("budgets", () => {
 describe("bedrock access", () => {
   const tpl = t(app.bedrock);
 
-  it("one IAM user, no key, allowed only GLM-5 in eu-north-1 with a long-term API key", () => {
+  it("one IAM user, no key, allowed only the tier models in eu-north-1 with a long-term API key", () => {
     tpl.resourceCountIs("AWS::IAM::User", 1);
     tpl.hasResourceProperties("AWS::IAM::User", { UserName: "academorix-bedrock" });
     const [, policy] = resources(tpl, "AWS::IAM::ManagedPolicy")[0]!;
     const st = policy.Properties.PolicyDocument.Statement as any[];
     const allow = st.filter((s) => s.Effect === "Allow");
     expect(allow.flatMap((s) => [].concat(s.Action)).sort()).toEqual([
+      "bedrock-mantle:CallWithBearerToken",
+      "bedrock-mantle:CreateInference",
       "bedrock:CallWithBearerToken",
       "bedrock:InvokeModel",
       "bedrock:InvokeModelWithResponseStream",
       "bedrock:ListFoundationModels",
     ]);
+    expect(BEDROCK_MODEL_IDS).toEqual([
+      BEDROCK_MODEL_ID,
+      "moonshotai.kimi-k2.5",
+      "zai.glm-4.7-flash",
+      "minimax.minimax-m2.5",
+    ]);
     const invoke = allow.find((s) => [].concat(s.Action).includes("bedrock:InvokeModel" as never));
-    expect(invoke.Resource).toBe(
-      `arn:aws:bedrock:${BEDROCK_REGION}::foundation-model/${BEDROCK_MODEL_ID}`,
+    expect([...invoke.Resource].sort()).toEqual(
+      BEDROCK_MODEL_IDS.map(
+        (id) => `arn:aws:bedrock:${BEDROCK_REGION}::foundation-model/${id}`,
+      ).sort(),
     );
     expect(invoke.Condition).toEqual({ StringEquals: { "aws:RequestedRegion": BEDROCK_REGION } });
+    // The app calls the bedrock-mantle endpoint: inference on this account's projects in this
+    // Region only (`project/*` until the smoke check confirms the default project's exact ARN).
+    const mantle = allow.find((s) => s.Action === "bedrock-mantle:CreateInference");
+    expect(mantle.Resource).toEqual(expect.any(String));
+    expect(mantle.Resource).toMatch(
+      new RegExp(`^arn:aws:bedrock-mantle:${BEDROCK_REGION}:\\d{12}:project/\\*$`),
+    );
+    expect(mantle.Condition).toEqual({ StringEquals: { "aws:RequestedRegion": BEDROCK_REGION } });
     const bearer = allow.find((s) => s.Action === "bedrock:CallWithBearerToken");
     expect(bearer.Condition).toEqual({ StringEquals: { "bedrock:bearerTokenType": "LONG_TERM" } });
-    expect(st.filter((s) => s.Effect === "Deny").length).toBe(2);
+    const mantleBearer = allow.find((s) => s.Action === "bedrock-mantle:CallWithBearerToken");
+    expect(mantleBearer.Condition).toEqual({
+      StringEquals: { "bedrock-mantle:BearerTokenType": "LONG_TERM" },
+    });
+    const deny = st.filter((s) => s.Effect === "Deny");
+    expect(deny.length).toBe(2);
+    expect(deny.find((s) => s.NotAction)?.NotAction).toContain("bedrock-mantle:CreateInference");
   });
 });
 

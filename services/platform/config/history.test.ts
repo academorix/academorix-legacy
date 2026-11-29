@@ -267,9 +267,15 @@ describe("typed validation of text flags", () => {
       "x-claude-1",
     ])
       expect(a.test(bad), bad).toBe(false);
-    // Bedrock runs GLM-5 only (services/platform/ai/bedrock-policy.ts).
+    // Bedrock runs offered models only (services/platform/ai/bedrock-policy.ts).
     const b = new RegExp(BEDROCK_MODEL_ID);
-    expect(b.test("zai.glm-5")).toBe(true);
+    for (const ok of [
+      "zai.glm-5",
+      "moonshotai.kimi-k2.5",
+      "zai.glm-4.7-flash",
+      "minimax.minimax-m2.5",
+    ])
+      expect(b.test(ok), ok).toBe(true);
     for (const bad of [
       "eu.anthropic.claude-sonnet-5-5",
       "anthropic.claude-3-haiku-20240307-v1:0",
@@ -284,9 +290,16 @@ describe("typed validation of text flags", () => {
     expect(await refusal("ai.anthropic.model", "gpt-4o")).toMatch(
       /^invalid_argument\/config_flag_value_invalid\/not a recognised id/,
     );
-    expect(await refusal("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5")).toMatch(
+    expect(await refusal("ai.model.main", "eu.anthropic.claude-sonnet-5-5")).toMatch(
       /config_flag_value_invalid/,
     );
+    // A tier takes its own allow-list only (bedrock-offers.ts MODEL_TIER_ALLOW, ACA-2616).
+    expect(await refusal("ai.model.fast", "zai.glm-5")).toMatch(/config_flag_value_invalid/);
+    expect(await refusal("ai.model.deep", "minimax.minimax-m2.5")).toMatch(
+      /config_flag_value_invalid/,
+    );
+    // The renamed keys are gone from the catalogue: a write names the unknown key.
+    expect(await refusal("ai.bedrock.model", "zai.glm-5")).toMatch(/^invalid_argument/);
     // Only the offered Regions pass (bedrock-offers.ts, ACA-1383; the US offers are allowed there).
     for (const bad of ["eu-west-1", "eu-central-1", "me-central-1", "us-east-3"])
       expect(await refusal("ai.bedrock.region", bad), bad).toMatch(/config_flag_value_invalid/);
@@ -331,15 +344,16 @@ describe("typed validation of text flags", () => {
   it("good values are stored (and removed again); an empty small model means unset", async () => {
     for (const [key, value] of [
       ["ai.anthropic.model", "claude-opus-5-5"],
-      ["ai.bedrock.model", "zai.glm-5"],
-      ["ai.bedrock.model", ""],
+      ["ai.model.main", "zai.glm-5"],
+      ["ai.model.main", ""],
+      ["ai.model.deep", "zai.glm-5"],
+      ["ai.model.fast", "openai.gpt-oss-20b"],
       ["ai.bedrock.region", "eu-north-1"],
       ["ai.provider.default", "bedrock"],
       ["ai.provider.byCapability", '{"assistant.web":"anthropic","coach.brief":"bedrock"}'],
       ["ai.capabilities.off", "studio,assistant.web"],
       ["video.analysis.runner", "batch"],
       ["ai.anthropic.smallModel", ""],
-      ["ai.bedrock.smallModel", "zai.glm-5"],
       ["ai.agent.turnTokenCap", "120000"],
       ["ai.webSearch.allowedDomains", "theifab.com, fifa.com"],
       ["ai.webSearch.allowedDomains", ""],

@@ -317,6 +317,25 @@ export const AI_PLATFORM_OFF_MESSAGE = "Academorix AI is not available right now
  */
 export const AI_TURN_BUDGET_MESSAGE = "This question used its AI budget";
 
+/**
+ * Idris r2: a photo that may show a child goes to AI only when every athlete in it has BOTH a photo
+ * consent in force AND a current AI consent (services/platform/ai/image-input.ts). One message for
+ * both refusals (a photo that names nobody, a photo of someone without both consents), so the
+ * answer never says which child or which consent.
+ */
+export const AI_IMAGE_CONSENT_MESSAGE =
+  "This photo can't be read by Academorix AI: everyone in it needs both photo consent and AI consent in the Consent Centre";
+
+/**
+ * Notices on an answer that DID come back (ai.generate `notices`, ai.stream's done frame): the
+ * person sees each one next to the answer.
+ *   ai_image_not_read   the vision model was busy or down, so a text model answered WITHOUT the
+ *                       image (Idris r2 addendum): the answer is from the text alone.
+ */
+export type AiNotice = "ai_image_not_read";
+export const AI_NOTICES: readonly AiNotice[] = ["ai_image_not_read"];
+export const isAiNotice = (v: unknown): v is AiNotice => AI_NOTICES.some((n) => n === v);
+
 /** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
 export type AiFailure =
   | "off"
@@ -331,6 +350,8 @@ export type AiFailure =
   | "unavailable"
   /** C9: no AI consent for the athlete this is about. */
   | "noConsent"
+  /** Idris r2: a photo without both photo and AI consent for everyone in it. */
+  | "imageConsent"
   /** The model declined this request: "I can't help with that". */
   | "refused"
   | "generic";
@@ -343,6 +364,7 @@ export function aiFailure(code: string, message: string): AiFailure {
   )
     return "unavailable";
   if (code === "failed_precondition" && message === AI_CONSENT_MISSING_MESSAGE) return "noConsent";
+  if (code === "failed_precondition" && message === AI_IMAGE_CONSENT_MESSAGE) return "imageConsent";
   if (code === "failed_precondition" && message === AI_REFUSED_MESSAGE) return "refused";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
   // The budget stop: `resource_exhausted` from the engine or the loop, `unavailable` when the

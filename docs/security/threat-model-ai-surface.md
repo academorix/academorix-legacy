@@ -116,7 +116,12 @@ write their own copy.
     is derived from its endpoint's answer schema and keeps only scalar fields that cross no line (no special, secret
     or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word, and
     nothing the schema can't show). Every answer is cut to that list before the model reads it. A generated tool
-    names nobody, so a child is only ever counted.
+    names nobody, so a child is only ever counted. A field is judged where it sits: a bare `name`, `title`,
+    `subtitle` or `label` stays only on a thing staff label (`teams[].name`, `session.title`, or the top of an
+    endpoint named for one), never under a person (camelCase compounds too: `taggedAthletes`), beside a person's id
+    (`payerUserId`, `hostUserId`), in a generic list (`items[].title`) or at the top of a person's answer (a
+    visitor's `name`): it is left out wherever the place can't say (fail closed). `fieldPathRefusal` re-judges every
+    allow-listed path the same way in the tool table check, on every use and in the denylist test.
 - **Tests:** `security/exfiltration-rules.test.ts`, `security/tool-output.test.ts`, `security/safety-lines.test.ts`,
   `security/red-team.test.ts`, `security/generated-tools.test.ts`, `evals/generated-tools.test.ts`.
 - **Applied today:** `agent/turn.ts` and `mcp.ts` (page cap and allow-lists); `agent/tools/generated.ts` (each
@@ -249,14 +254,24 @@ write their own copy.
       `people.verifyDocument`, `tenancy.entityDocumentUrl`, `people.setConsents`, `people.messageLeads` are
       refused although their services are not on the never list);
     - an output allow-list naming a special or secret field (`docs/privacy/field-classes.json`).
+  - `neverLineOf` (`security/safety-lines.ts`, ACA-2721): the same never-patterns over every answer field's name, so
+    an eligible row's answer never hands over a `pickupList`, a consent, a document or a message (`safety_line`).
+  - `channelWriteRefusal` (`security/safety-lines.ts`, ACA-2721): a generated write is never a tool when its handler
+    reaches the Messages service (`message_send`, read from source by `tools/scripts/lib/messaging-facts.mjs`; a
+    source it can't read counts as a send), or when it reaches people outside the app (`external_communication`)
+    and takes free text the model would write: a note, body, subject, message, title and the like (`channel_text`).
+    So a plan sent to coaches with a note and a notification template's subject and body are refused, whatever the
+    endpoint is called.
   - `minimiseChildren`.
   - The chat agent's closed tool list (`agent/tools.test.ts`).
   - `generatedToolRefusal` (`agent/tools/generated.ts`, ACA-2721): the same lines over every generated tool again
     on every use, whatever the table says, plus off by default, no tenant argument and no refused output field.
 - **Tests:** `security/safety-lines.test.ts` (over the whole catalogue: every row switched on must pass),
   `security/red-team.test.ts`, `agent/tools.test.ts`, `security/generated-tools.test.ts` (the denylist test over the
-  generated tools: it fails on any L3 or L4 row, any sensitive row, the named services and every never-pattern, each
-  shown on a planted row).
+  generated tools: it fails on any L3 or L4 row, any sensitive row, the named services, every never-pattern, a
+  channel write, and a person's name where it sits (a tagged child, a pickup person, a visitor, a staff search hit),
+  each shown on a planted row); `evals/generated-tools.test.ts` plants those people in every case's answer and at the
+  real paths, and fails if any reaches the model.
 - **Applied today:** the catalogue denylist test runs on every CI run. The generated tools (ACA-2721): the manifest
   (`pnpm api:mcp-manifest`) and the tool table (`pnpm ai:tool-table`) hold only eligible rows and refuse to generate
   otherwise; `generatedToolRefusal` runs on every use. No generated tool is on: `ai.tools.generated` is off in

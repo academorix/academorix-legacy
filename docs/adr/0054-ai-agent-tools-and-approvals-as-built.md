@@ -36,12 +36,17 @@ only with the person's single-use approval token, re-checked inside the write an
 ## As built (ACA-2721, 29 Nov 2026)
 
 - **Which rows:** `tools/scripts/mcp-manifest.mjs` writes one row per catalogue row `toolRowRefusal` allows that is an
-  L0-L1 read or an approved write (decision 5), and leaves out a row whose arguments name a tenant, academy or scope.
+  L0-L1 read or an approved write (decision 5), and leaves out a row whose arguments name a tenant, academy or scope,
+  a write whose handler reaches the Messages service (`message_send`, read from source), and a write that reaches
+  people outside the app with free text the model would write (`channel_text`: a note, body, subject, title …).
   `pnpm ai:tool-table` turns those rows into `services/insights/assistant/generated/tool-table.ts`, checking each again
   against the catalogue; any row that would cross a line stops the generation.
 - **Output allow-lists (decision 3):** derived per tool from its endpoint's answer schema (`outputAllowList`): no special,
-  secret or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word.
-  A declaration's own `tool.fields` may only narrow it. Every answer is cut to the list (`pickAllowed`), then passes
+  secret or personal field, no person's name, contact, bank detail, free text, secret, link, picture or health word,
+  nothing on a never line (`pickupList`, consents, documents, messages). A bare `name` or `title` stays only on a thing
+  staff label (`teams[].name`, `session.title`), never under a person (`taggedAthletes`), beside a person's id, in a
+  generic list or at the top of a person's answer (a visitor): fail closed. `fieldPathRefusal` re-judges every listed
+  path where it sits. A declaration's own `tool.fields` may only narrow it. Every answer is cut to the list (`pickAllowed`), then passes
   `guardModelFacts`.
 - **Off by default (decision 2):** `tool.default` is false everywhere; the flag `ai.tools.generated` is off in
   production and in no all-on list; an academy offers a tool only once its owner or admin lists it in the tenant
@@ -52,7 +57,8 @@ only with the person's single-use approval token, re-checked inside the write an
 - **Evals (decision 6):** `services/insights/assistant/evals/generated/tool-cases.json` holds a case per tool;
   `evals/generated-tools.test.ts` fails on a tool with no case and runs every case through the runtime.
 - **Denylist (decision 4):** `security/generated-tools.test.ts` over the table, shown to fail on planted L3 / L4,
-  sensitive and never-service rows.
+  sensitive and never-service rows, channel writes, and a tagged child's, a pickup person's, a visitor's and a staff
+  search hit's name; the evals plant those people in every answer and fail if any reaches the model.
 - **Open:** a generated write that no existing act permission fits (most of them) has no AI permission, so it is
   offered only while `ai.permissions` is off; which permission governs such acts is the owner's call. The transport
   (`tools/list` and `tools/call` on the MCP server module) is ACA-2725.

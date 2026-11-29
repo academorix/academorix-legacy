@@ -15,7 +15,7 @@ import { pageFacts } from "@/lib/page-facts";
 import { blocksProduction, parseStanding } from "@/lib/publish-gate";
 import { absoluteUrl, ASSISTANT_URL, BUILD_DAY, INDEXABLE } from "@/lib/site";
 import { readingMinutes } from "@/lib/reading";
-import { guideVisual, isProduct } from "@/lib/guides";
+import { isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
 import { SectionCards, SectionIndex, sectionTitle } from "@/components/section-cards";
 import { helpFolderPaths, isHelpFolder } from "@/lib/catalog";
@@ -107,11 +107,7 @@ export default async function HelpPage({ params }: Props) {
     !INDEXABLE &&
     blocksProduction(page.data, page.path, parseStanding(process.env.HELP_EXCUSES_STANDING));
   const minutes = readingMinutes(page.data.structuredData);
-  const mdx = getMDXComponents(lang, undefined, {
-    surfaces: page.data.appliesTo,
-    facts,
-    picture: guideVisual(page.url).picture,
-  });
+  const mdx = getMDXComponents(lang, undefined, { surfaces: page.data.appliesTo, facts });
 
   return (
     <DocsPage

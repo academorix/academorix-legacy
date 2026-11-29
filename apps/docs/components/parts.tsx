@@ -1,14 +1,13 @@
-import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { CircleCheck, Play } from "@gravity-ui/icons";
 import { Step as FumadocsStep, Steps as FumadocsSteps } from "fumadocs-ui/components/steps";
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
-import { BrandIllustration } from "@/components/brand-illustration";
 import { Pictogram } from "@/components/pictogram";
 import { CHROME } from "@/lib/chrome-copy";
 import { COPY } from "@/lib/copy";
 import type { Lang } from "@/lib/i18n";
-import { SHOTS, shotExists, type ShotId, type ShotSpec } from "@/lib/shots";
+import { SHELL } from "@/lib/shell-copy";
+import { SHOTS, shotExists, type ShotId, type ShotRegion, type ShotSpec } from "@/lib/shots";
 
 import { LineIcon, type LineIconName } from "./line-icons";
 
@@ -102,30 +101,55 @@ export function BeforeYouStart({ lang, children }: { lang: Lang; children: React
 
 /**
  * A numbered list of steps: Fumadocs' `Steps` (`fumadocs-ui/components/steps`, the `fd-steps` /
- * `fd-step` counter rail), themed as the boards' rail (styles/globals.css). Each `Step` keeps its
- * `title`, so the articles stay as they are; a step may hold a `Screenshot`.
+ * `fd-step` blocks), drawn as Help Centre style v2's numbered step (docs/standards/ui.md "Numbered
+ * step"): each step opens with the eyebrow "STEP n" after the slanted tick, then its H3 and text; no
+ * circles, no numbered discs, no rail. The number is counted here and the word comes from the
+ * catalogue (Latin digits in every language), so screen readers hear it too. Each `Step` keeps its
+ * `title`, so the articles stay as they are; a step may hold a `Figure`.
  */
-export function Steps({ children }: { children: ReactNode }) {
-  return <FumadocsSteps>{children}</FumadocsSteps>;
+export function Steps({ lang, children }: { lang: Lang; children: ReactNode }) {
+  const steps = Children.toArray(children).filter(
+    (child): child is ReactElement<{ n?: number; lang?: Lang }> => isValidElement(child),
+  );
+  return (
+    <FumadocsSteps>{steps.map((step, i) => cloneElement(step, { n: i + 1, lang }))}</FumadocsSteps>
+  );
 }
 
-export function Step({ title, children }: { title?: ReactNode; children?: ReactNode }) {
+export function Step({
+  title,
+  n,
+  lang,
+  children,
+}: {
+  title?: ReactNode;
+  /** The step's number, given by `Steps`. */
+  n?: number;
+  lang?: Lang;
+  children?: ReactNode;
+}) {
   return (
     <FumadocsStep>
+      {n !== undefined && lang ? (
+        <p className="help-step-eyebrow">
+          <span aria-hidden className="help-tick" />
+          {SHELL[lang].step.replace("{n}", String(n))}
+        </p>
+      ) : null}
       {title ? <h3 className="help-step-title">{title}</h3> : null}
       <div className="help-step-body">{children}</div>
     </FumadocsStep>
   );
 }
 
-/** The words of a capture the guide-frame rules decide about (Help canvas v3, brand check 29 Nov). */
+/** Which captures of a shot exist, for the figure (the screenshot pipeline's manifest). */
 export interface ShotPlan {
   /** The language whose capture shows (Russian readers see the English capture until theirs exist). */
   shotLang: Lang;
   light: boolean;
-  /** False until the dark capture of the same sample-academy screen exists: dark shows the drawing. */
+  /** Whether the dark capture of the same sample-academy screen exists. */
   dark: boolean;
-  /** App captures sit in the phone frame, console captures in the browser window. */
+  /** Whether the capture is of the app (a phone screen) or of the console. */
   frame: "phone" | "console";
 }
 
@@ -144,91 +168,110 @@ export function shotPlan(
   };
 }
 
-/**
- * A real capture of the console or the app, made by script from the sample academy
- * (scripts/screenshots.mjs, scripts/app-shots.mjs), per language and per colour mode. Caption and
- * alt text come from the catalogue (lib/shots.ts). The guide-frame rules (Help canvas v3):
- * the capture sits whole in the ONE 16:9 guide frame and is never clipped (it is fitted, never
- * cropped or stretched; a region capture ends at its element's edges, `focus` in the catalogue);
- * an app capture takes the phone frame kind; and until the dark capture of the same screen exists,
- * the dark theme shows the guide's brand illustration instead of the light capture.
- */
-export function Screenshot({
-  lang,
-  id,
-  picture = "onboarding",
-}: {
-  lang: Lang;
-  id: ShotId;
-  /** The guide's illustration (lib/guides.ts): the dark theme's stand-in until a dark capture exists. */
-  picture?: BrandIllustrationName;
-}) {
-  const plan = shotPlan(lang, id);
-  // A published page never shows an empty frame: without its capture the figure is left out. The
-  // "not available yet" block shows only in development, so the missing capture is seen and fixed.
-  if (!plan.light && process.env.NODE_ENV === "production") return null;
-  return <ShotFigure id={id} lang={lang} picture={picture} plan={plan} />;
+/** The tallest a figure's stage grows before the capture is cut at its bottom edge (CSS px). */
+export const STAGE_MAX = 420;
+
+/** Where the fragment starts inside the capture, and how tall the stage is, for a region. */
+export function stageBox(
+  shot: Pick<ShotSpec, "width" | "height">,
+  region: ShotRegion | undefined,
+): { x: number; y: number; width: number; height: number } {
+  const x = region?.x ?? 0;
+  const y = region?.y ?? 0;
+  const tall = region?.height ?? shot.height - y;
+  return { x, y, width: shot.width - x, height: Math.min(tall, STAGE_MAX) };
 }
 
-/** The figure of a capture, drawn from its plan (`shotPlan`). */
-export function ShotFigure({
+/**
+ * A figure (MDX `<Figure shot region>`; `<Screenshot id>` is its older name): Help Centre style v2's
+ * help figure (docs/standards/ui.md "Help figure"). A real capture of the console or the app, made
+ * by script from the sample academy per language and per theme (scripts/screenshots.mjs,
+ * scripts/app-shots.mjs; ACA-2688), sits on the stage (`surface`, one edge, 16 px corners, the faint
+ * dot grid, 24 px in at the top and the inline start). The fragment wears the calm frame at scale 1,
+ * starts at its region's first line (`regions` in lib/shots.catalogue.json) and bleeds off the
+ * stage's bottom and inline-end edges, cut straight there. Under it the caption: the slanted bars,
+ * the catalogue's bold line, then the article's own muted line. No illustration stands in for a
+ * capture: the dark theme shows the dark capture, else the light one; and a published page leaves a
+ * figure out until its capture exists.
+ */
+export function Figure({
+  lang,
+  shot: id,
+  region,
+  children,
+}: {
+  lang: Lang;
+  shot: ShotId;
+  /** A region named under the shot's `regions` in the catalogue; the whole capture without one. */
+  region?: string;
+  /** The muted line after the caption's bold line. */
+  children?: ReactNode;
+}) {
+  const plan = shotPlan(lang, id);
+  // The "not available yet" block shows only in development, so the missing capture is seen and fixed.
+  if (!plan.light && process.env.NODE_ENV === "production") return null;
+  return (
+    <FigureStage id={id} lang={lang} plan={plan} region={region}>
+      {children}
+    </FigureStage>
+  );
+}
+
+/** The stage of a figure, drawn from its plan (`shotPlan`). */
+export function FigureStage({
   lang,
   id,
-  picture,
   plan,
+  region,
+  children,
 }: {
   lang: Lang;
   id: ShotId;
-  picture: BrandIllustrationName;
   plan: ShotPlan;
+  region?: string;
+  children?: ReactNode;
 }) {
   const shot: ShotSpec = SHOTS[id];
   const caption = shot.caption[lang] ?? shot.caption.en;
   const alt = shot.alt[lang] ?? shot.alt.en;
+  const box = stageBox(shot, region ? shot.regions?.[region] : undefined);
   const capture = (mode: "light" | "dark") => (
     <img
       alt={alt}
       className="help-capture"
+      data-theme={plan.dark ? mode : undefined}
       height={shot.height}
       loading="lazy"
       src={`/shots/${plan.shotLang}/${mode}/${id}.png`}
+      style={{ marginInlineStart: -box.x, marginBlockStart: -box.y }}
       width={shot.width}
     />
   );
-  const holder = plan.frame === "phone" ? "help-frame-phone" : "help-shot-window";
   return (
     <figure className="help-figure">
-      <span className="help-frame" data-kind={plan.frame} data-shot="">
+      <div className="help-stage" data-kind={plan.frame}>
         {plan.light ? (
-          <>
-            <span className={holder} data-theme="light">
-              <span className="help-frame-screen">{capture("light")}</span>
-            </span>
-            {plan.dark ? (
-              <span className={holder} data-theme="dark">
-                <span className="help-frame-screen">{capture("dark")}</span>
-              </span>
-            ) : (
-              <span className="help-frame-fallback" data-theme="dark">
-                <BrandIllustration className="help-frame-drawing" name={picture} />
-                <span className="sr-only">{alt}</span>
-              </span>
-            )}
-          </>
+          <div className="help-frag" style={{ width: box.width, height: box.height }}>
+            {capture("light")}
+            {plan.dark ? capture("dark") : null}
+          </div>
         ) : (
           <span className="help-frame-missing">
             <Pictogram name="ui-info" />
             {COPY[lang].parts.screenshotMissing}
           </span>
         )}
-      </span>
+      </div>
       <figcaption className="help-cap">
         <span aria-hidden className="help-bars">
           <i />
           <i />
           <i />
         </span>
-        <span>{caption}</span>
+        <span>
+          <b>{caption}</b>
+          {children ? <> {children}</> : null}
+        </span>
       </figcaption>
     </figure>
   );

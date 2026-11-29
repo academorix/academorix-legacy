@@ -49,6 +49,7 @@ const FIELDS = new Set([
   "focus",
   "wait",
   "crop",
+  "regions",
 ]);
 
 /** Size limits per app: console in CSS pixels, app in points (an iPhone portrait screen). */
@@ -182,7 +183,9 @@ function wordsProblems(field, value) {
  * app (`console-…`, `app-…`); a path some route serves; a demo account (`as`) whose surface is that
  * app; a size within the app's limits; an English caption and alt text. `focus` (console only) is a
  * guide anchor the console places, and the capture is cropped to it; `wait` (app only) is a testID
- * the flow waits for; `crop` keeps a band of the screen, `{ "y", "height" }` inside the shot.
+ * the flow waits for; `crop` keeps a band of the screen, `{ "y", "height" }` inside the shot;
+ * `regions` names where a help figure starts inside the capture (MDX `<Figure shot region>`), each
+ * `{ "x", "y", "height" }` in whole units inside the shot.
  */
 export function validateCatalogue(catalogue, inputs) {
   const problems = [];
@@ -249,6 +252,33 @@ export function validateCatalogue(catalogue, inputs) {
       if (!ok)
         add('crop must be { "y", "height" } in whole units, at least 80 high, inside the shot');
       if (spec.focus !== undefined) add("use focus or crop, not both");
+    }
+    if (spec.regions !== undefined) {
+      const regions = spec.regions;
+      if (typeof regions !== "object" || regions === null || Array.isArray(regions))
+        add("regions must be an object of named regions");
+      else
+        for (const [name, r] of Object.entries(regions)) {
+          const ok =
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) &&
+            typeof r === "object" &&
+            r !== null &&
+            Object.keys(r).every((k) => k === "x" || k === "y" || k === "height") &&
+            isInt(r.x) &&
+            isInt(r.y) &&
+            isInt(r.height) &&
+            r.x >= 0 &&
+            r.y >= 0 &&
+            r.height >= 80 &&
+            isInt(spec.width) &&
+            isInt(spec.height) &&
+            r.x < spec.width &&
+            r.y + r.height <= spec.height;
+          if (!ok)
+            add(
+              `region "${name}" must be a lowercase name and { "x", "y", "height" } in whole units, at least 80 high, inside the shot`,
+            );
+        }
     }
   }
   return problems;

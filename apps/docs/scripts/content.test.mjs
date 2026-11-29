@@ -333,6 +333,9 @@ test("screenshots and stills name catalogue shots, and the manifest matches the 
         `${file}: <Screenshot id="${id}"> is not in lib/shots.catalogue.json`,
       );
     }
+    for (const [, id] of src.matchAll(/<Figure[^>]*\bshot="([^"]+)"/g)) {
+      assert.ok(catalogue[id], `${file}: <Figure shot="${id}"> is not in lib/shots.catalogue.json`);
+    }
     for (const [, id] of src.matchAll(/<Video[^>]*\bstill="([^"]+)"/g)) {
       assert.ok(catalogue[id], `${file}: <Video still="${id}"> is not in lib/shots.catalogue.json`);
     }

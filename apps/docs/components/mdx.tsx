@@ -1,4 +1,3 @@
-import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import Link from "fumadocs-core/link";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 import { Card, type CardProps } from "fumadocs-ui/components/card";
@@ -13,7 +12,7 @@ import { AppliesTo, type AppliesToFacts } from "@/components/applies-to";
 import {
   BeforeYouStart,
   Callout,
-  Screenshot,
+  Figure,
   Step,
   Steps,
   Video,
@@ -29,11 +28,8 @@ import { source } from "@/lib/source";
 
 import { GuideFrame } from "./guide-frame";
 
-/** What the page itself says, for the parts that read it (the strip, the status, the dark stand-in). */
-export interface MdxPage extends AppliesToFacts {
-  /** The guide's illustration (lib/guides.ts), shown in dark until a dark capture exists. */
-  picture?: BrandIllustrationName;
-}
+/** What the page itself says, for the parts that read it (the strip, the status). */
+export type MdxPage = AppliesToFacts;
 
 /** A role path's page, as the article writes it: its link and how long it takes. */
 interface RolePathEntry {
@@ -68,8 +64,10 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * `/academorix/settings-and-roles/roles`; an Arabic reader goes to
  * `/ar/academorix/settings-and-roles/roles`), and the Help Centre's own parts, each taking its words
  * from the catalogue: Callout (the feedback family, replacing Fumadocs' default), BeforeYouStart,
- * AppliesTo (and its older name WhoFor), Status, Screenshot, Video, GuideFrame, RolePath and
- * AgentHandoff (a question to copy and ask the Assistant in the app).
+ * AppliesTo (and its older name WhoFor), Status, Figure (the help figure; Screenshot is its older
+ * name), Video, GuideFrame (cards only), RolePath and AgentHandoff (a question to copy and ask the
+ * Assistant in the app). Steps are numbered here, so each step's "STEP n" eyebrow is in the
+ * reader's language.
  */
 export function getMDXComponents(
   lang: Lang,
@@ -101,7 +99,7 @@ export function getMDXComponents(
     AppliesTo: (props: { roles?: HelpRole[] }) => <AppliesTo lang={lang} page={page} {...props} />,
     WhoFor: (props: { roles: HelpRole[] }) => <AppliesTo lang={lang} page={page} {...props} />,
     Status: () => <StatusBadge kind={page?.facts?.status?.kind} lang={lang} />,
-    Steps,
+    Steps: (props: { children: ReactNode }) => <Steps lang={lang} {...props} />,
     Step,
     Tabs: (props: ComponentProps<typeof Tabs>) => <Tabs {...props} className="help-tabset" />,
     Tab,
@@ -112,8 +110,11 @@ export function getMDXComponents(
     TypeTable: (props: ComponentProps<typeof TypeTable>) => (
       <TypeTable {...props} className="help-tt" />
     ),
-    Screenshot: (props: { id: ShotId }) => (
-      <Screenshot lang={lang} picture={page?.picture} {...props} />
+    Figure: (props: { shot: ShotId; region?: string; children?: ReactNode }) => (
+      <Figure lang={lang} {...props} />
+    ),
+    Screenshot: ({ id, ...props }: { id: ShotId; region?: string; children?: ReactNode }) => (
+      <Figure lang={lang} shot={id} {...props} />
     ),
     Video: (props: { still: ShotId; duration: string; src?: string; caption: string }) => (
       <Video lang={lang} {...props} />

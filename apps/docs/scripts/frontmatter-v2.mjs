@@ -497,7 +497,9 @@ for (const f of files(content).filter((n) => n.endsWith(".mdx"))) {
   const folders = page.split("/");
   const shots = [
     ...new Set(
-      [...src.matchAll(/<(?:Screenshot[^>]*\bid|Video[^>]*\bstill)="([^"]+)"/g)].map((x) => x[1]),
+      [
+        ...src.matchAll(/<(?:Figure[^>]*\bshot|Screenshot[^>]*\bid|Video[^>]*\bstill)="([^"]+)"/g),
+      ].map((x) => x[1]),
     ),
   ];
   // Values start with their separator: a space, or a newline before a block list.

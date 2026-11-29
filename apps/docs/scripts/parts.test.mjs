@@ -5,7 +5,8 @@
 //   - the More menu: lit and named after the open More product; Planner never in it
 //   - the role path: ticks start empty on the server, "Next for you" on the first page
 //   - the branded 404 and the review-pending banner (which can't be closed)
-//   - the guide frame: app captures in the phone frame, dark falls back to the drawing
+//   - the help figure: a real capture on the stage at scale 1 from its region, never a drawing
+//   - the numbered step: "STEP n" counted by Steps, in the reader's language
 import "./tsx-hooks.mjs";
 
 import assert from "node:assert/strict";
@@ -16,7 +17,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const { AppliesTo } = await import("../components/applies-to.tsx");
 const { Badge, StatusBadge, UpdatedBadge } = await import("../components/status-badge.tsx");
-const { Callout, ShotFigure, shotPlan } = await import("../components/parts.tsx");
+const { Callout, FigureStage, Step, Steps, shotPlan, stageBox, STAGE_MAX } =
+  await import("../components/parts.tsx");
 const { MoreMenu } = await import("../components/more-menu.tsx");
 const { RolePath } = await import("../components/role-path.tsx");
 const { NotFoundView } = await import("../components/not-found-view.tsx");
@@ -188,31 +190,64 @@ test("the review-pending banner says why and cannot be closed", () => {
   assert.doesNotMatch(markup, /<button/, "no close button: Fumadocs gives none without an id");
 });
 
-test("the guide frame: app captures sit in the phone frame, dark shows the drawing until its capture exists", () => {
+test("the help figure: a real capture on the stage, from its region, never a drawing", () => {
   for (const [id, shot] of Object.entries(SHOTS)) {
     const plan = shotPlan("en", id, () => true);
     assert.equal(plan.frame, shot.app === "mobile" ? "phone" : "console", id);
   }
   const id = Object.keys(SHOTS).find((k) => SHOTS[k].app === "console");
-  // Only the light capture exists: the light one shows, and dark shows the illustration.
+  // Only the light capture exists: it shows in both themes, and no drawing stands in for it.
   const lightOnly = shotPlan("ar", id, (lang, mode) => lang === "ar" && mode === "light");
   assert.deepEqual(lightOnly, { shotLang: "ar", light: true, dark: false, frame: "console" });
-  const markup = html(h(ShotFigure, { lang: "ar", id, picture: "attendance", plan: lightOnly }));
+  const markup = html(h(FigureStage, { lang: "ar", id, plan: lightOnly }, "سطر خافت"));
+  assert.match(markup, /class="help-stage"/);
+  assert.match(markup, /class="help-frag"/);
   assert.match(markup, /src="\/shots\/ar\/light\//);
   assert.doesNotMatch(markup, /\/dark\//, "no dark capture is asked for");
-  assert.match(markup, /data-theme="dark"[^>]*>[\s\S]*<svg/, "the dark theme shows the drawing");
-  assert.match(markup, /class="help-capture"/);
+  assert.doesNotMatch(markup, /data-theme=/, "the light capture shows in both themes");
+  assert.doesNotMatch(markup, /help-frame-drawing|<svg/, "no illustration stands in for a capture");
+  assert.doesNotMatch(markup, /help-frame-bar/, "no browser bar");
+  assert.match(markup, /<figcaption class="help-cap">[\s\S]*<b>[^<]+<\/b> سطر خافت/);
+  // Both captures: each theme shows its own.
+  const both = html(h(FigureStage, { lang: "en", id, plan: shotPlan("en", id, () => true) }));
+  assert.match(
+    both,
+    /data-theme="light"[^>]*src="\/shots\/en\/light\/|src="\/shots\/en\/light\/[^>]*data-theme="light"/,
+  );
+  assert.match(both, /\/shots\/en\/dark\//);
   // Russian readers see the English capture until a Russian one exists.
   assert.equal(shotPlan("ru", id, (lang) => lang === "en").shotLang, "en");
-  const phoneId = Object.keys(SHOTS).find((k) => SHOTS[k].app === "mobile");
-  const phone = html(
-    h(ShotFigure, {
-      lang: "en",
-      id: phoneId,
-      picture: "attendance",
-      plan: shotPlan("en", phoneId, () => true),
-    }),
+  // Scale 1 from the region's first line, cut where it leaves the stage.
+  assert.deepEqual(stageBox({ width: 1440, height: 900 }, undefined), {
+    x: 0,
+    y: 0,
+    width: 1440,
+    height: STAGE_MAX,
+  });
+  assert.deepEqual(stageBox({ width: 1440, height: 900 }, { x: 240, y: 96, height: 300 }), {
+    x: 240,
+    y: 96,
+    width: 1200,
+    height: 300,
+  });
+});
+
+test("the numbered step: STEP n counted by Steps, in the reader's language, no discs", () => {
+  const steps = (lang) =>
+    html(
+      h(
+        Steps,
+        { lang },
+        h(Step, { title: "Open today's session" }, "a"),
+        "\n",
+        h(Step, { title: "Mark each athlete" }, "b"),
+      ),
+    );
+  assert.match(text(steps("en")), /Step 1 Open today's session a Step 2 Mark each athlete b/);
+  assert.match(text(steps("ar")), /الخطوة 1 .* الخطوة 2/);
+  assert.match(
+    steps("en"),
+    /<p class="help-step-eyebrow"><span aria-hidden="true" class="help-tick"><\/span>/,
   );
-  assert.match(phone, /help-frame-phone/);
-  assert.match(phone, /src="\/shots\/en\/dark\//);
+  assert.match(steps("en"), /<h3 class="help-step-title">/);
 });

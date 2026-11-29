@@ -30,7 +30,16 @@ export type ShotSpec = {
   wait?: string;
   /** Keep only a band of the screen: from `y`, `height` high, in the shot's own units. */
   crop?: { y: number; height: number };
+  /**
+   * Named regions a figure can start at (MDX `<Figure shot region>`; Help Centre style v2 "Help
+   * figure"): the fragment's first line and edge inside the capture, in the shot's own units. The
+   * figure shows the capture at scale 1 from there, cut where it leaves the stage.
+   */
+  regions?: Record<string, ShotRegion>;
 };
+
+/** A region of a capture: its top-start corner, and how tall the fragment should be. */
+export type ShotRegion = { x: number; y: number; height: number };
 
 export const SHOTS = catalogue as unknown as Record<ShotId, ShotSpec>;
 

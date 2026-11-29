@@ -144,9 +144,10 @@ function review(value: unknown): ReviewState | null {
   return REVIEW_STATES.find((x) => x === value) ?? null;
 }
 
-/** `<Screenshot id="…">` and `<Video still="…">` ids in an article's body. */
+/** `<Figure shot="…">`, `<Screenshot id="…">` and `<Video still="…">` ids in an article's body. */
 export function bodyShots(source: string): string[] {
   return [
+    ...[...source.matchAll(/<Figure[^>]*\bshot="([^"]+)"/g)].map((m) => m[1] ?? ""),
     ...[...source.matchAll(/<Screenshot[^>]*\bid="([^"]+)"/g)].map((m) => m[1] ?? ""),
     ...[...source.matchAll(/<Video[^>]*\bstill="([^"]+)"/g)].map((m) => m[1] ?? ""),
   ].filter((id) => id !== "");

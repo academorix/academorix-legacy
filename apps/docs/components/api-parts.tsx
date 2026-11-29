@@ -5,30 +5,9 @@ import { permissionFact } from "@/lib/products";
 import { SHELL } from "@/lib/shell-copy";
 
 import { LineIcon } from "./line-icons";
+import { MethodTag, type Method } from "./method-tag";
 
-/** The HTTP methods a developer page names. */
-export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
-
-export type Method = (typeof METHODS)[number];
-
-/** Whether a method destroys, the one method that takes a tint (docs/standards/ui.md). */
-export function destroys(method: Method): boolean {
-  return method === "DELETE";
-}
-
-/**
- * A method tag (MDX `<MethodTag method>`; docs/standards/ui.md "API method tag and endpoint bar"): a
- * mono tag with 4 px corners, neutral for every method, the word carrying the method; only DELETE
- * takes the danger tint, because it destroys. Never a colour per method, never lime (lime means
- * chosen). The look is the help stylesheet's (`.help-method`).
- */
-export function MethodTag({ method }: { method: Method }) {
-  return (
-    <span className="help-method" data-destroys={destroys(method) || undefined} dir="ltr">
-      {method}
-    </span>
-  );
-}
+export { destroys, METHODS, MethodTag, type Method } from "./method-tag";
 
 /**
  * The endpoint bar (MDX `<Endpoint method path needs>`): one line on the surface, the method tag,

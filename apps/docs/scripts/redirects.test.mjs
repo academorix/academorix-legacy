@@ -21,6 +21,8 @@ const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const root = resolve(app, "../..");
 const content = join(app, "content", "docs");
 const LANGS = ["en", "ar", "ru"];
+/** Tabs that arrived after the URL move: new addresses, so no redirect row (ACA-2680 item 4). */
+const ADDED_AFTER_MOVE = ["developers"];
 
 /** Every file under `dir`, relative to it. */
 function files(dir) {
@@ -103,7 +105,12 @@ test("the redirect table moves the 55 articles and 9 section pages that existed 
   // Every article now is the home or a moved one (a new article needs no row; until there is one,
   // this proves the table covers the whole site).
   for (const path of articles)
-    assert.ok(path === "/" || targets.includes(path), `${path} is in no row of the table`);
+    assert.ok(
+      path === "/" ||
+        targets.includes(path) ||
+        ADDED_AFTER_MOVE.some((tab) => path.startsWith(`/${tab}/`)),
+      `${path} is in no row of the table`,
+    );
 });
 
 test("every old article address lands on its article in one hop, in every language", () => {
@@ -175,10 +182,7 @@ test("the move is done and its folder table agrees with the URL map", () => {
       );
       return parsed;
     };
-    assert.deepEqual(
-      meta(".").pages,
-      FOLDERS.map((p) => p.slug),
-    );
+    assert.deepEqual(meta(".").pages, [...FOLDERS.map((p) => p.slug), ...ADDED_AFTER_MOVE]);
     for (const p of FOLDERS) {
       assert.equal(meta(p.slug).root, true, `${p.slug} is a root folder (a tab)`);
       assert.deepEqual(

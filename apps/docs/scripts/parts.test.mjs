@@ -86,7 +86,8 @@ test("badges carry an icon and a word; a module off by default says so; no Comin
     "a Coming product shows nothing",
   );
   assert.equal(productBadge("planner"), null);
-  assert.equal(productBadge("developers"), null);
+  // The Developers tab is Beta (CTO ruling 29 Nov 2026, ACA-2680 item 4).
+  assert.equal(productBadge("developers"), "beta");
   assert.match(
     text(html(h(UpdatedBadge, { day: "2026-11-27", lang: "en" }))),
     /^Updated 27 Nov 2026$/,

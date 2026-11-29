@@ -1,0 +1,14 @@
+{
+  "title": "خطافات الويب",
+  "pages": [
+    "catalog",
+    "list-deliveries",
+    "list-endpoints",
+    "create-endpoint",
+    "replay-delivery",
+    "rotate-secret",
+    "send-test",
+    "update-endpoint",
+    "webhook-delivery-object"
+  ]
+}

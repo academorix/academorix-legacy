@@ -2749,6 +2749,413 @@ h1,
   }
 }
 
+/* The generated reference pages (ACA-2680 item 4): the fields beside the panel, the section feedback
+   under the fields on a wide screen and after the panel on a phone (HelpPhoneApiEndpoint). */
+.help-api-main {
+  min-width: 0;
+}
+@media (min-width: 80rem) {
+  .help-api > :not(.help-api-sample) {
+    grid-column: 1;
+  }
+  .help-api > .help-api-sample {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+/* The fields card: a description list on the surface, the name in mono with its type under it. */
+.help-fields {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  margin-block: 14px 0;
+}
+.help-field {
+  display: grid;
+  gap: 6px 20px;
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  padding: 14px 16px;
+}
+.help-field + .help-field {
+  border-block-start: 1px solid var(--border);
+}
+.help-field dt {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+.help-field-name {
+  color: var(--foreground);
+  font: 600 14px/1.3 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.help-field-type {
+  color: var(--muted);
+  font: 400 12.5px/1.3 var(--font-mono);
+}
+.help-field dd,
+.help-field-text {
+  margin: 0;
+  color: var(--foreground);
+  font: 400 14.5px/1.55 var(--font-sans);
+}
+@media (max-width: 40rem) {
+  .help-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.help-dev-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 8px;
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font-sans);
+}
+.help-dev-link {
+  --help-icon-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--foreground);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+}
+.help-dev-link:hover {
+  text-decoration-color: currentColor;
+}
+.help-dev-link:focus-visible {
+  border-radius: var(--radius);
+  outline: 2px solid var(--focus);
+}
+/* Cards on the developer pages: the surface with one edge (the surface ladder). */
+.help-dev-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  margin-block: 28px 0;
+}
+.help-dev-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  padding: 18px 20px;
+}
+.help-dev-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--foreground);
+  font: 600 16px/1.3 var(--font-sans);
+}
+.help-dev-card-text {
+  margin: 0;
+  color: var(--muted);
+  font: 400 14px/1.55 var(--font-sans);
+}
+.help-dev-card .help-button {
+  align-self: flex-start;
+}
+.help-dev-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 4px 0;
+  color: var(--muted);
+  font: 400 13.5px/1 var(--font-sans);
+}
+/* The MCP tools: one row per tool, what it does, then "Needs" and the permission key at the end. */
+.help-dev-tools {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  margin-block: 14px 22px;
+}
+.help-dev-tool {
+  display: grid;
+  align-items: start;
+  gap: 8px 20px;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto;
+  padding: 14px 16px;
+}
+.help-dev-tool + .help-dev-tool {
+  border-block-start: 1px solid var(--border);
+}
+.help-dev-tool > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.help-dev-tool-head {
+  color: var(--muted);
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  padding-block: 12px;
+  text-transform: uppercase;
+}
+:root:lang(ar) .help-dev-tool-head {
+  font: 600 13px/1 var(--font-arabic);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.help-dev-mode {
+  --help-icon-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font: 400 12.5px/1.2 var(--font-sans);
+}
+.help-dev-needs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.help-dev-needs-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-dev-needs-word,
+.help-dev-grant {
+  color: var(--muted);
+  font: 400 12.5px/1.3 var(--font-sans);
+}
+.help-dev-grant {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.help-dev-grant code {
+  font: 500 12px/1.3 var(--font-mono);
+}
+.help-dev-tool-head .help-dev-needs-word {
+  color: inherit;
+}
+@media (max-width: 48rem) {
+  .help-dev-tool {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .help-dev-tool-head {
+    display: none;
+  }
+  .help-dev-needs {
+    align-items: flex-start;
+  }
+  .help-dev-grant {
+    justify-content: flex-start;
+  }
+}
+/* The changelog: the area filters, then the entries by day under the slanted tick. */
+.help-dev-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px 28px;
+}
+.help-dev-count {
+  color: var(--muted);
+  font: 500 12px/1 var(--font-mono);
+}
+.help-dev-day {
+  margin-block: 0 28px;
+}
+.help-dev-when {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--foreground);
+  font: 600 14px/1.2 var(--font-sans);
+}
+.help-dev-entries,
+.help-dev-latest,
+.help-dev-blocks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-dev-entries {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.help-dev-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.help-dev-entry + .help-dev-entry {
+  border-block-start: 1px solid var(--border);
+}
+.help-dev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.help-dev-entry-text {
+  margin: 0;
+  color: var(--foreground);
+  font: 400 15px/1.55 var(--font-sans);
+}
+.help-dev-ref {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 400 13px/1.3 var(--font-sans);
+}
+.help-dev-ref code {
+  color: var(--foreground);
+  font: 500 13px/1.3 var(--font-mono);
+}
+a.help-dev-ref:focus-visible {
+  border-radius: var(--radius);
+  outline: 2px solid var(--focus);
+}
+/* The Developers home (HelpDevelopers board). */
+.help-dev-home {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-block: 8px 24px;
+}
+.help-dev-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.help-dev-hero .help-display-title,
+.help-dev-hero .help-lede {
+  margin: 0;
+}
+.help-dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 6px;
+}
+.help-dev-agent .help-prompt {
+  margin-block-start: 4px;
+}
+.help-dev-blocks {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.help-dev-block .help-dev-link {
+  margin-block-start: auto;
+}
+.help-dev-block-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 4px;
+}
+.help-dev-block code {
+  font: 500 12.5px/1.6 var(--font-mono);
+}
+.help-dev-two {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 64rem) {
+  .help-dev-two {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+.help-dev-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 12px;
+}
+.help-dev-sec-head h2 {
+  margin: 0;
+  color: var(--foreground);
+  font: 600 20px/1.3 var(--font-sans);
+}
+.help-dev-latest {
+  gap: 0;
+  padding: 0;
+}
+.help-dev-latest li {
+  display: grid;
+  align-items: baseline;
+  gap: 6px 14px;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  padding: 14px 18px;
+}
+.help-dev-latest li + li {
+  border-block-start: 1px solid var(--border);
+}
+.help-dev-when-sm {
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.help-dev-latest-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+  font: 400 14.5px/1.5 var(--font-sans);
+}
+@media (max-width: 40rem) {
+  .help-dev-latest li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.help-dev-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+.help-dev-kv > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.help-dev-kv dt {
+  color: var(--muted);
+  font: 400 13.5px/1.3 var(--font-sans);
+}
+.help-dev-kv dd {
+  margin: 0;
+}
+/* A developer reference page's method in the sidebar, before its name. */
+:is(#nd-sidebar, #nd-sidebar-mobile) .help-method {
+  min-width: 40px;
+  height: 18px;
+  font-size: 10.5px;
+}
+
 /* ── the home (Help Centre style v2 "Home"): no sidebar, one hero field, the Night product map ── */
 @media (min-width: 48rem) {
   #nd-notebook-layout:has(#nd-page[data-help-home]) {

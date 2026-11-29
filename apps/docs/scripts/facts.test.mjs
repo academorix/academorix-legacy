@@ -36,7 +36,8 @@ test("the status comes from flags.ts and the product's stage, in every language"
   assert.deepEqual(pageStatus("start", "none"), { kind: "live", noindex: false });
   assert.deepEqual(pageStatus("studio", "studio"), { kind: "beta", noindex: false });
   assert.deepEqual(pageStatus("oversight", "none"), { kind: "invitation", noindex: true });
-  assert.deepEqual(pageStatus("developers", "none"), { kind: "coming", noindex: false });
+  assert.deepEqual(pageStatus("developers", "none"), { kind: "beta", noindex: false });
+  assert.deepEqual(pageStatus("planner", "none"), { kind: "coming", noindex: false });
   assert.equal(pageStatus("academorix", "notAModule"), null);
   assert.equal(pageStatus("nowhere", "none"), null);
   for (const words of Object.values(STATUS_WORDS)) {
@@ -49,9 +50,14 @@ test("the status comes from flags.ts and the product's stage, in every language"
   assert.equal(STATUS_WORDS.en.invitation, "Beta, by invitation");
   for (const words of Object.values(STATUS_WORDS))
     assert.doesNotMatch(Object.values(words).join(" "), /Turned on by|Coming/);
+  // A Coming product shows no badge; the Developers tab is Beta (ACA-2680 item 4).
   assert.equal(
-    pageFacts({ product: "developers", status: "none", permission: "none" }, "en")?.status,
+    pageFacts({ product: "planner", status: "none", permission: "none" }, "en")?.status,
     null,
+  );
+  assert.deepEqual(
+    pageFacts({ product: "developers", status: "none", permission: "none" }, "en")?.status,
+    { kind: "beta", words: "Beta" },
   );
   // Stays in step with the code: a module switched off by default in flags.ts shows the badge.
   const flags = readFileSync(join(root, "packages/academorix/api/src/flags.ts"), "utf8");

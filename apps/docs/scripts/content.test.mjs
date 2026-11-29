@@ -296,7 +296,10 @@ test("the guide visual list names real guides and drawings, and the lists and se
   );
   for (const [, name] of guides.matchAll(/picture: "([a-z-]+)"/g))
     assert.match(art, new RegExp(`^  "?${name}"?: `, "m"), `${name} is not a brand illustration`);
-  const sections = readdirSync(content).filter((n) => statSync(join(content, n)).isDirectory());
+  // The Developers tab is the API reference, not guides: it has its own home and no guide cards.
+  const sections = readdirSync(content).filter(
+    (n) => statSync(join(content, n)).isDirectory() && n !== "developers",
+  );
   for (const s of sections)
     assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
   const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");

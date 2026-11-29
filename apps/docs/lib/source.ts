@@ -3,8 +3,10 @@ import { loader } from "fumadocs-core/source";
 
 import { createElement } from "react";
 
+import { isMethod, MethodTag } from "@/components/method-tag";
 import { Pictogram } from "@/components/pictogram";
 
+import { pageMethod } from "./developers";
 import { i18n, type Lang } from "./i18n";
 import { folderIcon, PAGE_ICONS } from "./nav-icons";
 
@@ -14,12 +16,19 @@ export const source = loader({
   i18n,
   source: docs.toFumadocsSource(),
   // An icon on every product, section and page in the nav, from the brand's pictogram set
-  // (lib/nav-icons.ts).
+  // (lib/nav-icons.ts); a developer reference page shows its method tag instead.
   pageTree: {
     transformers: [
       {
         file(node, filePath) {
           const key = filePath?.replace(/(\.(ar|ru))?\.mdx?$/, "");
+          // A developer reference page shows its call's method in the sidebar (HelpApiIntro board),
+          // read from the generated catalogue.
+          const method = key?.startsWith("developers/") ? pageMethod(key) : undefined;
+          if (method && isMethod(method)) {
+            node.icon = createElement(MethodTag, { method });
+            return node;
+          }
           const name = key
             ? (PAGE_ICONS[key] ?? folderIcon(key.split("/").slice(0, -1).join("/")))
             : undefined;

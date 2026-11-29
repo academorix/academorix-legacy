@@ -31,6 +31,73 @@
     "community/feed/community": [],
     "competitions/fixtures/competitions-and-matches": [],
     "desk/reception/check-in-and-pickup": [],
+    "developers/api-keys/api-key-object": [
+      "api-key-object"
+    ],
+    "developers/api-keys/create-api-key": [
+      "create-api-key"
+    ],
+    "developers/api-keys/list-api-keys": [
+      "list-api-keys"
+    ],
+    "developers/api-keys/revoke-api-key": [
+      "revoke-api-key"
+    ],
+    "developers/api-keys/rotate-api-key": [
+      "rotate-api-key"
+    ],
+    "developers/changelog/api-changes": [],
+    "developers/events/athlete-registered": [
+      "athlete-registered"
+    ],
+    "developers/events/attendance-submitted": [
+      "attendance-submitted"
+    ],
+    "developers/events/invoice-issued": [
+      "invoice-issued"
+    ],
+    "developers/events/invoice-paid": [
+      "invoice-paid"
+    ],
+    "developers/events/invoice-voided": [
+      "invoice-voided"
+    ],
+    "developers/events/webhook-test": [
+      "webhook-test"
+    ],
+    "developers/get-started/introduction": [
+      "introduction"
+    ],
+    "developers/mcp/mcp-server": [
+      "mcp-server"
+    ],
+    "developers/webhooks/catalog": [
+      "catalog"
+    ],
+    "developers/webhooks/create-endpoint": [
+      "create-endpoint"
+    ],
+    "developers/webhooks/list-deliveries": [
+      "list-deliveries"
+    ],
+    "developers/webhooks/list-endpoints": [
+      "list-endpoints"
+    ],
+    "developers/webhooks/replay-delivery": [
+      "replay-delivery"
+    ],
+    "developers/webhooks/rotate-secret": [
+      "rotate-secret"
+    ],
+    "developers/webhooks/send-test": [
+      "send-test"
+    ],
+    "developers/webhooks/update-endpoint": [
+      "update-endpoint"
+    ],
+    "developers/webhooks/webhook-delivery-object": [
+      "webhook-delivery-object"
+    ],
     "pay/invoices/invoices": [],
     "pay/memberships/memberships-and-pricing": [],
     "pay/refunds/refunds": [],

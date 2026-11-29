@@ -32,7 +32,9 @@ export const PRODUCT_STAGES = {
   vision: "beta",
   oversight: "invitation",
   planner: "coming",
-  developers: "coming",
+  // The Developers tab (CTO ruling 29 Nov 2026, ACA-2680 item 4): public pages with a Beta badge;
+  // anything academies can't use today says "by invitation" on the page.
+  developers: "beta",
 } as const satisfies Record<string, ProductStage>;
 
 export type Product = keyof typeof PRODUCT_STAGES;

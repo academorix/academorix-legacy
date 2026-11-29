@@ -1,0 +1,74 @@
+---
+title: "Revoke an API key"
+description: "Stop a key at once. Its requests are refused from then on."
+product: developers
+section: api-keys
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "docs/api/actions.json"
+  - "tests/e2e/api/inventory.json"
+  - "services/platform/identity/api-keys.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="PUT" path="/identity/api-keys/:keyId/revoke" needs="settings.tenant.edit" />
+<ApiParams operation="identity.revokeApiKey" />
+<ApiResponses operation="identity.revokeApiKey" />
+</ApiMain>
+<ApiSample>
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl -X PUT "https://api.academorix.com/identity/api-keys/$KEY_ID/revoke" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY" \
+  -H "Idempotency-Key: $(uuidgen)"
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch(`https://api.academorix.com/identity/api-keys/${keyId}/revoke`, {
+  method: "PUT",
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+    "Idempotency-Key": crypto.randomUUID(),
+  },
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "id": "string",
+  "name": "string",
+  "prefix": "string",
+  "access": "read",
+  "scopePath": null,
+  "permissions": null,
+  "expiresAt": null,
+  "createdAt": "2026-11-27T18:04:12Z",
+  "createdByName": "string",
+  "lastUsedAt": null,
+  "revokedAt": null
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="revoke-api-key" />
+</ApiColumns>

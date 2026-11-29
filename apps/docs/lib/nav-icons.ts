@@ -55,6 +55,12 @@ export const SECTION_ICONS: Record<string, HelpPictogram> = {
   "care/consents": "ui-ok",
   "competitions/fixtures": "ui-schedule",
   "community/feed": "programme-community",
+  "developers/get-started": "next",
+  "developers/api-keys": "ui-filter",
+  "developers/webhooks": "ui-chevron",
+  "developers/events": "session",
+  "developers/mcp": "ui-language",
+  "developers/changelog": "ui-more",
 };
 
 /** The pictogram of a folder (`<product>` or `<product>/<section>`). */

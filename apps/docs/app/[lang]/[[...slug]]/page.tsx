@@ -2,6 +2,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layo
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { DevelopersHome } from "@/components/developer-parts";
 import { HelpHome } from "@/components/help-home";
 import { getMDXComponents } from "@/components/mdx";
 import { PageRail } from "@/components/page-rail";
@@ -20,6 +21,11 @@ import { SectionIndex, sectionTitle } from "@/components/section-cards";
 import { helpFolderPaths, isHelpFolder } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 import { isTranslated, source } from "@/lib/source";
+import { DEV_COPY } from "@/lib/developers-copy";
+import { DEV_ROOT } from "@/lib/developers";
+
+/** The Developers tab's own page (`/developers`): its home, built from the API catalogue. */
+const isDevelopersHome = (path: string) => `/${path}` === DEV_ROOT;
 
 type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 
@@ -54,6 +60,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = source.getPage(slug, lang);
   if (!page && isHelpFolder(slug)) {
     const path = slug.join("/");
+    if (isDevelopersHome(path))
+      return pageMetadata({
+        lang,
+        path: DEV_ROOT,
+        title: DEV_COPY[lang].home.title,
+        description: DEV_COPY[lang].home.lede,
+        translatedIn: [...LANGS],
+      });
     return pageMetadata({
       lang,
       path: `/${path}`,
@@ -80,6 +94,12 @@ export default async function HelpPage({ params }: Props) {
   const copy = COPY[lang];
   if (!page && isHelpFolder(slug)) {
     const path = slug.join("/");
+    if (isDevelopersHome(path))
+      return (
+        <DocsPage data-product="developers" tableOfContent={{ enabled: false }}>
+          <DevelopersHome lang={lang} />
+        </DocsPage>
+      );
     return (
       <DocsPage tableOfContent={{ enabled: false }}>
         <DocsTitle>{sectionTitle(lang, path)}</DocsTitle>

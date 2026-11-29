@@ -18,6 +18,17 @@ import {
 } from "@/components/api-parts";
 import { AppliesTo, type AppliesToFacts } from "@/components/applies-to";
 import {
+  ApiIntro,
+  ApiMain,
+  ApiObject,
+  ApiParams,
+  ApiResponses,
+  ApiSampleLabel,
+  DevChangelog,
+  EventDetails,
+  McpServer,
+} from "@/components/developer-parts";
+import {
   BeforeYouStart,
   Callout,
   Figure,
@@ -80,7 +91,8 @@ function resolveRolePath(lang: Lang, entries: readonly RolePathEntry[]) {
  * name), Video, GuideFrame (cards only), RolePath and AgentHandoff (a question to copy and ask the
  * Assistant in the app), SectionFeedback ("Was this section helpful? / Report an issue" under a
  * reference section, the page widget's no-cookie store), and the developer parts (Endpoint,
- * MethodTag, ApiColumns, ApiSample, ApiResponse). Steps are numbered here, so each step's "STEP n" eyebrow is in the
+ * MethodTag, ApiColumns, ApiSample, ApiResponse, and the generated pages' ApiMain, ApiParams,
+ * ApiResponses, ApiObject, EventDetails, ApiIntro, McpServer, DevChangelog). Steps are numbered here, so each step's "STEP n" eyebrow is in the
  * reader's language.
  */
 export function getMDXComponents(
@@ -150,6 +162,19 @@ export function getMDXComponents(
     ApiResponse: (props: { status: string; children: ReactNode }) => (
       <ApiResponse lang={lang} {...props} />
     ),
+    // The generated developer pages (scripts/developers-gen.mjs): each names an operation, an object
+    // or an event of the API catalogue, and the part draws it from lib/developers.generated.json.
+    ApiMain,
+    ApiSampleLabel: (props: { kind: "first" | "verify" | "server" }) => (
+      <ApiSampleLabel lang={lang} {...props} />
+    ),
+    ApiParams: (props: { operation: string }) => <ApiParams lang={lang} {...props} />,
+    ApiResponses: (props: { operation: string }) => <ApiResponses lang={lang} {...props} />,
+    ApiObject: (props: { name: string }) => <ApiObject lang={lang} {...props} />,
+    EventDetails: (props: { event: string }) => <EventDetails lang={lang} {...props} />,
+    ApiIntro: () => <ApiIntro lang={lang} />,
+    McpServer: () => <McpServer lang={lang} />,
+    DevChangelog: () => <DevChangelog lang={lang} />,
     // Under a reference section: its id is the author's slug; without the page's path it shows nothing.
     SectionFeedback: (props: { section: string }) =>
       page?.url ? <SectionFeedback lang={lang} page={page.url} section={props.section} /> : null,

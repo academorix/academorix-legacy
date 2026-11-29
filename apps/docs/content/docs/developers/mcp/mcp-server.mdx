@@ -1,0 +1,48 @@
+---
+title: "MCP server"
+description: "Connect Claude, ChatGPT, Cursor or any MCP client to a family account, to check balances and book sessions in plain words."
+product: developers
+section: mcp
+status: none
+appliesTo: [app, console]
+updated: "2026-11-29"
+sources:
+  - "docs/api/actions.json"
+  - "services/insights/assistant/mcp.ts"
+  - "packages/academorix/domain/src/ai-permissions.ts"
+permission: none
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<McpServer />
+</ApiMain>
+<ApiSample>
+
+<ApiSampleLabel kind="server" />
+
+<Tabs items={["JSON"]}>
+<Tab value="JSON">
+
+```json
+{
+  "mcpServers": {
+    "academorix": {
+      "url": "https://api.academorix.com/assistant/mcp",
+      "headers": {
+        "X-Academorix-Connector": "$TOKEN"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+</ApiSample>
+<SectionFeedback section="mcp-server" />
+</ApiColumns>

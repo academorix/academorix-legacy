@@ -1,0 +1,74 @@
+---
+title: "تعديل نقطة استقبال"
+description: "غيّر عنوان نقطة الاستقبال أو أحداثها أو وصفها، أو أوقفها مؤقتًا واستأنفها."
+product: developers
+section: webhooks
+status: none
+appliesTo: [console]
+updated: "2026-11-29"
+sources:
+  - "docs/api/actions.json"
+  - "tests/e2e/api/inventory.json"
+  - "services/platform/webhooks/api.ts"
+permission: settings.tenant.edit
+shots: []
+review: pending
+assistant: false
+---
+
+<ApiColumns>
+<ApiMain>
+<Endpoint method="PATCH" path="/webhooks/endpoints/:id" needs="settings.tenant.edit" />
+<ApiParams operation="webhooks.updateEndpoint" />
+<ApiResponses operation="webhooks.updateEndpoint" />
+</ApiMain>
+<ApiSample>
+
+<Tabs items={["curl","JavaScript"]}>
+<Tab value="curl">
+
+```bash
+curl -X PATCH "https://api.academorix.com/webhooks/endpoints/$ID" \
+  -H "Authorization: Bearer $ACADEMORIX_KEY" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"string","events":["string"],"description":"string","enabled":true}'
+```
+
+</Tab>
+<Tab value="JavaScript">
+
+```js
+const res = await fetch(`https://api.academorix.com/webhooks/endpoints/${id}`, {
+  method: "PATCH",
+  headers: {
+    Authorization: `Bearer ${process.env.ACADEMORIX_KEY}`,
+    "Idempotency-Key": crypto.randomUUID(),
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ url: "string", events: ["string"], description: "string", enabled: true }),
+});
+const data = await res.json();
+```
+
+</Tab>
+</Tabs>
+
+<ApiResponse status="200 OK">
+
+```json
+{
+  "id": "string",
+  "url": "string",
+  "description": null,
+  "events": ["string"],
+  "enabled": true,
+  "createdAt": "2026-11-27T18:04:12Z",
+  "updatedAt": "2026-11-27T18:04:12Z"
+}
+```
+
+</ApiResponse>
+</ApiSample>
+<SectionFeedback section="update-endpoint" />
+</ApiColumns>

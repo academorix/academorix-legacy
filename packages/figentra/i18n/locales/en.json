@@ -34069,6 +34069,7 @@
   "error.code.assistant_family_consent_required": "Academorix AI is off for this child until their family gives consent in the app.",
   "error.code.safety_family_consent_unknown_channel": "This version of the app cannot record the consent. Update the app and try again.",
   "error.code.safety_family_consent_version_changed": "The consent has changed. Reload, read it again, then answer.",
+  "error.code.safety_consent_not_in_support_session": "Not allowed in a support session: consent is the guardian's own act.",
   "error.code.wearables_family_consent_required": "Wearable data is off for this child until their family gives consent in the app.",
   "error.code.development_family_consent_required": "A player avatar can't be made for this child until their family gives consent in the app.",
   "setting.option.country.KW": "Kuwait",

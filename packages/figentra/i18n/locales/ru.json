@@ -33250,6 +33250,7 @@
   "error.code.assistant_family_consent_required": "Academorix AI отключён для этого ребёнка, пока его семья не даст согласие в приложении.",
   "error.code.safety_family_consent_unknown_channel": "Эта версия приложения не может записать согласие. Обновите приложение и попробуйте ещё раз.",
   "error.code.safety_family_consent_version_changed": "Согласие изменилось. Перезагрузите, прочитайте его ещё раз и ответьте.",
+  "error.code.safety_consent_not_in_support_session": "Недоступно в сеансе поддержки: согласие даёт только сам опекун.",
   "error.code.wearables_family_consent_required": "Данные с носимых устройств отключены для этого ребёнка, пока его семья не даст согласие в приложении.",
   "error.code.development_family_consent_required": "Аватар игрока для этого ребёнка нельзя создать, пока его семья не даст согласие в приложении.",
   "console.video.events.edited": "{count, plural, one {# событие изменено вами} few {# события изменены вами} many {# событий изменено вами} other {# события изменено вами}}",

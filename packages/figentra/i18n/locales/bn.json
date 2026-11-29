@@ -606,6 +606,7 @@
   "error.code.assistant_family_consent_required": "এই শিশুর পরিবার অ্যাপে সম্মতি না দেওয়া পর্যন্ত Academorix AI এই শিশুর জন্য বন্ধ থাকবে।",
   "error.code.safety_family_consent_unknown_channel": "অ্যাপের এই সংস্করণ সম্মতি রেকর্ড করতে পারে না। অ্যাপ আপডেট করে আবার চেষ্টা করুন।",
   "error.code.safety_family_consent_version_changed": "সম্মতি পরিবর্তিত হয়েছে। আবার লোড করুন, আবার পড়ুন, তারপর উত্তর দিন।",
+  "error.code.safety_consent_not_in_support_session": "সাপোর্ট সেশনে এটি অনুমোদিত নয়: সম্মতি অভিভাবকের নিজের সিদ্ধান্ত।",
   "error.code.wearables_family_consent_required": "এই শিশুর পরিবার অ্যাপে সম্মতি না দেওয়া পর্যন্ত পরিধেয় ডিভাইসের ডেটা এই শিশুর জন্য বন্ধ থাকবে।",
   "error.code.development_family_consent_required": "এই শিশুর পরিবার অ্যাপে সম্মতি না দেওয়া পর্যন্ত এই শিশুর জন্য খেলোয়াড়ের অবতার তৈরি করা যাবে না।",
   "error.commerce.connectCountryUnavailable": "আপনার দেশে কার্ডে পেমেন্ট এখনও পাওয়া যায় না। তবে আপনি নগদ ও ব্যাংক ট্রান্সফারের পেমেন্ট রেকর্ড করতে পারবেন।",

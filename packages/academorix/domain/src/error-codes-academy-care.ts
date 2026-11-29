@@ -438,6 +438,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_consent_wording_changed",
   "safety_family_consent_unknown_channel",
   "safety_family_consent_version_changed",
+  "safety_consent_not_in_support_session",
   "safety_enter_both_dates",
   "safety_enter_only_last_4_characters",
   "safety_evidence_not_found",

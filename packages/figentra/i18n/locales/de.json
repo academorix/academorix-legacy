@@ -610,6 +610,7 @@
   "error.code.assistant_family_consent_required": "Academorix AI ist für dieses Kind deaktiviert, bis seine Familie in der App ihre Einwilligung gibt.",
   "error.code.safety_family_consent_unknown_channel": "Diese Version der App kann die Einwilligung nicht speichern. Aktualisieren Sie die App und versuchen Sie es erneut.",
   "error.code.safety_family_consent_version_changed": "Die Einwilligung hat sich geändert. Laden Sie neu, lesen Sie sie noch einmal und antworten Sie dann.",
+  "error.code.safety_consent_not_in_support_session": "In einer Support-Sitzung nicht erlaubt: Die Einwilligung ist eine eigene Handlung des Erziehungsberechtigten.",
   "error.code.wearables_family_consent_required": "Wearable-Daten sind für dieses Kind deaktiviert, bis seine Familie in der App ihre Einwilligung gibt.",
   "error.code.development_family_consent_required": "Für dieses Kind kann kein Spieler-Avatar erstellt werden, bis seine Familie in der App ihre Einwilligung gibt.",
   "error.commerce.connectCountryUnavailable": "Kartenzahlungen sind in Ihrem Land noch nicht verfügbar. Sie können weiterhin Barzahlungen und Banküberweisungen erfassen.",

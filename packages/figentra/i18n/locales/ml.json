@@ -636,6 +636,7 @@
   "error.code.assistant_family_consent_required": "ഈ കുട്ടിയുടെ കുടുംബം ആപ്പിൽ സമ്മതം നൽകുന്നതുവരെ Academorix AI ഈ കുട്ടിക്കായി ഓഫാണ്.",
   "error.code.safety_family_consent_unknown_channel": "ആപ്പിന്റെ ഈ പതിപ്പിന് സമ്മതം രേഖപ്പെടുത്താൻ കഴിയില്ല. ആപ്പ് അപ്‌ഡേറ്റ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.",
   "error.code.safety_family_consent_version_changed": "സമ്മതം മാറിയിട്ടുണ്ട്. വീണ്ടും ലോഡ് ചെയ്ത്, വീണ്ടും വായിച്ച്, മറുപടി നൽകുക.",
+  "error.code.safety_consent_not_in_support_session": "സപ്പോർട്ട് സെഷനിൽ ഇത് അനുവദനീയമല്ല: സമ്മതം രക്ഷിതാവിന്റെ സ്വന്തം തീരുമാനമാണ്.",
   "error.code.wearables_family_consent_required": "ഈ കുട്ടിയുടെ കുടുംബം ആപ്പിൽ സമ്മതം നൽകുന്നതുവരെ വെയറബിൾ ഡാറ്റ ഈ കുട്ടിക്കായി ഓഫാണ്.",
   "error.code.development_family_consent_required": "ഈ കുട്ടിയുടെ കുടുംബം ആപ്പിൽ സമ്മതം നൽകുന്നതുവരെ ഈ കുട്ടിക്കായി കളിക്കാരന്റെ അവതാർ സൃഷ്ടിക്കാൻ കഴിയില്ല.",
   "error.commerce.connectCountryUnavailable": "കാർഡ് പേയ്‌മെന്റുകൾ നിങ്ങളുടെ രാജ്യത്ത് ഇതുവരെ ലഭ്യമല്ല. പണമായും ബാങ്ക് ട്രാൻസ്ഫറായും ലഭിച്ച പേയ്‌മെന്റുകൾ നിങ്ങൾക്ക് ഇപ്പോഴും രേഖപ്പെടുത്താം.",

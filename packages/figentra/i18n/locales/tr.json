@@ -610,6 +610,7 @@
   "error.code.assistant_family_consent_required": "Ailesi uygulamada onay verene kadar Academorix AI bu çocuk için kapalıdır.",
   "error.code.safety_family_consent_unknown_channel": "Uygulamanın bu sürümü onayı kaydedemiyor. Uygulamayı güncelleyip tekrar deneyin.",
   "error.code.safety_family_consent_version_changed": "Onay değişti. Yeniden yükleyin, tekrar okuyun ve ardından yanıtlayın.",
+  "error.code.safety_consent_not_in_support_session": "Destek oturumunda izin verilmez: onay, velinin kendi işlemidir.",
   "error.code.wearables_family_consent_required": "Ailesi uygulamada onay verene kadar giyilebilir cihaz verileri bu çocuk için kapalıdır.",
   "error.code.development_family_consent_required": "Ailesi uygulamada onay verene kadar bu çocuk için oyuncu avatarı oluşturulamaz.",
   "error.commerce.connectCountryUnavailable": "Kartla ödeme henüz ülkenizde kullanılamıyor. Nakit ve banka havalesi ödemelerini yine de kaydedebilirsiniz.",

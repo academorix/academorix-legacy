@@ -26380,6 +26380,7 @@
   "error.code.assistant_family_consent_required": "جب تک اس بچے کا خاندان ایپ میں رضامندی نہیں دیتا، Academorix AI اس بچے کے لیے بند ہے۔",
   "error.code.safety_family_consent_unknown_channel": "ایپ کا یہ ورژن رضامندی محفوظ نہیں کر سکتا۔ ایپ اپ ڈیٹ کریں اور دوبارہ کوشش کریں۔",
   "error.code.safety_family_consent_version_changed": "رضامندی تبدیل ہو گئی ہے۔ دوبارہ لوڈ کریں، اسے پھر سے پڑھیں، پھر جواب دیں۔",
+  "error.code.safety_consent_not_in_support_session": "سپورٹ سیشن میں اس کی اجازت نہیں: رضامندی سرپرست کا اپنا عمل ہے۔",
   "error.code.wearables_family_consent_required": "جب تک اس بچے کا خاندان ایپ میں رضامندی نہیں دیتا، پہننے والے آلات کا ڈیٹا اس بچے کے لیے بند ہے۔",
   "error.code.development_family_consent_required": "جب تک اس بچے کا خاندان ایپ میں رضامندی نہیں دیتا، اس بچے کے لیے کھلاڑی کا اوتار نہیں بنایا جا سکتا۔",
   "console.kiosk.signOutFailed.why": "اسٹیشن سائن آؤٹ نہیں ہو سکا، اس لیے وہ مقفل رہتا ہے۔ کنکشن چیک کریں، پھر دوبارہ کوشش کریں۔",

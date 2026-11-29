@@ -642,6 +642,7 @@
   "error.code.assistant_family_consent_required": "在该孩子的家人于应用内给予同意之前，此孩子的 Academorix AI 处于关闭状态。",
   "error.code.safety_family_consent_unknown_channel": "此版本的应用无法记录同意。请更新应用后重试。",
   "error.code.safety_family_consent_version_changed": "同意内容已更改。请重新加载并再次阅读，然后作答。",
+  "error.code.safety_consent_not_in_support_session": "支持会话中不允许此操作：同意只能由监护人本人作出。",
   "error.code.wearables_family_consent_required": "在该孩子的家人于应用内给予同意之前，此孩子的可穿戴设备数据处于关闭状态。",
   "error.code.development_family_consent_required": "在该孩子的家人于应用内给予同意之前，无法为此孩子制作球员头像。",
   "error.commerce.connectCountryUnavailable": "您所在的国家或地区暂不支持银行卡付款。您仍可记录现金和银行转账付款。",

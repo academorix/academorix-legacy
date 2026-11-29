@@ -606,6 +606,7 @@
   "error.code.assistant_family_consent_required": "Naka-off ang Academorix AI para sa batang ito hangga’t hindi nagbibigay ng pahintulot ang kanyang pamilya sa app.",
   "error.code.safety_family_consent_unknown_channel": "Hindi kayang itala ng bersyong ito ng app ang pahintulot. I-update ang app at subukan ulit.",
   "error.code.safety_family_consent_version_changed": "Nagbago ang pahintulot. I-reload, basahin ulit, saka sumagot.",
+  "error.code.safety_consent_not_in_support_session": "Hindi pinapayagan sa isang support session: ang pahintulot ay sariling desisyon ng guardian.",
   "error.code.wearables_family_consent_required": "Naka-off ang data ng wearable para sa batang ito hangga’t hindi nagbibigay ng pahintulot ang kanyang pamilya sa app.",
   "error.code.development_family_consent_required": "Hindi makakagawa ng avatar ng manlalaro para sa batang ito hangga’t hindi nagbibigay ng pahintulot ang kanyang pamilya sa app.",
   "error.commerce.connectCountryUnavailable": "Hindi pa available ang mga bayad sa card sa iyong bansa. Maaari mo pa ring i-record ang mga bayad na cash at bank transfer.",

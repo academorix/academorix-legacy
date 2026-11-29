@@ -131,6 +131,7 @@ function doc(w: World, title: string): SiteDocumentV2 {
     id: "contact",
     kind: "contact",
     title: { en: "Find us" },
+    email: "hello@falcons.example",
   };
   return {
     schema: 2,

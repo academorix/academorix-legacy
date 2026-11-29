@@ -7,10 +7,14 @@
  *   3. every literal key those files pass to t() exists in the source catalog;
  *   4. no catalog repeats a key (JSON.parse would silently keep the last one).
  * Exit 1 on any error. Node 24 runs the TS module directly (type stripping).
+ *
+ * --ratchet (pnpm locales:baseline): exit 1 only on an error that tools/scripts/data/locale-coverage-baseline.json
+ * does not hold (or, with --base <ref>, a baseline count above the one at <ref>); --ratchet --write lowers the
+ * baseline to the errors there are now and refuses a new one (tools/scripts/locale-coverage-baseline.mjs).
  */
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   compareCatalogs,
@@ -26,8 +30,11 @@ const readJson = (p) => JSON.parse(readFileSync(join(pkg, p), "utf8"));
 
 let errors = 0;
 let warnings = 0;
+/** Every error line, for the ratchet. */
+const errorLines = [];
 const error = (msg) => {
   errors++;
+  errorLines.push(msg);
   console.error(`  ✗ ${msg}`);
 };
 const warn = (msg) => {
@@ -132,6 +139,44 @@ for (const entry of config.keyDirs ?? []) {
         error(`${file}: t("${key}") is not in ${entry.source ?? config.source}`);
 }
 
+const argv = process.argv.slice(2);
+if (argv.includes("--ratchet")) {
+  // Loaded only here: the plain check also runs from a copy of this package (check-cli.test.ts).
+  const {
+    BASELINE_PATH,
+    buildBaseline,
+    compareToBaseline,
+    ratchetProblems,
+    readBaseline,
+    readBaselineAt,
+    render,
+  } = await import(pathToFileURL(join(root, "tools/scripts/locale-coverage-baseline.mjs")).href);
+  const baseline = readBaseline(root);
+  if (argv.includes("--write")) {
+    try {
+      const doc = buildBaseline({ previous: baseline, errors: errorLines });
+      writeFileSync(join(root, BASELINE_PATH), render(doc));
+      console.log(`\nwrote ${BASELINE_PATH}: ${doc.count} error(s), ${warnings} warning(s)`);
+      process.exit(0);
+    } catch (e) {
+      console.error(`\n${e instanceof Error ? e.message : String(e)}`);
+      process.exit(1);
+    }
+  }
+  const at = argv.indexOf("--base");
+  const base = at >= 0 && argv[at + 1] ? readBaselineAt(argv[at + 1], root) : null;
+  const { newErrors, fixed } = compareToBaseline({ baseline, errors: errorLines });
+  const problems = ratchetProblems({ baseline, errors: errorLines, base });
+  console.log(
+    `\nlocale-coverage ratchet: ${errors} error(s), baseline ${baseline?.count ?? "missing"}, ${newErrors.length} new, ${fixed.length} fixed, ${warnings} warning(s)`,
+  );
+  for (const p of problems) console.error(`  ✗ ${p}`);
+  if (fixed.length && !problems.length)
+    console.log(
+      `  ${fixed.length} known error(s) fixed: run \`pnpm locales:baseline:write\` to lower the baseline.`,
+    );
+  process.exit(problems.length ? 1 : 0);
+}
 console.log(
   errors ? `\n${errors} error(s), ${warnings} warning(s)` : `\nOK — ${warnings} warning(s)`,
 );

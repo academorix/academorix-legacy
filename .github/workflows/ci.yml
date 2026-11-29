@@ -200,6 +200,14 @@ jobs:
           base=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then base=(--base HEAD^1); fi
           node tools/scripts/write-permissions.mjs --check "${base[@]}" && node tools/scripts/role-gate-guard.mjs --check
+      - name: Locale coverage only goes down (tools/scripts/data/locale-coverage-baseline.json)
+        # The i18n check in ratchet mode (CTO ruling on FIG-88, train 22d): an error the baseline does not hold
+        # fails; on a pull request --base HEAD^1 also fails a baseline whose count rose. `pnpm locales:baseline:write`
+        # lowers it after a fix and refuses to add an error.
+        run: |
+          base=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git rev-parse -q --verify HEAD^2 >/dev/null; then base=(--base HEAD^1); fi
+          node packages/figentra/i18n/scripts/check.mjs --ratchet "${base[@]}"
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

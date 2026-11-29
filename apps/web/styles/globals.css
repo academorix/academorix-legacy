@@ -113,6 +113,8 @@
 @import "./land/frame-content.css";
 /* One edge per product picture: a frame's screen root never draws a second edge (owner, 26 Nov). */
 @import "./land/frame-edge.css";
+/* The Staff page's frames: one ring, no grey slab, a one-surface story card (board Section A; ACA-2595). */
+@import "./land/staff-frames.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

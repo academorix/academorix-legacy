@@ -3,11 +3,13 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
+  assistantSenderConfigured,
   linkedSender,
   REPLAY_WINDOW_MS,
   replayVerdict,
   secretTokenMatches,
   verifyHmacSha256,
+  whatsappSenderFor,
   type ChannelLink,
 } from "./channel-rules";
 
@@ -109,5 +111,47 @@ describe("linked senders only", () => {
         now,
       ),
     ).toBe(l);
+  });
+});
+
+describe("the two WhatsApp senders (ACA-2733)", () => {
+  const ids = { messaging: "111", assistant: "222" };
+
+  it("routes the assistant number to the assistant and the messaging number to messaging", () => {
+    expect(whatsappSenderFor("222", ids)).toBe("assistant");
+    expect(whatsappSenderFor("111", ids)).toBe("messaging");
+  });
+
+  it("never sends one sender's event to the other", () => {
+    const ids_ = ["111", "222", "333", "", null, undefined];
+    const routed = ids_.map((id) => whatsappSenderFor(id, ids));
+    expect(routed.filter((s) => s === "assistant")).toHaveLength(1);
+    expect(routed.filter((s) => s === "messaging")).toHaveLength(1);
+    expect(routed).toEqual(["messaging", "assistant", "unknown", "unknown", "unknown", "unknown"]);
+  });
+
+  it("refuses an event that names another number, or none, once the assistant exists", () => {
+    expect(whatsappSenderFor("333", ids)).toBe("unknown");
+    expect(whatsappSenderFor("", ids)).toBe("unknown");
+    expect(whatsappSenderFor(null, ids)).toBe("unknown");
+    expect(whatsappSenderFor(undefined, ids)).toBe("unknown");
+    // A configured assistant beside an unconfigured messaging number: only the assistant routes.
+    expect(whatsappSenderFor("111", { messaging: "", assistant: "222" })).toBe("unknown");
+    expect(whatsappSenderFor("222", { messaging: "", assistant: "222" })).toBe("assistant");
+  });
+
+  it("keeps messaging exactly as before while no assistant number is configured", () => {
+    for (const assistant of ["", null]) {
+      const before = { messaging: "111", assistant };
+      expect(assistantSenderConfigured(before)).toBe(false);
+      for (const id of ["111", "222", "333", "", null, undefined])
+        expect(whatsappSenderFor(id, before)).toBe("messaging");
+    }
+  });
+
+  it("never treats the messaging number as the assistant, even when configured the same", () => {
+    const same = { messaging: "111", assistant: "111" };
+    expect(assistantSenderConfigured(same)).toBe(false);
+    expect(whatsappSenderFor("111", same)).toBe("messaging");
   });
 });

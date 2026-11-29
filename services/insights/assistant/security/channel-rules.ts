@@ -111,3 +111,44 @@ export function linkedSender(
 /** The reply to a sender with no live link: how to link, nothing about any account. */
 export const LINK_FIRST =
   "To use the Academorix Assistant here, link this chat to your account first: open the link we send you and type the 6-digit code back here.";
+
+/**
+ * Which of Academorix's two WhatsApp senders a webhook event belongs to (ACA-2733, threat CS).
+ * Both numbers sit on one Meta app and share one signed webhook; Meta names the receiving number
+ * in each change (`value.metadata.phone_number_id`).
+ *
+ * - `messaging`: the academy messaging number. Its inbound replies may join a staff-family thread
+ *   (safeguarding evidence), through the "last messaged on this number" relay.
+ * - `assistant`: the Academorix Assistant's own number. Its inbound goes to the assistant channel
+ *   adapter only, never to a messaging thread.
+ * - `unknown`: refused. Neither handler sees it.
+ *
+ * Until an assistant number is configured (a non-empty id that differs from the messaging id),
+ * every event belongs to messaging, exactly as before the assistant sender existed. Once one is
+ * configured, an event must name a number to be routed: an event that names neither number, or
+ * names none, is refused rather than guessed. An assistant id equal to the messaging id is never
+ * an assistant sender (one number can't be both): it counts as not configured.
+ */
+export type WhatsAppSender = "messaging" | "assistant" | "unknown";
+
+export interface WhatsAppSenderIds {
+  /** The academy messaging number's Phone Number ID ("" when not configured). */
+  messaging: string;
+  /** The assistant number's Phone Number ID ("" or null when not configured). */
+  assistant: string | null;
+}
+
+/** Whether a distinct assistant sender is configured. */
+export const assistantSenderConfigured = (ids: WhatsAppSenderIds): boolean =>
+  typeof ids.assistant === "string" && ids.assistant !== "" && ids.assistant !== ids.messaging;
+
+export function whatsappSenderFor(
+  phoneNumberId: string | null | undefined,
+  ids: WhatsAppSenderIds,
+): WhatsAppSender {
+  if (!assistantSenderConfigured(ids)) return "messaging";
+  if (!phoneNumberId) return "unknown";
+  if (phoneNumberId === ids.assistant) return "assistant";
+  if (ids.messaging !== "" && phoneNumberId === ids.messaging) return "messaging";
+  return "unknown";
+}

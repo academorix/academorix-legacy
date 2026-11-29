@@ -5,6 +5,7 @@ import { notifications, safety, tenancy, video_analysis } from "~encore/clients"
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { daily, seedSeasonMarks } from "../../academy/attendance/season-test-world";
 import { VideoMatchRow } from "./entities";
 import { HighlightPersonRow, HighlightReelRow } from "./highlight-entities";
@@ -26,7 +27,8 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
  * own records and a picture with no name; video only from approved reels while the child and
  * everyone visible consent (re-checked on every read, an unconsented child's reel never shown);
  * the notification names no child; withdrawal deletes at once and is recorded once; the family
- * consent withdrawn deletes; retention after the season; replays change nothing.
+ * consent withdrawn deletes and refuses agree and make until it is back; retention after the
+ * season; replays change nothing.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -406,6 +408,45 @@ describe("with the flag on", () => {
         dedupeKey: `test:${idem()}`,
       }),
     ).toEqual({ deleted: 0 });
+  });
+
+  it("the family consent withdrawn refuses a new reel while the agreement stands; given back, a reel is made", async () => {
+    const remake = () =>
+      video_analysis.remakeSeasonReel(
+        { idempotencyKey: idem(), athleteId: w.p[3] ?? "" },
+        { authData: w.g3 },
+      );
+    await safety.withdrawFamilyConsent(
+      { idempotencyKey: idem(), channel: "mobile" },
+      { authData: w.g3 },
+    );
+    try {
+      await onSeasonReelConsentChanged({
+        version: 1,
+        tenantId: w.tenantId,
+        athleteId: w.p[3] ?? "",
+        kind: FAMILY_CONSENT_KIND,
+        granted: false,
+        occurredAt: new Date().toISOString(),
+        dedupeKey: `test:${idem()}`,
+      });
+      const before = (await rows(w.tenantId)).decisions.filter(
+        (x) => String(x.athleteId) === w.p[3],
+      );
+      // the reel agreement still reads "agreed": only the family consent is gone
+      expect(before.at(-1)?.decision).toBe("agreed");
+      expect(await code(remake())).toBe("failed_precondition");
+      expect(await code(agree(w.g3, w.p[3] ?? ""))).toBe("failed_precondition");
+      const after = await rows(w.tenantId);
+      expect(after.reels.filter((x) => String(x.athleteId) === w.p[3])).toEqual([]);
+      expect(after.decisions.filter((x) => String(x.athleteId) === w.p[3])).toHaveLength(
+        before.length,
+      );
+      expect((await state(w.g3, w.p[3] ?? "")).reel).toBeNull();
+    } finally {
+      await giveFamilyConsent(w.g3);
+    }
+    expect((await remake()).reel?.status).toBe("ready");
   });
 
   it("retention: a reel 60 days past its season's end is deleted", async () => {

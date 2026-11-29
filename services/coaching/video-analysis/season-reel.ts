@@ -52,7 +52,10 @@ import type { SeasonReelStateWire } from "./season-reel-wire";
  * 2. Made only after a guardian (or the adult athlete) agrees for this child, against the current
  *    words (`SEASON_REEL_CONSENT_TEXT_VERSION`); the decision is recorded with who, their name, when
  *    and the words' version (append-only). Withdrawing deletes every reel of the child at once and
- *    stops new ones. The academy's family consent (`data_processing`) withdrawn deletes them too.
+ *    stops new ones. The academy's family consent (`data_processing`) must stand as well
+ *    (`safety.familyConsents`, asked on every agree and make): withdrawn, it deletes every reel
+ *    and refuses a new one until it is given again, even while this reel's agreement stays on
+ *    record.
  * 3. The content is the child's own records, read from the owners after rule 1 and 2 passed:
  *    attendance (confirmed registers), development (live awards), competition (completed results),
  *    and only highlight reels a coach approved. A highlight is shown only while `video.analysis`
@@ -474,8 +477,22 @@ async function requireEligible(a: Caller, s: Subject, now: Date): Promise<Active
 }
 
 /**
+ * The academy's family consent (`data_processing`) stands for the child (an adult athlete always
+ * passes): withdrawn, no reel is made from the child's records, whatever this reel's agreement says.
+ */
+async function requireFamilyConsent(a: Caller, s: Subject): Promise<void> {
+  const r = await safety.familyConsents({ athleteIds: [s.athleteId] }, { authData: a });
+  if (!r.allowed.includes(s.athleteId))
+    throw coded.failedPrecondition(
+      "video_season_reel_needs_family_consent",
+      "Your family's data consent is needed first: agree to it in the app",
+    );
+}
+
+/**
  * A guardian (or the adult athlete) agrees, against the words they read, and the reel is made. An
  * agreement to other words is refused (`video_season_reel_consent_text_changed`): reload and read.
+ * Without the family consent nothing is recorded or made (`video_season_reel_needs_family_consent`).
  */
 export async function agreeToSeasonReel(
   a: Caller,
@@ -489,6 +506,7 @@ export async function agreeToSeasonReel(
       "video_season_reel_consent_text_changed",
       "The words changed: reload and read them again",
     );
+  await requireFamilyConsent(a, s);
   const now = new Date();
   const season = await requireEligible(a, s, now);
   const already = await inTenant(a.tenantID, async (em) => {
@@ -530,10 +548,11 @@ export async function agreeToSeasonReel(
   return stateOf(a, s, now);
 }
 
-/** Make the reel again (after a failure, or to bring it up to date); needs the agreement. */
+/** Make the reel again (after a failure, or to bring it up to date); needs both consents. */
 export async function remakeReelFor(a: Caller, athleteId: string): Promise<SeasonReelStateWire> {
   const s = await subjectFor(a, athleteId);
   requireDecider(s);
+  await requireFamilyConsent(a, s);
   const agreed = await inTenant(a.tenantID, async (em) =>
     agreedNow(await latestDecision(em, s.athleteId)),
   );

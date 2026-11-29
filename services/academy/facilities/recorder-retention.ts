@@ -5,7 +5,14 @@ import { error } from "encore.dev/log";
 import { files } from "~encore/clients";
 
 import { recordSystemAudit } from "./audit-publish";
-import { RecorderCodeRow, RecordingRow } from "./entities";
+import {
+  LiveInputRow,
+  LiveViewRow,
+  RecorderCodeRow,
+  RecordingRow,
+  VenueCameraRow,
+} from "./entities";
+import { liveViewProvider } from "./live-provider-registry";
 import { getOrm } from "./orm";
 import { recorderAcademies, sweepExpiredCodeKeys } from "./recorder-keys";
 
@@ -14,6 +21,10 @@ import { recorderAcademies, sweepExpiredCodeKeys } from "./recorder-keys";
  * more than 30 days ago loses its file (the `venue_recording` slot, parts and rows, through files) and is marked
  * `purged`; a file still uploading that long is purged the same way. Pairing-code keys that ran out are deleted.
  * The academies come from facilities' own rows (the global `academy` keys), never from a caller.
+ *
+ * The coach live view (ACA-2833) is tidied here too: a view past its grant that nobody ended is marked `expired`
+ * (its ticket goes), a view's row goes 30 days after it was opened, and a removed camera's live input is deleted at
+ * the provider and here.
  */
 
 /** Purge one academy's recordings past retention; returns how many were purged. */
@@ -51,7 +62,46 @@ export async function purgeOldRecordings(tenantId: string, now = new Date()): Pr
   await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.nativeDelete(RecorderCodeRow, { usedAt: null, expiresAt: { $lt: cutoff } }),
   );
+  await tidyLiveViews(tenantId, now, cutoff);
   return purged;
+}
+
+/** End live views past their grant, drop rows older than retention, delete removed cameras' live inputs. */
+export async function tidyLiveViews(tenantId: string, now: Date, cutoff: Date): Promise<void> {
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    await em.nativeUpdate(
+      LiveViewRow,
+      { endedAt: null, validUntil: { $lt: now } },
+      {
+        endedAt: now,
+        endReason: "expired",
+        ticketHash: null,
+        ticketExpiresAt: null,
+        updatedAt: now,
+      },
+    );
+    await em.nativeDelete(LiveViewRow, { openedAt: { $lt: cutoff } });
+  });
+  const inputs = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const all = await em.find(LiveInputRow, {}, { limit: 500 });
+    if (!all.length) return [];
+    const live = await em.find(VenueCameraRow, {
+      id: { $in: all.map((i) => i.cameraId) },
+      removedAt: null,
+    });
+    const keep = new Set(live.map((c) => c.id));
+    return all.filter((i) => !keep.has(i.cameraId));
+  });
+  const provider = liveViewProvider();
+  for (const i of inputs) {
+    // An input of a provider this environment can't reach stays listed until it can be deleted there.
+    if (provider && provider.key === i.provider) await provider.deleteInput(i.inputRef);
+    else if (i.provider !== "fake") continue;
+    await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.nativeDelete(LiveInputRow, { id: i.id }),
+    );
+  }
 }
 
 /** Internal: the daily cron's body (every academy with a paired recorder; one academy's failure never stops the rest). */

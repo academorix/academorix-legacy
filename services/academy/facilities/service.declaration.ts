@@ -40,6 +40,8 @@ against scheduling's sessions by the same conflict engine.`,
       "SessionRecordingRow",
       "ArmLeaseRow",
       "RecordingRow",
+      "LiveViewRow",
+      "LiveInputRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -203,6 +205,19 @@ against scheduling's sessions by the same conflict engine.`,
       { export: "recordingUploaded", file: "./recorder-device" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "recorderRetentionDaily", file: "./recorder-retention" },
+      // The coach live view (ACA-2833), the coach's side: behind three flags read before the permission; a restricted
+      // permission checked on the session's team (scheduling's sessionInfo), everyone else not_found.
+      // the permission is checked at a scope computed from the session (scheduling's sessionInfo)
+      { export: "liveViewCameras", file: "./live-view" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "openLiveView", file: "./live-view" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "renewLiveView", file: "./live-view" },
+      // the flag check (requireLiveViewOn) runs before the permission, and the row is the caller's own view
+      { export: "endLiveView", file: "./live-view" },
+      // The coach live view, the recorder's side: no session (the box's credential header).
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "recorderLiveCheck", file: "./live-view-device" },
     ],
   },
 });

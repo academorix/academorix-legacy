@@ -1,6 +1,7 @@
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import {
   isRecorderCredential,
+  isVenueLiveUrl,
   leaseValidUntil,
   normalisePairingCode,
   RECORDER_HORIZON_MS,
@@ -29,6 +30,7 @@ import {
   type RecorderRecord,
   type RecordingRecord,
 } from "./entities";
+import { liveForRecorder } from "./live-view-shared";
 import { getOrm } from "./orm";
 import { credentialOwner, dropKeys, redeemPairCode, rememberAcademy } from "./recorder-keys";
 import { recorderLimits } from "./recorder-limit";
@@ -89,7 +91,7 @@ const badCode = () =>
   );
 
 /** The recorder a credential opens, its academy and the server-built caller its requests act through. */
-async function recorderOf(
+export async function recorderOf(
   credential: string | undefined,
 ): Promise<{ tenantId: string; rec: RecorderRecord; auth: AuthData }> {
   if (!isRecorderCredential(credential)) throw notPaired();
@@ -220,6 +222,11 @@ export interface RecorderReportRequest {
     pendingUploads?: number;
     lostFiles?: number;
   };
+  /**
+   * Where the box serves the coach live view on the venue's network (ACA-2833): `https://`, a private address or a
+   * `.local` name. Anything else (a public address above all) is ignored and the venue way is not offered.
+   */
+  venueLive?: { url?: string };
 }
 
 /**
@@ -254,6 +261,7 @@ export const recorderReport = api(
             bufferCapBytes: count(req.buffer?.capacityBytes),
             pendingUploads: count(req.buffer?.pendingUploads, 100_000),
             lostFiles: count(req.buffer?.lostFiles, 100_000),
+            liveVenueUrl: isVenueLiveUrl(req.venueLive?.url) ? req.venueLive.url : null,
             updatedAt: new Date(now),
           },
         );
@@ -313,7 +321,13 @@ export const recorderReport = api(
       );
       const venueName = places.find((p) => p.id === rec.venueId)?.name ?? "";
       if (!switchesOn || !cameras.length)
-        return { ...base, venueName, switchedOn: switchesOn, windows: [] };
+        return {
+          ...base,
+          venueName,
+          switchedOn: switchesOn,
+          windows: [],
+          live: { views: [], feeds: [] },
+        };
       const on = await withTenant(orm, { tenantID: tenantId }, (em) =>
         recordingOnFor(
           em,
@@ -380,7 +394,14 @@ export const recorderReport = api(
           hold: null,
         });
       }
-      return { ...base, venueName, switchedOn: true, windows: out };
+      // The coach live view (ACA-2833): the views it may serve, decided by the same gates as the windows above.
+      const live = await liveForRecorder(
+        auth,
+        cameras.map((c) => c.id),
+        gates,
+        now,
+      );
+      return { ...base, venueName, switchedOn: true, windows: out, live };
     }),
 );
 

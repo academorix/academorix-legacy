@@ -299,6 +299,8 @@ export const RecorderRow = defineEntity({
     bufferCapBytes: p.bigint("number").fieldName("buffer_cap_bytes"),
     pendingUploads: p.integer(),
     lostFiles: p.integer(),
+    /** Where the box serves the coach live view on the venue's network (ACA-2833); null when it does not. */
+    liveVenueUrl: p.text().nullable(),
     revokedAt: ts().nullable(),
     revokedBy: publicIdRef("user").nullable(),
     version: p.integer(),
@@ -409,6 +411,54 @@ export const RecordingRow = defineEntity({
 
 // The former `facility_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
+/*
+ * The coach live view (ACA-2833, Cameras 4; migration 7, behind `venue.cameras.available` + `venue.cameras` +
+ * `venue.cameras.liveView`). Ids, times, the ways and a ticket hash only: never a picture, a name, a check-in or a
+ * consent answer.
+ */
+
+/** One coach's live view of one camera for one armed session: a short grant the app renews. */
+export const LiveViewRow = defineEntity({
+  name: "LiveViewRow",
+  tableName: "camera_live_views",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("cameraLiveView"),
+    ...scopedColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    recorderId: publicIdRef("venueRecorder").nullable(),
+    eventId: publicIdRef("event"),
+    userId: publicIdRef("user"),
+    wayVenue: p.boolean(),
+    wayRemote: p.boolean(),
+    openedAt: ts(),
+    validUntil: ts(),
+    renewedAt: ts().nullable(),
+    endedAt: ts().nullable(),
+    endReason: p.text().nullable(),
+    ticketHash: p.text().nullable(),
+    ticketExpiresAt: ts().nullable(),
+    ticketUsedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** A camera's live input at the streaming provider: its reference only (the ingest address is never stored). */
+export const LiveInputRow = defineEntity({
+  name: "LiveInputRow",
+  tableName: "camera_live_inputs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("cameraLiveInput"),
+    ...tenantColumns(),
+    cameraId: publicIdRef("venueCamera"),
+    provider: p.text(),
+    inputRef: p.text(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ProfileRow,
   BlockRow,
@@ -426,6 +476,8 @@ export const ENTITIES = [
   SessionRecordingRow,
   ArmLeaseRow,
   RecordingRow,
+  LiveViewRow,
+  LiveInputRow,
 ];
 export type Profile = InferEntity<typeof ProfileRow>;
 export type Block = InferEntity<typeof BlockRow>;
@@ -441,3 +493,5 @@ export type RecorderRecord = InferEntity<typeof RecorderRow>;
 export type FoundCameraRecord = InferEntity<typeof FoundCameraRow>;
 export type VenueCameraRecord = InferEntity<typeof VenueCameraRow>;
 export type RecordingRecord = InferEntity<typeof RecordingRow>;
+export type LiveViewRecord = InferEntity<typeof LiveViewRow>;
+export type LiveInputRecord = InferEntity<typeof LiveInputRow>;

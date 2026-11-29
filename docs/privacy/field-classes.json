@@ -11,14 +11,14 @@
  "summary": {
   "services": 43,
   "servicesWithClasses": 7,
-  "entities": 381,
-  "fields": 4476,
-  "classed": 691,
+  "entities": 383,
+  "fields": 4503,
+  "classed": 718,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 617,
+   "internal": 644,
    "personal": 38,
    "special": 28,
    "secret": 2
@@ -349,6 +349,46 @@
      "missing": [],
      "unknown": []
     },
+    "LiveInputRow": {
+     "table": "camera_live_inputs",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "inputRef": "internal",
+      "provider": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LiveViewRow": {
+     "table": "camera_live_views",
+     "fields": {
+      "cameraId": "internal",
+      "createdAt": "internal",
+      "endReason": "internal",
+      "endedAt": "internal",
+      "eventId": "internal",
+      "id": "internal",
+      "openedAt": "internal",
+      "recorderId": "internal",
+      "renewedAt": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "ticketExpiresAt": "internal",
+      "ticketHash": "internal",
+      "ticketUsedAt": "internal",
+      "updatedAt": "internal",
+      "userId": "internal",
+      "validUntil": "internal",
+      "wayRemote": "internal",
+      "wayVenue": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "ProfileRow": {
      "table": "facility_profiles",
      "fields": {
@@ -393,6 +433,7 @@
       "createdAt": "internal",
       "id": "internal",
       "lastSeenAt": "internal",
+      "liveVenueUrl": "internal",
       "lostFiles": "internal",
       "name": "internal",
       "pairedAt": "internal",

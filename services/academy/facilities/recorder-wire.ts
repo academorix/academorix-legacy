@@ -1,3 +1,5 @@
+import type { RecorderLiveWire } from "./live-view-wire";
+
 /*
  * The venue recorder's wire shapes (ACA-2832). Staff shapes carry the academy's own words (camera, recorder and
  * space names, team names) and states; nothing about a person. The box's shapes carry ids, times and words only.
@@ -134,6 +136,8 @@ export interface RecorderReportWire {
   switchedOn: boolean;
   cameras: { cameraId: string; deviceKey: string; name: string }[];
   windows: RecorderWindowWire[];
+  /** The coach live view (ACA-2833): views it may serve (it cuts any other) and the feeds it sends. */
+  live: RecorderLiveWire;
 }
 
 export interface RecorderUploadLinksWire {

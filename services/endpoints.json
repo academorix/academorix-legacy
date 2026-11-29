@@ -635,6 +635,15 @@
     "idempotent": true,
     "sensitive": true
   },
+  "facilities.endLiveView": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/live-views/:viewId/end",
+    "resource": "liveViews",
+    "invalidates": ["liveViews"],
+    "idempotent": true
+  },
   "facilities.hireExtras": {
     "expose": true,
     "auth": true,
@@ -664,6 +673,16 @@
     "method": "GET",
     "path": "/facilities/hire/terms",
     "resource": "hireTerms"
+  },
+  "facilities.renewLiveView": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/live-views/:viewId/renew",
+    "resource": "liveViews",
+    "invalidates": ["liveViews"],
+    "idempotent": true,
+    "sensitive": true
   },
   "facilities.replaceHireQuote": {
     "expose": true,
@@ -746,6 +765,23 @@
     "path": "/facilities/venues/:venueId/recorder-codes",
     "resource": "recorderCodes",
     "invalidates": ["recorderCodes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.liveViewCameras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/live-views",
+    "resource": "liveViews"
+  },
+  "facilities.openLiveView": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/cameras/:cameraId/live-view",
+    "resource": "liveViews",
+    "invalidates": ["liveViews"],
     "idempotent": true,
     "sensitive": true
   },

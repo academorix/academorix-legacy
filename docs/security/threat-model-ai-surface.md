@@ -175,10 +175,21 @@ write their own copy.
   grant where the academy requires a second factor; `writePressRefusal` (internal `oauthWriteStepUp`, and the
   introspection's `writeStepUp`) asks the same at the press on a write the academy's policy marks (`stepUp.forRecords`).
   ACA-2723's press controls call `oauthWriteStepUp` for a confirmation an OAuth grant asked for.
+  ACA-2723 (`approvals/outside-*.ts`, flag `ai.approvals.outside`, off everywhere): a write an MCP client previews
+  opens one pending approval bound to `outsidePreviewHash` (tool, canonical arguments, resolved write, card). It is
+  approved only by the person's own first-party session that did not ask (`firstPartyPresser`, `same_credential`),
+  by the host's elicitation answer on the asking connection where the academy's `ai.approvals.mode` allows it and no
+  write step-up applies, or by a channel button carrying the single-use id issued for it (`channelButtonHash`).
+  `outsideStandingOf` names the asker once for the tool call and the host's reply; an OAuth grant carries the
+  academy's `writeStepUp` (unread counts as required), so the host's form never approves there and the press goes
+  through `oauthWriteStepUp`. Postgres keeps the confirmation token only as SHA-256; the cache keeps the token itself
+  for the confirmation's 15 minutes at most, as the confirmation store does, deleted on the decision.
+  Tests: `approvals/outside-rule.test.ts`, `approvals/elicitation-rule.test.ts`, `approvals/outside.test.ts`.
 - **Must apply:**
-  - ACA-2723 adds the press controls (the in-app approval list, MCP elicitation, out-of-band push). Each calls
-    `pressConfirmation`.
-  - ACA-2724 adds channel buttons. Their payload is the server's single-use id, and typed text never approves.
+  - ACA-2723: the approval card in the console (`/ai/approvals`) and the app's Approvals screen. The server side
+    (endpoints, elicitation, notice, academy mode) is applied; the card waits on the generated client.
+  - ACA-2724 adds channel buttons: each takes its id from `issueOutsideChannelButton` and presses with it; a press
+    without it is refused, and typed text never approves.
   - Also ACA-2735, ACA-2737 and ACA-2739.
 
 ### CS. Channel spoofing
@@ -206,8 +217,10 @@ write their own copy.
   - `confirmationMatches` (`confirm-rule.ts`): channel, tool, exact arguments, resolved write, question and tool call,
     expiry. `consumeConfirmation` takes the token atomically.
 - **Tests:** `security/channel-rules.test.ts`, `confirm-rule.test.ts`, `security/red-team.test.ts`, `mcp.test.ts`.
-- **Applied today:** `confirmations.ts`.
-- **Must apply:** ACA-2717, ACA-2723, ACA-2735.
+- **Applied today:** `confirmations.ts`; `approvals/outside-store.ts` (ACA-2723): an approval is taken by one
+  conditional update, an elicitation id by `getAndDelete`, a channel button's id is cleared by the take, and an
+  approval lasts ten minutes, never past its confirmation.
+- **Must apply:** ACA-2717, ACA-2735.
 
 ### TI. Tenant and scope injection
 

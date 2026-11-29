@@ -19,8 +19,8 @@ const { RETENTION_WINDOWS } = await import("@academorix/domain");
 
 const days = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 const SENTENCES = [
-  `Sign-in stops at once. We erase your account data within ${days} days.`,
-  `When you ask, we end all your sessions and refuse new sign-ins. Within ${days} days we erase your account data:`,
+  `Sign-in stops at once. We erase your account data ${days} days later.`,
+  `When you ask, we end all your sessions and refuse new sign-ins. ${days} days later we erase your account data:`,
 ];
 const english = JSON.stringify(LOCAL_DOCS);
 

@@ -654,7 +654,13 @@ export const STRINGS: Record<string, string> = {
     "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.",
   // delete-account
   "Delete your account": "Удаление аккаунта",
+  "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
+    "Как удалить аккаунт Academorix в приложении или по электронной почте, что мы удаляем и что сохраняется.",
   "In the app: Me → Settings → Delete account.": "В приложении: Я → Настройки → Удалить аккаунт.",
+  "Without the app: write to legal@academorix.com from the email address on your account.":
+    "Без приложения: напишите на legal@academorix.com с адреса электронной почты, указанного в аккаунте.",
+  "Sign-in stops at once. We erase your account data 30 days later.":
+    "Вход прекращается сразу. Данные аккаунта мы стираем через 30 дней.",
   "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.":
     "Записи, которые ведёт академия, — счета, посещаемость, записи по защите детей — остаются у академии.",
   "1. Delete your account in the app": "1. Удаление аккаунта в приложении",
@@ -665,11 +671,18 @@ export const STRINGS: Record<string, string> = {
     "введите DELETE для подтверждения и нажмите «Удалить аккаунт».",
   "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.":
     "Вы сразу выходите из аккаунта на всех устройствах и больше не можете войти. Повторный запрос ничего не меняет.",
+  "2. Ask us without the app": "2. Запрос без приложения",
+  "If you can't use the app, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
+    "Если вы не можете воспользоваться приложением, напишите на legal@academorix.com с адреса электронной почты, указанного в аккаунте, и попросите удалить его. Мы можем попросить подтвердить вашу личность. Затем мы удалим аккаунт так же, как это делает приложение.",
+  "3. What we delete": "3. Что мы удаляем",
+  "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:":
+    "После запроса мы завершаем все ваши сеансы и отклоняем новые входы. Через 30 дней мы стираем данные аккаунта:",
   "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;":
     "ваше имя заменяется на «Deleted user» (удалённый пользователь), а адрес электронной почты — на адрес, который не принимает письма;",
   "your profile photo is removed;": "фото профиля удаляется;",
   "your password, social sign-in links, passkeys and two-step verification are deleted.":
     "удаляются пароль, привязки входа через другие сервисы, ключи доступа и двухэтапная проверка.",
+  "4. What is kept, and for how long": "4. Что сохраняется и как долго",
   "Some records are not part of your account and are kept after it is deleted, linked only to “Deleted user”:":
     "Некоторые записи не входят в ваш аккаунт и сохраняются после его удаления, связанные только с «Deleted user» (удалённый пользователь):",
   "records an academy keeps about you or your child, such as attendance, payments, messages, and medical and safeguarding records: the academy controls these and they are kept as the academy instructs. Ask the academy about them;":
@@ -680,17 +693,11 @@ export const STRINGS: Record<string, string> = {
     "записи о согласиях: столько, сколько нам нужно, чтобы подтвердить, что согласие было дано.",
   "Backups are overwritten on their normal cycle and are protected until then. Our privacy policy explains these periods in full.":
     "Резервные копии перезаписываются в обычном цикле и до этого защищены. Подробно эти сроки описаны в нашей политике конфиденциальности.",
+  "5. Children's accounts": "5. Аккаунты детей",
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "Аккаунт, который академия ведёт для ребёнка, удаляет его законный представитель или академия. Сначала обратитесь в академию. Если вы напишете нам, мы передадим запрос академии и поможем ей ответить.",
-  // delete-account (ACA-2557, Legal v2.2 T10: the web request form and "within 30 days")
-  "How to delete your Academorix account, in the app, on this page or by email, what we delete and what is kept.":
-    "Как удалить аккаунт Academorix в приложении, на этой странице или по электронной почте, что мы удаляем и что сохраняется.",
-  "On the web: enter your email address on this page and confirm with the link we send you.":
-    "На сайте: введите адрес электронной почты на этой странице и подтвердите удаление по ссылке, которую мы пришлём.",
-  "By email: write to legal@academorix.com from the email address on your account.":
-    "По электронной почте: напишите на legal@academorix.com с адреса электронной почты, указанного в аккаунте.",
-  "Sign-in stops at once. We erase your account data within 30 days.":
-    "Вход прекращается сразу. Данные аккаунта мы стираем в течение 30 дней.",
+  "6. Contact": "6. Контакты",
+  // delete-account: the web request form (ACA-2557)
   "On the web": "На сайте",
   "Delete your account without the app": "Удаление аккаунта без приложения",
   "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.":
@@ -709,24 +716,6 @@ export const STRINGS: Record<string, string> = {
     "Слишком много запросов. Повторите попытку через {seconds} с.",
   "We couldn't send the link. Check your connection and try again.":
     "Не удалось отправить ссылку. Проверьте подключение к интернету и попробуйте снова.",
-  "In the Academorix console, open Sign-in and security from your account and choose Delete account in the same way.":
-    "В консоли Academorix откройте «Вход и безопасность» в своём аккаунте и так же выберите «Удалить аккаунт».",
-  "2. Delete your account on the web": "2. Удаление аккаунта на сайте",
-  "Enter the email address of your account in the form on this page. If an Academorix account uses that address, we email it a link that works for 60 minutes and only once. We say the same whether or not an account uses the address.":
-    "Введите адрес электронной почты аккаунта в форме на этой странице. Если к этому адресу привязан аккаунт Academorix, мы отправим на него ссылку, которая действует 60 минут и только один раз. Наш ответ одинаков, есть ли аккаунт с таким адресом или нет.",
-  "Open the link and press Delete my account. We then delete the account in the same way as the app does. If you did not ask, ignore the email: nothing changes.":
-    "Откройте ссылку и нажмите «Удалить мой аккаунт». Затем мы удалим аккаунт так же, как это делает приложение. Если вы не отправляли запрос, проигнорируйте письмо: ничего не изменится.",
-  "If you own an academy, first make another person the owner in the console.":
-    "Если вы владелец академии, сначала назначьте владельцем другого человека в консоли.",
-  "3. Ask us by email": "3. Запрос по электронной почте",
-  "If you can't use the app or the form, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
-    "Если вы не можете воспользоваться приложением или формой, напишите на legal@academorix.com с адреса электронной почты, указанного в аккаунте, и попросите удалить его. Мы можем попросить подтвердить вашу личность. Затем мы удалим аккаунт так же, как это делает приложение.",
-  "4. What we delete": "4. Что мы удаляем",
-  "When you ask, we end all your sessions and refuse new sign-ins. Within 30 days we erase your account data:":
-    "После запроса мы завершаем все ваши сеансы и отклоняем новые входы. В течение 30 дней мы стираем данные аккаунта:",
-  "5. What is kept, and for how long": "5. Что сохраняется и как долго",
-  "6. Children's accounts": "6. Аккаунты детей",
-  "7. Contact": "7. Контакты",
   // child-safety (ACA-971, a draft of 2026-11-26)
   "Child safety standards": "Стандарты безопасности детей",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":

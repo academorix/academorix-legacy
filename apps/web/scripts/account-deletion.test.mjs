@@ -83,7 +83,7 @@ test("prop reads one key of unknown JSON and nothing of a non-object", () => {
   assert.equal(prop({}, "a"), undefined);
 });
 
-test("the delete-account page: the form after the hero, the email path and within 30 days", () => {
+test("the delete-account page: the form after the hero, and the approved legal text unchanged", () => {
   const doc = legalDoc("delete-account");
   assert.deepEqual(
     doc.sections.map((s) => s._type),
@@ -92,13 +92,16 @@ test("the delete-account page: the form after the hero, the email path and withi
   const form = doc.sections[1];
   assert.equal(form.anchor, "request");
   const text = JSON.stringify(doc);
-  assert.ok(text.includes("within 30 days"));
-  assert.ok(!/30 days later/.test(text), "the page still says 30 days later");
+  // Legal text is the owner-approved v2.2 wording (CTO ruling 29 Nov): the form adds no clause and
+  // the code, not the text, meets "by day 30" (identity erases at 28 days).
+  assert.ok(text.includes("We erase your account data 30 days later."), "the approved sentence");
+  assert.ok(!text.includes("Delete your account on the web"), "no new legal clause");
   assert.ok(text.includes("legal@academorix.com"), "the email path is kept");
   const prose = doc.sections.find((s) => s._type === "prose");
   const anchors = prose.blocks.map((b) => b.anchor).filter(Boolean);
-  for (const a of ["in-the-app", "on-the-web", "without-the-app", "what-is-deleted"])
+  for (const a of ["in-the-app", "without-the-app", "what-is-deleted"])
     assert.ok(anchors.includes(a), a);
+  assert.ok(!anchors.includes("on-the-web"), "no new legal clause");
 });
 
 test("every word of the delete-account page, the form included, has its Arabic", () => {

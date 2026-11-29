@@ -32,10 +32,11 @@ import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 const UPDATED_V1 = "2026-11-23";
 
 /**
- * Days within which a deletion request is erased (Legal v2.2: "individual deletion within 30
- * days"): the registry default of the platform setting `retention.account.deletionGraceDays`,
- * pinned to it (ACA-2557). The Arabic and Russian texts are keyed by this English sentence, so a
- * changed default fails their coverage test until the text is reviewed and translated again.
+ * Days between a deletion request and the erasure the page states: the registry default of the
+ * platform setting `retention.account.deletionGraceDays` (the promise; identity erases two days
+ * before it, `account-erase-job.ts`). The Arabic and Russian texts are keyed by this English
+ * sentence, so a changed default fails their coverage test until the text is reviewed and
+ * translated again.
  */
 const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
@@ -348,12 +349,11 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",
   summary:
-    "How to delete your Academorix account, in the app, on this page or by email, what we delete and what is kept.",
+    "How to delete your Academorix account, in the app or by email, what we delete and what is kept.",
   shortVersion: [
     "In the app: Me → Settings → Delete account.",
-    "On the web: enter your email address on this page and confirm with the link we send you.",
-    `By email: write to ${CONTACT_EMAIL} from the email address on your account.`,
-    `Sign-in stops at once. We erase your account data within ${ACCOUNT_GRACE_DAYS} days.`,
+    `Without the app: write to ${CONTACT_EMAIL} from the email address on your account.`,
+    `Sign-in stops at once. We erase your account data ${ACCOUNT_GRACE_DAYS} days later.`,
     "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.",
   ],
   request: {
@@ -384,30 +384,20 @@ const DELETE_ACCOUNT_SOURCE: LegalSource = {
           "type DELETE to confirm, then tap Delete account.",
         ],
         "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.",
-        "In the Academorix console, open Sign-in and security from your account and choose Delete account in the same way.",
-      ],
-    },
-    {
-      anchor: "on-the-web",
-      heading: "Delete your account on the web",
-      body: [
-        `Enter the email address of your account in the form on this page. If an Academorix account uses that address, we email it a link that works for ${DELETION_LINK_MINUTES} minutes and only once. We say the same whether or not an account uses the address.`,
-        "Open the link and press Delete my account. We then delete the account in the same way as the app does. If you did not ask, ignore the email: nothing changes.",
-        "If you own an academy, first make another person the owner in the console.",
       ],
     },
     {
       anchor: "without-the-app",
-      heading: "Ask us by email",
+      heading: "Ask us without the app",
       body: [
-        `If you can't use the app or the form, write to ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.`,
+        `If you can't use the app, write to ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.`,
       ],
     },
     {
       anchor: "what-is-deleted",
       heading: "What we delete",
       body: [
-        `When you ask, we end all your sessions and refuse new sign-ins. Within ${ACCOUNT_GRACE_DAYS} days we erase your account data:`,
+        `When you ask, we end all your sessions and refuse new sign-ins. ${ACCOUNT_GRACE_DAYS} days later we erase your account data:`,
         [
           "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;",
           "your profile photo is removed;",

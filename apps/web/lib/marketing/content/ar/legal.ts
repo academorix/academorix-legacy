@@ -107,7 +107,13 @@ export const STRINGS: Record<string, string> = {
     "للاستفسارات: legal@academorix.com. Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   // delete-account
   "Delete your account": "حذف حسابك",
+  "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
+    "كيف تحذف حسابك في Academorix، من التطبيق أو عبر البريد الإلكتروني، وما الذي نحذفه وما الذي يُحتفظ به.",
   "In the app: Me → Settings → Delete account.": "من التطبيق: حسابي ← الإعدادات ← حذف الحساب.",
+  "Without the app: write to legal@academorix.com from the email address on your account.":
+    "دون التطبيق: راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك.",
+  "Sign-in stops at once. We erase your account data 30 days later.":
+    "يتوقف تسجيل الدخول فوراً، ونمحو بيانات حسابك بعد 30 يوماً.",
   "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.":
     "تبقى السجلات التي تحتفظ بها الأكاديمية، مثل الفواتير والحضور وسجلات حماية الأطفال، لدى الأكاديمية.",
   "1. Delete your account in the app": "1. حذف حسابك من التطبيق",
@@ -118,11 +124,18 @@ export const STRINGS: Record<string, string> = {
     "اكتب DELETE للتأكيد، ثم اضغط على حذف الحساب.",
   "You are signed out on every device straight away and can no longer sign in. Asking again changes nothing.":
     "يُسجَّل خروجك من جميع الأجهزة فوراً، ولا يعود بإمكانك تسجيل الدخول. ولا يغيّر تكرار الطلب شيئاً.",
+  "2. Ask us without the app": "2. اطلب منا الحذف دون التطبيق",
+  "If you can't use the app, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
+    "إذا تعذر عليك استخدام التطبيق، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
+  "3. What we delete": "3. ما الذي نحذفه",
+  "When you ask, we end all your sessions and refuse new sign-ins. 30 days later we erase your account data:":
+    "عند طلبك، ننهي جميع جلساتك ونرفض أي تسجيل دخول جديد. وبعد 30 يوماً نمحو بيانات حسابك:",
   "your name is replaced with “Deleted user” and your email address with an address that cannot receive mail;":
     "يُستبدل اسمك بعبارة “Deleted user” (مستخدم محذوف)، ويُستبدل عنوان بريدك الإلكتروني بعنوان لا يستقبل الرسائل؛",
   "your profile photo is removed;": "تُزال صورة ملفك الشخصي؛",
   "your password, social sign-in links, passkeys and two-step verification are deleted.":
     "تُحذف كلمة المرور وروابط تسجيل الدخول عبر الحسابات الأخرى ومفاتيح المرور والتحقق بخطوتين.",
+  "4. What is kept, and for how long": "4. ما الذي يُحتفظ به، ولأي مدة",
   "Some records are not part of your account and are kept after it is deleted, linked only to “Deleted user”:":
     "بعض السجلات ليست جزءاً من حسابك، ويُحتفظ بها بعد حذفه مرتبطةً فقط بـ“Deleted user” (مستخدم محذوف):",
   "records an academy keeps about you or your child, such as attendance, payments, messages, and medical and safeguarding records: the academy controls these and they are kept as the academy instructs. Ask the academy about them;":
@@ -133,17 +146,11 @@ export const STRINGS: Record<string, string> = {
     "سجلات الموافقة: طوال المدة التي نحتاج فيها إلى إثبات أن الموافقة قد أُعطيت.",
   "Backups are overwritten on their normal cycle and are protected until then. Our privacy policy explains these periods in full.":
     "يُكتب فوق النسخ الاحتياطية وفق دورتها المعتادة، وتبقى محمية حتى ذلك الحين. وتشرح سياسة الخصوصية هذه المدد بالتفصيل.",
+  "5. Children's accounts": "5. حسابات الأطفال",
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "يحذف الحسابَ الذي تديره الأكاديمية لطفلٍ وليُّ أمر الطفل أو الأكاديمية. تواصل مع الأكاديمية أولاً. وإذا راسلتنا بدلاً من ذلك، فسننقل طلبك إلى الأكاديمية ونساعدها على الرد عليه.",
-  // delete-account (ACA-2557, Legal v2.2 T10: the web request form and "within 30 days")
-  "How to delete your Academorix account, in the app, on this page or by email, what we delete and what is kept.":
-    "كيف تحذف حسابك في Academorix، من التطبيق أو من هذه الصفحة أو عبر البريد الإلكتروني، وما الذي نحذفه وما الذي يُحتفظ به.",
-  "On the web: enter your email address on this page and confirm with the link we send you.":
-    "عبر الموقع: أدخل عنوان بريدك الإلكتروني في هذه الصفحة، ثم أكّد الحذف بالرابط الذي نرسله إليك.",
-  "By email: write to legal@academorix.com from the email address on your account.":
-    "عبر البريد الإلكتروني: راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك.",
-  "Sign-in stops at once. We erase your account data within 30 days.":
-    "يتوقف تسجيل الدخول فوراً، ونمحو بيانات حسابك خلال 30 يوماً.",
+  "6. Contact": "6. التواصل",
+  // delete-account: the web request form (ACA-2557)
   "On the web": "عبر الموقع",
   "Delete your account without the app": "احذف حسابك دون التطبيق",
   "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.":
@@ -162,24 +169,6 @@ export const STRINGS: Record<string, string> = {
     "طلبات كثيرة جداً. حاول مرة أخرى بعد {seconds} ثانية.",
   "We couldn't send the link. Check your connection and try again.":
     "تعذّر إرسال الرابط. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.",
-  "In the Academorix console, open Sign-in and security from your account and choose Delete account in the same way.":
-    "وفي لوحة التحكم في Academorix، افتح تسجيل الدخول والأمان من حسابك واختر حذف الحساب بالطريقة نفسها.",
-  "2. Delete your account on the web": "2. حذف حسابك عبر الموقع",
-  "Enter the email address of your account in the form on this page. If an Academorix account uses that address, we email it a link that works for 60 minutes and only once. We say the same whether or not an account uses the address.":
-    "أدخل عنوان البريد الإلكتروني لحسابك في النموذج الموجود في هذه الصفحة. إذا كان حساب في Academorix يستخدم هذا العنوان، نرسل إليه رابطاً يعمل مدة 60 دقيقة ولمرة واحدة فقط. ونقول الشيء نفسه سواء أكان هناك حساب يستخدم العنوان أم لا.",
-  "Open the link and press Delete my account. We then delete the account in the same way as the app does. If you did not ask, ignore the email: nothing changes.":
-    "افتح الرابط واضغط على احذف حسابي. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق. وإن لم تطلب ذلك، فتجاهل الرسالة ولن يتغيّر شيء.",
-  "If you own an academy, first make another person the owner in the console.":
-    "إذا كنت مالك أكاديمية، فاجعل شخصاً آخر مالكاً من لوحة التحكم أولاً.",
-  "3. Ask us by email": "3. اطلب منا الحذف عبر البريد الإلكتروني",
-  "If you can't use the app or the form, write to legal@academorix.com from the email address on your account and ask us to delete it. We may ask you to confirm your identity. We then delete the account in the same way as the app does.":
-    "إذا تعذر عليك استخدام التطبيق أو النموذج، راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك واطلب حذفه. وقد نطلب منك تأكيد هويتك. ثم نحذف الحساب بالطريقة نفسها التي يحذفه بها التطبيق.",
-  "4. What we delete": "4. ما الذي نحذفه",
-  "When you ask, we end all your sessions and refuse new sign-ins. Within 30 days we erase your account data:":
-    "عند طلبك، ننهي جميع جلساتك ونرفض أي تسجيل دخول جديد. وخلال 30 يوماً نمحو بيانات حسابك:",
-  "5. What is kept, and for how long": "5. ما الذي يُحتفظ به، ولأي مدة",
-  "6. Children's accounts": "6. حسابات الأطفال",
-  "7. Contact": "7. التواصل",
   // child-safety (ACA-971, a draft of 2026-11-26)
   "Child safety standards": "معايير سلامة الأطفال",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":

@@ -357,7 +357,7 @@ test("rootRefs follows a reader helper and maps a folder plus a built part only 
     (abs === join(repo, "lib") ? join(repo, "src/functions") : undefined);
   const whole = (abs) => abs === join(repo, "components/site");
   const text =
-    'const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nconst read = (...p) => readFileSync(join(SITES, ...p), "utf8");\nread("lib", "site.ts");\nread("components", "site", "kit.tsx");\nread("components", "site", f);\nread("lib", f);\nx.read("lib", "site.ts");\n';
+    'const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");\nconst read = (...p) => readFileSync(join(SITES, ...p), "utf8");\nread("lib", "site.ts");\nread("components", "site", "kit.tsx");\nread("components", "site", f);\nread("lib", f);\nx.read("lib", "site.ts");\nreadFileSync(`${SITES}/lib/site.ts`);\nreadFileSync(`${SITES}/components/site/${f}`);\n';
   const oldDir = join(repo, "scripts");
   const r = rewriteRelativeRefs(
     text,
@@ -371,6 +371,8 @@ test("rootRefs follows a reader helper and maps a folder plus a built part only 
   assert.match(r.text, /read\("src", "components", "site", f\)/);
   assert.match(r.text, /read\("lib", f\)/);
   assert.match(r.text, /x\.read\("lib", "site\.ts"\)/);
+  assert.match(r.text, /`\$\{SITES\}\/src\/functions\/site\.ts`/);
+  assert.match(r.text, /`\$\{SITES\}\/src\/components\/site\/\$\{f\}`/);
 });
 
 test("escapedSpecPairs and replaceEscapedSpecs move import specifiers pinned in a regular expression", () => {

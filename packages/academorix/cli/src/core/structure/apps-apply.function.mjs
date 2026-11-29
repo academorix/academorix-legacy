@@ -220,6 +220,25 @@ export function rootRefs(text, oldDir, newOf, whole = () => false) {
       "g",
     );
     for (const m of text.matchAll(use)) add(m, m[1], segmentArgs(m[2]), base);
+    // a template path on the root: `${WEB}/components/land/x.tsx` (a folder followed by `${…}` only when it moved whole)
+    const tpl = new RegExp(`\`\\$\\{${name}\\}/([^\`$]+)(?=\`|\\$\\{)`, "g");
+    for (const m of text.matchAll(tpl)) {
+      const path = m[1];
+      const end = m.index + m[0].length;
+      const closed = text[end] === "`";
+      const head = closed ? path : path.slice(0, path.lastIndexOf("/") + 1);
+      if (!head) continue;
+      const spec = head.replace(/\/$/, "");
+      if (!closed && !whole(resolve(base, spec))) continue;
+      out.push({
+        start: end - path.length,
+        length: head.length,
+        spec,
+        render: (next) => next.replace(/^\.\//, "") + (head.endsWith("/") ? "/" : ""),
+        baseOld: base,
+        baseNew: newOf(base) ?? base,
+      });
+    }
     // a reader that joins its arguments to the root: `const read = (...p) => readFileSync(join(SITES, ...p), "utf8")`
     const helpers = new Set();
     for (const re of [

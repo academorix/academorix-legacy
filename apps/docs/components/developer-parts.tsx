@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 
 import { CHROME, fill, formatDay } from "@/lib/chrome-copy";
 import { CHANGELOG_AREAS, DEV_CHANGELOG } from "@/lib/developers-changelog";
-import { DEV_COPY, DEV_UPDATED, isDevPage, type DevCopy } from "@/lib/developers-copy";
+import {
+  DEV_COPY,
+  DEV_SIGNATURE_VALUE,
+  DEV_UPDATED,
+  isDevPage,
+  type DevCopy,
+} from "@/lib/developers-copy";
 import {
   DEV,
   devEvent,
@@ -327,7 +333,7 @@ export function EventDetails({ lang, event }: { lang: Lang; event: string }) {
             id: h,
             name: h,
             type: h === rules.headers[1] ? "integer" : "string",
-            text: copy.events.headers[h],
+            text: withCodes(copy.events.headers[h] ?? "", { signature: DEV_SIGNATURE_VALUE }),
           }))}
         />
       </section>

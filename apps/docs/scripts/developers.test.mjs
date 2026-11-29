@@ -41,7 +41,7 @@ const webhookDomain = readFileSync(join(root, "services/platform/webhooks/domain
 const mcpSource = readFileSync(join(root, "services/insights/assistant/mcp.ts"), "utf8");
 
 const { DEV } = await import("../lib/developers.ts");
-const { DEV_COPY, DEV_PAGES, DEV_RECEIVER, DEV_SECTIONS } =
+const { DEV_COPY, DEV_PAGES, DEV_RECEIVER, DEV_SECTIONS, DEV_SIGNATURE_VALUE } =
   await import("../lib/developers-copy.ts");
 const { DEV_CHANGELOG } = await import("../lib/developers-changelog.ts");
 const { PRODUCT_STAGES } = await import("../lib/product-stages.ts");
@@ -623,6 +623,20 @@ function proseOf(md) {
 
 const pathsOf = (fields) => flatten(fields).map((f) => f.path);
 
+test("an event page draws the signature's value in code, in every language", () => {
+  for (const lang of LANGS) {
+    const [event] = DEV.events;
+    const html = renderToStaticMarkup(h(devParts.EventDetails, { lang, event: event.type }));
+    assert.ok(
+      html.includes(
+        `<code dir="ltr">${DEV_SIGNATURE_VALUE.replace("<", "&lt;").replace(">", "&gt;")}</code>`,
+      ),
+      `${lang}: the value is in a code word`,
+    );
+    assert.ok(!html.includes("{signature}"), `${lang}: no slot is left`);
+  }
+});
+
 test("a developer page's Markdown carries what the page shows, never an unrendered part", () => {
   // The .md route draws the parts of a developer page (the Developers home tells an agent to read it).
   const route = readFileSync(join(app, "app", "md", "[lang]", "[...slug]", "route.ts"), "utf8");
@@ -660,6 +674,12 @@ test("a developer page's Markdown carries what the page shows, never an unrender
         assert.ok(e, `${why}: ${type}`);
         has(`\`POST ${DEV_RECEIVER}\``, "where it is sent");
         for (const header of DEV.webhooks.headers) has(`\`${header}\``, "a signing header");
+        has(`\`${DEV_SIGNATURE_VALUE}\``, "the signature's value in code");
+        assert.doesNotMatch(
+          prose.replace(/`[^`\n]*`/g, ""),
+          /<base64>/,
+          `${why}: <base64> outside backticks`,
+        );
         for (const path of pathsOf(e.body.properties ?? [])) has(`\`${path}\``, "a body field");
         has(copy.events.noPii, "the no-personal-data note");
       }

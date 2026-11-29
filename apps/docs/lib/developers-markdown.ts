@@ -1,6 +1,13 @@
 import { fill, formatDay } from "./chrome-copy.ts";
 import { DEV_CHANGELOG } from "./developers-changelog.ts";
-import { DEV_COPY, DEV_PAGES, DEV_SECTIONS, isDevPage, type DevCopy } from "./developers-copy.ts";
+import {
+  DEV_COPY,
+  DEV_PAGES,
+  DEV_SECTIONS,
+  DEV_SIGNATURE_VALUE,
+  isDevPage,
+  type DevCopy,
+} from "./developers-copy.ts";
 import {
   DEV,
   devEvent,
@@ -206,7 +213,7 @@ function event(lang: Lang, type: string): string {
       rules.headers.map((h) => ({
         name: h,
         type: h === rules.headers[1] ? "integer" : "string",
-        text: copy.events.headers[h],
+        text: withCodes(copy.events.headers[h] ?? "", { signature: DEV_SIGNATURE_VALUE }),
       })),
     ),
     `## ${copy.ref.body}`,

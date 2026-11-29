@@ -28,6 +28,9 @@ export const DEV_UPDATED = "2026-11-29";
  */
 export const DEV_RECEIVER = "https://your-endpoint.example";
 
+/** The `webhook-signature` header's value as the pages show it, shown in code wherever the copy says "{signature}". */
+export const DEV_SIGNATURE_VALUE = "v1,<base64>";
+
 /** The sidebar's sections, in order (folders under content/docs/developers). */
 export type DevSection = "get-started" | "api-keys" | "webhooks" | "events" | "mcp" | "changelog";
 
@@ -190,6 +193,7 @@ export interface DevCopy {
   events: {
     endpoint: string;
     endpointNote: string;
+    /** Each header's line; the signature's has a "{signature}" slot for its value. */
     headers: Record<string, string>;
     fields: Record<string, string>;
     response: string;
@@ -506,7 +510,7 @@ const EN: DevCopy = {
         "The message id. The same on every retry and replay, so you can ignore repeats.",
       "webhook-timestamp": "When this attempt was signed, in seconds.",
       "webhook-signature":
-        "v1,<base64>: an HMAC-SHA256 of the id, the timestamp and the body, keyed with your signing secret.",
+        "{signature}: an HMAC-SHA256 of the id, the timestamp and the body, keyed with your signing secret.",
     },
     fields: {
       id: "Same as webhook-id.",
@@ -900,7 +904,7 @@ const AR: DevCopy = {
       "webhook-id": "معرّف الرسالة. يبقى كما هو في كل إعادة محاولة وإعادة إرسال، لتتجاهل التكرار.",
       "webhook-timestamp": "وقت توقيع هذه المحاولة، بالثواني.",
       "webhook-signature":
-        "v1,<base64>: قيمة HMAC-SHA256 للمعرّف والوقت والنص، مفتاحها سرّ التوقيع الخاص بك.",
+        "{signature}: قيمة HMAC-SHA256 للمعرّف والوقت والنص، مفتاحها سرّ التوقيع الخاص بك.",
     },
     fields: {
       id: "مثل webhook-id.",
@@ -1304,7 +1308,7 @@ const RU: DevCopy = {
         "Идентификатор сообщения. Он одинаков при каждом повторе, так что дубли можно пропускать.",
       "webhook-timestamp": "Когда подписана эта попытка, в секундах.",
       "webhook-signature":
-        "v1,<base64>: HMAC-SHA256 от идентификатора, времени и тела на вашем секрете подписи.",
+        "{signature}: HMAC-SHA256 от идентификатора, времени и тела на вашем секрете подписи.",
     },
     fields: {
       id: "То же, что webhook-id.",

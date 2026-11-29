@@ -7,6 +7,7 @@ import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { AnnouncementRow } from "./entities";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * Engagement data owned by notifications (row 2.20, ANALYTICS.md section 8):
@@ -30,6 +31,7 @@ export const markAnnouncementRead = api(
   async ({ announcementId }: { announcementId: string }): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       fromPublicId("announcement", announcementId);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {

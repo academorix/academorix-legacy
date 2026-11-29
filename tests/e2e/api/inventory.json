@@ -15646,7 +15646,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:1018"
+   "source": "services/academy/attendance/api.ts:1024"
   },
   {
    "service": "attendance",
@@ -15895,7 +15895,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:1088"
+   "source": "services/academy/attendance/api.ts:1095"
   },
   {
    "service": "attendance",
@@ -16181,7 +16181,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:823"
+   "source": "services/academy/attendance/api.ts:827"
   },
   {
    "service": "attendance",
@@ -16399,7 +16399,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:917"
+   "source": "services/academy/attendance/api.ts:922"
   },
   {
    "service": "attendance",
@@ -16601,7 +16601,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:595"
+   "source": "services/academy/attendance/api.ts:596"
   },
   {
    "service": "attendance",
@@ -16866,7 +16866,7 @@
     ],
     "name": "AttendanceSheetWire"
    },
-   "source": "services/academy/attendance/api.ts:680"
+   "source": "services/academy/attendance/api.ts:683"
   },
   {
    "service": "attendance",
@@ -16944,7 +16944,7 @@
      "counts"
     ]
    },
-   "source": "services/academy/attendance/api.ts:1188"
+   "source": "services/academy/attendance/api.ts:1196"
   },
   {
    "service": "attendance",
@@ -17026,7 +17026,7 @@
     ],
     "name": "CheckInResultWire"
    },
-   "source": "services/academy/attendance/credentials.ts:447"
+   "source": "services/academy/attendance/credentials.ts:453"
   },
   {
    "service": "attendance",
@@ -17109,7 +17109,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:321"
+   "source": "services/academy/attendance/credentials.ts:325"
   },
   {
    "service": "attendance",
@@ -17201,7 +17201,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:354"
+   "source": "services/academy/attendance/credentials.ts:358"
   },
   {
    "service": "attendance",
@@ -17286,7 +17286,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:328"
+   "source": "services/academy/attendance/credentials.ts:332"
   },
   {
    "service": "attendance",
@@ -17371,7 +17371,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:342"
+   "source": "services/academy/attendance/credentials.ts:346"
   },
   {
    "service": "attendance",
@@ -17456,7 +17456,7 @@
      "credentials"
     ]
    },
-   "source": "services/academy/attendance/credentials.ts:164"
+   "source": "services/academy/attendance/credentials.ts:165"
   },
   {
    "service": "attendance",
@@ -17564,7 +17564,7 @@
     ],
     "name": "CredentialWire"
    },
-   "source": "services/academy/attendance/credentials.ts:192"
+   "source": "services/academy/attendance/credentials.ts:194"
   },
   {
    "service": "attendance",
@@ -17618,7 +17618,7 @@
      "gates"
     ]
    },
-   "source": "services/academy/attendance/credentials.ts:363"
+   "source": "services/academy/attendance/credentials.ts:367"
   },
   {
    "service": "attendance",
@@ -17687,7 +17687,7 @@
     ],
     "name": "GateWire"
    },
-   "source": "services/academy/attendance/credentials.ts:387"
+   "source": "services/academy/attendance/credentials.ts:392"
   },
   {
    "service": "attendance",
@@ -18005,7 +18005,7 @@
     ],
     "name": "AttendanceHistoryResultWire"
    },
-   "source": "services/academy/attendance/history-import.ts:111"
+   "source": "services/academy/attendance/history-import.ts:112"
   },
   {
    "service": "attendance",
@@ -18193,7 +18193,7 @@
      "streak"
     ]
    },
-   "source": "services/academy/attendance/api.ts:1254"
+   "source": "services/academy/attendance/api.ts:1263"
   },
   {
    "service": "attendance",
@@ -18280,7 +18280,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:1304"
+   "source": "services/academy/attendance/api.ts:1314"
   },
   {
    "service": "attendance",
@@ -18374,7 +18374,7 @@
      "registers"
     ]
    },
-   "source": "services/academy/attendance/api.ts:624"
+   "source": "services/academy/attendance/api.ts:626"
   },
   {
    "service": "attendance",
@@ -25135,7 +25135,7 @@
     ],
     "name": "CreditForecastWire"
    },
-   "source": "services/money/commerce/entitlements/forecast.ts:45"
+   "source": "services/money/commerce/entitlements/forecast.ts:46"
   },
   {
    "service": "commerce",
@@ -26725,7 +26725,7 @@
     ],
     "name": "EntitlementChangeWire"
    },
-   "source": "services/money/commerce/entitlements/adjust.ts:136"
+   "source": "services/money/commerce/entitlements/adjust.ts:137"
   },
   {
    "service": "commerce",
@@ -26768,7 +26768,7 @@
      "liabilities"
     ]
    },
-   "source": "services/money/commerce/entitlements/adjust.ts:305"
+   "source": "services/money/commerce/entitlements/adjust.ts:308"
   },
   {
    "service": "commerce",
@@ -26890,7 +26890,7 @@
     ],
     "name": "EntitlementChangeWire"
    },
-   "source": "services/money/commerce/entitlements/adjust.ts:213"
+   "source": "services/money/commerce/entitlements/adjust.ts:215"
   },
   {
    "service": "commerce",
@@ -27208,7 +27208,7 @@
     ],
     "name": "PlayerEntitlementsWire"
    },
-   "source": "services/money/commerce/entitlements/admin.ts:140"
+   "source": "services/money/commerce/entitlements/admin.ts:142"
   },
   {
    "service": "commerce",
@@ -27297,7 +27297,7 @@
      "players"
     ]
    },
-   "source": "services/money/commerce/entitlements/admin.ts:47"
+   "source": "services/money/commerce/entitlements/admin.ts:48"
   },
   {
    "service": "commerce",
@@ -27382,7 +27382,7 @@
     ],
     "name": "TrialGrantWire"
    },
-   "source": "services/money/commerce/entitlements/trial.ts:51"
+   "source": "services/money/commerce/entitlements/trial.ts:52"
   },
   {
    "service": "commerce",
@@ -27464,7 +27464,7 @@
      "resolution"
     ]
    },
-   "source": "services/money/commerce/entitlements/exceptions.ts:520"
+   "source": "services/money/commerce/entitlements/exceptions.ts:522"
   },
   {
    "service": "commerce",
@@ -27558,7 +27558,7 @@
      "results"
     ]
    },
-   "source": "services/money/commerce/entitlements/exceptions.ts:551"
+   "source": "services/money/commerce/entitlements/exceptions.ts:554"
   },
   {
    "service": "commerce",
@@ -27778,7 +27778,7 @@
      "canResolve"
     ]
    },
-   "source": "services/money/commerce/entitlements/exceptions.ts:338"
+   "source": "services/money/commerce/entitlements/exceptions.ts:339"
   },
   {
    "service": "commerce",
@@ -27848,7 +27848,7 @@
      "rows"
     ]
    },
-   "source": "services/money/commerce/tax-export.ts:182"
+   "source": "services/money/commerce/tax-export.ts:183"
   },
   {
    "service": "commerce",
@@ -27944,7 +27944,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:741"
+   "source": "services/money/commerce/entitlements/extras.ts:743"
   },
   {
    "service": "commerce",
@@ -28043,7 +28043,7 @@
      "results"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:764"
+   "source": "services/money/commerce/entitlements/extras.ts:767"
   },
   {
    "service": "commerce",
@@ -28220,7 +28220,7 @@
      "canDecide"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:525"
+   "source": "services/money/commerce/entitlements/extras.ts:526"
   },
   {
    "service": "commerce",
@@ -28721,7 +28721,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1229"
+   "source": "services/money/commerce/api-billing.ts:1242"
   },
   {
    "service": "commerce",
@@ -28781,7 +28781,7 @@
     ],
     "name": "PaymentLinkWire"
    },
-   "source": "services/money/commerce/pay-links.ts:166"
+   "source": "services/money/commerce/pay-links.ts:167"
   },
   {
    "service": "commerce",
@@ -28889,7 +28889,7 @@
      "reversed"
     ]
    },
-   "source": "services/money/commerce/payment-reversal.ts:109"
+   "source": "services/money/commerce/payment-reversal.ts:111"
   },
   {
    "service": "commerce",
@@ -28985,7 +28985,7 @@
      "payments"
     ]
    },
-   "source": "services/money/commerce/payment-reversal.ts:41"
+   "source": "services/money/commerce/payment-reversal.ts:42"
   },
   {
    "service": "commerce",
@@ -29322,7 +29322,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1354"
+   "source": "services/money/commerce/api-billing.ts:1369"
   },
   {
    "service": "commerce",
@@ -29618,7 +29618,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1040"
+   "source": "services/money/commerce/api-billing.ts:1050"
   },
   {
    "service": "commerce",
@@ -29691,7 +29691,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1273"
+   "source": "services/money/commerce/api-billing.ts:1287"
   },
   {
    "service": "commerce",
@@ -29775,7 +29775,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1178"
+   "source": "services/money/commerce/api-billing.ts:1190"
   },
   {
    "service": "commerce",
@@ -30089,7 +30089,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:990"
+   "source": "services/money/commerce/api-billing.ts:999"
   },
   {
    "service": "commerce",
@@ -30440,7 +30440,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1089"
+   "source": "services/money/commerce/api-billing.ts:1100"
   },
   {
    "service": "commerce",
@@ -30803,7 +30803,7 @@
     ],
     "name": "InvoicingSettingsViewWire"
    },
-   "source": "services/money/commerce/api-zatca.ts:248"
+   "source": "services/money/commerce/api-zatca.ts:251"
   },
   {
    "service": "commerce",
@@ -30949,7 +30949,7 @@
     ],
     "name": "PauseSuggestion"
    },
-   "source": "services/money/commerce/entitlements/freeze.ts:353"
+   "source": "services/money/commerce/entitlements/freeze.ts:355"
   },
   {
    "service": "commerce",
@@ -31060,7 +31060,7 @@
     ],
     "name": "AdminPauseResult"
    },
-   "source": "services/money/commerce/entitlements/freeze.ts:229"
+   "source": "services/money/commerce/entitlements/freeze.ts:230"
   },
   {
    "service": "commerce",
@@ -31442,7 +31442,7 @@
     ],
     "name": "MembershipBoardRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:326"
+   "source": "services/money/commerce/api-billing.ts:328"
   },
   {
    "service": "commerce",
@@ -31837,7 +31837,7 @@
     ],
     "name": "MembershipsBoardWire"
    },
-   "source": "services/money/commerce/api-billing.ts:279"
+   "source": "services/money/commerce/api-billing.ts:280"
   },
   {
    "service": "commerce",
@@ -32051,7 +32051,7 @@
     ],
     "name": "MembershipContractWire"
    },
-   "source": "services/money/commerce/membership-start.ts:46"
+   "source": "services/money/commerce/membership-start.ts:47"
   },
   {
    "service": "commerce",
@@ -32240,7 +32240,7 @@
     ],
     "name": "OpeningBalancesResultWire"
    },
-   "source": "services/money/commerce/api-opening-balances.ts:281"
+   "source": "services/money/commerce/api-opening-balances.ts:282"
   },
   {
    "service": "commerce",
@@ -38969,7 +38969,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1492"
+   "source": "services/money/commerce/api-billing.ts:1509"
   },
   {
    "service": "commerce",
@@ -39716,7 +39716,7 @@
     ],
     "name": "PlanWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2574"
+   "source": "services/money/commerce/api-admin.ts:2577"
   },
   {
    "service": "commerce",
@@ -39765,7 +39765,7 @@
      "archived"
     ]
    },
-   "source": "services/money/commerce/pricing/price-book.ts:740"
+   "source": "services/money/commerce/pricing/price-book.ts:749"
   },
   {
    "service": "commerce",
@@ -39860,7 +39860,7 @@
      "rules"
     ]
    },
-   "source": "services/money/commerce/pricing/price-book.ts:642"
+   "source": "services/money/commerce/pricing/price-book.ts:649"
   },
   {
    "service": "commerce",
@@ -40021,7 +40021,7 @@
     ],
     "name": "CreditRuleVersionWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:667"
+   "source": "services/money/commerce/pricing/price-book.ts:675"
   },
   {
    "service": "commerce",
@@ -40432,7 +40432,7 @@
      "offers"
     ]
    },
-   "source": "services/money/commerce/pricing/price-book.ts:260"
+   "source": "services/money/commerce/pricing/price-book.ts:261"
   },
   {
    "service": "commerce",
@@ -40601,7 +40601,7 @@
     ],
     "name": "PolicyVersionWire"
    },
-   "source": "services/money/commerce/pricing/policies.ts:259"
+   "source": "services/money/commerce/pricing/policies.ts:262"
   },
   {
    "service": "commerce",
@@ -40845,7 +40845,7 @@
      "settings"
     ]
    },
-   "source": "services/money/commerce/pricing/policies.ts:130"
+   "source": "services/money/commerce/pricing/policies.ts:131"
   },
   {
    "service": "commerce",
@@ -41099,7 +41099,7 @@
     ],
     "name": "PolicyVersionWire"
    },
-   "source": "services/money/commerce/pricing/policies.ts:159"
+   "source": "services/money/commerce/pricing/policies.ts:161"
   },
   {
    "service": "commerce",
@@ -41192,7 +41192,7 @@
     ],
     "name": "PaygRateWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:564"
+   "source": "services/money/commerce/pricing/price-book.ts:570"
   },
   {
    "service": "commerce",
@@ -41310,7 +41310,7 @@
     ],
     "name": "PaygRateWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:515"
+   "source": "services/money/commerce/pricing/price-book.ts:520"
   },
   {
    "service": "commerce",
@@ -41509,7 +41509,7 @@
     ],
     "name": "PriceVersionWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:436"
+   "source": "services/money/commerce/pricing/price-book.ts:440"
   },
   {
    "service": "commerce",
@@ -41706,7 +41706,7 @@
      "versions"
     ]
    },
-   "source": "services/money/commerce/pricing/price-book.ts:310"
+   "source": "services/money/commerce/pricing/price-book.ts:312"
   },
   {
    "service": "commerce",
@@ -42044,7 +42044,7 @@
     ],
     "name": "PriceVersionWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:343"
+   "source": "services/money/commerce/pricing/price-book.ts:346"
   },
   {
    "service": "commerce",
@@ -44516,7 +44516,7 @@
     ],
     "name": "SessionReportCsvWire"
    },
-   "source": "services/money/commerce/entitlements/reports.ts:350"
+   "source": "services/money/commerce/entitlements/reports.ts:354"
   },
   {
    "service": "commerce",
@@ -44796,7 +44796,7 @@
     ],
     "name": "SessionReportWire"
    },
-   "source": "services/money/commerce/entitlements/reports.ts:334"
+   "source": "services/money/commerce/entitlements/reports.ts:335"
   },
   {
    "service": "commerce",
@@ -46031,7 +46031,7 @@
     ],
     "name": "CommerceSettingsWire"
    },
-   "source": "services/money/commerce/api-admin.ts:2416"
+   "source": "services/money/commerce/api-admin.ts:2417"
   },
   {
    "service": "commerce",
@@ -46448,7 +46448,7 @@
     ],
     "name": "VatStatusWire"
    },
-   "source": "services/money/commerce/vat-status.ts:57"
+   "source": "services/money/commerce/vat-status.ts:58"
   },
   {
    "service": "commerce",
@@ -47475,7 +47475,7 @@
     ],
     "name": "InvoicingSettingsViewWire"
    },
-   "source": "services/money/commerce/api-zatca.ts:379"
+   "source": "services/money/commerce/api-zatca.ts:383"
   },
   {
    "service": "commerce",
@@ -47783,7 +47783,7 @@
     ],
     "name": "ZatcaPreviewWire"
    },
-   "source": "services/money/commerce/api-zatca.ts:38"
+   "source": "services/money/commerce/api-zatca.ts:39"
   },
   {
    "service": "commerce",
@@ -47999,7 +47999,7 @@
      "missing"
     ]
    },
-   "source": "services/money/commerce/api-zatca.ts:114"
+   "source": "services/money/commerce/api-zatca.ts:116"
   },
   {
    "service": "commerce",
@@ -48050,7 +48050,7 @@
      "messages"
     ]
    },
-   "source": "services/money/commerce/api-zatca.ts:512"
+   "source": "services/money/commerce/api-zatca.ts:518"
   },
   {
    "service": "commerce",
@@ -48135,7 +48135,7 @@
      "submissions"
     ]
    },
-   "source": "services/money/commerce/api-zatca.ts:457"
+   "source": "services/money/commerce/api-zatca.ts:462"
   },
   {
    "service": "commerce",
@@ -48197,7 +48197,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1421"
+   "source": "services/money/commerce/api-billing.ts:1437"
   },
   {
    "service": "commerce",
@@ -48465,7 +48465,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:931"
+   "source": "services/money/commerce/api-family.ts:941"
   },
   {
    "service": "commerce",
@@ -48703,7 +48703,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:844"
+   "source": "services/money/commerce/api-family.ts:854"
   },
   {
    "service": "commerce",
@@ -48940,7 +48940,7 @@
      "cases"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:820"
+   "source": "services/money/commerce/api-family.ts:830"
   },
   {
    "service": "commerce",
@@ -49223,7 +49223,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:870"
+   "source": "services/money/commerce/api-family.ts:880"
   },
   {
    "service": "commerce",
@@ -49303,7 +49303,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:726"
+   "source": "services/money/commerce/api-billing.ts:734"
   },
   {
    "service": "commerce",
@@ -49599,7 +49599,7 @@
      "children"
     ]
    },
-   "source": "services/money/commerce/entitlements/family.ts:229"
+   "source": "services/money/commerce/entitlements/family.ts:230"
   },
   {
    "service": "commerce",
@@ -49702,7 +49702,7 @@
     ],
     "name": "ExtraAuthorizationWire"
    },
-   "source": "services/money/commerce/entitlements/extras.ts:1223"
+   "source": "services/money/commerce/entitlements/extras.ts:1230"
   },
   {
    "service": "commerce",
@@ -49805,7 +49805,7 @@
      "authorizations"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:1011"
+   "source": "services/money/commerce/entitlements/extras.ts:1016"
   },
   {
    "service": "commerce",
@@ -49978,7 +49978,7 @@
     ],
     "name": "ExtraAuthorizationWire"
    },
-   "source": "services/money/commerce/entitlements/extras.ts:1135"
+   "source": "services/money/commerce/entitlements/extras.ts:1141"
   },
   {
    "service": "commerce",
@@ -50077,7 +50077,7 @@
      "extras"
     ]
    },
-   "source": "services/money/commerce/entitlements/extras.ts:818"
+   "source": "services/money/commerce/entitlements/extras.ts:822"
   },
   {
    "service": "commerce",
@@ -50333,7 +50333,7 @@
     ],
     "name": "InvoiceWire"
    },
-   "source": "services/money/commerce/api-billing.ts:663"
+   "source": "services/money/commerce/api-billing.ts:669"
   },
   {
    "service": "commerce",
@@ -50598,7 +50598,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:633"
+   "source": "services/money/commerce/api-billing.ts:638"
   },
   {
    "service": "commerce",
@@ -51094,7 +51094,7 @@
     ],
     "name": "FamilyBillingWire"
    },
-   "source": "services/money/commerce/api-billing.ts:591"
+   "source": "services/money/commerce/api-billing.ts:595"
   },
   {
    "service": "commerce",
@@ -51157,7 +51157,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:762"
+   "source": "services/money/commerce/api-billing.ts:771"
   },
   {
    "service": "commerce",
@@ -51211,7 +51211,7 @@
     ],
     "name": "ReminderPayLinkWire"
    },
-   "source": "services/money/commerce/pay-links.ts:373"
+   "source": "services/money/commerce/pay-links.ts:376"
   },
   {
    "service": "commerce",
@@ -51267,7 +51267,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/money/commerce/pay-links.ts:253"
+   "source": "services/money/commerce/pay-links.ts:255"
   },
   {
    "service": "commerce",
@@ -51328,7 +51328,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:693"
+   "source": "services/money/commerce/api-billing.ts:700"
   },
   {
    "service": "commerce",
@@ -51584,7 +51584,7 @@
     ],
     "name": "InvoiceWire"
    },
-   "source": "services/money/commerce/api-family.ts:375"
+   "source": "services/money/commerce/api-family.ts:382"
   },
   {
    "service": "commerce",
@@ -51839,7 +51839,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:349"
+   "source": "services/money/commerce/api-family.ts:355"
   },
   {
    "service": "commerce",
@@ -52025,7 +52025,7 @@
     ],
     "name": "MembershipContractWire"
    },
-   "source": "services/money/commerce/api-billing.ts:492"
+   "source": "services/money/commerce/api-billing.ts:495"
   },
   {
    "service": "commerce",
@@ -52210,7 +52210,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/api-family.ts:1019"
+   "source": "services/money/commerce/api-family.ts:1030"
   },
   {
    "service": "commerce",
@@ -52375,7 +52375,7 @@
     ],
     "name": "MembershipRecommendationWire"
    },
-   "source": "services/money/commerce/recommendations.ts:132"
+   "source": "services/money/commerce/recommendations.ts:133"
   },
   {
    "service": "commerce",
@@ -52523,7 +52523,7 @@
      "memberships"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:978"
+   "source": "services/money/commerce/api-family.ts:988"
   },
   {
    "service": "commerce",
@@ -52842,7 +52842,7 @@
     ],
     "name": "ChildOffersWire"
    },
-   "source": "services/money/commerce/entitlements/offers.ts:110"
+   "source": "services/money/commerce/entitlements/offers.ts:111"
   },
   {
    "service": "commerce",
@@ -54218,7 +54218,7 @@
     ],
     "name": "OrderViewOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:411"
+   "source": "services/money/commerce/api-family.ts:419"
   },
   {
    "service": "commerce",
@@ -54353,7 +54353,7 @@
      "orders"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:391"
+   "source": "services/money/commerce/api-family.ts:399"
   },
   {
    "service": "commerce",
@@ -54441,7 +54441,7 @@
     ],
     "name": "BuyPackResult"
    },
-   "source": "services/money/commerce/entitlements/packs.ts:170"
+   "source": "services/money/commerce/entitlements/packs.ts:172"
   },
   {
    "service": "commerce",
@@ -54587,7 +54587,7 @@
     ],
     "name": "PackCatalogueWire"
    },
-   "source": "services/money/commerce/entitlements/packs.ts:99"
+   "source": "services/money/commerce/entitlements/packs.ts:100"
   },
   {
    "service": "commerce",
@@ -54663,7 +54663,7 @@
     ],
     "name": "PayLinkIntentWire"
    },
-   "source": "services/money/commerce/pay-links.ts:446"
+   "source": "services/money/commerce/pay-links.ts:450"
   },
   {
    "service": "commerce",
@@ -54749,7 +54749,7 @@
     ],
     "name": "PayLinkViewWire"
    },
-   "source": "services/money/commerce/pay-links.ts:419"
+   "source": "services/money/commerce/pay-links.ts:422"
   },
   {
    "service": "commerce",
@@ -54860,7 +54860,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:255"
+   "source": "services/money/commerce/api-family.ts:259"
   },
   {
    "service": "commerce",
@@ -54962,7 +54962,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:229"
+   "source": "services/money/commerce/api-family.ts:232"
   },
   {
    "service": "commerce",
@@ -55064,7 +55064,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:301"
+   "source": "services/money/commerce/api-family.ts:306"
   },
   {
    "service": "commerce",
@@ -55143,7 +55143,7 @@
      "methods"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:129"
+   "source": "services/money/commerce/api-family.ts:130"
   },
   {
    "service": "commerce",
@@ -55292,7 +55292,7 @@
     ],
     "name": "SavedPaymentMethodWire"
    },
-   "source": "services/money/commerce/api-family.ts:151"
+   "source": "services/money/commerce/api-family.ts:153"
   },
   {
    "service": "commerce",
@@ -55445,7 +55445,7 @@
      "defaultMethodId"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:440"
+   "source": "services/money/commerce/api-family.ts:448"
   },
   {
    "service": "commerce",
@@ -55926,7 +55926,7 @@
      "order"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:489"
+   "source": "services/money/commerce/api-family.ts:498"
   },
   {
    "service": "commerce",
@@ -56034,7 +56034,7 @@
      "plans"
     ]
    },
-   "source": "services/money/commerce/api-admin.ts:2546"
+   "source": "services/money/commerce/api-admin.ts:2548"
   },
   {
    "service": "commerce",
@@ -56507,7 +56507,7 @@
     ],
     "name": "RefundOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:682"
+   "source": "services/money/commerce/api-family.ts:692"
   },
   {
    "service": "commerce",
@@ -56729,7 +56729,7 @@
     ],
     "name": "ReturnOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:733"
+   "source": "services/money/commerce/api-family.ts:743"
   },
   {
    "service": "commerce",
@@ -61324,7 +61324,7 @@
      "raised"
     ]
    },
-   "source": "services/money/commerce/entitlements/exceptions.ts:219"
+   "source": "services/money/commerce/entitlements/exceptions.ts:220"
   },
   {
    "service": "commerce",
@@ -63409,7 +63409,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/money/commerce/api-opening-balances.ts:363"
+   "source": "services/money/commerce/api-opening-balances.ts:365"
   },
   {
    "service": "commerce",
@@ -106628,7 +106628,7 @@
     ],
     "name": "QueueDocumentWire"
    },
-   "source": "services/care/documents/queue.ts:171"
+   "source": "services/care/documents/queue.ts:173"
   },
   {
    "service": "documents",
@@ -106862,7 +106862,7 @@
     ],
     "name": "QueueDocumentWire"
    },
-   "source": "services/care/documents/queue.ts:95"
+   "source": "services/care/documents/queue.ts:96"
   },
   {
    "service": "documents",
@@ -107228,7 +107228,7 @@
      "actionCount"
     ]
    },
-   "source": "services/care/documents/api.ts:109"
+   "source": "services/care/documents/api.ts:115"
   },
   {
    "service": "documents",
@@ -107513,7 +107513,7 @@
     ],
     "name": "DocumentQueueWire"
    },
-   "source": "services/care/documents/api.ts:32"
+   "source": "services/care/documents/api.ts:33"
   },
   {
    "service": "documents",
@@ -107555,7 +107555,7 @@
      "documents"
     ]
    },
-   "source": "services/care/documents/reminders.ts:67"
+   "source": "services/care/documents/reminders.ts:68"
   },
   {
    "service": "documents",
@@ -107733,7 +107733,7 @@
     ],
     "name": "SignableDocumentWire"
    },
-   "source": "services/care/documents/api.ts:99"
+   "source": "services/care/documents/api.ts:104"
   },
   {
    "service": "documents",
@@ -107895,7 +107895,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/signatures.ts:397"
+   "source": "services/care/documents/signatures.ts:401"
   },
   {
    "service": "documents",
@@ -108066,7 +108066,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/signatures.ts:329"
+   "source": "services/care/documents/signatures.ts:332"
   },
   {
    "service": "documents",
@@ -108265,7 +108265,7 @@
     ],
     "name": "SignatureRequestWire"
    },
-   "source": "services/care/documents/signatures.ts:204"
+   "source": "services/care/documents/signatures.ts:206"
   },
   {
    "service": "documents",
@@ -108454,7 +108454,7 @@
      "requests"
     ]
    },
-   "source": "services/care/documents/api.ts:83"
+   "source": "services/care/documents/api.ts:87"
   },
   {
    "service": "documents",
@@ -108666,7 +108666,7 @@
      "skipped"
     ]
    },
-   "source": "services/care/documents/signatures.ts:81"
+   "source": "services/care/documents/signatures.ts:82"
   },
   {
    "service": "documents",
@@ -108747,7 +108747,7 @@
      "versions"
     ]
    },
-   "source": "services/care/documents/api.ts:66"
+   "source": "services/care/documents/api.ts:69"
   },
   {
    "service": "documents",
@@ -108862,7 +108862,7 @@
      "templates"
     ]
    },
-   "source": "services/care/documents/api.ts:50"
+   "source": "services/care/documents/api.ts:52"
   },
   {
    "service": "documents",
@@ -109030,7 +109030,7 @@
     ],
     "name": "TemplateWire"
    },
-   "source": "services/care/documents/templates.ts:73"
+   "source": "services/care/documents/templates.ts:74"
   },
   {
    "service": "documents",
@@ -109082,7 +109082,7 @@
      "title"
     ]
    },
-   "source": "services/care/documents/templates.ts:193"
+   "source": "services/care/documents/templates.ts:195"
   },
   {
    "service": "documents",
@@ -109341,7 +109341,7 @@
      "sent"
     ]
    },
-   "source": "services/care/documents/reminders.ts:88"
+   "source": "services/care/documents/reminders.ts:90"
   },
   {
    "service": "documents",
@@ -109824,7 +109824,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:736"
+   "source": "services/academy/facilities/endpoints.ts:738"
   },
   {
    "service": "facilities",
@@ -110376,7 +110376,7 @@
     ],
     "name": "FacilityViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:600"
+   "source": "services/academy/facilities/endpoints.ts:601"
   },
   {
    "service": "facilities",
@@ -110495,7 +110495,7 @@
      "slots"
     ]
    },
-   "source": "services/academy/facilities/api.ts:120"
+   "source": "services/academy/facilities/api.ts:124"
   },
   {
    "service": "facilities",
@@ -110544,7 +110544,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:945"
+   "source": "services/academy/facilities/endpoints.ts:949"
   },
   {
    "service": "facilities",
@@ -110926,7 +110926,7 @@
     ],
     "name": "BlockResultWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:814"
+   "source": "services/academy/facilities/endpoints.ts:817"
   },
   {
    "service": "facilities",
@@ -111074,7 +111074,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/api.ts:96"
+   "source": "services/academy/facilities/api.ts:99"
   },
   {
    "service": "facilities",
@@ -111332,7 +111332,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1428"
+   "source": "services/academy/facilities/endpoints.ts:1434"
   },
   {
    "service": "facilities",
@@ -111599,7 +111599,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/series.ts:731"
+   "source": "services/academy/facilities/series.ts:737"
   },
   {
    "service": "facilities",
@@ -111818,7 +111818,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1120"
+   "source": "services/academy/facilities/endpoints.ts:1126"
   },
   {
    "service": "facilities",
@@ -112112,7 +112112,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1051"
+   "source": "services/academy/facilities/endpoints.ts:1057"
   },
   {
    "service": "facilities",
@@ -112448,7 +112448,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1337"
+   "source": "services/academy/facilities/endpoints.ts:1343"
   },
   {
    "service": "facilities",
@@ -112731,7 +112731,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1757"
+   "source": "services/academy/facilities/endpoints.ts:1763"
   },
   {
    "service": "facilities",
@@ -112874,7 +112874,7 @@
      "rows"
     ]
    },
-   "source": "services/academy/facilities/api.ts:28"
+   "source": "services/academy/facilities/api.ts:29"
   },
   {
    "service": "facilities",
@@ -112981,7 +112981,7 @@
     ],
     "name": "HireExtraWire"
    },
-   "source": "services/academy/facilities/hire-extras.ts:313"
+   "source": "services/academy/facilities/hire-extras.ts:317"
   },
   {
    "service": "facilities",
@@ -113127,7 +113127,7 @@
     ],
     "name": "HireExtraWire"
    },
-   "source": "services/academy/facilities/hire-extras.ts:223"
+   "source": "services/academy/facilities/hire-extras.ts:226"
   },
   {
    "service": "facilities",
@@ -113206,7 +113206,7 @@
      "extras"
     ]
    },
-   "source": "services/academy/facilities/hire-extras.ts:119"
+   "source": "services/academy/facilities/hire-extras.ts:120"
   },
   {
    "service": "facilities",
@@ -113332,7 +113332,7 @@
     ],
     "name": "HireExtraWire"
    },
-   "source": "services/academy/facilities/hire-extras.ts:151"
+   "source": "services/academy/facilities/hire-extras.ts:153"
   },
   {
    "service": "facilities",
@@ -113713,7 +113713,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:732"
+   "source": "services/academy/facilities/hire-quotes.ts:737"
   },
   {
    "service": "facilities",
@@ -113951,7 +113951,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:638"
+   "source": "services/academy/facilities/hire-quotes.ts:642"
   },
   {
    "service": "facilities",
@@ -114162,7 +114162,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:598"
+   "source": "services/academy/facilities/hire-quotes.ts:601"
   },
   {
    "service": "facilities",
@@ -114391,7 +114391,7 @@
      "quotes"
     ]
    },
-   "source": "services/academy/facilities/hire-quotes.ts:526"
+   "source": "services/academy/facilities/hire-quotes.ts:528"
   },
   {
    "service": "facilities",
@@ -114752,7 +114752,7 @@
     ],
     "name": "HireQuoteWire"
    },
-   "source": "services/academy/facilities/hire-quotes.ts:424"
+   "source": "services/academy/facilities/hire-quotes.ts:425"
   },
   {
    "service": "facilities",
@@ -114817,7 +114817,7 @@
      "forHire"
     ]
    },
-   "source": "services/academy/facilities/hire-terms.ts:223"
+   "source": "services/academy/facilities/hire-terms.ts:226"
   },
   {
    "service": "facilities",
@@ -114963,7 +114963,7 @@
     ],
     "name": "HireTermsWire"
    },
-   "source": "services/academy/facilities/hire-terms.ts:104"
+   "source": "services/academy/facilities/hire-terms.ts:106"
   },
   {
    "service": "facilities",
@@ -115044,7 +115044,7 @@
      "terms"
     ]
    },
-   "source": "services/academy/facilities/hire-terms.ts:68"
+   "source": "services/academy/facilities/hire-terms.ts:69"
   },
   {
    "service": "facilities",
@@ -115065,7 +115065,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:236"
+   "source": "services/academy/facilities/map-imagery.ts:238"
   },
   {
    "service": "facilities",
@@ -115086,7 +115086,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:230"
+   "source": "services/academy/facilities/map-imagery.ts:232"
   },
   {
    "service": "facilities",
@@ -115104,7 +115104,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:213"
+   "source": "services/academy/facilities/map-imagery.ts:215"
   },
   {
    "service": "facilities",
@@ -115127,7 +115127,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/facilities/map-imagery.ts:219"
+   "source": "services/academy/facilities/map-imagery.ts:221"
   },
   {
    "service": "facilities",
@@ -115198,7 +115198,7 @@
     ],
     "name": "VenueImageryWire"
    },
-   "source": "services/academy/facilities/map-imagery.ts:69"
+   "source": "services/academy/facilities/map-imagery.ts:70"
   },
   {
    "service": "facilities",
@@ -115447,7 +115447,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1824"
+   "source": "services/academy/facilities/endpoints.ts:1831"
   },
   {
    "service": "facilities",
@@ -115686,7 +115686,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/api.ts:138"
+   "source": "services/academy/facilities/api.ts:143"
   },
   {
    "service": "facilities",
@@ -116102,7 +116102,7 @@
      "leftPaid"
     ]
    },
-   "source": "services/academy/facilities/series.ts:616"
+   "source": "services/academy/facilities/series.ts:621"
   },
   {
    "service": "facilities",
@@ -116530,7 +116530,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:526"
+   "source": "services/academy/facilities/series.ts:530"
   },
   {
    "service": "facilities",
@@ -116729,7 +116729,7 @@
     ],
     "name": "HireSeriesPreviewWire"
    },
-   "source": "services/academy/facilities/series.ts:313"
+   "source": "services/academy/facilities/series.ts:315"
   },
   {
    "service": "facilities",
@@ -117120,7 +117120,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/series.ts:273"
+   "source": "services/academy/facilities/series.ts:274"
   },
   {
    "service": "facilities",
@@ -117639,7 +117639,7 @@
     ],
     "name": "HireSeriesViewWire"
    },
-   "source": "services/academy/facilities/series.ts:359"
+   "source": "services/academy/facilities/series.ts:362"
   },
   {
    "service": "facilities",
@@ -117699,7 +117699,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:990"
+   "source": "services/academy/facilities/endpoints.ts:995"
   },
   {
    "service": "facilities",
@@ -117826,7 +117826,7 @@
      "rows"
     ]
    },
-   "source": "services/academy/facilities/api.ts:60"
+   "source": "services/academy/facilities/api.ts:62"
   },
   {
    "service": "facilities",
@@ -117968,7 +117968,7 @@
     ],
     "name": "VenueDraftWire"
    },
-   "source": "services/academy/facilities/venue-draft-ai.ts:87"
+   "source": "services/academy/facilities/venue-draft-ai.ts:88"
   },
   {
    "service": "facilities",
@@ -118123,7 +118123,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:382"
+   "source": "services/academy/facilities/venues.ts:386"
   },
   {
    "service": "facilities",
@@ -118314,7 +118314,7 @@
     ],
     "name": "VenueLiveWire"
    },
-   "source": "services/academy/facilities/venue-live.ts:115"
+   "source": "services/academy/facilities/venue-live.ts:116"
   },
   {
    "service": "facilities",
@@ -118451,7 +118451,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:202"
+   "source": "services/academy/facilities/venues.ts:204"
   },
   {
    "service": "facilities",
@@ -118609,7 +118609,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:490"
+   "source": "services/academy/facilities/venues.ts:495"
   },
   {
    "service": "facilities",
@@ -118765,7 +118765,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:585"
+   "source": "services/academy/facilities/venues.ts:591"
   },
   {
    "service": "facilities",
@@ -118843,7 +118843,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/venues.ts:328"
+   "source": "services/academy/facilities/venues.ts:331"
   },
   {
    "service": "facilities",
@@ -118922,7 +118922,7 @@
      "venues"
     ]
    },
-   "source": "services/academy/facilities/venues.ts:152"
+   "source": "services/academy/facilities/venues.ts:153"
   },
   {
    "service": "facilities",
@@ -119416,7 +119416,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1863"
+   "source": "services/academy/facilities/endpoints.ts:1871"
   },
   {
    "service": "facilities",
@@ -119456,7 +119456,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1891"
+   "source": "services/academy/facilities/endpoints.ts:1899"
   },
   {
    "service": "facilities",
@@ -124451,7 +124451,7 @@
     ],
     "name": "BudgetWire"
    },
-   "source": "services/money/finance/budgets.ts:72"
+   "source": "services/money/finance/budgets.ts:73"
   },
   {
    "service": "finance",
@@ -125906,7 +125906,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/money/finance/journal.ts:51"
+   "source": "services/money/finance/journal.ts:52"
   },
   {
    "service": "finance",
@@ -126203,7 +126203,7 @@
     ],
     "name": "FinanceOverviewWire"
    },
-   "source": "services/money/finance/overview.ts:66"
+   "source": "services/money/finance/overview.ts:67"
   },
   {
    "service": "finance",
@@ -131799,7 +131799,7 @@
     ],
     "name": "StaffAchievementWire"
    },
-   "source": "services/money/finance/staff-file.ts:590"
+   "source": "services/money/finance/staff-file.ts:595"
   },
   {
    "service": "finance",
@@ -131968,7 +131968,7 @@
     ],
     "name": "StaffBenefitWire"
    },
-   "source": "services/money/finance/staff-file.ts:506"
+   "source": "services/money/finance/staff-file.ts:510"
   },
   {
    "service": "finance",
@@ -132137,7 +132137,7 @@
     ],
     "name": "StaffDocumentWire"
    },
-   "source": "services/money/finance/staff-file.ts:323"
+   "source": "services/money/finance/staff-file.ts:325"
   },
   {
    "service": "finance",
@@ -132263,7 +132263,7 @@
     ],
     "name": "StaffExperienceWire"
    },
-   "source": "services/money/finance/staff-file.ts:418"
+   "source": "services/money/finance/staff-file.ts:421"
   },
   {
    "service": "finance",
@@ -132332,7 +132332,7 @@
      "archived"
     ]
    },
-   "source": "services/money/finance/staff-file.ts:659"
+   "source": "services/money/finance/staff-file.ts:665"
   },
   {
    "service": "finance",
@@ -133197,7 +133197,7 @@
     ],
     "name": "StaffFileWire"
    },
-   "source": "services/money/finance/staff-file.ts:171"
+   "source": "services/money/finance/staff-file.ts:172"
   },
   {
    "service": "finance",
@@ -262677,7 +262677,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1662"
+   "source": "services/platform/notifications/api.ts:1671"
   },
   {
    "service": "notifications",
@@ -262999,7 +262999,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1686"
+   "source": "services/platform/notifications/api.ts:1695"
   },
   {
    "service": "notifications",
@@ -263258,7 +263258,7 @@
      "delivered"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1646"
+   "source": "services/platform/notifications/api.ts:1655"
   },
   {
    "service": "notifications",
@@ -263383,7 +263383,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1598"
+   "source": "services/platform/notifications/api.ts:1607"
   },
   {
    "service": "notifications",
@@ -263891,7 +263891,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/sms-api.ts:150"
+   "source": "services/platform/notifications/sms-api.ts:153"
   },
   {
    "service": "notifications",
@@ -264329,7 +264329,7 @@
     ],
     "name": "NotificationsEngagementWire"
    },
-   "source": "services/platform/notifications/engagement.ts:103"
+   "source": "services/platform/notifications/engagement.ts:105"
   },
   {
    "service": "notifications",
@@ -267595,7 +267595,7 @@
     ],
     "name": "NotificationWire"
    },
-   "source": "services/platform/notifications/api.ts:430"
+   "source": "services/platform/notifications/api.ts:431"
   },
   {
    "service": "notifications",
@@ -267757,7 +267757,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1165"
+   "source": "services/platform/notifications/api.ts:1170"
   },
   {
    "service": "notifications",
@@ -267863,7 +267863,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:1049"
+   "source": "services/platform/notifications/api.ts:1052"
   },
   {
    "service": "notifications",
@@ -267946,7 +267946,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1126"
+   "source": "services/platform/notifications/api.ts:1130"
   },
   {
    "service": "notifications",
@@ -268077,7 +268077,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1519"
+   "source": "services/platform/notifications/api.ts:1527"
   },
   {
    "service": "notifications",
@@ -268274,7 +268274,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1410"
+   "source": "services/platform/notifications/api.ts:1417"
   },
   {
    "service": "notifications",
@@ -268334,7 +268334,7 @@
     ],
     "name": "EmailBrandingPreviewWire"
    },
-   "source": "services/platform/notifications/email-branding.ts:39"
+   "source": "services/platform/notifications/email-branding.ts:40"
   },
   {
    "service": "notifications",
@@ -268405,7 +268405,7 @@
     ],
     "name": "TestSendResultWire"
    },
-   "source": "services/platform/notifications/email-branding.ts:62"
+   "source": "services/platform/notifications/email-branding.ts:64"
   },
   {
    "service": "notifications",
@@ -268603,7 +268603,7 @@
     ],
     "name": "SmsProviderViewWire"
    },
-   "source": "services/platform/notifications/sms-api.ts:272"
+   "source": "services/platform/notifications/sms-api.ts:276"
   },
   {
    "service": "notifications",
@@ -268660,7 +268660,7 @@
      "message"
     ]
    },
-   "source": "services/platform/notifications/sms-api.ts:340"
+   "source": "services/platform/notifications/sms-api.ts:345"
   },
   {
    "service": "notifications",
@@ -268826,7 +268826,7 @@
     ],
     "name": "SmsProviderViewWire"
    },
-   "source": "services/platform/notifications/sms-api.ts:109"
+   "source": "services/platform/notifications/sms-api.ts:110"
   },
   {
    "service": "notifications",
@@ -269038,7 +269038,7 @@
     ],
     "name": "SmsProviderViewWire"
    },
-   "source": "services/platform/notifications/sms-api.ts:164"
+   "source": "services/platform/notifications/sms-api.ts:167"
   },
   {
    "service": "notifications",
@@ -269095,7 +269095,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/sms-api.ts:124"
+   "source": "services/platform/notifications/sms-api.ts:126"
   },
   {
    "service": "notifications",
@@ -269340,7 +269340,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:878"
+   "source": "services/platform/notifications/api.ts:879"
   },
   {
    "service": "notifications",
@@ -269708,7 +269708,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:901"
+   "source": "services/platform/notifications/api.ts:903"
   },
   {
    "service": "notifications",
@@ -269899,7 +269899,7 @@
     ],
     "name": "TemplateCopyWire"
    },
-   "source": "services/platform/notifications/copy-api.ts:170"
+   "source": "services/platform/notifications/copy-api.ts:171"
   },
   {
    "service": "notifications",
@@ -270141,7 +270141,7 @@
     ],
     "name": "TemplateCopyWire"
    },
-   "source": "services/platform/notifications/copy-api.ts:189"
+   "source": "services/platform/notifications/copy-api.ts:191"
   },
   {
    "service": "notifications",
@@ -270203,7 +270203,7 @@
     ],
     "name": "TestSendResultWire"
    },
-   "source": "services/platform/notifications/channel-test.ts:25"
+   "source": "services/platform/notifications/channel-test.ts:26"
   },
   {
    "service": "notifications",
@@ -270243,7 +270243,7 @@
      "recorded"
     ]
    },
-   "source": "services/platform/notifications/engagement.ts:23"
+   "source": "services/platform/notifications/engagement.ts:24"
   },
   {
    "service": "notifications",
@@ -270350,7 +270350,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1309"
+   "source": "services/platform/notifications/api.ts:1315"
   },
   {
    "service": "notifications",
@@ -270400,7 +270400,7 @@
     ],
     "name": "NotificationCountsWire"
    },
-   "source": "services/platform/notifications/api.ts:342"
+   "source": "services/platform/notifications/api.ts:343"
   },
   {
    "service": "notifications",
@@ -270824,7 +270824,7 @@
      "updated"
     ]
    },
-   "source": "services/platform/notifications/api.ts:360"
+   "source": "services/platform/notifications/api.ts:361"
   },
   {
    "service": "notifications",
@@ -271014,7 +271014,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:554"
+   "source": "services/platform/notifications/api.ts:555"
   },
   {
    "service": "notifications",
@@ -271287,7 +271287,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:617"
+   "source": "services/platform/notifications/api.ts:618"
   },
   {
    "service": "notifications",
@@ -271329,7 +271329,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:735"
+   "source": "services/platform/notifications/api.ts:736"
   },
   {
    "service": "notifications",
@@ -271392,7 +271392,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:675"
+   "source": "services/platform/notifications/api.ts:676"
   },
   {
    "service": "notifications",
@@ -272273,7 +272273,7 @@
      "counts"
     ]
    },
-   "source": "services/platform/notifications/api.ts:259"
+   "source": "services/platform/notifications/api.ts:260"
   },
   {
    "service": "ocr",
@@ -278620,7 +278620,7 @@
      "guests"
     ]
    },
-   "source": "services/academy/people/guests.ts:198"
+   "source": "services/academy/people/guests.ts:200"
   },
   {
    "service": "people",
@@ -279088,7 +279088,7 @@
     ],
     "name": "ReleaseHeldResultWire"
    },
-   "source": "services/academy/people/held-invites.ts:192"
+   "source": "services/academy/people/held-invites.ts:194"
   },
   {
    "service": "people",
@@ -280519,7 +280519,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1732"
+   "source": "services/academy/people/athletes.ts:1743"
   },
   {
    "service": "people",
@@ -280702,7 +280702,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:326"
+   "source": "services/academy/people/guardians.ts:329"
   },
   {
    "service": "people",
@@ -280976,7 +280976,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1456"
+   "source": "services/academy/people/invites.ts:1465"
   },
   {
    "service": "people",
@@ -281044,7 +281044,7 @@
      "linkStatus"
     ]
    },
-   "source": "services/academy/people/invites.ts:1444"
+   "source": "services/academy/people/invites.ts:1453"
   },
   {
    "service": "people",
@@ -281103,7 +281103,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/people/guardians.ts:239"
+   "source": "services/academy/people/guardians.ts:241"
   },
   {
    "service": "people",
@@ -281408,7 +281408,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:115"
+   "source": "services/academy/people/guardians.ts:116"
   },
   {
    "service": "people",
@@ -281542,7 +281542,7 @@
      "guardians"
     ]
    },
-   "source": "services/academy/people/invites.ts:849"
+   "source": "services/academy/people/invites.ts:850"
   },
   {
    "service": "people",
@@ -281737,7 +281737,7 @@
     ],
     "name": "GuardianViewWire"
    },
-   "source": "services/academy/people/guardians.ts:403"
+   "source": "services/academy/people/guardians.ts:406"
   },
   {
    "service": "people",
@@ -281846,7 +281846,7 @@
     ],
     "name": "AthleteAvatarResponse"
    },
-   "source": "services/academy/people/athlete-avatar.ts:56"
+   "source": "services/academy/people/athlete-avatar.ts:57"
   },
   {
    "service": "people",
@@ -283278,7 +283278,7 @@
     ],
     "name": "AthleteProfileWire"
    },
-   "source": "services/academy/people/athletes.ts:408"
+   "source": "services/academy/people/athletes.ts:412"
   },
   {
    "service": "people",
@@ -283437,7 +283437,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:1114"
+   "source": "services/academy/people/athletes.ts:1122"
   },
   {
    "service": "people",
@@ -283506,7 +283506,7 @@
      "entries"
     ]
    },
-   "source": "services/academy/people/athletes.ts:464"
+   "source": "services/academy/people/athletes.ts:469"
   },
   {
    "service": "people",
@@ -284592,7 +284592,7 @@
     ],
     "name": "AdminAthleteDetailWire"
    },
-   "source": "services/academy/people/athletes.ts:329"
+   "source": "services/academy/people/athletes.ts:332"
   },
   {
    "service": "people",
@@ -284769,7 +284769,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:901"
+   "source": "services/academy/people/athletes.ts:908"
   },
   {
    "service": "people",
@@ -284868,7 +284868,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1168"
+   "source": "services/academy/people/athletes.ts:1177"
   },
   {
    "service": "people",
@@ -285481,7 +285481,7 @@
     ],
     "name": "RegisterGuestResultWire"
    },
-   "source": "services/academy/people/guests.ts:102"
+   "source": "services/academy/people/guests.ts:103"
   },
   {
    "service": "people",
@@ -285786,7 +285786,7 @@
     ],
     "name": "ImportResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1303"
+   "source": "services/academy/people/athletes.ts:1313"
   },
   {
    "service": "people",
@@ -285876,7 +285876,7 @@
      "more"
     ]
    },
-   "source": "services/academy/people/athletes.ts:256"
+   "source": "services/academy/people/athletes.ts:258"
   },
   {
    "service": "people",
@@ -286421,7 +286421,7 @@
     ],
     "name": "CreateAthleteResultWire"
    },
-   "source": "services/academy/people/quick-add.ts:54"
+   "source": "services/academy/people/quick-add.ts:55"
   },
   {
    "service": "people",
@@ -286843,7 +286843,7 @@
     ],
     "name": "AdminAthletePageWire"
    },
-   "source": "services/academy/people/athletes.ts:159"
+   "source": "services/academy/people/athletes.ts:160"
   },
   {
    "service": "people",
@@ -287530,7 +287530,7 @@
     ],
     "name": "CreateAthleteResultWire"
    },
-   "source": "services/academy/people/athletes.ts:706"
+   "source": "services/academy/people/athletes.ts:712"
   },
   {
    "service": "people",
@@ -287696,7 +287696,7 @@
     ],
     "name": "DocumentViewWire"
    },
-   "source": "services/academy/people/documents.ts:439"
+   "source": "services/academy/people/documents.ts:443"
   },
   {
    "service": "people",
@@ -287862,7 +287862,7 @@
     ],
     "name": "DocumentViewWire"
    },
-   "source": "services/academy/people/documents.ts:368"
+   "source": "services/academy/people/documents.ts:371"
   },
   {
    "service": "people",
@@ -288068,7 +288068,7 @@
     ],
     "name": "DocumentViewWire"
    },
-   "source": "services/academy/people/documents.ts:511"
+   "source": "services/academy/people/documents.ts:516"
   },
   {
    "service": "people",
@@ -288225,7 +288225,7 @@
     ],
     "name": "DocumentViewWire"
    },
-   "source": "services/academy/people/documents.ts:306"
+   "source": "services/academy/people/documents.ts:308"
   },
   {
    "service": "people",
@@ -288277,7 +288277,7 @@
      "deleted"
     ]
    },
-   "source": "services/academy/people/documents.ts:611"
+   "source": "services/academy/people/documents.ts:617"
   },
   {
    "service": "people",
@@ -288483,7 +288483,7 @@
     ],
     "name": "DocumentViewWire"
    },
-   "source": "services/academy/people/documents.ts:217"
+   "source": "services/academy/people/documents.ts:218"
   },
   {
    "service": "people",
@@ -288691,7 +288691,7 @@
     ],
     "name": "EligibilityPreviewWire"
    },
-   "source": "services/academy/people/placements.ts:294"
+   "source": "services/academy/people/placements.ts:297"
   },
   {
    "service": "people",
@@ -288846,7 +288846,7 @@
     ],
     "name": "EnrollmentWire"
    },
-   "source": "services/academy/people/custom-fields.ts:75"
+   "source": "services/academy/people/custom-fields.ts:76"
   },
   {
    "service": "people",
@@ -288988,7 +288988,7 @@
     ],
     "name": "EnrollmentWire"
    },
-   "source": "services/academy/people/placements.ts:208"
+   "source": "services/academy/people/placements.ts:210"
   },
   {
    "service": "people",
@@ -289187,7 +289187,7 @@
     ],
     "name": "EnrollmentWire"
    },
-   "source": "services/academy/people/placements.ts:118"
+   "source": "services/academy/people/placements.ts:119"
   },
   {
    "service": "people",
@@ -290090,7 +290090,7 @@
     ],
     "name": "FamilyPeopleWire"
    },
-   "source": "services/academy/people/family.ts:27"
+   "source": "services/academy/people/family.ts:28"
   },
   {
    "service": "people",
@@ -290266,7 +290266,7 @@
     ],
     "name": "GuardianImportResultWire"
    },
-   "source": "services/academy/people/guardians-import.ts:209"
+   "source": "services/academy/people/guardians-import.ts:210"
   },
   {
    "service": "people",
@@ -290623,7 +290623,7 @@
     ],
     "name": "AdminHouseholdPageWire"
    },
-   "source": "services/academy/people/households.ts:39"
+   "source": "services/academy/people/households.ts:40"
   },
   {
    "service": "people",
@@ -290906,7 +290906,7 @@
     ],
     "name": "InviteAcceptedWire"
    },
-   "source": "services/academy/people/invites.ts:562"
+   "source": "services/academy/people/invites.ts:563"
   },
   {
    "service": "people",
@@ -290955,7 +290955,7 @@
      "declined"
     ]
    },
-   "source": "services/academy/people/invites.ts:737"
+   "source": "services/academy/people/invites.ts:738"
   },
   {
    "service": "people",
@@ -291092,7 +291092,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1167"
+   "source": "services/academy/people/invites.ts:1173"
   },
   {
    "service": "people",
@@ -291211,7 +291211,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1288"
+   "source": "services/academy/people/invites.ts:1295"
   },
   {
    "service": "people",
@@ -291321,7 +291321,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:937"
+   "source": "services/academy/people/invites.ts:940"
   },
   {
    "service": "people",
@@ -291431,7 +291431,7 @@
     ],
     "name": "FamilyInviteWire"
    },
-   "source": "services/academy/people/invites.ts:1110"
+   "source": "services/academy/people/invites.ts:1115"
   },
   {
    "service": "people",
@@ -291468,7 +291468,7 @@
     ],
     "name": "HeldInviteCountWire"
    },
-   "source": "services/academy/people/held-invites.ts:74"
+   "source": "services/academy/people/held-invites.ts:75"
   },
   {
    "service": "people",
@@ -291537,7 +291537,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:514"
+   "source": "services/academy/people/invites.ts:515"
   },
   {
    "service": "people",
@@ -291599,7 +291599,7 @@
     ],
     "name": "InvitePreviewWire"
    },
-   "source": "services/academy/people/invites.ts:474"
+   "source": "services/academy/people/invites.ts:475"
   },
   {
    "service": "people",
@@ -291654,7 +291654,7 @@
     ],
     "name": "SendHeldInvitesResultWire"
    },
-   "source": "services/academy/people/invites.ts:1016"
+   "source": "services/academy/people/invites.ts:1020"
   },
   {
    "service": "people",
@@ -291754,7 +291754,7 @@
      "invites"
     ]
    },
-   "source": "services/academy/people/invites.ts:899"
+   "source": "services/academy/people/invites.ts:901"
   },
   {
    "service": "people",
@@ -298234,7 +298234,7 @@
     ],
     "name": "RosterTeamWire"
    },
-   "source": "services/academy/people/rosters.ts:416"
+   "source": "services/academy/people/rosters.ts:420"
   },
   {
    "service": "people",
@@ -298430,7 +298430,7 @@
     ],
     "name": "RosterTeamWire"
    },
-   "source": "services/academy/people/rosters.ts:353"
+   "source": "services/academy/people/rosters.ts:356"
   },
   {
    "service": "people",
@@ -298633,7 +298633,7 @@
     ],
     "name": "RosterTeamWire"
    },
-   "source": "services/academy/people/rosters.ts:294"
+   "source": "services/academy/people/rosters.ts:296"
   },
   {
    "service": "people",
@@ -298840,7 +298840,7 @@
      "can"
     ]
    },
-   "source": "services/academy/people/rosters.ts:206"
+   "source": "services/academy/people/rosters.ts:207"
   },
   {
    "service": "people",
@@ -299004,7 +299004,7 @@
     ],
     "name": "SearchResponseWire"
    },
-   "source": "services/academy/people/search.ts:55"
+   "source": "services/academy/people/search.ts:56"
   },
   {
    "service": "people",
@@ -299251,7 +299251,7 @@
      "entries"
     ]
    },
-   "source": "services/academy/people/rosters.ts:446"
+   "source": "services/academy/people/rosters.ts:451"
   },
   {
    "service": "people",
@@ -299505,7 +299505,7 @@
     ],
     "name": "TransferPreviewWire"
    },
-   "source": "services/academy/people/placements.ts:420"
+   "source": "services/academy/people/placements.ts:424"
   },
   {
    "service": "people",
@@ -299750,7 +299750,7 @@
     ],
     "name": "TransferViewWire"
    },
-   "source": "services/academy/people/placements.ts:853"
+   "source": "services/academy/people/placements.ts:861"
   },
   {
    "service": "people",
@@ -300013,7 +300013,7 @@
     ],
     "name": "TransferViewWire"
    },
-   "source": "services/academy/people/placements.ts:670"
+   "source": "services/academy/people/placements.ts:677"
   },
   {
    "service": "people",
@@ -300267,7 +300267,7 @@
      "transfers"
     ]
    },
-   "source": "services/academy/people/placements.ts:485"
+   "source": "services/academy/people/placements.ts:490"
   },
   {
    "service": "people",
@@ -300557,7 +300557,7 @@
     ],
     "name": "TransferViewWire"
    },
-   "source": "services/academy/people/placements.ts:575"
+   "source": "services/academy/people/placements.ts:581"
   },
   {
    "service": "people",
@@ -309277,7 +309277,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/insights/reports/endpoints.ts:388"
+   "source": "services/insights/reports/endpoints.ts:394"
   },
   {
    "service": "reports",
@@ -310093,7 +310093,7 @@
     ],
     "name": "AttendanceStatsWire"
    },
-   "source": "services/insights/reports/analytics.ts:466"
+   "source": "services/insights/reports/analytics.ts:468"
   },
   {
    "service": "reports",
@@ -310293,7 +310293,7 @@
     ],
     "name": "EngagementStatsWire"
    },
-   "source": "services/insights/reports/engagement.ts:63"
+   "source": "services/insights/reports/engagement.ts:64"
   },
   {
    "service": "reports",
@@ -310471,7 +310471,7 @@
     ],
     "name": "EnrollmentStatsWire"
    },
-   "source": "services/insights/reports/analytics.ts:577"
+   "source": "services/insights/reports/analytics.ts:581"
   },
   {
    "service": "reports",
@@ -310775,7 +310775,7 @@
     ],
     "name": "FinanceStatsWire"
    },
-   "source": "services/insights/reports/analytics.ts:528"
+   "source": "services/insights/reports/analytics.ts:531"
   },
   {
    "service": "reports",
@@ -311117,7 +311117,7 @@
     ],
     "name": "AnalyticsOverviewWire"
    },
-   "source": "services/insights/reports/analytics.ts:396"
+   "source": "services/insights/reports/analytics.ts:397"
   },
   {
    "service": "reports",
@@ -311494,7 +311494,7 @@
     ],
     "name": "AthleteAttendanceWire"
    },
-   "source": "services/insights/reports/endpoints.ts:259"
+   "source": "services/insights/reports/endpoints.ts:262"
   },
   {
    "service": "reports",
@@ -311836,7 +311836,7 @@
     ],
     "name": "TermReviewExportWire"
    },
-   "source": "services/insights/reports/term-review.ts:173"
+   "source": "services/insights/reports/term-review.ts:176"
   },
   {
    "service": "reports",
@@ -312134,7 +312134,7 @@
     ],
     "name": "TermReviewWire"
    },
-   "source": "services/insights/reports/term-review.ts:159"
+   "source": "services/insights/reports/term-review.ts:161"
   },
   {
    "service": "reports",
@@ -312653,7 +312653,7 @@
     ],
     "name": "AttendanceAnalyticsWire"
    },
-   "source": "services/insights/reports/endpoints.ts:239"
+   "source": "services/insights/reports/endpoints.ts:241"
   },
   {
    "service": "reports",
@@ -312860,7 +312860,7 @@
     ],
     "name": "ReportCatalogWire"
    },
-   "source": "services/insights/reports/endpoints.ts:157"
+   "source": "services/insights/reports/endpoints.ts:158"
   },
   {
    "service": "reports",
@@ -312953,7 +312953,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/insights/reports/endpoints.ts:305"
+   "source": "services/insights/reports/endpoints.ts:310"
   },
   {
    "service": "reports",
@@ -313005,7 +313005,7 @@
      "recipients"
     ]
    },
-   "source": "services/insights/reports/endpoints.ts:638"
+   "source": "services/insights/reports/endpoints.ts:648"
   },
   {
    "service": "reports",
@@ -314112,7 +314112,7 @@
     ],
     "name": "ReportRunWire"
    },
-   "source": "services/insights/reports/endpoints.ts:279"
+   "source": "services/insights/reports/endpoints.ts:283"
   },
   {
    "service": "reports",
@@ -314161,7 +314161,7 @@
      "removed"
     ]
    },
-   "source": "services/insights/reports/endpoints.ts:571"
+   "source": "services/insights/reports/endpoints.ts:580"
   },
   {
    "service": "reports",
@@ -314267,7 +314267,7 @@
      "reports"
     ]
    },
-   "source": "services/insights/reports/endpoints.ts:472"
+   "source": "services/insights/reports/endpoints.ts:479"
   },
   {
    "service": "reports",
@@ -314453,7 +314453,7 @@
     ],
     "name": "SavedReportViewWire"
    },
-   "source": "services/insights/reports/endpoints.ts:500"
+   "source": "services/insights/reports/endpoints.ts:508"
   },
   {
    "service": "reports",
@@ -314601,7 +314601,7 @@
     ],
     "name": "ReportDigestWire"
    },
-   "source": "services/insights/reports/endpoints.ts:910"
+   "source": "services/insights/reports/endpoints.ts:922"
   },
   {
    "service": "reports",
@@ -314734,7 +314734,7 @@
      "schedules"
     ]
    },
-   "source": "services/insights/reports/api.ts:14"
+   "source": "services/insights/reports/api.ts:15"
   },
   {
    "service": "reports",
@@ -314950,7 +314950,7 @@
     ],
     "name": "ReportScheduleViewWire"
    },
-   "source": "services/insights/reports/endpoints.ts:735"
+   "source": "services/insights/reports/endpoints.ts:746"
   },
   {
    "service": "reports",
@@ -315134,7 +315134,7 @@
     ],
     "name": "OwnerSnapshotWire"
    },
-   "source": "services/insights/reports/endpoints.ts:430"
+   "source": "services/insights/reports/endpoints.ts:436"
   },
   {
    "service": "reports",
@@ -315185,7 +315185,7 @@
     ],
     "name": "TermReviewAthletesWire"
    },
-   "source": "services/insights/reports/term-review.ts:127"
+   "source": "services/insights/reports/term-review.ts:128"
   },
   {
    "service": "safety",
@@ -315738,7 +315738,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/coach.ts:1291"
+   "source": "services/care/safety/coach.ts:1299"
   },
   {
    "service": "safety",
@@ -316250,7 +316250,7 @@
      "guardians"
     ]
    },
-   "source": "services/care/safety/family-consent.ts:426"
+   "source": "services/care/safety/family-consent.ts:428"
   },
   {
    "service": "safety",
@@ -316560,7 +316560,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/family-consent.ts:396"
+   "source": "services/care/safety/family-consent.ts:398"
   },
   {
    "service": "safety",
@@ -317445,7 +317445,7 @@
      "rosters"
     ]
    },
-   "source": "services/care/safety/coach.ts:356"
+   "source": "services/care/safety/coach.ts:358"
   },
   {
    "service": "safety",
@@ -318026,7 +318026,7 @@
     ],
     "name": "AccessLogWire"
    },
-   "source": "services/care/safety/family.ts:800"
+   "source": "services/care/safety/family.ts:825"
   },
   {
    "service": "safety",
@@ -318137,7 +318137,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:919"
+   "source": "services/care/safety/console.ts:932"
   },
   {
    "service": "safety",
@@ -321999,7 +321999,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/console.ts:866"
+   "source": "services/care/safety/console.ts:878"
   },
   {
    "service": "safety",
@@ -322130,7 +322130,7 @@
     ],
     "name": "FamilyConsentReportWire"
    },
-   "source": "services/care/safety/family-consent.ts:326"
+   "source": "services/care/safety/family-consent.ts:327"
   },
   {
    "service": "safety",
@@ -322160,7 +322160,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/console.ts:967"
+   "source": "services/care/safety/console.ts:981"
   },
   {
    "service": "safety",
@@ -322419,7 +322419,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:986"
+   "source": "services/care/safety/console.ts:1001"
   },
   {
    "service": "safety",
@@ -322577,7 +322577,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/console.ts:731"
+   "source": "services/care/safety/console.ts:742"
   },
   {
    "service": "safety",
@@ -322697,7 +322697,7 @@
     ],
     "name": "EmergencyAlertWire"
    },
-   "source": "services/care/safety/family.ts:1034"
+   "source": "services/care/safety/family.ts:1064"
   },
   {
    "service": "safety",
@@ -322788,7 +322788,7 @@
      "alerts"
     ]
    },
-   "source": "services/care/safety/family.ts:1005"
+   "source": "services/care/safety/family.ts:1034"
   },
   {
    "service": "safety",
@@ -322843,7 +322843,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/coach.ts:391"
+   "source": "services/care/safety/coach.ts:393"
   },
   {
    "service": "safety",
@@ -322944,7 +322944,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1162"
+   "source": "services/care/safety/coach.ts:1169"
   },
   {
    "service": "safety",
@@ -324862,7 +324862,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:574"
+   "source": "services/care/safety/family.ts:599"
   },
   {
    "service": "safety",
@@ -326772,7 +326772,7 @@
     ],
     "name": "ConsentCenterWire"
    },
-   "source": "services/care/safety/family.ts:608"
+   "source": "services/care/safety/family.ts:633"
   },
   {
    "service": "safety",
@@ -326901,7 +326901,7 @@
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/console.ts:484"
+   "source": "services/care/safety/console.ts:489"
   },
   {
    "service": "safety",
@@ -327054,7 +327054,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/console.ts:511"
+   "source": "services/care/safety/console.ts:517"
   },
   {
    "service": "safety",
@@ -327423,7 +327423,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1641"
+   "source": "services/care/safety/console.ts:1664"
   },
   {
    "service": "safety",
@@ -327792,7 +327792,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1448"
+   "source": "services/care/safety/console.ts:1469"
   },
   {
    "service": "safety",
@@ -328173,7 +328173,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1560"
+   "source": "services/care/safety/console.ts:1582"
   },
   {
    "service": "safety",
@@ -328542,7 +328542,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1416"
+   "source": "services/care/safety/console.ts:1436"
   },
   {
    "service": "safety",
@@ -328902,7 +328902,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/coach.ts:1388"
+   "source": "services/care/safety/coach.ts:1396"
   },
   {
    "service": "safety",
@@ -329242,7 +329242,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:1227"
+   "source": "services/care/safety/console.ts:1245"
   },
   {
    "service": "safety",
@@ -329648,7 +329648,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1294"
+   "source": "services/care/safety/console.ts:1313"
   },
   {
    "service": "safety",
@@ -329723,7 +329723,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:1146"
+   "source": "services/care/safety/console.ts:1163"
   },
   {
    "service": "safety",
@@ -329922,7 +329922,7 @@
     ],
     "name": "FamilyConsentStatusWire"
    },
-   "source": "services/care/safety/family-consent.ts:261"
+   "source": "services/care/safety/family-consent.ts:262"
   },
   {
    "service": "safety",
@@ -330102,7 +330102,7 @@
     ],
     "name": "FamilyConsentStatusWire"
    },
-   "source": "services/care/safety/family-consent.ts:198"
+   "source": "services/care/safety/family-consent.ts:199"
   },
   {
    "service": "safety",
@@ -330310,7 +330310,7 @@
     ],
     "name": "FamilyConsentStatusWire"
    },
-   "source": "services/care/safety/family-consent.ts:215"
+   "source": "services/care/safety/family-consent.ts:216"
   },
   {
    "service": "safety",
@@ -330502,7 +330502,7 @@
     ],
     "name": "FamilySafetyWire"
    },
-   "source": "services/care/safety/family.ts:126"
+   "source": "services/care/safety/family.ts:134"
   },
   {
    "service": "safety",
@@ -330762,7 +330762,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:884"
+   "source": "services/care/safety/family.ts:910"
   },
   {
    "service": "safety",
@@ -330818,7 +330818,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/family.ts:912"
+   "source": "services/care/safety/family.ts:939"
   },
   {
    "service": "safety",
@@ -331105,7 +331105,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:1019"
+   "source": "services/care/safety/console.ts:1035"
   },
   {
    "service": "safety",
@@ -331383,7 +331383,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:1072"
+   "source": "services/care/safety/coach.ts:1078"
   },
   {
    "service": "safety",
@@ -331671,7 +331671,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/family.ts:950"
+   "source": "services/care/safety/family.ts:978"
   },
   {
    "service": "safety",
@@ -331940,7 +331940,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/family.ts:858"
+   "source": "services/care/safety/family.ts:883"
   },
   {
    "service": "safety",
@@ -332302,7 +332302,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:915"
+   "source": "services/care/safety/coach.ts:920"
   },
   {
    "service": "safety",
@@ -332404,7 +332404,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:499"
+   "source": "services/care/safety/family.ts:522"
   },
   {
    "service": "safety",
@@ -332507,7 +332507,7 @@
     ],
     "name": "PickupCodeWire"
    },
-   "source": "services/care/safety/family.ts:421"
+   "source": "services/care/safety/family.ts:443"
   },
   {
    "service": "safety",
@@ -332779,7 +332779,7 @@
     ],
     "name": "PickupOverviewWire"
    },
-   "source": "services/care/safety/family.ts:216"
+   "source": "services/care/safety/family.ts:235"
   },
   {
    "service": "safety",
@@ -332891,7 +332891,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:376"
+   "source": "services/care/safety/family.ts:397"
   },
   {
    "service": "safety",
@@ -333080,7 +333080,7 @@
     ],
     "name": "PickupPersonWire"
    },
-   "source": "services/care/safety/family.ts:262"
+   "source": "services/care/safety/family.ts:282"
   },
   {
    "service": "safety",
@@ -333271,7 +333271,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:674"
+   "source": "services/care/safety/coach.ts:678"
   },
   {
    "service": "safety",
@@ -333327,7 +333327,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/console.ts:305"
+   "source": "services/care/safety/console.ts:308"
   },
   {
    "service": "safety",
@@ -333548,7 +333548,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:346"
+   "source": "services/care/safety/console.ts:350"
   },
   {
    "service": "safety",
@@ -333711,7 +333711,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:246"
+   "source": "services/care/safety/console.ts:248"
   },
   {
    "service": "safety",
@@ -333893,7 +333893,7 @@
     ],
     "name": "SafeguardingQueueWire"
    },
-   "source": "services/care/safety/console.ts:172"
+   "source": "services/care/safety/console.ts:173"
   },
   {
    "service": "safety",
@@ -333949,7 +333949,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:440"
+   "source": "services/care/safety/coach.ts:442"
   },
   {
    "service": "safety",
@@ -334373,7 +334373,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:535"
+   "source": "services/care/safety/coach.ts:538"
   },
   {
    "service": "safety",
@@ -334749,7 +334749,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:332"
+   "source": "services/care/safety/coach.ts:333"
   },
   {
    "service": "safety",
@@ -335053,7 +335053,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:693"
+   "source": "services/care/safety/console.ts:703"
   },
   {
    "service": "safety",
@@ -335347,7 +335347,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:651"
+   "source": "services/care/safety/console.ts:660"
   },
   {
    "service": "safety",
@@ -335652,7 +335652,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:616"
+   "source": "services/care/safety/console.ts:624"
   },
   {
    "service": "safety",
@@ -335909,7 +335909,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:606"
+   "source": "services/care/safety/console.ts:613"
   },
   {
    "service": "safety",
@@ -336034,7 +336034,7 @@
     ],
     "name": "SessionTrackerWire"
    },
-   "source": "services/care/safety/family.ts:547"
+   "source": "services/care/safety/family.ts:571"
   },
   {
    "service": "scheduling",
@@ -336133,7 +336133,7 @@
     ],
     "name": "CalendarFeedWire"
    },
-   "source": "services/academy/scheduling/feeds.ts:313"
+   "source": "services/academy/scheduling/feeds.ts:316"
   },
   {
    "service": "scheduling",
@@ -336276,7 +336276,7 @@
     ],
     "name": "CalendarFeedListWire"
    },
-   "source": "services/academy/scheduling/feeds.ts:182"
+   "source": "services/academy/scheduling/feeds.ts:183"
   },
   {
    "service": "scheduling",
@@ -336424,7 +336424,7 @@
     ],
     "name": "CalendarFeedCreatedWire"
    },
-   "source": "services/academy/scheduling/feeds.ts:212"
+   "source": "services/academy/scheduling/feeds.ts:214"
   },
   {
    "service": "scheduling",
@@ -336511,7 +336511,7 @@
     ],
     "name": "SessionSeatsWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:205"
+   "source": "services/academy/scheduling/bookings.ts:206"
   },
   {
    "service": "scheduling",
@@ -336858,7 +336858,7 @@
     ],
     "name": "SessionBookingQuoteWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:645"
+   "source": "services/academy/scheduling/bookings.ts:649"
   },
   {
    "service": "scheduling",
@@ -337016,7 +337016,7 @@
     ],
     "name": "SessionBookingsWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:279"
+   "source": "services/academy/scheduling/bookings.ts:281"
   },
   {
    "service": "scheduling",
@@ -337250,7 +337250,7 @@
     ],
     "name": "BookedSessionWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:368"
+   "source": "services/academy/scheduling/bookings.ts:371"
   },
   {
    "service": "scheduling",
@@ -337299,7 +337299,7 @@
      "chased"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1190"
+   "source": "services/academy/scheduling/api.ts:1201"
   },
   {
    "service": "scheduling",
@@ -337396,7 +337396,7 @@
     ],
     "name": "EventPictureResult"
    },
-   "source": "services/academy/scheduling/event-picture.ts:89"
+   "source": "services/academy/scheduling/event-picture.ts:90"
   },
   {
    "service": "scheduling",
@@ -337509,7 +337509,7 @@
     ],
     "name": "RsvpWire"
    },
-   "source": "services/academy/scheduling/api.ts:1078"
+   "source": "services/academy/scheduling/api.ts:1088"
   },
   {
    "service": "scheduling",
@@ -337608,7 +337608,7 @@
     ],
     "name": "SessionWaitlistWire"
    },
-   "source": "services/academy/scheduling/waitlist.ts:433"
+   "source": "services/academy/scheduling/waitlist.ts:436"
   },
   {
    "service": "scheduling",
@@ -337714,7 +337714,7 @@
     ],
     "name": "SessionWaitlistEntryWire"
    },
-   "source": "services/academy/scheduling/waitlist.ts:276"
+   "source": "services/academy/scheduling/waitlist.ts:277"
   },
   {
    "service": "scheduling",
@@ -338228,7 +338228,7 @@
     ],
     "name": "EventDetailWire"
    },
-   "source": "services/academy/scheduling/api.ts:998"
+   "source": "services/academy/scheduling/api.ts:1007"
   },
   {
    "service": "scheduling",
@@ -338602,7 +338602,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:877"
+   "source": "services/academy/scheduling/api.ts:885"
   },
   {
    "service": "scheduling",
@@ -338624,7 +338624,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/academy/scheduling/feeds.ts:484"
+   "source": "services/academy/scheduling/feeds.ts:500"
   },
   {
    "service": "scheduling",
@@ -338850,7 +338850,7 @@
      "cancelled"
     ]
    },
-   "source": "services/academy/scheduling/bookings.ts:923"
+   "source": "services/academy/scheduling/bookings.ts:929"
   },
   {
    "service": "scheduling",
@@ -338922,7 +338922,7 @@
      "starts"
     ]
    },
-   "source": "services/academy/scheduling/bookings.ts:841"
+   "source": "services/academy/scheduling/bookings.ts:847"
   },
   {
    "service": "scheduling",
@@ -340166,7 +340166,7 @@
      "athleteId"
     ]
    },
-   "source": "services/academy/scheduling/bookings.ts:808"
+   "source": "services/academy/scheduling/bookings.ts:814"
   },
   {
    "service": "scheduling",
@@ -342332,7 +342332,7 @@
      "offered"
     ]
    },
-   "source": "services/academy/scheduling/waitlist.ts:488"
+   "source": "services/academy/scheduling/waitlist.ts:492"
   },
   {
    "service": "scheduling",
@@ -345868,7 +345868,7 @@
     ],
     "name": "ScheduleBoardWire"
    },
-   "source": "services/academy/scheduling/api.ts:227"
+   "source": "services/academy/scheduling/api.ts:228"
   },
   {
    "service": "scheduling",
@@ -345962,7 +345962,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1421"
+   "source": "services/academy/scheduling/api.ts:1435"
   },
   {
    "service": "scheduling",
@@ -346147,7 +346147,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1432"
+   "source": "services/academy/scheduling/api.ts:1447"
   },
   {
    "service": "scheduling",
@@ -346234,7 +346234,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:551"
+   "source": "services/academy/scheduling/api.ts:555"
   },
   {
    "service": "scheduling",
@@ -346342,7 +346342,7 @@
      "free"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1500"
+   "source": "services/academy/scheduling/api.ts:1516"
   },
   {
    "service": "scheduling",
@@ -346518,7 +346518,7 @@
     ],
     "name": "SessionMovePreviewWire"
    },
-   "source": "services/academy/scheduling/api.ts:395"
+   "source": "services/academy/scheduling/api.ts:397"
   },
   {
    "service": "scheduling",
@@ -346656,7 +346656,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:422"
+   "source": "services/academy/scheduling/api.ts:425"
   },
   {
    "service": "scheduling",
@@ -346753,7 +346753,7 @@
     ],
     "name": "VenuePictureResult"
    },
-   "source": "services/academy/scheduling/venue-picture.ts:94"
+   "source": "services/academy/scheduling/venue-picture.ts:95"
   },
   {
    "service": "scheduling",
@@ -346862,7 +346862,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1238"
+   "source": "services/academy/scheduling/api.ts:1250"
   },
   {
    "service": "scheduling",
@@ -347078,7 +347078,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/api.ts:1275"
+   "source": "services/academy/scheduling/api.ts:1288"
   },
   {
    "service": "scheduling",
@@ -347158,7 +347158,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/search.ts:31"
+   "source": "services/academy/scheduling/search.ts:32"
   },
   {
    "service": "scheduling",
@@ -347228,7 +347228,7 @@
     ],
     "name": "AssignSessionCoachResult"
    },
-   "source": "services/academy/scheduling/api.ts:784"
+   "source": "services/academy/scheduling/api.ts:791"
   },
   {
    "service": "scheduling",
@@ -347396,7 +347396,7 @@
     ],
     "name": "SessionHistoryResultWire"
    },
-   "source": "services/academy/scheduling/history-import.ts:101"
+   "source": "services/academy/scheduling/history-import.ts:102"
   },
   {
    "service": "scheduling",
@@ -347699,7 +347699,7 @@
     ],
     "name": "SessionDraftPreviewWire"
    },
-   "source": "services/academy/scheduling/api.ts:612"
+   "source": "services/academy/scheduling/api.ts:617"
   },
   {
    "service": "scheduling",
@@ -347938,7 +347938,7 @@
     ],
     "name": "SessionCreateResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:651"
+   "source": "services/academy/scheduling/api.ts:657"
   },
   {
    "service": "scheduling",
@@ -348022,7 +348022,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/fill-forecast.ts:35"
+   "source": "services/academy/scheduling/fill-forecast.ts:36"
   },
   {
    "service": "scheduling",
@@ -348145,7 +348145,7 @@
     ],
     "name": "SessionBookingWire"
    },
-   "source": "services/academy/scheduling/bookings.ts:697"
+   "source": "services/academy/scheduling/bookings.ts:702"
   },
   {
    "service": "scheduling",
@@ -348233,7 +348233,7 @@
     ],
     "name": "SessionWaitlistEntryWire"
    },
-   "source": "services/academy/scheduling/waitlist.ts:364"
+   "source": "services/academy/scheduling/waitlist.ts:366"
   },
   {
    "service": "settings",
@@ -350550,7 +350550,7 @@
      "regions"
     ]
    },
-   "source": "services/academy/structure/api.ts:31"
+   "source": "services/academy/structure/api.ts:32"
   },
   {
    "service": "structure",
@@ -351161,7 +351161,7 @@
     ],
     "name": "CustomAttributeWire"
    },
-   "source": "services/academy/structure/api.ts:136"
+   "source": "services/academy/structure/api.ts:141"
   },
   {
    "service": "structure",
@@ -351343,7 +351343,7 @@
     ],
     "name": "CustomAttributeWire"
    },
-   "source": "services/academy/structure/api.ts:93"
+   "source": "services/academy/structure/api.ts:97"
   },
   {
    "service": "structure",
@@ -351477,7 +351477,7 @@
      "canManage"
     ]
    },
-   "source": "services/academy/structure/api.ts:43"
+   "source": "services/academy/structure/api.ts:45"
   },
   {
    "service": "structure",
@@ -351676,7 +351676,7 @@
     ],
     "name": "CustomAttributeWire"
    },
-   "source": "services/academy/structure/api.ts:57"
+   "source": "services/academy/structure/api.ts:60"
   },
   {
    "service": "studio-sync",
@@ -390585,7 +390585,7 @@
      "scopes"
     ]
    },
-   "source": "services/platform/tenancy/tenant-context.ts:262"
+   "source": "services/platform/tenancy/tenant-context.ts:264"
   },
   {
    "service": "tenancy",
@@ -390652,7 +390652,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/platform/tenancy/teams-import.ts:257"
+   "source": "services/platform/tenancy/teams-import.ts:259"
   },
   {
    "service": "tenancy",
@@ -393910,7 +393910,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1316"
+   "source": "services/platform/tenancy/staff-photos.ts:1328"
   },
   {
    "service": "tenancy",
@@ -393975,7 +393975,7 @@
      "fileIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1788"
+   "source": "services/platform/tenancy/staff-photos.ts:1800"
   },
   {
    "service": "tenancy",
@@ -394015,7 +394015,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1775"
+   "source": "services/platform/tenancy/staff-photos.ts:1787"
   },
   {
    "service": "tenancy",
@@ -394047,7 +394047,7 @@
      "completed"
     ]
    },
-   "source": "services/platform/tenancy/staff-assignments.ts:754"
+   "source": "services/platform/tenancy/staff-assignments.ts:760"
   },
   {
    "service": "tenancy",
@@ -394390,7 +394390,7 @@
      "staffId"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2700"
+   "source": "services/platform/tenancy/console.ts:2726"
   },
   {
    "service": "tenancy",
@@ -404130,7 +404130,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/platform/tenancy/tenant-context.ts:95"
+   "source": "services/platform/tenancy/tenant-context.ts:96"
   },
   {
    "service": "tenancy",
@@ -404551,7 +404551,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1689"
+   "source": "services/platform/tenancy/console.ts:1704"
   },
   {
    "service": "tenancy",
@@ -405977,7 +405977,7 @@
     ],
     "name": "BranchNotesWire"
    },
-   "source": "services/platform/tenancy/console.ts:2419"
+   "source": "services/platform/tenancy/console.ts:2441"
   },
   {
    "service": "tenancy",
@@ -406086,7 +406086,7 @@
     ],
     "name": "BranchStaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:2379"
+   "source": "services/platform/tenancy/console.ts:2400"
   },
   {
    "service": "tenancy",
@@ -406269,7 +406269,7 @@
     ],
     "name": "BranchWire"
    },
-   "source": "services/platform/tenancy/console.ts:1266"
+   "source": "services/platform/tenancy/console.ts:1276"
   },
   {
    "service": "tenancy",
@@ -407233,7 +407233,7 @@
     ],
     "name": "TenancySnapshotWire"
    },
-   "source": "services/platform/tenancy/api.ts:32"
+   "source": "services/platform/tenancy/api.ts:33"
   },
   {
    "service": "tenancy",
@@ -408409,7 +408409,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2553"
+   "source": "services/platform/tenancy/console.ts:2577"
   },
   {
    "service": "tenancy",
@@ -408585,7 +408585,7 @@
     ],
     "name": "OnboardingStructureResult"
    },
-   "source": "services/platform/tenancy/console.ts:2039"
+   "source": "services/platform/tenancy/console.ts:2057"
   },
   {
    "service": "tenancy",
@@ -409518,7 +409518,7 @@
     ],
     "name": "ScopeNodeWire"
    },
-   "source": "services/platform/tenancy/console.ts:1618"
+   "source": "services/platform/tenancy/console.ts:1632"
   },
   {
    "service": "tenancy",
@@ -409734,7 +409734,7 @@
     ],
     "name": "RegionRowWire"
    },
-   "source": "services/platform/tenancy/console.ts:1494"
+   "source": "services/platform/tenancy/console.ts:1507"
   },
   {
    "service": "tenancy",
@@ -410096,7 +410096,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1439"
+   "source": "services/platform/tenancy/console.ts:1451"
   },
   {
    "service": "tenancy",
@@ -410429,7 +410429,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/console.ts:1428"
+   "source": "services/platform/tenancy/console.ts:1439"
   },
   {
    "service": "tenancy",
@@ -411608,7 +411608,7 @@
      "items"
     ]
    },
-   "source": "services/platform/tenancy/seasons-rules.ts:132"
+   "source": "services/platform/tenancy/seasons-rules.ts:133"
   },
   {
    "service": "tenancy",
@@ -411789,7 +411789,7 @@
      "skipped"
     ]
    },
-   "source": "services/platform/tenancy/seasons-rules.ts:166"
+   "source": "services/platform/tenancy/seasons-rules.ts:168"
   },
   {
    "service": "tenancy",
@@ -412511,7 +412511,7 @@
     ],
     "name": "ScopeLevelsResultWire"
    },
-   "source": "services/platform/tenancy/api.ts:153"
+   "source": "services/platform/tenancy/api.ts:155"
   },
   {
    "service": "tenancy",
@@ -412610,7 +412610,7 @@
     ],
     "name": "ScopeNodeWire"
    },
-   "source": "services/platform/tenancy/api.ts:50"
+   "source": "services/platform/tenancy/api.ts:51"
   },
   {
    "service": "tenancy",
@@ -412685,7 +412685,7 @@
      "items"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2310"
+   "source": "services/platform/tenancy/console.ts:2330"
   },
   {
    "service": "tenancy",
@@ -413059,7 +413059,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:654"
+   "source": "services/platform/tenancy/console.ts:657"
   },
   {
    "service": "tenancy",
@@ -413176,7 +413176,7 @@
     ],
     "name": "AgeRuleWire"
    },
-   "source": "services/platform/tenancy/seasons-rules.ts:389"
+   "source": "services/platform/tenancy/seasons-rules.ts:393"
   },
   {
    "service": "tenancy",
@@ -413269,7 +413269,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/console.ts:816"
+   "source": "services/platform/tenancy/console.ts:821"
   },
   {
    "service": "tenancy",
@@ -413512,7 +413512,7 @@
      "scopeLabel"
     ]
    },
-   "source": "services/platform/tenancy/seasons-rules.ts:263"
+   "source": "services/platform/tenancy/seasons-rules.ts:266"
   },
   {
    "service": "tenancy",
@@ -413663,7 +413663,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:614"
+   "source": "services/platform/tenancy/console.ts:616"
   },
   {
    "service": "tenancy",
@@ -413781,7 +413781,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/console.ts:796"
+   "source": "services/platform/tenancy/console.ts:800"
   },
   {
    "service": "tenancy",
@@ -413895,7 +413895,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:1076"
+   "source": "services/platform/tenancy/console.ts:1085"
   },
   {
    "service": "tenancy",
@@ -414006,7 +414006,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:954"
+   "source": "services/platform/tenancy/console.ts:961"
   },
   {
    "service": "tenancy",
@@ -414120,7 +414120,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/console.ts:1014"
+   "source": "services/platform/tenancy/console.ts:1022"
   },
   {
    "service": "tenancy",
@@ -414322,7 +414322,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:897"
+   "source": "services/platform/tenancy/console.ts:903"
   },
   {
    "service": "tenancy",
@@ -414614,7 +414614,7 @@
     ],
     "name": "StaffAssignmentsWire"
    },
-   "source": "services/platform/tenancy/staff-assignments.ts:569"
+   "source": "services/platform/tenancy/staff-assignments.ts:573"
   },
   {
    "service": "tenancy",
@@ -414859,7 +414859,7 @@
     ],
     "name": "StaffTransferInboxWire"
    },
-   "source": "services/platform/tenancy/staff-assignments.ts:714"
+   "source": "services/platform/tenancy/staff-assignments.ts:719"
   },
   {
    "service": "tenancy",
@@ -415118,7 +415118,7 @@
     ],
     "name": "StaffAssignmentsWire"
    },
-   "source": "services/platform/tenancy/staff-assignments.ts:390"
+   "source": "services/platform/tenancy/staff-assignments.ts:391"
   },
   {
    "service": "tenancy",
@@ -415420,7 +415420,7 @@
     ],
     "name": "StaffAssignmentsWire"
    },
-   "source": "services/platform/tenancy/staff-assignments.ts:407"
+   "source": "services/platform/tenancy/staff-assignments.ts:409"
   },
   {
    "service": "tenancy",
@@ -415616,7 +415616,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:953"
+   "source": "services/platform/tenancy/staff-photos.ts:962"
   },
   {
    "service": "tenancy",
@@ -415680,7 +415680,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1095"
+   "source": "services/platform/tenancy/staff-photos.ts:1105"
   },
   {
    "service": "tenancy",
@@ -415991,7 +415991,7 @@
     ],
     "name": "StaffAssignmentsWire"
    },
-   "source": "services/platform/tenancy/staff-assignments.ts:476"
+   "source": "services/platform/tenancy/staff-assignments.ts:479"
   },
   {
    "service": "tenancy",
@@ -416088,7 +416088,7 @@
     ],
     "name": "StaffWire"
    },
-   "source": "services/platform/tenancy/console.ts:2479"
+   "source": "services/platform/tenancy/console.ts:2502"
   },
   {
    "service": "tenancy",
@@ -416155,7 +416155,7 @@
     ],
     "name": "StaffPhotosElsewhereWire"
    },
-   "source": "services/platform/tenancy/staff-photo-reuse.ts:193"
+   "source": "services/platform/tenancy/staff-photo-reuse.ts:194"
   },
   {
    "service": "tenancy",
@@ -416309,7 +416309,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photo-reuse.ts:229"
+   "source": "services/platform/tenancy/staff-photo-reuse.ts:231"
   },
   {
    "service": "tenancy",
@@ -416436,7 +416436,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:855"
+   "source": "services/platform/tenancy/staff-photos.ts:862"
   },
   {
    "service": "tenancy",
@@ -416553,7 +416553,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:679"
+   "source": "services/platform/tenancy/staff-photos.ts:680"
   },
   {
    "service": "tenancy",
@@ -416690,7 +416690,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:693"
+   "source": "services/platform/tenancy/staff-photos.ts:699"
   },
   {
    "service": "tenancy",
@@ -416772,7 +416772,7 @@
      "cacheControl"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1258"
+   "source": "services/platform/tenancy/staff-photos.ts:1269"
   },
   {
    "service": "tenancy",
@@ -416969,7 +416969,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:924"
+   "source": "services/platform/tenancy/staff-photos.ts:932"
   },
   {
    "service": "tenancy",
@@ -417175,7 +417175,7 @@
      "staff"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2207"
+   "source": "services/platform/tenancy/console.ts:2226"
   },
   {
    "service": "tenancy",
@@ -417519,7 +417519,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:484"
+   "source": "services/platform/tenancy/console.ts:485"
   },
   {
    "service": "tenancy",
@@ -417672,7 +417672,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:2602"
+   "source": "services/platform/tenancy/console.ts:2627"
   },
   {
    "service": "tenancy",
@@ -417805,7 +417805,7 @@
     ],
     "name": "BulkEditTeamsResponse"
    },
-   "source": "services/platform/tenancy/teams-bulk.ts:137"
+   "source": "services/platform/tenancy/teams-bulk.ts:138"
   },
   {
    "service": "tenancy",
@@ -417965,7 +417965,7 @@
     ],
     "name": "TeamImportResultWire"
    },
-   "source": "services/platform/tenancy/teams-import.ts:177"
+   "source": "services/platform/tenancy/teams-import.ts:178"
   },
   {
    "service": "tenancy",
@@ -418036,7 +418036,7 @@
     ],
     "name": "SetTeamsSeasonResult"
    },
-   "source": "services/platform/tenancy/teams-season.ts:36"
+   "source": "services/platform/tenancy/teams-season.ts:37"
   },
   {
    "service": "tenancy",
@@ -418147,7 +418147,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/console.ts:1804"
+   "source": "services/platform/tenancy/console.ts:1820"
   },
   {
    "service": "tenancy",
@@ -418344,7 +418344,7 @@
     ],
     "name": "TeamWire"
    },
-   "source": "services/platform/tenancy/console.ts:1839"
+   "source": "services/platform/tenancy/console.ts:1856"
   },
   {
    "service": "tenancy",
@@ -418617,7 +418617,7 @@
     ],
     "name": "TenantContextWire"
    },
-   "source": "services/platform/tenancy/tenant-context.ts:57"
+   "source": "services/platform/tenancy/tenant-context.ts:58"
   },
   {
    "service": "tenancy",

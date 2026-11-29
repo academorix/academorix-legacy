@@ -32,6 +32,7 @@ import {
 import { memberCheckedIn } from "./events";
 import { getOrm } from "./orm";
 import { lateAfterMinutes } from "./settings-read";
+import { gate as moduleGate } from "./gate";
 
 /*
  * Gate check-in (blueprint §13.7). Desk staff (`reception.checkin`) issue credentials and
@@ -172,6 +173,7 @@ export const listCredentials = api(
   async (req: { holderId?: Query<"holderId"> }): Promise<{ credentials: CredentialWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await moduleGate.requireModule("credentials", a.tenantID);
       if (!can(a, "reception.use", null) && !can(a, "reception.checkin", null))
         throw coded.permissionDenied(
           "attendance_your_role_cannot_see_check",
@@ -200,6 +202,7 @@ export const issueCredential = api(
   }): Promise<CredentialWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await moduleGate.requireModule("credentials", a.tenantID);
       requireDesk(a, null);
       const uid = parseUid(req.uid);
       if (!(CREDENTIAL_KINDS as readonly string[]).includes(req.kind))
@@ -245,6 +248,7 @@ async function transition(
   req: { idempotencyKey: string; id: string; uid?: string },
 ): Promise<CredentialWire> {
   const a = tenantCaller();
+  await moduleGate.requireModule("credentials", a.tenantID);
   requireDesk(a, null);
   fromPublicId("accessCredential", req.id);
   const newUid = action === "replace" ? parseUid(req.uid ?? "") : null;
@@ -365,6 +369,7 @@ export const listGates = api(
   async (): Promise<{ gates: GateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await moduleGate.requireModule("credentials", a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(
           GateRow,
@@ -393,6 +398,7 @@ export const createGate = api(
   }): Promise<GateWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await moduleGate.requireModule("credentials", a.tenantID);
       const label = req.label?.trim() ?? "";
       if (!label || label.length > 60)
         throw coded.invalidArgument(
@@ -459,6 +465,7 @@ export const checkIn = api(
   }): Promise<CheckInResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await moduleGate.requireModule("credentials", a.tenantID);
       const uid = parseUid(req.uid);
       fromPublicId("gate", req.gateId);
       const orm = await getOrm();

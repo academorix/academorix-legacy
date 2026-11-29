@@ -34,6 +34,7 @@ import { dropFromInvites, inviteGuardians } from "./invites";
 import { getOrm } from "./orm";
 import { guardianViews, loadBundle } from "./views";
 import type { GuardianViewWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Guardian links: link / edit (staff: `guardians.manage`), unlink (never the last guardian of
@@ -117,6 +118,7 @@ export const upsertGuardianLink = api(
   async (req: UpsertGuardianLinkRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       checkLinkInput(req);
       return idempotent(
         idempotencyStore,
@@ -246,6 +248,7 @@ export const removeGuardianLink = api(
   async (req: RemoveGuardianLinkRequest): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       fromPublicId("user", req.userId);
       return idempotent(
         idempotencyStore,
@@ -405,6 +408,7 @@ export const setGuardianPreferences = api(
   async (req: SetPreferencesRequest): Promise<GuardianViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const why = validateCommunicationPrefs(req.communication as CommunicationPrefs);
       if (why) throw coded.invalidArgument("people_invalid_argument", why);
       return idempotent(

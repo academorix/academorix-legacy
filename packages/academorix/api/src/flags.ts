@@ -11,10 +11,11 @@
  *   production   every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
- * removal: a Platform Operator turns the module on for one academy with a tenant override (every
- * module the server gates by flag is tenant-overridable; a module the server does not gate is
- * marked `tenantOverridable: false`, so config refuses the override: CTO ruling D2 (b), ACA-2583,
- * 28 Nov 2026, checked by tools/scripts/module-gates.mjs). The academy's business type leaves some
+ * removal: a Platform Operator turns the module on for one academy with a tenant override. Every
+ * module is gated on the server (CTO ruling D2 (a), ACA-2630, 28 Nov 2026, checked per endpoint by
+ * tools/scripts/module-gates.mjs); a core module (the athlete record, registers, pickup...) and a
+ * module without endpoints of its own are marked `tenantOverridable: false`: they are switched for
+ * every academy at once, never for one. The academy's business type leaves some
  * modules out (FEATURE_MODULES); an operator adds one back for one academy in tenancy ("modules
  * added to this type"), never with a flag override, and the server refuses by the same rule. Owner decision 2026-11-14 ("everything in launch scope")
  * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
@@ -81,10 +82,9 @@ export interface ModuleFlag {
    */
   staging?: boolean;
   /**
-   * Whether a Platform Operator may set it for one academy (absent = yes). `false` for every module
-   * the server does not gate (an `on-everywhere` row in flags.gates.ts): switched off for one
-   * academy its screens would hide while the server still answers, so config refuses the override
-   * (CTO ruling D2 (b), ACA-2583). No module takes a user override.
+   * Whether a Platform Operator may set it for one academy (absent = yes). `false` for a `core` row
+   * and a `none` row in flags.gates.ts (CTO ruling D2 (a), ACA-2630): switched for every academy at
+   * once, never for one; the server gate honours the global switch. No module takes a user override.
    */
   tenantOverridable?: boolean;
   /** Why it is off, or what flips it on (shown to nobody — for the next reader of this file). */
@@ -571,7 +571,7 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       kind: "module",
       type: "boolean",
       default: { development: true, staging: m.staging ?? true, production: m.pilot },
-      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583 D2 (b)).
+      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583, ACA-2630).
       tenantOverridable: m.tenantOverridable ?? true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),

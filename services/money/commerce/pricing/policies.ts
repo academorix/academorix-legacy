@@ -13,6 +13,7 @@ import { guard, coded } from "../../../lib/errors";
 import { actorUserId, tenantRoot, userActor, writeOp } from "../op";
 import { bookingPolicySettings } from "../settings-read";
 import { holds, me, read, staff, today, type Caller } from "../shared";
+import { gate } from "../gate";
 
 /*
  * Booking-policy versions (spec 058 E.8; table `policy_versions`, migration 16). Publishing
@@ -132,6 +133,7 @@ export const listPolicyVersions = api(
   async (): Promise<{ versions: PolicyVersionWire[]; settings: BookingPolicy }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const rows = await read(a, (em) =>
         em.execute<Row[]>(`${SELECT} ORDER BY effective_from DESC, version DESC LIMIT 200`),
@@ -167,6 +169,7 @@ export const publishPolicyVersion = api(
   async (req: PublishPolicyRequest): Promise<PolicyVersionWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       if (
         !/^\d{4}-\d{2}-\d{2}$/.test(req.effectiveFrom) ||
@@ -267,6 +270,7 @@ export const archivePolicyVersion = api(
   async (req: ArchivePolicyRequest): Promise<PolicyVersionWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("memberships", a.tenantID);
       staff(a, "pricing.manage");
       const uuid = fromPublicId("policyVersion", req.id);
       return writeOp(

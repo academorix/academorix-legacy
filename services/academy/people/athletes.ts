@@ -130,6 +130,7 @@ import type {
   ImportResultWire,
   TimelineEntryWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Athlete profiles: the console list and page, the mobile profile (staff, guardians, coaches,
@@ -161,6 +162,7 @@ export const listAthletes = api(
   async (req: AthleteListRequest): Promise<AdminAthletePageWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       if (
         req.limit !== undefined &&
@@ -258,6 +260,7 @@ export const athletePicker = api(
   async (req: AthletePickerRequest): Promise<{ athletes: AthletePickerRowWire[]; more: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       if (
         req.limit !== undefined &&
@@ -331,6 +334,7 @@ export const getAthlete = api(
   async ({ id }: { id: string }): Promise<AdminAthleteDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const reach = athleteReach(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -410,6 +414,7 @@ export const athleteProfile = api(
   async ({ id }: { id: string }): Promise<AthleteProfileWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -466,6 +471,7 @@ export const athleteTimeline = api(
   async ({ id }: { id: string }): Promise<{ entries: TimelineEntryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -708,6 +714,7 @@ export const createAthlete = api(
   async (req: CreateAthleteRequest): Promise<CreateAthleteResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -903,6 +910,7 @@ export const updateAthlete = api(
   async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -1116,6 +1124,7 @@ export const setAthleteStatus = api(
   async (req: SetStatusRequest): Promise<AthleteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       if (!["suspend", "reactivate", "archive"].includes(req.action))
         throw coded.invalidArgument(
           "people_action_is_suspend_reactivate_or_archive",
@@ -1170,6 +1179,7 @@ export const bulkUpdateAthletes = api(
   async (req: BulkRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const ids = [...new Set(req.athleteIds)];
       if (ids.length === 0)
         throw coded.invalidArgument(
@@ -1305,6 +1315,7 @@ export const importAthletes = api(
   async (req: ImportRequest): Promise<ImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       requirePermission(a, "athletes.import", null);
       if (req.csv.length > MAX_CSV_BYTES)
         throw coded.invalidArgument(
@@ -1734,6 +1745,7 @@ export const archiveAthletes = api(
   async (req: ArchiveRequest): Promise<ArchiveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       if (!req.reason?.trim())
         throw coded.invalidArgument(
           "people_reason_is_required_to_archive",

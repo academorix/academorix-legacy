@@ -17,6 +17,7 @@ import {
 import { getOrm } from "./orm";
 import { adminRow, consentSummary, guardianViews, loadBundle } from "./views";
 import type { AdminHouseholdPageWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * `GET /people/households` — the console's Families page in one read (it used to fetch the
@@ -41,6 +42,7 @@ export const households = api(
   async (req: HouseholdsRequest): Promise<AdminHouseholdPageWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const reach = householdReach(a);
       if (
         req.limit !== undefined &&

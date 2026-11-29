@@ -14,6 +14,7 @@ import { idempotencyStore } from "./cache";
 import { sendEmail } from "./channels";
 import { academyOf, emailAcademy, emailRecipient } from "./core";
 import type { TestSendResultWire } from "./marketing-bridge";
+import { gate } from "./gate";
 
 /*
  * #65: Settings → Notifications → Email branding. The academy sees its own emails (sign-in link,
@@ -49,6 +50,7 @@ export const emailBrandingPreview = api(
   }): Promise<EmailBrandingPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "console.access", null);
       const template = templateOf(req.template);
       const academy = await academyOf(a.tenantID);
@@ -73,6 +75,7 @@ export const sendEmailBrandingTest = api(
   }): Promise<TestSendResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.settings.edit", null);
       const template = templateOf(req.template);
       return idempotent(

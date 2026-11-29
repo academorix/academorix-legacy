@@ -6,18 +6,21 @@ import type { ModuleKey, TypeGatedModule } from "@academorix/api";
 import type { AuthData } from "./auth-data";
 import { can } from "./authz";
 import { coded } from "./errors";
+import { flagVerdict, readFlag, type FlagUnreadableSink } from "./flag-answer";
 import { authAs } from "./synthetic-auth";
 import { MAX_ENTRIES, TTL_MS, typeAnswers, type FailOpenSink, type TypeRead } from "./type-gate";
 
 /*
- * The server's module gates (owner decision D2, ACA-2011; ACA-2235; ACA-2583). A module switched
- * off for an academy (catalogue default for the environment, then the operator's global, tenant
- * and user overrides: the same answer the clients get as Member Config) is refused by the server
- * too, whatever a client shows. Every gated endpoint refuses with `failed_precondition` and one
- * stable code while the module is off for the caller's academy. The answer is the server's own
+ * The server's module gates (owner decision D2, ACA-2011; ACA-2235; ACA-2583; ACA-2630). A module
+ * switched off for an academy (catalogue default for the environment, then the operator's global,
+ * tenant and user overrides: the same answer the clients get as Member Config) is refused by the
+ * server too, whatever a client shows. Every gated endpoint refuses with `failed_precondition` and
+ * one stable code while the module is off for the caller's academy. The answer is the server's own
  * flag state, read with the request's AuthData and kept 30 seconds per tenant, user and flag.
  * When config can't be reached, or answers from the catalogue only, the module is off (fail
- * closed: `source: "defaults"` never opens a gated module).
+ * closed: `source: "defaults"` never opens a gated module), except a `core` module (CTO ruling
+ * D2 (a), ACA-2630: on everywhere and never switched off per academy), which takes the catalogue
+ * default (on) and logs one `module_flag_unreadable` warn line per decision (./flag-answer.ts).
  *
  * Two gates share the cache and the read:
  *
@@ -93,27 +96,31 @@ function signedIn(tenantId: string): AuthData | null {
   return a && a.tenantID === tenantId ? a : null;
 }
 
-/** The cached, fail-closed read both gates use. */
-function flagCache(read: FlagRead) {
+/** Where a core gate reports a fail-open: one warn line in Encore's log per decision. */
+export const flagUnreadableSink: FlagUnreadableSink = {
+  log: (line) => warn("module gate: config unreadable, a core module answers its default", line),
+};
+
+/** The cached read both gates use: fail closed, but a core module takes its default (on). */
+function flagCache(read: FlagRead, sink: FlagUnreadableSink) {
   const cache = new Map<string, { on: boolean; at: number }>();
 
   async function ask(
     cacheKey: string,
+    tenantId: string,
     kind: "module" | "capability",
     flag: string,
     authData?: AuthData,
   ): Promise<boolean> {
     const hit = cache.get(cacheKey);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
-    let on = false;
-    try {
-      // The store only: the catalogue default served while it was unreadable (`source: "defaults"`)
-      // never opens a gated module.
-      const r = await read(kind, flag, authData);
-      on = r.on && r.source === "store";
-    } catch {
-      on = false;
-    }
+    // The store decides; while it can't (`source: "defaults"`, or config unreachable) a gated
+    // module stays off, except a core one (flags.gates.ts `core`), which takes its default.
+    const r = await readFlag(() => read(kind, flag, authData));
+    const on =
+      kind === "module"
+        ? flagVerdict(flag, tenantId, r, sink)
+        : r.ok && r.source === "store" && r.on;
     cache.set(cacheKey, { on, at: Date.now() });
     if (cache.size > MAX_ENTRIES) {
       const oldest = cache.keys().next();
@@ -126,7 +133,7 @@ function flagCache(read: FlagRead) {
   async function moduleOn(key: string, tenantId: string): Promise<boolean> {
     const a = signedIn(tenantId);
     if (!a) return false;
-    return ask(gateKey(tenantId, a.userID, key), "module", key);
+    return ask(gateKey(tenantId, a.userID, key), tenantId, "module", key);
   }
 
   return { ask, moduleOn, reset: () => cache.clear() };
@@ -145,13 +152,14 @@ function flagCache(read: FlagRead) {
  * `await gate.requireModule("<key>", a.tenantID)` right after `tenantCaller()`, before validation,
  * idempotency or any read.
  */
-export function makeModuleGate(read: FlagRead) {
-  const flags = flagCache(read);
+export function makeModuleGate(read: FlagRead, sink: FlagUnreadableSink = flagUnreadableSink) {
+  const flags = flagCache(read, sink);
 
   /** The academy's own answer (no member's override), for a public endpoint or a job. */
   async function moduleOnForAcademy(key: ModuleKey, tenantId: string): Promise<boolean> {
     return flags.ask(
       gateKey(tenantId, ACADEMY, key),
+      tenantId,
       "module",
       key,
       // A fresh synthetic user: it holds no override, so the answer is the academy's own.
@@ -182,8 +190,8 @@ export function makeModuleGate(read: FlagRead) {
   };
 }
 
-export function makeMoneyGate(read: FlagRead) {
-  const flags = flagCache(read);
+export function makeMoneyGate(read: FlagRead, sink: FlagUnreadableSink = flagUnreadableSink) {
+  const flags = flagCache(read, sink);
 
   /** Is the module on for the signed-in caller in `tenantId`? */
   const moduleOn = (module: MoneyModule, tenantId: string) => flags.moduleOn(module, tenantId);
@@ -235,6 +243,7 @@ export function makeMoneyGate(read: FlagRead) {
         can(a, "payments.record_desk", null) &&
         (await flags.ask(
           gateKey(tenantId, a.userID, "frontDesk.mobilePayments"),
+          tenantId,
           "capability",
           "frontDesk.mobilePayments",
         ))

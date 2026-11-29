@@ -79,6 +79,7 @@ import type {
   SavedReportViewWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need
@@ -159,6 +160,7 @@ export const reportCatalog = api(
   async (): Promise<ReportCatalogWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       const fin = can(a, "reports.finance", null);
       const orm = await getOrm();
@@ -241,6 +243,7 @@ export const attendanceAnalytics = api(
   async (q: AnalyticsQuery): Promise<AttendanceAnalyticsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendanceAnalytics", a.tenantID);
       needView(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -261,6 +264,7 @@ export const athleteAttendance = api(
   async (q: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendanceAnalytics", a.tenantID);
       needView(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -281,6 +285,7 @@ export const runReport = api(
   async (req: RunReportRequest): Promise<ReportRunWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needReport(a, req.key);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => run(await storeFor(em, a), req, new Date()));
@@ -309,6 +314,7 @@ export const exportReport = api(
   ): Promise<QueuedJob> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needExport(a, req.key);
       // Row 20.7: an export needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
@@ -432,6 +438,7 @@ export const ownerSnapshot = api(
   async (): Promise<OwnerSnapshotWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) =>
@@ -474,6 +481,7 @@ export const savedReports = api(
   async (): Promise<{ reports: SavedReportViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -502,6 +510,7 @@ export const saveReport = api(
   async (req: SaveReportRequest): Promise<SavedReportViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needReport(a, req.key);
       return idempotent(
         idempotencyStore,
@@ -576,6 +585,7 @@ export const removeSavedReport = api(
   }): Promise<{ removed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       return idempotent(
         idempotencyStore,
@@ -640,6 +650,7 @@ export const reportRecipients = api(
   async (): Promise<{ recipients: ReportRecipientWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       if (!can(a, "reports.export", null))
         throw coded.permissionDenied(
           "reports_your_role_cannot_schedule_reports",
@@ -737,6 +748,7 @@ export const saveReportSchedule = api(
   async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       if (!can(a, "reports.export", reportNode(a, "reports.export")))
         throw coded.permissionDenied(
           "reports_your_role_cannot_schedule_reports",
@@ -915,6 +927,7 @@ export const previewReportDigest = api(
   }): Promise<ReportDigestWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {

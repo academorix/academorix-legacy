@@ -31,6 +31,7 @@ import {
   setSmsStatus,
   writeSecret,
 } from "./sms-config";
+import { gate } from "./gate";
 
 /*
  * The academy's SMS provider (spec 048, 7.1–7.4): provider + account model + sender, BYO
@@ -111,6 +112,7 @@ export const smsProviderConfig = api(
   async (): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw coded.permissionDenied(
           "notifications_missing_permission_marketing_view",
@@ -126,6 +128,7 @@ export const messagingUsage = api(
   async (): Promise<{ items: ManagedUsage[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
         throw coded.permissionDenied(
           "notifications_missing_permission_marketing_view",
@@ -166,6 +169,7 @@ export const updateSmsProviderConfig = api(
   async (req: SmsProviderInputWire): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "settings.tenant.edit", null);
       if (!isSmsProvider(req.provider))
         throw coded.invalidArgument(
@@ -280,6 +284,7 @@ export const setSmsProviderCredentials = api(
   async (req: SmsCredentialsWire): Promise<SmsProviderViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "notifications.providers.manage", null);
       if (!isSmsProvider(req.provider))
         throw coded.invalidArgument(
@@ -342,6 +347,7 @@ export const verifySmsProviderConfig = api(
   async (req: SmsVerifyWire): Promise<{ status: SmsProviderViewWire["status"]; message: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("announcements", a.tenantID);
       requirePermission(a, "settings.tenant.edit", null);
       const to = req.testNumber.replace(/[\s()-]/g, "");
       if (!isE164(to))

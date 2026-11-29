@@ -29,6 +29,7 @@ import type {
   StaffFileWire,
   StaffPayslipWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The staff file (spec 056 §13 — Staff 360 / Coach 360). One read assembles what the console shows
@@ -173,6 +174,7 @@ export const staffFile = api(
   async ({ staffId }: { staffId: string }): Promise<StaffFileWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       if (!canCareer(a))
         throw coded.permissionDenied(
           "finance_missing_permission_structure_view",
@@ -325,6 +327,7 @@ export const saveStaffDocument = api(
   async (req: SaveStaffDocumentRequest): Promise<StaffDocumentWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       requirePermission(a, "payroll.manage", null);
       const { entry, profile } = await knownStaff(a, req.staffId);
       if (req.id) fromPublicId("staffDocument", req.id);
@@ -420,6 +423,7 @@ export const saveStaffExperience = api(
   async (req: SaveStaffExperienceRequest): Promise<StaffExperienceWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       if (!canEditCareer(a))
         throw coded.permissionDenied(
           "finance_missing_permission_structure_edit",
@@ -508,6 +512,7 @@ export const saveStaffBenefit = api(
   async (req: SaveStaffBenefitRequest): Promise<StaffBenefitWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       requirePermission(a, "payroll.manage", null);
       const { d, entry, profile } = await knownStaff(a, req.staffId);
       if (req.id) fromPublicId("staffBenefit", req.id);
@@ -592,6 +597,7 @@ export const saveStaffAchievement = api(
   async (req: SaveStaffAchievementRequest): Promise<StaffAchievementWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       if (!canEditCareer(a))
         throw coded.permissionDenied(
           "finance_missing_permission_structure_edit",
@@ -668,6 +674,7 @@ export const archiveStaffFileEntry = api(
   ): Promise<{ archived: boolean }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("staff", a.tenantID);
       const section = oneOf(req.section, SECTIONS, "the section");
       if (section === "documents" || section === "benefits")
         requirePermission(a, "payroll.manage", null);

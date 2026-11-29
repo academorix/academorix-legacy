@@ -25,6 +25,7 @@ import type {
   TermReviewExportWire,
   TermReviewWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The term review (row 2.33): one athlete's term or season on a page — attendance rate,
@@ -129,6 +130,7 @@ export const termReviewAthletes = api(
   async (): Promise<TermReviewAthletesWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -161,6 +163,7 @@ export const termReview = api(
   async (q: TermReviewQuery): Promise<TermReviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       return build(a, q, new Date());
     }),
@@ -180,6 +183,7 @@ export const exportTermReview = api(
   async (req: TermReviewExportRequest): Promise<TermReviewExportWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
       needView(a);
       if (!can(a, "reports.export", reportNode(a, "reports.export")))
         throw coded.permissionDenied(

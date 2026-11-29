@@ -20,6 +20,7 @@ import { sessionHistoryImported } from "./events";
 import { loadCalendar } from "./model";
 import { getOrm } from "./orm";
 import { lockCalendar } from "./sessions";
+import { gate } from "./gate";
 
 /*
  * `POST /schedule/sessions/history` (backlog J2) — load a migrating academy's past sessions.
@@ -103,6 +104,7 @@ export const importSessionHistory = api(
   async (req: ImportSessionHistoryRequest): Promise<SessionHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       if (!isOwnerOrAdmin(a))
         throw coded.permissionDenied(
           "scheduling_history_owner_or_admin_only",

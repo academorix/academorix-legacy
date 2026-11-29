@@ -10,6 +10,7 @@ import { idempotencyStore } from "./cache";
 import { quickAddGuardian } from "./quick-add";
 import { getOrm } from "./orm";
 import type { CreateAthleteResultWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Guest / tourist athletes (spec 058 E.21, requirement R-25). A visiting child who books bookable
@@ -104,6 +105,7 @@ export const registerGuestAthlete = api(
   async (req: RegisterGuestRequest): Promise<RegisterGuestResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       const guardian = quickAddGuardian(req);
       if (!isEmail(guardian.email))
         throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");

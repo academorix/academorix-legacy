@@ -774,9 +774,9 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     label: a position on a tactics board, not an avatar (`@academorix/ui/names` header).
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
-- **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
+- **First-run welcome (desktop app; its opening also on the web).** `components/onboarding/desktop-welcome` is the one welcome
   pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
-  1440 × 900; the pages compose at both), never on the web.
+  1440 × 900; the pages compose at both). The web gets its opening only (below).
   - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
     Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
     SVG / `motion` only, never a video file.
@@ -805,6 +805,17 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     pictogram cut and one strike the instant the mark lands, scheduled on the same timeline as the
     picture (Web Audio), so they cannot drift. It follows the computer's volume, never plays under reduced motion, and
     "Play sounds" in Preferences (on by default) turns it off. No other screen makes a sound.
+  - **Web first open (ACA-2835):** the web console plays the same opening (`components/onboarding/opening`),
+    silent, the first time a member opens it (`web-welcome-gate`): once per member (a Seen Record in the
+    user-scope `tours.seen`, this device's copy as the fallback), at most three seconds (a shorter rest on the
+    mark), over the console already booted underneath, never holding sign-in. A link always wins (an invite,
+    a handoff, a sign-in with a destination, any address but home): no opening, recorded as skipped. Never on
+    the check-in station, the reception desk, the venue wall, the operator page or a support session. Skip is
+    the first focus and the dialog is named "Welcome to Academorix"; any key or click skips; reduced motion
+    shows the mark alone. The hint reads "Tap to skip" on a touch screen (`(hover: none) and (pointer: coarse)`),
+    "Press any key to skip" elsewhere. When it closes, focus moves to the page's main heading (`h1`,
+    `tabindex="-1"`) so a screen reader says where the member landed; focus the member already moved is left
+    alone. Events: `welcome_seen`, `welcome_skipped`. No pages, no sound.
   - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
     beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
     where the app is listed there). A consent choice is two selectable cards of equal weight, none

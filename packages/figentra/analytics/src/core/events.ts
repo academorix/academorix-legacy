@@ -219,6 +219,19 @@ export const ACADEMORIX_EVENTS = defineEvents({
     surface: p.enum(["console", "mobile"]),
     scope: p.enum(["all", "one"]),
   },
+  // --- first-open welcome (ACA-2835): the brand opening, once per member ---------------------
+  /** It played to its end (or its three-second cap). `ms`: how long it was on screen. */
+  welcome_seen: {
+    surface: p.enum(["console", "mobile", "desktop"]),
+    reduced_motion: p.boolean(),
+    ms: p.number(),
+  },
+  /** Skipped: Skip, a key, a click, or a link that went straight to its page (`ms` 0). */
+  welcome_skipped: {
+    surface: p.enum(["console", "mobile", "desktop"]),
+    method: p.enum(["skip", "key", "pointer", "link"]),
+    ms: p.number(),
+  },
   tours_autoplay_changed: {
     surface: p.enum(["console", "mobile"]),
     enabled: p.boolean(),

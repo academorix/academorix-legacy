@@ -120,6 +120,10 @@ function fake(binDir, name, body) {
   writeFileSync(p, `#!/usr/bin/env bash\n. "$FAKE_LIB"\n${body}\n`);
   chmodSync(p, 0o755);
 }
+// The real eas fake lives in the installed eas-cli tree (see installEas); an `eas` on PATH is a decoy that the tool
+// must never call (T14).
+let EAS_BODY = "";
+const DECOY_EAS = `note "path-eas-called $0 $*"\nexit 1`;
 function makeFakes(binDir, { omit = [] } = {}) {
   mkdirSync(binDir, { recursive: true });
   const all = {
@@ -144,6 +148,7 @@ case "$1" in
     esac ;;
 esac`,
     eas: `record eas "$@"
+note "eas-self $0"
 if [ -n "\${EXPO_TOKEN:-}" ]; then note "eas-token-sha $(printf '%s' "$EXPO_TOKEN" | sha256sum | cut -c1-64)"; fi
 note "eas-env ulimit=$(ulimit -c) vcs=\${EAS_NO_VCS:-} root=\${EAS_PROJECT_ROOT:-} pwd=$PWD home=$HOME tmp=\${TMPDIR:-} stdin=$(readlink /proc/$$/fd/0) fd9=$([ -e /proc/$$/fd/9 ] && echo open || echo closed) nodeopts=\${NODE_OPTIONS:-none}"
 if grep -rqF -f "$FAKE_SECRETS/expo" "\${EAS_PROJECT_ROOT:-/nonexistent}" 2>/dev/null; then note "eas-tree dirty"; else note "eas-tree clean"; fi
@@ -197,8 +202,9 @@ record java "$@"
 case " $* " in *" dump manifest --bundle="*) ;; *) echo "unexpected bundletool call" >&2; exit 1 ;; esac
 cat "$FAKE_MANIFEST"`,
   };
+  EAS_BODY = all.eas;
   for (const [name, body] of Object.entries(all))
-    if (!omit.includes(name)) fake(binDir, name, body);
+    if (!omit.includes(name)) fake(binDir, name, name === "eas" ? DECOY_EAS : body);
   return binDir;
 }
 const fakebin = makeFakes(join(dir, "fakebin"));
@@ -219,35 +225,116 @@ function git(cwd, ...args) {
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();
 }
-const hubsrc = join(dir, "hubsrc");
-mkdirSync(join(hubsrc, "apps", "mobile"), { recursive: true });
-writeFileSync(
-  join(hubsrc, "package.json"),
-  JSON.stringify({ name: "fixture", packageManager: "pnpm@12.16.1" }),
-);
-writeFileSync(join(hubsrc, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
-writeFileSync(join(hubsrc, ".easignore"), "node_modules/\n");
-writeFileSync(
-  join(hubsrc, "apps", "mobile", "eas.json"),
-  JSON.stringify({
-    cli: { version: ">= 16.0.0", appVersionSource: "remote" },
-    build: {
-      base: { pnpm: "12.16.1" },
-      production: { extends: "base", distribution: "store", autoIncrement: true },
-      preview: { extends: "base", distribution: "internal", android: { buildType: "apk" } },
+// ---- the eas-cli pin (T14): a fake package.json and lockfile, as `npm install --package-lock-only` writes them ----
+// Fixture data only: no registry is ever called. Integrity values are made up (sha512- + 88 base64 characters).
+const fakeIntegrity = (seed) => `sha512-${createHash("sha512").update(seed).digest("base64")}`;
+const EAS_PKG = `${JSON.stringify(
+  {
+    name: "academorix-eas-cli",
+    version: "0.0.0",
+    private: true,
+    dependencies: { "eas-cli": "27.11.0" },
+  },
+  null,
+  2,
+)}\n`;
+function lockWith({ easVersion = "27.11.0", integrity = true, extra = {} } = {}) {
+  const entry = (name, version) => ({
+    version,
+    resolved: `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`,
+    ...(integrity ? { integrity: fakeIntegrity(`${name}@${version}`) } : {}),
+  });
+  return `${JSON.stringify(
+    {
+      name: "academorix-eas-cli",
+      version: "0.0.0",
+      lockfileVersion: 3,
+      requires: true,
+      packages: {
+        "": {
+          name: "academorix-eas-cli",
+          version: "0.0.0",
+          dependencies: { "eas-cli": easVersion },
+        },
+        "node_modules/eas-cli": entry("eas-cli", easVersion),
+        "node_modules/fake-dep": entry("fake-dep", "1.2.3"),
+        ...extra,
+      },
     },
-  }),
-);
-writeFileSync(join(hubsrc, "apps", "mobile", "app.json"), '{"expo":{"name":"fixture"}}');
-git(hubsrc, "init", "-q");
-git(hubsrc, "add", "-A");
-const SHA = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-m", "fixture");
-git(hubsrc, "update-ref", "refs/heads/main", SHA);
-git(hubsrc, "symbolic-ref", "HEAD", "refs/heads/main");
-// A commit on no reviewed branch (a pushed topic branch): same tree, never on development or main.
-const SIDE = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-p", SHA, "-m", "topic");
-git(hubsrc, "update-ref", "refs/heads/topic", SIDE);
-const HUB = join(hubsrc, ".git");
+    null,
+    2,
+  )}\n`;
+}
+const EAS_LOCK = lockWith();
+// npm ci writes node_modules/.package-lock.json: the same entries without the root.
+function hiddenLockOf(lockText) {
+  const l = JSON.parse(lockText);
+  const packages = { ...l.packages };
+  delete packages[""];
+  return `${JSON.stringify({ name: l.name, version: l.version, lockfileVersion: 3, requires: true, packages }, null, 2)}\n`;
+}
+
+// makeHub(name, { lock }): one commit made with plumbing only; `lock` is the committed tools/box/eas-cli lockfile
+// (null: the commit has none).
+function makeHub(name, { lock = EAS_LOCK } = {}) {
+  const hubsrc = join(dir, name);
+  mkdirSync(join(hubsrc, "apps", "mobile"), { recursive: true });
+  mkdirSync(join(hubsrc, "tools", "box", "eas-cli"), { recursive: true });
+  writeFileSync(
+    join(hubsrc, "package.json"),
+    JSON.stringify({ name: "fixture", packageManager: "pnpm@12.16.1" }),
+  );
+  writeFileSync(join(hubsrc, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+  writeFileSync(join(hubsrc, ".easignore"), "node_modules/\n");
+  writeFileSync(
+    join(hubsrc, "apps", "mobile", "eas.json"),
+    JSON.stringify({
+      cli: { version: ">= 16.0.0", appVersionSource: "remote" },
+      build: {
+        base: { pnpm: "12.16.1" },
+        production: { extends: "base", distribution: "store", autoIncrement: true },
+        preview: { extends: "base", distribution: "internal", android: { buildType: "apk" } },
+      },
+    }),
+  );
+  writeFileSync(join(hubsrc, "apps", "mobile", "app.json"), '{"expo":{"name":"fixture"}}');
+  writeFileSync(join(hubsrc, "tools", "box", "eas-cli", "package.json"), EAS_PKG);
+  if (lock !== null)
+    writeFileSync(join(hubsrc, "tools", "box", "eas-cli", "package-lock.json"), lock);
+  git(hubsrc, "init", "-q");
+  git(hubsrc, "add", "-A");
+  const sha = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-m", "fixture");
+  git(hubsrc, "update-ref", "refs/heads/main", sha);
+  git(hubsrc, "symbolic-ref", "HEAD", "refs/heads/main");
+  // A commit on no reviewed branch (a pushed topic branch): same tree, never on development or main.
+  const side = git(hubsrc, "commit-tree", git(hubsrc, "write-tree"), "-p", sha, "-m", "topic");
+  git(hubsrc, "update-ref", "refs/heads/topic", side);
+  return { hub: join(hubsrc, ".git"), sha, side };
+}
+const MAIN_HUB = makeHub("hubsrc");
+const { sha: SHA, side: SIDE, hub: HUB } = MAIN_HUB;
+// Commits whose committed eas-cli lockfile is missing or bad; the box's installed copy (opts.eas.lock) can match it.
+const HUB_NOLOCK = makeHub("hubsrc-nolock", { lock: null });
+const BAD_PIN_LOCK = lockWith({ easVersion: "27.10.0" });
+const HUB_BADPIN = makeHub("hubsrc-badpin", { lock: BAD_PIN_LOCK });
+const NO_INTEGRITY_LOCK = lockWith({ integrity: false });
+const HUB_NOINTEGRITY = makeHub("hubsrc-nointegrity", { lock: NO_INTEGRITY_LOCK });
+
+// installEas(dir, { lock, version, mutate }): the pinned tree as the owner block leaves it: package.json, the
+// lockfile, node_modules/.package-lock.json, node_modules/eas-cli/package.json and the fake eas in .bin.
+function installEas(easDir, { lock = EAS_LOCK, version = "27.11.0", mutate } = {}) {
+  mkdirSync(join(easDir, "node_modules", "eas-cli"), { recursive: true });
+  mkdirSync(join(easDir, "node_modules", ".bin"), { recursive: true });
+  writeFileSync(join(easDir, "package.json"), EAS_PKG);
+  writeFileSync(join(easDir, "package-lock.json"), lock);
+  writeFileSync(join(easDir, "node_modules", ".package-lock.json"), hiddenLockOf(lock));
+  writeFileSync(
+    join(easDir, "node_modules", "eas-cli", "package.json"),
+    JSON.stringify({ name: "eas-cli", version }),
+  );
+  fake(join(easDir, "node_modules", ".bin"), "eas", EAS_BODY);
+  if (mutate) mutate(easDir);
+}
 
 // ---- fixtures: manifests as bundletool 1.18.3 prints them ----
 // REAL is the exact, byte-for-byte output of `bundletool dump manifest` (1.18.3) on a bundle built from an aapt2
@@ -335,6 +422,8 @@ function run(args, opts = {}) {
   writeFileSync(join(store, "files", "00", "fake-store-file"), "x");
   const tools = join(base, "tools");
   mkdirSync(tools);
+  // The pinned eas-cli tree, unless the test says it is missing (opts.eas === false) or tampered (opts.eas = {...}).
+  if (opts.eas !== false) installEas(join(tools, "eas-cli"), opts.eas ?? {});
   const fakeLog = join(base, "fake.log");
   writeFileSync(fakeLog, "");
   // The kernel's core pattern, per run: a plain "core" unless the test asks for a piped one (box 1 has apport).
@@ -348,7 +437,7 @@ function run(args, opts = {}) {
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
     DEPLOY_IDENTITY: opts.identity ?? identityFile(),
-    MOBILE_BUILD_HUB: HUB,
+    MOBILE_BUILD_HUB: opts.hub ?? HUB,
     MOBILE_BUILD_WORK_ROOT: opts.workRoot ?? work,
     MOBILE_BUILD_STATE_DIR: state,
     MOBILE_BUILD_STORE: store,
@@ -387,6 +476,7 @@ function run(args, opts = {}) {
     : "";
   return { ...r, base, state, work, fake: readFileSync(fakeLog, "utf8"), log };
 }
+const EAS_LOCK_SHA = createHash("sha256").update(EAS_LOCK).digest("hex");
 const calls = (r, tool) => r.fake.split("\n").filter((l) => l.startsWith(`${tool}\t`));
 const networkCalls = (r) =>
   r.fake.split("\n").filter((l) => /^(infisical-\w+|eas|curl)\t/.test(l)).length;
@@ -472,6 +562,12 @@ test("a clean build: token only in eas's environment, artifact + sha256 recorded
     assert.match(l, new RegExp(`home=${r.work}/${SHA}-android-production\\.run/home`));
   }
   assert.doesNotMatch(r.fake, /eas-tree dirty/);
+  // T14: every eas call is the pinned tree's binary, none is the decoy on PATH.
+  const easSelf = r.fake.split("\n").filter((l) => l.startsWith("eas-self "));
+  assert.equal(easSelf.length, 4);
+  for (const l of easSelf)
+    assert.equal(l, `eas-self ${r.base}/tools/eas-cli/node_modules/.bin/eas`);
+  assert.doesNotMatch(r.fake, /path-eas-called/);
   assert.deepEqual(
     calls(r, "eas").map((l) => l.split("\t")[3]),
     [
@@ -863,7 +959,8 @@ test("preflight: a wrong bundletool jar or missing tools stop before any network
   assert.equal(networkCalls(pin), 0);
 
   const bare = run([SHA, "android", "production"], {
-    fakebin: makeFakes(join(dir, "fakebin-bare"), { omit: ["java", "eas", "pnpm"] }),
+    fakebin: makeFakes(join(dir, "fakebin-bare"), { omit: ["java", "pnpm"] }),
+    eas: false,
     env: { MOBILE_BUILD_BUNDLETOOL_JAR: join(dir, "no-such.jar") },
   });
   assert.equal(bare.status, 1);
@@ -873,10 +970,12 @@ test("preflight: a wrong bundletool jar or missing tools stop before any network
     bare.stderr,
     /bundletool 1\.18\.3: sudo curl -fsSL -o \S+no-such\.jar https:\/\/github\.com\/google\/bundletool\/releases\/download\/1\.18\.3\/bundletool-all-1\.18\.3\.jar && echo 'a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29 {2}\S+' \| sha256sum -c -/,
   );
+  // The decoy eas that fakebin-bare puts on PATH is never used: eas-cli comes only from the pinned folder (T14).
   assert.match(
     bare.stderr,
-    /eas-cli 27\.11\.0: sudo mkdir -p \S+\/eas-cli && sudo env HOME=\/work\/tmp\/eas-cli-install XDG_CACHE_HOME=\/work\/tmp\/eas-cli-install\/cache \S+\/bin\/pnpm --dir \S+\/eas-cli add eas-cli@27\.11\.0 --store-dir \/work\/tmp\/eas-cli-install\/store --config\.package-import-method=copy && sudo rm -rf \/work\/tmp\/eas-cli-install/,
+    /eas-cli 27\.11\.0: run the eas-cli block of docs\/runbooks\/mobile-release\.md section 4f \(npm ci --ignore-scripts from the committed lockfile into \S+\/eas-cli; nothing from PATH is used\): \S+\/eas-cli\/package\.json is missing/,
   );
+  assert.doesNotMatch(bare.fake, /path-eas-called/);
   assert.match(bare.stderr, /pnpm 12\.16\.1 at \S+\/bin\/pnpm is missing/);
   assert.equal(networkCalls(bare), 0);
 
@@ -1024,9 +1123,16 @@ test("--check proves the secret is present without building, printing or keeping
   assert.match(
     ok.log,
     new RegExp(
-      `CHECK ready sha=${SHA} platform=android profile=production secret=EXPO_TOKEN present`,
+      `CHECK ready sha=${SHA} platform=android profile=production secret=EXPO_TOKEN present eas_cli=27\\.11\\.0 lock_sha256=${EAS_LOCK_SHA}`,
     ),
   );
+  assert.match(
+    ok.stderr,
+    new RegExp(
+      `eas-cli 27\\.11\\.0: installed tree matches the committed lockfile \\(sha256 ${EAS_LOCK_SHA}\\)`,
+    ),
+  );
+  assert.doesNotMatch(ok.fake, /path-eas-called/);
   assert.deepEqual(leaks(ok), []);
   assert.deepEqual(readdirSync(ok.work), [".academorix-mobile-build.lock"]);
   assert.deepEqual(readdirSync(join(ok.state, "artifacts")), []);
@@ -1096,6 +1202,146 @@ test("one build at a time: a held lock refuses a second run", () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /another academorix-mobile-build is running/);
   assert.equal(networkCalls(r), 0);
+});
+
+// ---- T14: the eas-cli pin ----
+const EAS_STEP = (tail) =>
+  new RegExp(
+    `eas-cli 27\\.11\\.0: run the eas-cli block of docs/runbooks/mobile-release\\.md section 4f \\(npm ci --ignore-scripts from the committed lockfile into \\S+/eas-cli; nothing from PATH is used\\): ${tail}`,
+  );
+const EAS_CASES = [
+  {
+    name: "the installed lockfile differs from the committed one",
+    opts: { eas: { mutate: (d) => writeFileSync(join(d, "package-lock.json"), `${EAS_LOCK} `) } },
+    expect: EAS_STEP(
+      "\\S+/package-lock\\.json \\(sha256 [0-9a-f]{12}\\) differs from the committed tools/box/eas-cli/package-lock\\.json on the hub's main",
+    ),
+  },
+  {
+    name: "the installed package.json differs from the committed one",
+    opts: {
+      eas: {
+        mutate: (d) =>
+          writeFileSync(join(d, "package.json"), EAS_PKG.replace("27.11.0", "^27.11.0")),
+      },
+    },
+    expect: EAS_STEP(
+      "\\S+/package\\.json \\(sha256 [0-9a-f]{12}\\) differs from the committed tools/box/eas-cli/package\\.json on the hub's main",
+    ),
+  },
+  {
+    name: "the lockfile is a symlink",
+    opts: {
+      eas: {
+        mutate: (d) => {
+          rmSync(join(d, "package-lock.json"));
+          symlinkSync(join(d, "package.json"), join(d, "package-lock.json"));
+        },
+      },
+    },
+    expect: EAS_STEP("\\S+/package-lock\\.json is missing"),
+  },
+  {
+    name: "node_modules is missing",
+    opts: { eas: { mutate: (d) => rmSync(join(d, "node_modules"), { recursive: true }) } },
+    expect: EAS_STEP("\\S+/node_modules is missing"),
+  },
+  {
+    name: "a package in the installed tree is not in the lockfile",
+    opts: {
+      eas: {
+        mutate: (d) => {
+          const h = JSON.parse(readFileSync(join(d, "node_modules", ".package-lock.json"), "utf8"));
+          h.packages["node_modules/planted"] = {
+            version: "6.6.6",
+            integrity: fakeIntegrity("planted"),
+          };
+          writeFileSync(join(d, "node_modules", ".package-lock.json"), JSON.stringify(h));
+        },
+      },
+    },
+    expect: EAS_STEP("the installed tree in \\S+/node_modules does not match the lockfile"),
+  },
+  {
+    name: "an installed package has another integrity hash than the lockfile",
+    opts: {
+      eas: {
+        mutate: (d) => {
+          const h = JSON.parse(readFileSync(join(d, "node_modules", ".package-lock.json"), "utf8"));
+          h.packages["node_modules/fake-dep"].integrity = fakeIntegrity("swapped");
+          writeFileSync(join(d, "node_modules", ".package-lock.json"), JSON.stringify(h));
+        },
+      },
+    },
+    expect: EAS_STEP("the installed tree in \\S+/node_modules does not match the lockfile"),
+  },
+  {
+    name: "eas-cli's own package.json names another version",
+    opts: { eas: { version: "27.10.0" } },
+    expect: EAS_STEP("the installed eas-cli is '27\\.10\\.0', not 27\\.11\\.0"),
+  },
+  {
+    name: "the eas binary is missing",
+    opts: { eas: { mutate: (d) => rmSync(join(d, "node_modules", ".bin", "eas")) } },
+    expect: EAS_STEP("\\S+/node_modules/\\.bin/eas is missing or not executable"),
+  },
+  {
+    name: "the eas binary is not executable",
+    opts: { eas: { mutate: (d) => chmodSync(join(d, "node_modules", ".bin", "eas"), 0o644) } },
+    expect: EAS_STEP("\\S+/node_modules/\\.bin/eas is missing or not executable"),
+  },
+  {
+    name: "the hub's reviewed branch holds no lockfile",
+    opts: { hub: HUB_NOLOCK.hub },
+    sha: HUB_NOLOCK.sha,
+    expect:
+      /the hub's main has no tools\/box\/eas-cli\/package-lock\.json; commit the lockfile \(npm install --package-lock-only --ignore-scripts in tools\/box\/eas-cli, online, by Lukas\) and land it on development/,
+  },
+  {
+    name: "the committed (and installed) lockfile pins another eas-cli",
+    opts: { hub: HUB_BADPIN.hub, eas: { lock: BAD_PIN_LOCK } },
+    sha: HUB_BADPIN.sha,
+    expect:
+      /the committed lockfile does not pin eas-cli 27\.11\.0 with an integrity hash for every package/,
+  },
+  {
+    name: "the committed (and installed) lockfile lacks integrity hashes",
+    opts: { hub: HUB_NOINTEGRITY.hub, eas: { lock: NO_INTEGRITY_LOCK } },
+    sha: HUB_NOINTEGRITY.sha,
+    expect:
+      /the committed lockfile does not pin eas-cli 27\.11\.0 with an integrity hash for every package/,
+  },
+];
+
+test("eas-cli is checked against the committed lockfile: every drift is refused, for a build and for --check, before any network call", () => {
+  for (const c of EAS_CASES) {
+    for (const extra of [[], ["--check"]]) {
+      const r = run([c.sha ?? SHA, "android", "production", ...extra], c.opts);
+      assert.equal(r.status, 1, `${c.name} ${extra}: ${r.stderr}`);
+      assert.match(r.stderr, /not ready; owner steps:/, c.name);
+      assert.match(r.stderr, c.expect, c.name);
+      assert.equal(networkCalls(r), 0, c.name);
+      assert.doesNotMatch(r.fake, /path-eas-called/, c.name);
+      assert.doesNotMatch(r.stderr, /ready: EXPO_TOKEN/, c.name);
+      assert.deepEqual(leaks(r), [], c.name);
+    }
+  }
+});
+
+test("eas is never taken from PATH: with no pinned tree a decoy eas on PATH is not called", () => {
+  for (const extra of [[], ["--check"]]) {
+    const r = run([SHA, "android", "production", ...extra], { eas: false });
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, EAS_STEP("\\S+/eas-cli/package\\.json is missing"));
+    assert.doesNotMatch(r.fake, /path-eas-called/);
+    assert.equal(networkCalls(r), 0);
+    assert.equal(readFileSync(join(r.base, "fake.log"), "utf8").includes("eas\t"), false);
+  }
+  // With the pinned tree in place the decoy stays untouched even though it is first on PATH.
+  const ok = run([SHA, "android", "production"], { env: { FAKE_POLL: "FINISHED" } });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.doesNotMatch(ok.fake, /path-eas-called/);
+  assert.ok(calls(ok, "eas").length >= 2);
 });
 
 // =================================================================================================================
@@ -1400,6 +1646,71 @@ const MUTANTS = [
     env: { FAKE_URL: "http://evil.example/x.aab" },
     bites: (r) => calls(r, "curl").length > 0,
   },
+  {
+    rule: "eas is never taken from PATH (T14)",
+    edits: [
+      [
+        'verify_eas_cli\nif [ "$platform" = android ]; then',
+        'verify_eas_cli\n[ -n "$eas_bin" ] || { command -v eas >/dev/null && { eas_bin="$(command -v eas)"; owner_steps=(); }; }\nif [ "$platform" = android ]; then',
+      ],
+    ],
+    args: [SHA, "android", "production"],
+    eas: false,
+    bites: (r) => /path-eas-called/.test(r.fake),
+  },
+  {
+    rule: "the installed eas-cli files must be byte-identical to the committed ones",
+    edits: [
+      [
+        '    if [ "$have" != "$want" ]; then\n      owner_steps+=("$step: $dir/$f (sha256',
+        '    if false; then\n      owner_steps+=("$step: $dir/$f (sha256',
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    eas: { mutate: (d) => writeFileSync(join(d, "package-lock.json"), `${EAS_LOCK} `) },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the installed eas-cli tree must match the lockfile",
+    edits: [
+      [
+        '    owner_steps+=("$step: the installed tree in $dir/node_modules does not match the lockfile")\n    return 0\n',
+        "    :\n",
+      ],
+    ],
+    args: [SHA, "android", "production", "--check"],
+    eas: {
+      mutate: (d) => {
+        const h = JSON.parse(readFileSync(join(d, "node_modules", ".package-lock.json"), "utf8"));
+        h.packages["node_modules/planted"] = {
+          version: "6.6.6",
+          integrity: fakeIntegrity("planted"),
+        };
+        writeFileSync(join(d, "node_modules", ".package-lock.json"), JSON.stringify(h));
+      },
+    },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the installed eas-cli must be exactly 27.11.0",
+    edits: [['  if [ "$have" != "$EAS_CLI_VERSION" ]; then', "  if false; then"]],
+    args: [SHA, "android", "production", "--check"],
+    eas: { version: "27.10.0" },
+    bites: (r) => r.status === 0,
+  },
+  {
+    rule: "the lockfile must give every package an integrity hash",
+    edits: [
+      [
+        '| select((.value.integrity // "") | test("^sha(256|384|512)-") | not)] | length == 0)\'',
+        "| select(false)] | length == 0)'",
+      ],
+    ],
+    args: [HUB_NOINTEGRITY.sha, "android", "production", "--check"],
+    hub: HUB_NOINTEGRITY.hub,
+    eas: { lock: NO_INTEGRITY_LOCK },
+    bites: (r) => r.status === 0,
+  },
 ];
 
 test("mutation check: every rule bites", () => {
@@ -1427,6 +1738,8 @@ test("mutation check: every rule bites", () => {
       timeout: m.timeout,
       bashFlags: m.bashFlags,
       corePattern: m.corePattern,
+      eas: m.eas,
+      hub: m.hub,
     });
     assert.equal(m.bites(r), true, `mutant "${m.rule}" survived: ${r.status} ${r.stderr}`);
   }
@@ -1442,6 +1755,8 @@ test("the unmutated tool passes every mutant's check", () => {
       timeout: 30_000,
       bashFlags: m.bashFlags,
       corePattern: m.corePattern,
+      eas: m.eas,
+      hub: m.hub,
     });
     assert.equal(
       m.bites(r),

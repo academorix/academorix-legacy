@@ -11,9 +11,10 @@
 #   --timeout-min N            how long to wait for EAS (1-600 minutes, default 90)
 #   --expect-version-name V    the proof fails unless the built versionName is V (e.g. 1.1.0)
 #   --min-version-code N       the proof fails unless the built versionCode is at least N (e.g. 42)
-#   --check                    readiness only: arguments, preflight, and that EXPO_TOKEN is present and non-empty in
-#                              Infisical (the value is held in memory for the check, then dropped; never printed);
-#                              no export, no install, no eas, nothing built
+#   --check                    readiness only: arguments, preflight (including that the installed eas-cli is exactly
+#                              27.11.0 and matches the lockfile committed on the hub's development or main), and that EXPO_TOKEN is present
+#                              and non-empty in Infisical (the value is held in memory for the check, then dropped;
+#                              never printed); no export, no install, no eas, nothing built
 #
 # Steps: 1. check the arguments against the hub (no network); 2. preflight: core dumps (T6), tools, folders, free
 # inodes; 3. a fresh `git archive` of <sha> under /work/tmp/mobile-build/<sha>-<platform>-<profile>/ and a frozen,
@@ -64,13 +65,20 @@
 #   the hub's development/main or the shared store. The development/main rule keeps the code to reviewed commits.
 #   eas-cli, node and bundletool live under root-owned folders (/usr/local/lib/academorix-deploy, /usr/local/bin),
 #   never under a folder the build user can rename, so nobody but root can swap the program that receives the token.
+#   T14 eas-cli supply chain: eas is run only from $tools_dir/eas-cli/node_modules/.bin/eas, never from PATH (a
+#      planted `eas` earlier on PATH is never called). That tree is `npm ci --ignore-scripts` from the lockfile
+#      committed at tools/box/eas-cli/ (eas-cli 27.11.0 pinned exactly, an integrity hash for every package), and
+#      the preflight (also --check) refuses unless the installed package.json and package-lock.json are
+#      byte-identical (sha256) to the ones on the hub's reviewed branch, the lockfile pins 27.11.0 with integrity
+#      hashes, and the installed tree's hidden lockfile and eas-cli's own package.json agree with it.
 #
 # Owner steps (once):
 #   1. expo.dev, account academorix: robot user "box1-eas" with the Developer role, and its token (done 29 Nov).
 #   2. Infisical, project academorix-box-deploy, environment prod, folder /box/deploy: secret EXPO_TOKEN (done 29 Nov).
 #   3. On box 1 (exact commands: docs/runbooks/mobile-release.md, section 4f): install this file as
 #      /usr/local/lib/academorix-deploy/academorix-mobile-build (+ /usr/local/bin link and a sudoers line), eas-cli
-#      27.11.0 under /usr/local/lib/academorix-deploy/eas-cli, bundletool 1.18.3 next to it, the three folders, and
+#      27.11.0 under /usr/local/lib/academorix-deploy/eas-cli (npm ci --ignore-scripts from the committed lockfile,
+#      T14), bundletool 1.18.3 next to it, the three folders, and
 #      academorix-deploy in group build (the shared pnpm store is group-writable: hard links and its index need it),
 #      and apport off so core_pattern reads `core` (T6).
 #
@@ -529,6 +537,71 @@ pnpm_want="$(hub_git show "$full_sha:package.json" 2>/dev/null | jq -r '.package
 [ -n "$pnpm_want" ] || fail 2 "refused: package.json at ${full_sha:0:10} names no pnpm version"
 log "START sha=$full_sha platform=$platform profile=$profile on=$reviewed timeout=${timeout_s}s"
 
+# verify_eas_cli: eas-cli is the one program that receives the token, so it is NEVER looked up on PATH. It must be
+# the pinned tree under $tools_dir/eas-cli: installed by `npm ci --ignore-scripts` from the lockfile committed at
+# tools/box/eas-cli/ on the hub's reviewed branch (development or main: the one that holds the build commit; the pin
+# belongs to the tool, not to the app commit being built). Appends an owner step for anything that is not exactly that; on
+# success sets eas_bin and eas_lock_sha.
+#   1. that branch holds package.json and package-lock.json, and the installed copies are byte-identical to them
+#      (sha256), so the box runs what was reviewed and any later lock change shows up as a refusal;
+#   2. the lockfile itself pins eas-cli $EAS_CLI_VERSION and gives every installed package an integrity hash;
+#   3. the installed tree (npm's hidden lockfile) lists only versions and hashes the lockfile lists, with eas-cli at
+#      $EAS_CLI_VERSION, and node_modules/eas-cli/package.json says the same version.
+verify_eas_cli() {
+  local dir="$tools_dir/eas-cli" src="tools/box/eas-cli" f want have
+  local step="eas-cli $EAS_CLI_VERSION: run the eas-cli block of docs/runbooks/mobile-release.md section 4f (npm ci --ignore-scripts from the committed lockfile into $dir; nothing from PATH is used)"
+  eas_bin="" eas_lock_sha=""
+  for f in package.json package-lock.json; do
+    want="$(hub_git show "refs/heads/$reviewed:$src/$f" 2>/dev/null | sha256sum | cut -d' ' -f1)" || want=""
+    if [ -z "$want" ] || ! hub_git cat-file -e "refs/heads/$reviewed:$src/$f" 2>/dev/null; then
+      owner_steps+=("eas-cli $EAS_CLI_VERSION: the hub's $reviewed has no $src/$f; commit the lockfile (npm install --package-lock-only --ignore-scripts in $src, online, by Lukas) and land it on development")
+      return 0
+    fi
+    if [ ! -f "$dir/$f" ] || [ -L "$dir/$f" ]; then owner_steps+=("$step: $dir/$f is missing"); return 0; fi
+    have="$(sha256sum -- "$dir/$f" | cut -d' ' -f1)"
+    if [ "$have" != "$want" ]; then
+      owner_steps+=("$step: $dir/$f (sha256 ${have:0:12}) differs from the committed $src/$f on the hub's $reviewed (sha256 ${want:0:12})")
+      return 0
+    fi
+    if [ "$f" = package-lock.json ]; then eas_lock_sha="$have"; fi
+  done
+  if ! jq -e --arg v "$EAS_CLI_VERSION" '
+      (.lockfileVersion >= 2)
+      and (.packages[""].dependencies["eas-cli"] == $v)
+      and (.packages["node_modules/eas-cli"].version == $v)
+      and ([.packages | to_entries[]
+            | select(.key != "" and (.value.link | not) and (.value.inBundle | not))
+            | select((.value.integrity // "") | test("^sha(256|384|512)-") | not)] | length == 0)' \
+    "$dir/package-lock.json" >/dev/null 2>&1; then
+    owner_steps+=("eas-cli $EAS_CLI_VERSION: the committed lockfile does not pin eas-cli $EAS_CLI_VERSION with an integrity hash for every package; regenerate it (npm install --package-lock-only --ignore-scripts in $src)")
+    return 0
+  fi
+  if [ ! -f "$dir/node_modules/.package-lock.json" ] || [ ! -f "$dir/node_modules/eas-cli/package.json" ]; then
+    owner_steps+=("$step: $dir/node_modules is missing")
+    return 0
+  fi
+  if ! jq -e -n --arg v "$EAS_CLI_VERSION" --slurpfile h "$dir/node_modules/.package-lock.json" --slurpfile l "$dir/package-lock.json" '
+      ($h[0].packages) as $hp | ($l[0].packages) as $lp
+      | ($hp["node_modules/eas-cli"].version == $v)
+      and ([$hp | to_entries[]
+            | select(($lp[.key] // null) == null
+                     or ($lp[.key].version != .value.version)
+                     or (($lp[.key].integrity // "") != (.value.integrity // "")))] | length == 0)' >/dev/null 2>&1; then
+    owner_steps+=("$step: the installed tree in $dir/node_modules does not match the lockfile")
+    return 0
+  fi
+  have="$(jq -r '.version // ""' "$dir/node_modules/eas-cli/package.json" 2>/dev/null)" || have=""
+  if [ "$have" != "$EAS_CLI_VERSION" ]; then
+    owner_steps+=("$step: the installed eas-cli is '${have:-unknown}', not $EAS_CLI_VERSION")
+    return 0
+  fi
+  if [ ! -f "$dir/node_modules/.bin/eas" ] || [ ! -x "$dir/node_modules/.bin/eas" ]; then
+    owner_steps+=("$step: $dir/node_modules/.bin/eas is missing or not executable")
+    return 0
+  fi
+  eas_bin="$dir/node_modules/.bin/eas"
+}
+
 # ---------------------------------------------------------------------------------------------------------------
 # 2. Preflight: tools, folders, inodes (owner steps printed exactly)
 # ---------------------------------------------------------------------------------------------------------------
@@ -546,9 +619,7 @@ else
   pnpm_have="$("$pnpm_bin" --version 2>/dev/null | tr -cd '0-9.')" || pnpm_have=""
   [ "$pnpm_have" = "$pnpm_want" ] || owner_steps+=("pnpm $pnpm_bin is '$pnpm_have', the commit needs $pnpm_want")
 fi
-eas_bin=""
-if [ -x "$tools_dir/eas-cli/node_modules/.bin/eas" ]; then eas_bin="$tools_dir/eas-cli/node_modules/.bin/eas"; elif command -v eas >/dev/null; then eas_bin="$(command -v eas)"; fi
-[ -n "$eas_bin" ] || owner_steps+=("eas-cli $EAS_CLI_VERSION: sudo mkdir -p $tools_dir/eas-cli && sudo env HOME=/work/tmp/eas-cli-install XDG_CACHE_HOME=/work/tmp/eas-cli-install/cache $tools_dir/bin/pnpm --dir $tools_dir/eas-cli add eas-cli@$EAS_CLI_VERSION --store-dir /work/tmp/eas-cli-install/store --config.package-import-method=copy && sudo rm -rf /work/tmp/eas-cli-install")
+verify_eas_cli
 if [ "$platform" = android ]; then
   command -v java >/dev/null || owner_steps+=("Java 17: sudo apt-get install -y openjdk-17-jre-headless")
   if [ ! -r "$jar" ]; then
@@ -608,7 +679,8 @@ if [ -n "$check_only" ]; then
   read_expo_token
   expo_token=""
   unset expo_token
-  log "CHECK ready sha=$full_sha platform=$platform profile=$profile secret=$SECRET_NAME present"
+  log "CHECK ready sha=$full_sha platform=$platform profile=$profile secret=$SECRET_NAME present eas_cli=$EAS_CLI_VERSION lock_sha256=$eas_lock_sha"
+  say "eas-cli $EAS_CLI_VERSION: installed tree matches the committed lockfile (sha256 $eas_lock_sha)"
   say "ready: $SECRET_NAME is present in Infisical $INF_ENV:$INF_PATH; tools, folders and the store are in place; nothing was built"
   exit 0
 fi

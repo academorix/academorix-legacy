@@ -1,0 +1,8 @@
+{
+  "name": "academorix-eas-cli",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "eas-cli": "27.11.0"
+  }
+}

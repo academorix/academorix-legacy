@@ -16,7 +16,7 @@
  * The legal version in force is the server's one source of truth for the legal text: `LEGAL_VERSION`
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
  * approved `docs/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
- * `docs/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/web
+ * `docs/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/landing
  * legal-pin.ts, tools/scripts/legal-v1.mjs). It changes only with a new owner-approved
  * `docs/legal/vX`, never with a flag. Versions are compared IN FULL (major.minor.patch; "1.0" is
  * 1.0.0), never by major.minor: 1.0.1 and 1.0.2 are different versions, and a version with no entry

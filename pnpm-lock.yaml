@@ -888,6 +888,52 @@ importers:
         specifier: 'catalog:'
         version: 2.9.1
 
+  apps/cms:
+    dependencies:
+      '@sanity/document-internationalization':
+        specifier: 'catalog:'
+        version: 6.3.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity-plugin-internationalized-array@5.3.10(@sanity/language-filter@5.0.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)))(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
+      '@sanity/icons':
+        specifier: 'catalog:'
+        version: 5.4.0(react@19.3.1)
+      '@sanity/language-filter':
+        specifier: 'catalog:'
+        version: 5.0.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
+      '@sanity/vision':
+        specifier: 'catalog:'
+        version: 6.23.0(@babel/runtime@7.29.10)(@codemirror/theme-one-dark@6.1.3)(@shikijs/themes@4.6.0)(@types/react@19.3.0)(codemirror@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      sanity:
+        specifier: 'catalog:'
+        version: 6.23.0(3cc47c26fa7e306867b23ac3dfa474df)
+      sanity-plugin-internationalized-array:
+        specifier: 'catalog:'
+        version: 5.3.10(@sanity/language-filter@5.0.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
+      styled-components:
+        specifier: 'catalog:'
+        version: 6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+    devDependencies:
+      '@sanity/schema':
+        specifier: 'catalog:'
+        version: 6.23.0(@types/react@19.3.0)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      jiti:
+        specifier: 'catalog:'
+        version: 2.7.0
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   apps/console:
     dependencies:
       '@academorix/analytics':
@@ -1253,6 +1299,166 @@ importers:
         specifier: 'catalog:'
         version: 4.163.0(@types/node@20.19.43)
 
+  apps/landing:
+    dependencies:
+      '@academorix/analytics':
+        specifier: workspace:^
+        version: link:../../packages/figentra/analytics
+      '@academorix/api':
+        specifier: workspace:^
+        version: link:../../packages/academorix/api
+      '@academorix/brand':
+        specifier: workspace:^
+        version: link:../../packages/academorix/brand
+      '@academorix/domain':
+        specifier: workspace:^
+        version: link:../../packages/academorix/domain
+      '@academorix/emails':
+        specifier: workspace:^
+        version: link:../../packages/academorix/emails
+      '@academorix/forms':
+        specifier: workspace:^
+        version: link:../../packages/figentra/forms
+      '@academorix/i18n':
+        specifier: workspace:^
+        version: link:../../packages/figentra/i18n
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
+      '@fontsource/barlow':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/barlow-condensed':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/changa':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/geist':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/geist-mono':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/ibm-plex-sans-arabic':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/roboto':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/roboto-condensed':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@fontsource/tajawal':
+        specifier: 'catalog:'
+        version: 5.3.0
+      '@gravity-ui/icons':
+        specifier: 'catalog:'
+        version: 2.23.1(react@19.3.1)
+      '@heroui-pro/react':
+        specifier: 'catalog:'
+        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
+      '@heroui/react':
+        specifier: 'catalog:'
+        version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@heroui/styles':
+        specifier: 'catalog:'
+        version: 3.2.8(tailwindcss@4.3.5)
+      '@internationalized/date':
+        specifier: 'catalog:'
+        version: 3.12.4
+      '@number-flow/react':
+        specifier: 'catalog:'
+        version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@react-aria/utils':
+        specifier: 'catalog:'
+        version: 3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@sanity/image-url':
+        specifier: 'catalog:'
+        version: 2.2.0
+      '@sentry/react':
+        specifier: 'catalog:'
+        version: 11.13.0(react-router@8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
+      clsx:
+        specifier: 'catalog:'
+        version: 2.1.1
+      country-flag-icons:
+        specifier: 'catalog:'
+        version: 1.6.20
+      motion:
+        specifier: 'catalog:'
+        version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next:
+        specifier: 'catalog:'
+        version: 16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next-sanity:
+        specifier: 'catalog:'
+        version: 13.4.0(@sanity/client@8.16.0)(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(sanity@6.23.0(f511911ed998e03b9bc60bbe3d4d06cb))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(typescript@6.0.3)
+      next-themes:
+        specifier: 'catalog:'
+        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-aria:
+        specifier: ^3.53.1
+        version: 3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-aria-components:
+        specifier: ^1.22.1
+        version: 1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      react-resizable-panels:
+        specifier: 'catalog:'
+        version: 4.24.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-stately:
+        specifier: 'catalog:'
+        version: 3.51.0(react@19.3.1)
+      recharts:
+        specifier: 'catalog:'
+        version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
+      tailwind-merge:
+        specifier: 'catalog:'
+        version: 3.7.0
+    devDependencies:
+      '@opennextjs/cloudflare':
+        specifier: 'catalog:'
+        version: 1.20.17(diff@9.0.0)(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.163.0(@types/node@20.19.43))
+      '@tailwindcss/postcss':
+        specifier: 'catalog:'
+        version: 4.3.5
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.0)
+      postcss:
+        specifier: 'catalog:'
+        version: 8.5.33
+      tailwind-variants:
+        specifier: 'catalog:'
+        version: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.163.0(@types/node@20.19.43)
+
   apps/mobile:
     dependencies:
       '@academorix/analytics':
@@ -1560,7 +1766,7 @@ importers:
         specifier: 'catalog:'
         version: 5.1.0(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
-  apps/operator:
+  apps/ops:
     dependencies:
       '@academorix/api':
         specifier: workspace:^
@@ -1965,212 +2171,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      wrangler:
-        specifier: 'catalog:'
-        version: 4.163.0(@types/node@20.19.43)
-
-  apps/studio:
-    dependencies:
-      '@sanity/document-internationalization':
-        specifier: 'catalog:'
-        version: 6.3.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity-plugin-internationalized-array@5.3.10(@sanity/language-filter@5.0.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)))(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
-      '@sanity/icons':
-        specifier: 'catalog:'
-        version: 5.4.0(react@19.3.1)
-      '@sanity/language-filter':
-        specifier: 'catalog:'
-        version: 5.0.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
-      '@sanity/vision':
-        specifier: 'catalog:'
-        version: 6.23.0(@babel/runtime@7.29.10)(@codemirror/theme-one-dark@6.1.3)(@shikijs/themes@4.6.0)(@types/react@19.3.0)(codemirror@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.3.1(react@19.3.1)
-      sanity:
-        specifier: 'catalog:'
-        version: 6.23.0(3cc47c26fa7e306867b23ac3dfa474df)
-      sanity-plugin-internationalized-array:
-        specifier: 'catalog:'
-        version: 5.3.10(@sanity/language-filter@5.0.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sanity@6.23.0(3cc47c26fa7e306867b23ac3dfa474df))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))
-      styled-components:
-        specifier: 'catalog:'
-        version: 6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
-    devDependencies:
-      '@sanity/schema':
-        specifier: 'catalog:'
-        version: 6.23.0(@types/react@19.3.0)
-      '@types/node':
-        specifier: 'catalog:'
-        version: 20.19.43
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.0
-      jiti:
-        specifier: 'catalog:'
-        version: 2.7.0
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-
-  apps/web:
-    dependencies:
-      '@academorix/analytics':
-        specifier: workspace:^
-        version: link:../../packages/figentra/analytics
-      '@academorix/api':
-        specifier: workspace:^
-        version: link:../../packages/academorix/api
-      '@academorix/brand':
-        specifier: workspace:^
-        version: link:../../packages/academorix/brand
-      '@academorix/domain':
-        specifier: workspace:^
-        version: link:../../packages/academorix/domain
-      '@academorix/emails':
-        specifier: workspace:^
-        version: link:../../packages/academorix/emails
-      '@academorix/forms':
-        specifier: workspace:^
-        version: link:../../packages/figentra/forms
-      '@academorix/i18n':
-        specifier: workspace:^
-        version: link:../../packages/figentra/i18n
-      '@academorix/theming':
-        specifier: workspace:^
-        version: link:../../packages/figentra/theming
-      '@academorix/ui':
-        specifier: workspace:^
-        version: link:../../packages/academorix/ui
-      '@fontsource/barlow':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/barlow-condensed':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/changa':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/geist':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/geist-mono':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/ibm-plex-sans-arabic':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/roboto':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/roboto-condensed':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@fontsource/tajawal':
-        specifier: 'catalog:'
-        version: 5.3.0
-      '@gravity-ui/icons':
-        specifier: 'catalog:'
-        version: 2.23.1(react@19.3.1)
-      '@heroui-pro/react':
-        specifier: 'catalog:'
-        version: 1.0.0-beta.10(tailwind-variants@3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5))
-      '@heroui/react':
-        specifier: 'catalog:'
-        version: 3.2.8(@internationalized/date@3.12.4)(@react-aria/ssr@3.10.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-aria/utils@3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@react-spectrum/provider@3.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-aria-components@1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
-      '@heroui/styles':
-        specifier: 'catalog:'
-        version: 3.2.8(tailwindcss@4.3.5)
-      '@internationalized/date':
-        specifier: 'catalog:'
-        version: 3.12.4
-      '@number-flow/react':
-        specifier: 'catalog:'
-        version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@react-aria/utils':
-        specifier: 'catalog:'
-        version: 3.34.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@sanity/image-url':
-        specifier: 'catalog:'
-        version: 2.2.0
-      '@sentry/react':
-        specifier: 'catalog:'
-        version: 11.13.0(react-router@8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@tanstack/react-query':
-        specifier: 'catalog:'
-        version: 5.107.1(@types/react@19.3.0)(react@19.3.1)
-      clsx:
-        specifier: 'catalog:'
-        version: 2.1.1
-      country-flag-icons:
-        specifier: 'catalog:'
-        version: 1.6.20
-      motion:
-        specifier: 'catalog:'
-        version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next:
-        specifier: 'catalog:'
-        version: 16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-sanity:
-        specifier: 'catalog:'
-        version: 13.4.0(@sanity/client@8.16.0)(@types/react@19.3.0)(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-router@8.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(sanity@6.23.0(f511911ed998e03b9bc60bbe3d4d06cb))(styled-components@6.6.0(react-dom@19.3.1(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(typescript@6.0.3)
-      next-themes:
-        specifier: 'catalog:'
-        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: 'catalog:'
-        version: 19.3.1
-      react-aria:
-        specifier: ^3.53.1
-        version: 3.53.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-aria-components:
-        specifier: ^1.22.1
-        version: 1.22.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.3.1(react@19.3.1)
-      react-resizable-panels:
-        specifier: 'catalog:'
-        version: 4.24.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-stately:
-        specifier: 'catalog:'
-        version: 3.51.0(react@19.3.1)
-      recharts:
-        specifier: 'catalog:'
-        version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react-is@19.3.1)(react@19.3.1)(redux@5.0.1)
-      tailwind-merge:
-        specifier: 'catalog:'
-        version: 3.7.0
-    devDependencies:
-      '@opennextjs/cloudflare':
-        specifier: 'catalog:'
-        version: 1.20.17(diff@9.0.0)(next@16.4.6(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.65.1)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(supports-color@10.2.2)(wrangler@4.163.0(@types/node@20.19.43))
-      '@tailwindcss/postcss':
-        specifier: 'catalog:'
-        version: 4.3.5
-      '@types/node':
-        specifier: 'catalog:'
-        version: 20.19.43
-      '@types/react':
-        specifier: 'catalog:'
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: 'catalog:'
-        version: 19.3.0(@types/react@19.3.0)
-      postcss:
-        specifier: 'catalog:'
-        version: 8.5.33
-      tailwind-variants:
-        specifier: 'catalog:'
-        version: 3.3.1(tailwind-merge@3.7.0)(tailwindcss@4.3.5)
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.5
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

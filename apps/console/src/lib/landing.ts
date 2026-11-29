@@ -1,5 +1,5 @@
 /*
- * Links to the marketing site (apps/web). `VITE_LANDING_URL` points a preview or local build at
+ * Links to the marketing site (apps/landing). `VITE_LANDING_URL` points a preview or local build at
  * its own landing; production uses academorix.com.
  */
 const LANDING_URL = (
@@ -26,7 +26,7 @@ export const phoneAppUrl = (platform: "ios" | "android"): string =>
 
 /**
  * Where the Mac and Windows installers are offered: the landing's download page. No installer
- * URL lives in the console: that page reads the one link source (apps/web `APP_LINKS` + the
+ * URL lives in the console: that page reads the one link source (apps/landing `APP_LINKS` + the
  * desktop release) and says "Coming soon" while no installer is public.
  */
 export const desktopDownloadUrl = (): string => landingUrl("/download");

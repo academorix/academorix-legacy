@@ -3,7 +3,7 @@
 The public Help Centre at **help.academorix.com** (staging: staging.help.academorix.com): guides for
 owners, staff, coaches and families. [Fumadocs](https://fumadocs.dev) UI + MDX on Next.js 16,
 prerendered at build and served by a Cloudflare Worker through OpenNext, like the landing
-(`apps/web`). Owner steps for domains and deploys: `docs/runbooks/help-centre.md`.
+(`apps/landing`). Owner steps for domains and deploys: `docs/runbooks/help-centre.md`.
 
 ```bash
 pnpm --filter @academorix/docs dev          # http://localhost:3200

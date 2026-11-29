@@ -69,7 +69,10 @@ const FIXTURE = {
   "packages/figentra/core/src/index.ts": "export const core = 1;\n",
   "packages/academorix/web-ui/package.json": json({ name: "@x/web-ui" }),
   "packages/academorix/web-ui/src/index.ts": "export const ui = 1;\n",
-  "apps/web/package.json": json({ name: "@x/web", dependencies: { "@x/web-ui": "workspace:^" } }),
+  "apps/landing/package.json": json({
+    name: "@x/web",
+    dependencies: { "@x/web-ui": "workspace:^" },
+  }),
 
   "services/lib/errors.ts": "export class AppError extends Error {}\n",
   "services/lib/errors.test.ts": 'import { AppError } from "./errors";\n',
@@ -183,7 +186,7 @@ test("foundations run the full suite: lockfile, the app's config, test runner, C
 
 test("a package the backend doesn't import, docs and notes run nothing", () => {
   for (const changed of [
-    ["packages/academorix/web-ui/src/index.ts", "apps/web/page.tsx"],
+    ["packages/academorix/web-ui/src/index.ts", "apps/landing/page.tsx"],
     ["docs/adr/0001.md", ".github/workflows/ci.yml"],
     ["services/academy/people/README.md", "services/endpoints.json"],
     ["packages/figentra/kit/src/index.test.ts", "packages/figentra/kit/README.md"],
@@ -549,7 +552,7 @@ test("paths git would quote, or with spaces, run the full suite (M1)", () => {
   for (const path of ["services/academy/people/café.ts", "services/a b.ts", 'services/x"y.ts'])
     assert.equal(select([path]).mode, "full", path);
   assert.equal(isOddPath("services/academy/people/core.ts"), false);
-  assert.equal(isOddPath("apps/web/app/[slug]/page.tsx"), false);
+  assert.equal(isOddPath("apps/landing/app/[slug]/page.tsx"), false);
   assert.equal(isOddPath("services/é.ts"), true);
   assert.equal(isOddPath("services/a\nb.ts"), true);
 });
@@ -596,11 +599,11 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
     "ci/scripts/check-rtl.mjs",
     "docs/domain-connect/academorix.com.custom-domain.json",
   ])
-    assert.equal(scope([path, "apps/web/page.tsx"]).affected, false, path);
-  assert.equal(scope(["apps/web/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected, true);
+    assert.equal(scope([path, "apps/landing/page.tsx"]).affected, false, path);
+  assert.equal(scope(["apps/landing/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected, true);
   assert.equal(scope(["services/academy/people/core.ts"]).affected, true);
-  assert.equal(scope(["apps/web/page.tsx"], "main").affected, false);
-  assert.equal(scope(["apps/web/café.tsx"]).affected, false);
+  assert.equal(scope(["apps/landing/page.tsx"], "main").affected, false);
+  assert.equal(scope(["apps/landing/café.tsx"]).affected, false);
 });
 
 test("step outputs refuse control characters", () => {
@@ -679,19 +682,19 @@ test("a change under the marketing pages runs the public help corpus test", () =
   mkdirSync(join(d, "services/insights/assistant"), { recursive: true });
   writeFileSync(
     join(d, "services", t),
-    'import { AI_PAGES } from "../../../apps/web/lib/marketing/content/docs/ai";\n',
+    'import { AI_PAGES } from "../../../apps/landing/lib/marketing/content/docs/ai";\n',
   );
   const r = scanRepo(d);
   // A file the test imports, and one only its imports reach (the scan stops at services/).
   for (const path of [
-    "apps/web/lib/marketing/content/docs/ai.ts",
-    "apps/web/lib/marketing/facts.ts",
+    "apps/landing/lib/marketing/content/docs/ai.ts",
+    "apps/landing/lib/marketing/facts.ts",
   ]) {
     const s = selectEncoreTests([path], r);
     assert.equal(s.mode, "affected", path);
     assert.deepEqual(s.files, [t], path);
   }
-  assert.equal(selectEncoreTests(["apps/web/lib/other.ts"], r).mode, "none");
+  assert.equal(selectEncoreTests(["apps/landing/lib/other.ts"], r).mode, "none");
 });
 
 test("the three repository readers of the launch branch are listed where their data is", () => {

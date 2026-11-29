@@ -95,14 +95,14 @@ sbom.cdx.json
 # Workspace members a mobile build never compiles: their files are cut, but each package.json
 # stays, because pnpm-lock.yaml lists every workspace importer and `pnpm install --frozen-lockfile`
 # (run by EAS) refuses a lockfile whose importer has no package.json (ACA-2099).
-/apps/web/*
-!/apps/web/package.json
+/apps/landing/*
+!/apps/landing/package.json
 /apps/console/*
 !/apps/console/package.json
-/apps/operator/*
-!/apps/operator/package.json
-/apps/studio/*
-!/apps/studio/package.json
+/apps/ops/*
+!/apps/ops/package.json
+/apps/cms/*
+!/apps/cms/package.json
 /apps/pitch/*
 !/apps/pitch/package.json
 /tests/e2e/*

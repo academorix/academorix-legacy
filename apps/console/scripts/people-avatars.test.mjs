@@ -308,7 +308,7 @@ describe("no screen draws a person's letters, in any spelling", () => {
 
 describe("the cast heads", () => {
   const CONSOLE_CAST = fileURLToPath(new URL("../public/cast/", import.meta.url));
-  const WEB_CAST = fileURLToPath(new URL("../../web/public/cast/", import.meta.url));
+  const WEB_CAST = fileURLToPath(new URL("../../landing/public/cast/", import.meta.url));
   const UI_PERSON = fileURLToPath(
     new URL("../../../packages/academorix/ui/src/person.ts", import.meta.url),
   );
@@ -321,7 +321,7 @@ describe("the cast heads", () => {
     for (const f of served)
       assert.ok(
         readFileSync(join(CONSOLE_CAST, f)).equals(readFileSync(join(WEB_CAST, f))),
-        `${f}: differs from apps/web/public/cast`,
+        `${f}: differs from apps/landing/public/cast`,
       );
   });
 });

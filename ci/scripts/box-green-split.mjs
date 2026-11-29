@@ -171,7 +171,7 @@ export function describeCheck(c) {
 // Gate steps: the repository checks every box-green run carries besides the Encore suite
 
 /**
- * The frozen v1.0 cases of the legal-v1 test (`apps/web/scripts/legal-v1.test.mjs`): the hash proof
+ * The frozen v1.0 cases of the legal-v1 test (`apps/landing/scripts/legal-v1.test.mjs`): the hash proof
  * of the archived legal text v1.0 (ACA-2547), by their exact test names.
  */
 export const LEGAL_V1_FROZEN_CASES = [
@@ -202,7 +202,7 @@ export const GATE_STEPS = [
       `--test-name-pattern=^(${LEGAL_V1_FROZEN_CASES.map(escapeRegExp).join("|")})$`,
       "scripts/legal-v1.test.mjs",
     ],
-    cwd: "apps/web",
+    cwd: "apps/landing",
     expectPassed: LEGAL_V1_FROZEN_CASES.length,
   },
 ];

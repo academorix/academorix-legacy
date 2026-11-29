@@ -48,7 +48,7 @@ export const APPS = {
     calls: [],
   },
   operator: {
-    root: "apps/operator",
+    root: "apps/ops",
     alias: "src",
     dirs: ["src"],
     renderers: ["SpotIllustration"],
@@ -67,7 +67,7 @@ export const APPS = {
     rootLayout: "app/_layout.tsx",
   },
   web: {
-    root: "apps/web",
+    root: "apps/landing",
     alias: "",
     dirs: ["app", "components"],
     renderers: ["BrandIllustration", "SpotIllustration"],

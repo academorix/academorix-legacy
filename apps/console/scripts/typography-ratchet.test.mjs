@@ -17,7 +17,7 @@ import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
 import { ALLOW_LIST, countTree, isAllowListed } from "./radius-codemod.mjs";
 
 const src = new URL("../src", import.meta.url).pathname;
-const opsSrc = new URL("../../operator/src", import.meta.url).pathname;
+const opsSrc = new URL("../../ops/src", import.meta.url).pathname;
 const files = (dir) =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -127,8 +127,8 @@ const PIXEL_TEXT = /(?<![\w-])text-\[[0-9.]+px\]/g;
 const OTHER_CORNERS_CEILING = 517;
 const PIXEL_TEXT_CEILING = 54;
 // 367 on 2026-11-17 after the sites revamp merged the base: the Ops app was at 0 (the sites lane moved
-// every screen to the type-* utilities of apps/operator/src/styles.css), and the base's Website control
-// screens (apps/operator/src/screens/website/*, another lane's files) arrive with raw text sizes. Their
+// every screen to the type-* utilities of apps/ops/src/styles.css), and the base's Website control
+// screens (apps/ops/src/screens/website/*, another lane's files) arrive with raw text sizes. Their
 // owner converts them with the same mapping (text-sm -> type-small, text-xs -> type-caption, text-base ->
 // type-body, text-lg -> type-body-lg, text-xl -> type-h2, text-2xl -> type-title) and lowers this.
 const OPS_RAW_TEXT_CEILING = 367;
@@ -164,11 +164,11 @@ test("the Website editor is on the corner roles and the type scale", () => {
 });
 
 test("Ops uses the corner roles, and its raw text sizes don't grow", () => {
-  assert.equal(count(OTHER_CORNER_CLASSES, opsSrc), 0, "no rounded-sm/md/lg/xl in apps/operator");
-  assert.equal(count(/\brounded-\[[^\]]+\]/g, opsSrc), 0, "no rounded-[…] in apps/operator");
+  assert.equal(count(OTHER_CORNER_CLASSES, opsSrc), 0, "no rounded-sm/md/lg/xl in apps/ops");
+  assert.equal(count(/\brounded-\[[^\]]+\]/g, opsSrc), 0, "no rounded-[…] in apps/ops");
   const n = count(OPS_RAW_TEXT, opsSrc);
   assert.ok(
     n <= OPS_RAW_TEXT_CEILING,
-    `${n} raw text sizes in apps/operator (ceiling ${OPS_RAW_TEXT_CEILING})`,
+    `${n} raw text sizes in apps/ops (ceiling ${OPS_RAW_TEXT_CEILING})`,
   );
 });

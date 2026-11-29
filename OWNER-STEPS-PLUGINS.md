@@ -137,7 +137,7 @@ sends you from one to the other, follow it: the buttons have the same names.
 1. <https://www.shopify.com/partners>, **Join now**. Sign in with a Shopify account on the same shared company
    mailbox as W1.
 2. **Business name:** the company's legal name exactly as the landing's legal pages give it (the company-name rule
-   in `apps/web/scripts/company-name-rule.mjs` is the source). **Website:** `https://academorix.com`.
+   in `apps/landing/scripts/company-name-rule.mjs` is the source). **Website:** `https://academorix.com`.
 3. Turn on two-step sign-in: account menu, **Account settings** (or **Security**), **Two-step authentication**.
 4. **Settings**, **Payouts**: leave empty for now. The app is free (no charge, no Billing API), so payouts are not
    needed to list it.

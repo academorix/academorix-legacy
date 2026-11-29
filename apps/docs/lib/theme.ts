@@ -1,5 +1,5 @@
 /**
- * The help centre's colour themes (ACA-2350). It opens light, like the site (apps/web
+ * The help centre's colour themes (ACA-2350). It opens light, like the site (apps/landing
  * `providers.tsx`); Dark and System stay one press away in the sidebar foot and are remembered on the
  * device (next-themes' `theme` key, the one the layout's provider reads). The Enterprise and Oversight
  * pages are dark by rule (ACA-2328); the help centre is not one of them.

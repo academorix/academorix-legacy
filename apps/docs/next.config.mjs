@@ -51,7 +51,7 @@ const nextConfig = {
   transpilePackages: ["@academorix/brand"],
   turbopack: {
     resolveAlias: {
-      // Workspace packages are read from source (tools/scripts/source-aliases.mjs), as in apps/web.
+      // Workspace packages are read from source (tools/scripts/source-aliases.mjs), as in apps/landing.
       ...sourceAliases(import.meta.dirname),
     },
   },

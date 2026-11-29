@@ -1,6 +1,6 @@
 ---
 name: Academorix HeroUI (web)
-description: Use before building or changing any apps/console or apps/web screen with HeroUI v3 / HeroUI Pro — Academorix conventions on top of the generic heroui-react skill.
+description: Use before building or changing any apps/console or apps/landing screen with HeroUI v3 / HeroUI Pro — Academorix conventions on top of the generic heroui-react skill.
 ---
 Academorix web UI = HeroUI v3 (`@heroui/react`) + HeroUI Pro (`@heroui-pro/react`), Tailwind v4, React 19.
 

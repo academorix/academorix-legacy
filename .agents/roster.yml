@@ -79,11 +79,11 @@ seats:
   - { id: frontend-shared, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "the shared frontend logic and kit packages (packages/figentra/logic and the shared screens)" }
   - { id: landing-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/web: the public website; writes the split of its rows" }
+      owns: "apps/landing: the public website; writes the split of its rows" }
   - { id: website-a, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/web: item 34 and what split-website.md gives it (second seat)" }
+      owns: "apps/landing: item 34 and what split-website.md gives it (second seat)" }
   - { id: website-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
-      owns: "apps/web: the page group 'motion, targets, theme styles and pins' (third seat)" }
+      owns: "apps/landing: the page group 'motion, targets, theme styles and pins' (third seat)" }
   - { id: sites-revamp, kind: lane, since: 2026-11-17, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,
       owns: "apps/sites and the site builder (the site side of services/comms/marketing)" }
   - { id: sites-b, kind: lane, since: 2026-11-19, role: web-builder, band: builder, machine: build-box-1, model: sonnet, effort: high, status: running,

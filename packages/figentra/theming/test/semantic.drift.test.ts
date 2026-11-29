@@ -65,8 +65,8 @@ describe("one semantic theme for every app (drift)", () => {
   it("the apps consume the generated files", () => {
     for (const f of [
       "../../../../apps/console/src/styles.css",
-      "../../../../apps/operator/src/styles.css",
-      "../../../../apps/web/styles/globals.css",
+      "../../../../apps/ops/src/styles.css",
+      "../../../../apps/landing/styles/globals.css",
     ])
       expect(read(f), f).toContain('@import "@academorix/theming/theme.css";');
     // The console, Ops and the landing import roles.css straight after theme.css (only comments
@@ -75,8 +75,8 @@ describe("one semantic theme for every app (drift)", () => {
     // 6 px surfaces) moved it onto the one control look (d82314f104).
     for (const f of [
       "../../../../apps/console/src/styles.css",
-      "../../../../apps/operator/src/styles.css",
-      "../../../../apps/web/styles/globals.css",
+      "../../../../apps/ops/src/styles.css",
+      "../../../../apps/landing/styles/globals.css",
     ])
       expect(read(f), f).toMatch(
         /@import "@academorix\/theming\/theme\.css";\s*(\/\*[\s\S]*?\*\/\s*)?@import "@academorix\/theming\/roles\.css";/,
@@ -104,7 +104,7 @@ describe("one semantic theme for every app (drift)", () => {
       }
     for (const f of [
       "../../../../apps/console/src/styles.css",
-      "../../../../apps/operator/src/styles.css",
+      "../../../../apps/ops/src/styles.css",
     ]) {
       const css = read(f);
       for (const name of [

@@ -64,7 +64,7 @@ test("no .map files (upload_source_maps: false) is 0 KiB", () => {
 
 test("fails the landing as it was on 27 Nov: Worker in budget, 62.2 MiB of maps", () => {
   const r = verdict({
-    appDir: "apps/web",
+    appDir: "apps/landing",
     total: { raw: 49621.14, gzip: 10228.62 },
     mapKiB: 63709.5,
     ...budgets,
@@ -72,19 +72,22 @@ test("fails the landing as it was on 27 Nov: Worker in budget, 62.2 MiB of maps"
   assert.equal(r.ok, false);
   assert.equal(r.lines[0].ok, true);
   assert.equal(r.lines[1].ok, false);
-  assert.match(r.lines[1].text, /SOURCE MAPS OVER BUDGET — apps\/web: 62\.2 MiB .*\(budget 55\.0/);
+  assert.match(
+    r.lines[1].text,
+    /SOURCE MAPS OVER BUDGET — apps\/landing: 62\.2 MiB .*\(budget 55\.0/,
+  );
   assert.match(r.lines[1].text, /upload_source_maps/);
 });
 
 test("passes the landing without uploaded maps", () => {
   const r = verdict({
-    appDir: "apps/web",
+    appDir: "apps/landing",
     total: { raw: 49621.14, gzip: 10228.62 },
     mapKiB: 0,
     ...budgets,
   });
   assert.equal(r.ok, true);
-  assert.match(r.lines[1].text, /ok — apps\/web: no source maps uploaded/);
+  assert.match(r.lines[1].text, /ok — apps\/landing: no source maps uploaded/);
 });
 
 test("passes maps up to the budget and fails one KiB over", () => {

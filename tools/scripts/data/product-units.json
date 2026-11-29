@@ -433,13 +433,13 @@
       "labels": ["os:unknown"],
       "shell": true
     },
-    "apps/web": {
+    "apps/landing": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "shell": true,
       "note": "academorix.com"
     },
-    "apps/operator": {
+    "apps/ops": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "shell": true,
@@ -449,7 +449,7 @@
       "product": "academorix",
       "labels": ["os:unknown"]
     },
-    "apps/studio": {
+    "apps/cms": {
       "product": "academorix",
       "labels": ["os:unknown"],
       "note": "Sanity studio of the public site"
@@ -1774,233 +1774,233 @@
       "note": "session, sign-in, appearance, i18n, offline queue, config, deep links, error reporting"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(app/\\[locale\\]/pay/|app/api/pay/|components/pay/|lib/pay/|scripts/pay-route\\.test\\.mjs$)",
       "product": "pay",
       "note": "the guardian's invoice pay link /pay/<token> and its card step (Stripe.js in pay-form.tsx)"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^lib/marketing/live-shots/generated/tours-run/pay-|^public/shots/tours-run/pay-",
       "product": "pay",
       "note": "screens of the Pay product page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(app/\\[locale\\]/oversight/|components/land/sections/oversight/|components/land/kit/oversight\\.tsx$|styles/land/oversight\\.css$|public/shots/oversight/|lib/marketing/live-shots/generated/oversight/)",
       "product": "oversight",
       "note": "the Oversight page, its sections, identity kit and shots"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^lib/marketing/content/(docs|ar|ru|schema)/land/oversight\\.ts$",
       "product": "oversight",
       "note": "words of the Oversight page (docs, ar, ru, schema)"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/coach-studio/|styles/land/coach-studio\\.css$|public/shots/coach-studio/|lib/marketing/live-shots/generated/coach-studio/)",
       "product": "studio",
       "note": "the Coach Studio page, sections and shots"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^lib/marketing/content/(docs|ar|ru|schema)/land/coach-studio\\.ts$",
       "product": "studio",
       "note": "words of the Coach Studio page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/home/cap-studio",
       "product": "studio",
       "note": "home capability shots of Studio"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/home/websites(-client)?\\.tsx$|components/land/sections/addons/own-domain/|styles/land/addons-own-domain\\.css$)",
       "product": "sites",
       "note": "home 'websites' band and the Own-domain add-on page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/(tours-grow/websites-|home/site-academy)",
       "product": "sites",
       "note": "screens of the Websites page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/addons/shop/)",
       "product": "shop",
       "note": "the Shop add-on page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/(tours-grow/shop-|addons/shop-)",
       "product": "shop",
       "note": "screens of the Shop page and add-on"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/kit/player-card(-client)?\\.tsx$|styles/land/player-card\\.css$|components/land/sections/addons/showcase-studio/|styles/land/addons-showcase-studio\\.css$)",
       "product": "showcase",
       "note": "the player card on the site and the Showcase studio add-on page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/share/|lib/share/|app/\\[locale\\]/s/|scripts/share-(meta|preview)\\.test\\.mjs$)",
       "product": "showcase",
       "note": "the public share link /s/<token> (card and reel shares)"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/shots/addons/ss-crest",
       "product": "showcase"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/addons/(video-analysis|live-streaming)/)",
       "product": "vision",
       "note": "Video analysis and Live streaming add-on pages"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/addons/video-",
       "product": "vision",
       "note": "video add-on shots"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/addons/(payroll-wps|workforce|background-check)/)",
       "product": "workforce",
       "note": "Payroll/WPS, Workforce and Background-check add-on pages"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/modules/staff-(credentials|expiry|workforce)",
       "product": "workforce",
       "note": "staff-credentials / workforce shots"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/tours-run/fin-payroll",
       "product": "workforce",
       "note": "payroll shot"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/(safety|addons/e-signatures)/|app/\\[locale\\]/(safety|documents)/|styles/land/safety\\.css$|public/shots/safety/|lib/marketing/live-shots/generated/safety/)",
       "product": "care",
       "note": "the guardian Safety page and the E-signatures add-on and signing links"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^lib/marketing/content/(docs|ar|ru|schema)/land/safety\\.ts$",
       "product": "care",
       "note": "words of the Safety page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/home/(cap-medical|safety-|day-pickup|hero-lift-pickup)",
       "product": "care",
       "note": "pickup, medical and safety shots on the home page"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/(modules/front-desk-|home/(cap-front-desk|day-kiosk)|lab/frontdesk-)",
       "product": "desk",
       "note": "Front desk shots"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(lib/marketing/live-shots/generated|public/shots)/tours-run/msg-community",
       "product": "community",
       "note": "community shot"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-pay(-|\\.)",
       "product": "pay",
       "note": "the product's own 'by Academorix' artwork"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-studio(-|\\.)",
       "product": "studio"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-sites(-|\\.)",
       "product": "sites"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-shop(-|\\.)",
       "product": "shop"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-showcase(-|\\.)",
       "product": "showcase"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-oversight(-|\\.)",
       "product": "oversight"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-planner(-|\\.)",
       "product": "planner"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-community(-|\\.)",
       "product": "community"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-desk(-|\\.)",
       "product": "desk"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^public/brand/family/(ar/)?(glyph|lockup)-video(-|\\.)",
       "product": "vision"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^(components/land/sections/ai/|app/\\[locale\\]/ai/|components/land/help-chat/|app/api/help/|styles/land/ai\\.css$|lib/marketing/content/(docs|ar|ru|schema)/ai\\.ts$|lib/marketing/content/(docs|ar|ru|schema)/land/ai\\.ts$)",
       "product": "academorix",
       "labels": ["tamo"],
       "note": "the Assistant (/ai) page, the public help chat: AI marketing, stays in the core"
     },
     {
-      "unit": "apps/web",
+      "unit": "apps/landing",
       "match": "^components/land/sections/addons/(email-sender|sms-sender|whatsapp-number)/",
       "product": "academorix",
       "labels": ["notify"],
       "note": "sender-name add-on pages (messages: notify)"
     },
     {
-      "unit": "apps/operator",
+      "unit": "apps/ops",
       "match": "^src/screens/payments\\.tsx$",
       "product": "pay",
       "note": "each academy's Stripe Connect state, application fees and open disputes (read-only)"
     },
     {
-      "unit": "apps/operator",
+      "unit": "apps/ops",
       "match": "^(src/screens/(sign-in|forgot-password|reset-password|access|operators|history|flags|health|jobs|tenants|tenant-detail|subscriptions|invites|support|tickets|verification|ai-spend|ai-feedback|announcements|releases|country-review)\\.tsx|worker/)",
       "product": "platform",
       "note": "the kernel's own Ops screens: sign-in, roster, tenants, plans, support, flags, health, AI spend; the Worker proxy"
     },
     {
-      "unit": "apps/operator",
+      "unit": "apps/ops",
       "match": "^src/lib/(session|step-up|sign-in|passwordless|idle|qr|access|capabilities|history|flag-values|module-flags|lifecycle|go-live|invites|enrol|founding-offer|review|platform|backend|theme|i18n|choice|confirm|filter|picker)(\\.test)?\\.tsx?$",
       "product": "platform",
       "note": "sign-in, session, second factor, tenant lifecycle, flags; appearance, i18n and form primitives"
     },
     {
-      "unit": "apps/operator",
+      "unit": "apps/ops",
       "match": "^src/(ui\\.tsx|styles\\.css)$|^src/components/(academy-state|ai-action|ai-mark|auth-frame|boot-splash|confirm-factor|data-region|detail-drawer|founding-offer|growth-chart|idle-lock|kpi-tiles|module-flags|page-actions|password-field|picker|preferences|segment-chart|spot-illustration|step-up-dialog|tone-chip|two-step-setup|wordmark)\\.tsx$",
       "product": "platform",
       "note": "layout primitives and security dialogs"
@@ -2090,19 +2090,19 @@
       "note": "sign-in and support access"
     },
     {
-      "unit": "apps/studio",
+      "unit": "apps/cms",
       "match": "^schemaTypes/sections/land/coach-studio\\.ts$",
       "product": "studio",
       "note": "Sanity section types of the Coach Studio page"
     },
     {
-      "unit": "apps/studio",
+      "unit": "apps/cms",
       "match": "^schemaTypes/sections/land/oversight\\.ts$",
       "product": "oversight",
       "note": "Sanity section types of the Oversight page"
     },
     {
-      "unit": "apps/studio",
+      "unit": "apps/cms",
       "match": "^schemaTypes/sections/land/safety\\.ts$",
       "product": "care",
       "note": "Sanity section types of the Safety page"
@@ -2425,16 +2425,16 @@
   ],
   "deployUnits": {
     "_note": "Runway files describe DEPLOY units, not services: services/runway.yaml is ONE unit (the Encore app with all services), so a product key can label only these 14 files. Empty key = platform and core (schema rule P1). Keys are written by tools/scripts/product-keys.mjs once the schema takes `product`.",
+    "apps/cms/runway.yaml": "",
     "apps/console/runway.yaml": "",
     "apps/console/src-tauri/runway.yaml": "desk",
     "apps/docs/runway.yaml": "",
+    "apps/landing/runway.yaml": "",
     "apps/mobile/runway.yaml": "",
-    "apps/operator/runway.yaml": "",
+    "apps/ops/runway.yaml": "",
     "apps/oversight/runway.yaml": "oversight",
     "apps/pitch/runway.yaml": "",
     "apps/sites/runway.yaml": "sites",
-    "apps/studio/runway.yaml": "",
-    "apps/web/runway.yaml": "",
     "infra/platform/runway.yaml": "",
     "services/runway.yaml": "",
     "workers/video-analysis/runway.yaml": "vision"

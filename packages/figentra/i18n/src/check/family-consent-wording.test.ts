@@ -256,16 +256,17 @@ describe("the legal pages and web dictionaries on this base agree with the conse
   it("no legal page, legal source or web dictionary keeps the old Ireland hosting wording", () => {
     const sources = [
       ...LEGAL,
-      "apps/web/lib/marketing/content/docs/legal.ts",
-      "apps/web/lib/marketing/content/docs/legal-v1.generated.ts",
+      "apps/landing/lib/marketing/content/docs/legal.ts",
+      "apps/landing/lib/marketing/content/docs/legal-v1.generated.ts",
     ];
     const offenders = sources.filter((f) => IRELAND_HOSTING.test(norm(read(f))));
-    const dir = join(ROOT, "apps/web/public/i18n");
+    const dir = join(ROOT, "apps/landing/public/i18n");
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
       const dict = JSON.parse(readFileSync(join(dir, f), "utf8")) as { strings: object };
       // The keys are the English; a dead key that says the old hosting is a stale claim kept alive.
       for (const english of Object.keys(dict.strings))
-        if (IRELAND_HOSTING.test(english)) offenders.push(`apps/web/public/i18n/${f}: ${english}`);
+        if (IRELAND_HOSTING.test(english))
+          offenders.push(`apps/landing/public/i18n/${f}: ${english}`);
     }
     expect(offenders).toEqual([]);
   });

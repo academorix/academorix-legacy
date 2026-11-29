@@ -7,7 +7,7 @@ is an outside processor:
 | --- | --- | --- | --- |
 | Chatwoot | `https://support.academorix.com` | support chat for console staff and (with consent) guardians in the app | `services/platform/support/chatwoot.ts`, `apps/console/src/lib/chatwoot.ts`, `apps/mobile/app/help/chat.tsx` |
 | GlitchTip | `https://errors.academorix.com` | crash and error reports (Sentry-compatible) | DSNs only: `docs/runbooks/glitchtip-errors.md` |
-| Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/comms/marketing/crm-twenty.ts`, `apps/web/lib/forms/persist.ts` |
+| Twenty | `https://crm.academorix.com` | demo and DPA requests from the website, as a Person + Opportunity | `services/comms/marketing/crm-twenty.ts`, `apps/landing/lib/forms/persist.ts` |
 
 **Nothing changes until you set the values below.** The chat provider is `none`, the CRM flag is
 off, the landing's `CRM_HANDOFF` is unset, and the DSNs are the ones you have today. Values are
@@ -25,7 +25,7 @@ current (Ireland) API for nothing.
 | `ChatwootIdentityValidationToken` | Encore secret | backend (support) | `/services/backend` (`dev`, `staging`, `prod`) | Chatwoot → Settings → Inboxes → the website inbox → Configuration → **Identity validation** → HMAC token |
 | `TwentyApiKey` | Encore secret | backend (marketing) | `/services/backend` (`dev`, `staging`, `prod`) | Twenty → Settings → **APIs & Webhooks** → Create key |
 | `TwentyBaseUrl` | Encore secret holding config (services read no env vars) | backend (marketing) | `/services/backend` (`dev`, `staging`, `prod`) | `https://crm.academorix.com` (https origin, no path) |
-| `CRM_HANDOFF` | landing server value | `apps/web` build | `/ci` (`staging`, `prod`) | `on` only after cutover (unset = off) |
+| `CRM_HANDOFF` | landing server value | `apps/landing` build | `/ci` (`staging`, `prod`) | `on` only after cutover (unset = off) |
 | `EXPO_PUBLIC_CHATWOOT_BASE_URL` | public build value | mobile | `/apps/mobile` (`dev`, `staging`, `prod`) | `https://support.academorix.com` (optional: empty = the server's setting) |
 | `EXPO_PUBLIC_CHATWOOT_WEBSITE_TOKEN` | public build value | mobile | `/apps/mobile` (`dev`, `staging`, `prod`) | the website inbox's token (optional: empty = the server's setting) |
 | `SENTRY_URL` | build value | mobile (source-map upload) | `/apps/mobile` (`dev`, `staging`, `prod`) | `https://errors.academorix.com/` |

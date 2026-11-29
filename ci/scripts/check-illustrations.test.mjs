@@ -105,14 +105,14 @@ test("fails on a listed file that no longer draws", () => {
 
 test("the repository's apps and shared packages pass with the committed allow-list", () => {
   const dirs = [
-    "apps/web/app",
-    "apps/web/components",
-    "apps/web/lib",
+    "apps/landing/app",
+    "apps/landing/components",
+    "apps/landing/lib",
     "apps/console/src",
     "apps/mobile/app",
     "apps/mobile/components",
     "apps/mobile/lib",
-    "apps/operator/src",
+    "apps/ops/src",
     "apps/sites/app",
     "apps/sites/components",
     "apps/sites/lib",

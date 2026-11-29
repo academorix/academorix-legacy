@@ -269,7 +269,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
     expect(corpus.en).toContain("hosted on Google Cloud in Doha, Qatar");
   });
 
-  // The public help corpus is generated from the marketing site's pages (apps/web), whose hosting
+  // The public help corpus is generated from the marketing site's pages (apps/landing), whose hosting
   // words are fixed by ACA-2108. Until that lands and the corpus is regenerated this test is
   it("the public help corpus makes no UAE storage claim", () => {
     const corpus = literals("services/insights/assistant/generated/public-help-corpus.ts");

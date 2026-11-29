@@ -8,7 +8,7 @@ import { test } from "node:test";
  * Badge), never on a bare span. The theme's count look (roles.css, [data-count]) sits after the
  * library's own layer, so it still draws the count on the part.
  */
-const roots = ["../src", "../../operator/src"].map((p) => new URL(p, import.meta.url).pathname);
+const roots = ["../src", "../../ops/src"].map((p) => new URL(p, import.meta.url).pathname);
 
 function* files(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

@@ -21,8 +21,8 @@ esac
 
 case "$target" in
   console) apps=(console) ;;
-  web) apps=(web) ;;
-  all) apps=(console web) ;;
+  web) apps=(landing) ;;
+  all) apps=(console landing) ;;
   *) echo "target must be console, web or all" >&2; exit 1 ;;
 esac
 

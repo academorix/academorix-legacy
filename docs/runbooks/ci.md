@@ -69,7 +69,7 @@ scripts themselves.
    scans, support ops jobs, config sentinel, consent and video-consent text, help corpus, the lib secret /
    error-code / provider-mode / env-config scans) run on any backend change;
 3. **data read at run time outside `services/`** (`READS`): a change under `packages/figentra/i18n/locales/`,
-   `docs/domain-connect/`, `tests/e2e/preview/support/`, `apps/web/lib/marketing/` (the public help corpus),
+   `docs/domain-connect/`, `tests/e2e/preview/support/`, `apps/landing/lib/marketing/` (the public help corpus),
    `apps/` or `packages/` runs the tests that read it, even with no backend change. A guard test fails when a
    test starts reading the file system beyond its folder without being listed;
 4. **imports**, at any depth: a file importing (static, re-export, side-effect or dynamic) an affected file is
@@ -332,7 +332,7 @@ Each member's `lint` or `build` calls the ones it needs, so the gates above run 
 `open-next.config.ts` (the web apps) and `tests/e2e/playwright.config.ts`. The platform's `wrangler-config` check (listed under `checks.standard` in the console and web manifests) validates the wrangler file against the member's manifest; like the other manifest checks it runs only through `pnpm ci:gate`. There is no `lighthouserc.json` any more. What only CI reads lives in the member's
 `figentra.yaml` under `checks.config`: `size` (the console's total and largest-chunk budgets, brotli, size-limit;
 `apps/console/figentra.yaml`), `a11y` (package `@academorix/e2e`, the `a11y` and `a11y-rtl` Playwright projects over
-`/sign-in`, `/sign-up` and `/forgot-password`) and `lighthouse` (`apps/web/figentra.yaml`; its comment says it is not
+`/sign-in`, `/sign-up` and `/forgot-password`) and `lighthouse` (`apps/landing/figentra.yaml`; its comment says it is not
 yet listed under `standard`, and the package script `lighthouse` does not exist). The initial-load budget is not
 there: it stays in the script, run by `build`. Because `ci.yml` stops the platform gate at `figentra validate`, the
 `size`, `a11y` and `lighthouse` checks of the manifests run only by hand through `pnpm ci:gate`.
@@ -528,8 +528,8 @@ If the deploy job's `if:` uses `always()` or `!cancelled()` (to run past a skipp
 ## Content import (the landing's Sanity dataset)
 
 The landing reads every word from Sanity (project `8h1qe8ww`, dataset `production`); the repo's content under
-`apps/web/lib/marketing/content/` is the snapshot the seed turns into change sets
-(`pnpm --filter @academorix/studio seed` writes `apps/studio/seed/change-*.ndjson`; the files are not committed).
+`apps/landing/lib/marketing/content/` is the snapshot the seed turns into change sets
+(`pnpm --filter @academorix/cms seed` writes `apps/cms/seed/change-*.ndjson`; the files are not committed).
 Writing to the dataset is a deploy, so it runs only through `.github/workflows/content-import.yml` (ACA-2108):
 
 1. Actions → content-import → Run workflow, branch `main`, input `file` = the change set's file name (for example
@@ -554,4 +554,4 @@ one to a dataset), set by the owner through Infisical and the repository's sync 
 
 Import `change-legal-v1.ndjson` before `change-founding-v1.ndjson`: both replace `page-pricing` and its twins, and the
 reverse order brings back the pricing page from before the founding offer. Or regenerate the founding set with
-`pnpm --filter @academorix/studio seed` after ACA-2108 lands. The full note is in `apps/studio/README.md`.
+`pnpm --filter @academorix/cms seed` after ACA-2108 lands. The full note is in `apps/cms/README.md`.

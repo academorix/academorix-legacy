@@ -19,7 +19,7 @@ const noop = () => () => {};
 
 /**
  * Light / Dark / System as one segment (C3) across the sidebar foot, ported from the landing's
- * switch (apps/web `components/land/shell/theme-switch.tsx`): a labelled radio group with a visible
+ * switch (apps/landing `components/land/shell/theme-switch.tsx`): a labelled radio group with a visible
  * word on each choice, so the choice is never shown by colour or an icon alone. Nothing is marked as
  * chosen until mounted, so the server and the first client render agree. Arrow keys move the choice
  * (mirrored right to left), Home and End jump to the ends; one item is in the tab order.

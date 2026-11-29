@@ -366,7 +366,7 @@ test("the allow-list applies under a partial --root, read against the console's 
 });
 
 test("outside the console's src (the Ops console) there is no allow-list", () => {
-  const ops = fileURLToPath(new URL("../../operator/src", import.meta.url));
+  const ops = fileURLToPath(new URL("../../ops/src", import.meta.url));
   assert.deepEqual(allowScope(ops), { allow: [], base: ops });
   // a sibling folder whose name starts like src is not inside it
   assert.deepEqual(allowScope(`${CONSOLE_SRC}-x`).allow, []);

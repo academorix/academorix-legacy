@@ -61,14 +61,14 @@ before(() => {
   bin = join(tmp, "bin");
   mkdirSync(join(repo, "tools/scripts"), { recursive: true });
   copyFileSync(script, join(repo, "tools/scripts/deploy-frontends.sh"));
-  for (const app of ["console", "operator", "web", "docs", "sites"]) {
+  for (const app of ["console", "ops", "landing", "docs", "sites"]) {
     mkdirSync(join(repo, "apps", app), { recursive: true });
     writeFileSync(join(repo, "apps", app, "wrangler.jsonc"), "{}\n");
   }
-  for (const app of ["web", "docs", "sites"])
+  for (const app of ["landing", "docs", "sites"])
     writeFileSync(join(repo, "apps", app, "next-env.d.ts"), "// type reference\n");
-  mkdirSync(join(repo, "apps/web/public/i18n"), { recursive: true });
-  writeFileSync(join(repo, "apps/web/public/i18n/en.json"), "{}\n");
+  mkdirSync(join(repo, "apps/landing/public/i18n"), { recursive: true });
+  writeFileSync(join(repo, "apps/landing/public/i18n/en.json"), "{}\n");
   mkdirSync(join(tmp, "hooks"));
   git("init", "--quiet");
   git("config", "core.hooksPath", join(tmp, "hooks"));
@@ -115,20 +115,20 @@ test("all pass: every step reports rc=0 and the script exits 0", () => {
   for (const step of ["console", "operator", "landing", "help centre", "host routes"])
     assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
   assert.match(out, /^== summary \(staging, [0-9a-f]+\): rc=0$/m);
-  assert.match(calls, /^web pnpm exec opennextjs-cloudflare deploy --env staging$/m);
+  assert.match(calls, /^landing pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
 });
 
 test("landing over its size budget: the help centre still deploys, rc is non-zero", () => {
   const { rc, out, calls } = deploy(
     ["staging", "all"],
-    "node tools/scripts/check-worker-size\\.mjs apps/web$",
+    "node tools/scripts/check-worker-size\\.mjs apps/landing$",
   );
   assert.equal(rc, 1, out);
   assert.match(out, /== landing: STOPPED — the Worker is over its size budget\./);
   // The landing stops at its own check: no smoke, no upload.
   assert.doesNotMatch(calls, /@academorix\/web smoke:cf/);
-  assert.doesNotMatch(calls, /^web pnpm exec opennextjs-cloudflare deploy/m);
+  assert.doesNotMatch(calls, /^landing pnpm exec opennextjs-cloudflare deploy/m);
   // Every other step ran to its end.
   assert.match(calls, /@academorix\/docs smoke:cf/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
@@ -140,7 +140,7 @@ test("landing over its size budget: the help centre still deploys, rc is non-zer
 });
 
 test("the academy websites are their own step: a landing failure does not reach them", () => {
-  const { rc, out, calls } = deploy(["staging", "sites"], "check-worker-size\\.mjs apps/web$");
+  const { rc, out, calls } = deploy(["staging", "sites"], "check-worker-size\\.mjs apps/landing$");
   assert.equal(rc, 0, out);
   assert.match(calls, /^sites pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "sites", 0), out);
@@ -148,9 +148,9 @@ test("the academy websites are their own step: a landing failure does not reach 
 });
 
 test("a step stops at its own first failure: a failed landing build is never size-checked", () => {
-  const { rc, out, calls } = deploy(["staging", "all"], "@academorix/web build:cf$");
+  const { rc, out, calls } = deploy(["staging", "all"], "@academorix/landing build:cf$");
   assert.equal(rc, 1, out);
-  assert.doesNotMatch(calls, /check-worker-size\.mjs apps\/web/);
+  assert.doesNotMatch(calls, /check-worker-size\.mjs apps\/landing/);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 0), out);
@@ -160,8 +160,8 @@ test("a failed console no longer stops the ops console, landing and help centre"
   const { rc, out, calls } = deploy(["staging", "all"], "@academorix/console build$");
   assert.equal(rc, 1, out);
   assert.doesNotMatch(calls, /^console pnpm exec wrangler deploy/m);
-  assert.match(calls, /^operator pnpm exec wrangler deploy --env staging$/m);
-  assert.match(calls, /^web pnpm exec opennextjs-cloudflare deploy --env staging$/m);
+  assert.match(calls, /^ops pnpm exec wrangler deploy --env staging$/m);
+  assert.match(calls, /^landing pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.match(calls, /^docs pnpm exec opennextjs-cloudflare deploy --env staging$/m);
   assert.ok(summary(out, "console", 1), out);
   for (const step of ["operator", "landing", "help centre", "host routes"])
@@ -169,7 +169,7 @@ test("a failed console no longer stops the ops console, landing and help centre"
 });
 
 test("two failures: both reported, every other step still runs", () => {
-  const { rc, out } = deploy(["staging", "all"], "check-worker-size\\.mjs apps/(web|docs)$");
+  const { rc, out } = deploy(["staging", "all"], "check-worker-size\\.mjs apps/(landing|docs)$");
   assert.equal(rc, 1, out);
   assert.ok(summary(out, "landing", 1), out);
   assert.ok(summary(out, "help centre", 1), out);
@@ -178,14 +178,14 @@ test("two failures: both reported, every other step still runs", () => {
 });
 
 test("a failed landing build leaves a clean tree: the next staging sites run deploys", () => {
-  const rewritten = ["apps/web/next-env.d.ts", "apps/web/public/i18n/en.json"];
-  const first = deploy(["staging", "web"], "@academorix/web build:cf$", {
-    STUB_DIRTY: "@academorix/web build:cf$",
+  const rewritten = ["apps/landing/next-env.d.ts", "apps/landing/public/i18n/en.json"];
+  const first = deploy(["staging", "web"], "@academorix/landing build:cf$", {
+    STUB_DIRTY: "@academorix/landing build:cf$",
     STUB_DIRTY_FILES: rewritten.map((f) => join(repo, f)).join(" "),
   });
   assert.equal(first.rc, 1, first.out);
   assert.ok(summary(first.out, "landing", 1), first.out);
-  assert.doesNotMatch(first.calls, /check-worker-size\.mjs apps\/web/);
+  assert.doesNotMatch(first.calls, /check-worker-size\.mjs apps\/landing/);
   // The build did rewrite the files; the failed step put them back.
   assert.equal(git("status", "--porcelain", "--untracked-files=no"), "");
   const second = deploy(["staging", "sites"]);

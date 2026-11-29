@@ -97,9 +97,9 @@ test("baselined sites pass; growth fails; a shrunk file asks for a lower baselin
 test("the repository's own baseline matches the tree", () => {
   const dirs = [
     "apps/console/src",
-    "apps/operator/src",
-    "apps/web/app",
-    "apps/web/components",
+    "apps/ops/src",
+    "apps/landing/app",
+    "apps/landing/components",
     "apps/sites/app",
     "apps/sites/components",
   ].map((d) => join(repo, d));

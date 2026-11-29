@@ -80,7 +80,7 @@ test("git: force-push to main, bulk staging and never-stage paths", () => {
     "git add .agents/bin/x.sh",
     "git add .mcp.json",
     "git add services/encore.app",
-    "git add apps/web/next-env.d.ts",
+    "git add apps/landing/next-env.d.ts",
     "git -C /Users/me/Projects/academorix add apps/mobile/uniwind-types.d.ts",
     "git commit -am wip",
     "git clean -fd",

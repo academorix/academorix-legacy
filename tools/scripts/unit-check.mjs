@@ -9,7 +9,7 @@
 //   node tools/scripts/unit-check.mjs                    the table, report-only
 //   node tools/scripts/unit-check.mjs --format json      the same facts as one JSON document
 //   node tools/scripts/unit-check.mjs --kind service     one kind (service, app, worker)
-//   node tools/scripts/unit-check.mjs --unit apps/web    one unit, every rule listed
+//   node tools/scripts/unit-check.mjs --unit apps/landing    one unit, every rule listed
 //   node tools/scripts/unit-check.mjs --strict           exit 1 if any scored rule fails
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

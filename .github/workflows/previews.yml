@@ -65,7 +65,7 @@ jobs:
           {
             # The console preview is the review link for any change but docs and notes.
             if grep -qvE '^(docs/|\.claude/)|\.md$' <<<"$files"; then echo "console=true"; else echo "console=false"; fi
-            echo "web=$(has '^(apps/web/|packages/|pnpm-lock\.yaml$)')"
+            echo "web=$(has '^(apps/landing/|packages/|pnpm-lock\.yaml$)')"
             echo "mobile=$(has '^apps/mobile/')"
             # Native: config, plugins, native modules or dependencies. An update can't carry these.
             echo "mobile_native=$(has '^apps/mobile/(app\.json|app\.config\.ts|eas\.json|package\.json|modules/|plugins/|ios/|android/)')"

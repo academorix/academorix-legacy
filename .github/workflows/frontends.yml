@@ -47,9 +47,9 @@ on:
     branches: [main, integrate/launch]
     paths:
       - apps/console/**
-      - apps/web/**
+      - apps/landing/**
       - apps/docs/**
-      - apps/operator/**
+      - apps/ops/**
       - apps/sites/**
       - packages/**
       - pnpm-lock.yaml

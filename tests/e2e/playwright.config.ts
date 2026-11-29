@@ -10,7 +10,7 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *   console         apps/console — a fresh `vite build` served by `vite preview` on :4200
  *                   (or `vite dev` on :4201 with E2E_CONSOLE_DEV=1, for a fast local loop)
  *   console-mobile  the same build at 375px — the smoke pass over key pages
- *   landing         apps/web — `next build` + `next start` on :4100, built into its own
+ *   landing         apps/landing — `next build` + `next start` on :4100, built into its own
  *                   dist dir (.next-e2e) so it never collides with a running `next dev`
  *
  * The console talks to the REAL local API (development default: http://localhost:4000), so
@@ -89,8 +89,8 @@ const consoleServer = {
 const landingServer = {
   command: timedBuild(
     "landing",
-    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next build`,
-    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next start -p ${LANDING_PORT}`,
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/landing exec next build`,
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/landing exec next start -p ${LANDING_PORT}`,
   ),
   url: LANDING_URL,
   reuseExistingServer: !CI,

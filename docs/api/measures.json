@@ -16,6 +16,11 @@
    "asUnknownAs": 102
   },
   "workspaces": {
+   "apps/cms": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 5
+   },
    "apps/console": {
     "asAny": 0,
     "asNever": 75,
@@ -31,12 +36,17 @@
     "asNever": 0,
     "asUnknownAs": 0
    },
+   "apps/landing": {
+    "asAny": 3,
+    "asNever": 5,
+    "asUnknownAs": 26
+   },
    "apps/mobile": {
     "asAny": 2,
     "asNever": 27,
     "asUnknownAs": 6
    },
-   "apps/operator": {
+   "apps/ops": {
     "asAny": 0,
     "asNever": 3,
     "asUnknownAs": 0
@@ -55,16 +65,6 @@
     "asAny": 1,
     "asNever": 3,
     "asUnknownAs": 12
-   },
-   "apps/studio": {
-    "asAny": 0,
-    "asNever": 0,
-    "asUnknownAs": 5
-   },
-   "apps/web": {
-    "asAny": 3,
-    "asNever": 5,
-    "asUnknownAs": 26
    },
    "packages/academorix/api": {
     "asAny": 0,

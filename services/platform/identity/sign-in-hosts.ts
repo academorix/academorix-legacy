@@ -26,7 +26,7 @@ const LOCAL_ORIGINS = [
   "http://localhost:4200", // e2e: console `vite preview` (tests/e2e)
   "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
   "http://localhost:3000",
-  "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
+  "http://localhost:3300", // ops console dev server (apps/ops, ADR-0015)
   "http://localhost:8081",
 ];
 

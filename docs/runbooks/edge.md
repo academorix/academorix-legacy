@@ -257,8 +257,8 @@ For each row: the app Worker, then the DNS name.
    **no production host is detached until all four staging hosts have been done and these notes are
    in the hand-over.**
 9. After the fourth host, open the follow-up change in the repository (the owner does not edit
-   files): the four `custom_domain` entries out of the `env.staging` blocks of `apps/web`,
-   `apps/console`, `apps/operator` and `apps/docs` (`wrangler.jsonc`), the four hosts out of
+   files): the four `custom_domain` entries out of the `env.staging` blocks of `apps/landing`,
+   `apps/console`, `apps/ops` and `apps/docs` (`wrangler.jsonc`), the four hosts out of
    `DETACH_PENDING.staging`, and the two tests that read those entries
    (`apps/docs/scripts/edge.test.mjs`, the app-host count in `apps/edge/src/edge.test.ts`). Merge it
    before any of the four apps deploys again.

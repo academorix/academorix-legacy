@@ -192,9 +192,13 @@ test("a packages map passed in is used as given", () => {
 
 test("the real tree: the landing's closure holds its brand and theming packages", () => {
   const packages = workspacePackages(repo);
-  assert.equal(packages.get("@academorix/web")?.dir, "apps/web");
-  const r = deriveTriggers(repo, { version: 2, paths: { own: ["apps/web"], extra: [] } }, packages);
-  assert.equal(r.globs[0], "apps/web/**");
+  assert.equal(packages.get("@academorix/landing")?.dir, "apps/landing");
+  const r = deriveTriggers(
+    repo,
+    { version: 2, paths: { own: ["apps/landing"], extra: [] } },
+    packages,
+  );
+  assert.equal(r.globs[0], "apps/landing/**");
   assert.ok(r.globs.includes("packages/academorix/brand/**"));
   assert.ok(r.globs.includes("packages/figentra/theming/**"));
   assert.ok(!r.globs.includes("apps/console/**"), "an app is not a dependency of another app");

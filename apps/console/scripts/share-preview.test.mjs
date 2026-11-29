@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Backlog 11.2: console-bound invite, QR, pay and sign links land in the console SPA (academy
- * family invites are `/join/<token>` on apps/web, covered by its join-route test). Crawlers and chat
+ * family invites are `/join/<token>` on apps/landing, covered by its join-route test). Crawlers and chat
  * apps fetch that URL without running JS, so what they see is the static shell in index.html.
  * It must stay the academy-neutral brand card: generic title, noindex, no per-link content,
  * and no Worker that rewrites the HTML per request (which could leak a child's name, an
@@ -53,7 +53,7 @@ test("no console route is indexable on any host, and robots.txt disallows everyt
     assert.ok(PUBLIC_META[route], route);
     assert.equal("index" in PUBLIC_META[route], false, route);
   }
-  for (const app of ["..", "../../operator"]) {
+  for (const app of ["..", "../../ops"]) {
     const robots = readFileSync(new URL(`${app}/public/robots.txt`, import.meta.url), "utf8");
     const rules = robots.split("\n").filter((l) => l.trim() && !l.startsWith("#"));
     assert.deepEqual(rules, ["User-agent: *", "Disallow: /"], app);
@@ -70,6 +70,6 @@ test("every console and operator answer carries X-Robots-Tag: noindex (review C4
     /for \(const \[k, v\] of Object\.entries\(SECURITY_HEADERS\)\) out\.headers\.set\(k, v\)/,
   );
   // The operator app's pages are static assets: the header comes from public/_headers.
-  const headers = readFileSync(new URL("../../operator/public/_headers", import.meta.url), "utf8");
+  const headers = readFileSync(new URL("../../ops/public/_headers", import.meta.url), "utf8");
   assert.match(headers, /^\/\*\n  X-Robots-Tag: noindex, nofollow$/m);
 });

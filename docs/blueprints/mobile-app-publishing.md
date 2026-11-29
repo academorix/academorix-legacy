@@ -158,8 +158,8 @@ bumped together. It is not recorded whether the remote counter advances for `--l
 
 | Platform | Config | Served file |
 | --- | --- | --- |
-| iOS | `ios.associatedDomains`: `applinks:<DOMAIN>` and `webcredentials:<DOMAIN>` (the second is for passkeys) | `/.well-known/apple-app-site-association`, route `apps/web/app/.well-known/apple-app-site-association/route.ts`, appID `<APPLE_TEAM_ID>.<BUNDLE_ID>` |
-| Android | `android.intentFilters` with `autoVerify: true`, one `data` entry per host and path prefix | `/.well-known/assetlinks.json`, route `apps/web/app/.well-known/assetlinks.json/route.ts`, built from env `ANDROID_CERT_SHA256` |
+| iOS | `ios.associatedDomains`: `applinks:<DOMAIN>` and `webcredentials:<DOMAIN>` (the second is for passkeys) | `/.well-known/apple-app-site-association`, route `apps/landing/app/.well-known/apple-app-site-association/route.ts`, appID `<APPLE_TEAM_ID>.<BUNDLE_ID>` |
+| Android | `android.intentFilters` with `autoVerify: true`, one `data` entry per host and path prefix | `/.well-known/assetlinks.json`, route `apps/landing/app/.well-known/assetlinks.json/route.ts`, built from env `ANDROID_CERT_SHA256` |
 
 Rules learned:
 

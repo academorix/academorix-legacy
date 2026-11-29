@@ -83,9 +83,9 @@ public/  assets/
 
 | Today | Becomes | Why |
 |---|---|---|
-| `apps/operator` | `apps/ops` | it is called "Ops" everywhere: the ADR, the host name and the screens |
-| `apps/studio` | `apps/cms` | it is the Sanity content editor; "Studio" means Coach Studio about 1,800 times |
-| `apps/web` | `apps/landing` | the OS name for the marketing site |
+| `apps/ops` | `apps/ops` | it is called "Ops" everywhere: the ADR, the host name and the screens |
+| `apps/cms` | `apps/cms` | it is the Sanity content editor; "Studio" means Coach Studio about 1,800 times |
+| `apps/landing` | `apps/landing` | the OS name for the marketing site |
 | `apps/console`, `mobile`, `oversight`, `sites`, `pitch`, `docs` | unchanged | they already match |
 
 Package names follow the folder (`@academorix/ops`). Workers, hosts and cookies keep their live names until a

@@ -77,7 +77,7 @@ order). Read `docs/HANDOVER.md` §7 and `.opencode/rules/git-and-prs.md` first.
    Then the coordinator runs `/linear-sync`.
 
 Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`,
-`apps/web/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`. `pnpm install` in a worktree resets the
+`apps/landing/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`. `pnpm install` in a worktree resets the
 licensed-package symlinks — re-run the link step of `/Users/akouta/Projects/academorix/.agents/bin/worktree-deps.sh`;
 offline installs need `--ignore-scripts`.
 

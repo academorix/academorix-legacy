@@ -54,7 +54,7 @@ const NEVER_STAGE = [
   /^\.mcp\.json$/,
   /^services\/encore\.app$/,
   /^services\/\.secrets\.local\.cue$/,
-  /^apps\/web\/next-env\.d\.ts$/,
+  /^apps\/landing\/next-env\.d\.ts$/,
   /^apps\/mobile\/uniwind-types\.d\.ts$/,
 ];
 

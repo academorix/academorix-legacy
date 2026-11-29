@@ -72,7 +72,7 @@ control). A step whose fixed port is taken fails with the port named
 the machine's database cluster: run it alone, and rerun a failing file on its own
 (`cd services && encore test <dir>/<file>.test.ts`) before calling a failure real.
 
-**Google Fonts offline.** `apps/web/components/site/fonts.ts` loads nine `next/font/google`
+**Google Fonts offline.** `apps/landing/components/site/fonts.ts` loads nine `next/font/google`
 families at build time, and this machine's route to `fonts.googleapis.com` is flaky (one family
 timing out fails the build). Every web build in `ci:local` therefore runs under
 `node tools/ci/google-fonts-mock.cjs --run -- <command>`: it derives the exact stylesheet URLs from
@@ -86,7 +86,7 @@ pointing at it. Any local web build can use it, e.g. the staging Worker build:
 ACADEMORIX_APP_ENV=staging ACADEMORIX_API_URL=https://staging.api.academorix.com \
 NEXT_PUBLIC_SITE_URL=https://staging.academorix.com NEXT_PUBLIC_CONSOLE_URL=https://staging.console.academorix.com \
 NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
-node tools/ci/google-fonts-mock.cjs --run -- pnpm --filter @academorix/web build:cf
+node tools/ci/google-fonts-mock.cjs --run -- pnpm --filter @academorix/landing build:cf
 ```
 
 `CI_LOCAL_FONTS=live pnpm ci:local …` builds against Google instead; delete the cache folder to
@@ -362,11 +362,11 @@ Not built yet; the demo-world generator is shaped for it:
 1. **Backend.** Link the app to Encore Cloud once (`cd services && encore app link`), pick AWS
    `me-central-1`, sync the secrets, then push to the branch Encore Cloud builds for staging. Check
    build and rollout in the Encore Cloud dashboard; verify with the health endpoint and a sign-up.
-2. **CMS.** Create the `staging` dataset and import content (`apps/studio` import scripts).
+2. **CMS.** Create the `staging` dataset and import content (`apps/cms` import scripts).
 3. **Console.** Build with the strict staging env, then deploy the staging Worker:
    `pnpm --filter @academorix/console build:staging` then `wrangler deploy --env staging`
    (run from `apps/console`). The build refuses to run without `VITE_API_URL`. CI does this on every push to `main`.
-4. **Landing.** `pnpm --filter @academorix/web build:cf` with the staging env, then `wrangler deploy --env staging` (CI does this on push to `main`).
+4. **Landing.** `pnpm --filter @academorix/landing build:cf` with the staging env, then `wrangler deploy --env staging` (CI does this on push to `main`).
 5. **Mobile.** `eas build --platform android --profile preview` (iOS needs the Apple Developer account).
 
 ## Manual deploy (Actions down)
@@ -383,7 +383,7 @@ unreachable (fix the machine's DNS — 1.1.1.1 / 8.8.8.8 — rather than buildin
 for a human to fill. The manual equivalent for the console is below.
 
 **Worker smoke run (landing and academy websites).** Between the build and the deploy the script
-runs `pnpm --filter @academorix/web smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is
+runs `pnpm --filter @academorix/landing smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is
 started under local workerd (`wrangler dev`, no network, nothing deployed), a few pages are
 fetched, and the deploy stops if one does not answer (`tools/scripts/worker-smoke.mjs`). To check
 by hand before a release: `build:cf`, then `smoke:cf`, for each app. `SKIP_WORKER_SMOKE=1` skips
@@ -404,7 +404,7 @@ cd apps/console && infisical run --silent --env=staging --path=/ci -- pnpm exec 
   PostHog off (`VITE_GOOGLE_CLIENT_ID` / `VITE_POSTHOG_*` are set by CI); the Google buttons work.
 - Worker `academorix-console-staging`; uploading ~420 assets takes ~3 minutes.
 
-**Landing (`apps/web`).** `next/font` fetches Google Fonts at build time. If `fonts.googleapis.com`
+**Landing (`apps/landing`).** `next/font` fetches Google Fonts at build time. If `fonts.googleapis.com`
 is unreachable the script stops: a webpack build with mocked fonts (#120, reverted) deployed a Worker
 that answered 500. On 2026-10-14 the cause was the ISP's DNS handing out unreachable Google addresses;
 DNS 1.1.1.1 / 8.8.8.8 fixed it.

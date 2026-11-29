@@ -110,7 +110,7 @@ Known doc drift to fix while automating (do not trust these without checking):
 9. **Export compliance.** `ios.config.usesNonExemptEncryption: false` in `app.json`. If App Store
    Connect still shows "Missing Compliance", answer "None of the algorithms mentioned above" (HTTPS only).
 10. **Universal links / passkeys.** `associatedDomains: applinks:academorix.com`,
-    `webcredentials:academorix.com`. The AASA file is served by `apps/web/app/.well-known/
+    `webcredentials:academorix.com`. The AASA file is served by `apps/landing/app/.well-known/
     apple-app-site-association/route.ts` with appID `X9L33G82W3.app.academorix.mobile`, paths
     `/s/*`, `/ar/s/*`, `/auth/magic*`, `/join/*`, `/pay/inv_*`, `/documents/sign/*` (verified in the route and live, 2026-10-25). Must be HTTPS, JSON, no
     redirect. Apple caches via CDN for up to a day. Identity's `passkeyRpId` must be `academorix.com`.
@@ -143,7 +143,7 @@ Known doc drift to fix while automating (do not trust these without checking):
    Notifications) after the owner regains Firebase access (the logged-in CLI account sees no
    projects, REMAINING-TASKS 18.6-18.7).
 7. **App Links.** `intent-filter` with `autoVerify` for `academorix.com` `/s/`, `/ar/s/`,
-   `/auth/magic`. `assetlinks.json` is served by `apps/web/app/.well-known/assetlinks.json/route.ts`
+   `/auth/magic`. `assetlinks.json` is served by `apps/landing/app/.well-known/assetlinks.json/route.ts`
    from env `ANDROID_CERT_SHA256` (comma-separated SHA-256: the **Play App Signing** key and the
    **EAS upload** key; both public). **Pending:** set it once Play shows the app-signing fingerprint
    (Play Console, Test and release, App integrity) and read the upload fingerprint from
@@ -569,7 +569,7 @@ apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --deri
 | Version bump | changeset or script that edits `app.json` + `store.config.json` together (keep in lockstep, add a CI check) | manual |
 | OTA staging | `staging.yml` update jobs | exists (manual trigger) |
 | OTA production | `eas update` in a workflow with approval | manual command |
-| AASA / assetlinks | served by `apps/web` routes; set `ANDROID_CERT_SHA256` env once | assetlinks env pending |
+| AASA / assetlinks | served by `apps/landing` routes; set `ANDROID_CERT_SHA256` env once | assetlinks env pending |
 | Credentials (certs, profiles, keystore) | EAS-managed; interactive only on rotation | keep managed |
 
 ### 6.2 What `release.yml` automates today

@@ -18,8 +18,8 @@ products:
 # Explicit enrollment: an un-enrolled figentra.yaml is a validation error.
 sources:
   - apps/console # kind-web-app (Vite SPA on Workers static assets)
-  - apps/web # kind-web-nextjs (OpenNext on Workers)
-  - apps/studio # kind-sanity-studio
+  - apps/landing # kind-web-nextjs (OpenNext on Workers)
+  - apps/cms # kind-sanity-studio
   - apps/pitch # kind-docs-site (static deck on Workers static assets)
   - services # kind-encore-app (verify-only until Wave 3; backend.yml still deploys it)
 

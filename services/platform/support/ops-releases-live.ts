@@ -398,7 +398,7 @@ const WORKER_SUFFIX: Record<HostSet, string> = {
   local: "-dev",
 };
 
-/** Pure: this environment's Worker script names (apps/console + apps/web wrangler.jsonc). */
+/** Pure: this environment's Worker script names (apps/console + apps/landing wrangler.jsonc). */
 export function webWorkers(hosts: HostSet): { name: "console" | "landing"; script: string }[] {
   const s = WORKER_SUFFIX[hosts];
   return [

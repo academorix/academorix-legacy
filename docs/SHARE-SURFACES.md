@@ -9,17 +9,17 @@ the source of truth. Later items build on this table: 11.3 (OG factory), 11.6 (u
 reset, magic) shows the brand card only: generic title, no child name, amount or document title,
 `noindex`. Only `/s/<token>` carries personal content, because the owner chose to share it.
 
-Hosts: web = `academorix.com` (Next.js on Workers, `apps/web`), console = `console.academorix.com`
+Hosts: web = `academorix.com` (Next.js on Workers, `apps/landing`), console = `console.academorix.com`
 (Vite SPA, static shell, `apps/console/index.html`), api = `api.academorix.com` (Encore).
 
 ## Public marketing (indexable)
 
 | Surface                   | URL                                                                                                                                    | Audience       | Preview may show                                    | Source                                 |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------- | -------------------------------------- |
-| Landing + marketing pages | `/`, `/{ar,ru}/…` (features, pricing, solutions, sports, safety, trust, ai, about, careers, contact, demo, families, legal, resources) | anyone, search | page title, description, per-page `opengraph-image` | `apps/web/app/[locale]/*`              |
-| Sitemap, robots           | `/sitemap.xml`, `/robots.txt`                                                                                                          | crawlers       | n/a                                                 | `apps/web/app/sitemap.ts`, `robots.ts` |
-| App download              | `/download`                                                                                                                            | prospects      | brand card, store badges                            | `apps/web/app/[locale]/download`       |
-| App store listings        | `NEXT_PUBLIC_APP_STORE_URL`, `NEXT_PUBLIC_PLAY_STORE_URL`                                                                              | anyone         | whatever the store shows (11.16)                    | `apps/web/lib/marketing/site.ts`       |
+| Landing + marketing pages | `/`, `/{ar,ru}/…` (features, pricing, solutions, sports, safety, trust, ai, about, careers, contact, demo, families, legal, resources) | anyone, search | page title, description, per-page `opengraph-image` | `apps/landing/app/[locale]/*`              |
+| Sitemap, robots           | `/sitemap.xml`, `/robots.txt`                                                                                                          | crawlers       | n/a                                                 | `apps/landing/app/sitemap.ts`, `robots.ts` |
+| App download              | `/download`                                                                                                                            | prospects      | brand card, store badges                            | `apps/landing/app/[locale]/download`       |
+| App store listings        | `NEXT_PUBLIC_APP_STORE_URL`, `NEXT_PUBLIC_PLAY_STORE_URL`                                                                              | anyone         | whatever the store shows (11.16)                    | `apps/landing/lib/marketing/site.ts`       |
 | Status page               | `status.academorix.com`                                                                                                                | anyone         | provider's                                          | `site.ts` `STATUS_URL`                 |
 
 ## Academy websites (indexable unless the academy turns it off)
@@ -47,16 +47,16 @@ No `WebSite` `SearchAction` is emitted on either host: neither has a search endp
 
 | Surface                            | URL                                            | Audience                                    | Preview may show                                                                                                                                                                                                | Source                                                                                                                                                              |
 | ---------------------------------- | ---------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Player card / award / goal / match | `/s/<token>`, `/ar/s/<token>`, `/ru/s/<token>` | whoever the guardian or athlete sends it to | minor: first name + last initial, achievement, sport, academy name, date. Never photo, surname, branch or place. `noindex`; expires (default TTL, max 90 days) or is revoked, then a generic "unavailable" card | `apps/web/components/share/share-route.tsx`, `services/coaching/development/api-shares.ts` (`POST /development/shares`, revoke, public `GET /public/shares/:token`) |
+| Player card / award / goal / match | `/s/<token>`, `/ar/s/<token>`, `/ru/s/<token>` | whoever the guardian or athlete sends it to | minor: first name + last initial, achievement, sport, academy name, date. Never photo, surname, branch or place. `noindex`; expires (default TTL, max 90 days) or is revoked, then a generic "unavailable" card | `apps/landing/components/share/share-route.tsx`, `services/coaching/development/api-shares.ts` (`POST /development/shares`, revoke, public `GET /public/shares/:token`) |
 
 ## Invites, sign-in and account links (one recipient)
 
 | Surface                                        | URL                                                                                  | Audience             | Preview may show                                                                                                                                               | Source                                                                                                              |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Family invite (email)                          | `<site>/join/<token>`                                                                | one guardian         | generic "open in the app" page (`/join/[token]`, never resolves the token), download card, `noindex`; in the app the API preview returns academy name + masked email only | `services/academy/people/invites.ts` (`GET /people/invites/preview/:token`), `apps/web/components/join/join-route.tsx`, `apps/web/scripts/join-route.test.mjs` |
+| Family invite (email)                          | `<site>/join/<token>`                                                                | one guardian         | generic "open in the app" page (`/join/[token]`, never resolves the token), download card, `noindex`; in the app the API preview returns academy name + masked email only | `services/academy/people/invites.ts` (`GET /people/invites/preview/:token`), `apps/landing/components/join/join-route.tsx`, `apps/landing/scripts/join-route.test.mjs` |
 | Academy join link (staff "share your academy") | `<site>/join/<academy-slug>` (same host as invites)                                  | prospective families | the same generic `/join` page; slug placeholder until a real public join page exists                                                                                | `apps/mobile/app/share-academy.tsx`                                                                                 |
 | Staff invite                                   | `<console>/invite/accept?token=`                                                     | one staff member     | console shell brand card (academy branding only after load, as a hint)                                                                                         | `services/platform/iam/invites.ts`, `apps/console/src/lib/invite-flow.ts`                                           |
-| Magic sign-in                                  | `<site>/auth/magic?token=` (app opens it)                                            | one account          | web page, `noindex`                                                                                                                                            | `apps/web/app/[locale]/auth/magic`                                                                                  |
+| Magic sign-in                                  | `<site>/auth/magic?token=` (app opens it)                                            | one account          | web page, `noindex`                                                                                                                                            | `apps/landing/app/[locale]/auth/magic`                                                                                  |
 | Verify email, reset password                   | `<api>/api/auth/verify-email`, `<console>/reset-password?token=`, `/forgot-password` | one account          | console shell brand card                                                                                                                                       | `packages/academorix/emails`                                                                                        |
 | Marketing unsubscribe                          | `<api>/marketing/unsubscribe/:token`                                                 | one recipient        | `noindex` HTML, nothing about the person; GET only confirms                                                                                                    | `services/comms/marketing/api-consent.ts`                                                                           |
 
@@ -80,8 +80,8 @@ No `WebSite` `SearchAction` is emitted on either host: neither has a search endp
 
 | Piece                               | State                                               | Source                                                             |
 | ----------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------ |
-| iOS AASA                            | claims `/s/*` (en/ar/ru), `/auth/magic*`, `/join/*` (en/ar/ru), `/pay/*`, `/documents/sign/*` | `apps/web/app/.well-known/apple-app-site-association/route.ts`     |
-| Android assetlinks + intent filters | `/s/`, `/ar/s/`, `/ru/s/`, `/auth/magic`, `/join/`, `/pay/`, `/documents/sign/`                                  | `apps/web/app/.well-known/assetlinks.json`, `apps/mobile/app.json` |
+| iOS AASA                            | claims `/s/*` (en/ar/ru), `/auth/magic*`, `/join/*` (en/ar/ru), `/pay/*`, `/documents/sign/*` | `apps/landing/app/.well-known/apple-app-site-association/route.ts`     |
+| Android assetlinks + intent filters | `/s/`, `/ar/s/`, `/ru/s/`, `/auth/magic`, `/join/`, `/pay/`, `/documents/sign/`                                  | `apps/landing/app/.well-known/assetlinks.json`, `apps/mobile/app.json` |
 | Custom scheme                       | `academorix://` (magic-link fallback)               | `apps/mobile/app.json`                                             |
 
 ## Not shareable yet (no URL exists)
@@ -91,9 +91,9 @@ Per-member calendar feed. 11.14 must add it and a row here, with the preview rul
 ## Gaps found
 
 Closed by row 11.21: the web `/join/[token]` page, one invite host (`<site>/join/…`), the automated
-`/s/<token>` preview test (`apps/web/scripts/share-preview.test.mjs`) and the `/pay` and
+`/s/<token>` preview test (`apps/landing/scripts/share-preview.test.mjs`) and the `/pay` and
 `/documents/sign` universal-link claims. The pay and sign emails (and their SMS / WhatsApp short
 links) now point at `<site>/pay/inv_…` and `<site>/documents/sign/<id>`
 (`notificationLink` in `services/platform/notifications/core.ts`), and without the app the web
 answers both with the same generic "open in the app" page as `/join` (`joinRoute("pay" | "sign")`).
-Per-environment `noindex` is done (`apps/web/app/robots.ts`, `INDEXABLE`).
+Per-environment `noindex` is done (`apps/landing/app/robots.ts`, `INDEXABLE`).

@@ -27,7 +27,7 @@ const CAST_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const isCastId = (id: string): boolean => CAST_ID.test(id);
 
 /**
- * The cast heads every app ships (webp; `apps/web/public/cast`, `apps/console/public/cast`,
+ * The cast heads every app ships (webp; `apps/landing/public/cast`, `apps/console/public/cast`,
  * `apps/mobile/assets/cast`, kept byte-equal by the apps' tests). The default character of a person
  * is one of these. Append-only: never rename, reorder or remove one, or every default moves.
  */

@@ -2,7 +2,7 @@ import type { CastId } from "@academorix/ui/person";
 
 /**
  * The cast heads bundled with the app (`assets/cast`, byte-equal copies of the landing's
- * `apps/web/public/cast` heads, checked by `lib/people-avatars.test.ts`). Metro needs one literal
+ * `apps/landing/public/cast` heads, checked by `lib/people-avatars.test.ts`). Metro needs one literal
  * `require()` per file, so the table is written out, keyed by `CAST_IDS` (`@academorix/ui/person`).
  */
 /** Metro asset ids (a bundled image is a number), for expo-image's `source`. */

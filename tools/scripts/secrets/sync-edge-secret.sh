@@ -46,7 +46,7 @@ if [[ ${#value} -lt 32 ]]; then
   exit 1
 fi
 
-for app in web sites console; do
+for app in landing sites console; do
   (
     cd "$root/apps/$app"
     # The top-level Worker takes no --env at all (never an empty one).

@@ -35,7 +35,7 @@ import { parseArgs } from "node:util";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const services = path.join(root, "services");
 const consoleDir = path.join(root, "apps/console");
-const web = path.join(root, "apps/web");
+const web = path.join(root, "apps/landing");
 const cacheDir = path.join(root, ".cache/ci-local");
 const LHCI = "@lhci/cli@0.14.0";
 
@@ -152,7 +152,7 @@ async function waitFor(url, { timeoutMs, anyStatus = false, server }) {
 }
 
 /**
- * Runs a command that builds apps/web with next/font/google served from the local cache
+ * Runs a command that builds apps/landing with next/font/google served from the local cache
  * (tools/ci/google-fonts-mock.cjs --run): this machine's route to fonts.googleapis.com is flaky,
  * and one failed stylesheet fails the build. CI_LOCAL_FONTS=live runs it against Google instead.
  */
@@ -164,7 +164,7 @@ function runWeb(cmd, args, opts) {
 
 /**
  * The Landing's Lighthouse budgets are manifest data since #83: `checks.config.lighthouse` in
- * apps/web/figentra.yaml (the former apps/web/lighthouserc.json). The workflows run no Lighthouse
+ * apps/landing/figentra.yaml (the former apps/landing/lighthouserc.json). The workflows run no Lighthouse
  * job today (the platform will measure the PR preview once kind-web-nextjs plans it), so locally
  * the same urls, runs, preset and budgets are measured against `next start` on :4100. A budgeted
  * category is an error under its score; an unbudgeted one warns under 0.9, as the manifest says.
@@ -173,7 +173,8 @@ function runWeb(cmd, args, opts) {
 function landingLighthouseConfig() {
   const manifest = readFileSync(path.join(web, "figentra.yaml"), "utf8");
   const block = /^ {4}lighthouse:\n((?: {6}.*\n)+)/m.exec(manifest)?.[1];
-  if (!block) throw new StepFailure("apps/web/figentra.yaml has no checks.config.lighthouse block");
+  if (!block)
+    throw new StepFailure("apps/landing/figentra.yaml has no checks.config.lighthouse block");
   const field = (key) => new RegExp(`^ {6}${key}:\\s*(.+?)\\s*(?:#.*)?$`, "m").exec(block)?.[1];
   const urls = JSON.parse(field("urls") ?? '["/"]');
   const budgets = Object.fromEntries(
@@ -384,7 +385,7 @@ const steps = [
     async run() {
       await requirePorts([4100], "lhci starts `next start` there");
       const config = landingLighthouseConfig();
-      runWeb("pnpm", ["--filter", "@academorix/web", "build"], { env: { CI: "1" } });
+      runWeb("pnpm", ["--filter", "@academorix/landing", "build"], { env: { CI: "1" } });
       // Locally the report stays on disk; nothing is uploaded.
       run(
         "pnpm",

@@ -182,6 +182,6 @@ Ends with the owner's exact next command where one is needed.
 - No `encore test`, e2e or `act` on the Mac.
 - No prod deploy, paid build, money movement or legal sign-off without the owner.
 - Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`,
-  `apps/web/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*`, `parked/*`.
+  `apps/landing/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*`, `parked/*`.
 - Batch overview before every batch; up to 5 builders per session.
 - Keep `docs/HANDOVER.md` true.

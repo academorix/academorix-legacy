@@ -23,7 +23,7 @@ paths:
     - .github/workflows/previews.yml
     - .oxfmtrc.jsonc
     - .oxlintrc.jsonc
-    - apps/operator/public/_headers
+    - apps/ops/public/_headers
     - ci/scripts/check-illustrations.mjs
     - ci/scripts/check-query-keys.mjs
     - ci/scripts/check-rtl.mjs

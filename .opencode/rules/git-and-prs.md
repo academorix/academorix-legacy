@@ -12,7 +12,7 @@ Source: docs/HANDOVER.md §7, AGENTS.md rule 9, memory `feedback-worktree-stale-
 - **Stage explicit paths only** — never `git add -A` / `git add .`. Filter deletions you did not mean
   (`^ D`) when saving WIP.
 - **Never stage:** `.agents/` (untracked parts: `bin/`, `briefs/`), `.mcp.json`, `services/encore.app`,
-  `services/.secrets.local.cue`, `apps/web/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`,
+  `services/.secrets.local.cue`, `apps/landing/next-env.d.ts`, `apps/mobile/uniwind-types.d.ts`,
   `*.ipa`, `*.aab`, `docs/uae-pass-onboarding/`, a stray root `app.json` / `eas.json`.
 - **Never touch** branches `mkt/*` (marketing session), `backup/*`, `parked/*`.
 - Commit trailer (keep what the owner set; for this

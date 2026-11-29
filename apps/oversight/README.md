@@ -7,7 +7,7 @@ data", with no backend and no real person or academy; **production** talks to a 
 of the demo.
 
 Vite + React 19 + React Router, HeroUI v3 + HeroUI Pro, the brand tokens and the theming package:
-the same stack and layout as `apps/operator` and `apps/console`.
+the same stack and layout as `apps/ops` and `apps/console`.
 
 ## Run
 

@@ -289,7 +289,7 @@ export function familyConsentChildView(
   return child.pending ? "give" : "waiting";
 }
 
-/** The public site the legal documents are published on (the marketing site, apps/web). */
+/** The public site the legal documents are published on (the marketing site, apps/landing). */
 export const LEGAL_SITE_ORIGIN = "https://academorix.com";
 
 /**

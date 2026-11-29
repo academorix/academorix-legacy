@@ -6,7 +6,7 @@ assert.equal(familyOf("packages/iam"), "figentra");
 assert.equal(familyOf("packages/figentra/iam"), "figentra");
 assert.equal(familyOf("packages/domain"), "academorix");
 assert.equal(familyOf("packages/academorix/brand"), "academorix");
-assert.equal(familyOf("apps/web"), null);
+assert.equal(familyOf("apps/landing"), null);
 assert.equal(isAcademorixSpecifier("@academorix/domain"), true);
 assert.equal(isAcademorixSpecifier("@academorix/domain-care"), true);
 assert.equal(isAcademorixSpecifier("@academorix/iam"), true);

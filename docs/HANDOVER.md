@@ -240,7 +240,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 4. Typecheck and lint each touched package via `heavy.sh`. Tests run in CI on the pull request.
 5. Open the landing PR and merge it with `gh pr merge --admin --merge`. Then a tasks PR marks the rows "Landed (#N)" in REMAINING-TASKS.md.
 6. Post `academorix train X landed: <url>, main=<sha>` to Slack #claude-coord (C0C9WPEK0TX).
-7. Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`, `apps/web/next-env.d.ts` or `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*` or `parked/*`.
+7. Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`, `apps/landing/next-env.d.ts` or `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*` or `parked/*`.
 8. Commit trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. PR bodies end with the Claude Code line.
 
 ---

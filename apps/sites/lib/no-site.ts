@@ -76,7 +76,7 @@ export function noSiteText(locale: string) {
 
 /**
  * The Academorix website in `lang`: English at the root, every other language of the fifteen under its
- * lowercase prefix, as the landing serves it (apps/web lib/i18n/locale.ts: `/ar`, `/zh-hans`, `/pt-br`).
+ * lowercase prefix, as the landing serves it (apps/landing lib/i18n/locale.ts: `/ar`, `/zh-hans`, `/pt-br`).
  */
 export function noSiteHref(lang: string): string {
   return lang === "en" || !(lang in shipped.noSiteTitle)

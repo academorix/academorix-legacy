@@ -65,7 +65,7 @@ test("which files are read", () => {
     "services/lib/i.js",
     "apps/console/dist/k.ts",
     "apps/mobile/.expo/x.ts",
-    "apps/web/.next/x.ts",
+    "apps/landing/.next/x.ts",
     "services/lib/.turbo/x.ts",
     "services/lib/encore.gen/x.ts",
   ])

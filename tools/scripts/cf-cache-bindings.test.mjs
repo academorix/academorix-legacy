@@ -49,7 +49,7 @@ test("reports and fills only the bindings without ids", () => {
 });
 
 test("the landing's dev and preview blocks are ready for it", () => {
-  const text = readFileSync(new URL("../../apps/web/wrangler.jsonc", import.meta.url), "utf8");
+  const text = readFileSync(new URL("../../apps/landing/wrangler.jsonc", import.meta.url), "utf8");
   for (const env of ["dev", "preview"]) {
     const range = envBlockRange(text, env);
     assert.ok(range, env);

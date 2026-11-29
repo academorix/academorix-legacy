@@ -207,7 +207,7 @@ export interface SiteMapProvider {
 
 /**
  * The approved interactive map provider, or null. Null today: no map provider is on the
- * sub-processor list (apps/web legal content), so the site keeps the static map only and never
+ * sub-processor list (apps/landing legal content), so the site keeps the static map only and never
  * offers the interactive one. Setting it needs the listing, its DPA and the sites CSP first.
  */
 export const SITE_MAP_PROVIDER: SiteMapProvider | null = null;

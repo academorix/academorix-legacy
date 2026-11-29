@@ -102,7 +102,7 @@ test("coverage names every secret('…'), Worker binding, workflow secret and AW
   const problems = coverage(m, {
     declared: new Set(["EdgeProof", "Unlisted"]),
     bindings: [
-      { app: "web", name: "EDGE_PROOF", file: "apps/web/a.ts" },
+      { app: "web", name: "EDGE_PROOF", file: "apps/landing/a.ts" },
       { app: "sites", name: "SITES_TOKEN", file: "apps/sites/b.ts" },
     ],
     workflow: new Map([

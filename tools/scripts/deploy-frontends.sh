@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy the console, the landing, the help centre (apps/docs) and/or the ops console (apps/operator) to Cloudflare. .github/workflows/frontends.yml
+# Deploy the console, the landing, the help centre (apps/docs) and/or the ops console (apps/ops) to Cloudflare. .github/workflows/frontends.yml
 # (staging, dev, prod) and previews.yml (pull requests) run it in CI; by hand, a HUMAN runs it
 # (docs/staging.md → "Manual deploy (Actions down)"). Which URL shows what: docs/runbooks/review-loop.md.
 #
@@ -106,7 +106,7 @@ if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console
 # Optional public build keys, read from Infisical /ci (names only here).
 OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
 # CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
-# (apps/web/lib/forms/persist.ts). Leave it unset until the API runs in the UAE (AWS cutover);
+# (apps/landing/lib/forms/persist.ts). Leave it unset until the API runs in the UAE (AWS cutover);
 # docs/runbooks/ops-integrations-uae.md.
 # CF_ACCESS_AUD (console Worker, staging only; CTO 27 Nov): the AUD tag of the Access app in front of
 # Dev tools' routes on staging.console. The Worker verifies the Access token against it before it
@@ -174,7 +174,7 @@ build_workspace_deps() {
 # (say "staging sites") still finds a clean tree (ACA-2030).
 restore_build_outputs() {
   local paths=("apps/$1/next-env.d.ts")
-  if [[ $1 == web ]]; then paths+=(apps/web/public/i18n); fi
+  if [[ $1 == landing ]]; then paths+=(apps/landing/public/i18n); fi
   git -C "$root" checkout --quiet -- "${paths[@]}"
 }
 
@@ -240,27 +240,27 @@ deploy_web() {
     return 1
   fi
   echo "== landing: build"
-  build_workspace_deps @academorix/web
+  build_workspace_deps @academorix/landing
   NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN="$cookie_domain" \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/web build:cf || { local rc=$?; restore_build_outputs web; return "$rc"; }
-  restore_build_outputs web
+    vault pnpm --filter @academorix/landing build:cf || { local rc=$?; restore_build_outputs landing; return "$rc"; }
+  restore_build_outputs landing
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
   # smoke and the upload, while there is still a margin (ACA-2031).
-  node tools/scripts/check-worker-size.mjs apps/web || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
+  node tools/scripts/check-worker-size.mjs apps/landing || { echo "== landing: STOPPED — the Worker is over its size budget." >&2; return 1; }
   echo "== landing: smoke run under workerd"
-  pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
+  pnpm --filter @academorix/landing smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   # Dev and preview: the page cache's KV namespace + D1 database are found or created and their
   # ids written into this checkout's wrangler.jsonc only (restored on the way out).
   if [[ $env_name == dev || $env_name == preview || $env_name == staging-aws ]]; then
     (
-      trap 'git -C "$root" checkout --quiet -- apps/web/wrangler.jsonc' EXIT
+      trap 'git -C "$root" checkout --quiet -- apps/landing/wrangler.jsonc' EXIT
       # `|| exit`: ends this subshell (and the landing step) even where errexit is off.
-      vault node tools/scripts/cf-cache-bindings.mjs apps/web "$env_name" || exit 1
+      vault node tools/scripts/cf-cache-bindings.mjs apps/landing "$env_name" || exit 1
       web_ship
     )
     return
@@ -272,16 +272,16 @@ web_ship() {
   # opennextjs-cloudflare deploy / upload also fill the KV page cache + D1 tag cache; a bare
   # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
   if [[ $mode == upload ]]; then
-    ensure_worker apps/web academorix-web-preview \
+    ensure_worker apps/landing academorix-web-preview \
       vault pnpm exec opennextjs-cloudflare deploy "${wrangler_env[@]}" || return 1
     echo "== landing: upload version (alias $alias)"
-    (cd apps/web && vault pnpm exec opennextjs-cloudflare upload "${wrangler_env[@]}" \
+    (cd apps/landing && vault pnpm exec opennextjs-cloudflare upload "${wrangler_env[@]}" \
       --preview-alias "$alias" --tag "$sha" --message "PR #$pr at $sha") || return 1
     echo "landing: $site"
     return
   fi
   echo "== landing: deploy"
-  (cd apps/web && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  (cd apps/landing && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
 }
 
 deploy_docs() {
@@ -311,9 +311,9 @@ deploy_operator() {
   # The ops console calls only its own origin (/api is proxied by its Worker to the wrangler.jsonc
   # API_ORIGIN of that env), so the build needs no URL; the Worker holds no secret.
   echo "== operator: build"
-  vault pnpm --filter @academorix/operator build
+  vault pnpm --filter @academorix/ops build
   echo "== operator: deploy"
-  (cd apps/operator && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
+  (cd apps/ops && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
 deploy_sites() {

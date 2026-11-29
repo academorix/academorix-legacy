@@ -201,12 +201,12 @@ export function listEncore({ root, run = runCommand }) {
 
 /** `wrangler secret list --name <worker> --format json`: [{ name, type }]. No time is shown. */
 export function listWorker({ root, worker, run = runCommand, wrangler = process.env.WRANGLER }) {
-  const local = join(root, "apps/web/node_modules/.bin/wrangler");
+  const local = join(root, "apps/landing/node_modules/.bin/wrangler");
   const [cmd, ...pre] = (wrangler || (existsSync(local) ? local : "pnpm exec wrangler")).split(
     /\s+/,
   );
   const r = run(cmd, [...pre, "secret", "list", "--name", worker, "--format", "json"], {
-    cwd: join(root, "apps/web"),
+    cwd: join(root, "apps/landing"),
   });
   if (!r.ok) return { ok: false, reason: r.error };
   try {

@@ -16,7 +16,7 @@ const script = join(here, "check-links.mjs");
 const rules = (rel, text) => scanText(rel, text).map((f) => f.rule);
 
 test("flags an outside shortener in any template or code", () => {
-  assert.deepEqual(rules("apps/web/lib/x.ts", `const u = "https://bit.ly/abc";`), [
+  assert.deepEqual(rules("apps/landing/lib/x.ts", `const u = "https://bit.ly/abc";`), [
     "outside-shortener",
   ]);
   assert.deepEqual(rules("packages/academorix/emails/src/emails/a.tsx", `href="//tinyurl.com/x"`), [
@@ -31,10 +31,13 @@ test("flags an outside shortener in any template or code", () => {
 });
 
 test("does not flag our own hosts or look-alike code", () => {
-  assert.deepEqual(rules("apps/web/lib/x.ts", `const u = "https://go.academorix.com/abc";`), []);
-  assert.deepEqual(rules("apps/web/lib/x.ts", `const r = (t.co/2);`), []);
-  assert.deepEqual(rules("apps/web/lib/x.ts", `const host = "rabbit.ly.example";`), []);
-  assert.deepEqual(rules("apps/web/lib/x.ts", `import x from "./bit.lyrics";`), []);
+  assert.deepEqual(
+    rules("apps/landing/lib/x.ts", `const u = "https://go.academorix.com/abc";`),
+    [],
+  );
+  assert.deepEqual(rules("apps/landing/lib/x.ts", `const r = (t.co/2);`), []);
+  assert.deepEqual(rules("apps/landing/lib/x.ts", `const host = "rabbit.ly.example";`), []);
+  assert.deepEqual(rules("apps/landing/lib/x.ts", `import x from "./bit.lyrics";`), []);
 });
 
 test("flags tracking on transactional and auth surfaces", () => {
@@ -66,7 +69,7 @@ test("leaves public links, field names, tests and docs alone", () => {
     [],
   );
   // The landing is a public surface, not transactional.
-  assert.deepEqual(rules("apps/web/lib/a.ts", "?utm_source=x"), []);
+  assert.deepEqual(rules("apps/landing/lib/a.ts", "?utm_source=x"), []);
   // A field named gclid is not a link parameter.
   assert.deepEqual(rules("services/platform/tenancy/signup-conversion.ts", "gclid?: string;"), []);
   // Off-by-default is fine.

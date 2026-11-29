@@ -6,8 +6,8 @@
 // restores the file afterwards, so nothing is committed (the same approach as
 // apps/sites/scripts/cache-bindings.mjs, for any `env.<name>` block).
 //
-//   node tools/scripts/cf-cache-bindings.mjs apps/web dev
-//   node tools/scripts/cf-cache-bindings.mjs apps/web preview
+//   node tools/scripts/cf-cache-bindings.mjs apps/landing dev
+//   node tools/scripts/cf-cache-bindings.mjs apps/landing preview
 //
 // Needs CLOUDFLARE_API_TOKEN (Workers KV Storage + D1 edit; the deploy already has it), read only
 // here and never printed. Ids are not secrets. A binding that already carries an id is left alone.

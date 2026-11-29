@@ -28,7 +28,7 @@ test("a change set lists its documents", () => {
       line({ _id: "legal-terms-ar", _type: "legal", language: "ar" }),
       "",
     ].join("\n"),
-    "apps/studio/seed/change-legal-v1.ndjson",
+    "apps/cms/seed/change-legal-v1.ndjson",
   );
   assert.deepEqual(
     docs.map((d) => d._id),

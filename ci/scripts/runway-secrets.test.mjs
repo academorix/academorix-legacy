@@ -66,7 +66,7 @@ const unitFile = (name, secrets, extra = "") =>
 
 const clean = () => ({
   "runway.yaml": ROOT_FILE,
-  "apps/web/runway.yaml": unitFile(
+  "apps/landing/runway.yaml": unitFile(
     "web",
     "  folder: /apps/web\n  ci: [CLOUDFLARE_API_TOKEN]\n  runtime: [SANITY_API_READ_TOKEN]\n  manual: [ResendApiKey]",
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n    script: tools/scripts/deploy-frontends.sh\n",
@@ -129,7 +129,7 @@ test("names of a component are included", () => {
 
 test("SEC1: a malformed name, a name twice in a list, and a name shared in one folder", () => {
   const files = clean();
-  files["apps/web/runway.yaml"] = unitFile(
+  files["apps/landing/runway.yaml"] = unitFile(
     "web",
     "  folder: /apps/web\n  ci: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_API_TOKEN, 9bad-name]\n  runtime: [Shared]",
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n",
@@ -148,7 +148,7 @@ test("SEC1: a malformed name, a name twice in a list, and a name shared in one f
 
 test("SEC1: the same name in two lists of one unit is a warning, not an error", () => {
   const files = clean();
-  files["apps/web/runway.yaml"] = unitFile(
+  files["apps/landing/runway.yaml"] = unitFile(
     "web",
     "  ci: [CLOUDFLARE_API_TOKEN]\n  runtime: [CLOUDFLARE_API_TOKEN]",
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n",
@@ -191,7 +191,7 @@ test("SEC3: derived [encore] and an Encore name listed by hand", () => {
 
 test("SEC4: secrets.ci must appear in the unit's workflow or script; a unit with neither gets a warning", () => {
   const files = clean();
-  files["apps/web/runway.yaml"] = unitFile(
+  files["apps/landing/runway.yaml"] = unitFile(
     "web",
     "  ci: [CLOUDFLARE_API_TOKEN, CLOUDFLARE_API_TOKEN_TYPO]",
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n",
@@ -203,14 +203,14 @@ test("SEC4: secrets.ci must appear in the unit's workflow or script; a unit with
   // A prefix of a longer name does not count as a use.
   files[".github/workflows/frontends.yml"] =
     "env:\n  T: ${{ secrets.CLOUDFLARE_API_TOKEN_TYPO2 }}\n";
-  files["apps/web/runway.yaml"] = unitFile(
+  files["apps/landing/runway.yaml"] = unitFile(
     "web",
     "  ci: [CLOUDFLARE_API_TOKEN_TYPO]",
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n",
   );
   assert.equal(checkSecretsOffline(load(tree(files))).errors.length, 1);
 
-  files["apps/web/runway.yaml"] = unitFile(
+  files["apps/landing/runway.yaml"] = unitFile(
     "web",
     "  ci: [CLOUDFLARE_API_TOKEN]",
     "legacy:\n  deploy:\n    by: manual\n    manual: a human does it\n",
@@ -222,7 +222,7 @@ test("SEC4: secrets.ci must appear in the unit's workflow or script; a unit with
 
 test("version 1 files are read through `deploy`", () => {
   const files = clean();
-  files["apps/web/runway.yaml"] =
+  files["apps/landing/runway.yaml"] =
     "version: 1\nunit: web\nkind: cloudflare-worker-vite\ndeploy:\n  by: workflow\n  workflows: [frontends.yml]\nsecrets:\n  ci: [CLOUDFLARE_API_TOKEN, GONE_NAME]\n";
   const r = checkSecretsOffline(load(tree(files)));
   assert.equal(r.errors.length, 1);
@@ -231,20 +231,20 @@ test("version 1 files are read through `deploy`", () => {
 
 test("a unit file that does not parse is skipped, not a crash", () => {
   const files = clean();
-  files["apps/web/runway.yaml"] = "version: 2\n  unit: [broken\n";
+  files["apps/landing/runway.yaml"] = "version: 2\n  unit: [broken\n";
   const r = checkSecretsOffline(load(tree(files)));
   assert.deepEqual(r.errors, []);
 });
 
 test("offline output carries names and file paths only", () => {
   const files = clean();
-  files["apps/web/runway.yaml"] = unitFile(
+  files["apps/landing/runway.yaml"] = unitFile(
     "web",
     "  ci: [CLOUDFLARE_API_TOKEN, 9bad]",
     "legacy:\n  deploy:\n    by: workflow\n    workflows: [frontends.yml]\n",
   );
   const text = formatOffline(checkSecretsOffline(load(tree(files))));
-  assert.match(text, /^ERROR {2}SEC1 apps\/web\/runway\.yaml:/m);
+  assert.match(text, /^ERROR {2}SEC1 apps\/landing\/runway\.yaml:/m);
   assert.match(text, /secrets-check \(offline\): \d+ secret names declared, 1 error/);
 });
 

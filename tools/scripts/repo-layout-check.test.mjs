@@ -89,9 +89,9 @@ test("a compliant repo has no findings", () => {
 
 test("banned folders: one finding per folder in apps / packages / workers; services under its own rule", () => {
   const f = analyse([
-    "apps/web/lib/a.ts",
-    "apps/web/lib/b.ts",
-    "apps/web/lib/deep/utils/c.ts",
+    "apps/landing/lib/a.ts",
+    "apps/landing/lib/b.ts",
+    "apps/landing/lib/deep/utils/c.ts",
     "packages/figentra/db/src/helpers/x.ts",
     "workers/edge/src/lib/y.ts",
     "services/lib/z.ts",
@@ -99,12 +99,12 @@ test("banned folders: one finding per folder in apps / packages / workers; servi
     "tools/scripts/lib/not-checked.mjs",
   ]);
   assert.deepEqual(of(f, "banned-folder"), [
-    "apps/web/lib",
-    "apps/web/lib/deep/utils",
+    "apps/landing/lib",
+    "apps/landing/lib/deep/utils",
     "packages/figentra/db/src/helpers",
     "workers/edge/src/lib",
   ]);
-  assert.match(f.find((x) => x.path === "apps/web/lib").message, /3 files/);
+  assert.match(f.find((x) => x.path === "apps/landing/lib").message, /3 files/);
   assert.deepEqual(of(f, "services-lib"), ["services/lib", "services/platform/iam/utils"]);
 });
 
@@ -258,10 +258,10 @@ test("--unit limits the findings to one path, and the summary counts every rule"
 });
 
 test("arguments: known flags only, --unit and --root need a value", () => {
-  assert.deepEqual(parseArgs(["--json", "--unit", "apps/web", "--strict"]), {
+  assert.deepEqual(parseArgs(["--json", "--unit", "apps/landing", "--strict"]), {
     json: true,
     strict: true,
-    unit: "apps/web",
+    unit: "apps/landing",
     root: null,
   });
   assert.throws(() => parseArgs(["--fix"]), /unknown argument/);
@@ -272,15 +272,15 @@ test("arguments: known flags only, --unit and --root need a value", () => {
 test("the command reads git ls-files, prints JSON, and exits 0 unless --strict", () => {
   const root = fixture([
     "README.md",
-    "apps/web/lib/a.ts",
-    "apps/web/package.json",
+    "apps/landing/lib/a.ts",
+    "apps/landing/package.json",
     "untracked-later.md",
   ]);
   const json = run(root, "--json");
   assert.equal(json.status, 0, json.stderr);
   const findings = JSON.parse(json.stdout);
   assert.ok(findings.every((f) => Object.keys(f).join() === "rule,path,message"));
-  assert.ok(findings.some((f) => f.rule === "banned-folder" && f.path === "apps/web/lib"));
+  assert.ok(findings.some((f) => f.rule === "banned-folder" && f.path === "apps/landing/lib"));
   assert.ok(findings.some((f) => f.rule === "root-file" && f.path === "untracked-later.md"));
 
   const text = run(root);

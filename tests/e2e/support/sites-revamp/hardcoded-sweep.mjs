@@ -29,7 +29,7 @@ const AREAS = [
   "apps/sites/lib",
   "apps/console/src/components/website",
   "apps/console/src/routes/website",
-  "apps/operator/src",
+  "apps/ops/src",
 ];
 const VISIBLE_ATTR = new Set([
   "alt",

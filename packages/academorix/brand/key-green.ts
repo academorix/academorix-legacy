@@ -42,13 +42,13 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "boot splash before the stylesheet",
   },
   {
-    path: "apps/operator/index.html",
+    path: "apps/ops/index.html",
     mode: "light",
     pattern: "--boot-mark:var(--brand-mark,{hex})}",
     why: "operator boot splash",
   },
   {
-    path: "apps/operator/index.html",
+    path: "apps/ops/index.html",
     mode: "dark",
     pattern:
       "html.dark .boot-splash{background:var(--background,#090b08);color:var(--foreground,#f9fbf5);--boot-mark:var(--brand-mark,{hex})}",
@@ -92,7 +92,7 @@ export const KEY_GREEN_COPIES: readonly KeyGreenCopy[] = [
     why: "avatar SVGs are drawn with literal fills",
   },
   {
-    path: "apps/web/lib/marketing/og/tokens.ts",
+    path: "apps/landing/lib/marketing/og/tokens.ts",
     mode: "dark",
     pattern: 'volt: "{hex}"',
     why: "OG images render without the stylesheet",

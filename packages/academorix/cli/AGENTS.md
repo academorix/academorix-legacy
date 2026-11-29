@@ -1,0 +1,21 @@
+# @academorix/cli — agent rules
+
+- Every repo tool is a command here: `academorix <group> <command>`. A new script is a new file under
+  `src/commands/<group>/<name>.command.mjs` plus one line in `src/commands/index.mjs`. No loose scripts.
+- Plain Node ESM, no build step and no dependencies: CI and the build box run it from a checkout.
+  Use `node:` built-ins only.
+- **Structure commands** (`academorix structure <area>`) follow one protocol, `runStructure()` in
+  `src/core/structure-plan.function.mjs`: `--plan` writes the reviewable map to
+  `.generated/structure/<area>.json` (committed), `--apply` applies that map and is idempotent (a
+  second run changes nothing), `--check` fails while the tree differs from the map. A newer base is
+  handled with `--apply --replan`. Moves use `git mv` through the move engine
+  (`tools/scripts/lib/move-engine.mjs`), never `fs.rename`.
+- Proof rule for every move: no behaviour change. The API inventory and the generated client stay
+  unchanged and imports resolve.
+- Commands never read `.env*`, keys or tokens, never print a secret and never push or force.
+- Tests live in `__tests__/`, mirroring `src/`, and run with `node --test`.
+- Names: lowercase kebab-case; files are `<name>.<kind>.mjs` (`command`, `function`, `config`, `contract`).
+
+## PII
+
+None. The CLI handles file paths and repo metadata only.

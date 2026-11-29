@@ -2,6 +2,7 @@
   "name": "academorix",
   "private": true,
   "scripts": {
+    "academorix": "node packages/academorix/cli/bin/academorix.mjs",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",

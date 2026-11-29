@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import dpaAr from "../../../../docs/legal/v1.0.1/dpa.ar.md?raw";
-import dpaEn from "../../../../docs/legal/v1.0.1/dpa.en.md?raw";
-import privacyAr from "../../../../docs/legal/v1.0.1/privacy.ar.md?raw";
-import privacyEn from "../../../../docs/legal/v1.0.1/privacy.en.md?raw";
+import dpaAr from "../../../../docs/legal/v1.0.2/dpa.ar.md?raw";
+import dpaEn from "../../../../docs/legal/v1.0.2/dpa.en.md?raw";
+import privacyAr from "../../../../docs/legal/v1.0.2/privacy.ar.md?raw";
+import privacyEn from "../../../../docs/legal/v1.0.2/privacy.en.md?raw";
 
 import { DATA_REGION_REGISTRY, type ProcessorKey } from "./data-regions";
 import { processorEntry } from "./processors";

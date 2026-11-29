@@ -3,10 +3,13 @@
  * how to delete an account (the Play / App Store account-deletion page) and the child safety
  * standards (the Google Play child-safety standards page, ACA-971).
  *
- * Terms, privacy and DPA are version 1.0.1: version 1.0, effective 1 December 2026, approved by the
- * owner in English and Arabic on 23 November 2026 (ACA-2108), with only the company's registered
- * name corrected (28 Nov 2026, ACA-2547, non-material). Their text is NOT written here: it comes from
- * `docs/legal/v1.0.1/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
+ * Terms, privacy and DPA are version 1.0.2: version 1.0, effective 1 December 2026, approved by the
+ * owner in English and Arabic on 23 November 2026 (ACA-2108), with the company's registered name
+ * corrected (28 Nov 2026, ACA-2547) and the Terms' trial clause and "pilot agreement" naming added
+ * (29 Nov 2026, ACA-2753), both non-material. The Terms print "Version 1.0.2" with no effective date
+ * (a version is in effect from the release that carries it); privacy and the DPA keep their version
+ * line. Their text is NOT written here: it comes from
+ * `docs/legal/v1.0.2/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
  * (noindex: English prevails).

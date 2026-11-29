@@ -8,7 +8,9 @@
  * … Processed in the United States" and "Amazon Bedrock … Processed in the EU (Sweden)") names:
  *   - the Claude API (Anthropic) in the United States: `inference_geo` "us" only, and
  *   - Amazon Bedrock in eu-north-1 (Stockholm) only.
- * Owner scope (28 Nov) gives v1.0.1 the same list. Nothing else runs under either. A later version
+ * Owner scope (28 Nov) gives v1.0.1 the same list, and v1.0.2 (29 Nov, ACA-2753: only the Terms'
+ * trial clause and the pilot agreement naming changed; its privacy notice and DPA are the v1.0.1 files
+ * byte for byte) the same again. Nothing else runs under any of them. A later version
  * gets its own entry here only when its approved text is in the repository, and with exactly what
  * that text names (for example a text with "the EU or the US" wording lists those Regions then);
  * until then that version has no entry and every AI call fails closed.
@@ -16,7 +18,7 @@
  * The legal version in force is the server's one source of truth for the legal text: `LEGAL_VERSION`
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
  * approved `docs/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
- * `docs/legal/v1.0.1`, v1.0 with only the company's registered name corrected; apps/web
+ * `docs/legal/v1.0.2`, v1.0.1 with the Terms' trial clause and the pilot agreement naming; apps/web
  * legal-pin.ts, tools/scripts/legal-v1.mjs). It changes only with a new owner-approved
  * `docs/legal/vX`, never with a flag. Versions are compared IN FULL (major.minor.patch; "1.0" is
  * 1.0.0), never by major.minor: 1.0.1 and 1.0.2 are different versions, and a version with no entry
@@ -47,7 +49,7 @@ export interface ApprovedRoute {
   place: string;
 }
 
-/** Legal v1.0's AI processors (docs/legal/v1.0 privacy.en.md §8, dpa.en.md annex). */
+/** Legal v1.0's AI processors (docs/legal/v1.0 privacy.en.md §8, dpa.en.md annex); v1.0.1 and v1.0.2 name the same. */
 const V1_0_ROUTES: readonly ApprovedRoute[] = [
   { provider: "anthropic", location: "us", place: "the United States" },
   { provider: "bedrock", location: "eu-north-1", place: "the EU (Sweden)" },
@@ -60,6 +62,7 @@ const V1_0_ROUTES: readonly ApprovedRoute[] = [
 export const LEGAL_AI_ROUTES: Readonly<Record<string, readonly ApprovedRoute[]>> = {
   "1.0.0": V1_0_ROUTES,
   "1.0.1": V1_0_ROUTES,
+  "1.0.2": V1_0_ROUTES,
 };
 
 /** A legal version: major.minor or major.minor.patch, digits only. */

@@ -4,7 +4,7 @@
  * Every `legal` document (terms, privacy, DPA, cookie policy, delete-account page, child safety
  * standards) and the /legal index page are served from the local snapshot (`./local.ts`), in every
  * language and on every deployment:
- *   - terms, privacy and DPA are the owner-approved `docs/legal/v1.0.1/*.md`, generated into
+ *   - terms, privacy and DPA are the owner-approved `docs/legal/v1.0.2/*.md`, generated into
  *     `./docs/legal-v1.generated.ts` (English) and `./ar/legal-v1.generated.ts` (Arabic) by
  *     `tools/scripts/legal-v1.mjs`, whose `--check` fails when the Markdown no longer matches its
  *     SHA256SUMS or a generated module is stale;

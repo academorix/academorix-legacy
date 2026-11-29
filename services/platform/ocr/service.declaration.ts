@@ -34,8 +34,16 @@ tenant-owned table — jobs and extracted fields are personal data (document con
   },
   resources: {
     topics: [
-      { name: "ocr-job-queued", export: "ocrJobQueued", file: "./events" },
-      { name: "ocr-extraction-confirmed", export: "ocrExtractionConfirmed", file: "./events" },
+      {
+        name: "ocr-job-queued",
+        export: "ocrJobQueued",
+        file: "./src/modules/ocr/events/ocr-events.event",
+      },
+      {
+        name: "ocr-extraction-confirmed",
+        export: "ocrExtractionConfirmed",
+        file: "./src/modules/ocr/events/ocr-events.event",
+      },
     ],
   },
   order: ["getJob"],
@@ -54,7 +62,7 @@ tenant-owned table — jobs and extracted fields are personal data (document con
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "confirmedFields", file: "./endpoints" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "ocrSweepDaily", file: "./retention" },
+      { export: "ocrSweepDaily", file: "./src/modules/ocr/actions/ocr-sweep.action" },
     ],
   },
 });

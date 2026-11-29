@@ -1902,7 +1902,7 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/platform/ocr/events.ts",
+   "source": "services/platform/ocr/src/modules/ocr/events/ocr-events.event.ts",
    "subscriptions": []
   },
   {
@@ -1915,12 +1915,12 @@
    "internalJob": false,
    "supersedes": null,
    "webhookEvents": [],
-   "source": "services/platform/ocr/events.ts",
+   "source": "services/platform/ocr/src/modules/ocr/events/ocr-events.event.ts",
    "subscriptions": [
     {
      "name": "ocr-extract",
      "service": "ocr",
-     "source": "services/platform/ocr/extract.ts"
+     "source": "services/platform/ocr/src/modules/ocr/listeners/extract-job.listener.ts"
     }
    ]
   },
@@ -3780,7 +3780,7 @@
    "service": "ocr",
    "schedule": "45 3 * * *",
    "every": null,
-   "source": "services/platform/ocr/jobs.ts"
+   "source": "services/platform/ocr/src/modules/ocr/listeners/ocr-sweep.listener.ts"
   },
   {
    "name": "ops-bootstrap",

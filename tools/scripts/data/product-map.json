@@ -1853,7 +1853,7 @@
    "files": 26,
    "source": 18,
    "tests": 5,
-   "lines": 2348,
+   "lines": 2403,
    "database": "ocr",
    "tables": [
     "ocr_fields",
@@ -2287,7 +2287,7 @@
     "files": 4169,
     "source": 2246,
     "tests": 1084,
-    "lines": 543461
+    "lines": 543516
    },
    "shop": {
     "files": 69,
@@ -2463,7 +2463,7 @@
     "files": 12744,
     "source": 6643,
     "tests": 2358,
-    "lines": 1807050
+    "lines": 1807105
    },
    "os:verification": {
     "files": 52,
@@ -2487,7 +2487,7 @@
     "files": 127,
     "source": 78,
     "tests": 30,
-    "lines": 17051
+    "lines": 17106
    },
    "tamo": {
     "files": 495,
@@ -33058,38 +33058,10 @@
    "toPaths": []
   },
   {
-   "path": "services/platform/ocr/extract.ts",
-   "line": 9,
+   "path": "services/platform/ocr/src/modules/ocr/drivers/textract.driver.ts",
+   "line": 13,
    "lines": [
-    9
-   ],
-   "from": "services/platform/ocr",
-   "to": "packages/academorix/domain",
-   "via": "package",
-   "fromProduct": "platform",
-   "toProduct": "academorix",
-   "fromLabels": [
-    "registry",
-    "os:unknown"
-   ],
-   "toLabels": [
-    "os:unknown"
-   ],
-   "names": [
-    "canTransitionOcrJob",
-    "OCR_REVIEW_WINDOW_DAYS",
-    "processExtraction",
-    "ExtractedField",
-    "OcrDocumentKind",
-    "OcrJobStatus"
-   ],
-   "toPaths": []
-  },
-  {
-   "path": "services/platform/ocr/textract.ts",
-   "line": 8,
-   "lines": [
-    8
+    13
    ],
    "from": "services/platform/ocr",
    "to": "packages/academorix/domain",
@@ -33113,6 +33085,34 @@
     "packages/academorix/domain/src/commerce/opening-balances.ts",
     "packages/academorix/domain/src/billing.ts"
    ]
+  },
+  {
+   "path": "services/platform/ocr/src/modules/ocr/listeners/extract-job.listener.ts",
+   "line": 14,
+   "lines": [
+    14
+   ],
+   "from": "services/platform/ocr",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "registry",
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "canTransitionOcrJob",
+    "OCR_REVIEW_WINDOW_DAYS",
+    "processExtraction",
+    "ExtractedField",
+    "OcrDocumentKind",
+    "OcrJobStatus"
+   ],
+   "toPaths": []
   },
   {
    "path": "services/platform/person-registry/registry.ts",

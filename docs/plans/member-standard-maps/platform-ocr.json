@@ -68,10 +68,6 @@
       "purpose": "End to end checks of submitting, extracting, reviewing, confirming, discarding, retrying and sweeping jobs, including tenant isolation and the residency gate."
     },
     {
-      "from": "endpoints.ts",
-      "to": "src/modules/ocr/actions/endpoints.action.ts"
-    },
-    {
       "from": "queries/get-job.query.ts",
       "to": "src/modules/ocr/queries/get-job.query.ts"
     },
@@ -95,10 +91,11 @@
     "service.declaration.ts",
     "entities.ts",
     "wire.ts",
-    "migrations/1_ocr.up.sql"
+    "migrations/1_ocr.up.sql",
+    "endpoints.ts"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["wire.ts"],
+  "keptAtRootForTheClient": ["endpoints.ts"],
   "refreshed": {
     "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
     "on": "2026-11-27",
@@ -110,5 +107,9 @@
       "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts"
     ],
     "dropped": ["scans.ts", "submit.ts", "review.ts", "internal.ts", "order.test.ts"]
+  },
+  "applied": {
+    "on": "2026-11-29",
+    "by": "move-wave"
   }
 }

@@ -21,8 +21,11 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OcrFieldRow, OcrJobRow, type OcrJobEntity } from "./entities";
-import { OCR_NOT_AVAILABLE, textractAllowed } from "./providers";
-import { ocrExtractionConfirmed, ocrJobQueued } from "./events";
+import {
+  OCR_NOT_AVAILABLE,
+  textractAllowed,
+} from "./src/modules/ocr/services/ocr-providers.service";
+import { ocrExtractionConfirmed, ocrJobQueued } from "./src/modules/ocr/events/ocr-events.event";
 import { getOrm } from "./orm";
 import type { ActionContext } from "../../lib/kit/action";
 

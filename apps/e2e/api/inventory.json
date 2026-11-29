@@ -267348,7 +267348,7 @@
     ],
     "name": "ConfirmedOcrJob"
    },
-   "source": "services/platform/ocr/endpoints.ts:520"
+   "source": "services/platform/ocr/endpoints.ts:523"
   },
   {
    "service": "ocr",
@@ -267381,7 +267381,7 @@
     ],
     "name": "OcrSweepResult"
    },
-   "source": "services/platform/ocr/retention.ts:63"
+   "source": "services/platform/ocr/src/modules/ocr/actions/ocr-sweep.action.ts:68"
   },
   {
    "service": "ocr",
@@ -267526,7 +267526,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/endpoints.ts:338"
+   "source": "services/platform/ocr/endpoints.ts:341"
   },
   {
    "service": "ocr",
@@ -267671,7 +267671,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/endpoints.ts:406"
+   "source": "services/platform/ocr/endpoints.ts:409"
   },
   {
    "service": "ocr",
@@ -267836,7 +267836,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/endpoints.ts:273"
+   "source": "services/platform/ocr/endpoints.ts:276"
   },
   {
    "service": "ocr",
@@ -267981,7 +267981,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/endpoints.ts:453"
+   "source": "services/platform/ocr/endpoints.ts:456"
   },
   {
    "service": "ocr",
@@ -268269,7 +268269,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/endpoints.ts:171"
+   "source": "services/platform/ocr/endpoints.ts:174"
   },
   {
    "service": "onboarding",

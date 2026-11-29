@@ -3,7 +3,7 @@
  * data is hosted in Doha, Qatar (Google Cloud me-central1); Academorix AI runs on Anthropic's Claude
  * API in the United States or on Amazon Bedrock in the EU (Sweden, eu-north-1). Ireland is true only
  * for Amazon Textract, which reads scanned documents in eu-west-1
- * (`services/platform/ocr/providers.ts`). Video analysis does not run in Ireland. So "Ireland", in
+ * (`services/platform/ocr/src/modules/ocr/services/ocr-providers.service.ts`). Video analysis does not run in Ireland. So "Ireland", in
  * every language the site and the apps ship, fails anywhere else: hosting in Ireland, AI in Ireland,
  * video processed in Ireland, a region chip reading "EU (Ireland)" beside an AI provider.
  *

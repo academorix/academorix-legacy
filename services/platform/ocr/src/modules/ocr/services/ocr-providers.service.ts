@@ -1,9 +1,14 @@
+// Academorix file contract:
+// Purpose: Chooses the extraction engine: reads the documents.ocr.textract residency flag from the flag store and the two Textract secrets, and builds an engine only when the flag is on and both secrets are set.
+// Boundary: what ocr-providers.service declares and nothing the rest of the ocr module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import type { DocumentExtractionProvider } from "@academorix/domain";
 import { secret } from "encore.dev/config";
 import { config } from "~encore/clients";
 
-import { readAppSecret } from "../../lib/secrets";
-import { textractProvider } from "./textract";
+import { readAppSecret } from "../../../../../../lib/secrets";
+import { textractProvider } from "../drivers/textract.driver";
 
 /*
  * The engine adapter (ADR 0024 decision 2): Amazon Textract in eu-west-1 (in-region, ADR 0007),

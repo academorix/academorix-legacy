@@ -430,7 +430,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "off",
     turnedOnBy: "operator",
     note: "Runs in eu-west-1 only, so it stays off for UAE academies (owner, 12 Nov).",
-    evidence: "services/platform/ocr/providers.ts",
+    evidence: "services/platform/ocr/src/modules/ocr/services/ocr-providers.service.ts",
     regionKey: "textract",
   }),
   // --- storage, platform, CDN -------------------------------------------------------------------------------

@@ -62565,7 +62565,7 @@
     "type": "OcrSweepResult",
     "hash": "c926e0b1edf0"
    },
-   "source": "services/platform/ocr/retention.ts"
+   "source": "services/platform/ocr/src/modules/ocr/actions/ocr-sweep.action.ts"
   },
   {
    "key": "ocr.retryJob",

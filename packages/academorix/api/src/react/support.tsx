@@ -1,13 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import type {
   CountryReviewAction,
   OperatorChangeQuery,
   SupportApi,
   SupportTicketInput,
   SupportTicketStatus,
-} from "../support";
+} from "../platform/support";
 import { useApi } from "./api-context";
 
 /*

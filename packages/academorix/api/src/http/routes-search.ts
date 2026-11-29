@@ -1,4 +1,4 @@
-import type { SearchHit } from "../search";
+import type { SearchHit } from "../insights/search";
 import type { HttpRoutes } from "./routes";
 
 /*

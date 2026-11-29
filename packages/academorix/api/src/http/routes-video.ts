@@ -15,8 +15,8 @@ import type {
   VideoOperatorRuns,
   VideoSummary,
   VideoUploadStart,
-} from "../video";
-import type { ActivityJob } from "../assistant";
+} from "../vision/video";
+import type { ActivityJob } from "../insights/assistant";
 import type { HttpRoute } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

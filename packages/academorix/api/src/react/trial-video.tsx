@@ -2,10 +2,14 @@ import type { RegistrationId } from "@academorix/domain";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { type EndpointSpec } from "../endpoint-registry";
-import { putWithProgress, UploadAbortedError, type PutBytes } from "../files";
-import { checkMatchVideo, uploadVideoPartsVia, type VideoUploadStatus } from "../video-upload";
-import type { TrialVideoApi, TrialVideoSessionId, TrialVideoSlot } from "../trial-video";
-import type { TrialCandidateId, TrialSlotId } from "../trials";
+import { putWithProgress, UploadAbortedError, type PutBytes } from "../platform/files";
+import {
+  checkMatchVideo,
+  uploadVideoPartsVia,
+  type VideoUploadStatus,
+} from "../vision/video-upload";
+import type { TrialVideoApi, TrialVideoSessionId, TrialVideoSlot } from "../vision/trial-video";
+import type { TrialCandidateId, TrialSlotId } from "../academy/trials";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
 

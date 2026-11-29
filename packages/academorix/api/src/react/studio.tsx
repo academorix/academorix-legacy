@@ -9,8 +9,8 @@ import {
 
 import type { AcademorixClient } from "../client";
 import { withIdempotencyKey } from "../endpoint-registry";
-import { newIdempotencyKey } from "../idempotency";
-import type { StudioDrillQuery } from "../studio";
+import { newIdempotencyKey } from "../core/idempotency";
+import type { StudioDrillQuery } from "../coaching/studio";
 import { useApi } from "./api-context";
 
 /*

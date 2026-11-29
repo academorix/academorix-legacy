@@ -15,7 +15,7 @@ import {
   type MediaLibraryPurpose,
   type UploadPurpose,
   type UploadSource,
-} from "../files";
+} from "../platform/files";
 import { useApi } from "./api-context";
 import { usePageWrite } from "./page-write";
 

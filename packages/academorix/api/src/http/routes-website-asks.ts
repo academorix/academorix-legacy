@@ -2,7 +2,7 @@ import type { HttpRoutes } from "./routes";
 
 /*
  * The website asks and the platform pieces behind the Website editor (`WebsiteAsksApi`,
- * src/website-asks.ts) over `marketing` and `tenancy`. Spread into `HTTP_ROUTES` (routes.ts) — its
+ * src/comms/website-asks.ts) over `marketing` and `tenancy`. Spread into `HTTP_ROUTES` (routes.ts) — its
  * own file so parallel lanes don't edit the same table. Contract inputs use readonly arrays; the
  * generated params are plain, so they are copied at the boundary.
  */

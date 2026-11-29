@@ -1,5 +1,5 @@
 import type { AcademorixClient } from "../client";
-import { ApiError, isApiError } from "../errors";
+import { ApiError, isApiError } from "../core/errors";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*

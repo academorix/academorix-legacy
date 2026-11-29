@@ -4,8 +4,8 @@
  * render is generated at build time (`generated/settings.ts`).
  */
 import type { AcademorixClient } from "../client";
-import { ApiError } from "../errors";
-import type { EffectiveSettings } from "../settings-fw";
+import { ApiError } from "../core/errors";
+import type { EffectiveSettings } from "../platform/settings-fw";
 import type { HttpRoute } from "./routes";
 
 /** Wire → contract: the wire widens literal unions to string (see routes.ts `wire`). */

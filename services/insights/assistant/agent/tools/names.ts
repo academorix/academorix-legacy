@@ -46,7 +46,7 @@ export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 export const PERSONA_KEYS = ["coach", "family", "athlete", "owner", "finance"] as const;
 export type PersonaKey = (typeof PERSONA_KEYS)[number];
 
-/** Each persona's flag (packages/academorix/api/src/flags.ts). */
+/** Each persona's flag (packages/academorix/api/src/core/flags.ts). */
 export const PERSONA_FLAG: Record<PersonaKey, string> = {
   coach: "ai.personas.coach",
   family: "ai.personas.family",

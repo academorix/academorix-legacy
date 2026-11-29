@@ -1,4 +1,4 @@
-import type { StoredFileView } from "../files";
+import type { StoredFileView } from "../platform/files";
 import type { HttpRoutes } from "./routes";
 
 /*

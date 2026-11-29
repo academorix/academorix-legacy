@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { selectAcademyTheme, withAcademyTheme } =
-  await import("../../../packages/academorix/api/src/theming.ts");
+  await import("../../../packages/academorix/api/src/platform/theming.ts");
 const theming = await import("../../../packages/figentra/theming/src/index.ts");
 const { cssVariables } = await import("../../../packages/figentra/theming/src/web/vars.ts");
 

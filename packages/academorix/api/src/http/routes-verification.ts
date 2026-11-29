@@ -9,7 +9,7 @@ import type {
   VerificationUsageRow,
   VerificationCaseSummary,
   VerificationRequestResult,
-} from "../verification";
+} from "../platform/verification";
 import type { HttpRoutes } from "./routes";
 
 /* Identity verification requests + the academy's business check (services/platform/verification, row 17.6; badges live in routes.ts) — spread into `HTTP_ROUTES`. */

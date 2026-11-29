@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * The platform's website content in Ops (`OpsWebsiteApi`, src/ops-website.ts) over `marketing`.
+ * The platform's website content in Ops (`OpsWebsiteApi`, src/comms/ops-website.ts) over `marketing`.
  * Spread into `HTTP_ROUTES` (routes.ts); its own file so parallel lanes don't edit the same table.
  * The server answers `not_found` to anyone without the `website_content` roster capability.
  */

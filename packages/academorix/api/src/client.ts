@@ -102,9 +102,9 @@ import type {
   SessionMoveInput,
   SessionMovePreview,
   SessionMoveResult,
-} from "./scheduling";
-import type { FeePlan } from "./commerce";
-import type { Idempotent } from "./idempotency";
+} from "./academy/scheduling";
+import type { FeePlan } from "./money/commerce";
+import type { Idempotent } from "./core/idempotency";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the

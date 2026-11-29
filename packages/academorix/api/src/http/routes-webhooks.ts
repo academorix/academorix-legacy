@@ -3,7 +3,7 @@ import type {
   WebhookDeliveryView,
   WebhookEndpointView,
   WebhookEndpointWithSecret,
-} from "../webhooks";
+} from "../platform/webhooks";
 import type { HttpRoutes } from "./routes";
 
 /* Outbound webhooks (services/platform/webhooks, rows 20.29 + 2.35) — spread into `HTTP_ROUTES`. */

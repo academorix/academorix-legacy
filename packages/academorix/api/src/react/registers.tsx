@@ -1,5 +1,5 @@
 import { endpointKeys } from "../generated/query-keys";
-import type { RegisterQuery } from "../registers";
+import type { RegisterQuery } from "../academy/registers";
 
 /*
  * Registers (Attendance › Registers) — read-only; the register drawer writes attendance.

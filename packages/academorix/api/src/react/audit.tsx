@@ -7,8 +7,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import type { AuditLogFilter } from "../audit";
-import { newIdempotencyKey } from "../idempotency";
+import type { AuditLogFilter } from "../platform/audit";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 
 /*

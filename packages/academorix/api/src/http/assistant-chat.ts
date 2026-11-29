@@ -8,7 +8,7 @@ import type {
   AssistantChatFrame,
   AssistantChatRequest,
   AssistantLocale,
-} from "../assistant";
+} from "../insights/assistant";
 
 /*
  * The console Assistant's chat over `/assistant/chat` (services/insights/assistant, api.streamInOut).

@@ -1,13 +1,13 @@
 import { attendanceAtRisk, coachWorkload, type Me } from "@academorix/domain";
 
 import type { AcademorixClient, AdminAthleteQuery, AthleteDetail, EventDetail } from "../client";
-import { ApiError } from "../errors";
+import { ApiError } from "../core/errors";
 import type Client from "../generated/encore-client";
-import { newIdempotencyKey } from "../idempotency";
-import type { ShareSnapshot } from "../shares";
-import { signInContextFromWire, signInDiscoveryFromWire } from "../sign-in-realm";
-import type { SignupOutboxEntry } from "../signup";
-import type { TenancySnapshot } from "../tenancy";
+import { newIdempotencyKey } from "../core/idempotency";
+import type { ShareSnapshot } from "../platform/shares";
+import { signInContextFromWire, signInDiscoveryFromWire } from "../platform/sign-in-realm";
+import type { SignupOutboxEntry } from "../platform/signup";
+import type { TenancySnapshot } from "../platform/tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ACTIVITY_ROUTES } from "./routes-activity";
 import { ASSISTANT_ROUTES } from "./routes-assistant";

@@ -11,7 +11,7 @@ sign in themselves; the owner confirms which before submitting (§5).
 
 Updated 2026-10-18 (row 19.12): `messages` and `medicalRecords` are on (owner decision
 054 OD-3), so §4 interaction is **Yes** and §6 declares messages and health data. Footbar wearables
-are **off** in production (`wearables: pilot false` in `packages/academorix/api/src/flags.ts`), so §6
+are **off** in production (`wearables: pilot false` in `packages/academorix/api/src/core/flags.ts`), so §6
 declares no fitness data until an operator turns the module on. §12 lists the declared Android
 permissions.
 
@@ -43,7 +43,7 @@ permissions.
 - Violence, fear, sexuality, language, controlled substances, crude humour, gambling: **No**.
 - Category: **Reference, News, or Educational** (utility); not a game.
 - **Users can interact or exchange content?** **Yes**: in-app messaging (`messages: pilot true` in
-  `packages/academorix/api/src/flags.ts`) is on for pilot academies, the same answer as the App Store
+  `packages/academorix/api/src/core/flags.ts`) is on for pilot academies, the same answer as the App Store
   age rating (`store/APP-PRIVACY.md`, Messaging and chat). Threads are moderated by the academy
   (staff ↔ under-18 threads always copy a guardian; members can report a message).
 - Shares user's current physical location with other users: **No**.

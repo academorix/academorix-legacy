@@ -22,19 +22,19 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import type {
   SiteDownloadView,
   SiteImageDeclarationInput,
   SiteImageView,
   SiteLinkPictureView,
   TeamSiteView,
-} from "../site-revamp";
+} from "../comms/site-revamp";
 import { useApi } from "./api-context";
 
 /*
  * The academy website revamp's hooks (sites revamp, 15 Nov 2026), over `SiteRevampApi`
- * (src/site-revamp.ts). Moved here from the console's local `*-api.tsx` files under the same names, so
+ * (src/comms/site-revamp.ts). Moved here from the console's local `*-api.tsx` files under the same names, so
  * a screen swaps its import only. The server checks `sites.builder` / `sites.widgets` and the
  * permission on every call; these hooks never decide either.
  *

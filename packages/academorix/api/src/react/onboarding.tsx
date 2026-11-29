@@ -15,9 +15,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
-import { isApiError, isRetryableError } from "../errors";
-import { newIdempotencyKey } from "../idempotency";
-import type { Answers, JourneyRunView, OnboardingDraft, OnboardingSummary } from "../onboarding";
+import { isApiError, isRetryableError } from "../core/errors";
+import { newIdempotencyKey } from "../core/idempotency";
+import type {
+  Answers,
+  JourneyRunView,
+  OnboardingDraft,
+  OnboardingSummary,
+} from "../platform/onboarding";
 import { useApi } from "./api-context";
 import { signupKeys } from "./signup";
 

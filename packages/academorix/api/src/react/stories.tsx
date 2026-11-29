@@ -1,5 +1,5 @@
 import type { EndpointSpec } from "../endpoint-registry";
-import type { StoriesApi } from "../stories";
+import type { StoriesApi } from "../comms/stories";
 import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*

@@ -1,8 +1,8 @@
 import type { Id, SuggestionStatus } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
-import { newIdempotencyKey } from "../idempotency";
-import type { WearableSessionQuery, WearablesClient } from "../wearables";
+import { newIdempotencyKey } from "../core/idempotency";
+import type { WearableSessionQuery, WearablesClient } from "../coaching/wearables";
 import { useApi } from "./api-context";
 
 /*

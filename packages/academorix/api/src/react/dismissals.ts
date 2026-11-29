@@ -7,8 +7,8 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
-import { isApiError } from "../errors";
-import { newIdempotencyKey } from "../idempotency";
+import { isApiError } from "../core/errors";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 import { settingsFwKeys, useEffectiveSettings } from "./settings-fw";
 

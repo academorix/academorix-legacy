@@ -1,4 +1,4 @@
-import type { FixtureQuery } from "../competition";
+import type { FixtureQuery } from "../academy/competition";
 import { endpointKeys } from "../generated/query-keys";
 
 /*

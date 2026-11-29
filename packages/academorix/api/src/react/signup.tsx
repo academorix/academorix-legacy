@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 
 import type { EndpointSpec } from "../endpoint-registry";
@@ -11,7 +11,7 @@ import {
   signupStatusPollInterval,
   type CreateAcademyInput,
   type RegisterAccountInput,
-} from "../signup";
+} from "../platform/signup";
 import { useApi } from "./api-context";
 
 /*

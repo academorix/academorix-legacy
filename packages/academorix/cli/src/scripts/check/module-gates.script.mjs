@@ -6,11 +6,11 @@
 //   ... --format json                      the findings document (lib/findings.mjs)
 //
 // Reads (the TypeScript parser comes from the workspace install, `pnpm install`):
-//   packages/academorix/api/src/flags.ts        the module keys, their defaults and whether config
+//   packages/academorix/api/src/core/flags.ts        the module keys, their defaults and whether config
 //                                               takes a tenant override (MODULE_FLAGS and how
 //                                               MODULE_FLAG_DEFINITIONS derives the overrides),
 //                                               from the syntax tree, never the text
-//   packages/academorix/api/src/flags.gates.ts  MODULE_SERVER_GATES: one row per module (Node 24
+//   packages/academorix/api/src/core/flags.gates.ts  MODULE_SERVER_GATES: one row per module (Node 24
 //                                               runs the TS module directly, type stripping)
 //   services/**/*.ts                            the endpoints and the gate calls (tests excluded)
 //
@@ -66,8 +66,8 @@ import { loadTypeScript } from "../../core/api/handler-facts.function.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 
-export const FLAGS_PATH = "packages/academorix/api/src/flags.ts";
-export const GATES_PATH = "packages/academorix/api/src/flags.gates.ts";
+export const FLAGS_PATH = "packages/academorix/api/src/core/flags.ts";
+export const GATES_PATH = "packages/academorix/api/src/core/flags.gates.ts";
 export const SERVICES = "services";
 /** The money directories whose every exposed endpoint is in a gated row or the baseline. */
 export const MONEY_DIRS = ["money/commerce", "money/finance"];

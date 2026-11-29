@@ -12,8 +12,8 @@
  *     isn't the caller's (`mine`), exactly like the fixture does for a non-manager.
  */
 import type { AcademorixClient } from "../client";
-import { ApiError } from "../errors";
-import type { CalendarSyncState } from "../scheduling";
+import { ApiError } from "../core/errors";
+import type { CalendarSyncState } from "../academy/scheduling";
 import type { HttpRoute, RouteContext } from "./routes";
 
 /** Wire → contract: the wire widens branded ids to string (see routes.ts `wire`). */

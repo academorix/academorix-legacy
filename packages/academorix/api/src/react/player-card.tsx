@@ -2,7 +2,7 @@ import type { Id } from "@academorix/domain";
 
 import { usePlayerCardExtras } from "../generated/hooks/player-card";
 import { endpointKeys } from "../generated/query-keys";
-import { portraitWithAvatar, type PlayerCardExtras } from "../player-card";
+import { portraitWithAvatar, type PlayerCardExtras } from "../coaching/player-card";
 import { useFileDownloadUrl } from "./files";
 
 /*

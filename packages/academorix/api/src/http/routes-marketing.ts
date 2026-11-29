@@ -1,5 +1,5 @@
-import type { SitePreviewToken, SitePreviewView } from "../marketing";
-import type { ThemeDraftView } from "../theming";
+import type { SitePreviewToken, SitePreviewView } from "../comms/marketing";
+import type { ThemeDraftView } from "../platform/theming";
 import type { HttpRoutes } from "./routes";
 
 /*

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { defaultBootstrap } from "../../config";
-import { isMaintenance } from "../../errors";
+import { defaultBootstrap } from "../../core/config";
+import { isMaintenance } from "../../core/errors";
 import { createHttpClient } from "../client";
 
 /*

@@ -6,8 +6,8 @@
 //   pnpm academorix check flags --today 2026-12-01   use this date as today (default: the system date)
 //
 // Reads two files as text, with no TypeScript and no workspace install:
-//   packages/academorix/api/src/flags.ts       the flag keys (MODULE_FLAGS and CAPABILITY_FLAGS)
-//   packages/academorix/api/src/flags.meta.ts  one row per key: owner, expires or permanent, reason
+//   packages/academorix/api/src/core/flags.ts       the flag keys (MODULE_FLAGS and CAPABILITY_FLAGS)
+//   packages/academorix/api/src/core/flags.meta.ts  one row per key: owner, expires or permanent, reason
 //
 // Rules (check id "flag-expiry"; report-only, nothing here is blocking):
 //   flag-without-meta   warn   a flag key has no row
@@ -24,8 +24,8 @@ import { finding, report } from "../../core/check/findings.function.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 
-export const FLAGS_PATH = "packages/academorix/api/src/flags.ts";
-export const META_PATH = "packages/academorix/api/src/flags.meta.ts";
+export const FLAGS_PATH = "packages/academorix/api/src/core/flags.ts";
+export const META_PATH = "packages/academorix/api/src/core/flags.meta.ts";
 export const SOON_DAYS = 30;
 const CHECK = "flag-expiry";
 

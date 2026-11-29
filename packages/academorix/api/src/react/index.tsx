@@ -8,7 +8,7 @@ import type {
   EligibilityPreviewQuery,
   EventQuery,
 } from "../client";
-import type { AdminHouseholdQuery } from "../households";
+import type { AdminHouseholdQuery } from "../academy/households";
 import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";

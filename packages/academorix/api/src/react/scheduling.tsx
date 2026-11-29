@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { endpointKeys } from "../generated/query-keys";
-import type { ScheduleBoardQuery, SessionDraft, SessionMoveInput } from "../scheduling";
+import type { ScheduleBoardQuery, SessionDraft, SessionMoveInput } from "../academy/scheduling";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 

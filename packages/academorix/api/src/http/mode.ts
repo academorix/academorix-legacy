@@ -11,7 +11,7 @@
  * services are switched on: `all`, or a comma list (`tenancy,identity,audit,people`).
  */
 
-import { isStrictEnv, type AppEnv } from "../flags";
+import { isStrictEnv, type AppEnv } from "../core/flags";
 
 /** The local Encore API (`encore run`). */
 export const LOCAL_API_URL = "http://localhost:4000";

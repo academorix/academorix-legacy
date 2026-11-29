@@ -8,7 +8,7 @@ import type {
   ConsentLedgerQuery,
   MarketingReportQuery,
   ReferralQuery,
-} from "../marketing";
+} from "../comms/marketing";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 import { useFollowJobs } from "./notifications";

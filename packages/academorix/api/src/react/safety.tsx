@@ -2,7 +2,7 @@ import type { Id } from "@academorix/domain";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import type { AccessLogQuery } from "../safety";
+import type { AccessLogQuery } from "../care/safety";
 import { useApi } from "./api-context";
 import { EVIDENCE_RESIGN_MS, evidenceRefetchInterval } from "./evidence-refetch";
 import { useIdempotentWrite } from "./idempotent-write";

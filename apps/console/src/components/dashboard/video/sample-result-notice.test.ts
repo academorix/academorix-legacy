@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { anySampleResult } from "../../../../../../packages/academorix/api/src/video.ts";
+import { anySampleResult } from "../../../../../../packages/academorix/api/src/vision/video.ts";
 
 /*
  * "Sample result" (vision engine G-15): every console surface that shows video analysis output

@@ -45,7 +45,7 @@ Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
   product (Venue, Desk, Care, Studio, Vision, Community, Workforce …) declares keys only under its own
   prefixes.
 - **Flags.** A product's module flag is one entry in the coded catalogue `MODULE_FLAGS`
-  (`packages/academorix/api/src/flags.ts`); config declares it as the `modules.<key>` setting
+  (`packages/academorix/api/src/core/flags.ts`); config declares it as the `modules.<key>` setting
   (`services/platform/config/settings.ts`), so its overrides live in this store like any other key.
   No product keeps its own flag table or registers flags at run time.
 - `product-registration.test.ts` holds the settings half: the product list, each entry against the

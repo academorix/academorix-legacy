@@ -2,7 +2,7 @@ import type { HttpRoutes } from "./routes";
 
 /*
  * The platform word catalogue, starter templates, policies and trial / VAT words (`WebsiteWordsApi`,
- * src/website-words.ts) over `marketing`. Spread into `HTTP_ROUTES` (routes.ts); its own file so
+ * src/comms/website-words.ts) over `marketing`. Spread into `HTTP_ROUTES` (routes.ts); its own file so
  * parallel lanes don't edit the same table. Contract inputs use readonly arrays; the generated
  * params are plain, so they are copied at the boundary.
  */

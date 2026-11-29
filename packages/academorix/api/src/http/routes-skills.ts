@@ -11,7 +11,7 @@ import type {
   SkillTeamChallenges,
   SkillTeamView,
   SkillUploadStart,
-} from "../skills";
+} from "../coaching/skills";
 import type { HttpRoute } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { FormDocument } from "../../forms";
+import type { FormDocument } from "../../platform/forms";
 import type { RouteContext } from "../routes";
 import { FORMS_ROUTES } from "../routes-forms";
 

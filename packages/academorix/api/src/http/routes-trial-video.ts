@@ -11,8 +11,8 @@ import type {
   TrialVideoSession,
   TrialVideoSettings,
   TrialVideoSlot,
-} from "../trial-video";
-import type { VideoUploadStart } from "../video";
+} from "../vision/trial-video";
+import type { VideoUploadStart } from "../vision/video";
 import type { HttpRoute } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

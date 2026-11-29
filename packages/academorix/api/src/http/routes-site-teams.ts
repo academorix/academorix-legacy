@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * The Teams page (`SiteTeamsApi`, src/site-teams.ts) over `marketing`. Spread into `HTTP_ROUTES`
+ * The Teams page (`SiteTeamsApi`, src/comms/site-teams.ts) over `marketing`. Spread into `HTTP_ROUTES`
  * (routes.ts); its own file so parallel lanes don't edit the same table.
  */
 

@@ -5,8 +5,8 @@ import type {
   GiveAccessGrantInput,
   SaveCustomRoleInput,
   UpdateCustomRoleInput,
-} from "../access";
-import { newIdempotencyKey } from "../idempotency";
+} from "../platform/access";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 
 /*

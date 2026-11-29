@@ -25,7 +25,7 @@ const locale = (l) =>
 const catalogs = { en: locale("en"), ar: locale("ar"), ru: locale("ru") };
 const ROLES = ["owner", "admin", "branch_manager", "front_desk", "finance", "medical", "coach"];
 const flags = readFileSync(
-  new URL("../../../packages/academorix/api/src/flags.ts", import.meta.url),
+  new URL("../../../packages/academorix/api/src/core/flags.ts", import.meta.url),
   "utf8",
 );
 const bare = (h) => h.split(/[?#]/)[0];

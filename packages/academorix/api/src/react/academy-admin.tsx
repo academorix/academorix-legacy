@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Id } from "@academorix/domain";
 
-import type { CreateApiKeyInput, CustomDomainPurpose } from "../academy-admin";
-import { newIdempotencyKey } from "../idempotency";
+import type { CreateApiKeyInput, CustomDomainPurpose } from "../platform/academy-admin";
+import { newIdempotencyKey } from "../core/idempotency";
 import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";

@@ -1,6 +1,6 @@
 import type { AcademorixClient } from "../client";
 import type Client from "../generated/encore-client";
-import type { HireExtraView, HireQuoteDraft, HireQuoteView, HireTermsView } from "../hire";
+import type { HireExtraView, HireQuoteDraft, HireQuoteView, HireTermsView } from "../academy/hire";
 import type { HttpRoutes } from "./routes";
 
 /*

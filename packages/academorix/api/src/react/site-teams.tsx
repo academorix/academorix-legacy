@@ -6,7 +6,7 @@ import { useApi } from "./api-context";
 
 /*
  * The Teams page of the Website editor (board TeamWebsiteSwitches), over `SiteTeamsApi`
- * (src/site-teams.ts). Every write returns the whole page, which replaces the cached read.
+ * (src/comms/site-teams.ts). Every write returns the whole page, which replaces the cached read.
  *
  *   useSiteTeams           every team with its switches, "4 of 5 teams shown", "2 changes waiting"
  *   useStageSiteTeams      stage switches (nothing changes on the site yet)

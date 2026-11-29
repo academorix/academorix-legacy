@@ -6,7 +6,7 @@
  * The wire cast is made honest by `routes-competition.fit.ts` (typecheck) and the contract
  * scenarios (`contract-scenarios-competition.ts`).
  */
-import type { EventLoad, TeamLoadReport } from "../wearables";
+import type { EventLoad, TeamLoadReport } from "../coaching/wearables";
 import type { HttpRoutes } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

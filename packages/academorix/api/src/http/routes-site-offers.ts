@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * The website's offers (`SiteOffersApi`, src/site-offers.ts) over `marketing`. Spread into
+ * The website's offers (`SiteOffersApi`, src/comms/site-offers.ts) over `marketing`. Spread into
  * `HTTP_ROUTES` (routes.ts); its own file so parallel lanes don't edit the same table.
  */
 

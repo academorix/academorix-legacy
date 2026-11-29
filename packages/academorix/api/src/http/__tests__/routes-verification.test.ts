@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { RouteContext } from "../routes";
-import { REVIEW_ACTIONS, REVIEW_REASONS } from "../../verification";
+import { REVIEW_ACTIONS, REVIEW_REASONS } from "../../platform/verification";
 import { VERIFICATION_ROUTES } from "../routes-verification";
 
 function ctx() {

@@ -12,7 +12,7 @@ import type {
   SiteReferenceKind,
   SiteReferences,
   SiteRestoreView,
-} from "../marketing";
+} from "../comms/marketing";
 import { useApi } from "./api-context";
 import { configKeys, useFlag } from "./config";
 import { marketingKeys } from "./marketing";

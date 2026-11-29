@@ -1,6 +1,6 @@
 import type { FileDraft } from "@academorix/domain";
 
-import { ApiError } from "../errors";
+import { ApiError } from "../core/errors";
 import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 import { uploadFile } from "./routes-ops";

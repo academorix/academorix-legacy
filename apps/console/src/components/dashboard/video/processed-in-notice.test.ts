@@ -8,7 +8,7 @@ import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/defi
 import {
   processedAbroad,
   processedAbroadOf,
-} from "../../../../../../packages/academorix/api/src/video.ts";
+} from "../../../../../../packages/academorix/api/src/vision/video.ts";
 
 /*
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum, owner decision 27 Nov 2026:

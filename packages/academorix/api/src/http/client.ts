@@ -1,11 +1,11 @@
 import type { Persona, Role } from "@academorix/domain";
 
 import type { AcademorixClient, DemoAccount } from "../client";
-import { ApiError, MaintenanceError, NotAvailableError, type ApiErrorCode } from "../errors";
+import { ApiError, MaintenanceError, NotAvailableError, type ApiErrorCode } from "../core/errors";
 import { SESSION_METHODS } from "../generated/academorix-client";
 import type Client from "../generated/encore-client";
 import type { ClientOptions } from "../generated/encore/base";
-import type { TenancySnapshot } from "../tenancy";
+import type { TenancySnapshot } from "../platform/tenancy";
 import { toApiError } from "./errors";
 import { retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
 import { stepUpFetch, type StepUpOptions } from "./step-up";

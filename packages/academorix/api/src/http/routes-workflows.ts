@@ -1,4 +1,4 @@
-import type { WorkflowRun, WorkflowRunDetail } from "../workflows";
+import type { WorkflowRun, WorkflowRunDetail } from "../platform/workflows";
 import type { HttpRoutes } from "./routes";
 
 /* Workflow runs (BL 14.15, services/lib/workflow-runs.ts): one trio per adopting service — spread into `HTTP_ROUTES`. */

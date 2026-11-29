@@ -1,4 +1,4 @@
-import type { BootstrapConfig, BootstrapInput, MemberConfig } from "../config";
+import type { BootstrapConfig, BootstrapInput, MemberConfig } from "../core/config";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*

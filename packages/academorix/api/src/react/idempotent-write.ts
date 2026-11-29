@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 
 /*

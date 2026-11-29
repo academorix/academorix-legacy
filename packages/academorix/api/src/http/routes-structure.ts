@@ -1,6 +1,6 @@
 import type { EventSummary } from "../client";
 import type Client from "../generated/encore-client";
-import { zoneDay, zoneDayStart, type RegisterRow, type RegisterStatus } from "../registers";
+import { zoneDay, zoneDayStart, type RegisterRow, type RegisterStatus } from "../academy/registers";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*

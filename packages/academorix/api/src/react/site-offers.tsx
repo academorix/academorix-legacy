@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useApi } from "./api-context";
 
 /*
- * The website's offers (sites revamp wave 3g), over `SiteOffersApi` (src/site-offers.ts). The
+ * The website's offers (sites revamp wave 3g), over `SiteOffersApi` (src/comms/site-offers.ts). The
  * server decides who may change offers (`allowed`); this hook never does.
  *
  *   useSiteOfferChoices   the Choose offers drawer: the sibling rule, promotions and early-bird

@@ -10,8 +10,8 @@ import {
   type BootstrapInput,
   type Cached,
   type MemberConfig,
-} from "../config";
-import type { AppEnv, FlagKey, FlagValue } from "../flags";
+} from "../core/config";
+import type { AppEnv, FlagKey, FlagValue } from "../core/flags";
 import { useApi } from "./api-context";
 
 /*

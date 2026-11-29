@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { isApiError, isRetryableError, NotAvailableError } from "../../errors";
+import { isApiError, isRetryableError, NotAvailableError } from "../../core/errors";
 import { createHttpClient, type HttpAuth } from "../client";
 import { apiCoverage } from "../coverage";
 import { HttpApiError } from "../errors";

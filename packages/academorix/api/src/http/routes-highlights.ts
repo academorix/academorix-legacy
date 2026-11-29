@@ -8,7 +8,7 @@ import type {
   HighlightPlay,
   HighlightReelView,
   HighlightReview,
-} from "../highlights";
+} from "../coaching/highlights";
 import type { HttpRoute } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

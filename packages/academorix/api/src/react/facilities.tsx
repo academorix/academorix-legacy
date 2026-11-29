@@ -2,8 +2,12 @@ import type { Id, IsoDate } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import type { FacilityBookingDraft, FacilityBookingQuery, HireSeriesDraft } from "../facilities";
-import { newIdempotencyKey } from "../idempotency";
+import type {
+  FacilityBookingDraft,
+  FacilityBookingQuery,
+  HireSeriesDraft,
+} from "../venue/facilities";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 

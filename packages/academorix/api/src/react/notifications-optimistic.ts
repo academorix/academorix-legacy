@@ -1,6 +1,6 @@
 import type { Notification } from "@academorix/domain";
 
-import type { NotificationCounts, NotificationPage } from "../notifications";
+import type { NotificationCounts, NotificationPage } from "../platform/notifications";
 
 /*
  * Optimistic "mark as read" for the inbox caches: the bell and the badge answer at once, the

@@ -1,4 +1,4 @@
-import { isApiError } from "../errors";
+import { isApiError } from "../core/errors";
 
 /**
  * A record that answered before and now answers `not_found` is gone for this member: removed, or

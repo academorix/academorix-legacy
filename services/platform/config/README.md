@@ -2,7 +2,7 @@
 
 Remote configuration (spec 042). Owns **release policy**, **platform status** and
 **feature-flag overrides** over the coded catalogue (`FLAG_CATALOGUE` in
-`packages/academorix/api/src/flags.ts` — keys, types, per-environment defaults, overridability, plan
+`packages/academorix/api/src/core/flags.ts` — keys, types, per-environment defaults, overridability, plan
 entitlement) and composes the two payloads every client reads first. Everything else in them is
 read from the owning services through `~encore/clients`.
 

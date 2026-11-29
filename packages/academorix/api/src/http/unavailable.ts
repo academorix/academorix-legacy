@@ -1,5 +1,5 @@
 import type { AcademorixClient } from "../client";
-import { ApiError } from "../errors";
+import { ApiError } from "../core/errors";
 
 /**
  * A client that answers nothing: every method rejects with `ApiError("unavailable", reason)`.

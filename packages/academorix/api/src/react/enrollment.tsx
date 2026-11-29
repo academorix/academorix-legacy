@@ -1,7 +1,7 @@
 import type { Id, LeadId, RegistrationId } from "@academorix/domain";
 
 import type { AcademorixClient } from "../client";
-import type { LeadQuery, OfferQuery, RegistrationQuery } from "../enrollment";
+import type { LeadQuery, OfferQuery, RegistrationQuery } from "../academy/enrollment";
 import {
   useLeadDetail,
   useRegistrationDetail,

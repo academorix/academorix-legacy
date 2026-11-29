@@ -14,7 +14,7 @@ import type {
   WearableConnectionView,
   WearableSessionDetail,
   WearableSessionRow,
-} from "../wearables";
+} from "../coaching/wearables";
 import type { HttpRoute } from "./routes";
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

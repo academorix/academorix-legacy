@@ -11,7 +11,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import type { OrderDraft } from "../commerce";
+import type { OrderDraft } from "../money/commerce";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 import { refreshReportsAfterMoney } from "./reports-refresh";

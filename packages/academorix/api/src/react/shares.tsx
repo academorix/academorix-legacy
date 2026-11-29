@@ -1,5 +1,5 @@
 import { endpointKeys } from "../generated/query-keys";
-import type { SharesApi } from "../shares";
+import type { SharesApi } from "../platform/shares";
 
 /*
  * Share-link hooks. Creating a link is a write (an idempotency key per tap, reused on retry);

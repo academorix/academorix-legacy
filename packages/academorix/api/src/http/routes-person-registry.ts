@@ -7,13 +7,13 @@
 import type { SharedRecord } from "@academorix/domain";
 
 import type { AcademorixClient } from "../client";
-import { ApiError } from "../errors";
+import { ApiError } from "../core/errors";
 import type {
   FamilyAcademorixIds,
   FamilyLinkRequest,
   PersonLinksOverview,
   PersonLinkView,
-} from "../person-links";
+} from "../academy/person-links";
 import type { HttpRoute, RouteContext } from "./routes";
 
 /** Wire → contract: the wire widens branded ids and statuses to string (see routes.ts `wire`). */

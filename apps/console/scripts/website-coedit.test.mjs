@@ -214,7 +214,7 @@ test("with the flag off the editor is 3a's: autosave, and never /website/sync", 
 
 // Day 1, everything on (owner, 15 Nov): the default was off everywhere until then.
 test("sites.coedit is on everywhere by default and tenant-overridable", () => {
-  const flags = repo("packages/academorix/api/src/flags.ts");
+  const flags = repo("packages/academorix/api/src/core/flags.ts");
   const at = flags.indexOf('"sites.coedit": {');
   assert.ok(at > 0);
   const def = flags.slice(at, flags.indexOf("},\n", flags.indexOf("default:", at)) + 200);

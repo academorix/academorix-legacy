@@ -4,7 +4,7 @@ import {
   isNotAvailable,
   type ApiErrorCode,
   type ApiFieldError,
-} from "../errors";
+} from "../core/errors";
 // The by-shape helpers only: the catalogue (`ERROR_CODES`, `errorCodeOf`) would put every code in a
 // client's first load.
 import { ERROR_CODE_FIELD, hasErrorCodeShape, stableCodeIn } from "@academorix/domain";

@@ -23,8 +23,8 @@ import type {
   SaveStaffDocumentInput,
   SaveStaffExperienceInput,
   SubmitExpenseInput,
-} from "../finance";
-import { newIdempotencyKey } from "../idempotency";
+} from "../money/finance";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 import { useFollowJobs } from "./notifications";
 

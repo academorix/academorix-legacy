@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import type {
   StaffApi,
   StaffInviteRole,
@@ -9,7 +9,7 @@ import type {
   StaffPhotoQueueFilter,
   StaffPhotoSize,
   TeamDraft,
-} from "../staff";
+} from "../academy/staff";
 import type { Id } from "@academorix/domain";
 import { useApi } from "./api-context";
 import { createKeyedBatcher, type KeyedBatcher } from "./keyed-batch";

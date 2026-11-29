@@ -5,7 +5,7 @@
 //   node packages/academorix/cli/bin/academorix.mjs check module-gates-baseline --write   write it, only while no baseline exists
 //
 // Every exposed endpoint under money/commerce and money/finance must sit in a gated module row
-// (packages/academorix/api/src/flags.gates.ts: a `server` or `own` row's paths or openPaths) or be
+// (packages/academorix/api/src/core/flags.gates.ts: a `server` or `own` row's paths or openPaths) or be
 // one of the endpoints that already existed outside every row when the rule came in: this list.
 // packages/academorix/cli/src/scripts/check/module-gates.script.mjs fails a money endpoint on neither (a new endpoint, or one in a new
 // file) and a baseline entry that no longer names such an endpoint, so the list only shrinks. It is

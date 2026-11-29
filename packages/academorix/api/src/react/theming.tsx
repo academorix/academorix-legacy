@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { MemberConfig } from "../config";
+import type { MemberConfig } from "../core/config";
 import { withIdempotencyKey } from "../endpoint-registry";
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import {
   selectAcademyTheme,
   selectAppearance,
@@ -12,7 +12,7 @@ import {
   type TenantThemeInputWire,
   type TenantThemeView,
   type UserAppearanceWire,
-} from "../theming";
+} from "../platform/theming";
 import type { EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
 import { configKeys, useLoadedMemberConfig } from "./config";

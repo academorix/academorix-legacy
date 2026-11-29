@@ -15,7 +15,7 @@ import { smokeEnv, statePath } from "./support/env";
  *      (`SMOKE_API_URL`), and the page settles (no API read left hanging).
  *
  * Paths follow `apps/console/src/lib/modules.ts`. Every key in `MODULE_FLAGS`
- * (`packages/academorix/api/src/flags.ts`) is either smoked here or listed in `NO_PAGE` with the
+ * (`packages/academorix/api/src/core/flags.ts`) is either smoked here or listed in `NO_PAGE` with the
  * reason, and the first test fails when a new module is added without one.
  *
  * Before a flag goes on (docs/standards/release-smoke-checklist.md, "Before a module flag goes
@@ -108,7 +108,7 @@ const NO_PAGE: Record<string, string> = {
 /** The keys of `MODULE_FLAGS`, read from its source (this package does not import the api). */
 function moduleFlagKeys(): string[] {
   const src = readFileSync(
-    new URL("../../../packages/academorix/api/src/flags.ts", import.meta.url),
+    new URL("../../../packages/academorix/api/src/core/flags.ts", import.meta.url),
     "utf8",
   );
   const block = src.slice(

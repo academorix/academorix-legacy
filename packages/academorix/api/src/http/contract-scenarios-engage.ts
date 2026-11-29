@@ -1,4 +1,4 @@
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import type { Scenario } from "./contract-scenarios";
 
 /*

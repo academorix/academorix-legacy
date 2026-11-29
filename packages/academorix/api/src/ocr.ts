@@ -7,7 +7,7 @@
  * `issue` and need a look before confirming.
  */
 
-import type { Idempotent } from "./idempotency";
+import type { Idempotent } from "./core/idempotency";
 
 export type OcrKind = "passport" | "national_id" | "visa" | "certificate" | "invoice" | "receipt";
 

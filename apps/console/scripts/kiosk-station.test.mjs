@@ -196,7 +196,7 @@ test("H3: the station's search is the station-only lookup, not the reception sea
   assert.match(hooks, /queryFn: \(\) => api\.stationLookup\(\{ q: query \}\)/);
   assert.match(hooks, /gcTime: 0/);
   // The client carries no tenant or scope for it: `q` is the only argument.
-  const client = source("../../packages/academorix/api/src/front-desk.ts");
+  const client = source("../../packages/academorix/api/src/academy/front-desk.ts");
   assert.match(client, /stationLookup\(query: \{ q: string \}\)/);
   assert.match(client, /stationBoard\(\): Promise<StationBoard>/);
 });
@@ -481,7 +481,7 @@ test("P5: reception marks a station arrival; the wire carries the source", () =>
   assert.match(reception, /console\.rest\.reception\.arrivedAtStation/);
   assert.match(source("../../services/academy/front-desk/wire.ts"), /source\?: string;/);
   assert.match(
-    source("../../packages/academorix/api/src/front-desk.ts"),
+    source("../../packages/academorix/api/src/academy/front-desk.ts"),
     /source\?: "desk" \| "station"/,
   );
   // The hold: the station asks safety to record the arrival without telling the guardian.

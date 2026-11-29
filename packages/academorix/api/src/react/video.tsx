@@ -2,9 +2,9 @@ import type { Id } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 
 import type { EndpointSpec } from "../endpoint-registry";
-import type { PutBytes } from "../files";
-import type { VideoAnalysisApi, VideoMatchView } from "../video";
-import { uploadMatchVideo, type VideoUploadStatus } from "../video-upload";
+import type { PutBytes } from "../platform/files";
+import type { VideoAnalysisApi, VideoMatchView } from "../vision/video";
+import { uploadMatchVideo, type VideoUploadStatus } from "../vision/video-upload";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
 
@@ -183,7 +183,7 @@ export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration")
 export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", ["studio"]);
 
 /**
- * Upload a recorded match (engine: `../video-upload.ts`): signed multipart upload, 3 parts at a
+ * Upload a recorded match (engine: `../vision/video-upload.ts`): signed multipart upload, 3 parts at a
  * time with retry and fresh links when they lapse, then `matchUploaded` starts the analysis. Pass
  * the SAME `idempotencyKey` for every try of one file selection: a retry after a failure resumes
  * (the server signs only the parts still missing). A wrong type or size is refused before any

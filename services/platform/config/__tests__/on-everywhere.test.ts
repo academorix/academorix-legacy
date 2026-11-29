@@ -10,7 +10,7 @@ import { configAcademy, idem, operatorAuth, type ConfigAcademy } from "../test-w
 
 /*
  * CTO ruling D2 (b), ACA-2583 (28 Nov 2026): a module may stay without a server gate (an
- * `on-everywhere` row in packages/academorix/api/src/flags.gates.ts) ONLY if config refuses a
+ * `on-everywhere` row in packages/academorix/api/src/core/flags.gates.ts) ONLY if config refuses a
  * tenant override AND a user override for its flag. Each such module is named below with the one
  * line that says why it is on for every academy; config refuses both overrides for each, writes no
  * history for the attempt, and a stored row from before the ruling changes nothing. A module whose

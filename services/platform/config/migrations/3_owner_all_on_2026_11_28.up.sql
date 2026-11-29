@@ -1,6 +1,6 @@
 -- Owner decision 28 Nov 2026 ("all on now", logged on FIG-88): the seventeen modules decision D2
 -- (ACA-2011, 21 Nov 2026) cut for the Oryx pilot are switched on for every academy. The code
--- default says the same (`PILOT_OFF_MODULES` in packages/academorix/api/src/flags.ts); these
+-- default says the same (`PILOT_OFF_MODULES` in packages/academorix/api/src/core/flags.ts); these
 -- global overrides record the decision where operators read it (Change history) and keep the
 -- modules on whatever the build's default. An academy-level override still wins over them, so an
 -- operator can switch one module off for one academy.

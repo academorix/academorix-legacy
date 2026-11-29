@@ -35,7 +35,7 @@ configuration error screen (`app/_layout.tsx`).
 
 ## Module flags ("Coming soon")
 
-`MODULE_FLAGS` in `@academorix/api` (`packages/academorix/api/src/flags.ts`) is the one coded list of product
+`MODULE_FLAGS` in `@academorix/api` (`packages/academorix/api/src/core/flags.ts`) is the one coded list of product
 modules; `pilot: true` ones are on in staging and production, and development shows everything.
 Mobile routes map to modules in `lib/modules.ts`. A module that is off:
 

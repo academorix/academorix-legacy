@@ -8,8 +8,8 @@ import type {
   ActivityCommentAction,
   AppSurface,
   RecordRef,
-} from "../activity";
-import { newIdempotencyKey } from "../idempotency";
+} from "../platform/activity";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 
 /*

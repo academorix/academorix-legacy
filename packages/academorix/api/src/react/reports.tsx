@@ -1,15 +1,15 @@
 import type { Id, ReportFilters, ReportScheduleId, TermReviewFormat } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { AnalyticsQuery } from "../analytics";
+import type { AnalyticsQuery } from "../insights/analytics";
 import type {
   AttendanceAnalyticsQuery,
   RunReportInput,
   SaveReportInput,
   SaveReportScheduleInput,
   TermReviewQuery,
-} from "../reports";
-import { newIdempotencyKey } from "../idempotency";
+} from "../insights/reports";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 import { useFollowJobs } from "./notifications";
 

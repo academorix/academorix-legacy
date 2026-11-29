@@ -9,9 +9,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { isApiError } from "../errors";
-import { newIdempotencyKey } from "../idempotency";
-import type { EffectiveSettingEntry } from "../settings-fw";
+import { isApiError } from "../core/errors";
+import { newIdempotencyKey } from "../core/idempotency";
+import type { EffectiveSettingEntry } from "../platform/settings-fw";
 import { useApi } from "./api-context";
 import { settingsFwKeys, useEffectiveSettings } from "./settings-fw";
 

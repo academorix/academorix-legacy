@@ -268,7 +268,7 @@ Owner, 15 Nov: everything is enabled on day 1, in development, staging and produ
 
 | Switch | Where | Default | Turns on |
 | --- | --- | --- | --- |
-| `sites.builder` | flag (`packages/academorix/api/src/flags.ts`) | on everywhere | the Website editor at `/website`, the v2 site document and its preview |
+| `sites.builder` | flag (`packages/academorix/api/src/core/flags.ts`) | on everywhere | the Website editor at `/website`, the v2 site document and its preview |
 | `sites.renderer` | flag | on everywhere | the redesigned site, recorded at each publish |
 | `sites.coedit` | flag | on everywhere | editing together (the shared live draft, `/website/sync`) |
 | `sites.widgets` | flag | on everywhere | the console's widget set-up at `/website/widgets` |

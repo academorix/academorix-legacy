@@ -1,7 +1,7 @@
 import type { HttpRoutes } from "./routes";
 
 /*
- * The academy website revamp (`SiteRevampApi`, src/site-revamp.ts) over `marketing`, `competition` and
+ * The academy website revamp (`SiteRevampApi`, src/comms/site-revamp.ts) over `marketing`, `competition` and
  * `tenancy`. Spread into `HTTP_ROUTES` (routes.ts) — its own file so parallel lanes don't edit the
  * same table. Contract inputs use readonly arrays and branded ids; the generated params are plain,
  * so they are cast at the boundary as the other tables do.

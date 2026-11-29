@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 
 import { withIdempotencyKey } from "../endpoint-registry";
-import type { SitePolicyRecordKind, WebsiteWordsApi } from "../website-words";
+import type { SitePolicyRecordKind, WebsiteWordsApi } from "../comms/website-words";
 import { useApi } from "./api-context";
 
 /*
  * The platform word catalogue, starter templates, policies and trial / VAT words (sites revamp wave
- * 3g), over `WebsiteWordsApi` (src/website-words.ts). The server decides who may do what (the
+ * 3g), over `WebsiteWordsApi` (src/comms/website-words.ts). The server decides who may do what (the
  * operator capability, the second operator, the editor permission); these hooks never decide.
  *
  *   Website editor   useSiteWords, useSaveSiteWord · useSitePolicies, useSitePolicy, useStartSitePolicy,

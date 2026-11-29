@@ -1,4 +1,4 @@
-import { newIdempotencyKey } from "./idempotency";
+import { newIdempotencyKey } from "./core/idempotency";
 
 /*
  * Hooks-generator rules (REMAINING-TASKS 14.3, docs/plans/api-hooks-generator.md).

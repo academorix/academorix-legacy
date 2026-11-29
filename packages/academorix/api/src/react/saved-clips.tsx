@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import type { SavedClipKind, SavedClipView } from "../saved-clips";
+import type { SavedClipKind, SavedClipView } from "../coaching/saved-clips";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 
@@ -10,7 +10,7 @@ import { useIdempotentWrite } from "./idempotent-write";
  * `aborted` write may still have landed). The list is the member's own in their active academy, so
  * nothing here takes a tenant, member or scope: the server reads them from the session.
  *
- * Until a service answers the contract (`../saved-clips.ts`), the HTTP adapter rejects these calls
+ * Until a service answers the contract (`../coaching/saved-clips.ts`), the HTTP adapter rejects these calls
  * with `NotAvailableError`, which a screen shows as its failed state; nothing else is needed when the
  * endpoints land.
  */

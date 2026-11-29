@@ -25,7 +25,7 @@ export const BEDROCK_REGION = "eu-north-1";
 export const BEDROCK_MODEL_ID = "zai.glm-5";
 /**
  * Every model the app may run there (ACA-2616: the model tiers' offers in eu-north-1, the list in
- * packages/academorix/api/src/bedrock-offers.ts `BEDROCK_OFFERS`; change them together). gpt-oss-20b
+ * packages/academorix/api/src/platform/bedrock-offers.ts `BEDROCK_OFFERS`; change them together). gpt-oss-20b
  * is on the fast tier's allow-list but has no offer (no confirmed price), so it is not here.
  */
 export const BEDROCK_MODEL_IDS = [

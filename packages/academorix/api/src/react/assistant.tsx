@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import type { SetMemberAiCapInput } from "../ai-credits";
+import type { SetMemberAiCapInput } from "../money/ai-credits";
 import type { AiHintKind, UiApp } from "@academorix/domain";
 
 import type {
@@ -20,7 +20,7 @@ import type {
   EditTermDraftInput,
   SetTermDraftStatusInput,
   ShareTermDraftInput,
-} from "../assistant";
+} from "../insights/assistant";
 import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";

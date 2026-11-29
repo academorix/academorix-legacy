@@ -1,5 +1,5 @@
 import type { EndpointSpec } from "../endpoint-registry";
-import type { PolicyKind } from "../policies";
+import type { PolicyKind } from "../platform/policies";
 import { useEndpointQuery } from "./endpoint-hooks";
 import { usePageWrite } from "./page-write";
 

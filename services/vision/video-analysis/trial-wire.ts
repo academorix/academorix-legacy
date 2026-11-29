@@ -1,6 +1,6 @@
 /*
  * Trial-day assessment on the wire (video.trialDay; mirrored by
- * packages/academorix/api/src/trial-video.ts). For registrations.review staff only. Trialists'
+ * packages/academorix/api/src/vision/trial-video.ts). For registrations.review staff only. Trialists'
  * names come from people per request (never stored here); a trialist without a valid video
  * consent appears with `consent: "missing"` and nothing else: no track, no stats, no clips.
  * Never a frame, a face or a URL that outlives five minutes.

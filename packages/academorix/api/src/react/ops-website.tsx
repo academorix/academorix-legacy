@@ -8,12 +8,12 @@ import type {
   OpsTemplateEditInput,
   OpsTemplatesQuery,
   OpsWordsQuery,
-} from "../ops-website";
+} from "../comms/ops-website";
 import { useApi } from "./api-context";
 
 /*
  * The platform's website content in Ops (sites revamp wave 3g), over `OpsWebsiteApi`
- * (src/ops-website.ts): the word catalogue and the starter templates. The server decides who may
+ * (src/comms/ops-website.ts): the word catalogue and the starter templates. The server decides who may
  * read and write (the `website_content` roster capability, a second operator to approve a words
  * publish, a fresh second factor to go live); these hooks never decide any of it.
  *

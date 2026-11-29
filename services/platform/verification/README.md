@@ -81,7 +81,7 @@ Owner: set `DiditApiKey`, `DiditWebhookSecret`, `DiditKycWorkflowId`, `DiditKybW
 ## Kill switch and launch gate (17.7)
 
 Each provider has a global capability flag, `verification.provider.<key>` (catalogue:
-`packages/academorix/api/src/flags.ts`). With it off, `POST /verification/cases/:id/sessions`
+`packages/academorix/api/src/core/flags.ts`). With it off, `POST /verification/cases/:id/sessions`
 answers `failed_precondition` before any provider call; webhooks for sessions already started
 still land. Defaults: on in development / staging, **off in production**. A Platform Operator
 flips it without a deploy: `POST /internal/config/overrides` `{ layer: "global", key:

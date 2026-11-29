@@ -2,9 +2,13 @@ import type { Id } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 
 import { type EndpointSpec } from "../endpoint-registry";
-import { putWithProgress, UploadAbortedError, type PutBytes } from "../files";
-import { checkMatchVideo, uploadVideoPartsVia, type VideoUploadStatus } from "../video-upload";
-import type { SkillChallengeDetail, SkillsApi } from "../skills";
+import { putWithProgress, UploadAbortedError, type PutBytes } from "../platform/files";
+import {
+  checkMatchVideo,
+  uploadVideoPartsVia,
+  type VideoUploadStatus,
+} from "../vision/video-upload";
+import type { SkillChallengeDetail, SkillsApi } from "../coaching/skills";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
 

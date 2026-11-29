@@ -1,4 +1,4 @@
-import type { FormAssignment, FormSubmitTarget, FormSummary, FormVersion } from "../forms";
+import type { FormAssignment, FormSubmitTarget, FormSummary, FormVersion } from "../platform/forms";
 import type { HttpRoutes } from "./routes";
 
 /* Academy-authored forms (services/platform/forms, row 12.37) — spread into `HTTP_ROUTES`. */

@@ -1,5 +1,5 @@
 /*
- * Skills challenges on the wire (mirrored by packages/academorix/api/src/skills.ts). Counts and
+ * Skills challenges on the wire (mirrored by packages/academorix/api/src/coaching/skills.ts). Counts and
  * times with their confidence, ids and the names the leaderboard rule allows: never a frame, a
  * keypoint, a face, a URL to the clip, or another family's child's id or last name.
  */

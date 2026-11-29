@@ -7,12 +7,12 @@ import type {
   QuoteNameAs,
   WebsiteProfileInput,
   WebsiteProfileView,
-} from "../website-asks";
+} from "../comms/website-asks";
 import { useApi } from "./api-context";
 
 /*
  * The website asks and the platform pieces behind the Website editor (sites revamp, 15 Nov
- * 2026), over `WebsiteAsksApi` (src/website-asks.ts). The server decides who may ask and who may
+ * 2026), over `WebsiteAsksApi` (src/comms/website-asks.ts). The server decides who may ask and who may
  * answer; these hooks never decide either.
  *
  *   Ask more staff (editor)       useAskSiteCoaches, useSiteCoachAsks

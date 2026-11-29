@@ -266,7 +266,7 @@ export const META_INPUT_KEYS = ["file", "export"];
 /** An app key is an add-on id (`AddOnId`, packages/academorix/domain): lower snake case. */
 export const APP_KEY = /^[a-z][a-z0-9_]*$/;
 /**
- * A module key of MODULE_FLAGS (packages/academorix/api/src/flags.ts): lower camel case. The wrapper
+ * A module key of MODULE_FLAGS (packages/academorix/api/src/core/flags.ts): lower camel case. The wrapper
  * refuses with `module_off` while the module is off for the caller's academy (ACA-2583).
  */
 export const MODULE_KEY = /^[a-z][A-Za-z0-9]*$/;

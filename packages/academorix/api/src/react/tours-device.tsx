@@ -2,8 +2,8 @@ import { mergeSeen, type SeenRecord, type ToursValue } from "@academorix/domain"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
-import { isApiError } from "../errors";
-import { newIdempotencyKey } from "../idempotency";
+import { isApiError } from "../core/errors";
+import { newIdempotencyKey } from "../core/idempotency";
 import { useApi } from "./api-context";
 import { settingsFwKeys, useEffectiveSettings } from "./settings-fw";
 

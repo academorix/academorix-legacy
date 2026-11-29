@@ -171,7 +171,7 @@ export const READS = {
   "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],
   "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
   "platform/website/locales.test.ts": [
-    "packages/academorix/api/src/website.ts",
+    "packages/academorix/api/src/comms/website.ts",
     "apps/landing/lib/i18n/locale.ts",
   ],
 };

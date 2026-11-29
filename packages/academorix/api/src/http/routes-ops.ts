@@ -1,10 +1,10 @@
-import { ApiError } from "../errors";
+import { ApiError } from "../core/errors";
 import {
   isFileRef,
   UPLOADS_UNAVAILABLE_CODE,
   UploadsUnavailableError,
   type FileInput,
-} from "../files";
+} from "../platform/files";
 import type Client from "../generated/encore-client";
 import type { HttpRoutes } from "./routes";
 

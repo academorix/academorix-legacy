@@ -7,8 +7,8 @@ import {
   attachmentsReducer,
   attachmentsToSend,
   type AttachmentDraft,
-} from "../assistant-attachments";
-import { isUploadAborted, type UploadSource } from "../files";
+} from "../insights/assistant-attachments";
+import { isUploadAborted, type UploadSource } from "../platform/files";
 import { useFileUpload } from "./files";
 
 /*

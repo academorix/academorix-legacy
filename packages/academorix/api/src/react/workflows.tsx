@@ -2,14 +2,14 @@ import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { endpointKey, type EndpointSpec } from "../endpoint-registry";
-import { newIdempotencyKey } from "../idempotency";
+import { newIdempotencyKey } from "../core/idempotency";
 import {
   WORKFLOW_SERVICES,
   type WorkflowRun,
   type WorkflowRunDetail,
   type WorkflowRunsView,
   type WorkflowService,
-} from "../workflows";
+} from "../platform/workflows";
 import { useApi } from "./api-context";
 import { useEndpointQuery } from "./endpoint-hooks";
 

@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { SettingKey } from "../generated/settings";
-import { newIdempotencyKey } from "../idempotency";
-import type { SettingsScopeSelector } from "../settings-fw";
+import { newIdempotencyKey } from "../core/idempotency";
+import type { SettingsScopeSelector } from "../platform/settings-fw";
 import { useApi } from "./api-context";
 
 /*

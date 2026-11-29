@@ -8,7 +8,7 @@ import type {
   EmailBrandingTemplate,
   NotificationCounts,
   NotificationQuery,
-} from "../notifications";
+} from "../platform/notifications";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 import { countsAfterRead, markReadInInbox } from "./notifications-optimistic";

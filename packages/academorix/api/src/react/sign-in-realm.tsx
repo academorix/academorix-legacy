@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { isApiError } from "../errors";
+import { isApiError } from "../core/errors";
 import { useApi } from "./api-context";
 
 /*

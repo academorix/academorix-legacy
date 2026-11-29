@@ -1,5 +1,5 @@
 import type { ChildSummary, FamilyOverview } from "../client";
-import type { OrderView } from "../commerce";
+import type { OrderView } from "../money/commerce";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*

@@ -90,6 +90,7 @@ import type {
   SessionMovePreviewWire,
   SessionMoveResultWire,
 } from "./wire";
+import { gate } from "./gate";
 
 // --- helpers ----------------------------------------------------------------------------------
 
@@ -229,6 +230,7 @@ export const scheduleBoard = api(
   async (q: BoardRequest): Promise<ScheduleBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "console.access", null);
       const from = Date.parse(q.from);
       const to = Date.parse(q.to);
@@ -397,6 +399,7 @@ export const previewSessionMove = api(
   async (req: MovePreviewRequest): Promise<SessionMovePreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "console.access", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -424,6 +427,7 @@ export const moveSession = api(
   async (req: MoveRequest): Promise<SessionMoveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const scope = parseScope(req.scope);
       return idempotent(
         idempotencyStore,
@@ -553,6 +557,7 @@ export const cancelSession = api(
   async (req: CancelRequest): Promise<SessionMoveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const scope = parseScope(req.scope);
       const reason = req.reason.trim();
       if (!reason)
@@ -614,6 +619,7 @@ export const previewSessionDraft = api(
   async (draft: SessionDraftWire): Promise<SessionDraftPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "console.access", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -653,6 +659,7 @@ export const createSessions = api(
   async (req: CreateSessionsRequest): Promise<SessionCreateResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -786,6 +793,7 @@ export const assignSessionCoach = api(
   async (req: AssignSessionCoachRequest): Promise<AssignSessionCoachResult> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("staff", req.staffId);
       return idempotent(
         idempotencyStore,
@@ -879,6 +887,7 @@ export const events = api(
   async (q: EventsRequest): Promise<{ items: EventSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const from = Date.parse(q.from);
       const to = Date.parse(q.to);
       if (Number.isNaN(from) || Number.isNaN(to) || to <= from)
@@ -1000,6 +1009,7 @@ export const event = api(
   async ({ id }: { id: string }): Promise<EventDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const e = await em.findOne(EventRow, { id: id as never });
@@ -1080,6 +1090,7 @@ export const respondRsvp = api(
   async (req: RespondRsvpRequest): Promise<RsvpWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       if (!(RSVP_STATUSES as readonly string[]).includes(req.status))
         throw coded.invalidArgument("scheduling_unknown_rsvp_status", "unknown RSVP status");
       const status = req.status as RsvpStatus;
@@ -1195,6 +1206,7 @@ export const chaseRsvps = api(
   }): Promise<{ chased: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -1240,6 +1252,7 @@ export const resources = api(
   async (q: { branchScopeId?: Query<"branchScopeId"> }): Promise<{ items: ResourceWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "console.access", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -1277,6 +1290,7 @@ export const saveResource = api(
   async (req: SaveResourceRequest): Promise<ResourceWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       if (!RESOURCE_KINDS.includes(req.kind))
         throw coded.invalidArgument("scheduling_unknown_resource_kind", "unknown resource kind");
       if (!req.name.trim())
@@ -1423,6 +1437,7 @@ export const scheduleCalendar = api(
   async (): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const c = await loadCalendar(a.tenantID);
       return { timeZone: c.timeZone, season: c.season };
     }),
@@ -1434,6 +1449,7 @@ export const setScheduleCalendar = api(
   async (req: CalendarRequest): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "events.manage", null);
       try {
         new Intl.DateTimeFormat("en", { timeZone: req.timeZone });
@@ -1504,6 +1520,7 @@ export const freeBusy = api(
   ): Promise<{ busy: FreeBusyBlockWire[]; free: { start: string; end: string }[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       requirePermission(a, "console.access", null);
       const from = new Date(q.from);
       const to = new Date(q.to);

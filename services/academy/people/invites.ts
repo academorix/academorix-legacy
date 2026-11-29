@@ -45,6 +45,7 @@ import { getOrm } from "./orm";
 import { holdWhileNotLive } from "./held-rule";
 import { sendInviteText } from "./invite-text";
 import { limitPublic } from "./rate-limit";
+import { gate } from "./gate";
 
 /*
  * Family invites (spec 052, docs/specs/052-athlete-invite/plan.md). A staff-typed guardian
@@ -851,6 +852,7 @@ export const athleteInvites = api(
   async ({ athleteId }: { athleteId: string }): Promise<{ guardians: GuardianInviteStateWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         const v = await loadViewer(em, a);
         const { athlete } = await visibleAthlete(em, v, athleteId);
@@ -901,6 +903,7 @@ export const familiesToChase = api(
   async (): Promise<{ invites: FamilyInviteWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         const cutoff = new Date(Date.now() - CHASE_AFTER_MS);
         const rows = await em.find(
@@ -939,6 +942,7 @@ export const resendFamilyInvite = api(
   async (req: Idem & { id: string }): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -1018,6 +1022,7 @@ export const sendHeldFamilyInvites = api(
   async (req: Idem & { athleteIds?: string[] }): Promise<SendHeldInvitesResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const only = req.athleteIds?.length
         ? new Set(req.athleteIds.map((id) => fromPublicId("athlete", id) as string))
         : null;
@@ -1112,6 +1117,7 @@ export const revokeFamilyInvite = api(
   async (req: Idem & { id: string }): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -1169,6 +1175,7 @@ export const changeFamilyInviteEmail = api(
   async (req: ChangeEmailRequest): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const email = req.email?.trim().toLowerCase() ?? "";
       if (!isEmail(email))
         throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");
@@ -1290,6 +1297,7 @@ export const confirmFamilyInviteOnPaper = api(
   async (req: Idem & { id: string; reason: string }): Promise<FamilyInviteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const reason = req.reason?.trim() ?? "";
       if (reason.length < 3)
         throw coded.invalidArgument(
@@ -1371,6 +1379,7 @@ async function setLinkStatus(
   to: "suspended" | "active",
 ): Promise<{ linkStatus: string }> {
   const a = tenantCaller();
+  await gate.requireModule("families", a.tenantID);
   fromPublicId("user", req.userId);
   const from = to === "suspended" ? "active" : "suspended";
   return idempotent(

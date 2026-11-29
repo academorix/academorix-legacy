@@ -24,6 +24,7 @@ import { idempotencyStore } from "./cache";
 import { EventRow, SessionWaitlistRow, type Event, type SessionWaitlist } from "./entities";
 import { callerLinks } from "./model";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * Session waitlists (spec 058 E.39). A full bookable session takes a waitlist:
@@ -278,6 +279,7 @@ export const joinSessionWaitlist = api(
   async (req: JoinRequest): Promise<SessionWaitlistEntryWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       fromPublicId("athlete", req.athleteId);
       return idempotent(
@@ -366,6 +368,7 @@ export const leaveSessionWaitlist = api(
   async (req: Idem & { id: string }): Promise<SessionWaitlistEntryWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("sessionWaitlist", req.id);
       return idempotent(
         idempotencyStore,
@@ -435,6 +438,7 @@ export const sessionWaitlist = api(
   async (req: { id: string }): Promise<SessionWaitlistWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       return withTenant(await getOrm(), a, async (em) => {
         const e = await em.findOne(

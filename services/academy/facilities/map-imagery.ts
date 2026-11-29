@@ -29,6 +29,7 @@ import {
   type UpstreamAnswer,
   serveImagery,
 } from "./map-imagery-proxy";
+import { gate } from "./gate";
 
 /*
  * Satellite imagery for the venue maps (owner item E2): see `map-imagery-core.ts` for the rules. The Esri API key is the Encore
@@ -75,6 +76,7 @@ export const venueImagery = api(
   }): Promise<VenueImageryWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       // any grant anywhere that lets the person see facilities (a null scope is "no scope filter")
       requirePermission(a, "facilities.view", null);
       const key = readAppSecret(esriApiKey);

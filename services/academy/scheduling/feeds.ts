@@ -47,6 +47,7 @@ import {
 import { DAY, callerLinks, loadCalendar, type CallerLinks } from "./model";
 import { getOrm } from "./orm";
 import type { CalendarFeedCreatedWire, CalendarFeedListWire, CalendarFeedWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * ICS subscription feeds. The URL carries a revocable, unguessable token; only its SHA-256
@@ -184,6 +185,7 @@ export const calendarFeeds = api(
   async (): Promise<CalendarFeedListWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const links = await callerLinks(em, a);
@@ -217,6 +219,7 @@ export const createCalendarFeed = api(
   }): Promise<CalendarFeedCreatedWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const owner = ownerOf(req.owner);
       return idempotent(
         idempotencyStore,
@@ -315,6 +318,7 @@ export const revokeCalendarFeed = api(
   async ({ id }: { id: string }): Promise<CalendarFeedWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       const { f, changed } = await withTenant(orm, a, async (em) => {
         const feed = await em.findOne(FeedRow, { id: id as never, createdBy: a.userID as never });

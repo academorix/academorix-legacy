@@ -33,5 +33,5 @@ export const facilityUtilisation = defineQuery({
   }`,
   typeImports: [],
   handler: { file: "../endpoints", export: "facilityUtilisationHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, sensitive: false, module: "facilities" },
 });

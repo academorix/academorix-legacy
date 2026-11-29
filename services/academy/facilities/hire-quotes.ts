@@ -60,6 +60,7 @@ import { academyTaxRounding, academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
 import { readFacilitySettings, readQuoteValidMaxDays } from "./settings";
 import { actorIdOf, supportReason, type Resource } from "./venues";
+import { gate } from "./gate";
 
 /*
  * Venue income, slice 3 (wave 6; flag `facilities.hireIncome`, off everywhere): quotes, the manager's side only. A quote
@@ -423,6 +424,7 @@ export const createHireQuote = api(
   async (req: CreateHireQuoteRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       const all = await requireQuoteManager(a);
       return idempotent(
@@ -525,6 +527,7 @@ export const hireQuotes = api(
   async (req: ListHireQuotesRequest): Promise<{ quotes: HireQuoteWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       await requireQuoteManager(a);
       const root = await academyRootPath();
@@ -603,6 +606,7 @@ export const hireQuote = api(
   async (req: HireQuoteRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       await requireQuoteManager(a);
       const root = await academyRootPath();
@@ -643,6 +647,7 @@ export const setHireQuoteStatus = api(
   async (req: SetHireQuoteStatusRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       await requireQuoteManager(a);
       const root = await academyRootPath();
@@ -737,6 +742,7 @@ export const replaceHireQuote = api(
   async (req: ReplaceHireQuoteRequest): Promise<HireQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       await requireHireOn(a);
       const all = await requireQuoteManager(a);
       const root = await academyRootPath();

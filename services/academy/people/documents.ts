@@ -130,6 +130,7 @@ export const addDocument = api(
   async (req: AddDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       await requireIdentityModule(a.tenantID, req.type);
       const draft: DocumentDraft = {
         type: req.type as DocumentDraft["type"],
@@ -219,6 +220,7 @@ export const updateDocument = api(
   async (req: UpdateDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -308,6 +310,7 @@ export const verifyDocument = api(
   async (req: DocumentActionRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -370,6 +373,7 @@ export const rejectDocument = api(
   async (req: RejectDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       const reason = req.reason?.trim() ?? "";
       if (!reason)
         throw coded.invalidArgument(
@@ -441,6 +445,7 @@ export const archiveDocument = api(
   async (req: ArchiveDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -513,6 +518,7 @@ export const replaceDocument = api(
   async (req: ReplaceDocumentRequest): Promise<DocumentViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -613,6 +619,7 @@ export const deleteDocument = api(
   async (req: DocumentActionRequest): Promise<{ deleted: true }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("documents", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

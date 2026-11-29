@@ -39,6 +39,7 @@ import {
   rosterNames,
 } from "./booking-shared";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * Session bookings (spec 058 E.11): a session marked `bookable` takes seats up to its optional
@@ -207,6 +208,7 @@ export const setSessionBooking = api(
   async (req: BookingSettingsRequest): Promise<SessionSeatsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       return idempotent(
         idempotencyStore,
@@ -281,6 +283,7 @@ export const sessionBookings = api(
   async (req: { id: string }): Promise<SessionBookingsWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
@@ -370,6 +373,7 @@ export const bookSession = api(
   async (req: BookSessionRequest): Promise<BookedSessionWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       fromPublicId("athlete", req.athleteId);
       return idempotent(
@@ -647,6 +651,7 @@ export const sessionBookingQuote = api(
   async (req: QuoteRequest): Promise<SessionBookingQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("event", req.id);
       fromPublicId("athlete", req.athleteId);
       const orm = await getOrm();
@@ -705,6 +710,7 @@ export const cancelSessionBooking = api(
   async (req: Idem & { id: string; reason?: string }): Promise<SessionBookingWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       fromPublicId("sessionBooking", req.id);
       const reason = req.reason?.trim() || null;
       if (reason && reason.length > 500)

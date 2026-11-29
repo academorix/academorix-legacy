@@ -67,6 +67,7 @@ import type {
   TransferPreviewWire,
   TransferViewWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Placements: enroll, end an enrollment, and transfers (requested → approved → completed, or
@@ -120,6 +121,7 @@ export const enrollAthlete = api(
   async (req: EnrollRequest): Promise<EnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       if (req.squadRole && !["player", "captain", "trialist"].includes(req.squadRole))
         throw coded.invalidArgument("people_unknown_squad_role", "unknown squad role");
       return idempotent(
@@ -210,6 +212,7 @@ export const endEnrollment = api(
   async (req: EndEnrollmentRequest): Promise<EnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       if (!END_REASONS.includes(req.reason as EnrollmentEndReason))
         throw coded.invalidArgument(
           "people_invalid_argument",
@@ -296,6 +299,7 @@ export const eligibilityPreview = api(
   async (req: EligibilityPreviewRequest): Promise<EligibilityPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       requirePermission(a, "athletes.view", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -422,6 +426,7 @@ export const transferPreview = api(
   async (req: TransferPreviewRequest): Promise<TransferPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       requirePermission(a, "athletes.view", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -487,6 +492,7 @@ export const listTransfers = api(
   async (req: TransfersRequest): Promise<{ transfers: TransferViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       requirePermission(a, "athletes.view", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -577,6 +583,7 @@ export const requestTransfer = api(
   async (req: RequestTransferRequest): Promise<TransferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -672,6 +679,7 @@ export const decideTransfer = api(
   async (req: DecideTransferRequest): Promise<TransferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       const to: TransferStatus | null =
         req.decision === "approve"
           ? "approved"
@@ -858,6 +866,7 @@ export const completeTransfer = api(
   }): Promise<TransferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("rosters", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

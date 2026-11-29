@@ -15,6 +15,7 @@ import {
   teamRefWire,
 } from "./views";
 import type { FamilyPeopleWire, HouseholdGuardianWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The family's reads, scoped by guardian links (never by a parameter): my children (their
@@ -29,6 +30,7 @@ export const family = api(
   async (): Promise<FamilyPeopleWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("families", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);

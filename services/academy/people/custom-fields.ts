@@ -21,6 +21,7 @@ import { EnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { enrollmentWire } from "./views";
 import type { EnrollmentWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Academy custom fields on an enrollment (row 2.52b round-trip). structure owns the definitions;
@@ -86,6 +87,7 @@ export const setEnrollmentCustomAttributes = api(
   }): Promise<EnrollmentWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("athletes", a.tenantID);
       fromPublicId("enrollment", req.enrollmentId);
       return idempotent(
         idempotencyStore,

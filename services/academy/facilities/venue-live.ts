@@ -16,6 +16,7 @@ import {
 } from "./venue-live-state";
 import { createNameCache } from "./team-names-cache";
 import { publishedModelOf, venueOr404, type Resource } from "./venues";
+import { gate } from "./gate";
 
 /*
  * Venue in 3D, the live page (L1 to L3; VENUE-3D-REQUIREMENTS S1): what is on each drawn space of a venue at
@@ -117,6 +118,7 @@ export const venueLive = api(
   async (req: { venueId: string; at?: Query<string> }): Promise<VenueLiveWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const at = momentOf(req.at);
       const occ = await scheduling.occupancy({
         from: new Date(at - HOUR).toISOString(),

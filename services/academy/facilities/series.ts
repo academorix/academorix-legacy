@@ -51,6 +51,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 type Caller = AuthData & { tenantID: string };
 
@@ -273,6 +274,7 @@ export const facilityHireSeries = api(
   }): Promise<{ items: HireSeriesViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.view", null);
       if (q.status && q.status !== "active" && q.status !== "cancelled")
         throw coded.invalidArgument(
@@ -310,6 +312,7 @@ export const previewFacilityHireSeries = api(
   async (d: HireSeriesDraftWire): Promise<HireSeriesPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const title = checkSeriesDraft(d);
       const rule = ruleOf(d.rule);
@@ -363,6 +366,7 @@ export const createFacilityHireSeries = api(
   ): Promise<HireSeriesViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const { idempotencyKey, skipClashes, acknowledgeWarnings, ...d } = req;
       const title = checkSeriesDraft(d);
@@ -531,6 +535,7 @@ export const skipFacilityHireOccurrence = api(
   }): Promise<HireSeriesViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const reason = (req.reason ?? "").trim();
       if (!reason)
         throw coded.invalidArgument(
@@ -615,6 +620,7 @@ export const cancelFacilityHireSeries = api(
   }): Promise<{ series: HireSeriesViewWire; cancelled: number; leftPaid: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       const reason = (req.reason ?? "").trim();
       if (!reason)
         throw coded.invalidArgument(
@@ -733,6 +739,7 @@ export const settleFacilityDeposit = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.manage", null);
       if (req.decision !== "release" && req.decision !== "keep")
         throw coded.invalidArgument(

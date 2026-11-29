@@ -21,6 +21,7 @@ import { idempotencyStore } from "./cache";
 import { MarkRow, RegisterRow, type Register as RegisterEntity } from "./entities";
 import { attendanceHistoryImported } from "./events";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * `POST /attendance/history` (backlog J2) — the attendance marks of sessions the history import
@@ -111,6 +112,7 @@ export const importAttendanceHistory = api(
   async (req: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("attendance", a.tenantID);
       if (!isOwnerOrAdmin(a))
         throw coded.permissionDenied(
           "attendance_history_owner_or_admin_only",

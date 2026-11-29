@@ -7,6 +7,7 @@ import { staffReadScope } from "../../lib/coach-scope";
 import { coded, guard } from "../../lib/errors";
 import { EventRow } from "./entities";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * Command-center search, sessions (row 2.69, §10.13): sessions by title under the caller's
@@ -36,6 +37,7 @@ export const searchSessions = api(
   }): Promise<{ items: SessionSearchHitWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("schedule", a.tenantID);
       const parsed = parseSearchRequest(req.q, req.limit);
       if ("error" in parsed)
         throw coded.invalidArgument("scheduling_invalid_argument", parsed.error);

@@ -546,6 +546,7 @@ export const facilities = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.view", null);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -599,6 +600,7 @@ export const updateFacility = api(
   async (req: UpdateFacilityRequest): Promise<FacilityViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -739,6 +741,7 @@ export const subdivideFacility = api(
   }): Promise<{ facilities: FacilityViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -813,6 +816,7 @@ export const addFacilityBlock = api(
   async (req: AddBlockRequest): Promise<BlockResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       if (req.kind !== "blackout" && req.kind !== "maintenance")
         throw coded.invalidArgument(
           "facilities_kind_is_blackout_maintenance",
@@ -947,6 +951,7 @@ export const removeFacilityBlock = api(
   }): Promise<{ removed: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -993,6 +998,7 @@ export const setFacilitySettings = api(
   }): Promise<{ publicBookingEnabled: boolean; currency: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requirePermission(a, "facilities.manage", null);
       if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
         throw coded.invalidArgument(
@@ -1761,6 +1767,7 @@ export const bookFacility = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       requireMember(a);
       return idempotent(
         idempotencyStore,
@@ -1824,6 +1831,7 @@ export const cancelMyFacilityBooking = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("facilities", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

@@ -1,4 +1,4 @@
-import type { AcademySignIn, SignInEvent } from "@academorix/api";
+import type { AcademySignIn, MySignInEvent, SignInEvent } from "@academorix/api";
 import { useAcademySignIns, useAuditLogPages, useMySignInHistory } from "@academorix/api/react";
 import { useCan } from "@academorix/tenancy";
 import { Button, Chip } from "@heroui/react";
@@ -140,8 +140,11 @@ function SignInsCard({
 }) {
   const { t, formatLocale } = useI18n();
   const when = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
-  type Event = SignInEvent & Partial<Pick<AcademySignIn, "userId" | "name">>;
-  const events: Event[] = q.data?.pages.flatMap((p) => p.items) ?? [];
+  // The person's own rows also carry the outcome (ACA-2771): a refused password try is marked.
+  type Event = SignInEvent &
+    Partial<Pick<AcademySignIn, "userId" | "name">> &
+    Partial<Pick<MySignInEvent, "outcome">>;
+  const events: Event[] = (q.data?.pages ?? []).flatMap((p): Event[] => [...p.items]);
   const [open, setOpen] = useState(false);
   const row = (e: Event, i: number) => {
     const device = deviceLabel(e, t("settings.security.history.unknownDevice"));
@@ -152,7 +155,15 @@ function SignInsCard({
         description={e.name ? `${device} · ${at}` : at}
         label={e.name || device}
         trailing={
-          e.newDevice ? (
+          e.outcome === "password_failed" || e.outcome === "locked" ? (
+            <Chip color={e.outcome === "locked" ? "danger" : "warning"} size="sm" variant="soft">
+              {t(
+                e.outcome === "locked"
+                  ? "auth.security.history.outcome.locked"
+                  : "auth.security.history.outcome.password_failed",
+              )}
+            </Chip>
+          ) : e.newDevice ? (
             <Chip color="warning" size="sm" variant="soft">
               {t("settings.security.history.newDevice")}
             </Chip>

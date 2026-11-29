@@ -1,5 +1,9 @@
+import { stableErrorCode, type MySignInEvent } from "@academorix/api";
 import {
+  useChangeMyPassword,
+  useFlag,
   useMySecurity,
+  useMySignInHistory,
   useRefreshMySecurity,
   useRequestAccountDeletion,
 } from "@academorix/api/react";
@@ -19,10 +23,12 @@ import {
 import {
   CircleCheck,
   CircleInfo,
+  ClockArrowRotateLeft,
   Display,
   FileText,
   Fingerprint,
   Globe,
+  Key,
   ShieldCheck,
   ShieldExclamation,
   Smartphone,
@@ -32,6 +38,7 @@ import {
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Link as HeroLink,
   Input,
@@ -64,7 +71,16 @@ import {
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
+import {
+  historyMethodKey,
+  historyOutcome,
+  historyPlace,
+  passwordErrorField,
+  type PasswordFormField,
+} from "@/components/dashboard/security/account-changes-model";
 import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
+import { usePasswordPolicy } from "@/components/auth/policy-checklist";
+import { CountryFlag } from "@/components/platform/country-flag";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
@@ -87,7 +103,12 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
  *                      ten; "N of 10 left", a nudge at 2 or fewer, "Make new codes" (a fresh
  *                      second step, then the new set shown once; the old set stops working). A
  *                      passkey added here hands back the codes issued with it, shown once.
+ *   Password           change it (the current one), or set a first one (a fresh "Confirm it's
+ *                      you"); "Sign out other devices" on by default (ACA-2771, behind
+ *                      identity.accountChanges)
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
+ *   Recent sign-ins    the last 90 days: device, way in, country, and the refused password tries
+ *                      (ACA-2771)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
  *   Delete account     the account in every academy (ACA-2557, Legal v2.2 T10), the same request as
  *                      the app's: type DELETE, every session ends, the data is erased within 30 days
@@ -114,9 +135,11 @@ export function MySecurityPanel() {
       <PasskeysCard />
       <TwoFactorCard />
       <BackupCodesCard />
+      <PasswordCard />
       <UaePassCard />
       <MyVerificationChecks />
       <SessionsCard />
+      <SignInHistoryCard />
       <DeleteAccountCard />
     </div>
   );
@@ -1222,6 +1245,263 @@ function DeleteAccountCard() {
         onConfirm={confirm}
         onOpenChange={setOpen}
       />
+    </Section>
+  );
+}
+
+/**
+ * Password (ACA-2771): change it with the current one, or, for an account that signs in without one
+ * (a passkey, a link or a code), set a first one after a fresh "Confirm it's you". The one password
+ * rule is the server's (length, the common list, the breach check, the academy's minimum); the length
+ * is checked here first. "Sign out other devices" is on by default. Behind identity.accountChanges.
+ */
+function PasswordCard() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const on = useFlag("identity.accountChanges") === true;
+  const mine = useMySecurity().data;
+  const refreshStatus = useRefreshMySecurity();
+  const change = useChangeMyPassword();
+  const policy = usePasswordPolicy();
+  // An account without a password confirms it's them with a factor (or the emailed code) instead.
+  const retry = useConfirmThenRetry();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [signOutOthers, setSignOutOthers] = useState(true);
+  const [errors, setErrors] = useState<Partial<Record<PasswordFormField, string>>>({});
+  const [busy, setBusy] = useState(false);
+  if (!on || !mine) return null;
+  const has = mine.hasPassword;
+
+  const close = () => {
+    setOpen(false);
+    setCurrent("");
+    setNext("");
+    setSignOutOthers(true);
+    setErrors({});
+  };
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    const local: Partial<Record<PasswordFormField, string>> = {};
+    if (has && !current) local.current = t("error.code.identity_current_password_required");
+    if (next.length < policy.minLength || next.length > policy.maxLength)
+      local.new = t("auth.security.password.rule", {
+        min: policy.minLength,
+        max: policy.maxLength,
+      });
+    setErrors(local);
+    if (local.current || local.new) return;
+    setBusy(true);
+    try {
+      const r = await retry.run(
+        t(has ? "auth.security.password.change" : "auth.security.password.set"),
+        () =>
+          change.mutateAsync({
+            ...(has ? { currentPassword: current } : {}),
+            newPassword: next,
+            signOutOtherDevices: signOutOthers,
+          }),
+      );
+      notify.success(
+        r.signedOutOthers > 0
+          ? t("auth.security.password.doneSignedOut", { count: r.signedOutOthers })
+          : t(
+              r.firstPassword ? "auth.security.password.setDone" : "auth.security.password.changed",
+            ),
+      );
+      close();
+      await Promise.all([qc.invalidateQueries({ queryKey: KEYS.sessions }), refreshStatus()]);
+    } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line === "") return;
+      const field = passwordErrorField(stableErrorCode(err) ?? null);
+      if (field) setErrors({ [field.field]: t.dynamic(field.key, t("auth.security.error")) });
+      else notify.danger(line ?? t("auth.security.error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section
+      action={
+        open ? null : (
+          <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+            {t(has ? "auth.security.password.change" : "auth.security.password.set")}
+          </Button>
+        )
+      }
+      body={t(has ? "auth.security.password.body" : "auth.security.password.bodyNone")}
+      icon={<Key aria-hidden className="size-5" />}
+      title={t("auth.security.password.title")}
+    >
+      {open ? (
+        <form className="max-w-[560px] space-y-3" onSubmit={(e) => void save(e)}>
+          {has ? (
+            <PasswordField
+              autoFocus
+              autoComplete="current-password"
+              errorMessage={errors.current ?? null}
+              isInvalid={Boolean(errors.current)}
+              isRequired
+              label={t("auth.security.password.current")}
+              name="current-password"
+              value={current}
+              onChange={(v) => {
+                setCurrent(v);
+                setErrors((x) => ({ ...x, current: undefined }));
+              }}
+            />
+          ) : null}
+          <PasswordField
+            autoFocus={!has}
+            autoComplete="new-password"
+            description={t("auth.security.password.rule", {
+              min: policy.minLength,
+              max: policy.maxLength,
+            })}
+            errorMessage={errors.new ?? null}
+            isInvalid={Boolean(errors.new)}
+            isRequired
+            label={t("auth.security.password.new")}
+            maxLength={policy.maxLength}
+            name="new-password"
+            value={next}
+            onChange={(v) => {
+              setNext(v);
+              setErrors((x) => ({ ...x, new: undefined }));
+            }}
+          />
+          <div className="space-y-1">
+            <Checkbox isSelected={signOutOthers} onChange={setSignOutOthers}>
+              <Checkbox.Content className="min-h-11 sm:min-h-8">
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Label>{t("auth.security.password.signOutOthers")}</Label>
+              </Checkbox.Content>
+            </Checkbox>
+            <p className="type-small text-muted">{t("auth.security.password.signOutOthersHint")}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button isPending={busy} type="submit">
+              {t("auth.security.password.save")}
+            </Button>
+            <Button variant="ghost" onPress={close}>
+              {t("auth.security.cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+      {retry.dialog}
+    </Section>
+  );
+}
+
+/** Rows the history shows before "Show more" pulls the next page. */
+const HISTORY_ROWS = 10;
+
+/** "Chrome on macOS", or whichever part is known, or "Unknown device". */
+function historyDevice(e: MySignInEvent, t: ReturnType<typeof useI18n>["t"]): string {
+  if (e.browser && e.os) return t("auth.security.deviceName", { browser: e.browser, os: e.os });
+  return e.browser ?? e.os ?? t("auth.security.unknownDevice");
+}
+
+/** The row's device icon: a phone for iOS and Android, else a computer. */
+function historyDeviceKind(e: MySignInEvent): DeviceKind {
+  return e.os === "iOS" || e.os === "Android" ? "mobile" : "desktop";
+}
+
+/**
+ * Recent sign-ins (ACA-2771; board Account, the session rows' language): the last 90 days of the
+ * person's own sign-ins and refused password tries, newest first: the device, the way in, the country
+ * (its flag and name) and when, with a chip for a wrong password, a pause or a new device. Only the
+ * person sees it; the server keeps the coarse labels only (never a user agent or an address).
+ */
+function SignInHistoryCard() {
+  const { t, locale } = useI18n();
+  const q = useMySignInHistory();
+  const [shown, setShown] = useState(HISTORY_ROWS);
+  const events = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const more = events.length > shown || q.hasNextPage;
+
+  async function showMore() {
+    if (events.length <= shown && q.hasNextPage) await q.fetchNextPage();
+    setShown((n) => n + HISTORY_ROWS);
+  }
+
+  return (
+    <Section
+      body={t("auth.security.history.body")}
+      icon={<ClockArrowRotateLeft aria-hidden className="size-5" />}
+      title={t("auth.security.history.title")}
+    >
+      {q.isPending ? (
+        <RowsSkeleton label={t("auth.security.history.title")} rows={3} />
+      ) : q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : events.length === 0 ? (
+        <p className="type-small text-muted">{t("auth.security.history.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {events.slice(0, shown).map((e, i) => {
+            const outcome = historyOutcome(e.outcome);
+            const place =
+              historyPlace(e.country, locale) ?? t("auth.security.history.unknownPlace");
+            return (
+              <li key={`${e.at}-${i}`} className="flex min-h-14 items-center gap-3 py-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
+                  <DeviceIcon kind={historyDeviceKind(e)} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{historyDevice(e, t)}</span>
+                  <span className="type-small flex flex-wrap items-center gap-x-1.5 text-muted">
+                    <CountryFlag code={e.country} />
+                    <span>{place}</span>
+                    <span aria-hidden>·</span>
+                    <span>
+                      {t.dynamic(
+                        historyMethodKey(e.method),
+                        t("auth.security.history.method.other"),
+                      )}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <time dateTime={e.at}>{fmtDateTime(e.at, locale)}</time>
+                  </span>
+                </span>
+                <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  {outcome ? (
+                    <StatusChip
+                      icon={outcome.tone === "danger" ? ShieldExclamation : TriangleExclamation}
+                      label={t.dynamic(outcome.key, outcome.key)}
+                      tone={outcome.tone}
+                    />
+                  ) : null}
+                  {e.newDevice && e.outcome === "succeeded" ? (
+                    <StatusChip
+                      icon={CircleInfo}
+                      label={t("auth.security.history.newDevice")}
+                      tone="default"
+                    />
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {more && !q.isPending && !q.isError ? (
+        <Button
+          isPending={q.isFetchingNextPage}
+          size="sm"
+          variant="secondary"
+          onPress={() => void showMore()}
+        >
+          {t("auth.security.history.more")}
+        </Button>
+      ) : null}
     </Section>
   );
 }

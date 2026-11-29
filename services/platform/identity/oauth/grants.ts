@@ -10,15 +10,18 @@ import { audienceMatches } from "../../../insights/assistant/security/deputy-rul
 import { clientView, type OAuthClientView } from "./authorize";
 import { oauthIssuer } from "./config";
 import { verifyAccessToken } from "./keys";
+import { revokeGrantsOf } from "./lifecycle";
+import { writePressRefusal, writeStepUp, type WriteStepUp } from "./realm-rules";
+import { sessionFactsOf } from "./realms";
 import type { GrantRefusal } from "./rules";
 import { auditGrant, grantStanding, oauthDeps, publicUserId } from "./standing";
 import {
   getGrant,
   getToken,
   grantsOfUser,
-  liveGrantIds,
   purgeEnded,
   revokeGrant,
+  touchGrantUse,
   type GrantRecord,
 } from "./store";
 
@@ -33,7 +36,10 @@ import {
  *   oauthIntrospect    an access token for one resource -> the person, the academy, the grant, its
  *                      scopes and the member's AuthData for that academy; or why not (inactive)
  *   revokeOAuthGrants  every live grant of a person (in one academy or all), for a removal,
- *                      a SCIM disable or an erasure
+ *                      a SCIM disable or an erasure (lifecycle.ts does both on its own too)
+ *   oauthWriteStepUp   before the person's press on a write an app asked for: where the
+ *                      academy's sign-in policy marks writes (`stepUp.forRecords`), the pressing
+ *                      session must have proved a factor in its window (ACA-2715)
  *
  * Another person's grant is not_found, whichever academy it is in.
  */
@@ -123,6 +129,12 @@ export interface OAuthIntrospection {
   expiresAt: string | null;
   /** The member's AuthData for the grant's academy (no session, no second factor), when active. */
   authData: AuthData | null;
+  /**
+   * The academy's rule for writes this grant asks for (ACA-2715): when `required`, a write runs
+   * only on the person's own press from a session that proved a factor in `minutes`
+   * (`oauthWriteStepUp`); null when inactive.
+   */
+  writeStepUp: WriteStepUp | null;
 }
 
 const inactive = (refusal: IntrospectRefusal): OAuthIntrospection => ({
@@ -135,6 +147,7 @@ const inactive = (refusal: IntrospectRefusal): OAuthIntrospection => ({
   scopes: [],
   expiresAt: null,
   authData: null,
+  writeStepUp: null,
 });
 
 /**
@@ -163,6 +176,8 @@ export async function introspectToken(
   // Layer 4 within layers 1 to 3 (ACA-2716): the token's scopes, held by the grant, that are in
   // force for the member now. Unreadable layers leave none in force, never more.
   const inEffect = new Set(await oauthDeps.scopesInEffect(standing.a).catch(() => []));
+  // A use: the academy's idle timeout counts from the app's last call (ACA-2715).
+  await touchGrantUse(grant.id, now);
   return {
     active: true,
     refusal: null,
@@ -175,6 +190,7 @@ export async function introspectToken(
       .filter((s) => s !== "" && grant.scopes.includes(s) && inEffect.has(s)),
     expiresAt: new Date(claims.exp * 1000).toISOString(),
     authData: standing.a,
+    writeStepUp: writeStepUp(standing.realms),
   };
 }
 
@@ -205,18 +221,59 @@ export const revokeOAuthGrants = api(
           "ids must be public ids",
         );
       const reason = /^[a-z_]{3,40}$/.test(req.reason) ? req.reason : "revoked_by_system";
-      const now = new Date();
-      let revoked = 0;
-      for (const id of await liveGrantIds(fromPublicId("user", req.userId), req.tenantId ?? null)) {
-        const g = await revokeGrant(id, null, reason, now);
-        if (!g) continue;
-        revoked++;
-        await auditGrant(null, g, "oauth.grant_revoked", [
-          { field: "reason", after: reason, class: "internal" },
-        ]);
-      }
-      return { revoked };
+      return { revoked: await revokeGrantsOf(req.userId, req.tenantId ?? null, reason) };
     }),
+);
+
+/**
+ * The press on a write an app asked for through a grant (ACA-2715, threat T2/T5): the caller is
+ * the person pressing, from their own browser or app session, never the app. The grant must be
+ * theirs and usable now; where the academy's policy marks writes, their session must have proved a
+ * factor in the policy's window (strong where it requires a second factor). Refused with
+ * `step_up_required`, which the apps answer with "Confirm it's you" and press again. Another
+ * person's grant, or an unknown one, is not_found.
+ */
+export async function writeStepUpFor(
+  a: AuthData,
+  grantId: string,
+  now = new Date(),
+): Promise<WriteStepUp> {
+  if (a.actingFor)
+    throw coded.permissionDenied(
+      "identity_not_available_in_support_session",
+      "not available in a support session",
+    );
+  if (a.method === "api_key" || !a.sessionID)
+    throw coded.permissionDenied(
+      "identity_oauth_press_only",
+      "a write is approved by the person, from their own session",
+    );
+  const grant = await getGrant(grantId);
+  if (!grant || grant.userId !== fromPublicId("user", a.userID))
+    throw coded.notFound("identity_oauth_grant_not_found", "not found");
+  const standing = await grantStanding(grant, now);
+  if (!standing.ok)
+    throw coded.failedPrecondition(
+      "identity_oauth_grant_unusable",
+      `the connection can't be used (${standing.refusal})`,
+    );
+  const rule = writeStepUp(standing.realms);
+  if (!rule.required) return rule;
+  const press = await sessionFactsOf(a.sessionID, grant.userId);
+  if (!press || writePressRefusal(rule, press, now.getTime()) !== null)
+    throw coded.permissionDenied(
+      "step_up_required",
+      rule.strong
+        ? "confirm with your authenticator app, a backup code or your passkey first"
+        : "confirm it's you first",
+    );
+  return rule;
+}
+
+export const oauthWriteStepUp = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/identity/oauth/write-step-up" },
+  async (req: { grantId: string }): Promise<WriteStepUp> =>
+    guard(() => writeStepUpFor(caller(), req.grantId ?? "")),
 );
 
 // --- housekeeping ---------------------------------------------------------------------------------

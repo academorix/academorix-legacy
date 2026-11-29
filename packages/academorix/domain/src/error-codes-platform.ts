@@ -830,6 +830,12 @@ export const PLATFORM_ERROR_CODES = [
   "identity_oauth_region_unknown",
   "identity_oauth_scope_missing",
   "identity_oauth_unavailable",
+  // SSO-aware connections and step-up (identity/oauth, ACA-2715)
+  "identity_oauth_grant_unusable",
+  "identity_oauth_policy_unavailable",
+  "identity_oauth_press_only",
+  "identity_oauth_sign_in_required",
+  "identity_oauth_step_up_required",
   "identity_sign_in_request_is_not_valid_start",
   "identity_site_origin_refused",
   "identity_that_sign_in_expired_start_again_from",

@@ -140,6 +140,12 @@ export interface TenantSummary {
   liveAt: string | null;
   /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
   dataRegion: string;
+  /**
+   * The organization (`acc_…`) the academy belongs to: identity reads its single sign-on and
+   * sign-in policy for outside assistants' connections (ACA-2715). Optional on the wire only so
+   * older stand-ins keep their shape; this endpoint always sends it.
+   */
+  accountId?: string;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -166,6 +172,7 @@ export const tenantSummaries = api(
             setupMode: t.sandboxOf == null && t.liveAt == null,
             liveAt: t.liveAt?.toISOString() ?? null,
             dataRegion: t.dataRegion,
+            accountId: t.accountId,
           })),
         };
       });

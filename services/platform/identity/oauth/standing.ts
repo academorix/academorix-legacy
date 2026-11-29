@@ -10,7 +10,10 @@ import { auditRecorded } from "../../audit/events";
 import { authDataFor } from "../auth";
 import { recordAudit } from "../audit-publish";
 import { db } from "../db";
+import { realmUseRefusal, type OAuthRealm } from "./realm-rules";
+import { emailOf, governingRealms } from "./realms";
 import { grantRefusal, regionProblem, type GrantRefusal, type StoredGrant } from "./rules";
+import type { GrantRecord } from "./store";
 
 /*
  * Whether a grant may be used right now, asked on every use: the consent's own decision, each
@@ -26,6 +29,19 @@ import { grantRefusal, regionProblem, type GrantRefusal, type StoredGrant } from
  *   switch_off       `ai.oauth` is off for that academy, or the academy's AI switch is
  *   region_unknown   the academy's data region is not one this cell serves
  *   scope_missing    the use needs a scope the grant doesn't hold
+ *
+ * and the academy's (and its organization's) sign-in policy on the grant (ACA-2715,
+ * realm-rules.ts), read fresh each time so a stricter policy stops grants already given:
+ *
+ *   session_ended       the policy's session lifetime, counted from the consent, has passed
+ *   session_idle        the app made no call for longer than the policy's idle timeout
+ *   sign_in_method      the consent was not made through single sign-on where the person must use
+ *                       it, or with a way of signing in the policy no longer takes
+ *   factor_required     the policy requires a second factor and the consent proved none
+ *   policy_unavailable  the policy could not be read (never open)
+ *
+ * A member whose last role in the academy is taken away has every grant revoked at once
+ * (lifecycle.ts), so the first check above answers `grant_revoked`.
  *
  * The member's AuthData is built the way the auth handler builds it (`authDataFor`) for the
  * grant's academy, never for one a client names: AGENTS.md rule 10.
@@ -114,12 +130,12 @@ export async function memberAuthFor(userUuid: string, tenantId: string): Promise
 }
 
 export type Standing =
-  | { ok: true; a: AuthData }
+  | { ok: true; a: AuthData; realms: OAuthRealm[] }
   | { ok: false; refusal: GrantRefusal; a: AuthData | null };
 
 /** Every live check for one use of a grant (see the file comment). */
 export async function grantStanding(
-  grant: StoredGrant | null,
+  grant: GrantRecord | null,
   now: Date,
   needsScope?: string,
 ): Promise<Standing> {
@@ -144,7 +160,20 @@ export async function grantStanding(
     ...(needsScope !== undefined ? { needsScope } : {}),
   });
   if (refusal !== null || !a) return { ok: false, refusal: refusal ?? "not_member", a };
-  return { ok: true, a };
+  let realms: OAuthRealm[];
+  let email: string | null;
+  try {
+    email = await emailOf(grant.userId);
+    realms = await governingRealms(
+      { uuid: grant.userId, publicId: publicUserId(grant.userId), email },
+      grant.tenantId,
+    );
+  } catch {
+    return { ok: false, refusal: "policy_unavailable", a };
+  }
+  const byRealm = realmUseRefusal(realms, grant, email, now.getTime());
+  if (byRealm !== null) return { ok: false, refusal: byRealm, a };
+  return { ok: true, a, realms };
 }
 
 /** The audit action names this server records (ids only: grant, client, family, token ids, scopes). */

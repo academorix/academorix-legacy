@@ -688,7 +688,13 @@ export type GrantRefusal =
   | "not_member"
   | "region_unknown"
   | "scope_missing"
-  | "wrong_academy";
+  | "wrong_academy"
+  // The academy's (and its organization's) sign-in policy on the grant (ACA-2715, realm-rules.ts).
+  | "session_ended"
+  | "session_idle"
+  | "sign_in_method"
+  | "factor_required"
+  | "policy_unavailable";
 
 /** A grant as stored. */
 export interface StoredGrant {

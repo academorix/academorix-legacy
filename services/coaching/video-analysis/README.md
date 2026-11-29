@@ -109,6 +109,26 @@ identity suggestions among consented roster athletes) → coach review (`api.ts`
 skeleton lives in `workers/video-analysis`; its fake pipeline produced the shared fixture result.
 The durable workflow library (ADR 0016) replaces the inline run when the batch runner lands.
 
+## Match data (ACA-2829, `video.analysis.matchData`)
+
+What the Vision analytics boards read, from the same job: a pass's receiver, end point, direction and
+outcome, every event's side (ours / theirs) and half, periods, pressing, set pieces, numbers per period,
+and a coach's tags and playlists. Off in production until a real runner exists.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /video/matches/:id/match-data` | periods, our players' numbers per period, us against them, the pass network, what the sport's pipeline produces (`support`) |
+| `PUT /video/matches/:id/periods` | a coach marks the halves / quarters (review only); events get their period again, per-period numbers wait for a new analysis |
+| `GET /video/matches/:id/library` | tags, tagged moments, playlists and the sport's suggested tags |
+| `POST /video/matches/:id/tags` | a sport's suggested tag or the coach's own name, with a theme colour |
+| `POST` / `DELETE /video/matches/:id/tag-marks` | tag a moment (1 to 60 s, optionally on an event and one of our tracks) / take it off |
+| `POST` / `PATCH` / `DELETE /video/matches/:id/playlists` | a playlist of tagged moments |
+| `POST` / `PATCH /video/matches/:id/events` | also take `setPiece`, `outcome` and `receiverTrackId` (a coach's correction) |
+
+The rules (flag, anonymity, consent, review state) are in `AGENTS.md`; the pure ones are in
+`match-data-rules.ts`, `match-data-figures.ts` and `event-wire.ts`, the worker's in
+`workers/video-analysis/worker/stages/matchdata.py`.
+
 ## Skills challenges (AI scope wave 2)
 
 A coach sets a challenge for a team from the sport's catalogue (`skillChallengesFor(sport)` in

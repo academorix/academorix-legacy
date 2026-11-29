@@ -24,6 +24,13 @@ const TENANT_TABLES = [
   "skill_attempts",
   // the Doha face-blur pass before any GPU job (12_video_blurs.up.sql)
   "video_blurs",
+  // match data for the Vision analytics (13_match_data.up.sql; match-data.test.ts proves the rules)
+  "video_match_periods",
+  "video_period_metrics",
+  "video_tags",
+  "video_tag_marks",
+  "video_playlists",
+  "video_playlist_items",
 ];
 
 describe("video-analysis migrations", () => {

@@ -28,6 +28,7 @@ ADR 0073 superseded it.
 | Pitch | `worker/stages/pitch.py` | DLT homography from the four corners | `homography_from_calibration`: the coach's venue landmarks (shares of the frame → metres); none → whole-frame guess and every confidence halved |
 | Events | `worker/stages/events.py` | rules: sprints, passes, possession, shots | the same rules with the sport's thresholds from the job spec |
 | Metrics | `worker/stages/metrics.py`, `stats.py` | distance, high-speed distance, top speed, counts | plus minutes on the pitch, involvements and a heat map; paths smoothed over one second first |
+| Match data | `worker/stages/matchdata.py` | with a `matchData` block in the job spec (the service sends it only while `video.analysis.matchData` is on): periods (the coach's marks, else the break found in the tracking), passes stamped at release with receiver / end point / direction / outcome (an incomplete pass has no receiver), every event's side and period, press, set pieces, numbers per period and for the whole match | the same stage over the real paths and ball; press and set piece are guesses capped at 0.6; xG is never produced |
 
 ## Skills challenges (`worker/skills/`, AI scope wave 2)
 

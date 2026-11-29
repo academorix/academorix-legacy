@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from worker.main import run_job
+from worker.main import JobSpec, run_job
 from worker.schema import FAMILY_CONFIDENCE, validate_result
 from worker.stages.events import BallPath, EventOut, PlayerPath, ball_events, sprint_events
 from worker.stages.matchdata import (
@@ -576,3 +576,18 @@ def test_a_set_piece_through_the_whole_build_gets_its_side_and_period():
     (e,) = [x for x in data.events if x.kind == "set_piece"]
     assert (e.set_piece, e.side, e.period) == ("corner", "home", 1)
     assert e.confidence <= HEURISTIC_MAX_CONFIDENCE
+
+
+def test_the_services_football_spec_is_a_valid_job_spec():
+    """The service's ``matchDataSpecFor("football", [])`` is this file (its test compares them), and the
+    worker accepts it: the two sides can't drift."""
+    shared = json.loads((HERE / "match-data-spec-football.json").read_text(encoding="utf-8"))
+    spec = JobSpec.model_validate({**SPEC, "matchData": shared})
+    assert spec.match_data is not None
+    assert spec.match_data.periods is None
+    assert list(spec.match_data.set_pieces) == ALL_SET_PIECES
+    assert spec.match_data.press is not None and spec.match_data.press.min_pressers == 2
+    assert run_job({**SPEC, "matchData": shared})["periods"]
+    # A spec with an athlete id or a name in it is refused, as every spec is.
+    with pytest.raises(Exception):
+        JobSpec.model_validate({**SPEC, "matchData": {**shared, "athleteIds": ["ath_x"]}})

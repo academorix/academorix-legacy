@@ -12,6 +12,7 @@ import { warn } from "encore.dev/log";
 import { coded } from "../../lib/errors";
 import { VIDEO_ALLOWANCE_MISSING, videoAllowanceRegistered } from "./allowance";
 import { BatchRunner } from "./batch-runner";
+import type { MatchDataJobSpec } from "./match-data-rules";
 import { cloudRunSelection, type CloudRunRuntime } from "./cloudrun-config";
 import { CloudRunJobRunner } from "./cloudrun-runner";
 import { BATCH_REFUSED, cloudRunRefusal, isCloudRunRunner, trialDayRefusal } from "./runner-choice";
@@ -106,6 +107,11 @@ export interface VideoJobSpec {
   ourSide?: "home" | "away";
   /** Sampled positions per track and the ball (only while `video.studioMoment` is on). */
   paths?: { stepMs: number } | null;
+  /**
+   * Match data (only while `video.analysis.matchData` is on, ACA-2829): the sport's set-piece and
+   * pressing rules, its usual number of periods and a coach's period marks. Numbers only.
+   */
+  matchData?: MatchDataJobSpec | null;
   /** The remote runners only (batch, cloudrun): the job's academy (signs the worker's calls). */
   tenantId?: string;
   /** The local runner only: the staged file (set by the runner, deleted when the job ends). */

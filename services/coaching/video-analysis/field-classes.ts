@@ -99,6 +99,18 @@ export const FIELD_CLASSES = defineFieldClasses({
     editedAt: "internal",
     removedAt: "internal",
     removedBy: "internal",
+    // Match data (video.analysis.matchData, ACA-2829): positions, words and confidences about a play,
+    // never a name or an athlete id (an opponent's event keeps no track and no receiver).
+    side: "internal",
+    period: "internal",
+    receiverTrackId: "internal",
+    endXM: "internal",
+    endYM: "internal",
+    direction: "internal",
+    outcome: "internal",
+    setPiece: "internal",
+    pressers: "internal",
+    detailConfidence: "internal",
   },
   VideoPlayerMetricRow: {
     id: "internal",
@@ -145,7 +157,7 @@ export const FIELD_CLASSES = defineFieldClasses({
 });
 
 /*
- * The 12 child-video entities declared beside `entities.ts` (`highlight-entities.ts`,
+ * The child-video entities declared beside `entities.ts` (`highlight-entities.ts`,
  * `trial-entities.ts`, `skills-entities.ts`, `blur-entities.ts`), classed the same way. `tools/scripts/field-classes.mjs`
  * reads only `entities.ts` today, so it does not see these entities and would report each one as
  * "classed but not an entity of the service". They stay out of `defineFieldClasses` until the
@@ -332,5 +344,73 @@ export const SIBLING_FIELD_CLASSES = {
     finishedAt: "internal",
     expiresAt: "internal",
     deletedAt: "internal",
+  },
+  // Match data (video.analysis.matchData, ACA-2829; match-data-entities.ts, migration 13). Free text a
+  // coach types (a tag's name, a note, a playlist's title) can name a child, so it is `personal`; so is
+  // a per-player number, as in `VideoPlayerMetricRow`.
+  VideoMatchPeriodRow: {
+    id: "internal",
+    tenantId: "internal",
+    matchId: "internal",
+    idx: "internal",
+    startMs: "internal",
+    endMs: "internal",
+    source: "internal",
+    confidence: "internal",
+    setBy: "internal",
+    setAt: "internal",
+  },
+  VideoPeriodMetricRow: {
+    id: "internal",
+    tenantId: "internal",
+    matchId: "internal",
+    jobId: "internal",
+    trackId: "internal",
+    period: "internal",
+    metric: "internal",
+    value: "personal",
+    confidence: "internal",
+  },
+  VideoTagRow: {
+    id: "internal",
+    tenantId: "internal",
+    sportKey: "internal",
+    presetKey: "internal",
+    name: "personal",
+    colour: "internal",
+    createdBy: "internal",
+    createdAt: "internal",
+    archivedAt: "internal",
+  },
+  VideoTagMarkRow: {
+    id: "internal",
+    tenantId: "internal",
+    matchId: "internal",
+    tagId: "internal",
+    tMs: "internal",
+    durationMs: "internal",
+    eventId: "internal",
+    trackId: "internal",
+    note: "personal",
+    createdBy: "internal",
+    createdAt: "internal",
+  },
+  VideoPlaylistRow: {
+    id: "internal",
+    tenantId: "internal",
+    matchId: "internal",
+    title: "personal",
+    note: "personal",
+    createdBy: "internal",
+    createdAt: "internal",
+    updatedAt: "internal",
+  },
+  VideoPlaylistItemRow: {
+    id: "internal",
+    tenantId: "internal",
+    playlistId: "internal",
+    markId: "internal",
+    position: "internal",
+    note: "personal",
   },
 } as const satisfies FieldClassTable;

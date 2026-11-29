@@ -67,6 +67,15 @@ export async function studioMomentOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.studioMoment" }, { authData: a })).on;
 }
 
+/**
+ * `video.analysis.matchData` (tenant, off in production, ACA-2829): off → the worker is not asked
+ * for a pass's receiver and end point, sides, periods, press or set pieces, any a result carries
+ * are dropped at ingest, and the match-data, periods, tags and playlists endpoints answer not_found.
+ */
+export async function matchDataOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.analysis.matchData" }, { authData: a })).on;
+}
+
 /** One kind's runner flag value for the caller ("fake" everywhere; runner-choice.ts). */
 async function runnerFlagValue(a: Caller, kind: VideoRunnerKind): Promise<string> {
   const as = { authData: a };

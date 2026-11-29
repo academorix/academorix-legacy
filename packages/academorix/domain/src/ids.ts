@@ -469,6 +469,19 @@ export const ID_PREFIX = {
   videoCalibration: "vcl",
   /** Video: one track's (or the ball's) sampled positions, for Coach Studio moments (w2). */
   videoTrackPath: "vtk",
+  // --- match data for the Vision analytics (ACA-2829, video.analysis.matchData) ---
+  /** Video: one half / quarter of a match, in video time (a coach's marks or the detected break). */
+  videoMatchPeriod: "vmq",
+  /** Video: one per-player number per period (or the whole match), the pipeline's analytics data. */
+  videoPeriodMetric: "vpq",
+  /** Video: a coach's tag (a name or a sport's preset, with a theme colour). */
+  videoTag: "vtg",
+  /** Video: a tag put on a moment of a match (a clip window, optionally on an event and a track). */
+  videoTagMark: "vtx",
+  /** Video: a coach's playlist of tagged moments of one match. */
+  videoPlaylist: "vpy",
+  /** Video: one tagged moment in a playlist, with its position and note. */
+  videoPlaylistItem: "vpz",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
   // --- player highlight reels (AI scope wave 2, video.highlights) ---

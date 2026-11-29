@@ -5,11 +5,12 @@
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { videoPeriodAt } from "@academorix/domain";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
-import { consentedAthletes } from "./access";
+import { consentedAthletes, matchDataOn } from "./access";
 import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import {
@@ -21,7 +22,10 @@ import {
   type VideoMatch,
 } from "./entities";
 import { getOrm } from "./orm";
+import { eventWire } from "./event-wire";
 import { kindReason, trackIsOurs, trackShapeReason, whenReason, whereReason } from "./events-rules";
+import { VideoMatchPeriodRow } from "./match-data-entities";
+import { eventDetailReason } from "./match-data-rules";
 import { isOurs, matchResultFacts } from "./pipeline";
 import type { VideoEventWire, VideoEventsWire } from "./wire";
 
@@ -53,20 +57,8 @@ const NOT_REVIEWABLE = "Events can be changed while the analysis waits for your 
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 
-const eventWire = (e: VideoEvent): VideoEventWire => ({
-  id: e.id as string,
-  kind: e.kind,
-  tMs: e.tMs,
-  trackId: e.trackId ?? null,
-  xM: e.xM ?? null,
-  yM: e.yM ?? null,
-  confidence: e.confidence,
-  source: e.source,
-  editedAt: e.editedAt?.toISOString() ?? null,
-});
-
 /** Our side's tracks of a match (the only tracks an event may name). */
-async function ourTracks(em: Em, m: VideoMatch) {
+export async function ourTracks(em: Em, m: VideoMatch) {
   const rows = await em.find(
     VideoTrackIdentityRow,
     { matchId: m.id as never },
@@ -82,7 +74,7 @@ async function ourTracks(em: Em, m: VideoMatch) {
  * coach linked to an athlete of the roster who still has a video consent (re-read now), like the
  * identities view. Never an athlete id.
  */
-async function playerTracks(
+export async function playerTracks(
   em: Em,
   m: VideoMatch,
   roster: readonly { athleteId: string; name: string }[],
@@ -146,8 +138,73 @@ async function checkTrack(em: Em, m: VideoMatch, trackId: unknown): Promise<stri
   return trackId as string;
 }
 
+const MATCH_DATA_OFF = "Match data is not on for this academy";
+
+/** The match-data columns a coach's detail sets (all null for an event with none). */
+interface DetailColumns {
+  setPiece: string | null;
+  outcome: string | null;
+  receiverTrackId: string | null;
+}
+
+/** The set piece, outcome and receiver of an event, checked against its kind and our side's tracks. */
+async function checkDetail(
+  em: Em,
+  m: VideoMatch,
+  matchOn: boolean,
+  kind: string,
+  trackId: string | null,
+  input: { setPiece?: string | null; outcome?: string | null; receiverTrackId?: string | null },
+): Promise<DetailColumns> {
+  const given = [input.setPiece, input.outcome, input.receiverTrackId].some(
+    (v) => v !== undefined && v !== null,
+  );
+  if (!matchOn) {
+    if (given) throw APIError.failedPrecondition(MATCH_DATA_OFF);
+    return { setPiece: null, outcome: null, receiverTrackId: null };
+  }
+  const why = eventDetailReason(kind, input);
+  if (why) throw APIError.invalidArgument(why);
+  const receiver = input.receiverTrackId ?? null;
+  if (receiver !== null) {
+    if (!trackIsOurs(receiver, await ourTracks(em, m)))
+      throw APIError.failedPrecondition("A pass can only be received by a track of our side");
+    if (receiver === trackId) throw APIError.invalidArgument("A pass is not to its own passer");
+  }
+  return {
+    setPiece: input.setPiece ?? null,
+    outcome: input.outcome ?? null,
+    receiverTrackId: receiver,
+  };
+}
+
+/** A stored event with the match data of its old kind taken away (the kind was changed). */
+function clearDetail(e: VideoEvent): void {
+  e.setPiece = null;
+  e.outcome = null;
+  e.receiverTrackId = null;
+  e.endXM = null;
+  e.endYM = null;
+  e.direction = null;
+  e.pressers = null;
+  e.detailConfidence = null;
+}
+
+/** The period a moment of the video falls in, from the match's marked periods (null: none or between). */
+async function periodOf(em: Em, m: VideoMatch, tMs: number): Promise<number | null> {
+  const periods = await em.find(
+    VideoMatchPeriodRow,
+    { matchId: m.id },
+    { orderBy: { idx: "asc" } },
+  );
+  return videoPeriodAt(
+    periods.map((p) => ({ index: p.idx, startMs: p.startMs, endMs: p.endMs })),
+    tMs,
+  );
+}
+
 /** Inside the write's transaction: still in review (an approval may have committed since the check). */
-async function stillInReview(em: Em, m: VideoMatch): Promise<void> {
+export async function stillInReview(em: Em, m: VideoMatch): Promise<void> {
   // A shared row lock: an approval that wants to change the status waits for this edit to commit.
   const cur = await em.findOne(
     VideoMatchRow,
@@ -205,6 +262,7 @@ export const videoEvents = api(
           { matchId: m.id as never, removedAt: { $gte: removedSince() } },
           { orderBy: { removedAt: "desc" }, limit: REMOVED_CAP },
         );
+        const matchOn = await matchDataOn(a);
         return {
           matchId: m.id,
           durationS: m.durationS ?? null,
@@ -213,9 +271,9 @@ export const videoEvents = api(
               ? { lengthM: m.pitchLengthM, widthM: m.pitchWidthM }
               : null,
           tracks,
-          events: events.map(eventWire),
+          events: events.map((e) => eventWire(e, m.teamSide, matchOn)),
           removed: removed.map((e) => ({
-            ...eventWire(e),
+            ...eventWire(e, m.teamSide, matchOn),
             removedAt: e.removedAt?.toISOString() ?? null,
           })),
           editable: m.status === "review",
@@ -238,10 +296,17 @@ export const addVideoEvent = api(
     /** The spot on the pitch, both or neither (an event without a spot has none on the heat map). */
     xM?: number | null;
     yM?: number | null;
+    /** A set piece's type (`video.analysis.matchData`; required for a set piece). */
+    setPiece?: string | null;
+    /** A pass: complete | incomplete. A set piece: retained | lost | shot (`video.analysis.matchData`). */
+    outcome?: string | null;
+    /** A pass's receiver: a track of our side (`video.analysis.matchData`). */
+    receiverTrackId?: string | null;
   }): Promise<VideoEventWire> =>
     guard(async () => {
       const a = await caller();
       const m = await reviewable(a, req.id);
+      const matchOn = await matchDataOn(a);
       return once(a, `addVideoEvent:${m.id}`, req.idempotencyKey, async () => {
         const row = await withTenant(await getOrm(), a, async (em) => {
           await stillInReview(em, m);
@@ -249,6 +314,7 @@ export const addVideoEvent = api(
           const tMs = checkWhen(m, req.tMs);
           const spot = checkSpot(m, req.xM, req.yM);
           const trackId = await checkTrack(em, m, req.trackId);
+          const detail = await checkDetail(em, m, matchOn, kind, trackId, req);
           if (
             (await em.count(VideoEventRow, { matchId: m.id as never, removedAt: null })) >=
             MAX_EVENTS
@@ -276,12 +342,16 @@ export const addVideoEvent = api(
             editedAt: new Date(),
             removedAt: null,
             removedBy: null,
+            ...detail,
+            // The coach's own event is in a period when periods are marked, and ours when it names one of ours.
+            period: matchOn ? await periodOf(em, m, tMs) : null,
+            side: matchOn && trackId !== null ? m.teamSide : null,
           });
           await em.flush();
           return created;
         });
         await auditEvent(a, "video_event.added", m, row, req.idempotencyKey);
-        return eventWire(row);
+        return eventWire(row, m.teamSide, matchOn);
       });
     }),
 );
@@ -299,17 +369,25 @@ export const updateVideoEvent = api(
     /** A number sets the spot, null clears it, absent leaves it. Both together. */
     xM?: number | null;
     yM?: number | null;
+    /** Match data (`video.analysis.matchData`): a set piece's type, an outcome, a pass's receiver. */
+    setPiece?: string | null;
+    outcome?: string | null;
+    receiverTrackId?: string | null;
   }): Promise<VideoEventWire> =>
     guard(async () => {
       const a = await caller();
       const m = await reviewable(a, req.id);
+      const matchOn = await matchDataOn(a);
       fromPublicId("videoEvent", req.eventId);
       if (
         req.kind === undefined &&
         req.tMs === undefined &&
         req.trackId === undefined &&
         req.xM === undefined &&
-        req.yM === undefined
+        req.yM === undefined &&
+        req.setPiece === undefined &&
+        req.outcome === undefined &&
+        req.receiverTrackId === undefined
       )
         throw APIError.invalidArgument("Nothing to change");
       return once(a, `updateVideoEvent:${m.id}`, req.idempotencyKey, async () => {
@@ -321,6 +399,7 @@ export const updateVideoEvent = api(
             removedAt: null,
           });
           if (!e) throw APIError.notFound("event not found");
+          const kindBefore = e.kind;
           if (req.kind !== undefined) e.kind = checkKind(req.kind);
           if (req.tMs !== undefined) e.tMs = checkWhen(m, req.tMs);
           if (req.xM !== undefined || req.yM !== undefined) {
@@ -329,7 +408,27 @@ export const updateVideoEvent = api(
             e.yM = spot.yM;
           }
           if (req.trackId !== undefined) e.trackId = await checkTrack(em, m, req.trackId);
+          // A new kind drops the match data that belonged to the old one (whether or not the flag is
+          // on: it must not come back wrong later); the request may set it again.
+          if (e.kind !== kindBefore) clearDetail(e);
+          if (matchOn) {
+            const detail = await checkDetail(em, m, matchOn, e.kind, e.trackId ?? null, {
+              setPiece: req.setPiece === undefined ? e.setPiece : req.setPiece,
+              outcome: req.outcome === undefined ? e.outcome : req.outcome,
+              receiverTrackId:
+                req.receiverTrackId === undefined ? e.receiverTrackId : req.receiverTrackId,
+            });
+            Object.assign(e, detail);
+            if (req.tMs !== undefined) e.period = await periodOf(em, m, e.tMs);
+            if (e.trackId !== null && e.trackId !== undefined) e.side = m.teamSide;
+          } else if (
+            req.setPiece !== undefined ||
+            req.outcome !== undefined ||
+            req.receiverTrackId !== undefined
+          )
+            throw APIError.failedPrecondition(MATCH_DATA_OFF);
           e.confidence = 1;
+          if (e.detailConfidence != null) e.detailConfidence = 1;
           if (e.source === "detected") e.source = "coach_corrected";
           e.editedBy = a.userID as never;
           e.editedAt = new Date();
@@ -337,7 +436,7 @@ export const updateVideoEvent = api(
           return e;
         });
         await auditEvent(a, "video_event.corrected", m, row, req.idempotencyKey);
-        return eventWire(row);
+        return eventWire(row, m.teamSide, matchOn);
       });
     }),
 );
@@ -385,6 +484,7 @@ export const restoreVideoEvent = api(
     guard(async () => {
       const a = await caller();
       const m = await reviewable(a, req.id);
+      const matchOn = await matchDataOn(a);
       fromPublicId("videoEvent", req.eventId);
       return once(a, `restoreVideoEvent:${m.id}`, req.idempotencyKey, async () => {
         const row = await withTenant(await getOrm(), a, async (em) => {
@@ -407,7 +507,7 @@ export const restoreVideoEvent = api(
           return e;
         });
         await auditEvent(a, "video_event.restored", m, row, req.idempotencyKey);
-        return eventWire(row);
+        return eventWire(row, m.teamSide, matchOn);
       });
     }),
 );

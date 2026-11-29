@@ -83,6 +83,7 @@ const AI_DAY1_OFF = [
   "video.skillsChallenges",
   "video.analysis.calibration",
   "video.analysis.playerStats",
+  "video.analysis.matchData",
   "video.studioMoment",
   "billing.packs.video",
 ] as const;
@@ -101,6 +102,7 @@ const STAGING_ONLY = new Set([
   "ai.video.summaries",
   "video.analysis.calibration",
   "video.analysis.playerStats",
+  "video.analysis.matchData",
   "video.studioMoment",
   "ai.video.ask",
   "video.highlights",
@@ -518,6 +520,7 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.video.summaries": "tenant",
     "video.analysis.calibration": "tenant",
     "video.analysis.playerStats": "tenant",
+    "video.analysis.matchData": "tenant",
     // AI scope wave 2, video core (slice w2-studio-moment-ask).
     "video.studioMoment": "tenant",
     "ai.video.ask": "tenant",

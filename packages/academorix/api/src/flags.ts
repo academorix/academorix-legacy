@@ -1538,6 +1538,17 @@ export const CAPABILITY_FLAGS = {
     "Video: player stats (minutes, involvements, heat map)",
     true,
   ),
+  /**
+   * Match data from video for the Vision analytics (ACA-2829): a pass's receiver and end point, every
+   * event's side (ours / theirs) and half, pressing, set pieces, the numbers per half and the pass
+   * network, plus a coach's tags and clip playlists. Off: the worker is not asked for any of it, a
+   * result's match data is dropped at ingest, and the match-data, periods, tags and playlists
+   * endpoints answer not_found. Off in production until the Vision pilot's real runner.
+   */
+  "video.analysis.matchData": onInStagingOnly(
+    "Video: match data (pass receivers, sides, halves, press, set pieces, tags)",
+    true,
+  ),
   /*
    * --- AI scope wave 2, video core (slice w2-studio-moment-ask). Both off everywhere.
    */

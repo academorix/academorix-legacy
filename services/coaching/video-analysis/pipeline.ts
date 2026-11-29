@@ -21,6 +21,7 @@ import { noticeCoach } from "./analysis-notice.function";
 import {
   calibrationOn,
   consentedAthletes,
+  matchDataOn,
   playerStatsOn,
   studioMomentOn,
   type CoachedFixture,
@@ -40,6 +41,13 @@ import {
   type VideoPlayerMetric,
   type VideoTrackIdentity,
 } from "./entities";
+import {
+  eventExtras,
+  keptPeriodMetrics,
+  matchDataSpecFor,
+  storedPeriods,
+} from "./match-data-rules";
+import { VideoMatchPeriodRow, VideoPeriodMetricRow, VideoTagMarkRow } from "./match-data-entities";
 import { getOrm } from "./orm";
 import {
   allowanceMinutes,
@@ -329,7 +337,7 @@ export async function consentAtStart(
 export async function jobSpecFor(
   a: Caller,
   jobId: string,
-  m: Pick<VideoMatch, "objectKey" | "durationS" | "sportKey" | "teamSide">,
+  m: Pick<VideoMatch, "objectKey" | "durationS" | "sportKey" | "teamSide"> & { id?: string },
   fixture: CoachedFixture,
   runner: VideoJobRunner,
   consent?: VideoConsentSnapshot,
@@ -383,7 +391,28 @@ export async function jobSpecFor(
     ourSide: m.teamSide === "away" ? "away" : "home",
     // "Open this moment in Coach Studio": one position a second, only while its flag is on.
     paths: (await studioMomentOn(a)) ? { stepMs: VIDEO_MOMENT_STEP_MS } : null,
+    // Match data (ACA-2829): the sport's rules and a coach's period marks, only while its flag is on
+    // (with it off the spec has no such key, so a worker told nothing about it finds nothing).
+    ...((await matchDataOn(a))
+      ? {
+          matchData: matchDataSpecFor(
+            m.sportKey,
+            m.id ? await coachPeriodMarks(a.tenantID, m.id) : [],
+          ),
+        }
+      : {}),
   };
+}
+
+/** The period marks a coach set for a match, in order (the worker uses them instead of finding the breaks). */
+async function coachPeriodMarks(
+  tenantId: string,
+  matchId: string,
+): Promise<{ startMs: number; endMs: number }[]> {
+  const rows = await inTenant(tenantId, (em) =>
+    em.find(VideoMatchPeriodRow, { matchId, source: "coach" }, { orderBy: { idx: "asc" } }),
+  );
+  return rows.map((r) => ({ startMs: r.startMs, endMs: r.endMs }));
 }
 
 /** The refusal of a second first start of one match (two upload calls at once): reload. */
@@ -641,6 +670,9 @@ export async function ingestResult(
     ? r.metrics
     : r.metrics.filter((x) => !VIDEO_PLAYER_STATS_METRICS.includes(x.metric));
   const heatmaps = statsOn ? (r.heatmaps ?? []) : [];
+  // Match data (`video.analysis.matchData`, ACA-2829): a pass's receiver and end point, every event's
+  // side and period, press, set pieces, periods and the numbers per period. Off: dropped here.
+  const matchOn = await matchDataOn(a);
   // Sampled positions only while `video.studioMoment` is on: otherwise dropped here, never stored.
   const paths = (await studioMomentOn(a)) ? (r.paths ?? []) : [];
   // V3: a shirt number is kept, and a suggestion made, only for an athlete the job's consent
@@ -663,6 +695,16 @@ export async function ingestResult(
     await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never });
     await em.nativeDelete(VideoTrackHeatmapRow, { matchId: m.id as never });
     await em.nativeDelete(VideoTrackPathRow, { matchId: m.id as never });
+    // The numbers per period belong to this run's tracks; the periods are replaced when match data
+    // is on (a coach's marks come back in the result: the worker was told them), a detected one
+    // never outlives its run.
+    await em.nativeDelete(VideoPeriodMetricRow, { matchId: m.id });
+    await em.nativeDelete(
+      VideoMatchPeriodRow,
+      matchOn ? { matchId: m.id } : { matchId: m.id, source: "detected" },
+    );
+    // A tagged moment keeps its time but loses its track: the new run numbers its tracks afresh.
+    await em.nativeUpdate(VideoTagMarkRow, { matchId: m.id }, { trackId: null });
     // DPIA section 6: opponents, referees and unsided tracks are not academy members and gave no
     // consent. They stay anonymous tracks: no shirt number, no per-player numbers, and no event
     // tied to them (team-level shape only). Only our side's tracks keep metrics, and a number only
@@ -707,14 +749,45 @@ export async function ingestResult(
         editedAt: null,
         removedAt: null,
         removedBy: null,
+        // The receiver only between two of our tracks; an opponent has no track and no receiver.
+        ...eventExtras(e, oursIds, matchOn),
+      });
+    for (const p of storedPeriods(r.periods, matchOn))
+      em.create(VideoMatchPeriodRow, {
+        id: newPublicId("videoMatchPeriod"),
+        tenantId: a.tenantID,
+        matchId: m.id,
+        idx: p.idx,
+        startMs: p.startMs,
+        endMs: p.endMs,
+        source: p.source,
+        confidence: p.confidence,
+        setBy: null,
+        setAt: null,
+      });
+    for (const x of keptPeriodMetrics(r, oursIds, matchOn))
+      em.create(VideoPeriodMetricRow, {
+        id: newPublicId("videoPeriodMetric"),
+        tenantId: a.tenantID,
+        matchId: m.id,
+        jobId,
+        trackId: x.trackId,
+        period: x.period,
+        metric: x.metric,
+        value: x.value,
+        // A press count is a guess like the press events it counts.
+        confidence: videoDetectedConfidence(
+          x.metric === "presses" ? "press" : x.metric,
+          x.confidence,
+        ),
       });
     // Heat maps are per-player numbers: our side's tracks only, like the metrics below.
     for (const h of heatmaps.filter((y) => oursIds.has(y.trackId)))
       em.create(VideoTrackHeatmapRow, {
         id: newPublicId("videoHeatmap"),
-        tenantId: a.tenantID as never,
+        tenantId: a.tenantID,
         matchId: m.id,
-        jobId: jobId as never,
+        jobId,
         trackId: h.trackId,
         cols: h.cols,
         rows: h.rows,
@@ -726,9 +799,9 @@ export async function ingestResult(
     for (const p of paths.filter((y) => y.trackId === BALL_TRACK || oursIds.has(y.trackId)))
       em.create(VideoTrackPathRow, {
         id: newPublicId("videoTrackPath"),
-        tenantId: a.tenantID as never,
+        tenantId: a.tenantID,
         matchId: m.id,
-        jobId: jobId as never,
+        jobId,
         trackId: p.trackId,
         stepMs: p.stepMs,
         xy: [...p.xy],
@@ -736,9 +809,9 @@ export async function ingestResult(
     for (const x of keptMetrics.filter((y) => oursIds.has(y.trackId)))
       em.create(VideoPlayerMetricRow, {
         id: newPublicId("videoMetric"),
-        tenantId: a.tenantID as never,
+        tenantId: a.tenantID,
         matchId: m.id,
-        jobId: jobId as never,
+        jobId,
         trackId: x.trackId,
         athleteId: null,
         metric: x.metric,
@@ -829,6 +902,33 @@ export async function linkTrack(
 }
 
 /**
+ * Match data about a track that is no longer anyone's to measure or name (excluded at approval, or its
+ * athlete's consent withdrawn): its numbers per period are deleted, a pass to it loses its receiver (the
+ * pass itself stays: the ball went somewhere, to nobody now), and a tagged moment loses the track.
+ */
+export async function forgetTracks(
+  em: Em,
+  matchId: VideoMatch["id"],
+  trackIds: readonly string[],
+): Promise<void> {
+  if (!trackIds.length) return;
+  await em.nativeDelete(VideoPeriodMetricRow, {
+    matchId,
+    trackId: { $in: [...trackIds] },
+  });
+  await em.nativeUpdate(
+    VideoEventRow,
+    { matchId, receiverTrackId: { $in: [...trackIds] } },
+    { receiverTrackId: null },
+  );
+  await em.nativeUpdate(
+    VideoTagMarkRow,
+    { matchId, trackId: { $in: [...trackIds] } },
+    { trackId: null },
+  );
+}
+
+/**
  * Review is over (approval): every track of our side that is not linked to a consented athlete is
  * kept only as "excluded" — no shirt number, no suggestion, no per-player numbers, heat map or
  * position path, and no event tied to it (DPIA section 6, finding #27: a non-consented child's
@@ -849,6 +949,7 @@ export async function excludeUnlinked(em: Em, m: VideoMatch): Promise<number> {
     { matchId: m.id as never, trackId: { $in: ids } },
     { trackId: null },
   );
+  await forgetTracks(em, m.id, ids);
   for (const t of excluded) {
     t.shirtNumber = null;
     t.numberConfidence = 0;
@@ -877,6 +978,7 @@ export async function unlinkAthlete(em: Em, athleteId: string): Promise<number> 
     await em.nativeDelete(VideoTrackHeatmapRow, track);
     await em.nativeDelete(VideoTrackPathRow, track);
     await em.nativeUpdate(VideoEventRow, track, { trackId: null });
+    await forgetTracks(em, t.matchId, [t.trackId]);
     t.athleteId = null;
     t.confirmedBy = null;
     t.confirmedAt = null;

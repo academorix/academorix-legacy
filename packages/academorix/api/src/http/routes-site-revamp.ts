@@ -168,6 +168,28 @@ export const SITE_REVAMP_ROUTES: HttpRoutes = {
       wire(c.enc.marketing.restoreSiteSchedule(i.id, { idempotencyKey: i.idempotencyKey })),
   },
 
+  // --- who sees the website (Website → Visibility) ---------------------------------------------------
+  siteVisibility: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/visibility",
+    impl: (c) => () => wire(c.enc.marketing.siteVisibility()),
+  },
+  saveSiteVisibility: {
+    service: "marketing",
+    endpoint: "PUT /marketing/site/visibility",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.saveSiteVisibility({
+          idempotencyKey: i.idempotencyKey,
+          mode: i.mode,
+          ...(i.password ? { password: i.password } : {}),
+          ...(i.maintenanceUntil !== undefined ? { maintenanceUntil: i.maintenanceUntil } : {}),
+          ...(i.contactPhone !== undefined ? { contactPhone: i.contactPhone } : {}),
+          ...(i.contactEmail !== undefined ? { contactEmail: i.contactEmail } : {}),
+        }),
+      ),
+  },
+
   // --- booking form settings ----------------------------------------------------------------------
   siteFormSettings: {
     service: "marketing",

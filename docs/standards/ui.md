@@ -3467,6 +3467,17 @@ Native on mobile. These are the only written exceptions; anything else is added 
   still meet rule 11, because their look comes only from the brand package's theming:
   `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
   added there, never drawn sites-local.
+- **Public academy sites: the holding page** (Website → Visibility, 27 Nov 2026). A site that is not live (coming
+  soon, password, maintenance) answers every path with one page: the academy's own frame (header with its logo and
+  name, the language menu, the footer) around one state block (`st-state`, the not-found page's block) holding the
+  academy's sports as the eyebrow, the mode's title and one line, then the mode's part: coming soon shows "Notify me
+  when we open" as the site's own question form in its section look (the code step and "done" in place on
+  `/contact`; a page that may not load the security check shows a button to `/contact` instead); password shows one
+  password field in the one field look and one `st-btn`, a plain POST to the Worker with the refused try as a
+  warning notice; maintenance shows the end time in the academy's zone. The contact details are plain links (numbers
+  left to right). Never indexed. No new compound: the kit's classes only; every word from the catalogue
+  (`frame.holding.*`, fifteen languages). In the console the four modes are radio cards with one line each
+  (`/website/visibility`), saved behind a confirmation that names the mode.
 - **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
   menu and the filter chips stay plain links in plain markup (they must work without script and be read by
   search engines), styled by the C look; controls that change state are plain elements drawn by the

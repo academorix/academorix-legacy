@@ -4,7 +4,7 @@ import type { PublicNewsList, PublicNewsPostWire } from "@academorix/domain";
 import { headers } from "next/headers";
 import { cache } from "react";
 
-import { requestHost } from "@/lib/site";
+import { requestAccess, requestHost } from "@/lib/site";
 import { apiRequestHeaders } from "@/lib/site-image";
 
 /*
@@ -30,11 +30,16 @@ async function get<T>(path: string, q: Record<string, string>): Promise<T | null
   const host = await requestHost();
   if (!base || !host) return null;
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
+  // A password-mode site's visitor: their access value, checked by the API (lib/site-access.ts).
+  const access = await requestAccess();
   try {
     const res = await fetch(`${base}${path}?${new URLSearchParams({ host, ...q })}`, {
       // The visitor's address with the Worker's proof (the API trusts the address only with it; without
       // it every visitor of every academy would share one rate bucket), as lib/site.ts does.
-      headers: apiRequestHeaders(ip, process.env.EDGE_WORKER_SHARED_SECRET),
+      headers: {
+        ...apiRequestHeaders(ip, process.env.EDGE_WORKER_SHARED_SECRET),
+        ...(access ? { "X-Site-Access": access } : {}),
+      },
       cache: "no-store",
       // A redirect must never carry the proof header to another host.
       redirect: "manual",

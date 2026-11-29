@@ -42,6 +42,124 @@ export function withoutCredentials(req: Request): Request {
   return new Request(req, { headers });
 }
 
+// --- request bodies: a cap that also holds for a chunked body -------------------------------------
+
+/**
+ * The most bytes a request body may carry into the app: the website's forms (server actions: a
+ * family's typed fields, a few kilobytes) and the publish purge's host list. Every method, every
+ * content type (form-encoded, multipart, text, JSON): a form body is a body like any other.
+ */
+export const BODY_MAX_BYTES = 64 * 1024;
+
+/**
+ * The body of `request`, read to at most `max` bytes, or null when it is larger. A declared
+ * `Content-Length` over the cap is refused before a byte is read; a body with no length (chunked)
+ * or a length that lies is COUNTED as it streams and refused at the first chunk past the cap (the
+ * rest is cancelled, never read). A request with no body is an empty one.
+ */
+export async function readCappedBody(
+  request: Request,
+  max: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null && (!/^\d+$/.test(declared.trim()) || Number(declared) > max)) {
+    await request.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
+}
+
+/**
+ * `request` with its body read under the cap (`readCappedBody`) and carried as the counted bytes,
+ * or null when it is over the cap (the Worker answers 413). GET and HEAD carry no body and pass
+ * through untouched; every other method is counted, whatever its content type.
+ */
+export async function withBodyCap(request: Request, max = BODY_MAX_BYTES): Promise<Request | null> {
+  if (request.method === "GET" || request.method === "HEAD") return request;
+  const bytes = await readCappedBody(request, max);
+  if (!bytes) return null;
+  const headers = new Headers(request.headers);
+  headers.delete("transfer-encoding");
+  headers.set("content-length", String(bytes.byteLength));
+  // Always the counted bytes (an empty body too): the original stream has been read.
+  return new Request(request, { method: request.method, body: bytes, headers });
+}
+
+/** The answer to a body over the cap: 413, nothing stored, nothing echoed. */
+export const tooLarge = (): Response =>
+  new Response(null, { status: 413, headers: { "Cache-Control": "no-store" } });
+
+// --- a password-mode site's access cookie (Website → Visibility; lib/site-access.ts) ----------------
+
+/** The site's one cookie: `__Host-` binds it to this exact host (Secure, Path=/, no Domain). */
+export const SITE_ACCESS_COOKIE = "__Host-amx-site-access";
+
+/** The internal request header the Worker sets for the app from that cookie (never a visitor's). */
+export const SITE_ACCESS_HEADER = "x-academorix-site-access";
+
+/** What an access value looks like (= SITE_ACCESS_VALUE in marketing site-visibility-rule.ts). */
+export const SITE_ACCESS_VALUE = /^\d{10}\.[A-Za-z0-9_-]{43}$/;
+
+/** The access value in a Cookie header, or null (only a well-formed value is ever read). */
+export function accessCookieOf(cookieHeader: string | null | undefined): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const at = part.indexOf("=");
+    if (at < 0) continue;
+    if (part.slice(0, at).trim() !== SITE_ACCESS_COOKIE) continue;
+    const value = part.slice(at + 1).trim();
+    if (SITE_ACCESS_VALUE.test(value)) return value;
+  }
+  return null;
+}
+
+/**
+ * The request with the visitor's access value (from this site's one cookie) in the internal header,
+ * and any copy of that header the visitor sent removed. Nothing else changes: the Cookie itself is
+ * dropped afterwards with every other credential (`withoutCredentials`).
+ */
+export function withSiteAccess(request: Request): Request {
+  const value = accessCookieOf(request.headers.get("cookie"));
+  if (!value && !request.headers.has(SITE_ACCESS_HEADER)) return request;
+  const headers = new Headers(request.headers);
+  headers.delete(SITE_ACCESS_HEADER);
+  if (value) headers.set(SITE_ACCESS_HEADER, value);
+  return new Request(request, { headers });
+}
+
+/** The cookie that keeps a right password for `maxAgeSeconds` (at most 7 days) on this host only. */
+export function accessSetCookie(token: string, maxAgeSeconds: number): string {
+  const age = Math.max(0, Math.min(Math.floor(maxAgeSeconds), 7 * 24 * 3600));
+  return `${SITE_ACCESS_COOKIE}=${token}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+/** `res` keeping a right password: the one answer of an academy site that sets a cookie. */
+export function withAccessCookie(res: Response, token: string, maxAgeSeconds: number): Response {
+  const out = new Response(res.body, res);
+  out.headers.set("set-cookie", accessSetCookie(token, maxAgeSeconds));
+  return out;
+}
+
 /** A public site sets no cookie: one could be scoped to the parent domain. */
 export function withoutSetCookie(res: Response): Response {
   // A WebSocket upgrade or a response without the header passes through untouched.

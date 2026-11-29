@@ -406,6 +406,46 @@ describe("the public picture path", () => {
     expect((await consentsFor(A.tenantId, kids)).get(kids[1])).toBe(true);
   });
 
+  it("follows the site's visibility: closed is the same miss; unlocked is private, never cached", async () => {
+    const set = (
+      input: Omit<Parameters<typeof marketing.saveSiteVisibility>[0], "idempotencyKey">,
+    ) => marketing.saveSiteVisibility({ idempotencyKey: idem(), ...input }, { authData: A.owner });
+    try {
+      for (const mode of ["coming_soon", "maintenance"] as const) {
+        await set(
+          mode === "maintenance"
+            ? { mode, maintenanceUntil: new Date(Date.now() + 3_600_000).toISOString() }
+            : { mode },
+        );
+        expect(await serveSiteImage({ host: A.host, key: staffKey, w: "960" }), mode).toEqual({
+          status: "not_found",
+        });
+      }
+      await set({ mode: "password", password: "Picture-preview-2026" });
+      expect(await serveSiteImage({ host: A.host, key: staffKey, w: "960" })).toEqual({
+        status: "not_found",
+      });
+      expect(
+        await serveSiteImage({ host: A.host, key: staffKey, w: "960", access: "1.forged" }),
+      ).toEqual({ status: "not_found" });
+      const r = await marketing.siteAccess({ host: A.host, password: "Picture-preview-2026" });
+      expect(r.outcome).toBe("ok");
+      // The visitor's own access value opens it, as a private answer (no shared cache keeps it).
+      expect(
+        await serveSiteImage({ host: A.host, key: staffKey, w: "960", access: r.token }),
+      ).toMatchObject({ status: "redirect", audience: "private" });
+      // The value opens this academy's site only.
+      expect(
+        await serveSiteImage({ host: B.host, key: staffKey, w: "960", access: r.token }),
+      ).toEqual({ status: "not_found" });
+    } finally {
+      await set({ mode: "live" });
+    }
+    const live = await serveSiteImage({ host: A.host, key: staffKey, w: "960" });
+    expect(live).toMatchObject({ status: "redirect" });
+    expect(live).not.toHaveProperty("audience");
+  });
+
   it("not_found for every miss", async () => {
     const misses = [
       { host: "nobody.sites.academorix.test", key: staffKey, w: "960" },

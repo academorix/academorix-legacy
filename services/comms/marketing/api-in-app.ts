@@ -35,6 +35,7 @@ import { effectiveFor } from "./consent";
 import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, type Caller } from "./shared";
+import { siteOpenTo } from "./site-visibility-gate";
 import { tid } from "./tenant-sql";
 import type {
   InAppCampaignsWire,
@@ -368,19 +369,28 @@ export const inAppResults = api(
  * bar of the academy the host resolves to (the tenant comes from that lookup, never the
  * request), in the asked language. Only the campaign's own words: no personalisation field is
  * ever filled, nobody is targeted, nothing about the visitor is read or stored. `bar` is null
- * when nothing is showing; a host that isn't an academy site is `not_found`. Rate-limited per IP.
+ * when a live site shows nothing; a host that isn't an academy site is `not_found`. Rate-limited
+ * per IP. It asks the site's visibility gate first, as every public read of the site does
+ * (site-visibility-gate.ts): a site not open to this visitor (coming soon, maintenance, or
+ * password without a valid access value, `X-Site-Access`) is `not_found` too, with the same
+ * code and message as an unknown host, so a hidden site can't be told from one that isn't there.
  */
 export const websiteBar = api(
   { expose: true, auth: false, method: "GET", path: "/sites/bar" },
   async (req: {
     host: Query<"host">;
     locale?: Query<"locale">;
+    /** A password-mode site's visitor access value (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
   }): Promise<{ bar: PublicWebsiteBarWire | null }> =>
     guard(async () => {
       await hitIp(sendLimits, BAR_IP);
       const host = (req.host ?? "").slice(0, 253);
       const academy = host ? (await tenancy.academyProfile({ siteHost: host })).academy : null;
-      if (!academy) throw coded.notFound("marketing_site_not_found", "site not found");
+      // A hidden site answers exactly what an unknown host answers: one error, one code, one message.
+      if (!academy || !(await siteOpenTo(academy.id, req.siteAccess?.slice(0, 80)))) {
+        throw coded.notFound("marketing_site_not_found", "site not found");
+      }
       // The module gate (ACA-2583), from the academy's own answer: with `marketing` off nothing
       // is showing. The website asks on every page view, so this is an empty bar, not a refusal.
       if (!(await gate.moduleOnForAcademy("marketing", academy.id))) return { bar: null };

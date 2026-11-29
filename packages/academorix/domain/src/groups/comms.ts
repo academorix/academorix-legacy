@@ -22,6 +22,7 @@ export * from "../site-staff-declaration";
 export * from "../site-widget-keys";
 export * from "../site-editor-panels";
 export * from "../site-forms";
+export * from "../site-visibility";
 export * from "../site-blocks";
 export * from "../site-words";
 export * from "../site-icu";

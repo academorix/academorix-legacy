@@ -33,6 +33,26 @@ Settings → Website is the overview) and is plain text in allow-listed sections
   show only the people the consent rules allow: a coach's first name and approved official photo with their
   own yes, a news post's author, gallery photos with consent (AGENTS.md PII rows for the website).
 
+## Visibility (`lib/site-access.ts`, `components/site/holding.tsx`)
+
+The academy chooses who sees its site in the console (Website → Visibility; marketing `site-visibility.ts`).
+The API enforces it: `/sites/resolve`, `/sites/data`, `/sites/news` and the forms answer a site only when
+it is live for this visitor. Every other mode is a miss there, and the app asks `GET /sites/holding?host=`
+for the holding page, drawn on every path:
+
+| Mode | Visitors see | Search |
+| --- | --- | --- |
+| `coming_soon` (a new academy's default, from sign-up) | logo, name, sport, contact, "Notify me when we open" (the site's question form) | noindex; robots.txt closed; no sitemap; no llms.txt |
+| `password` | the password form; after a right password, the site | the same, also for an unlocked visitor (drawn as "don't index") |
+| `live` | the site | as before |
+| `maintenance` | "We'll be back soon" with the end time, if set | noindex; closed as above |
+
+A password goes from the form to the Worker (`POST /~site-access`), which asks the API (`POST /sites/access`,
+limited per network and site); a right one answers a signed value the Worker keeps in one `__Host-` cookie.
+Only that value reaches the app (an internal header the Worker sets; the Cookie itself is dropped as always), and
+the API checks it on every read. Preview protection only: a website never carries child data. Members with the
+editor's preview grant see the real site in any mode through the editor's preview.
+
 | Variable              | Where   | Value                                                 |
 | --------------------- | ------- | ----------------------------------------------------- |
 | `ACADEMORIX_APP_ENV`  | runtime | `staging` / `production` (wrangler `vars`)            |

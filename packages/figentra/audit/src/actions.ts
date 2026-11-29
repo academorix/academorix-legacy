@@ -2447,6 +2447,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.published": a("Website published", "settings", "site", "transition"),
   "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
   "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
+  // who sees the website (coming soon, password, live, maintenance): the modes and "set" / "changed"
+  // only, never the password, the contact details or the end time (marketing site-visibility.ts)
+  "site.visibility_changed": a("Website visibility changed", "settings", "site", "transition"),
   "site_image.registered": a("Website picture added", "settings", "site", "create"),
   "site_image.removed": a("Website picture removed", "settings", "site", "delete"),
   "site_image.updated": a("Website picture details changed", "settings", "site", "update"),

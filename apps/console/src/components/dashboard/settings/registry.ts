@@ -11,6 +11,7 @@ import {
   Flag,
   Folder,
   Envelope,
+  Eye,
   Gear,
   Globe,
   Hierarchy,
@@ -420,6 +421,19 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: LayoutHeaderCells,
     description: "Public site pages, menus and SEO.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["cms", "site", "pages", "seo"],
+  },
+  {
+    // Who sees the website (Website → Visibility): coming soon, password, live, maintenance. The
+    // screen lives at /website/visibility (who may edit the website: `site.content.edit`, the
+    // `/website` console area; the server also needs `sites.builder`).
+    id: "website-visibility",
+    group: "branding",
+    label: "Website visibility", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: Eye,
+    description: "Coming soon, password, live or maintenance.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["coming soon", "password", "maintenance", "launch", "private", "preview"],
+    href: "/website/visibility",
   },
   {
     // Website widgets (study 03-embed-widgets §12): the academy's booking form, timetable and

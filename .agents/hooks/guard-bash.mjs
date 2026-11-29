@@ -56,8 +56,10 @@ const rules = [
     why: "This discards uncommitted work across the whole tree. Name the specific paths, or commit first.",
   },
   {
-    rx: /\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\b|\brm\s+-[a-zA-Z]*f[a-zA-Z]*r\b/,
-    why: "`rm -rf` is never the right tool here. Delete specific paths without -f so a wrong path fails loudly.",
+    // Recursive rm of the filesystem root, the home folder, the working folder or its parent, or a bare `*`.
+    // Named paths (`rm -rf node_modules`, `rm -rf /tmp/x`) are allowed, as in the permission deny list.
+    rx: /\brm\s+(?=[^|;&]*-[a-zA-Z]*[rR])(?:-\S+\s+)*(?:\/|~\/?|\$HOME\/?|"\$HOME"\/?|\.\/?|\.\.\/?|\*|\/\*)(?=\s|$)/,
+    why: "Recursive rm of the root, the home folder, the working folder or a bare `*` is never right. Name the folder you mean.",
   },
   {
     rx: new RegExp(GIT + String.raw`push\s+[^|;&]*--force(?!-with-lease)`),

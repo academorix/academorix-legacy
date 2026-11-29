@@ -17,10 +17,8 @@ team: figentra
 assigned_to: academorix
 bands: [lead, deputy, builder, integrator, reviewer, tester, operations, steward]
 
-# The copy step (tools/scripts/agents-sync.mjs): the hand-written files that may stay in .claude/agents. Once any copy
-# exists, a file there without the provenance line that is not listed here fails the check. Take a name out when it is adopted.
-copy:
-  hand_written: [mobile-builder]
+# `academorix agents sync` generates .claude from .agents. Nothing in .claude is hand-written any more: the Claude
+# agents that are authored for this product live in .agents/claude/agents and shadow a role file of the same name.
 
 # Machines
 machines:

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code PreToolUse hook for Bash. It enforces the owner rule (2026-10-21): ALL testing and CI
+// Claude Code PreToolUse hook for Bash (wired by .agents/hooks/hooks.yaml). It enforces the owner rule (2026-10-21): ALL testing and CI
 // runs on the EC2 ci-box, never on the Mac. It also blocks secret reads and owner-only scripts.
 // It reuses the single decision function the OpenCode guard used (.agents/hooks/guard/decide.ts;
 // Node >= 23.6 strips the types). If the hook itself fails, it allows the command, so a hook bug
@@ -19,9 +19,9 @@ try {
   // Academorix only: other projects on this Mac keep their own rules.
   if (!/\/Projects\/academorix(-[\w-]+)?(\/|$)/.test(repoRoot || cwd)) process.exit(0);
   const here = dirname(fileURLToPath(import.meta.url));
-  // Stable install (~/.claude/hooks/academorix-ci-guard/) keeps decide.ts next to it; the repo copy imports it from .agents/hooks/guard.
+  // Stable install (~/.claude/hooks/academorix-ci-guard/) keeps decide.ts next to it; the repo copy imports it from ./guard.
   const local = join(here, "decide.ts");
-  const { decideShell } = await import((await import("node:fs")).existsSync(local) ? local : join(here, "../../.agents/hooks/guard/decide.ts"));
+  const { decideShell } = await import((await import("node:fs")).existsSync(local) ? local : join(here, "guard/decide.ts"));
   const d = decideShell(tool_input.command, { cwd, repoRoot, home: homedir(), platform: process.platform });
   const out = (o) => process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", ...o } }));
   if (d.kind === "deny") out({ permissionDecision: "deny", permissionDecisionReason: d.reason });

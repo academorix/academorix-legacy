@@ -2,8 +2,8 @@
 
 - Every repo tool is a command here: `academorix <group> <command>`. A new script is a new file under
   `src/commands/<group>/<name>.command.mjs` plus one line in `src/commands/index.mjs`. No loose scripts.
-- Plain Node ESM, no build step and no dependencies: CI and the build box run it from a checkout.
-  Use `node:` built-ins only.
+- Plain Node ESM, no build step: CI and the build box run it from a checkout. Use `node:` built-ins;
+  the only dependency is `yaml` (the agents sync reads .agents YAML).
 - **Structure commands** (`academorix structure <area>`) follow one protocol, `runStructure()` in
   `src/core/structure-plan.function.mjs`: `--plan` writes the reviewable map to
   `.generated/structure/<area>.json` (committed), `--apply` applies that map and is idempotent (a

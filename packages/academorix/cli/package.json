@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The academorix command line: one command registry for every repo tool (`academorix <group> <command>`), including the idempotent `structure` migrations (--plan writes a reviewable map, --apply applies it). Plain Node ESM, no build step, so CI and the build box run it straight from a checkout.",
+  "description": "The academorix command line: one command registry for every repo tool (`academorix <group> <command>`), including the idempotent `structure` migrations (--plan writes a reviewable map, --apply applies it). Plain Node ESM, no build step (one dependency: yaml), so CI and the build box run it straight from a checkout.",
   "bin": {
     "academorix": "./bin/academorix.mjs"
   },
   "exports": {
     ".": "./src/index.mjs",
     "./testing": "./src/testing/index.mjs"
+  },
+  "dependencies": {
+    "yaml": "catalog:"
   },
   "scripts": {
     "test": "node --test \"__tests__/**/*.test.mjs\"",

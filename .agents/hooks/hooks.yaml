@@ -1,0 +1,34 @@
+# Hook wiring: which script in .agents/hooks runs on which Claude Code event.
+# `academorix agents sync` turns this into the `hooks` block of .claude/settings.json (never edit that file).
+# Each script is run as `node "$CLAUDE_PROJECT_DIR/.agents/hooks/<script>"`. `enabled: false` leaves a script
+# unwired and says why; _io.mjs is a shared helper and guard/decide.ts the shared decision function, neither is a hook.
+# No script targets the Stop event today; add an entry with `event: Stop` when one exists.
+hooks:
+  - script: session-context.mjs
+    event: SessionStart
+    matcher: "startup|resume|compact|clear"
+    enabled: false
+    why: it re-states the Figentra OS v3 plan (services/figentra, Drizzle, scopedTable) as the session's invariants; wrong for this repo until its text is rewritten
+  - script: prompt-hints.mjs
+    event: UserPromptSubmit
+    enabled: false
+    why: its hints describe the Figentra OS v3 plan (platform/ + academorix/ services, packages/os/*, .claude/rules/*); wrong for this repo until rewritten
+  - script: ci-box-guard.mjs
+    event: PreToolUse
+    matcher: Bash
+    timeout: 10
+  - script: guard-bash.mjs
+    event: PreToolUse
+    matcher: Bash
+    timeout: 10
+  - script: guard-paths.mjs
+    event: PreToolUse
+    matcher: "Write|Edit|MultiEdit"
+    timeout: 10
+  - script: post-write-checks.mjs
+    event: PostToolUse
+    matcher: "Write|Edit|MultiEdit"
+    timeout: 30
+  - script: context-health.mjs
+    event: PostToolUse
+    timeout: 5

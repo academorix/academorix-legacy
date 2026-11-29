@@ -4,6 +4,7 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
 export const groupSummaries = {
+  agents: "generate and check .claude from the single source .agents",
   meta: "the CLI itself",
   structure: "idempotent repo-layout migrations (--plan, --apply, --check)",
 };

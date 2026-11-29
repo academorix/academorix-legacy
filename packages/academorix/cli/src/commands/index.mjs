@@ -7,6 +7,24 @@
 /** @type {import("../contracts/command.contract.mjs").RegistryEntry[]} */
 export const commands = [
   {
+    group: "agents",
+    name: "check",
+    summary: "fail when .claude differs from what .agents generates",
+    load: () => import("./agents/check.command.mjs"),
+  },
+  {
+    group: "agents",
+    name: "list",
+    summary: "list every generated .claude file with its state and source",
+    load: () => import("./agents/list.command.mjs"),
+  },
+  {
+    group: "agents",
+    name: "sync",
+    summary: "generate .claude (agents, skills, settings, launch) from .agents",
+    load: () => import("./agents/sync.command.mjs"),
+  },
+  {
     group: "meta",
     name: "list",
     summary: "print every registered command as JSON",

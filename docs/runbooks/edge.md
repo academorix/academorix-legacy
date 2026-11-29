@@ -50,6 +50,7 @@ Production (`academorix-edge`):
 | `support.`, `crm.`, `errors.academorix.com` | none: **404** from the edge until their apps exist (ACA-2119, ACA-2121) | none |
 | `oversight-demo.`, `oversight.academorix.com` | none: **404**. Oversight is "Beta, by invitation": no production Worker and no OVERSIGHT binding (owner, 29 Nov) | none |
 | `staging.academorix.com`, `apps-staging.`, `oversight-staging.academorix.com` | none: **404** (the staging edge serves them) | none |
+| any host whose app has **no service binding** in the environment | none: **404** (`X-Academorix-Edge: unknown`), never a 5xx | none |
 | `api.`, `staging.api.`, `downloads.`, `assets.`, `investors.academorix.com` | none: **404** if one ever arrives. They stay **out of the edge** (see below) | none |
 | any other one label, `<slug>.academorix.com` | console (academy host) | `academorix-console` |
 | an academy's own domain (Cloudflare for SaaS) | console, or sites by lookup (below) | `academorix-console` |
@@ -66,16 +67,43 @@ Staging (`academorix-edge-staging`):
 | `staging.ops.academorix.com` | ops | `academorix-operator-staging` (OPS) |
 | `<slug>-sites-staging.academorix.com` (one label under the zone, ACA-2171) | sites | `academorix-sites-staging` (SITES) |
 | `apps-staging.academorix.com` (the apps store) | web | `academorix-web-staging` (WEB) |
-| `oversight-staging.academorix.com` (Oversight, staging only) | oversight | `academorix-oversight-staging` (OVERSIGHT) |
+| `oversight-staging.academorix.com` (Oversight, staging only) | oversight, **pending**: no binding while its Worker is missing, so **404** (see "Pending Workers") | none yet (`academorix-oversight-staging`, not in the account) |
 | anything else | none: **404** | none |
 
 Every staging host goes through `academorix-edge-staging`. The apps store and Oversight hosts are one
 label under the zone, like the staging sites (ACA-2171): Universal SSL and the proxied
 `*.academorix.com` record cover them, so they need no DNS change and no certificate. (A two-level
 `staging.apps.` would need its own certificate.) Pitch has one Worker and no staging host. Staging has
-no host map either, so it has no slug hosts and no custom domains. Oversight's staging Worker must
-exist in the account before the staging edge deploys (a service binding to a missing Worker fails the
-deploy): check it with the production list in "First production move" below.
+no host map either, so it has no slug hosts and no custom domains. A service binding to a Worker that is
+missing from the account fails the whole deploy, so every Worker the edge binds must exist before the
+edge deploys; the pre-deploy check below stops a deploy that would fail this way.
+
+**Pending Workers (ACA-2088, staging deploy fix, 29 Nov).** `academorix-oversight-staging` is not in
+the account, and the staging deploy failed on its binding. Until it exists, `PENDING_WORKERS` in
+`src/table.ts` lists `oversight` for staging, and:
+
+- `apps/edge/wrangler.jsonc` has **no `OVERSIGHT` binding** in staging (and none in production: Oversight is
+  "Beta, by invitation", owner 29 Nov). Staging has no `PITCH` binding either: Pitch has one Worker and no
+  staging host;
+- `oversight-staging.academorix.com/*` is **declared** in `env.declared-staging` and catalogued in `ROUTES`
+  (its fallback is no Worker, never a Worker that is not there), but **not attached**: it is not in
+  `src/owned.ts`, so `cf-edge-routes.mjs` does not point it at the edge and `edge-host-check.mjs` does not probe it;
+- its row in `test/host-matrix.json` and its runner spec `test/browser/oversight-staging.academorix.com.json`
+  are removed (the spec expects the Oversight app, not a 404);
+- the table keeps the host as Oversight's, so if a request ever reaches the edge it answers the branded 404
+  with `X-Academorix-Edge: unknown`, never the console.
+
+Bringing Oversight back to staging is one change, after its Worker is deployed: add
+`{ "binding": "OVERSIGHT", "service": "academorix-oversight-staging" }` to `env.staging.services`, put
+`"oversight-staging.academorix.com/*"` back in `OWNED.staging`, set the route's fallback in `ROUTES` to
+`academorix-oversight-staging`, restore its matrix row and browser spec, and take `oversight` out of
+`PENDING_WORKERS`. The tests fail until all of it agrees.
+
+**A binding with no Worker, in code.** If a host resolves to an app whose service binding is absent from the
+Worker's environment (not bound in `wrangler.jsonc`, or not a Fetcher), the edge answers the same branded 404
+(`X-Academorix-Edge: unknown`). It never throws and never answers a 5xx, and no other app or the console is
+asked. This is the safety net for a binding removed on purpose or by mistake; the pre-deploy check is what
+catches a binding to a Worker that does not exist.
 
 **Branded 404.** An unknown, reserved or excluded host gets a full-page 404 drawn by the edge: the
 brand's `error` drawing, "Page not found" and one link to the website, in English or Arabic by
@@ -120,17 +148,23 @@ Every answer the edge hands on carries `X-Academorix-Edge: <app>`. Its own 404s 
 `.github/workflows/frontends.yml`, job `edge`, on a GitHub-hosted runner:
 
 1. installs the edge app only, and runs its table tests;
-2. deploys the edge Worker (`wrangler deploy --env staging`, or the top level for production);
-3. `node tools/scripts/cf-edge-routes.mjs <env>`: each owned pattern points at the edge (a missing
+2. **pre-deploy check:** `node tools/scripts/cf-edge-bindings.mjs <env>` reads the services the deployed block of
+   `apps/edge/wrangler.jsonc` declares (the top level for production, `env.staging` for staging), lists the
+   account's Workers with the deploy's own `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (read only; no
+   new secret; nothing written to a file) and **fails early, naming every bound Worker that is missing**
+   (`  OVERSIGHT → academorix-oversight-staging`), before anything is deployed. If the list cannot be read it
+   fails too. Run it by hand with the same two variables before any manual edge deploy;
+3. deploys the edge Worker (`wrangler deploy --env staging`, or the top level for production);
+4. `node tools/scripts/cf-edge-routes.mjs <env>`: each owned pattern points at the edge (a missing
    route is created; an exclusion or app route is pointed at the edge). Each route of the table that
    is not owned but still points at the edge goes back to its fallback;
-4. `node tools/scripts/edge-host-check.mjs <env>`: for each owned host, waits for the edge header,
+5. `node tools/scripts/edge-host-check.mjs <env>`: for each owned host, waits for the edge header,
    sends one warm-up request that is not judged (a cold isolate or origin connection), then sends
    10 requests. It fails on an answer that is not 2xx or 3xx (404 for reserved hosts; below 500 for
    website slug families), on an answer without the edge header, on a 90th percentile over 1500 ms
    (`--budget-ms`), or on a slowest request over 6000 ms (`--max-ms`). One slow request in ten is
    tolerated by the p90; a hang is still caught by the slowest (ACA-2183);
-5. `node tools/scripts/cf-host-routes.mjs academorix.com --check-only`: the ACA-2032 host check. No
+6. `node tools/scripts/cf-host-routes.mjs academorix.com --check-only`: the ACA-2032 host check. No
    app host answers with the console.
 
 When it runs:
@@ -336,7 +370,8 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
 
 1. Make sure every bound Worker exists in the account: `academorix-console`, `academorix-docs`,
    `academorix-operator`, `academorix-web`, `academorix-sites`,
-   `academorix-pitch`. A service binding to a Worker that doesn't exist fails the deploy.
+   `academorix-pitch`. A service binding to a Worker that doesn't exist fails the deploy;
+   `node tools/scripts/cf-edge-bindings.mjs production` checks the list and names any that is missing.
    Also make sure the `production` and `staging` GitHub Environments both have the
    `CLOUDFLARE_ACCOUNT_ID` secret (check the name only, never the value): the routes step looks the
    zone up by account id and stops with exit 2 without it.
@@ -356,7 +391,7 @@ an overlong `xn--` label must answer 404, not 500). Staging is not held.
 and `env.declared-staging`, list every route the edge can own, each with its zone. They are **declared, not
 attached**: CI deploys the top level (production) and `--env staging` only, and a test pins that the
 workflow and the package scripts never name a `declared-*` block. Attaching is `cf-edge-routes.mjs` from
-`src/owned.ts`: staging attaches every declared route; production attaches **none** until step 4 (cutover
+`src/owned.ts`: staging attaches every declared route whose Worker exists (not Oversight's yet, see "Pending Workers"); production attaches **none** until step 4 (cutover
 in a quiet slot, one host at a time, by CI). Wrangler cannot attach them itself, because it refuses a
 pattern that already belongs to another Worker or to no Worker (the ACA-2032 exclusions).
 
@@ -398,6 +433,7 @@ answers first) and every listed header. `apps/web` sets no site-wide security he
 | Staging host matrix, runner specs, header probe | `apps/edge/test/` |
 | Tests | `apps/edge/src/*.test.ts` (`edge`, `edge-router`, `declared-routes`, `host-matrix`), `ci/scripts/edge-scripts.test.mjs` |
 | Route takeover and hand-back | `tools/scripts/cf-edge-routes.mjs` |
+| Pre-deploy check: every bound Worker exists | `tools/scripts/cf-edge-bindings.mjs`, `ci/scripts/edge-bindings.test.mjs` |
 | Latency and error check | `tools/scripts/edge-host-check.mjs` |
 | One host, one owner check (static and live) | `tools/scripts/edge-domain-check.mjs`, `apps/edge/src/detach.ts`, `ci/scripts/edge-domain-check.test.mjs` |
 | ACA-2032 host check | `tools/scripts/cf-host-routes.mjs` |

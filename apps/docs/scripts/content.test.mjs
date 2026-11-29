@@ -241,9 +241,15 @@ test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumado
   assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
-  assert.match(layout, /sidebar=\{\{[^}]*?footer: <SidebarFoot lang=\{lang\} \/>,?\s*\}\}/);
+  // Help Centre style v2: the theme's one home is the footer, beside the language (header too).
+  assert.match(layout, /<HelpFooter lang=\{lang\} \/>/, "the footer is drawn after the layout");
+  assert.doesNotMatch(layout, /SidebarFoot/, "no switchers in the sidebar foot");
+  const foot = readFileSync(join(app, "components", "help-footer.tsx"), "utf8");
+  assert.match(
+    foot,
+    /<LanguageSwitch lang=\{lang\} variant="quiet" \/>\n\s+<HelpThemeSwitch lang=\{lang\} \/>/,
+  );
   const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
-  assert.match(prefs, /<LanguageSwitch lang=\{lang\} \/>\n\s+<HelpThemeSwitch lang=\{lang\} \/>/);
   const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
   assert.match(style, /CONTROL_HEIGHT = "h-11 md:h-10"/, "44 px touch, 40 px from md");
   assert.match(style, /SEGMENT_GROUP = `\$\{CONTROL_HEIGHT\}/);

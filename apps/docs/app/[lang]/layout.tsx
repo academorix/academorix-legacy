@@ -6,17 +6,18 @@ import type { ReactNode } from "react";
 
 import "@/styles/globals.css";
 
+import { HelpFooter } from "@/components/help-footer";
 import { HelpHeader } from "@/components/help-header";
 import { LineIcon } from "@/components/line-icons";
 import { Logo } from "@/components/logo";
-import { SidebarFoot } from "@/components/preferences";
 import { ProductMark } from "@/components/product-mark";
 import HelpSearchDialog from "@/components/search-dialog";
 import { SearchStartProvider } from "@/components/search-start";
 import { SidebarBanner } from "@/components/sidebar-banner";
 import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
 import { i18n, isLang, LANG_META, LANGS, langPath, type Lang } from "@/lib/i18n";
-import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
+import { SHELL } from "@/lib/shell-copy";
+import { SITE_URL, STATUS_URL, SUPPORT_URL } from "@/lib/site";
 import { shareImage } from "@/lib/seo";
 import { startLists } from "@/lib/start-lists";
 import { helpFolders, helpTree } from "@/lib/catalog";
@@ -110,34 +111,27 @@ export default async function LangLayout({ children, params }: Props) {
             theme={{ attribute: "class", defaultTheme: DEFAULT_THEME, enableSystem: true }}
           >
             {/*
-             * Fumadocs' notebook layout (Help canvas v3): nav mode "top" (the bar spans the page) and
-             * tab mode "navbar" (one tab per `root: true` product folder, content/docs/<product>/meta.json).
-             * The header slot (components/help-header.tsx) draws the tab row in the boards' order with
-             * the More menu and Developers last; the sidebar lists only the open product's sections,
-             * with its head (`banner`) and our switchers in its foot (`footer`). Fumadocs' language and
-             * theme pickers are off: ours use the site's field look (ACA-2350).
+             * Fumadocs' notebook layout (Help Centre style v2): nav mode "top" (the bar spans the page)
+             * and tab mode "navbar" (one tab per `root: true` product folder,
+             * content/docs/<product>/meta.json). The header slot (components/help-header.tsx) draws the
+             * two rows: search, the `links` (System status, Contact support on Zoho Desk), Ask the
+             * Assistant and the language, then the tab row with the More menu and Developers last.
+             * The sidebar lists only the open product's sections under its head (`banner`). Fumadocs'
+             * language and theme pickers are off: the language sits in the header and the footer, the
+             * theme in the footer only (components/help-footer.tsx, drawn after the layout).
              */}
             <DocsLayout
               containerProps={{ className: "help-layout [--fd-layout-width:100vw]" }}
               links={[
-                { text: copy.status, url: STATUS_URL, external: true },
-                {
-                  text: copy.contact,
-                  url: langPath("/start/contact-support/contact-support", lang),
-                  icon: <LineIcon name="chat" />,
-                },
-                { text: copy.landing, url: LANDING_URL, external: true },
+                { text: SHELL[lang].header.status, url: STATUS_URL, external: true },
+                { text: copy.contact, url: SUPPORT_URL, icon: <LineIcon name="chat" /> },
               ]}
               nav={{
                 mode: "top",
                 title: <Logo label={copy.title} lang={lang} />,
                 url: langPath("/", lang),
               }}
-              sidebar={{
-                banner: <SidebarBanner />,
-                collapsible: false,
-                footer: <SidebarFoot lang={lang} />,
-              }}
+              sidebar={{ banner: <SidebarBanner />, collapsible: false }}
               slots={{ header: HelpHeader, languageSelect: false, themeSwitch: false }}
               tabMode="navbar"
               tabs={{
@@ -152,6 +146,7 @@ export default async function LangLayout({ children, params }: Props) {
             >
               {children}
             </DocsLayout>
+            <HelpFooter lang={lang} />
           </RootProvider>
         </SearchStartProvider>
       </body>

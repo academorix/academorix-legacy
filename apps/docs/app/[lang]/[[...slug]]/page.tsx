@@ -7,12 +7,13 @@ import { HelpBand, HomeLists } from "@/components/help-home";
 import { getMDXComponents } from "@/components/mdx";
 import { PageRail } from "@/components/page-rail";
 import { Callout } from "@/components/parts";
+import { ReadingProgress } from "@/components/reading-progress";
 import { ReviewBanner } from "@/components/review-banner";
 import { StatusBadge, UpdatedBadge } from "@/components/status-badge";
 import { COPY } from "@/lib/copy";
 import { pageFacts } from "@/lib/page-facts";
 import { blocksProduction, parseStanding } from "@/lib/publish-gate";
-import { absoluteUrl, BUILD_DAY, CONSOLE_URL, INDEXABLE } from "@/lib/site";
+import { absoluteUrl, ASSISTANT_URL, BUILD_DAY, INDEXABLE } from "@/lib/site";
 import { readingMinutes } from "@/lib/reading";
 import { guideVisual, isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
@@ -105,6 +106,7 @@ export default async function HelpPage({ params }: Props) {
     !home &&
     !INDEXABLE &&
     blocksProduction(page.data, page.path, parseStanding(process.env.HELP_EXCUSES_STANDING));
+  const minutes = readingMinutes(page.data.structuredData);
   const mdx = getMDXComponents(lang, undefined, {
     surfaces: page.data.appliesTo,
     facts,
@@ -113,24 +115,33 @@ export default async function HelpPage({ params }: Props) {
 
   return (
     <DocsPage
+      data-product={slug?.[0]}
       full={home}
       tableOfContent={{
         enabled: !home,
-        // The rail under "On this page" (Help canvas v3): Updated, Checked, the reading time, the
-        // Shortcuts and "Was this page helpful?" (ACA-2690).
+        // Under "On this page" (Help Centre style v2): reading progress, then the rail: Updated,
+        // Checked, the reading time, the Shortcuts and "Was this page helpful?" (ACA-2690).
         footer: home ? undefined : (
-          <PageRail
-            facts={{
-              page: page.url,
-              address: absoluteUrl(page.url),
-              updated: page.data.updated,
-              checked: BUILD_DAY,
-              minutes: readingMinutes(page.data.structuredData),
-              explain: `${CONSOLE_URL}/?assistant=open`,
-            }}
-            lang={lang}
-          />
+          <>
+            <ReadingProgress lang={lang} minutes={minutes} />
+            <PageRail
+              facts={{
+                page: page.url,
+                address: absoluteUrl(page.url),
+                updated: page.data.updated,
+                checked: BUILD_DAY,
+                minutes,
+                explain: ASSISTANT_URL,
+              }}
+              lang={lang}
+            />
+          </>
         ),
+      }}
+      // The phone folds "On this page" into one card with "2 of 6" and the same progress line.
+      tableOfContentPopover={{
+        enabled: !home,
+        footer: home ? undefined : <ReadingProgress compact lang={lang} minutes={minutes} />,
       }}
       toc={page.data.toc}
     >

@@ -26,8 +26,9 @@ export interface RailFacts {
 }
 
 /**
- * The rail under "On this page" (Fumadocs `tableOfContent.footer`; Help canvas v3 `.hp-meta`,
- * `.hp-short`, `.hp-fb`): Updated, "Checked against the product on …" and the reading time; the
+ * The rail under "On this page" (Fumadocs `tableOfContent.footer`; Help Centre style v2 `.v-prog`,
+ * `.v-meta`, `.v-short`, `.v-fb`; reading progress sits above it, components/reading-progress.tsx):
+ * Updated, "Checked against the product on …" and the reading time; the
  * Shortcuts (View as Markdown: the page's own `.md`; Explain this page; Copy page link); then
  * "Was this page helpful?" (ACA-2690).
  */

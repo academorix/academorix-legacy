@@ -122,12 +122,12 @@ h1,
 }
 
 /*
- * The sidebar is 288 px wide (Help canvas v3 `--hp-side`; Fumadocs' 268 px is too tight). The id
- * outranks the layout variant that sets the width at md and up.
+ * The sidebar is 272 px wide (Help Centre style v2 `--v-side`). The id outranks the layout variant
+ * that sets the width at md and up.
  */
 @media (min-width: 48rem) {
   #nd-notebook-layout {
-    --fd-sidebar-width: 288px;
+    --fd-sidebar-width: 272px;
   }
 }
 
@@ -2214,4 +2214,258 @@ h1,
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/*
+ * ── Help Centre style v2 (owner approved 29 Nov 2026; STYLE-PROPOSAL.md, the v2 boards' help-v2.css) ──
+ * One ground top to bottom; the sidebar and the rails sit on it like the console rail; every data
+ * container is the white surface with one edge; product fragments sit on the ui.md stage. Lime means
+ * go, on or chosen: the current tab, the current page, one chosen control, at most one lime key, the
+ * AI mark. Tokens only, logical properties only (Arabic mirrors), `.dark` for dark. Unlayered, so it
+ * wins over the Fumadocs utilities of the stock parts it restyles.
+ */
+:root {
+  --help-hair: 1px solid var(--separator);
+  --help-col: 720px;
+  --help-dot: color-mix(in oklch, var(--foreground) 11%, transparent);
+  --help-calm:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 1px 0 color-mix(in oklch, var(--night) 4%, transparent),
+    0 4px 8px -2px color-mix(in oklch, var(--night) 5%, transparent),
+    0 16px 32px -8px color-mix(in oklch, var(--night) 9%, transparent);
+  --help-lift:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 8px 16px -4px color-mix(in oklch, var(--night) 10%, transparent),
+    0 28px 56px -16px color-mix(in oklch, var(--night) 22%, transparent);
+  --help-code-bg: var(--night);
+  --help-code-fg: var(--chalk);
+  --help-code-muted: color-mix(in oklch, var(--chalk) 52%, var(--night));
+  --help-code-edge: color-mix(in oklch, var(--chalk) 12%, var(--night));
+  --help-code-str: color-mix(in oklch, var(--volt) 72%, var(--chalk));
+}
+.dark {
+  --help-dot: color-mix(in oklch, var(--foreground) 9%, transparent);
+  --help-calm:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
+    0 16px 32px -8px color-mix(in oklch, black 45%, transparent);
+  --help-lift:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent),
+    0 28px 56px -16px color-mix(in oklch, black 60%, transparent);
+  --help-code-bg: var(--surface);
+  --help-code-edge: var(--border);
+}
+
+/* ── header, row 1: brand, search with ⌘K, then quiet controls (status, support, Ask, language) ── */
+.help-top .help-navsearch {
+  width: 360px;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  margin-inline-start: 12px;
+}
+.help-links {
+  gap: 4px;
+}
+.help-link-ask {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  margin-inline: 4px;
+  padding-inline: 12px;
+}
+.help-link-lang {
+  display: contents;
+}
+.help-lang {
+  border: 0;
+  background: transparent;
+}
+.help-lang:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── the sidebar: on the ground, a hairline at its inline end; the current page is the only lit item ── */
+#nd-sidebar {
+  border-inline-end: var(--help-hair);
+  background: var(--background);
+}
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+}
+:is(#nd-sidebar, #nd-sidebar-mobile) :is(a, button) {
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+}
+:is(#nd-sidebar, #nd-sidebar-mobile) :is(a, button):not([data-active="true"]) {
+  color: var(--foreground);
+}
+:is(#nd-sidebar, #nd-sidebar-mobile) :is(a, button) > svg {
+  color: var(--muted);
+}
+.help-count {
+  order: 9;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.help-side-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.help-side-head {
+  gap: 12px;
+  padding: 4px 8px 16px;
+}
+.help-side-head .help-pic {
+  width: 36px;
+  height: 36px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--mark);
+}
+.help-side-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.help-side-line {
+  color: var(--muted);
+  font: 400 12.5px/1.3 var(--font-sans);
+}
+.help-version {
+  padding: 0 8px 8px;
+}
+.help-version-select {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--field-background);
+  box-shadow: inset 0 0 0 1px var(--field-border);
+  color: var(--foreground);
+  font: 500 13.5px/1 var(--font-mono);
+  padding-inline: 10px;
+}
+.help-version-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── On this page: a muted list, the current heading bold foreground with no tint and no line ── */
+#toc-title {
+  color: var(--muted);
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root:lang(ar) #toc-title {
+  font: 500 13px/1.2 var(--font-arabic);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#toc-title + * svg {
+  display: none;
+}
+#toc-title + * a {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+#toc-title + * a[data-active="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.help-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 18px;
+}
+.help-track {
+  height: 2px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+.help-track > i {
+  display: block;
+  height: 100%;
+  background: var(--mark);
+}
+.help-progress-words {
+  color: var(--muted);
+  font: 400 13px/1.4 var(--font-sans);
+}
+.help-progress-words b {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.help-progress[data-compact] {
+  margin: 0;
+  padding: 10px 16px 14px;
+}
+
+/* ── footer: legal links, the privacy line, the language and the theme segment, on every page ── */
+.help-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  border-block-start: var(--help-hair);
+  background: var(--background);
+  color: var(--muted);
+  font: 400 13.5px/1.4 var(--font-sans);
+  padding: 22px 32px;
+}
+.help-foot a {
+  color: var(--muted);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .help-foot a:hover {
+    color: var(--foreground);
+    text-decoration: underline;
+  }
+}
+.help-foot a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.help-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.help-foot-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.help-foot-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.help-foot-controls [role="radiogroup"] {
+  width: auto;
+  height: 32px;
+}
+.help-foot-controls [role="radio"] {
+  padding-inline: 10px;
+}
+@media (max-width: 47.99rem) {
+  .help-foot {
+    padding: 20px 16px;
+  }
+  .help-foot-controls {
+    width: 100%;
+    margin-inline-start: 0;
+  }
 }

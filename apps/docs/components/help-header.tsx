@@ -7,14 +7,18 @@ import { isLayoutTabActive, LinkItem, type LayoutTab } from "fumadocs-ui/layouts
 import type { ComponentProps } from "react";
 
 import { CHROME } from "@/lib/chrome-copy";
-import { isMoreProduct, MORE, productOfPath, TAB_BAR } from "@/lib/help-nav";
+import { isMoreProduct, MORE, productBadge, productOfPath, TAB_BAR } from "@/lib/help-nav";
+import { SHELL } from "@/lib/shell-copy";
+import { ASSISTANT_URL } from "@/lib/site";
 
 import { useHelpLang } from "./use-help-lang";
 
+import { AiMark } from "./ai-mark";
 import { LineIcon } from "./line-icons";
 import { MoreMenu, type MoreItem } from "./more-menu";
+import { LanguageSwitch } from "./preferences";
 import { ProductMark } from "./product-mark";
-import { StatusBadge } from "./status-badge";
+import { ProductStageBadge } from "./status-badge";
 
 /** A layout tab (one per root folder) with the product its folder holds. */
 interface ProductTab {
@@ -31,20 +35,23 @@ function productTabs(tabs: readonly LayoutTab[], pathname: string): ProductTab[]
 }
 
 /**
- * The notebook layout's header slot (Fumadocs `slots.header`, nav mode "top", tab mode "navbar";
- * Help canvas v3): the wordmark with "Help Centre", Fumadocs' own search trigger in the field look,
- * the layout's links (status, contact, academorix.com), then the tab row. The tab row is the
- * layout's tabs (one per `root: true` folder) in the boards' order; the More products are one
- * Fumadocs-style menu whose items are drawn as product tiles (components/more-menu.tsx), lit and
- * named after the product while one of its pages is open; Developers comes last after a divider.
- * The words come from the catalogue (lib/chrome-copy.ts), in the language Fumadocs' i18n provider
- * holds; the sidebar, the TOC and the page stay Fumadocs' own.
+ * The notebook layout's header slot (Fumadocs `slots.header`, nav mode "top", tab mode "navbar"),
+ * drawn as Help Centre style v2's two rows. Row 1 (64 px): the wordmark with "Help Centre",
+ * Fumadocs' own search trigger in the field look with its ⌘K keys, then the quiet controls: the
+ * layout's links (System status in a new tab, Contact support on the Zoho Desk request page), "Ask
+ * the Assistant" (the AI mark and words, the console Assistant's deep link) and the language
+ * switcher. Row 2 (48 px): the tab row, the layout's tabs (one per `root: true` folder) in the
+ * boards' order, the More menu (a Fumadocs popover drawn as product tiles) and Developers last
+ * after a divider, its chip read from the products' one stage list (never hand-set). The words come
+ * from the catalogues (lib/chrome-copy.ts, lib/shell-copy.ts) in the language Fumadocs' i18n
+ * provider holds; the sidebar, the TOC and the page stay Fumadocs' own.
  */
 export function HelpHeader(props: ComponentProps<"header">) {
   const { slots, navItems, props: layout } = useNotebookLayout();
   const pathname = usePathname();
   const lang = useHelpLang();
   const words = CHROME[lang].nav;
+  const shell = SHELL[lang].header;
   const all = productTabs(layout.tabs, pathname);
   const rank = (p: string) => TAB_BAR.findIndex((t) => t === p);
   const bar = all
@@ -87,9 +94,20 @@ export function HelpHeader(props: ComponentProps<"header">) {
                 {item.icon}
                 {item.text}
                 {item.external ? <LineIcon className="help-link-ext" name="external" /> : null}
+                {/* An address on another site opens in a new tab (fumadocs-core Link). */}
+                {item.url.startsWith("https://") ? (
+                  <span className="sr-only">{shell.newTab}</span>
+                ) : null}
               </LinkItem>
             ),
           )}
+          <a className="help-link help-link-ask" href={ASSISTANT_URL}>
+            <AiMark />
+            {shell.ask}
+          </a>
+          <div className="help-link-lang">
+            <LanguageSwitch lang={lang} variant="quiet" />
+          </div>
         </nav>
         <div className="ms-auto flex items-center gap-1 md:hidden">
           {slots.searchTrigger ? <slots.searchTrigger.sm className="p-2" hideIfDisabled /> : null}
@@ -125,7 +143,7 @@ export function HelpHeader(props: ComponentProps<"header">) {
             >
               <ProductMark product="developers" />
               {developers.tab.title}
-              <StatusBadge kind="beta" lang={lang} small />
+              <ProductStageBadge badge={productBadge("developers")} lang={lang} />
             </Link>
           </>
         ) : null}

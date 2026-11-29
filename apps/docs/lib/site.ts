@@ -30,4 +30,17 @@ export const CONSOLE_URL = (
 export const BUILD_DAY = new Date().toISOString().slice(0, 10);
 export const STATUS_URL = "https://status.academorix.com";
 
+/**
+ * Contact support (Help Centre style v2; lead's change 29 Nov): the support request page on Zoho
+ * Desk. There is no live chat; the header link and the home's "Still need help?" key both go here.
+ */
+export const SUPPORT_URL = "https://support.figentra.com";
+
+/** "Ask the Assistant" in the header and "Explain this page": the console Assistant's deep link. */
+export const ASSISTANT_URL = `${CONSOLE_URL}/?assistant=open`;
+
+/** The footer's legal links: the landing's own pages (apps/web `legal/[slug]`). */
+export const PRIVACY_URL = `${LANDING_URL}/legal/privacy`;
+export const TERMS_URL = `${LANDING_URL}/legal/terms`;
+
 export const absoluteUrl = (path: string) => `${SITE_URL}${path === "/" ? "" : path}`;

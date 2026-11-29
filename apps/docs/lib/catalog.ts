@@ -1,4 +1,5 @@
 import type { Folder, Node, Root } from "fumadocs-core/page-tree";
+import { createElement, Fragment } from "react";
 
 import { guidePath, guideVisual, isProduct, type GuideVisual, type ProductSlug } from "./guides";
 import { langPath, type Lang } from "./i18n";
@@ -96,10 +97,20 @@ export function guideEntry(path: string, lang: Lang): GuideEntry | undefined {
   };
 }
 
+/** How many pages a folder holds, its sub-folders included. */
+export function pageCount(node: Folder): number {
+  return node.children.reduce(
+    (n, c) => n + (c.type === "page" ? 1 : c.type === "folder" ? pageCount(c) : 0),
+    0,
+  );
+}
+
 /**
  * The menu for `lang` with each product's and section's name opening that folder's own page
- * (ACA-2351): the folder gets an index item, so the sidebar and the breadcrumb link to it. A copy;
- * the source's tree is left as it is.
+ * (ACA-2351): the folder gets an index item, so the sidebar and the breadcrumb link to it. Each
+ * section also carries its page count (Help Centre style v2: muted counts in the sidebar), drawn
+ * after its icon and placed at the row's end by the help stylesheet (`.help-count`); the breadcrumb
+ * shows names only, so it never repeats the count. A copy; the source's tree is left as it is.
  */
 export function helpTree(lang: Lang): Root {
   const root = source.getPageTree(lang);
@@ -107,9 +118,19 @@ export function helpTree(lang: Lang): Root {
     if (node.type !== "folder") return node;
     const path = folderPath(node, lang, depth);
     const children = depth < 2 ? node.children.map((c) => withIndex(c, depth + 1)) : node.children;
-    if (!path || node.index) return { ...node, children };
+    const icon =
+      depth === 2
+        ? createElement(
+            Fragment,
+            null,
+            node.icon,
+            createElement("span", { className: "help-count" }, pageCount(node)),
+          )
+        : node.icon;
+    if (!path || node.index) return { ...node, icon, children };
     return {
       ...node,
+      icon,
       children,
       index: { type: "page", name: node.name, url: langPath(`/${path}`, lang) },
     };

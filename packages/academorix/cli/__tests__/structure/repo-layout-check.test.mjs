@@ -26,12 +26,12 @@ after(() => {
 });
 
 /** A small git checkout with these files tracked (contents do not matter to the check). */
-function fixture(files) {
+function fixture(files, texts = {}) {
   const root = mkdtempSync(join(tmpdir(), "layout-check-"));
   temps.push(root);
   for (const f of files) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
-    writeFileSync(join(root, f), "x\n");
+    writeFileSync(join(root, f), texts[f] ?? "x\n");
   }
   const git = (...args) => {
     const r = spawnSync("git", ["-C", root, ...args], { encoding: "utf8" });
@@ -73,19 +73,24 @@ test("a compliant repo has no findings", () => {
     "README.md",
     "package.json",
     ".gitleaksignore",
-    ...unit("apps/console", { tests: true }),
-    "apps/console/src/actions/save.action.ts",
-    "apps/console/src/components/card/card.tsx",
-    "apps/console/src/components/card/card.props.ts",
-    "apps/console/vite.config.ts",
+    ".mergify.yml",
+    ".generated/product-map.json",
+    "patches/some-fix.patch",
+    ...unit("apps/academorix/console", { tests: true }),
+    "apps/academorix/console/src/functions/save.function.ts",
+    "apps/academorix/console/src/components/card/card.tsx",
+    "apps/academorix/console/src/components/card/card.props.ts",
+    "apps/academorix/console/vite.config.ts",
+    "apps/academorix/console/public/favicon.ico",
     ...unit("packages/figentra/settings", { license: true }),
+    ...unit("packages/integrations/shopify", { license: true }),
     ...unit("services"),
-    "services/academy/attendance/encore.service.ts",
-    "services/academy/attendance/README.md",
-    "services/academy/attendance/AGENTS.md",
-    "services/academy/attendance/CHANGELOG.md",
-    "services/academy/attendance/src/modules/marks/queries/list.query.ts",
-    "services/academy/attendance/src/config/marks.config.ts",
+    "services/academorix/attendance/encore.service.ts",
+    "services/academorix/attendance/README.md",
+    "services/academorix/attendance/AGENTS.md",
+    "services/academorix/attendance/CHANGELOG.md",
+    "services/academorix/attendance/src/modules/marks/queries/list.query.ts",
+    "services/academorix/attendance/src/config/marks.config.ts",
   ];
   assert.deepEqual(analyse(files), []);
 });
@@ -122,11 +127,29 @@ test("root folders and loose root files outside the standard are reported, with 
     "ci/scripts/a.mjs",
     "tests/e2e/x.spec.ts",
     "docs/adr/0001.md",
+    "patches/a.patch",
+    ".changeset/config.json",
+    ".generated/product-map.json",
   ]);
-  assert.deepEqual(of(f, "root-folder"), ["ci", "tests"]);
-  assert.deepEqual(of(f, "root-file").sort(), ["REMAINING-TASKS.md", "tsconfig.base.json"]);
+  assert.deepEqual(of(f, "root-folder"), ["ci", "docs", "tests"]);
+  assert.deepEqual(of(f, "root-file").sort(), ["REMAINING-TASKS.md"]);
   assert.match(f.find((x) => x.path === "REMAINING-TASKS.md").message, /docs\/history/);
   assert.match(f.find((x) => x.path === "ci").message, /tools\/ci/);
+  assert.match(f.find((x) => x.path === "docs").message, /apps\/docs\/src\/internal/);
+});
+
+test("the root keep-list holds the tool-required entries and moves everything else", () => {
+  const keep = [".mergify.yml", ".easignore", ".actrc", "tsconfig.base.json"];
+  const f = analyse([
+    ...keep,
+    ".generated/x.json",
+    "patches/a.patch",
+    ".changeset/a.md",
+    ".node-version",
+    "renovate.json5",
+  ]);
+  assert.deepEqual(of(f, "root-file").sort(), [".node-version", "renovate.json5"]);
+  assert.deepEqual(of(f, "root-folder"), []);
 });
 
 test("kind / folder: only <name>.<kind> files are read; tool configs at a unit's top are skipped", () => {
@@ -161,22 +184,32 @@ test("units: apps, workers, nested packages, services; a deeper package.json in 
   const units = findUnits([
     "apps/console/package.json",
     "apps/console/src-tauri/e2e/package.json",
+    "apps/academorix/landing/package.json",
+    "apps/shopify-app/package.json",
+    "apps/shopify-app/academorix-app/package.json",
     "workers/edge/package.json",
     "workers/video-analysis/main.py",
+    "workers/video-analysis/pyproject.toml",
+    "workers/video-analysis/runway.yaml",
     "packages/academorix/domain/package.json",
     "packages/academorix/domain/core/package.json",
     "services/package.json",
     "services/academy/attendance/encore.service.ts",
     "services/lib/encore.service.ts",
+    "services/academorix/people/encore.service.ts",
     "tests/e2e/package.json",
   ]);
   assert.deepEqual(units, [
+    { path: "apps/academorix/landing", kind: "app" },
     { path: "apps/console", kind: "app" },
+    { path: "apps/shopify-app", kind: "app" },
     { path: "packages/academorix/domain", kind: "package" },
     { path: "packages/academorix/domain/core", kind: "package" },
     { path: "services", kind: "services" },
+    { path: "services/academorix/people", kind: "service" },
     { path: "services/academy/attendance", kind: "service" },
     { path: "workers/edge", kind: "worker" },
+    { path: "workers/video-analysis", kind: "worker", python: true },
   ]);
 });
 
@@ -302,4 +335,56 @@ test("an untracked file is not read", () => {
   const r = run(root, "--json", "--strict");
   assert.equal(r.status, 0, r.stdout);
   assert.deepEqual(JSON.parse(r.stdout), []);
+});
+
+test("the strict check reads names, layout, placement, stale paths and shims, and exits 1 on any", () => {
+  const files = [
+    "README.md",
+    "apps/console/package.json",
+    "apps/console/README.md",
+    "apps/console/app/Page_One.tsx",
+    "apps/console/src/functions/format.ts",
+    "tools/box/academorix-deploy",
+    "notes.md",
+  ];
+  const root = fixture(files, {
+    "notes.md": "The edge worker lives in apps/edge/src.\n",
+  });
+  const r = run(root, "--json", "--strict");
+  assert.equal(r.status, 1);
+  const found = Object.groupBy(JSON.parse(r.stdout), (f) => f.rule);
+  assert.deepEqual(
+    found["product-placement"].map((f) => f.path),
+    ["apps/console"],
+  );
+  assert.ok(found.layout.some((f) => f.path === "apps/console/app"));
+  assert.ok(found.naming.some((f) => f.path === "apps/console/app/Page_One.tsx"));
+  assert.ok(found["kind-suffix"].some((f) => f.path === "apps/console/src/functions/format.ts"));
+  assert.deepEqual(
+    found.shim.map((f) => f.path),
+    ["tools/box/academorix-deploy"],
+  );
+  assert.deepEqual(
+    found["stale-path"].map((f) => f.path),
+    ["notes.md"],
+  );
+  assert.match(found["stale-path"][0].message, /`apps\/edge` moved to `workers\/platform\/edge`/);
+});
+
+test("a long --json report is not cut when it is piped (the exit code is set, not forced)", () => {
+  const files = ["README.md", "apps/landing/package.json"];
+  for (let i = 0; i < 2500; i++) files.push(`apps/landing/lib/Some_File_${i}.ts`);
+  const root = fixture(files);
+  const r = run(root, "--json");
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.length > 200_000);
+  assert.ok(JSON.parse(r.stdout).length > 2500);
+});
+
+test("the strict summary says so, and counts every new rule", () => {
+  const root = fixture(["README.md"]);
+  const text = run(root, "--strict").stdout;
+  assert.match(text, /Repository layout \(strict;/);
+  for (const id of ["naming", "kind-suffix", "layout", "product-placement", "stale-path", "shim"])
+    assert.ok(text.includes(id), id);
 });

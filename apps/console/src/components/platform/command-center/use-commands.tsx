@@ -28,9 +28,11 @@ import { useTheme } from "@/lib/theme";
 
 import { OPEN_HELP_EVENT, openJobs } from "../events";
 import { IMPORT_LINKS, JOBS_LINK, SETTINGS_SUBPAGE_LINKS } from "./quick-links";
+import { launcherCommands } from "./command-registry";
 import { clearRecents } from "./recents";
 import type { Command } from "./registry";
 import { SHORTCUTS } from "./shortcuts";
+import { useCommandRegistry } from "./use-command-registry";
 import { AiMark } from "../ai-mark";
 
 const icon = "size-4 shrink-0 text-muted";
@@ -60,6 +62,8 @@ export function useBuiltInCommands({
   const { signOut } = useConsoleSession();
   const { resolvedTheme, setTheme, modeLocked } = useTheme();
   const flagOn = useSettingsFlags();
+  // The modules' commands placed in ⌘K (ACA-2856), already kept to what the person may use.
+  const registry = useCommandRegistry();
 
   return useMemo(() => {
     const out: Command[] = [];
@@ -160,25 +164,40 @@ export function useBuiltInCommands({
       run: () => openJobs(),
     });
 
-    out.push({
-      id: "action.assistant",
-      title: t("console.palette.askAssistant"),
-      description: t("console.palette.assistantKeywords"),
-      group: "action",
-      keywords: [t("console.palette.assistantKeywords")],
-      icon: <AiMark size={16} />,
-      shortcut: SHORTCUTS.assistant,
-      run: () => assistant.open(),
-    });
-    if (onOpenPreferences)
+    // The command registry's ⌘K commands, in its order and words. The palette ids stay as they were
+    // (recents are kept by id); a command the console runs itself needs its handler here, one that
+    // opens a route needs nothing.
+    const own: Readonly<Record<string, Omit<Command, "title" | "group"> | null>> = {
+      assistant: {
+        id: "action.assistant",
+        description: t("console.palette.assistantKeywords"),
+        keywords: [t("console.palette.assistantKeywords")],
+        icon: <AiMark size={16} />,
+        run: () => assistant.open(),
+      },
+      settings: onOpenPreferences
+        ? {
+            id: "action.preferences",
+            icon: <Gear aria-hidden className={icon} />,
+            run: onOpenPreferences,
+          }
+        : null,
+    };
+    for (const { declaration: d, label: title } of launcherCommands(registry)) {
+      const opens = d.opens;
+      const entry = Object.hasOwn(own, d.id)
+        ? own[d.id]
+        : opens === null
+          ? null
+          : { id: `cmd.${d.id}`, run: () => void navigate(opens) };
+      if (!entry || !title) continue;
       out.push({
-        id: "action.preferences",
-        title: t("console.palette.cmd.preferences"),
+        ...entry,
+        title,
         group: "action",
-        icon: <Gear aria-hidden className={icon} />,
-        shortcut: SHORTCUTS.preferences,
-        run: onOpenPreferences,
+        ...(d.shortcut === null ? {} : { shortcut: SHORTCUTS[d.shortcut] }),
       });
+    }
     if (!modeLocked)
       out.push({
         id: "action.theme",
@@ -226,6 +245,7 @@ export function useBuiltInCommands({
       });
     return { commands: out, navHeadings };
   }, [
+    registry,
     t,
     label,
     canOpen,

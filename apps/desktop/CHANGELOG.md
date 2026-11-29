@@ -10,6 +10,9 @@
   loopback, RFC 1918, link-local or unique local address, never a host name), checked when saved, when a driver is
   built and before every connection or open, so the page can't make main send its text to the internet or Windows
   sign in to a remote share; `/dev` paths off Windows, shares on Windows only.
+- Menus from modules (ACA-2856): the window menu's File "new" part, Go, the menu bar and the Dock menu are built from
+  the commands the console's modules declare (`menu.set_commands`, checked and capped in main; a click answers
+  `menu:command` with the id only). The shell keeps its core items.
 
 ## 0.0.1
 

@@ -47,6 +47,7 @@ export * from "../ai-providers";
 export * from "../assistant-quality-modes";
 export * from "../ui-routes";
 export * from "../ui-actions";
+export * from "../commands";
 export * from "../guide-anchors";
 export * from "../guide-plan";
 export * from "../records";

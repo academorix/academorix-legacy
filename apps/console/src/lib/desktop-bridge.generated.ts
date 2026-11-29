@@ -13,6 +13,7 @@ export type DesktopBridgeKey =
   | "auth.sign_out"
   | "badge.set"
   | "launcher.set_today"
+  | "menu.set_commands"
   | "menu.set_state"
   | "menu.set_text"
   | "menu.set_typing"
@@ -38,4 +39,5 @@ export type DesktopEventName =
   | "desktop:navigate"
   | "desktop:palette"
   | "desktop:welcome"
+  | "menu:command"
   | "peripherals.scan";

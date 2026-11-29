@@ -15,5 +15,11 @@ export const NAVIGATE_EVENT = defineEvent({ name: "desktop:navigate", windows: [
 /** A window menu item the page acts on (its id as a string, as the Tauri shell sends `desktop:menu`). */
 export const MENU_EVENT = defineEvent({ name: "desktop:menu", windows: ["main"] });
 
+/**
+ * A click on a command the console's modules declared (`menu.set_commands`, ACA-2856), in the window menu, the menu bar or
+ * the Dock: the command's id as a string and nothing else. Main never runs anything for it; the console does.
+ */
+export const COMMAND_EVENT = defineEvent({ name: "menu:command", windows: ["main"] });
+
 /** Non-production builds: Help → "Show welcome again" (the marker is forgotten first). */
 export const WELCOME_EVENT = defineEvent({ name: "desktop:welcome", windows: ["main"] });

@@ -46,6 +46,13 @@ export function changedFiles(cwd, base, head) {
 const WORKSPACE_TREE = /^(apps|packages|services|tests)\//;
 
 /**
+ * The internal documents of the Help Centre app: data that backend tests read at run time (the Domain Connect template),
+ * which turbo cannot map to the package that reads it. They sat in docs/ before the docs move, outside every workspace
+ * tree, so a change there ran everything; it still does.
+ */
+const INTERNAL_DOCS = /^apps\/docs\/src\/internal\//;
+
+/**
  * Whether verify may scope a pull request to its affected workspaces.
  * @param {string[]} changed repository-relative paths
  * @param {{ baseRef: string }} pr the pull request's base branch
@@ -58,7 +65,11 @@ export function verifyScope(changed, { baseRef }) {
     return { affected: false, reason: `${odd.length} changed path(s) with unusual characters` };
   // the CLI package holds the repo's tools: a change to it counts as outside the workspaces (everything), as tools/** did
   const outside = changed.filter(
-    (p) => !isNote(p) && (!WORKSPACE_TREE.test(p) || p.startsWith("packages/academorix/cli/")),
+    (p) =>
+      !isNote(p) &&
+      (!WORKSPACE_TREE.test(p) ||
+        p.startsWith("packages/academorix/cli/") ||
+        INTERNAL_DOCS.test(p)),
   );
   if (outside.length)
     return {

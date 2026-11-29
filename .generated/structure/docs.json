@@ -13,9 +13,9 @@
   "summary": {
     "files": 680,
     "moved": 261,
-    "rescued": 44,
+    "rescued": 49,
     "merged": 2,
-    "deleted": 373
+    "deleted": 368
   },
   "collections": {
     "api": {
@@ -64,9 +64,9 @@
       "purpose": "Linear holds the plans; git keeps the history",
       "files": 288,
       "moved": 0,
-      "rescued": 0,
+      "rescued": 2,
       "merged": 1,
-      "deleted": 287
+      "deleted": 285
     },
     "integrations": {
       "kind": "internal",
@@ -94,9 +94,9 @@
       "purpose": "Linear holds the plans; git keeps the history",
       "files": 130,
       "moved": 0,
-      "rescued": 44,
+      "rescued": 47,
       "merged": 0,
-      "deleted": 86
+      "deleted": 83
     },
     "policies": {
       "kind": "internal",
@@ -240,6 +240,47 @@
       "why": "a privacy audit that apps/landing scripts/landing-ui-pins.test.mjs pins (row F3, its residual risk)",
       "referencedBy": [
         "apps/landing/scripts/landing-ui-pins.test.mjs"
+      ]
+    },
+    {
+      "from": "docs/plans/identity-verification-kyc-kyb.md",
+      "to": "apps/docs/src/internal/integrations/identity-verification-kyc-kyb.md",
+      "why": "a place-only file of the company-name guard (it names customers' free-zone licences): the repository scan must read it",
+      "referencedBy": [
+        "apps/landing/scripts/company-name-rule.mjs"
+      ]
+    },
+    {
+      "from": "docs/plans/kyc-phase-0-decisions.md",
+      "to": "apps/docs/src/internal/integrations/kyc-phase-0-decisions.md",
+      "why": "a place-only file of the company-name guard, and the fixture its test plants a licence line into",
+      "referencedBy": [
+        "apps/landing/scripts/company-name-rule.mjs",
+        "apps/landing/scripts/company-name.test.mjs"
+      ]
+    },
+    {
+      "from": "docs/plans/stackra-and-brand-engine-recommendation.md",
+      "to": "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md",
+      "why": "a living document the company-name test reads: it must name the company by its registered name",
+      "referencedBy": [
+        "apps/landing/scripts/company-name.test.mjs"
+      ]
+    },
+    {
+      "from": "docs/history/reviews/community-word-lists/make.mjs",
+      "to": "apps/docs/src/internal/product/community-word-lists/make.mjs",
+      "why": "a place-only file of the company-name guard (a test sentence names Ras Al Khaimah)",
+      "referencedBy": [
+        "apps/landing/scripts/company-name-rule.mjs"
+      ]
+    },
+    {
+      "from": "docs/history/reviews/community-word-lists/pack-ar.md",
+      "to": "apps/docs/src/internal/product/community-word-lists/pack-ar.md",
+      "why": "a place-only file of the company-name guard (the same place-name test sentence)",
+      "referencedBy": [
+        "apps/landing/scripts/company-name-rule.mjs"
       ]
     }
   ],
@@ -752,10 +793,10 @@
       "delete": true
     },
     "docs/history/reviews/community-word-lists/make.mjs": {
-      "delete": true
+      "to": "apps/docs/src/internal/product/community-word-lists/make.mjs"
     },
     "docs/history/reviews/community-word-lists/pack-ar.md": {
-      "delete": true
+      "to": "apps/docs/src/internal/product/community-word-lists/pack-ar.md"
     },
     "docs/history/reviews/community-word-lists/pack-en.md": {
       "delete": true
@@ -1268,10 +1309,10 @@
       "delete": true
     },
     "docs/plans/identity-verification-kyc-kyb.md": {
-      "delete": true
+      "to": "apps/docs/src/internal/integrations/identity-verification-kyc-kyb.md"
     },
     "docs/plans/kyc-phase-0-decisions.md": {
-      "delete": true
+      "to": "apps/docs/src/internal/integrations/kyc-phase-0-decisions.md"
     },
     "docs/plans/landing-analytics-audit-2026-11-17.md": {
       "to": "apps/docs/src/internal/security/landing-analytics-audit-2026-11-17.md"
@@ -1541,7 +1582,7 @@
       "delete": true
     },
     "docs/plans/stackra-and-brand-engine-recommendation.md": {
-      "delete": true
+      "to": "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md"
     },
     "docs/plans/structure-inventory.md": {
       "to": "apps/docs/src/internal/standards/structure-inventory.md"

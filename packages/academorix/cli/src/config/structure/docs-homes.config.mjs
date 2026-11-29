@@ -120,6 +120,39 @@ export const RESCUES = [
     why: "a privacy audit that apps/landing scripts/landing-ui-pins.test.mjs pins (row F3, its residual risk)",
     referencedBy: ["apps/landing/scripts/landing-ui-pins.test.mjs"],
   },
+  {
+    from: "docs/plans/identity-verification-kyc-kyb.md",
+    to: `${INTERNAL_ROOT}/integrations/identity-verification-kyc-kyb.md`,
+    why: "a place-only file of the company-name guard (it names customers' free-zone licences): the repository scan must read it",
+    referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
+  },
+  {
+    from: "docs/plans/kyc-phase-0-decisions.md",
+    to: `${INTERNAL_ROOT}/integrations/kyc-phase-0-decisions.md`,
+    why: "a place-only file of the company-name guard, and the fixture its test plants a licence line into",
+    referencedBy: [
+      "apps/landing/scripts/company-name-rule.mjs",
+      "apps/landing/scripts/company-name.test.mjs",
+    ],
+  },
+  {
+    from: "docs/plans/stackra-and-brand-engine-recommendation.md",
+    to: `${INTERNAL_ROOT}/product/stackra-and-brand-engine-recommendation.md`,
+    why: "a living document the company-name test reads: it must name the company by its registered name",
+    referencedBy: ["apps/landing/scripts/company-name.test.mjs"],
+  },
+  {
+    from: "docs/history/reviews/community-word-lists/make.mjs",
+    to: `${INTERNAL_ROOT}/product/community-word-lists/make.mjs`,
+    why: "a place-only file of the company-name guard (a test sentence names Ras Al Khaimah)",
+    referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
+  },
+  {
+    from: "docs/history/reviews/community-word-lists/pack-ar.md",
+    to: `${INTERNAL_ROOT}/product/community-word-lists/pack-ar.md`,
+    why: "a place-only file of the company-name guard (the same place-name test sentence)",
+    referencedBy: ["apps/landing/scripts/company-name-rule.mjs"],
+  },
 ];
 
 /**

@@ -43,7 +43,7 @@ export const commands = [
     group: "structure",
     name: "docs",
     summary:
-      "plan and apply the move of docs/ into apps/docs/src/internal (plans and history deleted)",
+      "plan and apply the move of docs/ into apps/docs/src/internal (ADRs stay; plans and history deleted)",
     load: () => import("./structure/docs.command.mjs"),
   },
   {

@@ -123,7 +123,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A store app card says name, maker, one line and one fact chip from the catalogue; no rating, "popular" label, install count or ranking; a Coming app has no price and no Install | [Store app card and spotlight](#store-app-card-and-spotlight) |
 | MUST | A store category page filters by the catalogue's partners and the chosen plan's price kind and sorts A to Z or free first only; filtering hides cards, never ranks them | [Category page](#category-page) |
 | MUST | A spotlight shows a Live app (catalogue status), an adult cast photograph from the photo library and a product fragment with sample data | [Store app card and spotlight](#store-app-card-and-spotlight) |
-| MUST | An app page is the same parts in the same order: head with the price card, gallery, what it does, reads and changes, if you remove it, questions, related apps | [App page parts](#app-page-parts) |
+| MUST | An app page is the same parts in the same order: head with the price card, gallery, what it does, reads and changes, if you remove it, questions, reviews, related apps | [App page parts](#app-page-parts) |
+| MUST | An app page's price card shows the price book's amount for the chosen plan and hands off with the app id only; a Coming app has no price card and no price anywhere on its page; the first partial month is never computed in the store | [App page parts](#app-page-parts) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
 | MUST | Console navigation never opens a new tab by itself (only the person's Open in a new tab or ⌘ click does); leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark), [5g.3](#5g3-navigation) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
@@ -1622,8 +1623,10 @@ rating, review count, "popular" label, install count or "most used" order exists
   facts (free on every plan, add-ons on your invoice for the chosen plan, coming next), never on popularity.
 - **The chosen plan** is one control in the store's header ("Prices for <plan>", the shared picker, ui.md "Choosing
   a value"); every price on the page follows it at once; Pro is the first choice.
-- **Link**: when the app page exists the whole card is one link (`MoreLabel` inside, no nested link); until then the
-  card is not a link. An Install is a hand-off to the console (below), never a store action.
+- **Link**: when the app page exists the whole card is one link (`MoreLabel` "See <app>" inside, no nested link);
+  until then the card is not a link. A card that carries an Install (the add-ons shelf) keeps the Install as its own
+  link and its **name** is the link to the page instead, so no link sits inside another. An Install is a hand-off to
+  the console (below), never a store action.
 - **Spotlight**: two wide cards (one column on phones). A photo band of a named **adult** cast member from the photo
   library (`PHOTOS[id].person` set; never a child on a public page), with a product fragment at the inline end (one
   ring, sample academy data, the fragment's words in the page's language). Under it: the eyebrow "In the spotlight", a
@@ -1674,25 +1677,56 @@ list in `@academorix/domain`) is the same parts in the same order for every cate
 
 #### App page parts
 
-The app page (board AppsStoreApp, ACA-2605) is the same parts in the same order for every app:
+The app page (boards AppsStoreApp, Dark, Ar and Phone P1-P3, ACA-2605; `/app/<id>` on the store host, the id the
+catalogue's) is the same parts in the same order for every app. An app has a page only when the page document
+carries its words (`appPage.items`, what it does, if you remove it, its questions); every fact on it is the
+catalogue's. An add-on no plan prices (a contract on every plan) has no page, as it has no card.
 
-1. **Breadcrumb** (Apps › category › app), then the **head**: tile 104, the name in the display face, maker and
-   works-with, the tagline as the lede, three fact chips (where it works, what renews, its category).
-2. **Price card** at the inline end (sticky from 1024 px): the amount in the display face (`formatMoney`, AED with two
-   decimals) with "a month, on <plan>", **Add to your academy** (the hand-off below, external mark), who may add it
-   ("An owner adds it; staff ask an owner, with the price") and one muted line (the invoice of the 1st, the first
-   partial month, the plans that include it). A Coming app has no price card: its status chip stands there instead.
-3. **Gallery**: up to six frames in a scroller with "1 of 6", the previous and next buttons and captions; frame one may
-   be the video poster (an adult cast photograph, captions in English and Arabic); every other frame is a product
-   fragment drawn from the product with sample data, never another company's screenshot.
-4. **What it does**: three cards, each a pictogram, a title and one line.
-5. **What it reads and changes**: three rows, Reads / Changes / Never, each a soft chip with its icon and the
-   catalogue's words (`DATA_KINDS`), the same words the install drawer shows.
-6. **If you remove it**: one notice row that says what goes back to how it was.
-7. **Questions** (the landing's `Faq`), then **Related apps** (cards of the same category, "See the category").
-8. The side column under the price card: **Price by plan** (each plan's line from the price book, the chosen plan
-   highlighted, "From the price book, in AED, no VAT charged"), **Works with**, **Before you add it** (requirements with
-   icons). On phones the price card follows the head and the side column follows the gallery.
+1. **Header** as on the category page (the category menu and the store's search), then the **breadcrumb**
+   (HeroUI `Breadcrumbs`: Apps › the category › the app).
+2. **Head**: tile 104 (the partner's mark at `lg` for a partner app), the name in the display face as the page's one
+   `h1`, the maker ("By Academorix" for our own apps) and the works-with line (or, with no partner, the app's own
+   line: "Works with the domain provider you already use"), the lede, and three fact chips: where it works and what
+   renews (the app's words) and its category (the shared list's name). Phones stack the tile over the words.
+3. **Price card** at the inline end (sticky from 1024 px; on phones right after the head), one surface: the amount
+   in the display face (the price book's `addon.<id>.<plan>` through the landing's one money function, AED with two
+   decimals) and "a month, on <plan>" (the price-line pattern without its amount), drawn once per plan and shown for
+   the chosen plan (`data-plan`). Then **Add to your academy** (lime, block, external mark), the hand-off of
+   "App install hand-off" with the app id only (`storeInstallHref`), shown only where `storeShowsInstall` says so
+   (Live or Beta, priced on that plan). Under it "Opens your console." in bold with who may add it ("An owner adds
+   it; staff ask an owner, with the price.") and one muted line: the plans that include it and "On the invoice of
+   the 1st, with the first partial month." The store never prints a partial-month amount: the console's quote is
+   the server's. On a plan that includes the app, or one it needs a higher plan for, the card shows that fact chip
+   and no button. **A Coming app has no price card**: its status chip stands in the card's place, and no amount
+   shows anywhere on its page (no price by plan either).
+4. **Gallery**: a scroller of frames (`scroll-snap`, one frame and a part of the next visible), each with a lime-bar
+   caption under it, then "1 of 3 · drawn from the product, sample academy" and the previous and next buttons
+   (`aria-label`, disabled at the ends, mirrored in right to left). Frame one may be the **poster**: an adult cast
+   photograph of the photo library (`PHOTOS[id].person`; never a child), with the round play pill only when the
+   content gives a video file (no video, no play pill). Then the app's **fragments** (sample words drawn as a small
+   piece of the product, the spotlight fragment kinds, hidden from assistive technology; the caption says what it
+   shows), then the catalogue's **screenshots** (the docs pipeline's captures in the page's language, light and dark
+   drawn both and shown by the theme, the caption and alt text the catalogue's), each only once captured. Never
+   another company's screenshot.
+5. **What it does**: three cards (soft 36 px icon square, a bold line, one muted line), three columns, one on phones.
+6. **What it reads and changes**: one surface, three rows, Reads (eye) / Changes (pencil) / Never (no-entry), each a
+   soft chip with its icon and word, then the catalogue's words (`DATA_KINDS`), the same words the install drawer
+   shows. A Coming app whose access is not built yet says so in one row.
+7. **If you remove it**: one notice row (info icon) that says what goes back to how it was.
+8. **Questions** (the landing's `Faq`, the first one open).
+9. **Reviews**: one notice row that says there are no reviews yet. No score, star, count or "be the first" prompt is
+   drawn before real reviews exist (the catalogue holds none).
+10. **Related apps**: up to three store app cards of the same category ("More from <category>."), "See the category"
+    at the inline end of the head; a card links to its page when it has one.
+11. **The side column** under the price card: **Price by plan** (each plan's line from the price book: the price
+    line, "Included", "Free to connect", "Agreed in your contract" for a contract (never an amount), or "Not on this
+    plan"; the chosen plan's row on the soft accent; the app's own line under the title; "From the price book, in
+    AED, no VAT charged."), **Works with** (the partners with their marks, or the app's own words and "No partner
+    account to connect."), **Who processes its data** (each outside service of the catalogue's `processing` and where
+    it processes, `ProcessorWhere` said in words; "Not confirmed yet" stays so), and **Before you add it** (the app's
+    requirements with icons, then who may add it from the catalogue's permission and, when priced, the invoice line).
+    On phones the side column follows the questions, the reviews row follows it, and the related apps close the page.
+12. The lime **request slab** and the store's **footer**.
 
 ### App install hand-off (Apps store, ACA-2606)
 
@@ -4356,6 +4390,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 30 Nov 2026 | Second step (ACA-2901, CTO): never a passkey by itself, "Use another way" on the lock screen and every console and Ops "Confirm it's you" names each factor (Passkey, Authenticator app, Backup code, Code by email, the last always), a passkey that ends returns to the choice; one shared `SecondFactorPanel` ("Lock screen (console and Ops)"); ACA-2707's fallbacks kept on top (a failed passkey in plain words, backup codes beside a passkey, Ops's "Can't use any of these?" under the choice) |
 | 29 Nov 2026 | Base components aligned with ADR 0052 (CTO follow-up, ACA-2857): the console copies the Stackra components it needs, one at a time, each with a `NOTICE` (ADR 0052 decision 3), and never depends on `@stackra/*` (decisions 2 and 4); section 2 "Base components" and section 3 step 2 rewritten, the rules-index rows, the stack table row and the sources-of-truth line agree, and the heading's anchor is now `#base-components-copied-one-at-a-time-console-adr-0052-decision-3`; ADR 0071 stays Proposed and taking Stackra as a dependency (path B) stays the owner's call |
 | 29 Nov 2026 | Owner-approved patterns (ACA-2856 to ACA-2860; one combined change, ACA-2858 carries it, with ACA-2857, ACA-2859 and ACA-2860): the desktop window chrome, with one title bar, tabs, History and the History menu, and Names hidden (section 4); DH-0090's "app tabs after launch" superseded by ACA-2858 (the hub record is outside this repository); Pinned and Recent in the rail, Back and Forward by surface and ⌘K Recent shared with the rail (5g.3); one context menu from the command registry (5g.4 "Context menus"); What's New and App updates (section 5); the toast, page-load and loop rules each gain one written exception (5e, 5g.5, 5g.8, 5g.11). CTO rulings of 29 Nov applied: (1) ⇧⌘N is Move to a new window, "Open schedule in a new window" has no key; (2) the sidebar toggle is ⌘B and `[` outside a field, everywhere; (3) rail items use ⌘ click and the context-menu order, ⌘↵ only in the History popover; (4) History is ⌘Y on macOS and Ctrl+H on Windows and Linux; (5) update thresholds are the latest version and the minimum supported version; (6) the desktop Update required page uses the `onboarding` drawing and writes "87%"; (7) "Clear history" in both places, no ellipsis, no confirmation, with an Undo toast; (8) pins are typed ids `{kind, id}`, never names, up to 12, planned for the ACA-2858 build; (9) the Desktop shell feel title-bar bullet points at Desktop window chrome and the ACA-2858 build rewrites the Tauri mechanism for Electron; (10) context menus are copied under ADR 0052, not a wrap of `@stackra/ui` (ADR 0071 is only Proposed), and the phone uses the platform's own menu; (11) Windows draws its own caption buttons, which are not mirrored in Arabic, and the macOS window buttons never move; (12) Back and Forward stay in every web top bar and History is desktop-only; (13) the rules-index links to 5f use `#5f-owner-decisions-on-every-surface-13-14-and-15-nov-2026` |
+| 29 Nov 2026 | Apps store app page (ACA-2605, boards AppsStoreApp v94, example Own domain): header and breadcrumb, head with the fact chips, the price card (price book amount for the chosen plan, Add to your academy with the id only, no price card on a Coming app, no partial-month amount in the store), gallery (poster, fragments, captured screenshots per language and theme), reads / changes / never, if you remove it, questions, an empty reviews row with no numbers, related apps, and the side column with price by plan, works with, who processes its data and before you add it; a store card with an Install links its name to the page (5 "Apps store patterns") |
 | 29 Nov 2026 | Apps store category page (ACA-2604, boards AppsStoreCategory v94): header with the category menu and search, breadcrumb, banner with fact chips, the works-with chips, price segment and sort picker, the card stage, also useful, the rules panel; category cards link to their page (5 "Apps store patterns") |
 | 29 Nov 2026 | Apps store patterns (ACA-2603, CTO ruling 1, boards AppsStore* v94): the app icon tile (one family of 25, `--radius-app-tile` 22.5 %, bars from 40 px), the works-with item and strip, the store app card, spotlight and category card, the app page parts, and the integrations hub beside the install hand-off (5 "Apps store patterns"; Radius roles) |
 | 29 Nov 2026 | App install hand-off (ACA-2606, boards AppsStoreInstall and AppsStoreInstallPhone): the store's Install links to `<console>/apps/<appId>` with the id only; the 560 install drawer with Academy, Access, On, the server's quote, Add or Send request, and the next step after install (5 "App install hand-off") |

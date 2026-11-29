@@ -623,6 +623,25 @@ function RootStack() {
             name="match/highlights-queue"
             options={{ title: t("mobile.video.highlights.queueTitle"), headerLargeTitle: true }}
           />
+          {/* The season in review reel (L-C1, behind `video.seasonReel`): the family's own child. */}
+          <Stack.Screen
+            name="season-reel/[athleteId]/index"
+            options={{ title: t("mobile.seasonReel.title") }}
+          />
+          <Stack.Screen
+            name="season-reel/[athleteId]/consent"
+            options={{
+              title: t("mobile.seasonReel.consent.sheetTitle"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="season-reel/[athleteId]/watch"
+            options={{ title: t("mobile.seasonReel.title") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen
             name="safety/index"

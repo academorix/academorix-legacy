@@ -38,7 +38,7 @@ import { Link, useParams } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatNumber } from "../format";

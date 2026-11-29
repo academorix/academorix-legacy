@@ -5,7 +5,7 @@ import { Button, Chip, Skeleton } from "@heroui/react";
 import { useMemo } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { buildSportMapRows, words, type SportMapRow } from "./sports-map-model";
 import { SportTag } from "./programme";

@@ -41,7 +41,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Bound } from "../../commerce/kit";
 import { ConfirmDialog, type FieldValue, type FormField, type FormValues } from "../../crud";

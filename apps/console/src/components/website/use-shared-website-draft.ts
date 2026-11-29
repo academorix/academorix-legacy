@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canEditShared, newIdTag, sharedStatus, type SharedStatus } from "./coedit-model";
 import type { SaveStatus, WebsiteDraft } from "./use-website-draft";
 import { COALESCE_MS, draftBytes } from "./website-model";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * The Website editor's draft as the SHARED live draft (plan sites-builder-2026-11-12 §18, behind

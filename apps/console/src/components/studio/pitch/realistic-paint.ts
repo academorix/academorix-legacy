@@ -2,7 +2,7 @@
  * Realistic pitch paint (Coach Studio v2, plan §13). A pitch is content, not chrome: these are
  * fixed hex colours, the same in light and dark themes, so the Konva canvas, the PNG / PDF /
  * video exports and the screen always match (`exportPaint` returns this very object for either
- * theme). No CSS variables, no theme lookups — `scripts/studio-v2.test.mjs` checks both.
+ * theme). No CSS variables, no theme lookups — `scripts/__tests__/studio-v2.test.mjs` checks both.
  *
  * Plain data with no runtime import, so the node test runs it directly.
  */

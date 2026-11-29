@@ -39,9 +39,9 @@ import {
 import { Button, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
-import { useNow } from "@/lib/use-now";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
+import { useNow } from "@/hooks/use-now";
 
 import { Pill } from "../commerce/kit";
 import { ConfirmDialog } from "../crud/confirm-dialog";

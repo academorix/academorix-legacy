@@ -29,9 +29,9 @@ import { Link, useLocation } from "react-router";
 import { formatTime } from "@/components/dashboard/format";
 import { navItemById } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useCanOpen, useIsTeamScoped } from "@/lib/access";
-import { useI18n, useLabel, useT } from "@/lib/i18n";
-import { landingUrl } from "@/lib/landing";
+import { useCanOpen, useIsTeamScoped } from "@/functions/access";
+import { useI18n, useLabel, useT } from "@/components/i18n/i18n";
+import { landingUrl } from "@/functions/landing";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { ExternalLink } from "../../external-link";

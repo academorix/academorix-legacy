@@ -17,8 +17,8 @@ import { Spinner } from "@heroui/react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { markJourneyOpened } from "./journey-gate";
 import { browserJourneyCache, journeyScope } from "./local-cache";

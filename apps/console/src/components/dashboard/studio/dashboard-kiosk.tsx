@@ -5,12 +5,12 @@ import { useNavigate } from "react-router";
 
 import { FocusModeShell } from "@/components/platform/focus-mode";
 import { Notice } from "@/components/platform/notice";
-import { useConsoleSession } from "@/lib/console-session";
-import { identity } from "@/lib/identity";
-import { useT } from "@/lib/i18n";
-import { endStationSession } from "@/lib/kiosk-signout";
-import { pinStorageKey, readPin, type LockStorage, type PinRecord } from "@/lib/kiosk-lock";
-import { setKioskLocked } from "@/lib/desktop";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { identity } from "@/functions/identity";
+import { useT } from "@/components/i18n/i18n";
+import { endStationSession } from "@/functions/kiosk-signout";
+import { pinStorageKey, readPin, type LockStorage, type PinRecord } from "@/functions/kiosk-lock";
+import { setKioskLocked } from "@/functions/desktop";
 
 import { LockScreen } from "../front-desk/kiosk/lock-screen";
 import { PinConfirm } from "../front-desk/kiosk/pin-confirm";

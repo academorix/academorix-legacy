@@ -6,7 +6,7 @@ import { ClockArrowRotateLeft } from "@gravity-ui/icons";
 import { useState } from "react";
 
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AuditEventDrawer } from "./event-drawer";

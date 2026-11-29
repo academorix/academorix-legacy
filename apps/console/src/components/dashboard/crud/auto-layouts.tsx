@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { autoBoard, autoCalendar } from "./list-layouts";
 import type { BoardLayout, CalendarLayout, ListLayouts, ResourceColumn } from "./types";

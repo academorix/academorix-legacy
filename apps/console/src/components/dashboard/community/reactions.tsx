@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import { errorSentence, notify } from "@/components/platform";
 import { SelectedMark } from "@/components/platform/selected-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useCommunity } from "./kit";
 

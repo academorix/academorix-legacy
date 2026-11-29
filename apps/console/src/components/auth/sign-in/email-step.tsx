@@ -5,8 +5,8 @@ import { Link as RouterLink } from "react-router";
 
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { ExternalLink, Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import { desktopDownloadUrl } from "@/lib/landing";
+import { useT } from "@/components/i18n/i18n";
+import { desktopDownloadUrl } from "@/functions/landing";
 
 import { OrDivider } from "./parts";
 

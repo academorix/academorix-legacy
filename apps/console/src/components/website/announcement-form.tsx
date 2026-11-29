@@ -16,7 +16,7 @@ import { EnumCombobox } from "@/components/dashboard/pickers";
 
 import { formatShortDate } from "@/components/dashboard/format";
 import { Notice, StatusChip } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DUBAI_OFFSET, DubaiDateTimeField, daysUntil, dubaiLabel, dubaiShort } from "./dubai-time";
 import { LangText, dirOf, type LangProps } from "./fields";

@@ -5,8 +5,8 @@ import { useLocation, useNavigate } from "react-router";
 import { Notice } from "@/components/platform";
 import { StatePage } from "@/components/platform/state-page";
 import { isSafetyPath } from "../safety/emergency-model";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * A platform operator suspended the active academy (row 2.41). The server refuses every call into

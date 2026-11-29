@@ -5,7 +5,7 @@ import { Card } from "@heroui/react";
 import { Link } from "react-router";
 
 import { AttentionChip, LifecycleChip } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useStepCopy } from "../setup/step-copy";

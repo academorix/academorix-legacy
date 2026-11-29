@@ -25,7 +25,7 @@ export function mobileChatAllowed(input: {
 }
 
 /*
- * The rest of the console's Messenger gate (`apps/console/src/lib/intercom-policy.ts`, criteria
+ * The rest of the console's Messenger gate (`apps/console/src/functions/intercom-policy.ts`, criteria
  * 6.7–6.11), for the app. The native Intercom SDK is not wired yet (it needs a dev-client
  * rebuild); when it is, it boots only while `shouldLoadMobileChat` is true, with the JWT from
  * `intercomIdentity()` and `mobileChatAttributes` — nothing else.

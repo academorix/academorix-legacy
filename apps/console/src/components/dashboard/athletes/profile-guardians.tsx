@@ -8,8 +8,8 @@ import { PersonAvatar } from "@academorix/ui/web";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 
-import { useIsTeamScoped } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useIsTeamScoped } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { StackedDrawer, useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";

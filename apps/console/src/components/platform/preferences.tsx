@@ -35,7 +35,7 @@ export * from "./preferences-model";
  * `PreferencesProvider` (app-wide) holds the values and applies the side effects: density on
  * `<html data-density>`, date/time/zone on the shared formatters. `PreferencesSync` (inside
  * the signed-in shell) loads the server's values once and writes each change back.
- * Language and digits stay in `@/lib/i18n` (they predate this; same user keys).
+ * Language and digits stay in `@/components/i18n/i18n` (they predate this; same user keys).
  */
 
 function readStored(): Preferences {

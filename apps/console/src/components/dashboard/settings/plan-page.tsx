@@ -23,17 +23,22 @@ import { useState } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { notify } from "@/components/platform/notify";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
-import { landingUrl } from "@/lib/landing";
-import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
+import { landingUrl } from "@/functions/landing";
+import {
+  firstChargeKind,
+  heldUntilLabel,
+  planPrice,
+  serverListPrice,
+} from "@/functions/plan-price";
 
 import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
-import { flowReturnUrl } from "@/lib/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's

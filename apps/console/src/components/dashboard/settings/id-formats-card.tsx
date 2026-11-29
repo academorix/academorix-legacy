@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ErrorNote, RowsSkeleton } from "../ui";

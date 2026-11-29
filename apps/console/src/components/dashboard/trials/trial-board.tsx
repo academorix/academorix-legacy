@@ -19,7 +19,7 @@ import { useState } from "react";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
 import { useOptimisticCachePatch } from "@/components/platform/optimistic";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { errorMessage } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";

@@ -14,7 +14,7 @@ import { useBoardAccess } from "../front-desk/kit";
 import { PageShell } from "../layout";
 import { CredentialsPanel } from "./credentials-panel";
 import { Panel } from "../ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * /attendance/check-in — Check-in & credentials (spec 051 plan §7). Attendance's view of

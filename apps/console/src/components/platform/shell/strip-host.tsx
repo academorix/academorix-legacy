@@ -4,7 +4,10 @@ import { SandboxBanner } from "@/components/dashboard/sandbox/sandbox-banner";
 import { FactorBanner } from "@/components/dashboard/security/factor-gate";
 import { SetupBanner } from "@/components/dashboard/setup/setup-banner";
 import { AcademyNotice } from "@/components/help/academy-notice";
-import { ImpersonationBanner, SupportSessionWatch } from "@/components/impersonation-banner";
+import {
+  ImpersonationBanner,
+  SupportSessionWatch,
+} from "@/components/impersonation-banner/impersonation-banner";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 
 import { useStripDecision } from "./strip-context";

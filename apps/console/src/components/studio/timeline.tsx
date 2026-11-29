@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight, PauseFill, PlayFill, Plus, TrashBin } from "
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { compactFieldClass } from "./studio-kit";
 

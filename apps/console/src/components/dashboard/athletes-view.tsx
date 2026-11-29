@@ -74,8 +74,8 @@ import {
 } from "./athletes/status-dialog";
 import { useAllowed } from "./athletes/use-allowed";
 import { BulkMessageSheet, type MessageTarget } from "./bulk";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
-import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
 import {

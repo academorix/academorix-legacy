@@ -5,8 +5,8 @@ import { roleCan } from "@academorix/iam";
 import { CircleCheck, CircleInfo, CircleXmark, Clock, CreditCard } from "@gravity-ui/icons";
 import { useCallback } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { Pill } from "../commerce/kit";
 

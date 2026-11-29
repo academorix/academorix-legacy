@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { ActionBar } from "@heroui-pro/react/action-bar";
 
 import { AiMark } from "@/components/platform/ai-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The Assistant's draft on the canvas (CoachStudioBoard "Assistant draft"): a Pro ActionBar over

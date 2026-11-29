@@ -5,7 +5,7 @@ import { Lock } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
 import { useMemo } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EnumCombobox } from "../pickers";
 import { describeError } from "../refine";

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { ErrorNote, RowsSkeleton } from "../ui";

@@ -2,8 +2,8 @@ import { TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { Component, type ReactNode } from "react";
 
-import { reportError } from "@/lib/error-reporting";
-import { useT } from "@/lib/i18n";
+import { reportError } from "@/functions/error-reporting";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Settings → AI when the server's answer is not in a shape this version of the console knows

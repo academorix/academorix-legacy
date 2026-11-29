@@ -19,8 +19,8 @@ import {
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { brandingHealth } from "@/lib/branding-health";
-import { useI18n } from "@/lib/i18n";
+import { brandingHealth } from "@/functions/branding-health";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SettingsCard } from "../kit";
 

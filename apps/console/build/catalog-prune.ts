@@ -80,7 +80,7 @@ export function readSources(dirs: readonly string[]): string[] {
  * Namespaces the console loads on demand instead of with the first page (bundle budget, row 57):
  * the in-product help copy (`help.*`: page drawers, field help, related links) and the
  * walkthrough stories (`story.*`). Each ships as a chunk per language, `virtual:console-i18n/<ns>-<locale>`,
- * which `useDeferredCatalog(ns)` in `src/lib/i18n.tsx` loads.
+ * which `useDeferredCatalog(ns)` in `src/components/i18n/i18n.tsx` loads.
  */
 export const DEFERRED_NAMESPACES = { help: "help.", story: "story." } as const;
 export type DeferredNamespace = keyof typeof DEFERRED_NAMESPACES;

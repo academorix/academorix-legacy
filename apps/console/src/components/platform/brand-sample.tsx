@@ -4,9 +4,9 @@ import { Button, Card, Chip, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
-import { useT } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
-import { THEME_DEFS } from "@/lib/theme-defs";
+import { useT } from "@/components/i18n/i18n";
+import { useTheme } from "@/components/theme/theme";
+import { THEME_DEFS } from "@/functions/theme-defs";
 
 /*
  * A compact, real sample of an academy theme: header bar with the logo and name, a heading and a

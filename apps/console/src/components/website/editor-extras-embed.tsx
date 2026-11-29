@@ -11,7 +11,7 @@ import { CircleExclamation } from "@gravity-ui/icons";
 import { FieldError, Input, Label, TextField } from "@heroui/react";
 
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { LangText, type LangProps } from "./fields";
 import { LibraryCard } from "./library-card";

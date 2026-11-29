@@ -1,7 +1,7 @@
 import { useSupportRouting } from "@academorix/api/react";
 import { Star } from "@gravity-ui/icons";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Premium support routing (ACA-949): when the academy holds the `premium_support` add-on (on its

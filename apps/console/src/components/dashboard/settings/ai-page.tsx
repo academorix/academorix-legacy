@@ -16,7 +16,7 @@ import { useState } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";

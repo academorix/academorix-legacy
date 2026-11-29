@@ -35,7 +35,7 @@ import { DrawerSection, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "..
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useOpenPageHelp } from "../help/page-help";
 import { fieldHelp } from "../help/registry";
-import { useDeferredCatalog, useI18n, useT } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n, useT } from "@/components/i18n/i18n";
 import { formatBps } from "../format";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";

@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
 import { notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { AiMark } from "@/components/platform/ai-mark";
 
 /*

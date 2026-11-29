@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { WorkSurfaceOptions } from "@/components/platform/shell/work-surface";
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { LazyVenueMap, MapSurface, type VenuePin } from "../map";
 import { colorOf, SessionMarks } from "./agenda-board";

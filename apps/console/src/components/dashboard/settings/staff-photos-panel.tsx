@@ -18,7 +18,7 @@ import { useId, useRef, useState } from "react";
 import { AttentionChip, EmptyState, LifecycleChip } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import {
   canApprove,
   canRemove,
@@ -34,7 +34,7 @@ import {
   staffPhotoFailureAction,
   stillChecking,
   type QueueFilter,
-} from "@/lib/staff-photo";
+} from "@/functions/staff-photo";
 
 import { ConfirmDialog } from "../crud";
 import { useUrlView, ViewSegment } from "../layout";

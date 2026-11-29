@@ -11,7 +11,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import { StatusChip } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { filterSections, type SectionFilter } from "./editor-filter";
 import { FrameRow, ROW, ROW_ON, RowMark, SectionList, type SectionAction } from "./section-list";

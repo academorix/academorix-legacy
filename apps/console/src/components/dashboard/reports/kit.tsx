@@ -19,9 +19,9 @@ import { Link } from "react-router";
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { SummaryTable } from "@/components/platform/summary-table";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";

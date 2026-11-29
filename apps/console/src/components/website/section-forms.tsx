@@ -21,7 +21,7 @@ import { parseDateTime, type CalendarDateTime } from "@internationalized/date";
 import { useState } from "react";
 
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { minorToText, textToMinor } from "../dashboard/settings/website-editor-model";
 import {

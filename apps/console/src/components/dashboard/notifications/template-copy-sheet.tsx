@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { RichTextEditor } from "@/components/platform/rich-text";
 import { LifecycleChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog, errorMessage } from "../crud";
 import { FormSkeleton } from "../ui";

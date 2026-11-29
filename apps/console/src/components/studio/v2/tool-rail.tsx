@@ -1,7 +1,7 @@
 import { ToggleButton, ToggleButtonGroup, Tooltip } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { Tool } from "../board-canvas";
 import { RAIL_DRAG_TYPE, encodeRailDrag, type RailGroup, type RailTool } from "./tool-rail-model";

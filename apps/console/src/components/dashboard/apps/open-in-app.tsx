@@ -14,7 +14,7 @@ import {
   handoffDue,
   usesDesktopApp,
   withoutFromDesktop,
-} from "@/lib/app-promo";
+} from "@/functions/app-promo";
 import type { StripRead } from "@/components/platform/shell/strip-model";
 import {
   StripHold,
@@ -22,8 +22,8 @@ import {
   useStripShape,
   type BannerRead,
 } from "@/components/platform/shell/strip-pending";
-import { isDesktop } from "@/lib/desktop-env";
-import { useI18n } from "@/lib/i18n";
+import { isDesktop } from "@/functions/desktop-env";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * "Open in the app", in a computer's browser, for someone the server's sign-in history shows

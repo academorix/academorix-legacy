@@ -16,7 +16,7 @@ import { useLocation, useNavigate } from "react-router";
 
 import { findAnchor } from "@/components/platform/guide-anchor";
 import { SpotlightRing } from "@/components/platform/ui-tools/spotlight";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import {
   ANCHOR_WAIT_MS,

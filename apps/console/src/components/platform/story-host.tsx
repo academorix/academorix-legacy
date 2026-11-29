@@ -16,10 +16,10 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { useCanOpen } from "@/lib/access";
-import { moduleOn } from "@/lib/config";
-import { useConsoleSession } from "@/lib/console-session";
-import { useDeferredCatalog, useI18n } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { moduleOn } from "@/functions/config";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
 import { consoleFirstVisitHeld, consoleSectionOf } from "@/walkthroughs/first-visit";
 import type { ConsoleRoleKey, ConsoleStory } from "@/walkthroughs/model";

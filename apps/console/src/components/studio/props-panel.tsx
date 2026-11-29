@@ -20,7 +20,7 @@ import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SelectInput, TextInput } from "./studio-kit";
 

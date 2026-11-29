@@ -23,7 +23,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { PageHeader } from "@/components/dashboard/ui";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DubaiDateTimeField } from "./dubai-time";
 import { PlainText } from "./fields";

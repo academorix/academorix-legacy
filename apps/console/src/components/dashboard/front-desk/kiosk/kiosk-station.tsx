@@ -11,12 +11,12 @@ import { Button, SearchField } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState, ErrorState, LifecycleChip, Notice, notify } from "@/components/platform";
-import { canToggleFullscreen, toggleFullscreen } from "@/lib/desktop";
-import { useT } from "@/lib/i18n";
-import type { LockStorage, PinRecord } from "@/lib/kiosk-lock";
-import { classifyScan, pickupSessions, planCheckIn } from "@/lib/kiosk-scan";
-import { createScanDeduper } from "@/lib/scanner";
-import { useScanner } from "@/lib/use-scanner";
+import { canToggleFullscreen, toggleFullscreen } from "@/functions/desktop";
+import { useT } from "@/components/i18n/i18n";
+import type { LockStorage, PinRecord } from "@/functions/kiosk-lock";
+import { classifyScan, pickupSessions, planCheckIn } from "@/functions/kiosk-scan";
+import { createScanDeduper } from "@/functions/scanner";
+import { useScanner } from "@/hooks/use-scanner";
 
 import { errorText } from "../../commerce/kit";
 import { ArrivalPill, timeOf } from "../kit";

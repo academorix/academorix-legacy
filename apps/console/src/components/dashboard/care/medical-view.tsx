@@ -33,8 +33,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { moduleOn } from "@/lib/config";
-import { useT } from "@/lib/i18n";
+import { moduleOn } from "@/functions/config";
+import { useT } from "@/components/i18n/i18n";
 
 import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
 import { Bound, Facts, NoAccess } from "../commerce/kit";

@@ -10,9 +10,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 
 import { CodeField } from "@/components/platform/code-field";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
-import { sessionLock } from "@/lib/session-lock";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
+import { sessionLock } from "@/functions/session-lock";
 
 /*
  * The console's lock screen: the shared one (`@academorix/web-ui/lock`, ui.md "Lock screen (console

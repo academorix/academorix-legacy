@@ -4,7 +4,7 @@ import { formatMoney } from "@academorix/domain";
 import { ArrowLeft, ClockArrowRotateLeft } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { clsx } from "clsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 

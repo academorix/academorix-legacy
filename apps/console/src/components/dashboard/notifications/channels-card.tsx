@@ -19,7 +19,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { StatusChip } from "@/components/platform/status";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SettingsCard } from "../settings/kit";
 import { blockedLanguages, testOutcome, type TestOutcome } from "./channels-model";

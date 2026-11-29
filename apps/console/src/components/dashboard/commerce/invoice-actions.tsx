@@ -12,9 +12,9 @@ import type { Id, InvoiceStatus, ManualPaymentMethod } from "@academorix/domain"
 import { roleCan } from "@academorix/iam";
 import { useMemo, useState } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { useConsoleList, type InvoiceRecord } from "../refine";
 

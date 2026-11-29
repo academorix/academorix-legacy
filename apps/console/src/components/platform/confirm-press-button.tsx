@@ -1,7 +1,7 @@
 import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The inline "press again to confirm" button (docs/standards/ui.md, "Confirming"): for a

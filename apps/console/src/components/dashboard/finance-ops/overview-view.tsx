@@ -19,8 +19,8 @@ import { SummaryTable } from "@/components/platform";
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { StatusChip } from "@/components/platform/status";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";

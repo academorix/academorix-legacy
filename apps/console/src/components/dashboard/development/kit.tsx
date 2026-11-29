@@ -4,7 +4,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from "@gravity-ui/ico
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EnumCombobox } from "../pickers";
 

@@ -8,7 +8,7 @@ import { DayField } from "@/components/platform/day-field";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { ScopeField } from "@/components/dashboard/tenancy/scope-picker";
 import { EntityCombobox, EnumCombobox, TeamCombobox } from "@/components/dashboard/pickers";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { MoneyField } from "./money-field";
 import {

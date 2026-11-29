@@ -25,10 +25,10 @@ import { useState, type ReactNode } from "react";
 
 import { ExternalLink } from "@/components/platform/external-link";
 import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { whenWords } from "./messages-model";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * What a message carries besides its text, in the console thread (row 2.70): pictures from the

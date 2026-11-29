@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { Link } from "react-router";
 
 import { StripWords } from "@/components/platform/shell/strip-pending";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { StepIcon } from "./go-live-page";
 import type { SetupProgress } from "./setup-model";

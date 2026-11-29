@@ -11,7 +11,7 @@ import { OverlaySheet, useOptionalOverlayLayer } from "@/components/dashboard/dr
 import { notify } from "@/components/platform/notify";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
 import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SupportActivity } from "./activity";
 import { SupportConfirmDialog } from "./confirm-dialog";

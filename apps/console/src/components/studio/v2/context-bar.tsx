@@ -9,7 +9,7 @@ import { InlineSelect } from "@heroui-pro/react/inline-select";
 import type { ReactNode } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Coach Studio v2 context bar (plan §13), over the board: the pitch type from the sport's Studio

@@ -19,8 +19,8 @@ import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { CopyValue, LifecycleChip, notify } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Bound } from "../commerce/kit";
 import {

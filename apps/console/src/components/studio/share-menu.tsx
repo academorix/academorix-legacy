@@ -3,7 +3,7 @@ import type { Id } from "@academorix/domain";
 import { Button, Modal, Popover } from "@heroui/react";
 import { useState } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { notify } from "@/components/platform/notify";
 import { SettingSwitch } from "@/components/platform/setting-switch";
 

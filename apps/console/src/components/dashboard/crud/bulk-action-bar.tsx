@@ -12,7 +12,7 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ConfirmPressButton, DISARM_PEOPLE_MS } from "@/components/platform/confirm-press-button";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "./confirm-dialog";
 import type { BulkAction, ConfirmSpec } from "./types";

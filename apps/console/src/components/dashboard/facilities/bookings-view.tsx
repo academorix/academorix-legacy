@@ -1,5 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { ResourceKpis } from "@/components/platform";
 import type { FacilityBookingDraft, FacilityBookingView } from "@academorix/api";
 import {
@@ -39,7 +39,7 @@ import {
 } from "../drawer";
 import { PageShell } from "../layout";
 import { notify } from "@/components/platform/notify";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { CheckingLine } from "../ui";
 import {
   BookingStatusPill,
@@ -51,7 +51,7 @@ import {
   useIamCan,
   wallToIso,
 } from "./kit";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * /schedule/bookings — Facility bookings (M11): internal holds and hires, next 60 days by

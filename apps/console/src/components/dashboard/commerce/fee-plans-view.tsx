@@ -7,8 +7,8 @@ import { notify } from "@/components/platform/notify";
 import { useMemo, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";

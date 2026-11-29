@@ -14,7 +14,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";

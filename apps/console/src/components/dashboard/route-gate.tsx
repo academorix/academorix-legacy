@@ -1,14 +1,14 @@
-import { useLabel, useT } from "@/lib/i18n";
+import { useLabel, useT } from "@/components/i18n/i18n";
 import { MODULE_FLAGS } from "@academorix/api";
 import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
-import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
-import { isKioskPath } from "@/lib/desktop-env";
-import { canonicalPath } from "@/lib/legacy-routes";
-import { moduleForPath, pathEnabled } from "@/lib/modules";
+import { areaKey, areaWhat, useRoleCanOpen } from "@/functions/access";
+import { isKioskPath } from "@/functions/desktop-env";
+import { canonicalPath } from "@/functions/legacy-routes";
+import { moduleForPath, pathEnabled } from "@/functions/modules";
 
 import { StatePage } from "@/components/platform/state-page";
 

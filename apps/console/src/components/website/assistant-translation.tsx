@@ -19,7 +19,7 @@ import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
 import { AiAction, AiThinking, Notice, notify, StatusChip } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { AiDraftTag } from "./assistant-notices";
 import { BetaTag, useLanguageName } from "./language-switch";

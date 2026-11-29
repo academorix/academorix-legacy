@@ -20,7 +20,7 @@ import { useRef, useState } from "react";
 import { formatDate, formatTime } from "@/components/dashboard/format";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ItemList, LangText, type LangProps } from "./fields";
 

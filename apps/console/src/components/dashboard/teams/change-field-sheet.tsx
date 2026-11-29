@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 
 import { SchemaForm, type FieldBindings } from "@/components/platform";
 import { SuccessState } from "@/components/platform/success-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { LEVEL_KEY } from "../labels";

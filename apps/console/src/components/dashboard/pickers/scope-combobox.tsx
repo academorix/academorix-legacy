@@ -1,4 +1,4 @@
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { ancestors, type ScopeNode } from "@academorix/domain";
 import { useActiveScope, useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { MapPin } from "@gravity-ui/icons";

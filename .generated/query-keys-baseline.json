@@ -28,7 +28,7 @@
   "apps/console/src/components/dashboard/settings/domains-card.tsx": 1,
   "apps/console/src/components/dashboard/settings/general-page.tsx": 1,
   "apps/console/src/components/signup/academy-step.tsx": 1,
-  "apps/console/src/lib/tenancy.tsx": 1,
+  "apps/console/src/components/tenancy/tenancy.tsx": 1,
   "apps/console/src/routes/auth-status.tsx": 1,
   "apps/mobile/app/pay-split.tsx": 1,
   "apps/mobile/app/payment-methods/new.tsx": 1,

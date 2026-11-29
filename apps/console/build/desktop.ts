@@ -19,20 +19,20 @@ export function desktopBuild(env: Readonly<Record<string, string | undefined>>):
 /** The desktop-only modules: no web source map may list one. */
 export const DESKTOP_ONLY_SOURCES: readonly string[] = [
   "src/components/onboarding/desktop-welcome.tsx",
-  "src/lib/desktop-welcome-model.ts",
+  "src/functions/desktop-welcome-model.ts",
   "src/components/dashboard/desktop-menu.tsx",
   "src/components/auth/desktop-browser-sign-in.tsx",
   "src/components/auth/desktop-passkey-note.tsx",
   "src/components/platform/desktop-shell-preferences.tsx",
   "src/components/platform/command-center/desktop-shortcuts.tsx",
-  "src/lib/desktop-i18n.ts",
+  "src/functions/desktop-i18n.ts",
   "src/desktop-strings/",
   "src/desktop-assets/",
-  "src/lib/desktop-auth.ts",
-  "src/lib/desktop-socket.ts",
-  "src/lib/desktop-feel.ts",
-  "src/lib/desktop-feel-model.ts",
-  "src/lib/desktop-session-end.ts",
+  "src/functions/desktop-auth.ts",
+  "src/functions/desktop-socket.ts",
+  "src/functions/desktop-feel.ts",
+  "src/functions/desktop-feel-model.ts",
+  "src/functions/desktop-session-end.ts",
 ];
 
 /**

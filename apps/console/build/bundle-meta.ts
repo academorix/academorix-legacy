@@ -32,7 +32,7 @@ export type CatalogModule = { lang: string; kind: string };
 
 /**
  * Modules only one language loads, outside its catalogue: they count as that language's download.
- * `module` matches the module id; the language's loader in src/lib/i18n.tsx is the only importer.
+ * `module` matches the module id; the language's loader in src/components/i18n/i18n.tsx is the only importer.
  */
 export const LANGUAGE_ASSETS: readonly { module: RegExp; lang: string; kind: string }[] = [
   // The Noto Sans SC faces: `import("@fontsource-variable/noto-sans-sc/wght.css")` with zh-Hans.

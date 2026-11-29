@@ -8,9 +8,9 @@ import { useMemo, useState } from "react";
 import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
-import { useIsTeamScoped } from "@/lib/access";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useIsTeamScoped } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
@@ -23,7 +23,7 @@ import { useAllOfLevel } from "@academorix/tenancy";
 
 import { registerFigures } from "./registers-model";
 import { SessionRegisterSheet } from "./session-register";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * /attendance/registers — every session's register by date, team and status (open, late,

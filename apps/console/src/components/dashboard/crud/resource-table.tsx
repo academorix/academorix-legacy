@@ -6,7 +6,7 @@ import { notify } from "@/components/platform/notify";
 import { useRegisterUiActions } from "@/components/platform/ui-tools/runner";
 import { listOnPath } from "@/components/platform/ui-tools/runner-model";
 import { DisplayId } from "@/components/platform/records/display-id";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { ArrowDownToLine, Ellipsis, Funnel, LayoutRows3, Bars } from "@gravity-ui/icons";
 import {
   Button,

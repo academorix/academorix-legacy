@@ -30,7 +30,7 @@ import { Button, Tooltip } from "@heroui/react";
 import { useMemo } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { MetreField, NameField } from "./fields";
 import { useKindLabel } from "./kind-label";

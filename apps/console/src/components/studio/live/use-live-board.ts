@@ -7,7 +7,7 @@ import { participantColour } from "@/components/dashboard/presence/presence-avat
 
 import type { RemotePeer } from "../board-canvas";
 import type { LiveBoardSync } from "./live-board-sync";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /** Another member's AI on the board (ADR 0039): whose it is, its cursor, what it drafts on. */
 export interface RemoteAi {

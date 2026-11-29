@@ -54,7 +54,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { StatusChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
@@ -76,7 +76,7 @@ import { NAV } from "../nav";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { FromTo } from "../from-to";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 import { academyToday } from "../datetime";
 
 /*

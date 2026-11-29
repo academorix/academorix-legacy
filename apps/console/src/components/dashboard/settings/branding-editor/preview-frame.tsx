@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Shared parts of the Branding live preview (spec 043, 7.2). Each sample re-declares every token

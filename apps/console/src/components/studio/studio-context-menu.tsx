@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { MenuActionId, MenuItem } from "./context-menu-model";
 import { useStudioPortal } from "./studio-page";

@@ -4,7 +4,7 @@ import type { ConsentCenterKind } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleXmark } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";

@@ -19,7 +19,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Chip } from "@heroui/react";
 
 import { AttentionChip, EligibilityChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Athlete status vocabulary for the console: every state is an icon + a word (colour is

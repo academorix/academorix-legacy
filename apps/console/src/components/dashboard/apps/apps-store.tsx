@@ -35,7 +35,7 @@ import { CopyValue } from "@/components/platform/copy-value";
 import { EmptyState } from "@/components/platform/empty-state";
 import { Notice } from "@/components/platform/notice";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatWhen } from "../audit/kit";
 import { SettingsCard, SettingsPage } from "../settings/kit";

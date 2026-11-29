@@ -2,7 +2,7 @@ import { parsePickupQr } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 // shortcut: BarcodeDetector is Chromium-only (not Firefox/Safari); the typed field and a HID
 // scanner (types the payload, normalised by the parser) cover those. Upgrade: a WASM decoder.

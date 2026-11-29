@@ -3,7 +3,7 @@ import { useBlocker } from "react-router";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { useDiscardSpec } from "./layer";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * The unsaved-changes guard for a full page editor that is not inside an overlay layer

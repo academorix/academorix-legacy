@@ -6,8 +6,12 @@ import { Button, Description, FieldError, Input, Label, TextField } from "@herou
 import { useState } from "react";
 
 import { CopyValue, notify } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
-import { movedWorkspaceUrl, workspaceAddress, workspaceAddressForms } from "@/lib/workspace-host";
+import { useI18n } from "@/components/i18n/i18n";
+import {
+  movedWorkspaceUrl,
+  workspaceAddress,
+  workspaceAddressForms,
+} from "@/functions/workspace-host";
 
 import { ConfirmDialog } from "../crud";
 

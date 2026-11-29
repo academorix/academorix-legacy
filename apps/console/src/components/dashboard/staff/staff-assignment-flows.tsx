@@ -11,7 +11,7 @@ import { STAFF_ASSIGNMENT_ROLES } from "@academorix/domain";
 import { useMemo } from "react";
 import { useParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { today } from "../athletes/register-flow";
 import { CreateFlow, defineCreateFlow } from "../flows";

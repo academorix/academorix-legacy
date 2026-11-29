@@ -3,7 +3,7 @@ import type { Id, StaffTitle } from "@academorix/domain";
 import { useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useRouteRecordMove } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";

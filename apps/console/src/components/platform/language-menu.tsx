@@ -13,7 +13,7 @@ import {
 } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { SHOW_QA_LOCALES, useI18n } from "@/lib/i18n";
+import { SHOW_QA_LOCALES, useI18n } from "@/components/i18n/i18n";
 
 import { saveWithUndo, useUndoCopy } from "./settings-window/undoable-save";
 

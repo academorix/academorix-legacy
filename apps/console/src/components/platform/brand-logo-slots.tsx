@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { useLogoSlotBusy } from "@/components/platform/logo-slot-busy";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   analyseLogo,
   LOGO_ACCEPT,
@@ -17,7 +17,7 @@ import {
   slotSource,
   type LogoLook,
   type LogoSlot,
-} from "@/lib/logo-slot";
+} from "@/functions/logo-slot";
 
 /*
  * The academy's logo: two clearly named slots, "for light backgrounds" and "for dark backgrounds

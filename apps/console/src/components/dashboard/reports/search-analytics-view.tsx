@@ -1,5 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Search analytics: the academy site's and the console's search terms, counts, and terms that

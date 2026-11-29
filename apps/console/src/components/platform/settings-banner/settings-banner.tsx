@@ -3,7 +3,7 @@ import { Button, Chip } from "@heroui/react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { useMediaQuery } from "@/components/dashboard/crud";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { clsx as cn } from "clsx";
 

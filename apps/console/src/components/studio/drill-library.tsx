@@ -34,7 +34,7 @@ import { ALL, FilterSelect, SearchFilter } from "@/components/dashboard/filters"
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { NumberInput, SelectInput, TextArea, TextInput, toastError } from "./studio-kit";
 import { StudioPage } from "./studio-page";

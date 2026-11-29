@@ -4,7 +4,7 @@ import type { CoachRole, Id } from "@academorix/domain";
 /*
  * `saveTeam` replaces a team's coach list, so every team write (edit, archive, assign a coach)
  * starts from the coaches the staff directory already reports for that team and changes only
- * what the action is about. Pure, so `scripts/coach-assignment.test.mjs` pins it.
+ * what the action is about. Pure, so `scripts/__tests__/coach-assignment.test.mjs` pins it.
  */
 
 export interface CoachLine {

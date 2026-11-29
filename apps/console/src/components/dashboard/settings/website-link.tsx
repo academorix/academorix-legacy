@@ -2,8 +2,8 @@ import { useFlag } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { useCanOpen } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Settings → Website (ACA-1189): the site is edited in the Website editor (`/website`, plan

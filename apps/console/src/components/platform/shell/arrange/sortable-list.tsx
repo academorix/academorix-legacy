@@ -19,7 +19,7 @@ import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * One reorderable list for the Arrange screen: a handle you drag or move with the keyboard (Space to

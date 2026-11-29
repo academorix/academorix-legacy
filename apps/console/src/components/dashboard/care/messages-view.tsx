@@ -56,7 +56,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAssistantContext } from "../assistant";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { Bound, NotePrompt } from "../commerce/kit";
 import { useMediaQuery } from "../crud";
@@ -91,7 +91,7 @@ import {
   whenWords,
 } from "./messages-model";
 import { Notice } from "@/components/platform";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 import { canRecordVoice, VoiceRecorder } from "./voice-recorder";
 
 /*

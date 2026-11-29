@@ -11,8 +11,8 @@ import {
 import { ArrowRotateLeft, CircleDollar, CreditCard, Receipt } from "@gravity-ui/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { ConfirmDialog } from "../crud";
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";

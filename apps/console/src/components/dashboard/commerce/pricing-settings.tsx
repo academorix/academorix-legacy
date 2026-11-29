@@ -32,7 +32,7 @@ import { Link } from "react-router";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { FieldValue, FormField, FormValues } from "../crud";
 import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
@@ -48,7 +48,7 @@ import { ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "../set
 import { ErrorNote, FormSkeleton } from "../ui";
 import { NoAccess, useCommerceToasts } from "./kit";
 import { academyToday } from "../datetime";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { ArchiveButton } from "./archive-button";
 import {
   ALLOWANCE_MODES,

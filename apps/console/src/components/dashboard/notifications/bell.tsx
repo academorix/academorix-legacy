@@ -20,7 +20,7 @@ import {
   useDictationJobsRunning,
 } from "@/components/dashboard/assistant/dictation-jobs";
 import { openJobs } from "@/components/platform/events";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ViewSegment } from "../layout/view-segment";

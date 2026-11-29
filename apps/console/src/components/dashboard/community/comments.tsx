@@ -5,7 +5,7 @@ import { Button, TextArea } from "@heroui/react";
 import { useState } from "react";
 
 import { EmptyState, ErrorState, errorSentence, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { formatDateTime } from "../format";

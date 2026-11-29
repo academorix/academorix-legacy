@@ -10,8 +10,8 @@ import {
   useStripShape,
   type BannerRead,
 } from "@/components/platform/shell/strip-pending";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The academy-wide notice (spec 046, criterion 2.4): while an academy-scope Support Grant is

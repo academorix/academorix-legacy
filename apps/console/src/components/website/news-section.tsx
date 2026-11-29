@@ -20,7 +20,7 @@ import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { notify } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Segmented, type LangProps } from "./fields";
 import { NewsPostScreen } from "./news-post-screen";

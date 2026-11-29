@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 
-import { useWelcomePending } from "@/lib/desktop-welcome";
+import { useWelcomePending } from "@/functions/desktop-welcome";
 
 // Only an install that has not seen the welcome ever loads it (and never a browser). The web
 // build has no welcome at all: `__DESKTOP__` is false outside the desktop app's build.

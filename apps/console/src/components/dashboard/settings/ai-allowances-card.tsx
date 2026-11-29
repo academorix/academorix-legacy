@@ -10,7 +10,7 @@ import { Button, Label, ProgressBar } from "@heroui/react";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { meterView } from "./billing-usage-model";

@@ -34,7 +34,7 @@ import { useCallback, useState, type ComponentType, type ReactNode } from "react
 
 import { ContextMenu, StatusChip, type ContextMenuAction } from "@/components/platform";
 import { Pressable, usePressableState } from "@/components/platform/pressable";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { isLiveKind, sectionActions, sectionHeading, type SectionAction } from "./website-model";
 

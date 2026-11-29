@@ -12,8 +12,8 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button, Modal } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
-import { landingUrl } from "@/lib/landing";
+import { useI18n } from "@/components/i18n/i18n";
+import { landingUrl } from "@/functions/landing";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { modalOverlayOpen } from "./overlay-open";

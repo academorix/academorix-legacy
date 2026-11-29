@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { helpButtonNames } from "./inline-help-model";
 

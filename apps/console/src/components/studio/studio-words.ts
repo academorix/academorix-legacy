@@ -7,7 +7,7 @@
 import type { DrillCategory, IntensityLevel, PlanPhase } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-import type { useT } from "@/lib/i18n";
+import type { useT } from "@/components/i18n/i18n";
 
 type Translate = ReturnType<typeof useT>;
 

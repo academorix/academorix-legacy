@@ -85,11 +85,11 @@ regexTarget = "line"
 regexes = [
   # services/platform/identity/operator-sign-in.test.ts:245 (console-revamp): the test password, in no seed or environment
   '''^\s*const password = "Correct-horse-battery-7-staple";\s*$''',
-  # apps/console/scripts/website-connect.test.mjs:43: the key prefix the connect screen shows
+  # apps/console/scripts/__tests__/website-connect.test.mjs:43: the key prefix the connect screen shows
   '''^\s*keyPrefix: "pk_live_ae1_7Gq2",\s*$''',
   # apps/sites/scripts/dev-api.mjs:1770: a made-up download id in the local dev API stub
   '''^\s*file: \{ key: "dl_wintercamp2026", name: "winter-camp-timetable\.pdf", bytes: 248_000 \},\s*$''',
-  # apps/console/scripts/website-news-markup.test.mjs:39: a made-up image id
+  # apps/console/scripts/__tests__/website-news-markup.test.mjs:39: a made-up image id
   '''^\s*key: "img_abcdefgh1234",\s*$''',
   # widgets-model.test.mjs:65, site-widget-keys.test.ts:12, site-embed.test.mjs:190: the test widget publishable key
   '''^\s*const KEY = "pk_live_ae1_7Gq2Hc9LmR4tVx8Nd3Wp6Kb1Ys5Fj0Ta";\s*$''',

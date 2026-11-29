@@ -10,7 +10,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { PageShell } from "../layout";
 import { ErrorNote } from "../ui";
 import { PickSelect } from "../development/kit";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { deciderLabel, formatLabel, scoreColumnLabel, tieBreakerLabel } from "../sports-labels";
 import { Side, whenLabel } from "./fixtures-kit";
 

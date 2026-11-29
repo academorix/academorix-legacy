@@ -4,7 +4,7 @@ import { Button, Switch } from "@heroui/react";
 import { useId } from "react";
 import { useUpdate, type HttpError } from "@refinedev/core";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SportTag } from "./programme";
 import { EnabledChip } from "./structure-kit";

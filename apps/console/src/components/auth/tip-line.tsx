@@ -2,7 +2,7 @@ import { Pause, Play } from "@gravity-ui/icons";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SLIDE_INTERVAL_MS } from "./carousel";
 import type { Slide } from "./slides";

@@ -61,8 +61,8 @@ import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { DataRegionChip } from "@/components/platform/data-region";
-import { useI18n, useT } from "@/lib/i18n";
-import { workspaceHost } from "@/lib/workspace-host";
+import { useI18n, useT } from "@/components/i18n/i18n";
+import { workspaceHost } from "@/functions/workspace-host";
 
 /*
  * /settings/organization (≈ Shopify's Organization page): the account's name and the

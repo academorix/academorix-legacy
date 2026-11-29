@@ -25,8 +25,8 @@ import { useParams } from "react-router";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { OcrReview } from "@/components/platform/files/ocr-review";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useStaffLabels } from "./staff-labels";

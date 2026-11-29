@@ -1,7 +1,7 @@
 import { Kpi, type KpiState, type KpiTrend } from "@/components/platform/kpi";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useMetricFormat, type GoodWhen, type MetricKind } from "./format";
 

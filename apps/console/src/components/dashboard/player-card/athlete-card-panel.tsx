@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { ErrorState } from "@/components/platform/error-state";
 import { DisclosureSection } from "@/components/platform/disclosure-section";
 import type { AdminAthleteDetail } from "@academorix/api";

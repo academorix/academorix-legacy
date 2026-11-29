@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { useState, type AnimationEvent } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AiMark } from "./ai-mark";
 import { useAiReducedMotion } from "./ai-motion";

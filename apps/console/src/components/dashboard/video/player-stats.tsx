@@ -2,7 +2,7 @@ import { videoMetricDisplay, type VideoMetricKey } from "@academorix/domain";
 import type { VideoHeatmapView, VideoIdentities, VideoIdentityView } from "@academorix/api";
 
 import { AiMark } from "@/components/platform/ai-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatNumber } from "../format";
 import { Panel } from "../ui";

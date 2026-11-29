@@ -3,7 +3,7 @@ import { Checkbox, CheckboxGroup, Description, Label } from "@heroui/react";
 import { useUpdate, type HttpError } from "@refinedev/core";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /** The academy's active attribute subset: each change saves; the server validates the keys. */
 export function AttributeSubset({ row, canManage }: { row: AdminSportRow; canManage: boolean }) {

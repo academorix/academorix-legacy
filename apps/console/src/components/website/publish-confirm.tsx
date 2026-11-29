@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The Website editor's confirmations (canvas EditorSettings "Take offline", EditorPublish,

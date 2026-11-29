@@ -7,7 +7,7 @@ import { useNavigate } from "react-router";
 import { SetupProgressBar, SetupStepList } from "@/components/dashboard/setup/setup-checklist";
 import { useStepCopy } from "@/components/dashboard/setup/step-copy";
 import { useSetup } from "@/components/dashboard/setup/use-setup";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OPEN_HELP_EVENT } from "../events";
 

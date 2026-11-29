@@ -4,7 +4,7 @@ import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button, Label, ProgressBar, Skeleton } from "@heroui/react";
 
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useNotificationLabels } from "./labels";
 

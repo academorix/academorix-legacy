@@ -1,6 +1,6 @@
 import { Avatar, AvatarGroup } from "@heroui/react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { StaffAvatar } from "../staff-avatar";
 

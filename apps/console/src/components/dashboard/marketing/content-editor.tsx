@@ -23,7 +23,7 @@ import { Bell, CircleExclamation } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Switch, Tabs, TextField } from "@heroui/react";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useChannelLabel, useFormatNumber } from "./shared";
 import { Notice } from "@/components/platform";

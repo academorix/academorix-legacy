@@ -9,7 +9,7 @@ import { useOverlayLayer } from "@/components/dashboard/drawer";
 import { useUrlView } from "@/components/dashboard/layout/view-segment";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import "./editor-theme.css";
 

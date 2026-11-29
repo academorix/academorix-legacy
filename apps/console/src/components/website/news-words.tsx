@@ -4,7 +4,7 @@ import { useCallback } from "react";
 
 import { formatInZone } from "@/components/dashboard/datetime";
 import { StatusChip, type StatusTone } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The words and marks the editor's news shares (canvas SiteNewsMore): the status chip with its icon

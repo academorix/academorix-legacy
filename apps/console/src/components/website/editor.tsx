@@ -42,7 +42,7 @@ import {
 } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
 import { useWorkSurface as useShellWorkSurface } from "@/components/platform/shell/work-surface";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { setAssistantDock, useAssistantDock } from "./assistant-dock";
 import { AssistantSectionMarker, AssistantSectionNotice } from "./assistant-notices";

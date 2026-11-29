@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { InlineConfirm } from "@/components/platform/inline-confirm";
 import type { OverlayPlacement, OverlaySize } from "./sizes";
 import { whenOverlaysIdle } from "./transition-gate";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * One overlay layer (a route drawer, a focus sheet, a stacked drawer — or the same

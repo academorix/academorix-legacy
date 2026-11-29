@@ -13,7 +13,7 @@ import { ClockField } from "@/components/platform/clock-field";
 import { DayField } from "@/components/platform/day-field";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { openDayProblems } from "./openday-model";
 import { DUBAI_OFFSET, DubaiDateTimeField, dubaiShort } from "./dubai-time";

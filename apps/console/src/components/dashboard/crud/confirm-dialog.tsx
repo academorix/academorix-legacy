@@ -8,7 +8,7 @@ import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
 import { useSheetOverlays } from "@/components/platform/responsive-menu";
 import { PHONE_PEEK } from "@/components/dashboard/drawer/drawer-model";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { confirmLook, runConfirm } from "./confirm-dialog-model";
 import type { ConfirmSpec } from "./types";
 

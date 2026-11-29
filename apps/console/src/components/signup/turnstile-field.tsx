@@ -2,7 +2,7 @@ import { Button, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
 import { Notice } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   loadTurnstile,
   TURNSTILE_SITE_KEY,
@@ -10,7 +10,7 @@ import {
   type TurnstileAction,
   type TurnstileApi,
   type TurnstileMode,
-} from "@/lib/turnstile";
+} from "@/functions/turnstile";
 
 /*
  * The Cloudflare Turnstile check (ACA-2430), rendered where the server asks for it: the sign-up

@@ -12,7 +12,7 @@ import {
 import { Timeline } from "@heroui-pro/react/timeline";
 import { useTenant } from "@academorix/tenancy";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate } from "../format";
 import { careerMoves } from "./staff-assignments-model";

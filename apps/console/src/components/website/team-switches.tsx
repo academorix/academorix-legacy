@@ -11,7 +11,7 @@ import { formatShortDate } from "@/components/dashboard/format";
 import { frameVars } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, SummaryTable, type SummaryColumn } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import "./editor-theme.css";
 import { useStagedTheme } from "./samples";

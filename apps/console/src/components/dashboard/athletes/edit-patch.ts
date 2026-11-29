@@ -1,7 +1,7 @@
 /*
  * What the athlete edit form changed, against the athlete it loaded. Only those fields are sent
  * (with the version the form loaded), so a field nobody touched, the medical note above all, is
- * never written back over a colleague's change. Pure: `scripts/athlete-edit-patch.test.mjs`.
+ * never written back over a colleague's change. Pure: `scripts/__tests__/athlete-edit-patch.test.mjs`.
  */
 
 export interface AthleteEditBase {

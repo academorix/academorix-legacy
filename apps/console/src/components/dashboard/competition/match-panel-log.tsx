@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { quickActions, visibleEvents, type QuickAction } from "./match-panel-model";
 

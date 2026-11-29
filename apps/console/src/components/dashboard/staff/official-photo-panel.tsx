@@ -11,14 +11,14 @@ import { useEffect, useRef, useState } from "react";
 import { ConfirmPressButton, LifecycleChip, Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   ownPhotoView,
   photoToSend,
   photoUsable,
   pollAgain,
   PHOTO_STATUS_LIFECYCLE,
-} from "@/lib/staff-photo";
+} from "@/functions/staff-photo";
 
 import { ConfirmDialog } from "../crud";
 import { RoleAvatar } from "../role-avatar";

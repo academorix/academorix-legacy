@@ -7,7 +7,7 @@ import { Flask } from "@gravity-ui/icons";
 import { AlertDialog, Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession } from "@/components/console-session/console-session";
 import { JobProgress, JobProgressHold } from "@/components/dashboard/notifications/running-jobs";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
@@ -22,7 +22,7 @@ import {
   useStripShape,
   type BannerRead,
 } from "@/components/platform/shell/strip-pending";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * "You're looking at sample data" (spec 045 criterion 11.4): shown on every console screen to

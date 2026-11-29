@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { ToolbarToggle } from "@/components/platform/toolbar-toggle";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { levelOf, multiLevelBuildings, type BuildingLevels } from "./level-view";
 import type { PlanLayers } from "./layers";

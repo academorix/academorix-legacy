@@ -9,7 +9,7 @@ import { Alert, Button } from "@heroui/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ErrorState, errorSentence, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";

@@ -4,8 +4,8 @@ import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { DrawerFacts, OverlaySheet } from "../drawer";
 import { formatShortDate, formatTime } from "../format";

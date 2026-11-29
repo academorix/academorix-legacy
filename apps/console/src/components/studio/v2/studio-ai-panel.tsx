@@ -25,7 +25,7 @@ import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { AiMark } from "@/components/platform/ai-mark";
 import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { phaseWord } from "../studio-words";
 import { sessionDraftSteps, workedSeconds } from "./studio-v2-model";

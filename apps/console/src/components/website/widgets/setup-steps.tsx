@@ -56,8 +56,8 @@ import { ErrorNote } from "@/components/dashboard/ui";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useI18n, useT } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
+import { useI18n, useT } from "@/components/i18n/i18n";
+import { useTheme } from "@/components/theme/theme";
 
 import { LookMini, ModeMini, WidgetMini } from "./minis";
 import { PictureChoices } from "./picture-choices";

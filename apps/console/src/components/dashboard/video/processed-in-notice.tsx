@@ -2,7 +2,7 @@ import { processedAbroad, type VideoProcessedIn } from "@academorix/api";
 import { Globe } from "@gravity-ui/icons";
 
 import { Notice } from "@/components/platform/notice";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum; docs/standards/ui.md "Processing

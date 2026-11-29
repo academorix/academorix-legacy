@@ -3,8 +3,8 @@ import { ADD_ONS, formatMoney, type SiteDocumentV2, type SiteLocale } from "@aca
 import { roleMayHave } from "@academorix/iam";
 import { useCallback } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { ownDomainLine, type MissingPlace, type OwnDomainLine } from "./publish-model";
 import { findSection } from "./website-model";

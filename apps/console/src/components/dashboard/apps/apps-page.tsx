@@ -39,7 +39,7 @@ import {
   ShortcutKbd,
   SubPageHeader,
 } from "@/components/platform";
-import { PHONE_PLATFORMS, phonePlatform, type PhonePlatform } from "@/lib/app-promo";
+import { PHONE_PLATFORMS, phonePlatform, type PhonePlatform } from "@/functions/app-promo";
 import {
   APPS_PAGE_AREA,
   APPS_PAGE_CTA,
@@ -54,14 +54,14 @@ import {
   type DesktopInstaller,
   type DesktopPlatform,
   type PlatformHints,
-} from "@/lib/apps-page-model";
-import { useConsoleSession } from "@/lib/console-session";
-import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
-import { useI18n } from "@/lib/i18n";
-import { stationOwner } from "@/lib/kiosk-lock";
-import { appLinkUrl, desktopDownloadUrl, phoneAppUrl } from "@/lib/landing";
-import { pathEnabled } from "@/lib/modules";
-import { APP_VERSION } from "@/lib/remote-config";
+} from "@/functions/apps-page-model";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { isDesktop, openKiosk, openScheduleWindow } from "@/functions/desktop";
+import { useI18n } from "@/components/i18n/i18n";
+import { stationOwner } from "@/functions/kiosk-lock";
+import { appLinkUrl, desktopDownloadUrl, phoneAppUrl } from "@/functions/landing";
+import { pathEnabled } from "@/functions/modules";
+import { APP_VERSION } from "@/functions/remote-config";
 
 /*
  * Apps (backlog X19): get people into the desktop and phone apps. A sub-page (no sidebar entry;

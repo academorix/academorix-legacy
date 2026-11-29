@@ -3,7 +3,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
 import { SETTINGS_ITEMS, settingsItem } from "./registry";

@@ -4,8 +4,8 @@ import { clsx } from "clsx";
 import type { CSSProperties } from "react";
 
 import { Wordmark } from "@academorix/web-ui";
-import { useI18n } from "@/lib/i18n";
-import { lastAcademyIsBranded, useTheme } from "@/lib/theme";
+import { useI18n } from "@/components/i18n/i18n";
+import { lastAcademyIsBranded, useTheme } from "@/components/theme/theme";
 
 /*
  * "Powered by Academorix" (spec 043, requirement 4): shown while an academy brand is active —

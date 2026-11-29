@@ -12,7 +12,7 @@ import type { MissingPlace } from "./publish-model.ts";
  * through) are the CODES below, read from the end of the sentence. Each becomes a catalogue
  * sentence with its place named ("Hero, on Home") and, where there is one, the place to fix it.
  *
- * Pure, with type-only imports, so `scripts/website-publish-refusal.test.mjs` runs it directly.
+ * Pure, with type-only imports, so `scripts/__tests__/website-publish-refusal.test.mjs` runs it directly.
  * The words come from `console.website.publish.refusal.*`; the code is the key's last segment.
  */
 

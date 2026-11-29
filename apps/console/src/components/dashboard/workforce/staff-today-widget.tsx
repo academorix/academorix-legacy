@@ -3,7 +3,7 @@ import { useAdminStaff, useWorkforceToday } from "@academorix/api/react";
 import { EmptyState } from "@/components/platform/empty-state";
 import { classifyError, stableCodeOf } from "@/components/platform/errors";
 import { Kpi, KpiGroup, type KpiState } from "@/components/platform/kpi";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Panel } from "../ui";
 import { MODULE_OFF_CODE, hoursOf, staffNames, staffTodaySummary } from "./staff-today-model";

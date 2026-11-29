@@ -43,8 +43,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { AuditEventDrawer } from "@/components/dashboard/audit/event-drawer";
 import { actionLabel, changeSummary, roleLabel } from "@/components/dashboard/audit/kit";
 import { EntityCombobox } from "@/components/dashboard/pickers";
-import { useI18n } from "@/lib/i18n";
-import { scrollBehavior } from "@/lib/reduced-motion";
+import { useI18n } from "@/components/i18n/i18n";
+import { scrollBehavior } from "@/functions/reduced-motion";
 
 import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";

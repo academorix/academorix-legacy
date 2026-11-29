@@ -18,7 +18,7 @@
  *                        SHA256SUMS.txt
  *
  * Staging has the same shape under `staging/`. The rules are pure functions, unit-tested in
- * scripts/desktop-publish.test.mjs.
+ * scripts/__tests__/desktop-publish.test.mjs.
  */
 import { createHash } from "node:crypto";
 import {

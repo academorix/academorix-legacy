@@ -4,7 +4,7 @@ import { Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 
 import { StatusChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { formatDate, formatTime } from "../format";
 
 /** "14 Nov 2026 · 18:00": the academy's date and time, in the person's language. */

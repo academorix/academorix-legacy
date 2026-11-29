@@ -2,8 +2,8 @@ import { ArrowUpFromLine } from "@gravity-ui/icons";
 import { Link } from "react-router";
 
 import { IMPORT_LINKS } from "@/components/platform/command-center/quick-links";
-import { useCanOpen } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * "Import your data" (backlog S2): one place that lists every import, for an academy moving from

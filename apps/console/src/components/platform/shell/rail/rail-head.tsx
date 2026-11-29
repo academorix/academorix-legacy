@@ -9,7 +9,7 @@ import {
   useScopeSeasonLine,
   WorkspaceSwitcher,
 } from "@/components/dashboard/workspace/workspace-switcher";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useTenant } from "@academorix/tenancy";
 
 import { OPEN_PALETTE_EVENT } from "../../events";

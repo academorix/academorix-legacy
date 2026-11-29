@@ -39,25 +39,25 @@ import {
   setDesktopOpensAtLogin,
   setDesktopShellPrefs,
   type ShellPrefs,
-} from "@/lib/desktop";
-import { invokeShell } from "@/lib/desktop-env";
-import { finishWelcome } from "@/lib/desktop-welcome";
-import { useDesktopT, type DesktopKey, type DesktopT } from "@/lib/desktop-i18n";
+} from "@/functions/desktop";
+import { invokeShell } from "@/functions/desktop-env";
+import { finishWelcome } from "@/functions/desktop-welcome";
+import { useDesktopT, type DesktopKey, type DesktopT } from "@/functions/desktop-i18n";
 import {
   NOTIFY_START,
   notifyView,
   onAnswer,
   onOsState,
   type NotifyModel,
-} from "@/lib/desktop-welcome-model";
-import { useI18n } from "@/lib/i18n";
+} from "@/functions/desktop-welcome-model";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   openingSchedule,
   openingState,
   startOpening,
   type OpeningClock,
   type OpeningState,
-} from "@/lib/opening-audio";
+} from "@/functions/opening-audio";
 
 /*
  * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once

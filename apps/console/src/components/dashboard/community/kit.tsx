@@ -12,9 +12,9 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 
 import type { ContextMenuAction } from "@/components/platform";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
-import { moduleOn } from "@/lib/config";
-import { useT } from "@/lib/i18n";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { moduleOn } from "@/functions/config";
+import { useT } from "@/components/i18n/i18n";
+import { useLiveModulesVersion } from "@/functions/remote-config";
 
 import { RoleAvatar } from "../role-avatar";
 

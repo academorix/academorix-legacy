@@ -1,7 +1,7 @@
 import type { ThemeOutput } from "@academorix/theming";
 import { QrCode } from "@gravity-ui/icons";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Crest, Frame, type PreviewMode } from "../branding-editor/preview-frame";
 

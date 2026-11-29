@@ -21,7 +21,7 @@ import {
 } from "./registry";
 
 /*
- * The console runner's pure half (ADR 0037 §§4–8; `scripts/ui-tools.test.mjs`). A `ui` frame from
+ * The console runner's pure half (ADR 0037 §§4–8; `scripts/__tests__/ui-tools.test.mjs`). A `ui` frame from
  * the server becomes one operation the runner performs with the person's own session — or a
  * refusal. The runner looks the tier up again in its own copy of the catalogue (`checkUiFrame`)
  * and refuses a frame whose tier doesn't match, an action the screen didn't register, or bad

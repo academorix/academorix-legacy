@@ -4,9 +4,9 @@ import { useTenant } from "@academorix/tenancy";
 import { useMemo } from "react";
 
 import { LifecycleChip } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
-import { THEME_DEFS } from "@/lib/theme-defs";
+import { useI18n } from "@/components/i18n/i18n";
+import { useTheme } from "@/components/theme/theme";
+import { THEME_DEFS } from "@/functions/theme-defs";
 
 import { passSummary } from "../settings/branding-studio/brand-model";
 import { PassFace } from "../settings/branding-studio/pass-face";

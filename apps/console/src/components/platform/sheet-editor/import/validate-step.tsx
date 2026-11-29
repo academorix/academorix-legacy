@@ -10,7 +10,7 @@ import { Button, ProgressBar, Skeleton } from "@heroui/react";
 import { useId, useMemo, useState } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { ImportCheck, ImportRowReport } from "../../import-drawer-model";
 import { orderRows } from "../../import-drawer-model";

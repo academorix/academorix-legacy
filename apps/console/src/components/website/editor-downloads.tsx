@@ -13,7 +13,7 @@ import { useState } from "react";
 import { formatDate, formatDateTime } from "@/components/dashboard/datetime";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { LangText, type LangProps } from "./fields";
 import { FieldProblem, SavedLine } from "./panel-bits";

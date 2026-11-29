@@ -24,10 +24,10 @@ import {
   settingsRouteOf,
 } from "@/components/dashboard/settings/framework/model";
 import { settingOffered } from "@/components/dashboard/settings/framework/module-gate";
-import { useCanOpen } from "@/lib/access";
-import { moduleOn } from "@/lib/config";
-import { useI18n } from "@/lib/i18n";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { useCanOpen } from "@/functions/access";
+import { moduleOn } from "@/functions/config";
+import { useI18n } from "@/components/i18n/i18n";
+import { useLiveModulesVersion } from "@/functions/remote-config";
 
 import { AcademyBody } from "./academy-body";
 import { SettingsBackdropFrame } from "./backdrop";

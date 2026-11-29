@@ -1,7 +1,7 @@
 /*
  * Staff invite → several addresses at once (backlog E18). The invite drawer takes one or more
  * email addresses; each becomes one `createStaffInvite` call (the existing endpoint), all with
- * the same role and teams. Pure, so `scripts/invite-emails.test.mjs` can run it.
+ * the same role and teams. Pure, so `scripts/__tests__/invite-emails.test.mjs` can run it.
  */
 
 /** The most addresses one submission may carry (keeps one drawer a short, reviewable list). */

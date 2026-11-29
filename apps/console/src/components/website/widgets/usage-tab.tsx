@@ -13,7 +13,7 @@ import { formatNumber, formatShortDate } from "@/components/dashboard/format";
 import { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 import { ErrorState, StatusChip, SummaryTable, type SummaryColumn } from "@/components/platform";
 import { DataRegionFlag } from "@/components/platform/data-region";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { useWidgetT, type WidgetKey } from "./strings";
 import { isWidgetId } from "./widgets-model";

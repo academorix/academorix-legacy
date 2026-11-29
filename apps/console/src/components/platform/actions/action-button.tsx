@@ -2,7 +2,7 @@ import { Check, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Tooltip } from "@heroui/react";
 import type { ComponentProps } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ShortcutKbd, useAriaKeyShortcuts } from "../command-center/shortcut-kbd";
 import { useShortcut } from "../command-center/use-shortcut";

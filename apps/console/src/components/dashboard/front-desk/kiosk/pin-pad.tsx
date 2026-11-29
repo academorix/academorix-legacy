@@ -3,8 +3,8 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef } from "react";
 
 import { isTypingTarget } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "@/lib/kiosk-lock";
+import { useT } from "@/components/i18n/i18n";
+import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "@/functions/kiosk-lock";
 import { Mark } from "@/components/platform/mark";
 
 /*

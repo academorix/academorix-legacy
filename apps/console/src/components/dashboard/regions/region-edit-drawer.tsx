@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { ApiError, isApiError } from "@academorix/api";
 import { useAdminRegions, useUpdateRegion } from "@academorix/api/react";
 import { SIGNUP_COUNTRIES } from "@academorix/domain";

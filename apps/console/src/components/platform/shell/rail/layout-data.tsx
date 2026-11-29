@@ -2,7 +2,7 @@ import { useEffectiveSettings, useResetSetting, useSaveSetting } from "@academor
 import type { ConsoleLayoutRoleDefaults, ConsoleLayoutValue } from "@academorix/domain";
 import { useCallback, useMemo } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession } from "@/components/console-session/console-session";
 
 import {
   effectiveLayout,

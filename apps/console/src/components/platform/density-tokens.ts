@@ -3,7 +3,7 @@ import type { Density } from "./preferences-model";
 /*
  * Density as one token set (spec 051 D14, UX backlog C1). Every platform primitive, card, form,
  * list, settings page and table reads these through CSS custom properties on `<html>`; the values
- * in `styles.css` mirror this map (`scripts/density-tokens.test.mjs` fails when they drift).
+ * in `styles.css` mirror this map (`scripts/__tests__/density-tokens.test.mjs` fails when they drift).
  * Lengths are rem.
  *
  *   stack      gap between stacked controls / sections (spacing)

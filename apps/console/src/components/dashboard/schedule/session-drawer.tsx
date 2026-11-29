@@ -2,7 +2,7 @@ import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useMediaQuery } from "../crud";
 import { OverlaySheet } from "../drawer";

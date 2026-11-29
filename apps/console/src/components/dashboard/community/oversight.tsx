@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { EmptyState, ErrorState, Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatDateTime } from "../format";

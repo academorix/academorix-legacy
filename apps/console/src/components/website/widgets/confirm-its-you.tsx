@@ -20,8 +20,8 @@ import { useEffect, useState } from "react";
 import { Notice } from "@/components/platform";
 import { ArrowButton } from "@/components/platform/arrow-link";
 import { CodeField } from "@/components/platform/code-field";
-import { identity } from "@/lib/identity";
-import { useT } from "@/lib/i18n";
+import { identity } from "@/functions/identity";
+import { useT } from "@/components/i18n/i18n";
 
 import { useWidgetT } from "./strings";
 

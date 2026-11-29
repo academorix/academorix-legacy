@@ -4,7 +4,7 @@ import routerProvider from "@refinedev/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession } from "@/components/console-session/console-session";
 
 import { createAccessControlProvider } from "./access-control";
 import { createAuthProvider, type ConsoleSessionView } from "./auth-provider";

@@ -31,8 +31,8 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
 import { StatusChip as ToneStatusChip, type StatusTone } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
-import { pathEnabled } from "@/lib/modules";
+import { useT } from "@/components/i18n/i18n";
+import { pathEnabled } from "@/functions/modules";
 
 import { AuditEventDrawer } from "../../audit";
 import { actionLabel, changeSummary, formatWhen, roleLabel } from "../../audit/kit";

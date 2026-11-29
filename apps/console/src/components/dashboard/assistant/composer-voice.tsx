@@ -4,8 +4,8 @@ import { Button, Spinner, Tooltip } from "@heroui/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useOptionalConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
+import { useOptionalConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import {
   dictationChoices,

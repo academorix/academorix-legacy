@@ -25,7 +25,7 @@ import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatBps, formatShortDate } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { LangText, type LangProps } from "./fields";

@@ -1334,6 +1334,97 @@
           "to": "from\\s*\"(?:@\\/src\\/components\\/ai|\\.\\.?)\\/read-failed\""
         }
       ]
+    },
+    "console": {
+      "rules": [
+        {
+          "from": "src/lib/",
+          "kind": "lib"
+        },
+        {
+          "from": "src/components/",
+          "kind": "components"
+        },
+        {
+          "from": "src/",
+          "kind": "loose"
+        }
+      ],
+      "entries": ["src/main.tsx"],
+      "aliases": [
+        {
+          "prefix": "@/",
+          "root": "src"
+        }
+      ],
+      "testsInto": ["scripts/"],
+      "fixups": [
+        {
+          "file": "apps/console/scripts/run-node-tests.mjs",
+          "from": "const scriptTests = readdirSync(new URL(\".\", import.meta.url))",
+          "to": "const scriptTests = readdirSync(new URL(\"./__tests__/\", import.meta.url))"
+        },
+        {
+          "file": "apps/console/scripts/run-node-tests.mjs",
+          "from": "  .map((f) => `scripts/${f}`);",
+          "to": "  .map((f) => `scripts/__tests__/${f}`);"
+        },
+        {
+          "file": "apps/console/scripts/check-platform.mjs",
+          "from": "    // why: low-level API client infrastructure\n    \"src/lib/\",",
+          "to": "    // why: low-level API client infrastructure\n    \"src/functions/\","
+        },
+        {
+          "file": "apps/mobile/src/functions/support-chat.ts",
+          "from": "`apps/console/src/lib/intercom-policy.ts`",
+          "to": "`apps/console/src/functions/intercom-policy.ts`"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/i18n-lazy-catalog.test.mjs",
+          "from": "join(SRC, \"lib\", \"i18n.tsx\")",
+          "to": "join(SRC, \"components\", \"i18n\", \"i18n.tsx\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/onboarding-lock.test.mjs",
+          "from": "join(SRC, \"lib\", \"console-session.tsx\")",
+          "to": "join(SRC, \"components\", \"console-session\", \"console-session.tsx\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/auth-brand-tokens.test.mjs",
+          "from": "src(\"styles.css\")",
+          "to": "src(\"styles/styles.css\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/people-avatars.test.mjs",
+          "from": "src(\"styles.css\")",
+          "to": "src(\"styles/styles.css\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/settings-over-page.test.mjs",
+          "from": "read(\"styles.css\")",
+          "to": "read(\"styles/styles.css\")"
+        },
+        {
+          "file": "apps/console/scripts/__tests__/dev-tools-proxy.test.mjs",
+          "from": "\"../../../packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh\"",
+          "to": "\"../../../../packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh\""
+        },
+        {
+          "file": "apps/console/scripts/__tests__/website-wordpress.test.mjs",
+          "from": "\"../../../apps/wordpress-plugin/academorix-widgets/includes/widgets.php\"",
+          "to": "\"../../../../apps/wordpress-plugin/academorix-widgets/includes/widgets.php\""
+        },
+        {
+          "file": "apps/console/scripts/__tests__/share-preview.test.mjs",
+          "from": "for (const app of [\"..\", \"../../../ops\"])",
+          "to": "for (const app of [\"../..\", \"../../../ops\"])"
+        },
+        {
+          "file": "apps/console/src/components/dashboard/video/__tests__/library-controls.test.ts",
+          "from": "readFileSync(join(dir, file), \"utf8\")",
+          "to": "readFileSync(join(dir, \"..\", file), \"utf8\")"
+        }
+      ]
     }
   }
 }

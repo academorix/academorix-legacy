@@ -2,7 +2,7 @@ import { Bold, Heading, Link as LinkIcon, ListUl } from "@gravity-ui/icons";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useRef } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { dirOf } from "./fields";
 import { prefixLines, wrapSelection, type Edit } from "./policy-markup";

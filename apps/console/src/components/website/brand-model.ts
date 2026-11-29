@@ -6,7 +6,7 @@ import type { TenantThemeInputWire } from "@academorix/api";
  * invoices" block. Both sides are the server's own copies (the staged draft is stored the way
  * the published theme is), so a colour is compared as stored, never re-parsed here.
  *
- * No imports at runtime: `scripts/website-features.test.mjs` runs this file directly.
+ * No imports at runtime: `scripts/__tests__/website-features.test.mjs` runs this file directly.
  */
 
 /** The parts the Brand tab edits, plus everything else the theme holds (shape, type, mode). */

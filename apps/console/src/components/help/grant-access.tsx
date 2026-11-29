@@ -18,8 +18,8 @@ import { Link } from "react-router";
 import { useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SupportConfirmDialog } from "./confirm-dialog";
 

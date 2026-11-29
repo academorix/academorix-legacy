@@ -41,8 +41,8 @@ import { roleCan } from "@academorix/iam";
 import { Button, Tooltip } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { deadlineStrip } from "./refund-flow-model";

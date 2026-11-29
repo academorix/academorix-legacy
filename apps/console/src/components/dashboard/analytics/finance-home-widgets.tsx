@@ -8,7 +8,7 @@ import { classifyError, isSecondFactorRequired } from "@/components/platform/err
 import { Kpi, KpiGroup, type KpiState } from "@/components/platform/kpi";
 import { openSecurityPrompt } from "@/components/platform/security-prompt";
 import { MONO } from "@/components/platform/figure";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Panel } from "../ui";
 import { nextPayoutsByCurrency, worstOverdue } from "./finance-home-model";

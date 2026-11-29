@@ -13,14 +13,14 @@ import { notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { ReasonDialog } from "../reason-dialog";
 import { formatShortDate, formatTimeRange } from "../format";
-import { useHolds } from "@/lib/access";
+import { useHolds } from "@/functions/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Notice } from "@/components/platform";
 import { SessionMedicalCardSheet, type MedicalCardTarget } from "../care/session-medical-card";

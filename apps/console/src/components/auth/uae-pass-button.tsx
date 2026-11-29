@@ -1,7 +1,7 @@
 import { Fingerprint } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * "Sign in with UAE PASS" (backlog 16.4) per the UAE PASS Buttons Guidelines: its own full-width

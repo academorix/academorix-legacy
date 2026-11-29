@@ -18,9 +18,9 @@ import { Tooltip } from "@heroui/react";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import {
   ConfirmDialog,

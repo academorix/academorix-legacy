@@ -14,7 +14,7 @@ import {
 
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Wordmark } from "@academorix/web-ui";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { Notice, StepProgress } from "@/components/platform";
 
 /*

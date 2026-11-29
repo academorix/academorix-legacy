@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { EmptyState, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Dev tools (R1-07; owner, 26 Nov: on dev, previews and staging too). The seed accounts of a test
@@ -17,7 +17,7 @@ import { useT } from "@/lib/i18n";
  * It exists only in a build whose app env is development, staging or preview: the sign-in route
  * imports this file dynamically behind `__DEV_TOOLS__`, which vite.config.ts defines as `false` in
  * a production build, so that bundle holds neither this code nor its strings
- * (`scripts/dev-tools-guard.test.mjs`, `scripts/no-dev-tools-in-prod.mjs`). The server is the
+ * (`scripts/__tests__/dev-tools-guard.test.mjs`, `scripts/no-dev-tools-in-prod.mjs`). The server is the
  * gate either way: the seed list and the sign-in answer only on a test environment, behind
  * Cloudflare Access outside a local run, and the sign-in refuses any account that is not a seed
  * account. Nothing here holds an address: the accounts come from the endpoint.

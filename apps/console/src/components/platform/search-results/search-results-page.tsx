@@ -8,9 +8,9 @@ import { Link, useSearchParams } from "react-router";
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useDebounced } from "@/components/dashboard/filters";
 import { PageShell } from "@/components/dashboard/layout/page-shell";
-import { useCanOpen } from "@/lib/access";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { parseQuery } from "../command-center/query";
 import { rememberRecentRecord } from "../command-center/recents";

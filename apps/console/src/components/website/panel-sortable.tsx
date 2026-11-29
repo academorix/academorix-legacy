@@ -19,7 +19,7 @@ import { clsx } from "clsx";
 import { SelectedMark } from "@/components/platform/selected-mark";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SortHandle } from "./section-list";
 

@@ -15,8 +15,8 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { EmptyState, ErrorState, Notice, SuccessState, notify } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { WebsiteStrings } from "../website-strings";
 import {

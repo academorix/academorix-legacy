@@ -13,7 +13,7 @@ import { Link } from "react-router";
 
 import { AiDraftLabel, AiThinking, LifecycleChip, notify } from "@/components/platform";
 import { AiMark } from "@/components/platform/ai-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { formatDate } from "../format";

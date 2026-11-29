@@ -35,7 +35,7 @@ import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ConfirmDialog, ResourcePageHeader, errorMessage } from "../crud";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatTimeRange } from "../format";

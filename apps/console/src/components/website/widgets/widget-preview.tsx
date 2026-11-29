@@ -9,7 +9,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode, type SVGProps } 
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { StatusChip } from "@/components/platform";
 import { ExternalMark } from "@/components/platform/external-link";
-import { useTheme } from "@/lib/theme";
+import { useTheme } from "@/components/theme/theme";
 
 import { useWidgetT, useWordsIn } from "./strings";
 import {

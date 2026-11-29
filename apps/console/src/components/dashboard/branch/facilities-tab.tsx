@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useFacilities } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Link } from "react-router";

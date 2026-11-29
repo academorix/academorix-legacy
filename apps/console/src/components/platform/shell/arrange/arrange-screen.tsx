@@ -4,8 +4,8 @@ import { Button, Label, Radio, RadioGroup, Switch } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { navItemById } from "@/components/dashboard/nav";
-import { useCanOpen } from "@/lib/access";
-import { useLabel, useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useLabel, useT } from "@/components/i18n/i18n";
 
 import { EmptyState } from "../../empty-state";
 import { notify } from "../../notify";

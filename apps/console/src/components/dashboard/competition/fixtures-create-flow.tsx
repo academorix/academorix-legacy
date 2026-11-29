@@ -12,7 +12,7 @@ import {
 import { useMemo } from "react";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { formatLabel, sportLabel } from "../sports-labels";
 
 // --- new competition (focus flow): the form that generates the competition and its fixtures --------

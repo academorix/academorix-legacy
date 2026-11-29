@@ -7,8 +7,8 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { ChoiceCards, Notice, notify } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { characterPackReady } from "../character-art";
 import { characterWrite, pickedCharacter } from "../character-pack";

@@ -55,7 +55,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Bound, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import {

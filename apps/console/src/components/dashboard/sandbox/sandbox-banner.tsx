@@ -17,8 +17,8 @@ import {
   useStripShape,
   type BannerRead,
 } from "@/components/platform/shell/strip-pending";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * "You're in the sandbox" (row 20.28): on every console screen while the active academy is a

@@ -10,10 +10,10 @@ import {
   safeNext,
   useConsoleSession,
   type SignInResult,
-} from "@/lib/console-session";
-import { signInWithSystemBrowser } from "@/lib/desktop-auth";
-import { useDesktopT, type DesktopKey } from "@/lib/desktop-i18n";
-import { useI18n } from "@/lib/i18n";
+} from "@/components/console-session/console-session";
+import { signInWithSystemBrowser } from "@/functions/desktop-auth";
+import { useDesktopT, type DesktopKey } from "@/functions/desktop-i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Sign-in inside the desktop app (backlog 3D.4). One action: "Sign in with your browser". The

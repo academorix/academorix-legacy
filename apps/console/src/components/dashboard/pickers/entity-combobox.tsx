@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SelectField } from "./select-field";
 import type { PickerFieldProps, PickerOption } from "./types";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * A record picker: athletes, guardians, teams, staff, vendors. Either a loaded list

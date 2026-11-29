@@ -38,7 +38,7 @@ import {
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Shared bits for the M4 Enrollment & CRM pages: status chips (icon + word — teal for

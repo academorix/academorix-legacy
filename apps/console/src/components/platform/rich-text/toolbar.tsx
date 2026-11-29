@@ -27,7 +27,7 @@ import type { ReactNode } from "react";
 
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import type { CommandShortcut } from "@/components/platform/command-center/registry";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { RichTextCapabilities } from "./model";
 

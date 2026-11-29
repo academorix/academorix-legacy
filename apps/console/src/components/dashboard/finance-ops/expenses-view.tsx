@@ -38,7 +38,7 @@ import { CircleCheck, CircleXmark, CreditCard, Paperclip } from "@gravity-ui/ico
 import { Button, Chip, Tooltip } from "@heroui/react";
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   ModuleChip,
   ResourceTable,

@@ -34,10 +34,10 @@ import type { MutableRefObject, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
-import { moduleOn } from "@/lib/config";
-import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
-import { useT } from "@/lib/i18n";
-import { usePriceText } from "@/lib/price";
+import { moduleOn } from "@/functions/config";
+import { useHiddenDocumentTypes } from "@/hooks/use-hidden-document-types";
+import { useT } from "@/components/i18n/i18n";
+import { usePriceText } from "@/functions/price";
 
 import { Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { fieldHelp } from "../help/registry";

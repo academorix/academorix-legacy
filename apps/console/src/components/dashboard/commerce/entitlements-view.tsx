@@ -18,7 +18,7 @@ import { notify } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
 import { ListCutNote, listCut } from "@/components/platform/list-cut";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import {
   type FieldValue,

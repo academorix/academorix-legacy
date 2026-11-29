@@ -10,7 +10,7 @@ import { notify } from "@/components/platform/notify";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";

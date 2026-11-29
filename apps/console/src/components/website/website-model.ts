@@ -17,7 +17,7 @@ import type {
  * can't apply (a missing id, a limit) returns the document unchanged, so the caller can always
  * push the answer onto the history.
  *
- * No imports at runtime: `scripts/website-editor.test.mjs` runs this file directly. Limits come
+ * No imports at runtime: `scripts/__tests__/website-editor.test.mjs` runs this file directly. Limits come
  * in as arguments from `SITE_V2_LIMITS` (`@academorix/domain`).
  */
 

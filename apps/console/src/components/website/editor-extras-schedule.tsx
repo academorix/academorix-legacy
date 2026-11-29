@@ -24,7 +24,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ClockField, DayField, Notice, notify, StatusChip } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { ChangeList } from "./change-list";
 import { PublishConfirm } from "./publish-confirm";

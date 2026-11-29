@@ -2,7 +2,7 @@ import { COMPETITION_FORMAT_LABEL, TIE_BREAKER_LABEL, type SportKey } from "@aca
 import { Chip } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import {
   deciderLabel,

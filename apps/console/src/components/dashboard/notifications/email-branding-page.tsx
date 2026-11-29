@@ -1,6 +1,6 @@
 import { useAdminNotificationSettings, useFlag } from "@academorix/api/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { BrandingAreaNav } from "../settings/branding-area-nav";
 import { SettingsPage } from "../settings/kit";

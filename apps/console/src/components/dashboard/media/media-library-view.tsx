@@ -12,7 +12,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/platform";
 import { useMediaItemLabel, useMediaKindLabel } from "@/components/platform/files/media-picker";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";

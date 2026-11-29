@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /**
  * Back from Stripe Checkout (`?checkout=done|cancelled`, set as the session's return URLs):

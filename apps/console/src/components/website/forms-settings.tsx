@@ -20,7 +20,7 @@ import { OverlaySheet } from "@/components/dashboard/drawer";
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { Toggle } from "./fields";

@@ -40,7 +40,7 @@ import { Timeline } from "@heroui-pro/react/timeline";
 import { Button, Dropdown, ProgressBar } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { Field } from "../crud";
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";

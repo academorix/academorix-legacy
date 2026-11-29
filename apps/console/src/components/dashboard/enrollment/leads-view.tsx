@@ -23,7 +23,7 @@ import { Button, Chip } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { notify } from "@/components/platform/notify";
 
 import { filterToggle, KpiStrip, MetricKpi } from "../analytics";

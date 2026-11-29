@@ -7,7 +7,7 @@ import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
 import { Mark } from "@/components/platform/mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { programmeColor, programmeOf, type Programme } from "../programme";
 import { formatClock, toWall } from "./time";

@@ -1,7 +1,7 @@
 import { Link, buttonVariants } from "@heroui/react";
 import { ArrowRight, ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import type { ComponentProps, ReactNode } from "react";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Links that leave, and links that lead on (owner, 15 Nov night).

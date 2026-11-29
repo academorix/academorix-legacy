@@ -6,7 +6,7 @@ import { KPIGroup } from "@heroui-pro/react/kpi-group";
 
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { formatTime, formatTimeRange } from "@/components/dashboard/datetime";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { STATUS_COLOR } from "./live-list";
 import { countText, HIRED_LINE, lineText, type LineWords, type Words } from "./live-state";

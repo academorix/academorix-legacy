@@ -6,7 +6,7 @@ import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { colorOf, SessionMarks } from "./agenda-board";
 import { DragHint, type Hint } from "./drag-hint";

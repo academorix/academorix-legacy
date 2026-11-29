@@ -10,8 +10,8 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { LifecycleChip, notify, SummaryTable } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import { saveFile } from "@/lib/save-file";
+import { useT } from "@/components/i18n/i18n";
+import { saveFile } from "@/functions/save-file";
 
 import { NotePrompt, useCommerceToasts } from "../commerce/kit";
 import { formatDateTime } from "../format";

@@ -1,6 +1,6 @@
 /*
  * Where a staff refund can go, from how the order was paid (review finding 5: the server refuses a
- * card refund on a desk-paid invoice). Pure, so `scripts/money-follow-ups.test.mjs` runs it.
+ * card refund on a desk-paid invoice). Pure, so `scripts/__tests__/money-follow-ups.test.mjs` runs it.
  */
 
 export const DESTINATION_KEY = {

@@ -4,7 +4,7 @@ import { Chip } from "@heroui/react";
 
 import { StatusChip } from "@/components/platform/status";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /** Our swimmers by events: the entered time in each cell, a PB marked in words, DQ as a chip. */
 export function MeetSwimmers({ f }: { f: FixtureDetail }) {

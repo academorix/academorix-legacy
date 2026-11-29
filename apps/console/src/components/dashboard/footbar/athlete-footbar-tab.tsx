@@ -11,7 +11,7 @@ import { ChevronRight, CircleInfo, TriangleExclamation } from "@gravity-ui/icons
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TabHeader } from "../athletes/profile-kit";
 import { DrawerFacts, DrawerSection } from "../drawer";
@@ -19,7 +19,7 @@ import { formatDate, formatShortDate, formatTime } from "../format";
 import { ConnectionChip, EptsChip } from "./chips";
 import { ACTIVITY_LABEL, WearableSessionDrawer } from "./session-drawer";
 import { useUnitFormat } from "./use-units";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * The athlete profile's "Footbar" tab: connection status, season and 6-week totals, the

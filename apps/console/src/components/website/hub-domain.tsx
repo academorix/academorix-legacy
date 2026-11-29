@@ -26,7 +26,7 @@ import { useState, type ReactNode } from "react";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { formatDate, formatDateTime, formatTime } from "@/components/dashboard/format";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Toggle } from "./fields";
 import { PublishConfirm } from "./publish-confirm";

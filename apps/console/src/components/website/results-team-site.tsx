@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Toggle } from "./fields";
 import { WebsiteStrings } from "./website-strings";

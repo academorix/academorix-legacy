@@ -51,7 +51,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { FormationPicker } from "./formation-picker";
 import { CoachStudioShell, useStudioMode } from "./studio-shell";

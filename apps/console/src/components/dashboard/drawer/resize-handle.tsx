@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { DRAWER_MIN_WIDTH, draggedWidth, maxWidthFor, nextSnap, snapWidth } from "./drawer-model";
 
 /*

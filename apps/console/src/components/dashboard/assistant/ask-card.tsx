@@ -14,7 +14,7 @@ import {
 } from "@heroui/react";
 import { useId, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The question picker (docs/standards/ui.md "Assistant answers"): the agent asks one question and

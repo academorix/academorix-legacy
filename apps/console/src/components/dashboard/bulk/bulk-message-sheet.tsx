@@ -3,7 +3,7 @@ import { Input, Label, TextArea, TextField } from "@heroui/react";
 import { useRef, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog, errorMessage } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";

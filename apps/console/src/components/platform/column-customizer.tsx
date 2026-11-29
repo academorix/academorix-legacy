@@ -2,7 +2,7 @@ import { LayoutColumns3 } from "@gravity-ui/icons";
 import { Button, Popover, Spinner } from "@heroui/react";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 

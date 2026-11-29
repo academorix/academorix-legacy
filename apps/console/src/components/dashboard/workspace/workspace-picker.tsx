@@ -1,12 +1,12 @@
 import { markInk } from "@academorix/domain";
 import { initialsOf } from "@academorix/ui/web";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { ArrowRight, CircleCheck } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
-import type { Workspace } from "@/lib/workspace-directory";
-import { workspaceHost } from "@/lib/workspace-host";
+import type { Workspace } from "@/functions/workspace-directory";
+import { workspaceHost } from "@/functions/workspace-host";
 
 /*
  * The workspace picker — one card per academy the account belongs to: logo, name, the

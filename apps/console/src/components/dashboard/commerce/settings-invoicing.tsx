@@ -19,7 +19,7 @@ import { Button, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Outlet } from "react-router";
 
-import { useLabel, useT } from "@/lib/i18n";
+import { useLabel, useT } from "@/components/i18n/i18n";
 
 import type { FieldValue } from "../crud";
 import {

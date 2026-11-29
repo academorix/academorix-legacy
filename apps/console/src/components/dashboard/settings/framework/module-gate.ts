@@ -1,4 +1,4 @@
-/* Kept free of runtime imports so scripts/settings-module-gate.test.mjs can load it directly. */
+/* Kept free of runtime imports so scripts/__tests__/settings-module-gate.test.mjs can load it directly. */
 
 /*
  * Settings of a module that is switched off for this academy are not offered: not on a page and

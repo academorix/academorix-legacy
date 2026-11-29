@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
 import { SuccessState } from "@/components/platform/success-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { EnumCombobox } from "../pickers";

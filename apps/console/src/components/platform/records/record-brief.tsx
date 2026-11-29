@@ -5,7 +5,7 @@ import { clsx } from "clsx";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
 import type { BriefTone, RecordBriefModel } from "@/components/dashboard/athletes/record-model";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AiAction } from "../ai-action";
 import { AiMark } from "../ai-mark";

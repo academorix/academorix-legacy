@@ -8,7 +8,7 @@ import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { recordHref } from "@/components/platform/records/record-links";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatWhen, ReviewPill, SignaturePill } from "../care/kit";
 import { DrawerSection } from "../drawer";

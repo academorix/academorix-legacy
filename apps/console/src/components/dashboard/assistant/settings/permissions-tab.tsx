@@ -17,7 +17,7 @@ import { Label, SearchField, Switch } from "@heroui/react";
 import { useId, useState } from "react";
 
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ViewSegment } from "../../layout/view-segment";
 import { filterGroups, PRESETS } from "./permissions-model";

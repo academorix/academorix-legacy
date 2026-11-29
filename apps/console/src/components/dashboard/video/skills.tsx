@@ -32,7 +32,7 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog, type ConfirmSpec } from "../crud";
 import { formatDate, formatNumber } from "../format";

@@ -1,7 +1,7 @@
 import type { OwnerSnapshot } from "@academorix/api";
 import { useOwnerSnapshot } from "@academorix/api/react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { formatDate } from "../format";

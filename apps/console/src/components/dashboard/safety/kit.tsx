@@ -33,7 +33,7 @@ import { Card, Chip } from "@heroui/react";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatShortDate, formatTime } from "../format";
 import { Notice } from "@/components/platform";

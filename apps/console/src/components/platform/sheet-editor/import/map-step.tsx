@@ -2,7 +2,7 @@ import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
 import { SelectField } from "@/components/dashboard/pickers";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import {
   autoMap,

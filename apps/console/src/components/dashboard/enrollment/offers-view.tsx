@@ -8,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type OfferId, type OfferStatus } from "@academorix/domain";
 import { useState, useMemo } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { NotePrompt } from "../commerce/kit";
 import { notify } from "@/components/platform/notify";
 import {

@@ -13,7 +13,7 @@ import {
 import { JobRow } from "@/components/dashboard/notifications/jobs-centre";
 import { groupJobs } from "@/components/dashboard/notifications/jobs-centre-model";
 import { RowsSkeleton } from "@/components/dashboard/ui";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";

@@ -6,9 +6,9 @@ import { useLocation, useParams } from "react-router";
 
 import { AudienceNote } from "@/components/platform/audience-note";
 import { EmptyState } from "@/components/platform/empty-state";
-import { moduleOn } from "@/lib/config";
-import { useI18n } from "@/lib/i18n";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { moduleOn } from "@/functions/config";
+import { useI18n } from "@/components/i18n/i18n";
+import { useLiveModulesVersion } from "@/functions/remote-config";
 
 import { EnumCombobox } from "../../pickers";
 import { RowsSkeleton } from "../../ui";

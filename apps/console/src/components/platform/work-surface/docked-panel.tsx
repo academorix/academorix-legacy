@@ -10,7 +10,7 @@ import {
 } from "react";
 import { mergeProps, useFocusRing, useHover, useMove } from "react-aria";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import {
   bothFit,

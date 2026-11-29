@@ -1,7 +1,7 @@
 import { useEntitySearch } from "@academorix/api/react";
 import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useDebounced } from "../filters";
 import { insertMention, mentionAt, mentionHits, type MentionQuery } from "./composer-model";

@@ -14,7 +14,7 @@ import {
 } from "@academorix/domain";
 import { useMemo } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import type { FieldValue } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";

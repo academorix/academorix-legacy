@@ -5,7 +5,7 @@ import { Button, ToggleButton } from "@heroui/react";
 import { useMemo, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { EmptyState } from "../empty-state";
 import {

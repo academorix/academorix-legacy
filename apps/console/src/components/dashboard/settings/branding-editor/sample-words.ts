@@ -1,7 +1,7 @@
 import { useTenantContext } from "@academorix/api/react";
 import { sport, terminology, type SportKey, type TenantSport } from "@academorix/domain";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The words the samples use, from the academy's own sport (never a hard-coded one): the first

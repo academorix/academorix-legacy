@@ -9,7 +9,7 @@
  * object, written under `academorix.draft.<flowId>` with no owner) still parses, but unscoped
  * legacy keys are dropped rather than adopted — nothing says whose they were.
  *
- * Pure and dependency-free (Node runs it directly in `scripts/flow-draft.test.mjs`).
+ * Pure and dependency-free (Node runs it directly in `scripts/__tests__/flow-draft.test.mjs`).
  */
 
 export const DRAFT_PREFIX = "academorix.draft.";

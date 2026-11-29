@@ -2,7 +2,7 @@ import { Card, Chip } from "@heroui/react";
 
 import { NAV } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useI18n, useLabel } from "@/lib/i18n";
+import { useI18n, useLabel } from "@/components/i18n/i18n";
 
 /** Sample counts for the snippet's rows — illustrative, never real data. */
 const SAMPLE = [12, 4, 27, 8] as const;

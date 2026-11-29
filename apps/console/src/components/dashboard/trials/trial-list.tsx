@@ -14,7 +14,7 @@ import {
 import { Ban, Calendar, CircleCheck, CircleXmark, Clock, Envelope, Flag } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { NotePrompt } from "../commerce/kit";
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";

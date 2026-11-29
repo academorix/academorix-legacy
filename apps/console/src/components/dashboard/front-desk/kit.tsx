@@ -22,8 +22,8 @@ import {
 import { Chip } from "@heroui/react";
 import { StatusChip } from "@/components/platform/status";
 
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Front desk (M9) shared bits: the permission hook (iam over the console role — the server

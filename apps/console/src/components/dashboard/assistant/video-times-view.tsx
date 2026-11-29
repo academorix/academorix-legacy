@@ -2,8 +2,8 @@ import { splitClockTimes, type ClockTime } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 
-import { useT } from "@/lib/i18n";
-import { seekVideo, useHasVideoPlayer } from "@/lib/video-seek";
+import { useT } from "@/components/i18n/i18n";
+import { seekVideo, useHasVideoPlayer } from "@/functions/video-seek";
 
 /*
  * Match-video times in an Assistant answer (docs/standards/ui.md "Assistant answers"): a time

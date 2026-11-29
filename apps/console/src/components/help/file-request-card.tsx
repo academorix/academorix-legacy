@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ToneChip } from "@/components/dashboard/tone-chip";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SupportFiles } from "./support-files";
 

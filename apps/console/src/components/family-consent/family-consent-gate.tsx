@@ -2,7 +2,7 @@ import { useFamilyConsentStatus } from "@academorix/api/react";
 import { Spinner } from "@heroui/react";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession } from "@/components/console-session/console-session";
 
 import { consoleFamilyConsentGate } from "./family-consent-model";
 

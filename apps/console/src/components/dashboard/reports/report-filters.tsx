@@ -1,7 +1,7 @@
 import type { IsoDate, ReportFilters } from "@academorix/domain";
 
 import { DayField } from "@/components/platform/day-field";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { PeriodSelect } from "./kit";
 import { rangeProblem, withPeriod } from "./report-filters-model";

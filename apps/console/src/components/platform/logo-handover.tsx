@@ -8,9 +8,9 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { Wordmark } from "@academorix/web-ui";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
-import { useI18n } from "@/lib/i18n";
-import { browserStorage, markHandoverSeen, shouldPlayHandover } from "@/lib/logo-handover";
-import { useTheme } from "@/lib/theme";
+import { useI18n } from "@/components/i18n/i18n";
+import { browserStorage, markHandoverSeen, shouldPlayHandover } from "@/functions/logo-handover";
+import { useTheme } from "@/components/theme/theme";
 
 /*
  * LogoHandover (M13, docs/standards/ui.md "Logo handover"): when a person first enters an

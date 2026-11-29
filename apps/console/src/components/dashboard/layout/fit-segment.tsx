@@ -9,7 +9,7 @@ import {
   type SVGProps,
 } from "react";
 
-import { segmentFits } from "@/lib/segment-fit";
+import { segmentFits } from "@/functions/segment-fit";
 
 import { EnumCombobox } from "../pickers/enum-combobox";
 

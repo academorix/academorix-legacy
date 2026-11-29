@@ -8,7 +8,7 @@ import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { lazy, Suspense, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { errorMessage } from "../crud/use-resource";
 import { DrawerFacts, DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";

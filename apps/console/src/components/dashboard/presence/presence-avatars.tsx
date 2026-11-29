@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { ParticipantWire, RoomView } from "@academorix/collaboration";
 import { PersonAvatar } from "@academorix/ui/web";
 import { Tooltip } from "@heroui/react";

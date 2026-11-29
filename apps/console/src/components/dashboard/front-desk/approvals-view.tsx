@@ -21,7 +21,7 @@ import { useNavigate } from "react-router";
 import { NoAccess, NotePrompt, runBulk } from "../commerce/kit";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { ApprovalKindChip, useDeskCan } from "./kit";
 
 /*

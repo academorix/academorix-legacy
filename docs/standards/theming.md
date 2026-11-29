@@ -51,7 +51,7 @@ a docs page: between 3.0.4 and 3.2.6 the calculated variables changed name (`--c
 | --- | --- | --- |
 | Brand | `packages/academorix/brand/tokens.css` (generated from the Brand Definition) | brand scales (volt, amber, ink, programme), type, motion, **and every HeroUI role** |
 | Theme | `packages/figentra/theming/css/theme.css` and `css/native.css`, generated from `src/core/semantic.ts` | every HeroUI role again, for web and mobile. It is imported after the brand file, so it wins |
-| App | `apps/console/src/styles.css` and the others | fonts, the field edge, density, its own variables, and about 52 rules on HeroUI and Pro parts (13 with `!important`). Ops has none of them. Mobile has 4 |
+| App | `apps/console/src/styles/styles.css` and the others | fonts, the field edge, density, its own variables, and about 52 rules on HeroUI and Pro parts (13 with `!important`). Ops has none of them. Mobile has 4 |
 | Run time | `applyTheme` in `packages/figentra/theming/src/web/apply.ts` | for a branded academy, writes 50 colour variables (every token but `field-background`, which `roles.css` sets as `var(--surface)`) and four font variables inline on `<html>`. Since R1-01 it never writes `--radius`, `--field-radius` or the field fill; it still removes them if an older session left them. Inline beats every stylesheet |
 
 The theme layer is already built the HeroUI way: its token names are HeroUI's, it sets the source variables
@@ -192,6 +192,6 @@ app's no-select rule) and six `!important` (the reduced-motion rule). `--surface
 and the cursor block are declared once in `css/roles.css`; the console no longer redefines `--surface-hover`.
 The status soft fills have their hover partners. The run time no longer writes fonts inline: it sets
 `data-academy-font` on the root and `css/roles.css` maps each vetted font (Arabic rules keep winning); the
-pre-paint record is version 3. Gates: `test/heroui-contract.test.ts`, `apps/console/scripts/app-stylesheet-ratchet.test.mjs`,
+pre-paint record is version 3. Gates: `test/heroui-contract.test.ts`, `apps/console/scripts/__tests__/app-stylesheet-ratchet.test.mjs`,
 and the existing `test/dark-ladder.test.ts`. Open: part f (the brand file stops declaring roles) is the build
 lane's, after the owner's go; the findings table of section 2 describes the state before this work.

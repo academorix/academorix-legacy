@@ -5,7 +5,7 @@ import { createContext, useContext, useId, useState, type ReactNode } from "reac
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ChoiceCards } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { arrayMove, newLink, withText } from "./website-model";
 import { EditorSegment } from "./editor-bits";

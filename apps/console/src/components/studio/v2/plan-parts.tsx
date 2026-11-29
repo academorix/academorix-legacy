@@ -12,7 +12,7 @@ import { formatTime } from "@/components/dashboard/format";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { SortHandle } from "@/components/website/section-list";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TextInput } from "../studio-kit";
 import { clockAt, type PlanFit, type TimelineSegment } from "./plan-model";

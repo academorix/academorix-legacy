@@ -3,7 +3,7 @@ import { useSetCoachNoteVisibility } from "@academorix/api/react";
 import { useState } from "react";
 
 import { notify } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { DecisionDialog } from "../crud/decision-dialog";
 import { shareCopy } from "./coach-notes-model";

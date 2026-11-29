@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useFacilities } from "@academorix/api/react";
 import type { Id, FacilityBlock } from "@academorix/domain";
 import type { FacilityView } from "@academorix/api";

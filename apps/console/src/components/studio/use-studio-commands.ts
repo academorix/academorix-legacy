@@ -4,7 +4,7 @@
  * Registers page commands for tools, undo/redo, save, export, zoom, mode switches.
  */
 import { usePageCommands, type Command } from "@/components/platform/command-center/registry";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useRef, useMemo, useEffect } from "react";
 import type { Tool } from "./board-canvas";
 import type { StudioMode } from "./studio-modes";

@@ -28,8 +28,8 @@ import { useState, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
-import { photoNeeded } from "@/lib/staff-photo";
+import { useT } from "@/components/i18n/i18n";
+import { photoNeeded } from "@/functions/staff-photo";
 import { useTenant } from "@academorix/tenancy";
 
 import { useAllowed } from "../athletes/use-allowed";

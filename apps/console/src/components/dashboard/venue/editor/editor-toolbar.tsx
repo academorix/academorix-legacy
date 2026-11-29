@@ -21,7 +21,7 @@ import type { ComponentType, SVGProps } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { AiMark } from "@/components/platform/ai-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { levelOf, type BuildingLevels } from "./level-view";
 import type { EditorMode, EditorTool } from "./types";

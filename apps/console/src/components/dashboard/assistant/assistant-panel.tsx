@@ -101,7 +101,7 @@ import {
   useUiRunner,
 } from "@/components/platform/ui-tools/runner";
 import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { formatNumber } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";

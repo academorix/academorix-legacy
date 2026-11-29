@@ -24,7 +24,7 @@ import {
   TEAM_IMPORT_TEMPLATE_CSV,
 } from "@academorix/domain";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { ImportField } from "../../import-csv";
 import type { ImportCheck, ImportCommitResult } from "../../import-drawer-model";

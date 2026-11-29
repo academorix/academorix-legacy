@@ -33,7 +33,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
 import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ReviewPill, useCareCan } from "../care/kit";
 import {

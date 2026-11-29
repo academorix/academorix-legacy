@@ -11,7 +11,7 @@ import { useInRouterContext, useSearchParams } from "react-router";
 
 import { LAYER_PARAM, layersValue, parseLayers, withLayer } from "./drawer-model";
 import { whenOverlaysIdle } from "./transition-gate";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * StackedOverlayProvider (≈ Medusa's StackedModalProvider): each overlay layer hosts

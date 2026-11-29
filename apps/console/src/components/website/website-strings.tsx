@@ -3,7 +3,7 @@ import en from "virtual:catalog-part/website/en";
 import { Component, use, useMemo, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The Website editor's strings (`console.website.*`) are not in the catalogue the first page

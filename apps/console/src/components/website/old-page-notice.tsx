@@ -4,8 +4,8 @@ import { clsx } from "clsx";
 import { useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform";
-import { useCanOpen } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { OrgHubRow } from "./org-hub";
 

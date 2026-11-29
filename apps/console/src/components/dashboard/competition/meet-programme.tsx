@@ -3,7 +3,7 @@ import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { TruncatedName } from "./fixtures-kit";
 
 type Placing = FixtureDetail["swims"][number];

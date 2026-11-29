@@ -1,7 +1,7 @@
 // The theme bridge check (ACA-2378, ADR 0071): which CSS variables do @stackra/ui's web components
 // read, with no fallback, that the console's stylesheet never defines?
 //
-// It compiles apps/console/src/styles.css with Tailwind (HeroUI Pro's import dropped: it is licensed
+// It compiles apps/console/src/styles/styles.css with Tailwind (HeroUI Pro's import dropped: it is licensed
 // and absent on machines without the token), builds the utilities found in @stackra/ui's web entry and
 // the chunks it imports, and collects every var(--x) without a fallback from those utilities and from
 // the web entry's code (inline styles). A variable is missing when nothing in the compiled CSS defines it.

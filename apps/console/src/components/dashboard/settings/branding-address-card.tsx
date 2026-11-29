@@ -3,7 +3,7 @@ import { buttonVariants } from "@heroui/react";
 import { Link } from "react-router";
 
 import { CopyValue, LifecycleChip } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { RowsSkeleton } from "../ui";
 import { addressOf, recordsToAdd, type AddressState } from "./branding-studio/guard-model";

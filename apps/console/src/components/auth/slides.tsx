@@ -6,13 +6,13 @@ import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   isKnownScene,
   readSignInSlides,
   type SignInContext,
   type SignInScene,
-} from "@/lib/sign-in-slides";
+} from "@/functions/sign-in-slides";
 
 /*
  * The Slide Registry (spec 044, Requirement 3): what the brand panel's carousel and the narrow

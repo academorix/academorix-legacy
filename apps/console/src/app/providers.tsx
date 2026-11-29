@@ -4,13 +4,13 @@ import { NotifyRegion } from "@academorix/ui/web";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
-import { api, backend } from "@/lib/api";
-import { APP_ENV } from "@/lib/config";
-import { reportRequestError } from "@/lib/error-reporting";
+import { api, backend } from "@/functions/api";
+import { APP_ENV } from "@/functions/config";
+import { reportRequestError } from "@/functions/error-reporting";
 import { NotifyBridge, PreferencesProvider } from "@/components/platform";
 import { promptSecurityFor } from "@/components/platform/security-prompt";
-import { ConsoleI18n } from "@/lib/i18n";
-import { ThemeProvider } from "@/lib/theme";
+import { ConsoleI18n } from "@/components/i18n/i18n";
+import { ThemeProvider } from "@/components/theme/theme";
 
 /** Codes that are an answer, not a fault: retrying can't change them. */
 const FINAL = new Set([

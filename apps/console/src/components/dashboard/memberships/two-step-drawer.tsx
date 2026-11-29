@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import { StepProgress, type StepProgressStep } from "@/components/platform/step-progress";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OverlayForm, ResourceDrawer } from "../drawer";
 

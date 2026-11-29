@@ -1,5 +1,5 @@
 import { notify } from "@/components/platform/notify";
-import type { useT } from "@/lib/i18n";
+import type { useT } from "@/components/i18n/i18n";
 
 import type { ConfirmSpec } from "./types";
 

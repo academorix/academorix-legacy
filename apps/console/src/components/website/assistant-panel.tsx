@@ -32,8 +32,8 @@ import {
   Notice,
   notify,
 } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { AiDraftTag, useAiSections } from "./assistant-notices";
 import { AssistantTranslation } from "./assistant-translation";

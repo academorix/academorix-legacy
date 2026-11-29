@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { EmptyState } from "@/components/platform";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { actionLabel, targetLabel } from "../audit/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";

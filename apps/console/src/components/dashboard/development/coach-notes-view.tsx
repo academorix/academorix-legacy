@@ -6,7 +6,7 @@ import { Button } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { CoachNoteCard } from "../athletes/coach-notes-card";
 import { useNoteVisibilityDialog } from "../athletes/coach-notes-share-dialog";

@@ -3,7 +3,7 @@ import { useFamilyConsentReport } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, CircleXmark, Lock, LockOpen } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import {
   FAMILY_CONSENT_STATE_ORDER,
   familyConsentOutstanding,

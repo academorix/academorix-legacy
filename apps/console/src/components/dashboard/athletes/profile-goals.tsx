@@ -7,7 +7,7 @@ import { Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { GoalCreateFlow } from "../development/goal-create-flow";
 import { GoalDetailDrawer, GoalRow } from "../development/goals-kit";

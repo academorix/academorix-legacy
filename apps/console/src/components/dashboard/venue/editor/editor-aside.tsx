@@ -9,7 +9,7 @@ import {
 import { Button, Chip, Tabs } from "@heroui/react";
 
 import { AiMark } from "@/components/platform/ai-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DescribePanel } from "./describe-panel";
 import { AsideLayers } from "./editor-layers";

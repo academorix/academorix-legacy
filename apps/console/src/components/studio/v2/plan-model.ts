@@ -2,7 +2,7 @@
  * The session plan on the approved canvas (StudioSessionPlan) as plain data: the proportional
  * timeline bar, whether the plan fits its session, the "Now / After fit" rows, clock times for
  * each block, and the plan's own undo history. Type-only imports from the domain plus
- * `fitToSession` passed in, so `scripts/studio-hub.test.mjs` runs it directly.
+ * `fitToSession` passed in, so `scripts/__tests__/studio-hub.test.mjs` runs it directly.
  */
 import type { PlanBlock, PlanPhase } from "@academorix/domain";
 

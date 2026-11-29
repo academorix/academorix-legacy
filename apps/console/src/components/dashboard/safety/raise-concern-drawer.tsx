@@ -16,7 +16,7 @@ import { useMemo } from "react";
 
 import { SchemaForm, type FieldBindings } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { useSafetyLabels } from "./kit";

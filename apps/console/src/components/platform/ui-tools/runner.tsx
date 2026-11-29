@@ -12,8 +12,8 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
+import { useI18n } from "@/components/i18n/i18n";
+import { useTheme } from "@/components/theme/theme";
 
 import { findAnchor } from "../guide-anchor";
 import { usePreferences } from "../preferences";
@@ -28,7 +28,7 @@ import {
   type UndoValue,
 } from "./runner-model";
 import { UiSpotlight } from "./spotlight";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * The console runner for client UI tools (ADR 0037). The assistant panel hands it each `ui` frame;

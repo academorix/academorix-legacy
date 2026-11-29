@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
-import { isDesktop } from "@/lib/desktop-env";
-import { webConsoleOrigin } from "@/lib/return-origin";
+import { useT } from "@/components/i18n/i18n";
+import { isDesktop } from "@/functions/desktop-env";
+import { webConsoleOrigin } from "@/functions/return-origin";
 
 /*
  * "I already have a Stripe account" (feedback #19): Stripe Connect OAuth (Standard). `useLinkExistingStripe`

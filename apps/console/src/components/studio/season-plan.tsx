@@ -7,7 +7,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import {
   buildSeasonLoad,

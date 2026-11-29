@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useId, useState } from "react";
 
 import { StatusChip } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { BetaTag, useLanguageName } from "./language-switch";
 import { languageInfo } from "./languages.ts";

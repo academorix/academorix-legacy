@@ -9,7 +9,7 @@ import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { Notice, StatusChip } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { draftChoices } from "./draft-choices";
 

@@ -2,7 +2,7 @@ import { initialsOf } from "@academorix/ui/web";
 import { Avatar, AvatarGroup, Button, Popover } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { RemotePeer } from "../board-canvas";
 import { followable } from "./follow-model";

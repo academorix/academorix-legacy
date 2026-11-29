@@ -11,7 +11,7 @@ import {
 import { Button, Checkbox, Label, Skeleton, Switch } from "@heroui/react";
 
 import { Notice, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Choice, LangText, Segmented, type LangProps } from "./fields";
 import type { EditorLanguage } from "./slot-types";

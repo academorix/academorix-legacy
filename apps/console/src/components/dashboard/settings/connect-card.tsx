@@ -17,7 +17,7 @@ import { ExternalLink, Notice } from "@/components/platform";
 import { KpiGroup } from "@/components/platform/kpi";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { downloadCsv, toCsv } from "../crud";
 import { RowsSkeleton } from "../ui";
@@ -32,7 +32,7 @@ import {
   payoutView,
 } from "./pay-model";
 import { cardPaymentsOn, OnOffChip, PayoutBankText, ViewChip } from "./pay-parts";
-import { flowReturnUrl } from "@/lib/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin";
 
 /*
  * Settings → Payments → Stripe (S.14, X.55): the academy's live Stripe Connect state
@@ -234,7 +234,7 @@ export function StripeConnectRows() {
  * balance, then collected, fees, refunded and paid out. Otherwise (Settings → Payments) it is rows.
  * Every amount is integer minor units shown through `formatMoney`; the figures are the server's.
  */
-/** Kept outside the element so the EmptyState reads as one tag (`scripts/domain-states.test.mjs`). */
+/** Kept outside the element so the EmptyState reads as one tag (`scripts/__tests__/domain-states.test.mjs`). */
 const WALLET_ICON = <Wallet aria-hidden className="size-6" />;
 
 export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {

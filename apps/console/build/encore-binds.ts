@@ -6,7 +6,7 @@
 // (`const f = enc.people.listAthletes; f()`). Console code never does that: every call is a
 // method call on the service client (`c.enc.people.listAthletes(…)`), and the generated code
 // itself never reads a method off `this` either. So the build drops the binds and the methods stay
-// on the prototype. `scripts/encore-binds.test.mjs` keeps console and package sources from letting one leave its client.
+// on the prototype. `scripts/__tests__/encore-binds.test.mjs` keeps console and package sources from letting one leave its client.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

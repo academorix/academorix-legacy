@@ -5,8 +5,8 @@ import { useNavigate } from "react-router";
 
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { navItemById } from "@/components/dashboard/nav";
-import { useCanOpen } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { SHORTCUTS } from "../../command-center/shortcuts";
 import { useAriaKeyShortcuts } from "../../command-center/shortcut-kbd";

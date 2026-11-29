@@ -10,7 +10,7 @@ import { Button, Description, FieldError, Input, Label, TextArea, TextField } fr
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { ClockField } from "@/components/platform/clock-field";
 import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { notify } from "@/components/platform/notify";

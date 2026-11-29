@@ -10,7 +10,7 @@
  *   help.related.<relatedId>.label | .desc     shared Related links
  *   help.field.<flowId>.<field>                FieldHelp popovers (1–3 sentences)
  *
- * Pure data (no React, no imports with side effects): scripts/help-content.test.mjs checks
+ * Pure data (no React, no imports with side effects): scripts/__tests__/help-content.test.mjs checks
  * every key below exists in all three catalogs.
  */
 

@@ -4,7 +4,7 @@ import { CircleCheckFill, Circle, Clock, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { ReadinessByArea } from "@/components/dashboard/sandbox/readiness-by-area";

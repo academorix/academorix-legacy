@@ -14,7 +14,7 @@ import { useCallback, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
 import { Pressable } from "@/components/platform/pressable";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * <MediaPicker> — the one way an upload slot takes a photo from the academy's media library

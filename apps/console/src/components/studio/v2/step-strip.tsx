@@ -13,7 +13,7 @@ import { NumberStepper } from "@heroui-pro/react/number-stepper";
 import { clsx } from "clsx";
 
 import { Pressable } from "@/components/platform/pressable";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TextInput } from "../studio-kit";
 import { minutesWord, phaseWord } from "../studio-words";

@@ -1,7 +1,7 @@
 import type { ThemeOutput } from "@academorix/theming";
 import { clsx } from "clsx";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Chip, Crest, Frame, type PreviewMode } from "./preview-frame";
 import type { SampleWords } from "./sample-words";

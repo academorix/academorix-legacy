@@ -33,16 +33,16 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { StatusChip } from "@/components/platform/status";
-import { saveFile } from "@/lib/save-file";
+import { saveFile } from "@/functions/save-file";
 
 import { AwardsNightPanel } from "./award-night";
 import { TrophiesPanel } from "./award-trophies";
 import { PrintCertificateButton } from "./certificate-sheet";
 import { PrintStyles } from "../reports/kit";
 import { KpiStrip, MetricKpi } from "../analytics";
-import { useHolds } from "@/lib/access";
+import { useHolds } from "@/functions/access";
 import {
   type BulkAction,
   type FormField,
@@ -66,7 +66,7 @@ import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * Development → Awards & certificates

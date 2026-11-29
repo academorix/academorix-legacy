@@ -5,7 +5,7 @@ import { Chip } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatShortDate, formatTime, formatWeekday } from "../format";
 import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";

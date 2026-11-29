@@ -4,7 +4,7 @@ import { useCallback } from "react";
 
 import { AiAction } from "@/components/platform/ai-action";
 import { AiNotForRole } from "@/components/platform/ai-not-for-role";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useOptionalAssistant } from "./assistant-context";
 import { handoffLabel } from "./handoff-model";

@@ -26,7 +26,7 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { guideAttrs } from "@/components/platform/guide-anchor";
 import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/registry";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { StackedDrawer, useStackedOverlay } from "../../drawer";

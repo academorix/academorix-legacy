@@ -2,7 +2,7 @@ import type { Metric } from "@academorix/api";
 import { currencyExponent } from "@academorix/domain";
 import { useMemo } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Number formatting for the analytics kit — always through the console's i18n formatters

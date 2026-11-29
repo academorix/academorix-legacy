@@ -396,7 +396,7 @@ export const EXTRA_COLOUR_NAMES = [
  * The three densities (spec 051 D14), one token set read through `<html data-density>`: comfortable
  * is the default (`:root`), compact and dense override it. Not colours, so web only (css/roles.css).
  * Mirrors DENSITY_TOKENS in apps/console/src/components/platform/density-tokens.ts
- * (apps/console/scripts/density-tokens.test.mjs keeps them in step).
+ * (apps/console/scripts/__tests__/density-tokens.test.mjs keeps them in step).
  */
 export const DENSITY_LEVELS = {
   comfortable: {

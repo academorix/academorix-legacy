@@ -3,9 +3,9 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useLocation } from "react-router";
 
-import { isPhoneBrowser } from "@/lib/app-promo";
-import { isDesktop } from "@/lib/desktop-env";
-import { useI18n } from "@/lib/i18n";
+import { isPhoneBrowser } from "@/functions/app-promo";
+import { isDesktop } from "@/functions/desktop-env";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   dismissNudge,
   iosAddToHomeScreen,
@@ -13,7 +13,7 @@ import {
   promptInstall,
   readNudge,
   useCanInstall,
-} from "@/lib/install-prompt";
+} from "@/functions/install-prompt";
 
 /*
  * A quiet "install the console" card (launch feedback #32): from the second dashboard visit,

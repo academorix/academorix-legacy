@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { formatDateTime } from "@/components/dashboard/datetime";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Saved conversations in the assistant panel (`ai.threads`; docs/standards/ui.md "Assistant

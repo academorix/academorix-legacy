@@ -11,7 +11,7 @@ import { DayField } from "@/components/platform/day-field";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { StepProgress, type StepProgressStep } from "@/components/platform/step-progress";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { errorMessage } from "../crud";
 import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";

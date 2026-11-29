@@ -16,7 +16,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 import { layerSize, phoneRestPoints, replacesSecond } from "./drawer-model";
 import { shouldAskOnEscape } from "./escape-model";
@@ -33,7 +33,7 @@ import {
 import { StackedOverlayProvider } from "./stacked-context";
 import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
 import { useDrawerWidth } from "./use-drawer-width";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * The one overlay primitive every drawer in the console is built from — a HeroUI Pro

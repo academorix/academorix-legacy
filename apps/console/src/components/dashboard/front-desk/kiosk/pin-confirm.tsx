@@ -1,7 +1,7 @@
 import { Description, Modal } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
-import type { LockStorage, PinRecord } from "@/lib/kiosk-lock";
+import { useT } from "@/components/i18n/i18n";
+import type { LockStorage, PinRecord } from "@/functions/kiosk-lock";
 
 import { PinEntry } from "./pin-entry";
 

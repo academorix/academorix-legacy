@@ -49,7 +49,7 @@ import { notify, Notice } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
 import { isSecondFactorRequired } from "@/components/platform/errors";
 import { openSecurityPrompt } from "@/components/platform/security-prompt";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { payloadDigest } from "./branch-rows";
 import { paymentMethodsSetting } from "./fees-model";

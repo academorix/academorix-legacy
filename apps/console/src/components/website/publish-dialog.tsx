@@ -16,7 +16,7 @@ import { useState, type ComponentType } from "react";
 
 import { notify } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AssistantPublishNotice } from "./assistant-notices";
 import { useBrandDraft } from "./brand-draft";

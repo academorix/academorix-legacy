@@ -11,7 +11,7 @@ import { type WaitlistEntryId } from "@academorix/domain";
 import { Ban, CircleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { NotePrompt } from "../commerce/kit";
 import {

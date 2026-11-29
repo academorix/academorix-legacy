@@ -433,7 +433,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
 - **HeroUI Pro stays** where Stackra has no equivalent: charts, data grid, kanban, timeline, prompt input, stepper,
   KPI, sheet (until stage 2), drop zone, empty state. HeroUI (`@heroui/react`) stays for everything not yet mapped.
 - **The look is ours.** Stackra's components read HeroUI's variables, which the Academorix theme sets, and a few
-  Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
+  Stackra tokens, which `apps/console/src/styles/stackra-bridge.css` gives Academorix values (corners by role, shadows,
   scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm academorix test codemod` fails
   when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
   materials are not used (see "Glass, on the floating tier only").
@@ -807,7 +807,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
     preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
     asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion (the full rules: 5g.11). The console sets the reduced-motion, fallback
-  focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
+  focus-ring and tabular-figure baseline once in `apps/console/src/styles/styles.css` (audit:
   `docs/history/audits/console-ui-polish.md`); screens never re-implement it.
 - **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
   buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
@@ -819,7 +819,7 @@ Emoji picker (community reactions): built from HeroUI components (search field +
   and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
   Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
   row) is filled once per app at zero specificity — the `Cursors` block in
-  `apps/console/src/styles.css`, mirrored in `apps/ops/src/styles/styles.css` and
+  `apps/console/src/styles/styles.css`, mirrored in `apps/ops/src/styles/styles.css` and
   `apps/landing/src/styles/globals.css` (`apps/sites/src/styles/site.css` for the plain academy site). Screens
   never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
   the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
@@ -2420,7 +2420,7 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Sign-in by realm (ADR 0056, 27 Nov 2026)
 
 The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides which, never what the person types
-(`apps/console/src/lib/sign-in-realm.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
+(`apps/console/src/functions/sign-in-realm.ts`, boards `AuthRealmSignIn`, `AuthRealmStates`, `AuthRecovery`).
 
 - **Which realm.** The page's own `<slug>.<apex>` or custom domain; on the sign-in host, the `return` host of a realm
   host's hand-off (`/custom-host?…`, also inside `next`), else `?workspace=`. The public sign-in context of that host
@@ -2510,7 +2510,7 @@ What these rules replace, and when:
 
 | Text above | Replaced by | From |
 | --- | --- | --- |
-| Section 4, "Readable accent": fields carry a 1px edge set in `apps/console/src/styles.css` | the edge is set in the theme | PR R1-01 |
+| Section 4, "Readable accent": fields carry a 1px edge set in `apps/console/src/styles/styles.css` | the edge is set in the theme | PR R1-01 |
 | Section 4, "Radius": `--radius` (4px, tight) and the token scale | the four roles; the theme no longer overrides the brand's 4 px | PR R1-01 |
 | Section 4, "Account drawer": the account menu is a drawer | an account menu at the foot of the rail; preferences move into "Your settings" | PR R1-06 |
 | Section 4, "Account drawer": the header keeps the bell | the bell becomes Activity (Needs you, Jobs, Updates) | PR R1-08 |

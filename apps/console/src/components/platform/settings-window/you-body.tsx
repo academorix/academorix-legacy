@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 
 import { MyNotificationsPanel } from "@/components/dashboard/my-notifications-view";
 import { RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { PreferencesView } from "../preferences-view";
 import { PrivacyChoicesView } from "../privacy-choices";

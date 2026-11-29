@@ -22,8 +22,8 @@ import {
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { formatInZone } from "../datetime";
-import { useT } from "@/lib/i18n";
-import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/components/i18n/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
 
 import { Pill } from "../commerce/kit";
 

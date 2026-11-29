@@ -1,7 +1,7 @@
 /*
  * The shared live draft's pure rules for the Website editor (plan sites-builder-2026-11-12 §18):
  * where this member's work stands, who else is on a section, and the per-editor id tag. No imports
- * at runtime: `scripts/website-coedit.test.mjs` runs this file directly.
+ * at runtime: `scripts/__tests__/website-coedit.test.mjs` runs this file directly.
  */
 
 /** What the editor needs of the live session's state (`DocSessionState`). */

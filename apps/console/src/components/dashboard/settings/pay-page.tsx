@@ -13,8 +13,8 @@ import type { ReactNode } from "react";
 import { useParams } from "react-router";
 
 import { Notice } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { FormSkeleton } from "../ui";
 import {

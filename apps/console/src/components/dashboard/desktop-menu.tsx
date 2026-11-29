@@ -5,9 +5,9 @@ import { useNavigate } from "react-router";
 
 import { clearRecents } from "@/components/platform/command-center/recents";
 import { notify } from "@/components/platform/notify";
-import { useCanOpen } from "@/lib/access";
-import { APP_ENV } from "@/lib/config";
-import { useConsoleSession } from "@/lib/console-session";
+import { useCanOpen } from "@/functions/access";
+import { APP_ENV } from "@/functions/config";
+import { useConsoleSession } from "@/components/console-session/console-session";
 import {
   installDesktopUpdate,
   isDesktop,
@@ -21,10 +21,10 @@ import {
   SIGNED_OUT_MENU,
   trackDesktopTyping,
   type MenuContext,
-} from "@/lib/desktop";
-import { useDesktopT } from "@/lib/desktop-i18n";
-import { useI18n } from "@/lib/i18n";
-import { markWorkspaceActive } from "@/lib/workspace-directory";
+} from "@/functions/desktop";
+import { useDesktopT } from "@/functions/desktop-i18n";
+import { useI18n } from "@/components/i18n/i18n";
+import { markWorkspaceActive } from "@/functions/workspace-directory";
 
 /*
  * The desktop app's native menus (window menu, tray, macOS Dock menu) follow the console:

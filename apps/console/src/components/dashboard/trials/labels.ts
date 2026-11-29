@@ -1,7 +1,7 @@
 import { TRIAL_STAGE_LABEL, type TrialStage } from "@academorix/api";
 import { useMemo } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import type { TrialMove } from "./move-rules";
 

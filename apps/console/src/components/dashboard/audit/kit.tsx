@@ -11,7 +11,7 @@ import { recordTypeOf } from "@academorix/domain";
 import { EyeSlash, ShieldCheck, ShieldExclamation } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 type Translate = ReturnType<typeof useT>;
 

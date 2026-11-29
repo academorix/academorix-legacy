@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Navigate } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { EnumCombobox } from "../pickers";
 import { RowsSkeleton } from "../ui";

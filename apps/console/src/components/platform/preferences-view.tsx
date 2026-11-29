@@ -34,10 +34,10 @@ import { deviceZone, getAcademyZone, previewDate } from "@/components/dashboard/
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { useCanOpen } from "@/lib/access";
-import { useDigitsPreference, useI18n } from "@/lib/i18n";
-import { numberExample, NUMBER_STYLES } from "@/lib/number-format";
-import { useTheme } from "@/lib/theme";
+import { useCanOpen } from "@/functions/access";
+import { useDigitsPreference, useI18n } from "@/components/i18n/i18n";
+import { numberExample, NUMBER_STYLES } from "@/functions/number-format";
+import { useTheme } from "@/components/theme/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
@@ -72,7 +72,7 @@ import {
   type TimeFormat,
   type WeekStart,
 } from "./preferences";
-import { isDesktop } from "@/lib/desktop-env";
+import { isDesktop } from "@/functions/desktop-env";
 
 // The Shared Renderer, loaded with the view (a lazy edge: framework-page reaches back to preferences).
 const FrameworkCards = lazy(() =>

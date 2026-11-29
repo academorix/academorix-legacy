@@ -5,7 +5,7 @@ import { Grip } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
 import { formatShortDate } from "@/components/dashboard/format";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { PlayerAvatar } from "./studio-avatars";
 import { PlayerStatus, SelectInput, useTeamSessions } from "./studio-kit";

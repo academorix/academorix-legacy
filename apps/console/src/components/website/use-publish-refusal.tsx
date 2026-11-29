@@ -3,7 +3,7 @@ import type { SiteDocumentV2, SiteLocale } from "@academorix/domain";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { BetaConfirm } from "./beta-confirm";
 import { useLanguageName } from "./language-switch";

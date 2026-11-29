@@ -1,7 +1,7 @@
 import { CircleCheck, Globe } from "@gravity-ui/icons";
 import { ToggleButton } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * "Search the web" on the assistant's prompt input (docs/plans/ai-assistant-phases-2026-11-11.md

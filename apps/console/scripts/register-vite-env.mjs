@@ -1,7 +1,7 @@
 /*
  * Test-only module hook for `node --test` (loaded by run-node-tests.mjs after packages/academorix/cli/src/scripts/structure/ts-resolve.script.mjs). Vite defines
  * `import.meta.env` at build time; plain Node does not, so a console source file that reads `import.meta.env.VITE_*` at module
- * top crashed its test before it ran (src/lib/config.ts, src/lib/error-reporting.ts). This hook rewrites `import.meta.env` to
+ * top crashed its test before it ran (src/functions/config.ts, src/functions/error-reporting.ts). This hook rewrites `import.meta.env` to
  * `(import.meta.env ?? {})` in the console's own source files while they load for a test: every VITE_* value reads as
  * undefined, as in an unconfigured local build. The app build never uses this file.
  *

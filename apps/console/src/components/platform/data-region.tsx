@@ -9,7 +9,7 @@ import { Chip, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { AE, BH, QA, SA } from "country-flag-icons/react/3x2";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * An academy's home data region (ADR 0046), drawn one way everywhere: the country's flag from

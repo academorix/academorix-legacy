@@ -30,10 +30,10 @@ import { Mark } from "@/components/platform/mark";
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { ClockField } from "@/components/platform/clock-field";
 import { LockedReason } from "@/components/platform/inline-help";
-import { useConsoleSession } from "@/lib/console-session";
-import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
-import { useTheme, type Theme } from "@/lib/theme";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useDigitsPreference, useI18n, useT } from "@/components/i18n/i18n";
+import { useTheme, type Theme } from "@/components/theme/theme";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { Celebration } from "./celebration";
 import { AcademyLead, FinishAppsSlot, FinishReady, StaffFirstDay } from "./finish-extras";

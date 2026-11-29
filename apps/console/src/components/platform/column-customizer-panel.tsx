@@ -19,7 +19,7 @@ import { Button, Checkbox, Input } from "@heroui/react";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { CustomizableColumn } from "./column-customizer";
 
 /**

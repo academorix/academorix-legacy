@@ -4,7 +4,7 @@ import { localDateOf } from "@academorix/domain";
 import { Card } from "@heroui/react";
 import { clsx } from "clsx";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";

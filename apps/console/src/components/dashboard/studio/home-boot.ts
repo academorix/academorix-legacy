@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 import { TODAY_BOOT_WAIT_MS, useTodayBootSettled } from "../assistant/today-queue";
 import { useSetupVisit } from "../setup/setup-visit";

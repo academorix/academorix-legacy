@@ -1,6 +1,6 @@
 /**
  * Coach Studio's sections as plain data (StudioMap2 "Where it lives"): the hub tabs every Studio
- * page shares, in order, with their addresses. Type-only imports, so `scripts/studio-v2.test.mjs`
+ * page shares, in order, with their addresses. Type-only imports, so `scripts/__tests__/studio-v2.test.mjs`
  * runs it directly.
  */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";

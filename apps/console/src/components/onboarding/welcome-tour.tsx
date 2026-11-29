@@ -14,8 +14,8 @@ import { useMediaQuery } from "@/components/dashboard/crud";
 import { OPEN_HELP_EVENT, OPEN_PALETTE_EVENT, SHORTCUTS, ShortcutKbd } from "@/components/platform";
 import { modalOverlayOpen } from "@/components/platform/overlay-open";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { GuidePlayer } from "@/walkthroughs/guide-player";
 import type { PlayerStep } from "@/walkthroughs/guide-player-model";
 

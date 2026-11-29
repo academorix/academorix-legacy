@@ -3,7 +3,7 @@ import { GuidePlanWire, isUiRouteId } from "@academorix/domain";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { routePath } from "@/components/platform/ui-tools/registry";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { GuidePlayer, type GuideLabels } from "./guide-player";
 import type { PlayerStep } from "./guide-player-model";
@@ -23,7 +23,7 @@ export function startGuide(guide: AssistantGuide) {
   window.dispatchEvent(new CustomEvent(START_GUIDE_EVENT, { detail: { guide } }));
 }
 
-/** A guide's steps as the player shows them (pure; `scripts/guide-player.test.mjs`). */
+/** A guide's steps as the player shows them (pure; `scripts/__tests__/guide-player.test.mjs`). */
 export function guideSteps(
   guide: AssistantGuide,
   t: (key: string, fallback: string) => string,

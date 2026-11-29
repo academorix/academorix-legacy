@@ -6,8 +6,12 @@ import { PersonAvatar } from "@academorix/ui/web";
 import clsx from "clsx";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
-import { staffAvatarShowsPhoto, staffPhotoQueried, verifiedMarkSize } from "@/lib/staff-photo";
+import { useT } from "@/components/i18n/i18n";
+import {
+  staffAvatarShowsPhoto,
+  staffPhotoQueried,
+  verifiedMarkSize,
+} from "@/functions/staff-photo";
 
 import { pickedFace, personKindOf } from "./person-face";
 import type { RoleAvatarProps } from "./role-avatar";

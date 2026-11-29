@@ -9,7 +9,7 @@ import { Button, Chip } from "@heroui/react";
 import { useMemo } from "react";
 
 import { AiMark, Notice, notify } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { findSection } from "./website-model";
 import { requestAssistant, setAssistantDock, useAssistantDock } from "./assistant-dock";

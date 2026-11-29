@@ -14,7 +14,7 @@
 //      fail when the list is not what the sources need: a new component can't lose its styles silently.
 //   2. The SUBSET (built, never checked in: Pro's CSS is licensed): the plugin below filters Pro's own
 //      compiled sheet (dist/css/index.css) to the listed components and points `@heroui-pro/react/css`
-//      at the result (node_modules/.cache), so src/styles.css keeps its import line unchanged.
+//      at the result (node_modules/.cache), so src/styles/styles.css keeps its import line unchanged.
 //
 // Why filter the compiled sheet rather than import Pro's per-component files (css/components/*.css):
 // each of those is compiled on its own, so each repeats its `@layer properties` fallbacks, `@property`

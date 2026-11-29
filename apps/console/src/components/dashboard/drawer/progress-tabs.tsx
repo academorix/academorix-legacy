@@ -1,6 +1,6 @@
 import { Check } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 import { FillMeter } from "@/components/platform/fill-meter";
 

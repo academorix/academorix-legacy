@@ -2,7 +2,7 @@ import { useAdminStructure, useTenantTheme } from "@academorix/api/react";
 import { initialOf } from "@academorix/ui/web";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /**
  * "Setting up <academy>" beside the Academorix wordmark: the only place the academy's brand

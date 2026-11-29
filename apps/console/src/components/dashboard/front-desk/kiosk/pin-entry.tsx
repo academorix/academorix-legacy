@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   FORGOT_PIN_AFTER_FAILURES,
   MAX_FAILURES,
   verifyPin,
   type LockStorage,
   type PinRecord,
-} from "@/lib/kiosk-lock";
+} from "@/functions/kiosk-lock";
 
 import { PinPad } from "./pin-pad";
 

@@ -2,14 +2,14 @@ import { Button, Description, Modal } from "@heroui/react";
 import { useState } from "react";
 
 import { notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   changePin,
   saveIdleMinutes,
   type IdleMinutes,
   type LockStorage,
   type PinRecord,
-} from "@/lib/kiosk-lock";
+} from "@/functions/kiosk-lock";
 
 import { IdlePicker } from "./idle-picker";
 import { PinEntry } from "./pin-entry";

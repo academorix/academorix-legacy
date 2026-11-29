@@ -11,8 +11,8 @@ import {
   useRouteOverlay,
   type ProgressStatus,
 } from "@/components/dashboard/drawer";
-import { useT } from "@/lib/i18n";
-import { useLatest } from "@/lib/use-latest";
+import { useT } from "@/components/i18n/i18n";
+import { useLatest } from "@/hooks/use-latest";
 
 import { normaliseDelimited } from "../../import-csv";
 import {

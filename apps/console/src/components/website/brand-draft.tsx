@@ -21,7 +21,7 @@ import { toWire } from "@/components/dashboard/settings/branding-editor/controls
 import { notify } from "@/components/platform";
 
 import type { BrandSaveState } from "./brand-model";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 
 /*
  * The brand staged in the Website editor (plan sites-builder-2026-11-12 §7.2, review F7), shared

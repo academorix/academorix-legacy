@@ -2,7 +2,7 @@ import type { StepView } from "@academorix/api";
 import { ChainOfThought } from "@heroui-pro/react/chain-of-thought";
 import { useEffect, useState } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { toolKey } from "./tool-names";
 

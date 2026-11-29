@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 
 import { ContextMenu, type ContextMenuSpec } from "@/components/platform/context-menu";
 import { CopyId } from "@/components/platform/copy-id";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { type DrawerAction, ResourceDrawer, useOptionalOverlayLayer } from "../drawer";
 import { pickedFace, personKindOf } from "../person-face";

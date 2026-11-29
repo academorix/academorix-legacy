@@ -1,7 +1,7 @@
 import { CircleCheck, CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import { createPortal } from "react-dom";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /** The reason chip that follows the pointer while dragging (red = blocked, amber = warning). */
 export interface Hint {

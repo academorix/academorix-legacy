@@ -1,4 +1,4 @@
-import type { useT } from "@/lib/i18n";
+import type { useT } from "@/components/i18n/i18n";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import {
   RATING_TIER_BANDS,

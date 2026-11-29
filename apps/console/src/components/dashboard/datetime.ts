@@ -4,7 +4,7 @@
  * Re-exported from `./format`. These are display formatters: CSV and other exports must not use
  * `formatNumber` / `formatDate` for their cells (they keep a plain decimal point and ISO dates).
  */
-import { numberLocaleFor, type NumberStyle } from "../../lib/number-format.ts";
+import { numberLocaleFor, type NumberStyle } from "../../functions/number-format.ts";
 
 /**
  * The person's date / time / zone preference (spec 051 D4), set by `PreferencesProvider`.

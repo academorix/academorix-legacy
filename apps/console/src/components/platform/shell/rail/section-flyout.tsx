@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { useTrack } from "@academorix/analytics/react";
 import { navItemById } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useLabel, useT } from "@/lib/i18n";
+import { useLabel, useT } from "@/components/i18n/i18n";
 
 import { useCountName } from "./rail-count";
 import { countText, type RailSection } from "./rail-model";

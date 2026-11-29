@@ -2,7 +2,7 @@ import { Description, Label } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import {
   PRINT_KINDS,
   listPrinters,
@@ -10,7 +10,7 @@ import {
   savePrinterChoice,
   type PrinterChoice,
   type Printers,
-} from "@/lib/printing";
+} from "@/functions/printing";
 
 const SYSTEM_DEFAULT = "";
 

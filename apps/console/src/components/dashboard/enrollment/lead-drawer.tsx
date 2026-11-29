@@ -32,7 +32,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Bound } from "../commerce/kit";
 import { errorMessage, runWithToast } from "../crud";
@@ -59,7 +59,7 @@ import {
   type RecordTimelineItem,
 } from "@/components/platform/records/record-timeline";
 import { nextStepFor, timelineKindOf } from "./lead-record-model";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * The lead drawer (/enrollment/leads/:id): who, where they came from, consent, the trial,

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { OutcomeChip, Side, whenLabel } from "./fixtures-kit";
 
 /** Entries; managers add one to a running league / tournament / gala, or withdraw one. */

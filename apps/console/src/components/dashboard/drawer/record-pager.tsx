@@ -10,7 +10,7 @@ import {
 } from "@/components/platform/command-center/shortcut-kbd";
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useOptionalOverlayLayer } from "./layer";
 import {

@@ -10,7 +10,7 @@ import { sport, type Id, type SportKey, type TeamLevel } from "@academorix/domai
 import { useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { coachesOf, teamDraft, withCoach } from "../bulk";
 import { useRouteRecordMove } from "../drawer";

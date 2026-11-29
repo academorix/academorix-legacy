@@ -10,7 +10,7 @@ import { Chip } from "@heroui/react";
 import { DataRegionChip } from "@/components/platform/data-region";
 import { EmptyState } from "@/components/platform/empty-state";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsCard } from "./kit";

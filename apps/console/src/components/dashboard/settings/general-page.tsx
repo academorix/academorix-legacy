@@ -30,7 +30,7 @@ import {
 } from "./kit";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * /settings/general for the selected organization or branch. A branch's name and address

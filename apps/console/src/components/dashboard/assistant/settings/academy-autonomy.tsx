@@ -4,7 +4,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Label, Switch } from "@heroui/react";
 
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { autonomyLevel } from "./memory-model";
 

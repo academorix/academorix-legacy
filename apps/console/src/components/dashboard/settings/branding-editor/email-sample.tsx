@@ -1,7 +1,7 @@
 import { baselineTokens, type ThemeOutput } from "@academorix/theming";
 import { toEmailPalette } from "@academorix/theming/email";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Crest, Frame } from "./preview-frame";
 import type { SampleWords } from "./sample-words";

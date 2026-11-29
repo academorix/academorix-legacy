@@ -23,7 +23,7 @@ import "@tiptap/extension-link";
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { dirOf } from "./fields";
 import { NEWS_PICTURE_NODE, newsDocToMarkup, newsMarkupToDoc } from "./news-markup";

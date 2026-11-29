@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import type { OverlaySize } from "@/components/dashboard/drawer";
 import { usePersistentFlag } from "@/components/dashboard/layout";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The Website editor drawers' width button (canvas EditorSettings, EditorHistory, EditorForms,

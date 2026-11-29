@@ -27,7 +27,7 @@ import { DropZone } from "@heroui-pro/react/drop-zone";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { MediaPicker } from "./media-picker";
 import { UPLOADS_UNAVAILABLE_KEY, uploadFailure } from "./upload-failure";

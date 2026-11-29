@@ -2,7 +2,7 @@ import { Button, Skeleton } from "@heroui/react";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import type { PictogramName } from "@/components/dashboard/pictogram";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EmptyState } from "../empty-state";
 import { ErrorState } from "../error-state";

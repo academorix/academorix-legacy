@@ -9,7 +9,7 @@ import {
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 export const STATUS_LABEL: Record<GradingSessionStatus, AcademorixMessageKey> = {
   planned: "console.gradings.status.planned",

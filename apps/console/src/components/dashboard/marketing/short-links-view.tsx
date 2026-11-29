@@ -17,7 +17,7 @@ import { useNavigate } from "react-router";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TrendChart } from "../analytics";
 import {
@@ -41,7 +41,7 @@ import {
   toShortLinkInput,
   type ShortLinkFormValues,
 } from "./short-links-model";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 import { academyToday } from "../datetime";
 
 /*

@@ -5,8 +5,8 @@ import { roleCan } from "@academorix/iam";
 import { useSearchParams } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { PageShell, ViewSwitcher } from "../layout";

@@ -31,7 +31,7 @@ import {
   type TillAction,
 } from "./till-model";
 import { ReceiptSheet, ZReportPanel } from "./till-print";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Reception's till (X.71, plan §50 "cashier open/close, cash handling, receipts"): open with

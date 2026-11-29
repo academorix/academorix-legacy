@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 
 import { EligibilityChip, errorSentence, notify } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { EnumCombobox } from "../pickers";

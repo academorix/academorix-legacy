@@ -2,7 +2,7 @@ import { useFileDownloadUrl } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Paperclip } from "@gravity-ui/icons";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /**
  * Attached files as "File 1, File 2 …" chips that open a signed URL in a new tab. The files

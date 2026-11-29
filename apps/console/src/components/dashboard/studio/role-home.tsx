@@ -31,9 +31,9 @@ import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { usePanelSlot } from "@/components/platform/shell";
 import { AttentionChip, LifecycleChip } from "@/components/platform/status";
-import { useBootWaited } from "@/lib/boot-wait";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useBootWaited } from "@/boot/boot-wait";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { useNotificationLabels } from "../notifications/labels";
 import { useSetup } from "../setup/use-setup";
@@ -50,7 +50,7 @@ import {
   pickerKinds,
   type HomeKind,
 } from "./role-home-model";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 import {
   firstRunOpen,

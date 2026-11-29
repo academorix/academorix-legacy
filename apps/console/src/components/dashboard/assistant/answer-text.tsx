@@ -2,7 +2,7 @@ import { answerTextBlocks } from "@academorix/api";
 import { clsx } from "clsx";
 import { Fragment, type ReactNode } from "react";
 
-import { useHasVideoPlayer } from "@/lib/video-seek";
+import { useHasVideoPlayer } from "@/functions/video-seek";
 
 import { textHasVideoTimes } from "./video-times";
 import { ClockText, VideoJumpHint } from "./video-times-view";

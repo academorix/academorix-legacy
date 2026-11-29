@@ -1,6 +1,6 @@
 import { physicalSide } from "@academorix/i18n";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 import { PHONE_QUERY } from "./drawer-model";
 

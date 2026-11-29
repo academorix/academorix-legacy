@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { CodeField, ExternalLink, type CodeStatus } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { CODE_VALID_MINUTES, resendLeft } from "./model";
 import { StepCard } from "./parts";

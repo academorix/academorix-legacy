@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import type { ConfirmSpec } from "@/components/dashboard/crud/types";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { notify } from "../notify";
 

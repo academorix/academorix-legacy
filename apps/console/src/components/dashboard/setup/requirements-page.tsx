@@ -4,7 +4,7 @@ import { Card } from "@heroui/react";
 import { Outlet } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { SettingsPage } from "../settings/kit";

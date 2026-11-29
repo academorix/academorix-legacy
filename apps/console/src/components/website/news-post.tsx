@@ -18,7 +18,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { type LangProps } from "./fields";
 import { NewsRichText } from "./news-rich-text";

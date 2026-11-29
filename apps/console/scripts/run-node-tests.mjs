@@ -23,10 +23,10 @@ const flags = [
 ];
 const pinned = process.allowedNodeEnvironmentFlags.has("--experimental-transform-types");
 const asked = process.argv.slice(2);
-const scriptTests = readdirSync(new URL(".", import.meta.url))
+const scriptTests = readdirSync(new URL("./__tests__/", import.meta.url))
   .filter((f) => f.endsWith(".test.mjs"))
   .sort()
-  .map((f) => `scripts/${f}`);
+  .map((f) => `scripts/__tests__/${f}`);
 const srcTests = readdirSync(new URL("../src/", import.meta.url), { recursive: true })
   .map(String)
   .filter((f) => /\.test\.tsx?$/.test(f) && !f.split(/[\\/]/).includes("node_modules"))

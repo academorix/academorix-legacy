@@ -4,7 +4,7 @@ import { tierFrame } from "@academorix/brand/card-frames";
 import type { PlayerCardView } from "@academorix/domain";
 import { useId, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { cardBackFacts, cardBackRows } from "./card-back-model";
 import { PlayerCardPreview } from "./player-card-preview";

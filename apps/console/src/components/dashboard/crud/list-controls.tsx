@@ -20,7 +20,7 @@ import {
 import { useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 
 import { ChoiceCards, type ChoiceCardOption } from "@/components/platform/choice-cards";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { ListLayout } from "./list-model";
 import type { ResourceColumn } from "./types";

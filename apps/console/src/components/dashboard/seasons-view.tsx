@@ -2,7 +2,7 @@ import { PageState } from "@/components/platform/page-states";
 import type { SeasonStatus } from "@academorix/domain";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { useNavigate } from "react-router";
 
 import { ResourceKpis } from "@/components/platform";

@@ -9,11 +9,11 @@ import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@academorix/web-ui";
-import { useAuthRealm } from "@/lib/auth-realm";
-import { useI18n } from "@/lib/i18n";
-import type { RealmView } from "@/lib/sign-in-realm";
-import { useTheme } from "@/lib/theme";
-import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
+import { useAuthRealm } from "@/functions/auth-realm";
+import { useI18n } from "@/components/i18n/i18n";
+import type { RealmView } from "@/functions/sign-in-realm";
+import { useTheme } from "@/components/theme/theme";
+import { BRAND_RESET_EVENT } from "@/functions/theme-reset";
 
 import { Carousel } from "./carousel";
 import { RealmAcademies } from "./realm-academies";

@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bound, errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PickupCameraScan } from "./pickup-scan";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Pickup at the desk (and at the check-in station): safety's pickup rules through the desk. Its own

@@ -24,7 +24,7 @@ import {
 import { lastRoute } from "@/components/dashboard/settings/last-route";
 import { SettingsBackdropFrame } from "@/components/platform/settings-window/backdrop";
 import { closeTarget } from "@/components/platform/settings-window/model";
-import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
+import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/functions/legacy-routes";
 
 import {
   AppRoot,

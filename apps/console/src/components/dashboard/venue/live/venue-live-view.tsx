@@ -29,7 +29,7 @@ import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { EmptyState } from "@/components/platform/empty-state";
 import { Notice as NoticeStrip } from "@/components/platform/notice";
 import { ErrorState } from "@/components/platform/error-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { VenuePlan } from "../venue-plan";
 import { LiveAside, type AsideTab } from "./live-aside";

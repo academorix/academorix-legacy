@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatShortDate } from "../format";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";

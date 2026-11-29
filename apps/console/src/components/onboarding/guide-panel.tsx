@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
 import { OverlaySheet } from "@/components/dashboard/drawer";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { AiMark } from "@/components/platform/ai-mark";
 import { AiThinking } from "@/components/platform/ai-thinking";
 

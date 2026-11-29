@@ -15,7 +15,7 @@ const norm = (h: string) =>
     .toLowerCase()
     .replace(/[\s-]+/g, "_");
 
-// Kept dependency-free so scripts/import-mapping.test.mjs can load it under node:test.
+// Kept dependency-free so scripts/__tests__/import-mapping.test.mjs can load it under node:test.
 export const csvCell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 const DELIMITERS = [",", ";", "\t"] as const;

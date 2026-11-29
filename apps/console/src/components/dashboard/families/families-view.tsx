@@ -33,8 +33,8 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
-import { useIsTeamScoped } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useIsTeamScoped } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { fieldHelp } from "../help/registry";
 import { notify } from "@/components/platform/notify";

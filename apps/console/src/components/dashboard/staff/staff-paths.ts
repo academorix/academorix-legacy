@@ -1,6 +1,6 @@
 /*
  * Staff / Coaches URLs (router: `people/staff/:id`, `people/coaches/:id`). Pure, so
- * `scripts/staff-paths.test.mjs` pins them against the route table: the bare `/staff/:id` and
+ * `scripts/__tests__/staff-paths.test.mjs` pins them against the route table: the bare `/staff/:id` and
  * `/coaches/:id` are legacy redirects (lib/legacy-routes.ts), never a destination.
  */
 

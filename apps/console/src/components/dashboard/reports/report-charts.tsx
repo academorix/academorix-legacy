@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { BarsChart, BilledCollectedChart, ChartCard, SERIES, useMetricFormat } from "../analytics";
 import { funnelChartRows, funnelEnds, hasFunnelFigures } from "../analytics/overview-model";

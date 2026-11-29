@@ -18,7 +18,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { frameVars } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { EditorDrawer } from "./editor-bits";

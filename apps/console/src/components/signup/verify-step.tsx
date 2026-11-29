@@ -11,12 +11,12 @@ import { CircleCheck, Envelope } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { PasswordField } from "@/components/password-field";
-import { STRICT } from "@/lib/config";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { isNetworkFailure } from "@/lib/network-error";
-import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
+import { PasswordField } from "@/components/password-field/password-field";
+import { STRICT } from "@/functions/config";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
+import { isNetworkFailure } from "@/functions/network-error";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 import { TurnstileField } from "./turnstile-field";

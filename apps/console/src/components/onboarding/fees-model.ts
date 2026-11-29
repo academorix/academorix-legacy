@@ -1,6 +1,6 @@
 /*
  * The onboarding fees step's answers → the settings commerce reads (money audit J-L6). Pure, so
- * `scripts/money-follow-ups.test.mjs` runs it without React.
+ * `scripts/__tests__/money-follow-ups.test.mjs` runs it without React.
  */
 
 /** The step's method ids → the `payments.methods` ids commerce checks on every pay path. */

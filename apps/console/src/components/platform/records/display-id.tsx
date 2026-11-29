@@ -10,7 +10,7 @@ import { Copy, Ellipsis, Link as LinkIcon, QrCode } from "@gravity-ui/icons";
 import { AlertDialog, Button, Description, Dropdown, Label, Modal, Skeleton } from "@heroui/react";
 import { useEffect, useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { notify } from "../notify";
 import { recordLink } from "./record-links";

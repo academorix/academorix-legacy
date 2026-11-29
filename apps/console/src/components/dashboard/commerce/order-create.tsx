@@ -17,8 +17,8 @@ import { Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
-import { useT } from "@/lib/i18n";
-import { usePriceText } from "@/lib/price";
+import { useT } from "@/components/i18n/i18n";
+import { usePriceText } from "@/functions/price";
 
 import type { FieldValue } from "../crud";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";

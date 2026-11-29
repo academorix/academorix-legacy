@@ -51,11 +51,11 @@ import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
 import { ArrivalPill, timeOf, useBoardAccess, useDeskCan } from "./kit";
 import { TillPanel } from "./till-panel";
-import { useConsoleSession } from "@/lib/console-session";
-import { useDeskIdleSignOut } from "@/lib/desk-idle";
-import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
-import { useT } from "@/lib/i18n";
-import { stationOwner } from "@/lib/kiosk-lock";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useDeskIdleSignOut } from "@/functions/desk-idle";
+import { isDesktop, openKiosk, openScheduleWindow } from "@/functions/desktop";
+import { useT } from "@/components/i18n/i18n";
+import { stationOwner } from "@/functions/kiosk-lock";
 import { PickupSheet, type PickupTarget } from "./pickup-sheet";
 
 /*

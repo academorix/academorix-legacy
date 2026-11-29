@@ -22,7 +22,7 @@ import {
 import { useHoldPageOutlet, usePageOutlet } from "@/components/platform/shell/page-outlet";
 import { usePreferences } from "@/components/platform/preferences";
 import { SubPageHeader } from "@/components/platform/sub-page-header";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   inferLayout,
   presentsAsPage,

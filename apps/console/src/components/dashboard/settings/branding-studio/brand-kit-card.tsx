@@ -1,7 +1,7 @@
 import { CircleCheck, CircleInfo } from "@gravity-ui/icons";
 import type { ModePreference, RadiusStep, TenantThemeInput } from "@academorix/theming";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SettingsCard } from "../kit";
 import { KIT_USES, coverageOf, kitProgress, kitRows, type KitRow } from "./brand-model";

@@ -30,7 +30,7 @@ import {
   type Lifecycle,
   type SummaryColumn,
 } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Gate check-in credentials (blueprint §13.7, row 2.42): the bands, cards and QR passes members

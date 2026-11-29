@@ -13,7 +13,7 @@ import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { Notice } from "@/components/platform";
 import { ByAcademorix } from "@/components/platform/logo-handover";
 

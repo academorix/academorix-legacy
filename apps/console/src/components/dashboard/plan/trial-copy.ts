@@ -7,7 +7,7 @@
  *   trial    — the standard "Your 15-day free trial ends in N days".
  *
  * Nothing here recomputes the kind from the offer or the dates. Pure (no React), so it is tested
- * with the real en / ar / ru catalogs (scripts/trial-copy.test.mjs).
+ * with the real en / ar / ru catalogs (scripts/__tests__/trial-copy.test.mjs).
  */
 
 export interface TrialCopyInput {

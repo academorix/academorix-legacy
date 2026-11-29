@@ -8,7 +8,7 @@ import { CircleCheck, CirclePause, Hand, Lock } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import type { ComponentType, SVGProps } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AiMark } from "./ai-mark";
 import { useAiReducedMotion } from "./ai-motion";

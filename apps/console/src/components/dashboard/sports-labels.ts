@@ -1,7 +1,7 @@
 import type { CompetitionFormat, SportKey, SurfaceId, TieBreaker } from "@academorix/domain";
 import { SURFACES, sport } from "@academorix/domain";
 
-import type { useT } from "@/lib/i18n";
+import type { useT } from "@/components/i18n/i18n";
 
 /*
  * Words for the registry's codes, in the reader's language. The registry keeps one English

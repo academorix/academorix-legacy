@@ -4,7 +4,7 @@ import { ACCESS_RESOURCE_LABELS, type AccessResource, type Id } from "@academori
 import { useMemo, useState } from "react";
 
 import { ResourceKpis } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";

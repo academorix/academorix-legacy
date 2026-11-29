@@ -8,7 +8,7 @@ import {
 import type { CSSProperties } from "react";
 
 import { ChoiceCards } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * More type pairings (canvas EditorTypeInvoice, "Type pairings"): four vetted heading and text

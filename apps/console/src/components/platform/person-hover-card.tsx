@@ -9,7 +9,7 @@ import { Link } from "react-router";
 import { CredentialChip, useSafetyLabels } from "@/components/dashboard/safety/kit";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ToneChip } from "@/components/dashboard/tone-chip";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The person hover card: a small card on a STAFF member's name (hover, keyboard focus, press on

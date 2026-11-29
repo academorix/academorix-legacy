@@ -32,12 +32,12 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
 import { HireQuotesPanel } from "./hire-quotes-view";
 import { minor, percentOf, useIamCan } from "./kit";
-import { useI18n, useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useI18n, useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { Mark } from "@/components/platform/mark";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:

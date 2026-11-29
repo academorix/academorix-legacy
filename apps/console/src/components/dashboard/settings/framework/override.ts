@@ -1,6 +1,6 @@
 import type { EffectiveSettingEntry, SettingFormMeta } from "@academorix/api";
 
-/* Kept free of runtime imports so scripts/settings-override.test.mjs can load it directly. */
+/* Kept free of runtime imports so scripts/__tests__/settings-override.test.mjs can load it directly. */
 
 type ScopeKind = "platform" | "tenant" | "node" | "user";
 

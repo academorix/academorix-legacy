@@ -3,7 +3,7 @@
  * server's English. Built on the console error catalog (`platform/errors.ts`, spec 051 D10):
  * `fieldErrorsOf` for `ApiError.details`, `classifyError` for everything else. Identity
  * (Better Auth) errors are matched on their code. Pure and duck-typed so
- * `scripts/auth-field-errors.test.mjs` can run it.
+ * `scripts/__tests__/auth-field-errors.test.mjs` can run it.
  *
  * An unknown address and a wrong password map to the same key on the same field (no account
  * enumeration).

@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 
 import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { applyDraft } from "./describe-model";
 

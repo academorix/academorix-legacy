@@ -1,7 +1,7 @@
 /**
  * Follow on a live board (CoachStudioLive "Following Sara Nasser · Stop following (Esc)") as plain
  * data: who can be followed, and what following them shows here. Type-only imports, so
- * `scripts/studio-hub.test.mjs` runs it directly.
+ * `scripts/__tests__/studio-hub.test.mjs` runs it directly.
  */
 
 interface Rect {

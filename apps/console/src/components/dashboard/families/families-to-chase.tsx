@@ -11,8 +11,8 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { ReasonDialog } from "../reason-dialog";

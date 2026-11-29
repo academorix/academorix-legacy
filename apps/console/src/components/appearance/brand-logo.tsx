@@ -3,7 +3,7 @@ import { LOGO_TILE, logoForMode, ownLogos } from "@academorix/theming";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 
-import { useTheme } from "@/lib/theme";
+import { useTheme } from "@/components/theme/theme";
 
 /**
  * The academy logo for the current mode (spec 043): the dark-mode logo under dark, the light

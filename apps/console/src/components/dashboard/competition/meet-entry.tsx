@@ -3,7 +3,7 @@ import { formatSwimTime } from "@academorix/domain";
 import { ArrowDown, ArrowUp, Minus } from "@gravity-ui/icons";
 import { FieldError, Input, Switch, TextField } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { DrawerSection } from "../drawer";
 import { againstSeed, DQ, pacePer25, readSwim, seedFor, swimKey } from "./meet-model";
 import { TruncatedName } from "./fixtures-kit";

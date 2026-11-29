@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { formatTime } from "@/components/dashboard/datetime";
 import { OverlaySheet } from "@/components/dashboard/drawer";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { percent, type FocusProgress } from "./focus-mode-model";
 

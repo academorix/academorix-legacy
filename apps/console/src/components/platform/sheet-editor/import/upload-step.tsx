@@ -4,7 +4,7 @@ import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
 import { useState, type ClipboardEvent } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { normaliseDelimited, type ImportField } from "../../import-csv";
 import type { UploadProblem } from "../../import-drawer-model";

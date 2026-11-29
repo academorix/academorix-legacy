@@ -8,7 +8,7 @@ import { useMemo } from "react";
 
 import { useActionRunner, type ActionDef } from "@/components/platform/actions";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate } from "../format";

@@ -1,6 +1,6 @@
 import type { SettingFormMeta } from "@academorix/api";
 
-/* Kept free of runtime imports so scripts/member-defaults.test.mjs can load it directly. */
+/* Kept free of runtime imports so scripts/__tests__/member-defaults.test.mjs can load it directly. */
 
 /**
  * Settings → Member defaults (spec 057 V.29): every member key the academy may also write —

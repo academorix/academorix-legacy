@@ -2,7 +2,7 @@ import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   DEFAULT_IDLE_MINUTES,
   forgotPinOffered,
@@ -10,7 +10,7 @@ import {
   type IdleMinutes,
   type LockStorage,
   type PinRecord,
-} from "@/lib/kiosk-lock";
+} from "@/functions/kiosk-lock";
 
 import { IdlePicker } from "./idle-picker";
 import { PinEntry } from "./pin-entry";

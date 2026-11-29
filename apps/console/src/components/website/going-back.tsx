@@ -3,7 +3,7 @@ import { revokeAttemptKey, useMe, useRevertSiteV2, useUnpublishSite } from "@aca
 import { useCallback, useState, type ReactNode } from "react";
 
 import { notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { PublishConfirm, type PublishConfirmSpec } from "./publish-confirm";
 import {

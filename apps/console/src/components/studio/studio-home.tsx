@@ -29,7 +29,7 @@ import { Link, useNavigate, useOutlet } from "react-router";
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
 import { formatShortDate } from "@/components/dashboard/format";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SelectInput, TextInput, toastError, useTeamSessions } from "./studio-kit";
 import { StudioPage } from "./studio-page";

@@ -23,7 +23,7 @@ import {
 import { Button, Label, Switch } from "@heroui/react";
 
 import { SettingSwitch } from "@/components/platform/setting-switch";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { NumberInput, PlayerStatus, SelectInput, TextArea, TextInput } from "./studio-kit";
 

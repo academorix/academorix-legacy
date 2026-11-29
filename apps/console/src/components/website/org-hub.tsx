@@ -9,7 +9,7 @@ import { useNavigate } from "react-router";
 import { PageHeader } from "@/components/dashboard/ui";
 import { ErrorState, Notice, StatusChip, notify } from "@/components/platform";
 import { ExternalLink, ExternalMark } from "@/components/platform/external-link";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Toggle } from "./fields";
 import { HubAddress } from "./hub-domain";

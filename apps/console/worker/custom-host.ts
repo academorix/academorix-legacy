@@ -12,7 +12,7 @@
 //                             `Authorization: Bearer`, and no cookie travels either way
 //
 // The token never reaches page script (HttpOnly). The SPA on a custom host calls `/api`
-// (src/lib/live.ts). Removing the domain deletes every session on it server side.
+// (src/functions/live.ts). Removing the domain deletes every session on it server side.
 
 import { APEX, authHost } from "./hosts.ts";
 

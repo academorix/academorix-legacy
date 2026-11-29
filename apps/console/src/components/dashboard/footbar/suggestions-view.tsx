@@ -6,7 +6,7 @@ import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate } from "../format";
 import { notify } from "@/components/platform/notify";

@@ -6,8 +6,8 @@ import { useLocation } from "react-router";
 import { useTrack } from "@academorix/analytics/react";
 import { navItemById } from "@/components/dashboard/nav";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useCanOpen } from "@/lib/access";
-import { useLabel, useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useLabel, useT } from "@/components/i18n/i18n";
 
 import { useRailCounts, usePinnedPages } from "./rail-data";
 import { useCountName } from "./rail-count";

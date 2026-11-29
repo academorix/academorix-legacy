@@ -1,7 +1,7 @@
 import type { Me } from "@academorix/domain";
 import type { AuthProvider } from "@refinedev/core";
 
-import type { ConsoleSignIn, SignInResult } from "@/lib/console-session";
+import type { ConsoleSignIn, SignInResult } from "@/components/console-session/console-session";
 
 import { toHttpError } from "./http-error";
 

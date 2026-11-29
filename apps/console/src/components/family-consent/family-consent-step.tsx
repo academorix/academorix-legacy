@@ -16,8 +16,8 @@ import { useNavigate } from "react-router";
 
 import { notify, Notice } from "@/components/platform";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member

@@ -4,7 +4,7 @@
  * reachable. Also the drag-and-drop payload from the rail and its keyboard alternative ("place at
  * focus": Enter on a rail tool puts the element where the board's focus is, or the centre).
  *
- * Plain data with type-only imports, so `scripts/studio-v2.test.mjs` runs it directly.
+ * Plain data with type-only imports, so `scripts/__tests__/studio-v2.test.mjs` runs it directly.
  */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { EquipmentKind } from "@academorix/domain";

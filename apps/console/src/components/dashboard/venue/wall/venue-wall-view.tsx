@@ -10,7 +10,7 @@ import { useMediaQuery } from "@/components/dashboard/crud";
 import { formatTime } from "@/components/dashboard/datetime";
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import {
   countText,

@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ExportButtons } from "./kit";
 import { ReportSaveSheet } from "./report-save-sheet";

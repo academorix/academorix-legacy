@@ -3,7 +3,7 @@ import type { CommandShortcut } from "./registry";
 /*
  * The console's global keyboard shortcuts (backlog 3D.17). One table: the shell binds it
  * (`useShortcuts`), the palette and the shortcuts sheet draw it, and the desktop app's native
- * menu takes its accelerators from it (`menuAccelerators`, pushed by `src/lib/desktop.ts`).
+ * menu takes its accelerators from it (`menuAccelerators`, pushed by `src/functions/desktop.ts`).
  * Keys bind by `event.code` (the physical key), so ⌘K still works on an Arabic layout.
  */
 export const SHORTCUTS = {
@@ -77,7 +77,7 @@ export const DESKTOP_MENU_SHORTCUTS: Readonly<Record<string, DesktopShortcutId>>
 /**
  * How each console shortcut works in the desktop app: the native menu's accelerator fires it
  * (`menu`), the page's own key handler does (`page`), or it is not offered there, with the
- * reason. Exhaustive by type; `scripts/shortcuts.test.mjs` walks it.
+ * reason. Exhaustive by type; `scripts/__tests__/shortcuts.test.mjs` walks it.
  *
  * None had to change for the desktop: no chord here is one the operating system or a standard
  * menu owns (macOS ⌘Q ⌘W ⌘H ⌘M ⌘R ⌘0 ⌘= ⌘- ⌃⌘F ⌘` and the Edit keys; Ctrl / Alt equivalents

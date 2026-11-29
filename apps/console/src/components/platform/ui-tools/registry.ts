@@ -15,7 +15,7 @@ import { recordHref } from "../records/record-links";
 /*
  * The console's side of the UI registry (ADR 0037 §2): route ids → react-router paths, named
  * sheets → the window event that opens them, create flows → their create page, and records
- * through `recordHref` (records/record-links.ts). Pure, so `scripts/ui-tools.test.mjs` checks it;
+ * through `recordHref` (records/record-links.ts). Pure, so `scripts/__tests__/ui-tools.test.mjs` checks it;
  * the domain's `ui-actions.test.ts` checks that every console id in the catalogue is mapped here.
  * The types make a missing console route a compile error too.
  */

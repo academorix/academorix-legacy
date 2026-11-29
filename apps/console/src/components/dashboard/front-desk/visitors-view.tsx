@@ -43,7 +43,7 @@ import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 import { Panel } from "../ui";
 import { DayPassQrButton, DeskScanner } from "./desk-scan";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { fieldHelp } from "../help/registry";
 import { Notice, useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform";
 

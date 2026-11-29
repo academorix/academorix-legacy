@@ -12,7 +12,7 @@ import { useMemo } from "react";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { FlipCard } from "./flip-card";
 

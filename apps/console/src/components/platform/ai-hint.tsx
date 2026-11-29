@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AiAction } from "./ai-action";
 

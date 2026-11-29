@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Held family invites (backlog V6): while the academy is not live every family invite is held;

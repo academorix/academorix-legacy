@@ -7,8 +7,8 @@ import { Link } from "react-router";
 
 import { AttentionChip, LifecycleChip } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
-import { PHOTO_STATUS_LIFECYCLE, photoNeeded } from "@/lib/staff-photo";
+import { useT } from "@/components/i18n/i18n";
+import { PHOTO_STATUS_LIFECYCLE, photoNeeded } from "@/functions/staff-photo";
 
 import { ConfirmDialog } from "../crud";
 import { StaffAvatar } from "../staff-avatar";

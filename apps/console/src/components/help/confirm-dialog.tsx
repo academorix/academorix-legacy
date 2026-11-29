@@ -2,7 +2,7 @@ import { AlertDialog, Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { describeError } from "@/components/dashboard/refine/http-error";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * A yes / no confirmation for support access (revoke a grant, open special categories, enter a

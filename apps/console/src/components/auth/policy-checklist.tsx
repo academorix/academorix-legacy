@@ -8,8 +8,8 @@ import { Label, ProgressBar } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
 
 /*
  * The live password checklist (spec 044, Requirement 5.2): the effective rule's checks, ticked

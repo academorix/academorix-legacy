@@ -23,7 +23,7 @@ import { useMemo, type ComponentType, type SVGProps } from "react";
 import { Link } from "react-router";
 
 import { settingsHref, settingsItem } from "@/components/dashboard/settings/registry";
-import { useI18n, useLabel } from "@/lib/i18n";
+import { useI18n, useLabel } from "@/components/i18n/i18n";
 import { AiMarkIcon } from "@/components/platform/ai-mark";
 
 import {

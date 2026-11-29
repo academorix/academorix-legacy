@@ -2,7 +2,7 @@ import { Copy, CopyCheck } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { notify } from "./notify";
 import { diffLines } from "./value-diff-model";

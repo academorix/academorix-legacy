@@ -5,7 +5,7 @@ import { Button, Modal, SearchField } from "@heroui/react";
 import { useState } from "react";
 
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EMBED_PICTOGRAM, EmbedLibraryGroup } from "./editor-extras-embed";
 import { LibraryCard } from "./library-card";

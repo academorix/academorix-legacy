@@ -47,7 +47,7 @@ import {
   type Ref,
 } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { marks } from "../venue-plan";
 import { plainName, useKindLabel } from "./kind-label";

@@ -14,7 +14,7 @@ import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { openSecurityPrompt } from "./security-prompt";
 import {

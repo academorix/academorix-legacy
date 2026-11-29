@@ -6,7 +6,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsPage } from "./kit";
 import { StructureLevelsCard, StructureTreeCard } from "./structure-builder";
 import { UsersAccessContent } from "./users-access-page";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /* Bespoke tenant-level settings pages: Users & access, Structure. */
 

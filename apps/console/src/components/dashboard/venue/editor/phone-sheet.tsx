@@ -3,7 +3,7 @@ import { Button, Drawer } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Below the width where a docked panel would squeeze the surface (W10) the two panels become one bottom sheet and

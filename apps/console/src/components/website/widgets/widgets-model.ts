@@ -13,7 +13,7 @@ import {
  * Website widgets in the console (study 03-embed-widgets §12; canvas EmbedSetup, EmbedSnippet,
  * EmbedKeys, EmbedUsage, EmbedForms, EmbedMap): what can be put on an academy's own site, the six
  * set-up steps, the code to paste, and the preview frame's address. Pure (the domain package only),
- * so `scripts/website-widgets-model.test.mjs` runs it straight under Node.
+ * so `scripts/__tests__/website-widgets-model.test.mjs` runs it straight under Node.
  *
  * The code is built from what the sites Worker serves (apps/sites `lib/embed.ts` and
  * `public/embed/v1/loader.js`): the loader on the academy's own site address with the publishable
@@ -93,7 +93,7 @@ export const WIDGET_VERSIONS = ["latest", "pinned"] as const satisfies readonly 
 
 /**
  * The pinned loader the sites Worker serves (apps/sites `public/embed/versions.json`: the latest
- * pinned version and its sha384). `scripts/website-widgets-model.test.mjs` fails when the sites
+ * pinned version and its sha384). `scripts/__tests__/website-widgets-model.test.mjs` fails when the sites
  * build pins a new version and this copy was not updated with it.
  */
 export const PINNED_LOADER = {

@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 import type { Dispatch } from "react";
 
-import { useT } from "@/lib/i18n";
-import { useLatest } from "@/lib/use-latest";
+import { useT } from "@/components/i18n/i18n";
+import { useLatest } from "@/hooks/use-latest";
 
 import { autoMap } from "../../import-csv";
 import { uploadProblem, type ImportCheck } from "../../import-drawer-model";

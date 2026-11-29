@@ -1,4 +1,4 @@
-import { saveFile } from "@/lib/save-file";
+import { saveFile } from "@/functions/save-file";
 import type { ResourceColumn } from "./types";
 
 const escape = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);

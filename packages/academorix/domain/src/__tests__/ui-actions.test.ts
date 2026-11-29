@@ -130,7 +130,7 @@ describe("route and drawer registry: every id has a target in each app it names"
     expect([...UI_DRAWER_KINDS].sort()).toEqual([...RECORD_TYPE_KEYS, ...UI_SHEET_KINDS].sort());
   });
 
-  // Each app checks its own map against these ids: apps/console/scripts/ui-tools.test.mjs and
+  // Each app checks its own map against these ids: apps/console/scripts/__tests__/ui-tools.test.mjs and
   // apps/mobile/src/functions/ui-tools/registry.test.ts (a route or sheet id is in both apps or marked
   // one-app here; drawerApps / UI_ROUTES[id].apps say which).
   it("every route, sheet and record kind names at least one app", () => {

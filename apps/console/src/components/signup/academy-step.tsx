@@ -37,11 +37,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useI18n } from "@/lib/i18n";
-import { landingUrl } from "@/lib/landing";
-import { isNetworkFailure } from "@/lib/network-error";
-import { fireSignupConversion, signupAttribution } from "@/lib/signup-ads";
-import { workspaceHost } from "@/lib/workspace-host";
+import { useI18n } from "@/components/i18n/i18n";
+import { landingUrl } from "@/functions/landing";
+import { isNetworkFailure } from "@/functions/network-error";
+import { fireSignupConversion, signupAttribution } from "@/functions/signup-ads";
+import { workspaceHost } from "@/functions/workspace-host";
 import { Notice } from "@/components/platform";
 
 import { RegionChoice } from "./region-choice";

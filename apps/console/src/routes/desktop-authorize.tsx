@@ -5,17 +5,17 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { appScheme, desktopOs } from "@/lib/app-promo";
-import { useConsoleSession } from "@/lib/console-session";
+import { appScheme, desktopOs } from "@/functions/app-promo";
+import { useConsoleSession } from "@/components/console-session/console-session";
 import {
   authorizePath,
   authorizeRefusal,
   authorizeView,
   desktopCallbackUrl,
   parseAuthorizeRequest,
-} from "@/lib/desktop-browser-sign-in";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
+} from "@/functions/desktop-browser-sign-in";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
 
 /*
  * `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256` (backlog 3D.4): the

@@ -16,7 +16,7 @@ import { CircleCheck, Clock } from "@gravity-ui/icons";
 import { useState } from "react";
 
 import { StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EmbedBlockFields } from "./editor-extras-embed";
 import { LangText, type LangProps } from "./fields";

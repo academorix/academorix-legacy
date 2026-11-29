@@ -1,7 +1,7 @@
 import { PageState } from "@/components/platform/page-states";
 import { useDevelopmentOverview } from "@academorix/api/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, KpiStripSkeleton } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";

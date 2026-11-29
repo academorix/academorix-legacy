@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
 

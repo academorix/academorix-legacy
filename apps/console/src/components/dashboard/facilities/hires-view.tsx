@@ -20,8 +20,8 @@ import { Button, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
@@ -31,7 +31,7 @@ import { PickSelect } from "../development/kit";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { DayChips } from "./facility-drawer";
 import { formatSlot, isoToWall, minor, useIamCan } from "./kit";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * /schedule/facility-hires — Recurring hires (row 2.34)

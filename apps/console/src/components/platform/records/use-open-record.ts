@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
-import { WORKSPACE_HINT } from "@/lib/workspace-hint";
+import { useI18n } from "@/components/i18n/i18n";
+import { WORKSPACE_HINT } from "@/functions/workspace-hint";
 
 import { notify } from "../notify";
 

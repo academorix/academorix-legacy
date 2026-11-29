@@ -4,7 +4,7 @@ import { Flask } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 
 import { VatReminders } from "@/components/dashboard/settings/vat-status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The one "Setup" chip (ui.md 5e: unfinished set-up is one chip for owners and admins, never a

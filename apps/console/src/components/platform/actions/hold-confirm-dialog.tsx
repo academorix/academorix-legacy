@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PhoneSheet } from "../shell/phone-sheet";
 import { useSheetOverlays } from "../responsive-menu";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { HOLD_MS, holdFraction, typedNameMatches } from "./model";
 

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { BoardPin } from "./board-operations";
 

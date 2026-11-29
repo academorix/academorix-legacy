@@ -41,7 +41,7 @@ import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { FillMeter } from "@/components/platform/fill-meter";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { NumberInput, SelectInput, TextInput } from "./studio-kit";
 

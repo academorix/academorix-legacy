@@ -1,7 +1,7 @@
 /**
  * The board editor's operation layer, as plain data (row 12.11): which named batch an edit is,
  * where a board comment's pin sits, and how a "deleted while you were editing" conflict reads.
- * No React and no runtime import, so `scripts/studio-operations.test.mjs` runs it directly.
+ * No React and no runtime import, so `scripts/__tests__/studio-operations.test.mjs` runs it directly.
  *
  * Every edit is one `OperationBatch` (`@academorix/domain` document.ts): one undo step and one
  * `studio_board.batch_committed` audit event, ids and counts only. A gesture (a drag, a text

@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
 import { LifecycleChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SettingsCard } from "../settings/kit";
 import { FormSkeleton } from "../ui";

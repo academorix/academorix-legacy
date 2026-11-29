@@ -3,7 +3,7 @@ import { Button, Card } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { StripWords } from "@/components/platform/shell/strip-pending";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { useStepCopy } from "./step-copy";
 import { SetupProgressBar } from "./setup-checklist";

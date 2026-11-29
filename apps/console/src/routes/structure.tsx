@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { newIdempotencyKey } from "@academorix/api";
 import type { Branch, Id, SportKey } from "@academorix/domain";
 import { useCreate, useOne, useUpdate, type HttpError } from "@refinedev/core";

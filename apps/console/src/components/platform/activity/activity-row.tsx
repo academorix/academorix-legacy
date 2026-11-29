@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { useNotificationLabels } from "@/components/dashboard/notifications/labels";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { isTypingTarget } from "../command-center/shortcuts";
 import { notify } from "../notify";

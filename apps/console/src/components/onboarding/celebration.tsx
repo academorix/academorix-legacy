@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { burstSeenKey, confettiPieces, shouldBurst, SPEED_BAR_CLIP } from "./celebration-model";
 

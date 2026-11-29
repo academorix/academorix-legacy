@@ -16,15 +16,19 @@ import { Navigate, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
-import { useAuthAcademy } from "@/lib/auth-branding";
-import { useAuthRealm } from "@/lib/auth-realm";
-import { expiredSessionEmail, safeNext, useConsoleSession } from "@/lib/console-session";
+import { useAuthAcademy } from "@/functions/auth-branding";
+import { useAuthRealm } from "@/functions/auth-realm";
+import {
+  expiredSessionEmail,
+  safeNext,
+  useConsoleSession,
+} from "@/components/console-session/console-session";
 import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { readHandoff } from "@/lib/console-handoff";
-import { safeReturnOrigin } from "@/lib/sign-in-realm";
-import { CONSOLE_APEX } from "@/lib/workspace-host";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
+import { readHandoff } from "@/functions/console-handoff";
+import { safeReturnOrigin } from "@/functions/sign-in-realm";
+import { CONSOLE_APEX } from "@/functions/workspace-host";
 import {
   dropHeldInvite,
   forgetInvite,
@@ -33,7 +37,7 @@ import {
   INVITE_PATH,
   rememberInvite,
   setInviteAcademySlug,
-} from "@/lib/invite-flow";
+} from "@/functions/invite-flow";
 
 /*
  * Spec 044 Requirement 9 — where a session ends:

@@ -9,7 +9,7 @@ import { Alert } from "@heroui/react";
 import { useMemo } from "react";
 
 import { Mark } from "./mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Tells an academy, as information and never as an error, that a status colour moved away from

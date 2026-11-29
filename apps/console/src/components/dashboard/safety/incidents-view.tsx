@@ -27,8 +27,8 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
-import { moduleOn } from "@/lib/config";
-import { useT } from "@/lib/i18n";
+import { moduleOn } from "@/functions/config";
+import { useT } from "@/components/i18n/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";

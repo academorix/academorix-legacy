@@ -62,12 +62,12 @@ import { SearchFilter } from "@/components/dashboard/filters";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 import { useTenant } from "@academorix/tenancy";
 import { KpiStrip } from "@/components/dashboard/analytics/kpi-strip";
 import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import {
   fieldClass,

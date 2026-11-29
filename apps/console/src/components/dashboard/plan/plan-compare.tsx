@@ -4,7 +4,7 @@ import { ACADEMY_PLANS, MOST_POPULAR_PLAN, type AcademyPlanId } from "@academori
 import { createElement, type ReactNode } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { feePercent, storageGb } from "./plan-change-model";
 

@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { useMove } from "react-aria";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { growSign, resized, type PanelSpec } from "./panel-width";
 

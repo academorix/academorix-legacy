@@ -1,7 +1,7 @@
 import { parseCsv } from "@academorix/domain";
 import { useCallback, type Dispatch } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { applyMapping } from "../../import-csv";
 import { openJobs } from "../../events";

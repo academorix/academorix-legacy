@@ -7,7 +7,7 @@ import { useNavigate, useParams } from "react-router";
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
 import { recordHref } from "@/components/platform/records/record-links";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * `/r/<display id>` and `/r/<QR token>` (spec 056 §16): resolve inside the signed-in academy,

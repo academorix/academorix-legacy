@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { Ellipsis, MapPin, Pencil } from "@gravity-ui/icons";
 import { Button, Chip, Dropdown } from "@heroui/react";
 import { KpiStrip, MetricKpi } from "@/components/dashboard/analytics";

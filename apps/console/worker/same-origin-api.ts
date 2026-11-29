@@ -16,7 +16,7 @@
 
 import { EDGE_PROOF_HEADER } from "./custom-host.ts";
 
-/** The prefix the SPA calls (VITE_API_SAME_ORIGIN=1, src/lib/live.ts). */
+/** The prefix the SPA calls (VITE_API_SAME_ORIGIN=1, src/functions/live.ts). */
 export const SAME_ORIGIN_API_PREFIX = "/api";
 
 /** Whether this Worker serves the API under its own origin (wrangler.jsonc `API_PROXY`). */

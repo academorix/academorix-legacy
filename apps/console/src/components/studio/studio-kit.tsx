@@ -15,14 +15,14 @@ import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useId, useMemo, useState, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { errorMessage } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /** Toast an API failure the console way. */
 export function toastError(title: string, e: unknown) {

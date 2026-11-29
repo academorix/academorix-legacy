@@ -16,8 +16,8 @@ import { QuickAddAthleteRoute } from "@/components/dashboard/athletes/quick-add-
 import { buildRegisterFlow, toDraft } from "@/components/dashboard/athletes/register-flow";
 import { TransferRoute } from "@/components/dashboard/athletes/transfer-flow";
 import { CreateFlow } from "@/components/dashboard/flows";
-import { useT } from "@/lib/i18n";
-import { usePriceText } from "@/lib/price";
+import { useT } from "@/components/i18n/i18n";
+import { usePriceText } from "@/functions/price";
 
 /*
  * M2 athlete routes (children of /athletes, rendered over the list):

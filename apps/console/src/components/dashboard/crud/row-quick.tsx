@@ -1,6 +1,6 @@
 import { Button, Tooltip } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { quickActions } from "./list-model";
 import type { RowAction } from "./types";

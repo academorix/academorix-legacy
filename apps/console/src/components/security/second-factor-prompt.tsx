@@ -8,7 +8,7 @@ import { Link, useLocation } from "react-router";
 import { SECURITY_ROUTES } from "@/components/onboarding/integrations";
 import { Notice } from "@/components/platform/notice";
 import { closeSecurityPrompt, securityPromptStore } from "@/components/platform/security-prompt";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The security enrolment prompt (row 20.7). A founder may skip the journey's security step, but

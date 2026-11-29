@@ -66,12 +66,12 @@ reaches the page, and anything that is not ours is dropped.
 
 Rust → page: event `desktop:navigate` (path) and `desktop:update-ready` (version). Page → Rust:
 `desktop_ready` (drains links that arrived before the SPA was listening — a cold start) and
-`install_update`. The page side is `listenShell` in `../src/lib/desktop.ts`, mounted once by
+`install_update`. The page side is `listenShell` in `../src/functions/desktop.ts`, mounted once by
 `DesktopBridge` (`../src/components/dashboard/desktop-menu.tsx`).
 
 The native shell adds the event `desktop:menu` (an item id) and the commands `desktop_menu_text`,
 `desktop_set_menu_state`, `desktop_set_attention`, `desktop_notify`, `desktop_allow_notifications`; the
-page side is `../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
+page side is `../src/functions/desktop.ts`. The Tauri `tray-icon` feature is on for the tray.
 
 ## Menus follow the session
 
@@ -120,7 +120,7 @@ Every key lives in the console's table, `../src/components/platform/command-cent
 (`SHORTCUTS`, and `DESKTOP_SHORTCUTS` for the desktop-only ones: reload, zoom, the schedule window).
 Rust keeps no list of keys: `shortcuts.json` beside this crate is generated from the table
 (`node --experimental-transform-types scripts/desktop-shortcuts.mjs`) and read at compile time;
-`scripts/shortcuts.test.mjs` fails while it is stale, walks the table (each entry is the native menu's,
+`scripts/__tests__/shortcuts.test.mjs` fails while it is stale, walks the table (each entry is the native menu's,
 the page's, or marked unavailable on desktop with a reason: `DESKTOP_HANDLING`) and checks the formatter.
 
 - A shortcut with a menu item is fired by the native accelerator; the page drops the echo if it also saw
@@ -182,7 +182,7 @@ URL, so a remote page, were one ever loaded, could call no command.
     `auth_is_ending`, main window only), and it is removed only when the server answered (deleting the
     token removes it too). Sign-out tries three times; after that, or if the app is quit in the middle,
     the app is signed out and the next launch or the next sign-in ends that session first
-    (`../src/lib/desktop-session-end.ts`). The marker is not in the webview's storage, so clearing
+    (`../src/functions/desktop-session-end.ts`). The marker is not in the webview's storage, so clearing
     site data cannot lose it.
   - **The token on the wire.** The page sends it as `Authorization: Bearer` on API calls (its CSP
     allows the API only). Pictures load from the app, inline data, blobs, the API and the hosts
@@ -198,7 +198,7 @@ URL, so a remote page, were one ever loaded, could call no command.
     general-purpose WebSocket bridge. Never in a URL.
   - **Two channels, two schemes.** The production app registers and accepts `academorix://`, the
     staging app `academorix-staging://` (`tauri.staging.conf.json`, `links::app_scheme`); the web
-    console builds links for its own environment (`../src/lib/app-promo.ts` `appScheme`). Installed
+    console builds links for its own environment (`../src/functions/app-promo.ts` `appScheme`). Installed
     side by side, neither takes the other's links.
   - **Passkeys.** Settings → Sign-in & security in the app does not offer "Add a passkey" (it fails in
     the window); a line points to the browser.
@@ -213,7 +213,7 @@ URL, so a remote page, were one ever loaded, could call no command.
   (`ui.dismissals`). Never on sign-in, reset, invite or onboarding; nothing new for people without the
   app.
 - **Flows that leave the app** (Stripe checkout, billing portal, Connect, identity checks) return to
-  the WEB console with `from=desktop` (`../src/lib/return-origin.ts`); that page shows "Back to the
+  the WEB console with `from=desktop` (`../src/functions/return-origin.ts`); that page shows "Back to the
   Academorix app". A provider's OAuth redirect address must match exactly, so it cannot carry the mark.
 
 ## Icons and installer art
@@ -246,7 +246,7 @@ permission, and the bundle declares none.
   `window.__ACADEMORIX_WELCOME__` before any page script; the page calls `desktop_welcome_done`
   (finished or skipped), which writes the marker. `ACADEMORIX_SKIP_WELCOME` turns it off for the smoke
   test.
-- **The opening** (`../src/lib/opening-audio.ts`). The picture follows the audio clock. The audio
+- **The opening** (`../src/functions/opening-audio.ts`). The picture follows the audio clock. The audio
   context is created and resumed and the landing recording decoded first; the opening starts only
   when the context is running and its clock is advancing (the first pictogram stands still until
   then; after 400 ms without sound it plays silently on `performance.now()`). One start instant on
@@ -286,7 +286,7 @@ permission, and the bundle declares none.
 ## Windows: the check-in station and the schedule (backlog 3D.7)
 
 `src/kiosk.rs` opens two more windows on the same SPA, by label (asking for one that is open only
-focuses it). Commands, all called from the page (`../src/lib/desktop.ts`):
+focuses it). Commands, all called from the page (`../src/functions/desktop.ts`):
 
 | Command | What it does |
 | --- | --- |
@@ -295,7 +295,7 @@ focuses it). Commands, all called from the page (`../src/lib/desktop.ts`):
 | `set_kiosk_locked` | The station page reports its lock state; while locked the window refuses to close (Alt+F4, Ctrl+W). Quitting the whole app (Cmd+Q) is not intercepted. |
 | `exit_kiosk` | The page closes the station once it is unlocked. |
 
-The PIN, the idle timeout and the scanner logic live in the page (ADR-0024, `../src/lib/kiosk-lock.ts`,
+The PIN, the idle timeout and the scanner logic live in the page (ADR-0024, `../src/functions/kiosk-lock.ts`,
 `scanner.ts`); Rust never sees a PIN. `desktop_ready` answers only the `main` window, so the extra
 windows don't take the links waiting for it. In a browser the same station is a page with a
 Fullscreen button.
@@ -305,8 +305,8 @@ end each code with Enter (or Tab) and with no prefix or suffix characters.
 
 ## Files and printing (3D.8)
 
-`src/files.rs`, page side `../src/lib/desktop.ts` (`saveFileNative`, `printPage`) and
-`../src/lib/save-file.ts`:
+`src/files.rs`, page side `../src/functions/desktop.ts` (`saveFileNative`, `printPage`) and
+`../src/functions/save-file.ts`:
 
 - `desktop_save_file` — raw request body = the file's bytes, header `x-filename` = the suggested name
   (percent-encoded). Opens the save dialog (extension filter), writes to the chosen path only, answers
@@ -320,7 +320,7 @@ directly.
 
 ## Silent printing (3D.16)
 
-`src/printing.rs`, page side `../src/lib/printing.ts` (`printDocument`, `listPrinters`) and the
+`src/printing.rs`, page side `../src/functions/printing.ts` (`printDocument`, `listPrinters`) and the
 desktop-only "Printers on this computer" rows in Preferences (`../src/components/platform/printer-preferences.tsx`):
 
 - `desktop_printers` — the spooler's printers and the system default.
@@ -347,7 +347,7 @@ the shell refuses both from the `kiosk` window whatever a capability says, and w
 locked the schedule window is not opened for anyone (menu, Dock, another window). The shell's navigation
 guard for the station (`allow_kiosk_navigation`) sees document loads only, not the page's own route
 changes: the station page's route guard is the other half of the confinement;
-`scripts/desktop-capabilities.test.mjs` fails on a command that is not listed and granted; every other plugin is
+`scripts/__tests__/desktop-capabilities.test.mjs` fails on a command that is not listed and granted; every other plugin is
 driven from Rust and is not granted to any webview. `build.rs` lists the app commands: once one is
 listed, Tauri refuses any app command a capability does not grant, so **every** command in
 `generate_handler!` must be in `build.rs` and in the capability of the window that calls it. A new window gets

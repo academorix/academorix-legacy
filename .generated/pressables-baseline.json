@@ -87,7 +87,7 @@
   },
   "anchor": {
     "apps/console/src/app/root.tsx": 1,
-    "apps/console/src/components/config-gate.tsx": 2,
+    "apps/console/src/components/config-gate/config-gate.tsx": 2,
     "apps/console/src/components/dashboard/apps/apps-page.tsx": 2,
     "apps/console/src/components/dashboard/apps/get-apps.tsx": 3,
     "apps/console/src/components/dashboard/athletes/guardian-360.tsx": 2,

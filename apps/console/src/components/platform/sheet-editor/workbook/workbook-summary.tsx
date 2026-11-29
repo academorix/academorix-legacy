@@ -1,6 +1,6 @@
 import { parseCsv } from "@academorix/domain";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AttentionChip, LifecycleChip } from "../../status";
 import { SummaryTable } from "../../summary-table";

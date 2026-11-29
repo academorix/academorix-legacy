@@ -3,7 +3,7 @@ import { useEffect, useRef, type FormEvent } from "react";
 
 import { OtpField } from "@/components/auth/otp-field";
 import type { CodeStatus } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { StepCard } from "./parts";
 

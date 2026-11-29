@@ -3,7 +3,7 @@ import type { AiPermissionId, AiPermissionPreset } from "@academorix/domain";
 
 /*
  * The Permissions tab's pure parts (plan ai-full-scope §14), free of runtime imports so
- * scripts/sidekick.test.mjs can load them directly. Nothing here decides what the AI may do:
+ * scripts/__tests__/sidekick.test.mjs can load them directly. Nothing here decides what the AI may do:
  * the rows, counts and locks are the server's answer; this only filters what is shown.
  */
 

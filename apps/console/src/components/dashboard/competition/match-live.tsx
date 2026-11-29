@@ -6,11 +6,11 @@ import { Link, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/platform/empty-state";
 import { PageState } from "@/components/platform/page-states";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate, formatTime } from "../format";
 import { PageShell } from "../layout";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 import { MapSurface } from "../map";
 import { useMatchRecorder } from "./match-panel-actions";
 import { MatchPanelLog } from "./match-panel-log";

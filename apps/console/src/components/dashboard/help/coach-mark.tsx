@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { guideAttrs } from "@/components/platform/guide-anchor";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { GuideBubble } from "@/walkthroughs/guide-player";
 import { Mark } from "@/components/platform/mark";
 

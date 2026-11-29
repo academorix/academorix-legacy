@@ -432,7 +432,7 @@ patchedDependencies:
 
 # @refinedev/react-router 2.0.4 (the newest release) asks for react-router ^7, the console runs the catalog's 8
 # (ACA-2381). The binding uses only Navigate, UNSAFE_NavigationContext, useNavigate, useLocation, useParams,
-# matchPath and Link, all unchanged in 8; apps/console/src/components/dashboard/refine/router-binding.test.ts
+# matchPath and Link, all unchanged in 8; apps/console/src/components/dashboard/refine/__tests__/router-binding.test.ts
 # pins that surface (imports, parse with params and the matchPath fallback, Link, go / back), so a router or
 # Refine upgrade that breaks it fails there. Drop this rule once Refine publishes a binding that accepts 8.
 peerDependencyRules:

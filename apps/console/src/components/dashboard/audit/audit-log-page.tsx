@@ -12,7 +12,7 @@ import { ArrowsRotateRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { KpiStrip, KpiStripSkeleton } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
@@ -31,7 +31,7 @@ import {
   roleLabel,
   targetLabel,
 } from "./kit";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * Settings → Audit log (/settings/audit). Every recorded change and sensitive read in

@@ -5,7 +5,7 @@ import { Link, useLocation } from "react-router";
 import { useOpenPageHelp, useRouteHelp } from "@/components/dashboard/help/page-help";
 import { PageTipsBlock, useGetStartedTips } from "@/components/dashboard/help/page-tips";
 import { AppBanner, appTipDue } from "@/components/dashboard/apps/get-apps";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useStories } from "../story-host";
 import { hasPageHelp } from "./page-help";

@@ -10,7 +10,7 @@ import { useLocation } from "react-router";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { StudioLinkTabs } from "../studio-link-tabs";
 import { useStudioEditorSheet } from "../studio-page";

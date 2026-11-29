@@ -4,7 +4,7 @@ import { Button, Label, Slider, Switch } from "@heroui/react";
 import { DropZone } from "@heroui-pro/react/drop-zone";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { MetreField } from "./fields";
 import type { CalibrationPoints, Underlay } from "./types";

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useWorkSurface, type WorkSurfaceOptions } from "@/components/platform/shell/work-surface";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { useMediaQuery } from "../crud";
 

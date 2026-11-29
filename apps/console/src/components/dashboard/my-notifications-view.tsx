@@ -17,8 +17,8 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { AudienceNote } from "@/components/platform/audience-note";
 import { OPEN_ACCOUNT_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
-import { useCanOpen } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { PageShell } from "./layout";
 import { useCategoryOffered } from "./notifications/labels";

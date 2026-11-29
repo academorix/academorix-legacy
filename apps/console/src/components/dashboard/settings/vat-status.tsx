@@ -24,7 +24,7 @@ import { Link } from "react-router";
 import { Notice } from "@/components/platform/notice";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { RadioCard } from "@/components/onboarding/journey-shared";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Field } from "../crud/resource-form";
 import { formatDate } from "../format";

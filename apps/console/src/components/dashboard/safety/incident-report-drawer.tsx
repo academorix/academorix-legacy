@@ -7,7 +7,7 @@ import { fullName, type IncidentKind } from "@academorix/domain";
 import { CircleInfo } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { Bound } from "../commerce/kit";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";

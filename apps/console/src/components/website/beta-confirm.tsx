@@ -1,6 +1,6 @@
 import type { SiteLocale } from "@academorix/domain";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { NATIVE_LANGUAGE } from "./fields";
 import { useLanguageName } from "./language-switch";

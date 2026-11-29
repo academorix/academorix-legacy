@@ -1,6 +1,6 @@
 import { useAcademyAiCredits } from "@academorix/api/react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { formatNumber } from "../format";
 import { SettingsRow } from "./kit";

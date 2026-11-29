@@ -2,7 +2,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { DisclosureSection, MultiChoiceCards } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { chosenAges } from "./sport-open";
 

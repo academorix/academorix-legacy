@@ -3,7 +3,7 @@ import type { StaffTitle } from "@academorix/domain";
 import { CircleCheck, CircleInfo, CircleXmark, Clock } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { ChipTone } from "../tone-chip";
 

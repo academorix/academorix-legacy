@@ -21,10 +21,10 @@ import {
   settingsHref,
   useSettingsFlags,
 } from "@/components/dashboard/settings/registry";
-import { useCanOpen } from "@/lib/access";
-import { useConsoleSession } from "@/lib/console-session";
-import { useLabel, useT } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
+import { useCanOpen } from "@/functions/access";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useLabel, useT } from "@/components/i18n/i18n";
+import { useTheme } from "@/components/theme/theme";
 
 import { OPEN_HELP_EVENT, openJobs } from "../events";
 import { IMPORT_LINKS, JOBS_LINK, SETTINGS_SUBPAGE_LINKS } from "./quick-links";

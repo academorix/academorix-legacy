@@ -2,7 +2,7 @@ import type { EventSummary } from "@academorix/api";
 import { useTenantContext } from "@academorix/api/react";
 import { MapPin } from "@gravity-ui/icons";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { eventKindLabel, formatTimeRange } from "./format";
 import { ProgrammeTab } from "./programme";

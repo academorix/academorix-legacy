@@ -5,7 +5,7 @@ import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
 import { Link } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";

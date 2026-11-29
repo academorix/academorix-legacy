@@ -3,7 +3,7 @@ import { Clock, Play } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AudienceLabel, Author } from "./kit";
 import { canPlayNatively } from "./playback";

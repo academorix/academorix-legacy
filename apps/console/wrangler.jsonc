@@ -38,10 +38,10 @@
   // (every sign-in screen) and the retired `app.` (kept only to 301 to `console.`,
   // worker/hosts.ts appHostRedirect) are Custom Domains of this Worker.
   // The base domain of the host map (worker/hosts.ts): `<slug>.`, `app.`, `auth.`, `console.`, `go.`.
-  // Must match the build's VITE_CONSOLE_APEX (src/lib/workspace-host.ts).
+  // Must match the build's VITE_CONSOLE_APEX (src/functions/workspace-host.ts).
   // API_ORIGIN: the API academy custom domains proxy to at `/api` (worker/custom-host.ts; not a secret).
   // Production never sets DEV_TOOLS_PROXY, CF_ACCESS_TEAM_DOMAIN or CF_ACCESS_AUD, and no env here
-  // sets CF_ACCESS_AUD at all (scripts/dev-tools-proxy.test.mjs).
+  // sets CF_ACCESS_AUD at all (scripts/__tests__/dev-tools-proxy.test.mjs).
   "vars": { "APEX": "academorix.com", "API_ORIGIN": "https://api.academorix.com" },
   "routes": [
     { "pattern": "app.academorix.com", "custom_domain": true },
@@ -73,7 +73,7 @@
       // staging.console.academorix.com (CTO / Idris, 27 Nov). CF_ACCESS_AUD is never in this file:
       // packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh reads it from Infisical /ci (staging) and passes it as
       // `--var CF_ACCESS_AUD:…` at deploy time (CTO, 27 Nov). Missing, empty or __unset__ = every
-      // such call refused (scripts/dev-tools-proxy.test.mjs).
+      // such call refused (scripts/__tests__/dev-tools-proxy.test.mjs).
       "vars": {
         "APEX": "",
         "API_ORIGIN": "https://staging.api.academorix.com",

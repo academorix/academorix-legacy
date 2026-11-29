@@ -11,11 +11,11 @@ import { AcademyStep } from "@/components/signup/academy-step";
 import { SignupProgress, SignupShell, type SignupStepId } from "@/components/signup/signup-shell";
 import { readPending, writePending, type PendingSignup } from "@/components/signup/pending";
 import { VerifyStep } from "@/components/signup/verify-step";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { INVITE_PATH, pendingInvite, rememberInvite } from "@/lib/invite-flow";
-import { landingUrl } from "@/lib/landing";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
+import { INVITE_PATH, pendingInvite, rememberInvite } from "@/functions/invite-flow";
+import { landingUrl } from "@/functions/landing";
 
 /*
  * /sign-up — self-serve sign-up: a 15-day free trial with every Pro feature and no card

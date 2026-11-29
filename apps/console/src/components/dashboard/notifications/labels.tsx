@@ -13,9 +13,9 @@ import {
 import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 
-import { moduleOn } from "@/lib/config";
-import { useI18n } from "@/lib/i18n";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { moduleOn } from "@/functions/config";
+import { useI18n } from "@/components/i18n/i18n";
+import { useLiveModulesVersion } from "@/functions/remote-config";
 
 import { plainPreview } from "./plain-preview";
 

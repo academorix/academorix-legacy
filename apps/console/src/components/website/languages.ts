@@ -9,7 +9,7 @@ import { SITE_LOCALES, SITE_LOCALE_INFO, type SiteLocale } from "@academorix/dom
  *
  * The facts are the domain's one table (`SITE_LOCALE_INFO`, `site-locales.ts`); this file adds only
  * the short mark and the editor's helpers, so no second list exists. Runs under node (the test
- * `scripts/website-languages.test.mjs`). A code the table does not know is shown as its code, left
+ * `scripts/__tests__/website-languages.test.mjs`). A code the table does not know is shown as its code, left
  * to right.
  */
 

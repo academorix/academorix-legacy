@@ -9,8 +9,8 @@ import { PoweredBy } from "@/components/appearance/powered-by";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { useMediaQuery } from "@/components/dashboard/crud";
 import { PHONE_QUERY } from "@/components/dashboard/drawer";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { useAccountEvents } from "../../settings-window/account-events";
 import { PhoneSheet } from "../phone-sheet";

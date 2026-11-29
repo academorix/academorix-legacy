@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { RoleAvatar } from "../role-avatar";

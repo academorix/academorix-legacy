@@ -9,8 +9,8 @@ import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
 import { ListCutNote } from "@/components/platform/list-cut";
-import { useT } from "@/lib/i18n";
-import { pathEnabled } from "@/lib/modules";
+import { useT } from "@/components/i18n/i18n";
+import { pathEnabled } from "@/functions/modules";
 
 import { formatDate } from "../format";
 import { InvoiceChip } from "../status";

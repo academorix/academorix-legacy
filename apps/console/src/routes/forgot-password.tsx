@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation } from "react-router";
 
 import { SignupShell } from "@/components/signup/signup-shell";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { authErrors } from "@/components/auth/field-errors";
 
 /*

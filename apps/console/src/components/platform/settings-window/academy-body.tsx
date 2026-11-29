@@ -8,7 +8,7 @@ import { navItemById } from "@/components/dashboard/nav";
 import { settingsHref, settingsItem } from "@/components/dashboard/settings/registry";
 import { useSettingsScope } from "@/components/dashboard/settings/scope";
 import { FormSkeleton } from "@/components/dashboard/ui";
-import { useI18n, useLabel } from "@/lib/i18n";
+import { useI18n, useLabel } from "@/components/i18n/i18n";
 
 import { SettingsBannerSlot } from "./banner-slot";
 import type { VisiblePage } from "./model";

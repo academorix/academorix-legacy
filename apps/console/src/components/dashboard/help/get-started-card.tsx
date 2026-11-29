@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
-import { useDeferredCatalog, useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
 
 import { useOpenPageHelp, useRouteHelp } from "./page-help";
 import { howToKey, PAGE_HELP } from "./registry";

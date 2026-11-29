@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { tierFrame } from "@academorix/brand/card-frames";
 import { tierHasSheen, TIERS } from "@academorix/domain";
 import { useId } from "react";

@@ -26,7 +26,7 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EnumCombobox } from "../../pickers";
 import { useCapabilityUnlocked } from "../../settings/connectors/use-integration-states";
@@ -44,7 +44,7 @@ import type { CampaignCheck, CheckLevel } from "./validation";
 import { ClockField } from "@/components/platform/clock-field";
 import { DayField } from "@/components/platform/day-field";
 import { Notice } from "@/components/platform";
-import { useNow } from "@/lib/use-now";
+import { useNow } from "@/hooks/use-now";
 
 /*
  * The wizard's steps (2.1): Audience (saved or inline filters, live counts — 2.2), Channels

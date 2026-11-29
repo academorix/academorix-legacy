@@ -1,7 +1,7 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useCan } from "@academorix/tenancy";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { StaffTransferInboxPanel } from "./staff-transfer-inbox";
 

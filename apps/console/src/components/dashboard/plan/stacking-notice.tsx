@@ -9,7 +9,7 @@ import {
 import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform/notice";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Stacking governance on Settings > Plan (P23, ACA-769): when a higher self-serve plan includes

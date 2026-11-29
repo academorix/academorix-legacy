@@ -5,7 +5,7 @@ import { fullName, isEmail } from "@academorix/domain";
 import { useMemo } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 

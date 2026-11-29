@@ -1,5 +1,5 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { AdminSportRow } from "@academorix/api";
 import { TERMINOLOGY_KEYS, type SportKey, type Terminology } from "@academorix/domain";
 import { ArrowLeft, Pencil } from "@gravity-ui/icons";

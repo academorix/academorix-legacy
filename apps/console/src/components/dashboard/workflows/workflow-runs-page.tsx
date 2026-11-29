@@ -17,7 +17,7 @@ import { Button, Chip, Switch, Tabs } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { formatWhen } from "../audit/kit";
 import {

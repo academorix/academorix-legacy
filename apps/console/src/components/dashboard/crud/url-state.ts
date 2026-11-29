@@ -1,7 +1,7 @@
 /*
  * A table's view in the address bar (launch feedback #44 / #55): search, filters, sort and page,
  * so a filtered list is shareable and Back undoes a filter. Only the first table on a page owns
- * the URL (`claimUrl`); others keep their state in memory. Pure: `scripts/table-url-state.test.mjs`.
+ * the URL (`claimUrl`); others keep their state in memory. Pure: `scripts/__tests__/table-url-state.test.mjs`.
  *
  *   ?q=ahmed&f.status=active&f.team=tm_1&sort=name.asc&page=2
  */

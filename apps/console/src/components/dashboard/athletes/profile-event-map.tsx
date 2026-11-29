@@ -7,7 +7,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { EventMapSvg } from "@/components/studio/event-map";
 import { profileEventMaps } from "@/components/studio/event-map-model";
 import { SelectInput } from "@/components/studio/studio-kit";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The athlete's shot & event maps on their console profile (ACA-315): dots or a heat map and

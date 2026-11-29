@@ -1,7 +1,7 @@
 import { useTours } from "@academorix/api/react";
 import { useMemo } from "react";
 
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession } from "@/components/console-session/console-session";
 
 import { consoleToursStore } from "./tours-store";
 

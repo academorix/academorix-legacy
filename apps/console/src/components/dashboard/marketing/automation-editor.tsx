@@ -32,7 +32,7 @@ import { Link, useParams } from "react-router";
 import { fieldErrorsOf } from "@/components/platform/errors";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { EnumCombobox } from "../pickers";

@@ -27,7 +27,7 @@ import type {
   Pagination,
 } from "@refinedev/core";
 
-import { activeScope } from "@/lib/tenancy";
+import { activeScope } from "@/components/tenancy/tenancy";
 
 import { mapped } from "./http-error";
 import { filterRowsToScope, scopeIndex } from "./scope-filter";

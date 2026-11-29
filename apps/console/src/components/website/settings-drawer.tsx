@@ -32,7 +32,7 @@ import { formatDate } from "@/components/dashboard/format";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { Notice, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
 import { BetaConfirm } from "./beta-confirm";

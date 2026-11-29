@@ -1,4 +1,4 @@
-import { pendingInvite } from "@/lib/invite-flow";
+import { pendingInvite } from "@/functions/invite-flow";
 
 /*
  * The sign-up in progress (this tab): which address was registered and how, so a reload of

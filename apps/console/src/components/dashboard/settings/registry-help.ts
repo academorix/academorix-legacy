@@ -1,6 +1,6 @@
 /*
  * The settings domain of every registry item (spec 056): it picks the accent colour of the
- * page hero. One entry per id in registry.ts (scripts/settings-registry.test.mjs checks).
+ * page hero. One entry per id in registry.ts (scripts/__tests__/settings-registry.test.mjs checks).
  * Its pictogram is the hero's line illustration (#40); "Learn more" opens the page help drawer.
  */
 

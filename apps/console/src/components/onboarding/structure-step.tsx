@@ -49,7 +49,7 @@ import { useMemo, useState } from "react";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { AiMark } from "@/components/platform/ai-mark";
 import { InlineHelp } from "@/components/platform/inline-help";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { branchRows, payloadDigest } from "./branch-rows";
 import { initiallyOpen } from "./sport-open";

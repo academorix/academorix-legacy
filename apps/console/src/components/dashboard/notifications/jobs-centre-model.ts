@@ -1,7 +1,7 @@
 import type { BackgroundJob } from "@academorix/domain";
 
 /*
- * The jobs centre's rules (V2), plain and tested (scripts/jobs-centre.test.mjs): how the member's
+ * The jobs centre's rules (V2), plain and tested (scripts/__tests__/jobs-centre.test.mjs): how the member's
  * jobs are grouped and ordered, and which actions a job offers. The server decides what is
  * possible (`retryable`, the file, the link); this only reads it.
  */

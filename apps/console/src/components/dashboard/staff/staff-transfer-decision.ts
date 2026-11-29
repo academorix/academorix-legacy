@@ -1,6 +1,6 @@
 import type { StaffTransferView } from "@academorix/api";
 
-import type { useT } from "@/lib/i18n";
+import type { useT } from "@/components/i18n/i18n";
 
 import type { NoteDialogSpec } from "../athletes/note-dialog";
 import { formatDate } from "../format";

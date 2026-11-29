@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { placeActions, useActionRunner, type ActionDef } from "@/components/platform/actions";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DrawerSection } from "../drawer";
 import { EVIDENCE_COST } from "./safeguarding-model";

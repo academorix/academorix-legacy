@@ -20,7 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 import type { StepRenderProps } from "../flows/types";

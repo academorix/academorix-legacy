@@ -24,7 +24,7 @@ import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ErrorNote } from "../ui";
 import { ConfirmDialog, Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { useDiscardSpec } from "../drawer";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SettingsHeaderHostContext, SettingsPageHeader } from "./settings-page-header";
 import { Notice } from "@/components/platform";

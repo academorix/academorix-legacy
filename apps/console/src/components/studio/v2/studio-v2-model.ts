@@ -1,6 +1,6 @@
 /**
  * Coach Studio v2 (plan §13, ADR 0039) as plain data: the mode tabs and panel tabs, where the AI
- * cursor sits while it drafts, the AI tab's step list ("Worked for 6s"). Type-only imports, so `scripts/studio-v2.test.mjs` runs it directly.
+ * cursor sits while it drafts, the AI tab's step list ("Worked for 6s"). Type-only imports, so `scripts/__tests__/studio-v2.test.mjs` runs it directly.
  */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 

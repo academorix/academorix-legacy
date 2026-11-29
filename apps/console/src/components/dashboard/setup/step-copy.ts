@@ -1,6 +1,6 @@
 import type { ReadinessStep } from "@academorix/api";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Words for a server-computed readiness step. The server sends the id, state and count; the

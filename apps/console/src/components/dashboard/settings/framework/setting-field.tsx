@@ -13,10 +13,10 @@ import { Button, Checkbox, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { lazy, Suspense, useState } from "react";
 
-import { PasswordField } from "@/components/password-field";
+import { PasswordField } from "@/components/password-field/password-field";
 import { SettingSwitch } from "@/components/platform/setting-switch";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ConfirmDialog, Field, type FieldValue, type FormField } from "../../crud";
 import { LabelAdornment } from "../../help/field-help";

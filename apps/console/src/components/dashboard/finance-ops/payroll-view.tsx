@@ -37,8 +37,8 @@ import {
 import { Button, Chip } from "@heroui/react";
 import { useState, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { ModuleChip, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
   DrawerFacts,

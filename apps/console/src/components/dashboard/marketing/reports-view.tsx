@@ -5,7 +5,7 @@ import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button, Card, Description, Input, Label, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { Notice, SummaryTable } from "@/components/platform";
 import { isSecondFactorRequired } from "@/components/platform/errors";
 import { notify } from "@/components/platform/notify";

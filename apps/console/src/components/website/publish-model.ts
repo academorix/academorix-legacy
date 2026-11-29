@@ -14,7 +14,7 @@ import { LANGUAGES } from "./languages.ts";
  * EditorSettings, EditorPublish, EditorHistory, EditorStart): texts not translated yet, the change
  * list in words grouped by page, the generated pages' counts, the own-domain add-on line from the
  * price book, and a version compared with what is live. No imports at runtime (types only), so
- * `scripts/website-publish.test.mjs` runs this file directly.
+ * `scripts/__tests__/website-publish.test.mjs` runs this file directly.
  */
 
 // --- texts not translated yet --------------------------------------------------------------------

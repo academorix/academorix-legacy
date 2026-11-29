@@ -1,7 +1,7 @@
 import type { FixtureDetail } from "@academorix/api";
 import { Input, TextField } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { DrawerSection } from "../drawer";
 import { deciderLabel, scorerLabel } from "../sports-labels";
 import { TruncatedName } from "./fixtures-kit";

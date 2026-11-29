@@ -3,7 +3,7 @@ import { sport } from "@academorix/domain";
 import { Chip } from "@heroui/react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /**
  * A meet's team points: one row per entry, ranked by the server (already worked out with the

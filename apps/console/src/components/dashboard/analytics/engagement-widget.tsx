@@ -1,6 +1,6 @@
 import { useEngagementStats } from "@academorix/api/react";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, Panel } from "../ui";
 import { useMetricFormat } from "./format";

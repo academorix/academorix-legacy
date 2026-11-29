@@ -8,10 +8,10 @@ import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
 import { authErrors } from "@/components/auth/field-errors";
 import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-checklist";
-import { PasswordField } from "@/components/password-field";
+import { PasswordField } from "@/components/password-field/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
-import { useI18n } from "@/lib/i18n";
-import { isNetworkFailure } from "@/lib/network-error";
+import { useI18n } from "@/components/i18n/i18n";
+import { isNetworkFailure } from "@/functions/network-error";
 
 /*
  * /reset-password (public): the page the reset email links to — `?token=…`, or

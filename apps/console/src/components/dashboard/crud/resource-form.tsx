@@ -5,7 +5,7 @@ import { FieldControl } from "@academorix/forms/web";
 import { useMemo, useState } from "react";
 
 import { mapFieldErrors, takeFieldErrors } from "@/components/platform/errors";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { WithFieldHelp } from "../help/field-help";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { EnumCombobox, TeamCombobox } from "../pickers";

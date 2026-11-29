@@ -10,7 +10,7 @@ import {
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Footbar status chips — soft, icon + word, so state is never carried by colour alone.

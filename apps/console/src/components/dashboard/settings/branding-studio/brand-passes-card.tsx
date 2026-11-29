@@ -1,7 +1,7 @@
 import { useWalletPasses } from "@academorix/api/react";
 import type { ThemeOutput } from "@academorix/theming";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SettingsCard } from "../kit";
 import type { PreviewMode } from "../branding-editor/preview-frame";

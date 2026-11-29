@@ -11,7 +11,7 @@ import {
   PresenceAvatars,
   participantColour,
 } from "@/components/dashboard/presence/presence-avatars";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { sectionEditors } from "./coedit-model";
 import { useCoeditPeers } from "./coedit-context";

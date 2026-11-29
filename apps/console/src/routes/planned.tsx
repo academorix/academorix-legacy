@@ -1,6 +1,6 @@
 import { StatePage } from "@/components/platform/state-page";
 import { PageHeader } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /** Any console path without a route: every nav item has its own page, so this is a typo or a stale link. */
 export function NotFoundRoute() {

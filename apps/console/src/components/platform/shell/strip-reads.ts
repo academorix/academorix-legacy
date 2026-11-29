@@ -3,7 +3,7 @@ import { usePlanStripReads } from "@/components/dashboard/plan/plan-banner";
 import { useSandboxStripRead } from "@/components/dashboard/sandbox/sandbox-banner";
 import { useFactorStripRead } from "@/components/dashboard/security/factor-gate";
 import { useSupportAccessStripRead } from "@/components/help/academy-notice";
-import { useImpersonationStripRead } from "@/components/impersonation-banner";
+import { useImpersonationStripRead } from "@/components/impersonation-banner/impersonation-banner";
 import { useSampleStripRead } from "@/components/onboarding/sample-banner";
 
 import type { StripReads } from "./strip-model";

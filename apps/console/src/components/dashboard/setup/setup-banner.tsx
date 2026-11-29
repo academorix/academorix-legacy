@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Notice } from "@/components/platform/notice";
 import { StripHold, StripWords } from "@/components/platform/shell/strip-pending";

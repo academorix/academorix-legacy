@@ -14,9 +14,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { notify } from "@/components/platform/notify";
-import { useConsoleSession } from "@/lib/console-session";
-import { useIsTeamScoped } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useIsTeamScoped } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {

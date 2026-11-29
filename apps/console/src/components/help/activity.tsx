@@ -5,7 +5,7 @@ import { EyeSlash } from "@gravity-ui/icons";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 type Format = ReturnType<typeof useI18n>["format"];
 type Translate = ReturnType<typeof useI18n>["t"];

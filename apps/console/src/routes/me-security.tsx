@@ -43,11 +43,14 @@ import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboar
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
-import { PasswordField } from "@/components/password-field";
-import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
-import { isDesktop } from "@/lib/desktop-env";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
+import { PasswordField } from "@/components/password-field/password-field";
+import {
+  useConsoleSession,
+  useOptionalConsoleSession,
+} from "@/components/console-session/console-session";
+import { isDesktop } from "@/functions/desktop-env";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
 import { currentFirst } from "@/components/dashboard/settings-r178/model";

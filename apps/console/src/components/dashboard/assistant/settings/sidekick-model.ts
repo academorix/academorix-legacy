@@ -2,7 +2,7 @@ import type { SidekickTab } from "@academorix/api";
 
 /*
  * The Sidekick's pure parts (plan ai-full-scope §4), kept free of runtime imports so
- * scripts/sidekick.test.mjs can load them directly:
+ * scripts/__tests__/sidekick.test.mjs can load them directly:
  *
  *   visibleTabs        the settings tabs exactly as the server listed them (never a role check)
  *   creditsLine        the line under a reply from the server's `done` numbers

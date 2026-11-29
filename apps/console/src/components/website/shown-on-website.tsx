@@ -4,7 +4,7 @@ import { Globe } from "@gravity-ui/icons";
 
 import { StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 /*
  * "Shown on the website" (plan sites-builder-2026-11-12 §3, review F1; canvas EditorLiveSection

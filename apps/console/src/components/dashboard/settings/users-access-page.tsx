@@ -40,10 +40,10 @@ import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
 
-import { moduleOn } from "@/lib/config";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n, useT } from "@/lib/i18n";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { moduleOn } from "@/functions/config";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n, useT } from "@/components/i18n/i18n";
+import { useLiveModulesVersion } from "@/functions/remote-config";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";

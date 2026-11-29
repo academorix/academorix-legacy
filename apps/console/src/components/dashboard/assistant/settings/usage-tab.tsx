@@ -1,6 +1,6 @@
 import { useMyAiCredits } from "@academorix/api/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AcademyCredits, MyCredits } from "../../settings/ai-credits-card";
 

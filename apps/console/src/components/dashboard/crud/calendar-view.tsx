@@ -7,7 +7,7 @@ import { I18nProvider as AriaI18nProvider } from "react-aria-components";
 
 import { usePreferences } from "@/components/platform";
 import { resolveWeekStart } from "@/components/platform/preferences-model";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ViewSegment } from "../layout";
 import { weekStartLocale } from "../schedule/week-model";

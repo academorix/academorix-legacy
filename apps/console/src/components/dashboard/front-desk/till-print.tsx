@@ -12,7 +12,7 @@ import { PrintHeader, PrintStyles } from "../reports/kit";
 import { ErrorNote, Panel } from "../ui";
 import { timeOf } from "./kit";
 import { zReportLines, type ZLineKey } from "./till-model";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 /*
  * Printable till receipt and Z-report (row 12.30, plan §50 "receipts"). Both print the page

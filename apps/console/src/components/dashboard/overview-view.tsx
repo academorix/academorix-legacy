@@ -5,9 +5,9 @@ import { useSearchParams } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
-import { useHolds, useIsTeamScoped } from "@/lib/access";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
+import { useHolds, useIsTeamScoped } from "@/functions/access";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { AcademyDashboard } from "./analytics/academy-dashboard";
 import { EnrolmentDashboard } from "./analytics/enrolment-dashboard";

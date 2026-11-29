@@ -9,7 +9,7 @@ import { AiAction } from "@/components/platform/ai-action";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { AiMark } from "@/components/platform/ai-mark";
 import { AiThinking } from "@/components/platform/ai-thinking";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { DESCRIPTION_MAX, draftReplacesDrawing, draftView, type DraftRow } from "./describe-model";
 import { useKindLabel } from "./kind-label";

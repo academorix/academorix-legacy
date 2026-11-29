@@ -16,7 +16,7 @@ import {
   WorkSurfaceToolbar,
   type FilterOption,
 } from "@/components/platform/work-surface";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EditorSegment } from "./editor-bits";
 import { LanguageSwitch } from "./language-switch";

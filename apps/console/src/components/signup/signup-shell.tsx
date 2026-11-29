@@ -3,7 +3,7 @@ import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 import { AuthFrame, type AuthFrameContext } from "@/components/auth/auth-frame";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * The sign-up page's frame: the Auth Frame (spec 044 — two columns on desktop with the offer

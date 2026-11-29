@@ -2,7 +2,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import en from "virtual:catalog-part/website/en";
 import { use, useCallback } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The widget screens' words: `console.website.widgets.*`, a part of the Website editor's lazy

@@ -1,6 +1,6 @@
 /*
  * Academorix Pay, how a state is worded and coloured (backlog S6, S7, S8). Pure and display only:
- * nothing here decides what may be done, charged or paid. `scripts/pay-model.test.mjs` runs it.
+ * nothing here decides what may be done, charged or paid. `scripts/__tests__/pay-model.test.mjs` runs it.
  * Icons are named, not imported, so the file has no UI dependency; the screens map the names.
  */
 

@@ -1,7 +1,7 @@
 import { useReadiness } from "@academorix/api/react";
 import { roleCan } from "@academorix/iam";
 
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession } from "@/components/console-session/console-session";
 
 import { setupProgress, nextStep, showSetupMode } from "./setup-model";
 

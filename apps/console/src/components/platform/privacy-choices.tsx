@@ -2,7 +2,7 @@ import { useConsent } from "@academorix/analytics/react";
 import { Button, Description, Label, Switch } from "@heroui/react";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Privacy choices as a view of the account drawer (UX backlog B4), replacing the floating consent

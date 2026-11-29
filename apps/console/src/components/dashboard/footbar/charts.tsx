@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { useState } from "react";
 
 import { InlineDisclosure } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatShortDate, formatTime } from "../format";
 import { formatDuration } from "./units";

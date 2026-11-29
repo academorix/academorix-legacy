@@ -1,6 +1,6 @@
 import { InputOTP, Label } from "@heroui/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import {
   CODE_BEAT_MS,
   CODE_CELL_MS,

@@ -10,7 +10,7 @@ import {
 import { ArrowsRotateRight } from "@gravity-ui/icons";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { PageState } from "@/components/platform/page-states";
 import { KpiStrip } from "../../analytics/kpi-strip";

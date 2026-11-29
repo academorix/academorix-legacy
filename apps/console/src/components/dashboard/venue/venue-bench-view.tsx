@@ -61,7 +61,7 @@ import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useUrlView, ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { floorAfterChoice } from "./live/live-state";
 import { useStored } from "./live/use-stored";

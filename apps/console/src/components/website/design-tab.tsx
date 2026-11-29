@@ -10,7 +10,7 @@ import { CircleInfo, LayoutHeaderCellsLarge } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
 import { ModePreview, Notice, StatusChip } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { TypePairingPicker } from "./editor-extras-type";
 import { PictureChoice, Toggle } from "./fields";

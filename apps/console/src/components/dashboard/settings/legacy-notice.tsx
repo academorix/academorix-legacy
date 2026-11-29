@@ -1,7 +1,7 @@
 import { useDismissals, useSettingsValues } from "@academorix/api/react";
 import { useCan } from "@refinedev/core";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { legacyNoticeId, legacySalesValues, type LegacyValue } from "./framework/legacy-values";
 import { useSettingsScope } from "./scope";

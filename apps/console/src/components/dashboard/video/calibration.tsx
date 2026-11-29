@@ -11,7 +11,7 @@ import { Button, Chip } from "@heroui/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { ViewSegment } from "../layout";

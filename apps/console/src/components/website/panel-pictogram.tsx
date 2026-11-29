@@ -2,7 +2,7 @@ import { SITE_PICTOGRAMS, type SitePictogram } from "@academorix/domain";
 
 import { EntityCombobox } from "@/components/dashboard/pickers";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * A highlight's pictogram (canvas SiteSectionsText "Features, with pictograms"): one of the

@@ -3,7 +3,7 @@ import en from "@academorix/i18n/locales/en.json";
 import { kindOf } from "@academorix/venue";
 import { useCallback } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The name of a space kind in the person's language. The library's own label (English, in the package) is the

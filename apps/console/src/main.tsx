@@ -1,6 +1,6 @@
 // ACA-2144: FIRST, before the router, analytics or error reporting read the address, an invite
 // link's code is taken out of the address bar and held in memory (lib/invite-flow.ts).
-import "./lib/invite-capture";
+import "./functions/invite-capture";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";
@@ -30,7 +30,7 @@ import "@fontsource-variable/vazirmatn/wght.css";
 import "@fontsource-variable/noto-sans-devanagari/wght.css";
 import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "@fontsource-variable/noto-sans-malayalam/wght.css";
-import "./styles.css";
+import "./styles/styles.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -38,13 +38,13 @@ import { RouterProvider } from "react-router";
 
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
-import { installBackend } from "./lib/api";
-import { installDesktopFeel } from "./lib/desktop-feel";
-import { initErrorReporting } from "./lib/error-reporting";
-import { installIdentity } from "./lib/identity";
-import { captureInstallPrompt } from "./lib/install-prompt";
-import { reloadOnStaleChunk } from "./lib/stale-chunk";
-import { dropRetiredKeys } from "./lib/storage-housekeeping";
+import { installBackend } from "./functions/api";
+import { installDesktopFeel } from "./functions/desktop-feel";
+import { initErrorReporting } from "./functions/error-reporting";
+import { installIdentity } from "./functions/identity";
+import { captureInstallPrompt } from "./functions/install-prompt";
+import { reloadOnStaleChunk } from "./functions/stale-chunk";
+import { dropRetiredKeys } from "./functions/storage-housekeeping";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {

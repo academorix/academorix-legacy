@@ -27,7 +27,7 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
 import { SelectedMark } from "@/components/platform/selected-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
 import { NewsStatusChip, newsTime, useStatusWord } from "./news-words";

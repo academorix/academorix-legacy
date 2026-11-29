@@ -15,7 +15,7 @@ import { useNavigate } from "react-router";
 import { ExternalLink } from "@/components/platform/external-link";
 import { PageState } from "@/components/platform/page-states";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SettingsCard } from "../kit";
 import {

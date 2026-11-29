@@ -42,9 +42,9 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
-import { moduleOn } from "@/lib/config";
-import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
-import { useT } from "@/lib/i18n";
+import { moduleOn } from "@/functions/config";
+import { useHiddenDocumentTypes } from "@/hooks/use-hidden-document-types";
+import { useT } from "@/components/i18n/i18n";
 
 import type { FieldValue } from "../crud";
 import { useStackedOverlay } from "../drawer";

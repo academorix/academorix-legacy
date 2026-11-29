@@ -1,6 +1,6 @@
 import { AlertDialog, Button } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Live Boards (row 12.11): another Coach deleted an element this Coach was editing. Remote

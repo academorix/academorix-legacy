@@ -4,7 +4,7 @@ import { Envelope } from "@gravity-ui/icons";
 
 import { PageState } from "@/components/platform/page-states";
 import { Notice } from "@/components/platform/notice";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * What the next email of a schedule would hold (R1-76), for its first recipient: the report, its

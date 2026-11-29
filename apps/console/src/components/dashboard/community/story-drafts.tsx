@@ -24,7 +24,7 @@ import { useState } from "react";
 import { notify } from "@/components/platform";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate } from "../format";
 import { PageShell } from "../layout";

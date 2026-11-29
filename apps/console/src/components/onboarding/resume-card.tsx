@@ -6,7 +6,7 @@ import { Link } from "react-router";
 
 import { resumeRead, type FirstRunCard } from "@/components/dashboard/studio/first-run-model";
 import { FillMeter } from "@/components/platform/fill-meter";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SECURITY_ROUTES } from "./integrations";
 

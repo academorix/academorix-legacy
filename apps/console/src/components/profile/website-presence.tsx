@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ErrorState, notify } from "@/components/platform";
 import { Panel, RowsSkeleton } from "@/components/dashboard/ui";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * My profile › The academy website (sites revamp, content contract §4): the staff member's own

@@ -61,7 +61,7 @@ export function toTrie(catalog: Readonly<Record<string, unknown>>): TrieCatalog 
 
 /**
  * The decoder the module runs (plain JS: it is inlined into the bundle as text). `fromTrie` below is
- * its twin in TypeScript; scripts/catalog-trie.test.mjs checks the two agree on every catalogue.
+ * its twin in TypeScript; scripts/__tests__/catalog-trie.test.mjs checks the two agree on every catalogue.
  */
 const FROM_TRIE =
   '(t, x) => { const o = {}; const walk = (n, p) => { for (const k of Object.keys(n)) { const v = n[k]; if (typeof v === "string") o[k === "" ? p.slice(0, -1) : p + k] = v; else walk(v, p + k + "."); } }; walk(t, ""); return Object.assign(o, x); }';

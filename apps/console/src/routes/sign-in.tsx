@@ -54,34 +54,42 @@ import {
 } from "@/components/auth/sign-in/realm-steps";
 import { notify } from "@/components/platform/notify";
 import type { CodeStatus } from "@/components/platform";
-import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
-import { isDesktop } from "@/lib/desktop-env";
-import { academyThemeInput } from "@/lib/academy-theme";
-import { useAuthAcademy } from "@/lib/auth-branding";
-import { useAuthRealm } from "@/lib/auth-realm";
-import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
-import { holdsConsoleSession, takeSignedOutNote } from "@/lib/session-status";
-import { useTheme } from "@/lib/theme";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
-import { isNetworkFailure } from "@/lib/network-error";
-import { pendingInvite } from "@/lib/invite-flow";
-import { markUaePassSession } from "@/lib/uae-pass-session";
+import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/functions/kiosk-guard";
+import { isDesktop } from "@/functions/desktop-env";
+import { academyThemeInput } from "@/functions/academy-theme";
+import { useAuthAcademy } from "@/functions/auth-branding";
+import { useAuthRealm } from "@/functions/auth-realm";
+import {
+  safeNext,
+  useConsoleSession,
+  type ConsoleSignIn,
+} from "@/components/console-session/console-session";
+import { holdsConsoleSession, takeSignedOutNote } from "@/functions/session-status";
+import { useTheme } from "@/components/theme/theme";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile";
+import { isNetworkFailure } from "@/functions/network-error";
+import { pendingInvite } from "@/functions/invite-flow";
+import { markUaePassSession } from "@/functions/uae-pass-session";
 import {
   encodeSsoNote,
   helpCentreUrl,
   narrowLookup,
   orgSsoRefusal,
   SSO_NOTE_KEY,
-} from "@/lib/sign-in-realm";
-import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
+} from "@/functions/sign-in-realm";
+import {
+  lookupWorkspaces,
+  markWorkspaceActive,
+  type Workspace,
+} from "@/functions/workspace-directory";
 import {
   afterSignInUrl,
   CONSOLE_APEX,
   currentCustomDomainHint,
   currentWorkspaceHint,
-} from "@/lib/workspace-host";
+} from "@/functions/workspace-host";
 import { authHost } from "../../worker/hosts";
 import { TurnstileField } from "@/components/signup/turnstile-field";
 
@@ -93,7 +101,7 @@ const DesktopBrowserSignIn = __DESKTOP__
 // Dev tools (development, staging and preview builds; never production): the seed accounts'
 // drawer. The import sits behind `__DEV_TOOLS__`, which vite.config.ts defines as `false` in a
 // production build, so that bundle holds neither the drawer nor its strings
-// (`scripts/dev-tools-guard.test.mjs`, `scripts/no-dev-tools-in-prod.mjs`).
+// (`scripts/__tests__/dev-tools-guard.test.mjs`, `scripts/no-dev-tools-in-prod.mjs`).
 const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-drawer")) : null;
 
 /*

@@ -6,10 +6,10 @@ import type { ReactNode } from "react";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
-import { PasswordField } from "@/components/password-field";
+import { PasswordField } from "@/components/password-field/password-field";
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import type { Workspace } from "@/lib/workspace-directory";
+import { useT } from "@/components/i18n/i18n";
+import type { Workspace } from "@/functions/workspace-directory";
 
 import type { Chosen, MethodPlan } from "./model";
 import { OrDivider, StepCard } from "./parts";

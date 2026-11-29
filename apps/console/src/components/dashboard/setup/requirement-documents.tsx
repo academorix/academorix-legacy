@@ -21,7 +21,7 @@ import { Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { recordRouteGate } from "../crud/record-route";
 import { Field } from "../crud/resource-form";

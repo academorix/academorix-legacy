@@ -17,8 +17,8 @@ import { Link } from "react-router";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
-import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useT } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { SessionReportsPanel } from "../analytics/session-reports";
 import { Pill, useCommerceToasts } from "../commerce/kit";

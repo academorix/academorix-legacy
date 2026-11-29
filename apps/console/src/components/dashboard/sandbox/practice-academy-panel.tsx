@@ -12,7 +12,7 @@ import {
   useActionRunner,
   type ActionDef,
 } from "@/components/platform/actions";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { COPY_NEVER, COPY_PARTS } from "./practice-model";

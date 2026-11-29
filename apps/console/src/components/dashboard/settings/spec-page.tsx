@@ -3,12 +3,12 @@ import { buttonVariants } from "@heroui/react";
 import { useMemo } from "react";
 import { Link, Outlet, useParams } from "react-router";
 
-import { useCanOpen } from "@/lib/access";
-import { APP_ENV, moduleOn } from "@/lib/config";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
-import { pathEnabled } from "@/lib/modules";
-import { useLiveModulesVersion } from "@/lib/remote-config";
+import { useCanOpen } from "@/functions/access";
+import { APP_ENV, moduleOn } from "@/functions/config";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
+import { pathEnabled } from "@/functions/modules";
+import { useLiveModulesVersion } from "@/functions/remote-config";
 
 import { hasCapability, type SettingsValues } from "@academorix/api";
 import { useLoadedMemberConfig } from "@academorix/api/react";

@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 export { EXCEPTION_LIST_CAP, INVOICE_LIST_CAP, listCut } from "./list-cut-model";
 

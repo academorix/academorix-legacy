@@ -94,7 +94,7 @@ test("the files whose role is the glass itself pass; the same text elsewhere fai
   assert.equal(found("apps/landing/src/styles/land/other.css", recipe).length, 1);
   const utility = `@utility glass { backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); }`;
   assert.deepEqual(found("packages/figentra/theming/css/roles.css", utility), []);
-  assert.equal(found("apps/console/src/styles.css", utility).length, 1);
+  assert.equal(found("apps/console/src/styles/styles.css", utility).length, 1);
 });
 
 test("comments and look-alike names are not findings", () => {

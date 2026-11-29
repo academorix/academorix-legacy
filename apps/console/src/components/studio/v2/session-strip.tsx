@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { phaseWord } from "../studio-words";
 import type { DraftBlock } from "./use-ai-drafts";

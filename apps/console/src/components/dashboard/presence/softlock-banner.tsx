@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { RoomView } from "@academorix/collaboration";
 import { Button } from "@heroui/react";
 import { PencilToSquare, ArrowRotateRight } from "@gravity-ui/icons";

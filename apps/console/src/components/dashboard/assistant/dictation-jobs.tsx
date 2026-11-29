@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { notify } from "@/components/platform/notify";
 import { LifecycleChip, type Lifecycle } from "@/components/platform/status";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import {
   dictationJobsRunning,

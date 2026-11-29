@@ -1,5 +1,5 @@
 /*
- * The guide player's rules (plan ai-full-scope §15), pure so `scripts/guide-player.test.mjs` runs
+ * The guide player's rules (plan ai-full-scope §15), pure so `scripts/__tests__/guide-player.test.mjs` runs
  * them. One player for the welcome tour, the section stories, coach marks and AI guides:
  *
  * - steps move with Back / Next / Later; arrow keys follow reading order (mirrored in RTL);

@@ -29,7 +29,7 @@ import {
 } from "@academorix/domain";
 import { useCan, useTenant } from "@academorix/tenancy";
 
-import { moduleOn } from "@/lib/config";
+import { moduleOn } from "@/functions/config";
 import {
   Archive,
   ArrowRightArrowLeft,
@@ -50,8 +50,8 @@ import { Link, Outlet, useNavigate, useParams } from "react-router";
 
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
-import { useIsTeamScoped } from "@/lib/access";
-import { useT } from "@/lib/i18n";
+import { useIsTeamScoped } from "@/functions/access";
+import { useT } from "@/components/i18n/i18n";
 
 import { useAssistantContext } from "../assistant";
 import { athleteEditPatch } from "./edit-patch";

@@ -3,7 +3,7 @@ import { CircleExclamation } from "@gravity-ui/icons";
 import { Description, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The Google Search Console code of the site (the Website settings' Search and sharing, whole site

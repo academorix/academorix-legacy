@@ -9,10 +9,10 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
-import { useCanOpen } from "@/lib/access";
-import { useConsoleSession } from "@/lib/console-session";
-import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";
-import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { WorkspaceHintSwitch } from "@/components/workspace-hint-switch/workspace-hint-switch";
+import { TenantLabels, useI18n, useLabel, useT } from "@/components/i18n/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
 import {
@@ -44,10 +44,13 @@ import {
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import { useSupportChat } from "@/lib/support-chat";
+import { useSupportChat } from "@/functions/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
-import { ImpersonationBanner, SupportSessionWatch } from "@/components/impersonation-banner";
+import {
+  ImpersonationBanner,
+  SupportSessionWatch,
+} from "@/components/impersonation-banner/impersonation-banner";
 
 import { SuspendedGate } from "./plan/academy-suspended";
 import { PlanBanner } from "./plan/plan-banner";

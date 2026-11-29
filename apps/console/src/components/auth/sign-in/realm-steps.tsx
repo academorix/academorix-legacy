@@ -3,8 +3,8 @@ import { Button, Card, FieldError, Input, InputGroup, Label, Link, TextField } f
 import type { RefObject } from "react";
 
 import { ExternalLink, Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import type { RealmView, RealmWays } from "@/lib/sign-in-realm";
+import { useT } from "@/components/i18n/i18n";
+import type { RealmView, RealmWays } from "@/functions/sign-in-realm";
 
 import { OrDivider, StepCard } from "./parts";
 

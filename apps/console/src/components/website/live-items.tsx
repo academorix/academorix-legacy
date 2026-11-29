@@ -41,8 +41,8 @@ import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ErrorNote } from "@/components/dashboard/ui";
 import { StatusChip, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import { usePriceText } from "@/lib/price";
+import { useT } from "@/components/i18n/i18n";
+import { usePriceText } from "@/functions/price";
 
 import { useDrawerWidth } from "./drawer-width";
 import { AllLangText, LangText, ListHead, NATIVE_LANGUAGE } from "./fields";

@@ -67,7 +67,7 @@ import {
   StatusChip,
   notify,
 } from "@/components/platform";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { LangText, PictureChoice } from "./fields";
 import { LanguageSwitch, useLanguageName } from "./language-switch";

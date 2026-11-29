@@ -12,7 +12,7 @@ import { useNavigate } from "react-router";
 
 import { PageHeader } from "@/components/dashboard/ui";
 import { ErrorState, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TeamSwitchesTable, TeamsPublicPreview } from "./team-switches";
 import { siteOrigin } from "./website-model";

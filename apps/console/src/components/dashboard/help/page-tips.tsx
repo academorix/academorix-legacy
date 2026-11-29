@@ -1,7 +1,7 @@
 import { useDismissals } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 
-import { useDeferredCatalog, useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
 
 import { howToKey, PAGE_HELP, type PageHelpId } from "./registry";
 

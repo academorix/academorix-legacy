@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { notify } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * The share image (ACA-712, SEO audit A5): the picture a link preview shows when the site or a

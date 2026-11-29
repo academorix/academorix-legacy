@@ -23,7 +23,7 @@ import {
   runBulk,
   useResource,
 } from "../crud";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { formatLabel, sportLabel } from "../sports-labels";
 import { Entries, Rounds } from "./fixtures-rounds";
 import { Bracket, StandingsTable } from "./fixtures-standings";

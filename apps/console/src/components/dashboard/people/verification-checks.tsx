@@ -24,13 +24,13 @@ import { Link } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { StatusChip } from "@/components/platform/status";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "../settings/kit";
 import { isProviderUnavailable } from "../settings/pay-model";
-import { flowReturnUrl } from "@/lib/return-origin";
+import { flowReturnUrl } from "@/functions/return-origin";
 
 /*
  * Identity checks, the person's side (row 17.6):

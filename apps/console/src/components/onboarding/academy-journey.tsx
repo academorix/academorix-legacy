@@ -86,10 +86,10 @@ import {
   SwatchPicker,
 } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
-import { useI18n } from "@/lib/i18n";
-import { clearMemberCaches } from "@/lib/remote-config";
-import { useTheme, type Theme } from "@/lib/theme";
-import { THEME_DEFS } from "@/lib/theme-defs";
+import { useI18n } from "@/components/i18n/i18n";
+import { clearMemberCaches } from "@/functions/remote-config";
+import { useTheme, type Theme } from "@/components/theme/theme";
+import { THEME_DEFS } from "@/functions/theme-defs";
 
 import { AcademyChip } from "./academy-chip";
 import { payloadDigest } from "./branch-rows";
@@ -117,7 +117,7 @@ import {
 } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { planAnswers, planStepView, type OfferView } from "./plan-offer";
-import { planPrice, serverListPrice } from "@/lib/plan-price";
+import { planPrice, serverListPrice } from "@/functions/plan-price";
 import { ErrorNote } from "../dashboard/ui";
 import { SecurityCards } from "./security-cards";
 import { StructureStep } from "./structure-step";
@@ -426,7 +426,7 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
  */
 function OfferCard({ offer }: { offer: OfferView }) {
   const { t, locale } = useI18n();
-  // Same long-date format as `heldUntilLabel` (`@/lib/plan-price`) on Settings → Plan.
+  // Same long-date format as `heldUntilLabel` (`@/functions/plan-price`) on Settings → Plan.
   const until = offer.lockedUntil ? new Date(offer.lockedUntil) : null;
   const untilLabel =
     until && !Number.isNaN(until.getTime())

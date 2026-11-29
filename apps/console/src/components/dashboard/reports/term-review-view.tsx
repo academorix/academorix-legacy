@@ -21,8 +21,8 @@ import { Button } from "@heroui/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
-import { saveFile } from "@/lib/save-file";
+import { useT } from "@/components/i18n/i18n";
+import { saveFile } from "@/functions/save-file";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";

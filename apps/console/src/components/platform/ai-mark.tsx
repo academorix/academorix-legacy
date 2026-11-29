@@ -7,7 +7,7 @@ import {
 import { clsx } from "clsx";
 import { createElement } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /**
  * The Academorix AI mark (`@academorix/brand/ai-mark`; rule in docs/standards/ui.md, "Academorix

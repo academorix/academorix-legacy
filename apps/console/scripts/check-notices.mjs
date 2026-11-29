@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 export const EXEMPT = new Map([
   ["src/components/platform/notice.tsx", "the primitive itself"],
   [
-    "src/components/impersonation-banner.tsx",
+    "src/components/impersonation-banner/impersonation-banner.tsx",
     "a live per-second countdown: inside a Notice live region it would be announced every second",
   ],
   [

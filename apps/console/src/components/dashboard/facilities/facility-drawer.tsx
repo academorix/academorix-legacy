@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { FacilityView } from "@academorix/api";
 import {
   useAddFacilityBlock,
@@ -39,7 +39,7 @@ import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../
 import { ClockField } from "@/components/platform/clock-field";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { BlockPill, formatSlot, minor, wallToIso } from "./kit";
 import { Notice } from "@/components/platform";
 

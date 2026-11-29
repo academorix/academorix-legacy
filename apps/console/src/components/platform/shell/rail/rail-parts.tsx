@@ -2,7 +2,7 @@ import { Ellipsis, Pin, PinSlash } from "@gravity-ui/icons";
 import { Description, Dropdown, Label } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { countText, type RailCount } from "./rail-model";
 

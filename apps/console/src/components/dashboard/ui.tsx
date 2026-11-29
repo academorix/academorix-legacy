@@ -3,7 +3,7 @@ import { clsx } from "clsx";
 import { lazy, Suspense, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/platform/error-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { TitleWithHelp } from "./help/page-help";
 import type { PageHelpId } from "./help/registry";

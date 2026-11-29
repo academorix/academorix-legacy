@@ -32,8 +32,8 @@ import { AttentionChip, ResourceKpis } from "@/components/platform";
 import { PersonHoverCard } from "@/components/platform/person-hover-card";
 import { staffProfilePath } from "./staff/staff-paths";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
-import { useT } from "@/lib/i18n";
-import { photoNeeded } from "@/lib/staff-photo";
+import { useT } from "@/components/i18n/i18n";
+import { photoNeeded } from "@/functions/staff-photo";
 import { useStaffLabels } from "./staff/staff-labels";
 import { StaffAvatar } from "./staff-avatar";
 

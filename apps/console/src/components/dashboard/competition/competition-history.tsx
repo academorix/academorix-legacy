@@ -4,7 +4,7 @@ import { COMPETITION_FORMAT_LABEL, competitionRecords } from "@academorix/domain
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";

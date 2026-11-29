@@ -7,7 +7,7 @@ import type { BoardContent } from "@academorix/domain";
 /*
  * The editor ↔ Live Board document binding, without React (use-live-board.ts wires it to the
  * session and the editor, importing this module only once a Live Board session exists, so Yjs
- * never loads for a solo editor; scripts/live-board-sync.test.mjs drives it with plain Yjs
+ * never loads for a solo editor; scripts/__tests__/live-board-sync.test.mjs drives it with plain Yjs
  * documents).
  *
  *   schedule  batch the editor's changes: one flush per BATCH_MS (a drag stays under the

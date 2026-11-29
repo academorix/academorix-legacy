@@ -1,6 +1,6 @@
 import { useCan } from "@academorix/tenancy";
 
-import { moduleOn } from "@/lib/config";
+import { moduleOn } from "@/functions/config";
 
 import { showRaiseConcern } from "./raise-concern-access";
 

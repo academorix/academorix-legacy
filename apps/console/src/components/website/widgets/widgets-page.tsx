@@ -9,7 +9,7 @@ import { useUrlView } from "@/components/dashboard/layout";
 import { PageHeader } from "@/components/dashboard/ui";
 import { EmptyState, ErrorState, Notice } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EditorPageTabs, EditorSegment } from "../editor-bits";
 import { WebsiteStrings } from "../website-strings";

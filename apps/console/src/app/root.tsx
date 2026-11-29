@@ -20,8 +20,8 @@ import {
   type NavigateOptions,
 } from "react-router";
 
-import { BootSplash } from "@/components/boot-splash";
-import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
+import { BootSplash } from "@/components/boot-splash/boot-splash";
+import { ConfigGate, MemberConfigSync } from "@/components/config-gate/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
 import { GuideHost } from "@/walkthroughs/guide-host";
@@ -39,26 +39,29 @@ import { FamilyConsentGate } from "@/components/family-consent/family-consent-ga
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton, SkeletonBlock } from "@/components/dashboard/ui";
-import { ConsoleAnalytics } from "@/lib/analytics";
-import { useAuthAcademy } from "@/lib/auth-branding";
-import { LocaleSync, useI18n, useT } from "@/lib/i18n";
+import { ConsoleAnalytics } from "@/components/analytics/analytics";
+import { useAuthAcademy } from "@/functions/auth-branding";
+import { LocaleSync, useI18n, useT } from "@/components/i18n/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { CONFIG_ERROR } from "@/lib/config";
-import { useConsoleActivityBeacon } from "@/lib/desk-idle";
-import { signedOutTarget } from "@/lib/session-status";
-import { reportError } from "@/lib/error-reporting";
+import { CONFIG_ERROR } from "@/functions/config";
+import { useConsoleActivityBeacon } from "@/functions/desk-idle";
+import { signedOutTarget } from "@/functions/session-status";
+import { reportError } from "@/functions/error-reporting";
 import {
   clearDeviceStationSignOutNote,
   deviceStationOwner,
   heldFor,
   routeErrorEscape,
   stationRedirect,
-} from "@/lib/kiosk-guard";
-import { identity } from "@/lib/identity";
-import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
-import { useLiveModulesVersion } from "@/lib/remote-config";
-import { BOOT_ACADEMY } from "@/lib/boot-academy";
-import { ConsoleTenancy } from "@/lib/tenancy";
+} from "@/functions/kiosk-guard";
+import { identity } from "@/functions/identity";
+import {
+  ConsoleSessionProvider,
+  useConsoleSession,
+} from "@/components/console-session/console-session";
+import { useLiveModulesVersion } from "@/functions/remote-config";
+import { BOOT_ACADEMY } from "@/boot/boot-academy";
+import { ConsoleTenancy } from "@/components/tenancy/tenancy";
 import {
   useAppActivityPing,
   useFlag,
@@ -66,8 +69,8 @@ import {
   useSessionLockState,
 } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
-import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
-import { ThemeSync } from "@/lib/theme-sync";
+import { clearAcademyBrand, storedBrandTenant } from "@/components/theme/theme";
+import { ThemeSync } from "@/components/theme-sync/theme-sync";
 import {
   CONSOLE_IDLE_LOCK_MINUTES,
   LockGate,
@@ -78,7 +81,7 @@ import {
 } from "@academorix/web-ui/lock";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConsoleLockScreen } from "@/components/security/lock-screen";
-import { sessionLock } from "@/lib/session-lock";
+import { sessionLock } from "@/functions/session-lock";
 
 declare module "react-aria-components" {
   interface RouterConfig {

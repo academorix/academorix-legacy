@@ -3,7 +3,7 @@ import { Eye, EyeSlash } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { Link } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { formatDate, formatTime } from "../datetime";
 import { RoleAvatar } from "../role-avatar";

@@ -18,7 +18,7 @@ import { authSecret } from "./secrets";
  */
 
 /** The label of a sign-in from the desktop app (Mac / Windows); the console reads it to know the
- * person uses that app (`apps/console/src/lib/app-promo.ts`). */
+ * person uses that app (`apps/console/src/functions/app-promo.ts`). */
 export const DESKTOP_APP_LABEL = "Academorix desktop app";
 
 const BROWSERS: [RegExp, string][] = [

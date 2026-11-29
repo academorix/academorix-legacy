@@ -6,13 +6,13 @@ import { useBlocker, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { EmptyState, notify } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
-import { identity } from "@/lib/identity";
-import { emptyStationCache } from "@/lib/kiosk-cache";
-import { endStationSession } from "@/lib/kiosk-signout";
-import { exitKiosk, setKioskLocked, type NavigateTo } from "@/lib/desktop";
-import { useT } from "@/lib/i18n";
-import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { identity } from "@/functions/identity";
+import { emptyStationCache } from "@/functions/kiosk-cache";
+import { endStationSession } from "@/functions/kiosk-signout";
+import { exitKiosk, setKioskLocked, type NavigateTo } from "@/functions/desktop";
+import { useT } from "@/components/i18n/i18n";
+import { kioskNavigationAllowed } from "@/functions/kiosk-guard";
 import {
   clearStationOpen,
   clearStationOpening,
@@ -24,8 +24,8 @@ import {
   type LockStorage,
   type OpeningVerdict,
   type PinRecord,
-} from "@/lib/kiosk-lock";
-import { useIdleLock } from "@/lib/use-idle-lock";
+} from "@/functions/kiosk-lock";
+import { useIdleLock } from "@/hooks/use-idle-lock";
 
 import { useDeskCan } from "../kit";
 import { KioskStation } from "./kiosk-station";

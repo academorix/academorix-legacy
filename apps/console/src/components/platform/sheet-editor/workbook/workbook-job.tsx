@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useEffect, type Dispatch } from "react";
 
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { openJobs } from "../../events";
 import type { SheetId, WorkbookAction } from "./workbook-model";

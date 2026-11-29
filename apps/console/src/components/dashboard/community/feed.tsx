@@ -4,7 +4,7 @@ import { Button, Skeleton } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { ContextMenu, EmptyState, ErrorState, errorSentence, notify } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { ViewSegment } from "../layout";

@@ -66,7 +66,7 @@ const allowed = {
   // fetch: API client layer
   fetch: [
     // why: low-level API client infrastructure
-    "src/lib/",
+    "src/functions/",
   ],
 };
 

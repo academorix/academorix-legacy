@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { ActivityPanel } from "@/components/platform/records/activity-panel";
 import { DisplayId } from "@/components/platform/records/display-id";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 

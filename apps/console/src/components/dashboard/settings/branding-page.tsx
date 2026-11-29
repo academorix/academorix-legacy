@@ -2,7 +2,7 @@ import { useFlag, useTenantTheme } from "@academorix/api/react";
 import { EMPTY_TENANT_THEME, readTenantTheme } from "@academorix/theming";
 
 import { WebsiteEditorNotice } from "@/components/website/old-page-notice";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingEditor } from "./branding-editor/editor";

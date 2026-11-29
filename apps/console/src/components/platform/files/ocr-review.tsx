@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Read the details from an uploaded file (row 12.13): submit a scan of a clean upload, show what

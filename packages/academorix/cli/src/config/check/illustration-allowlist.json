@@ -1,6 +1,6 @@
 {
   "apps/console/src/components/auth/social-icons.tsx": "sign-in provider logos",
-  "apps/console/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
+  "apps/console/src/components/boot-splash/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/console/src/components/dashboard/care/documents-view.tsx": "a recorded signature (data)",
   "apps/console/src/components/dashboard/care/kit.tsx": "the signature pad (input)",
   "apps/console/src/components/dashboard/crud/list-controls.tsx": "UI previews of the list layout choices (table, cards, board, calendar) in the layout picker, drawn in theme tokens",

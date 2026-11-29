@@ -27,9 +27,9 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import { usePreferences } from "@/components/platform";
 import { resolveWeekStart } from "@/components/platform/preferences-model";
-import { useI18n } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
-import { WORKSPACE_HINT } from "@/lib/workspace-hint";
+import { useI18n } from "@/components/i18n/i18n";
+import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
+import { WORKSPACE_HINT } from "@/functions/workspace-hint";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { useMediaQuery } from "../crud";

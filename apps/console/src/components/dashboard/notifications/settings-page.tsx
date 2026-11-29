@@ -15,7 +15,7 @@ import { Checkbox, Label, Switch } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { FrameworkCards } from "../settings/framework/framework-page";
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";

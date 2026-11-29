@@ -13,7 +13,7 @@ import { useState } from "react";
 
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { ErrorNote, FormSkeleton, RowsSkeleton } from "../ui";

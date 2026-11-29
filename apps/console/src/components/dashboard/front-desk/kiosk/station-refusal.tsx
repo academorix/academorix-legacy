@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { StatePage } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
-import { exitKiosk, setKioskLocked } from "@/lib/desktop";
-import { identity } from "@/lib/identity";
-import { useT } from "@/lib/i18n";
-import { GRACE_MS, refusalReady } from "@/lib/kiosk-guard";
-import { pinStorageKey } from "@/lib/kiosk-lock";
-import { liveModules, useLiveModulesVersion } from "@/lib/remote-config";
-import { endStationSession } from "@/lib/kiosk-signout";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { exitKiosk, setKioskLocked } from "@/functions/desktop";
+import { identity } from "@/functions/identity";
+import { useT } from "@/components/i18n/i18n";
+import { GRACE_MS, refusalReady } from "@/functions/kiosk-guard";
+import { pinStorageKey } from "@/functions/kiosk-lock";
+import { liveModules, useLiveModulesVersion } from "@/functions/remote-config";
+import { endStationSession } from "@/functions/kiosk-signout";
 
 /*
  * What the station route shows when the member may not open it (their role can't, or the front-desk

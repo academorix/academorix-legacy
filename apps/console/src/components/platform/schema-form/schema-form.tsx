@@ -13,7 +13,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { OverlayForm, ProgressTabs, useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { Notice } from "@/components/platform/notice";
 import { errorSentence, notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SchemaField } from "./schema-field";
 import {

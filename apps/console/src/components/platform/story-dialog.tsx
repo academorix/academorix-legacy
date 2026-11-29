@@ -7,7 +7,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { NAV } from "@/components/dashboard/nav";
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Pictogram } from "@/components/dashboard/pictogram";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import { GuideProgress } from "@/walkthroughs/guide-player";
 import { arrowStep } from "@/walkthroughs/guide-player-model";
 import type { ConsoleStory } from "@/walkthroughs/model";

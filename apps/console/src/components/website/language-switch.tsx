@@ -3,7 +3,7 @@ import { Autocomplete, Chip, ListBox, SearchField, type Key } from "@heroui/reac
 import { clsx } from "clsx";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EditorSegment } from "./editor-bits";
 import {

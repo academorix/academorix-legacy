@@ -10,7 +10,7 @@ import {
 import { Alert, Button, Spinner } from "@heroui/react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { noticeRole, type NoticeKind } from "./feedback-rules";
 

@@ -8,7 +8,7 @@ import {
 import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { guideAttrs } from "@/components/platform/guide-anchor";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ALL } from "../filters";
 import type { ResourceFilter } from "./types";

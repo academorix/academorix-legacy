@@ -7,7 +7,7 @@ import type { SiteChoice, SiteLiveKind, SiteLocale, SiteText } from "@academorix
  * what this person may read). Nothing an owner wrote for staff (a team, plan, branch or session
  * name) is ever copied into a choice: the public label starts empty and the academy types it.
  *
- * No imports at runtime: `scripts/website-features.test.mjs` runs this file directly. The
+ * No imports at runtime: `scripts/__tests__/website-features.test.mjs` runs this file directly. The
  * domain's limits (`SITE_V2_LIMITS.choices`, `SITE_GROUP_FLOOR`) are passed in by the caller.
  */
 

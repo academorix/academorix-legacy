@@ -9,12 +9,12 @@ import { Link as RouterLink } from "react-router";
 
 import { authErrors } from "@/components/auth/field-errors";
 import { PolicyChecklist } from "@/components/auth/policy-checklist";
-import { PasswordField } from "@/components/password-field";
-import { useConsoleSession } from "@/lib/console-session";
-import { useI18n } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
-import { landingUrl } from "@/lib/landing";
-import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
+import { PasswordField } from "@/components/password-field/password-field";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useI18n } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
+import { landingUrl } from "@/functions/landing";
+import { turnstileMode, turnstileRefusalCode } from "@/functions/turnstile";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 import { TurnstileField } from "./turnstile-field";

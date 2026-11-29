@@ -15,7 +15,7 @@ import { ErrorState } from "@/components/platform/error-state";
 import { OPEN_JOBS_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
 import { LifecycleChip } from "@/components/platform/status";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { OverlaySheet, ResourceDrawer } from "../drawer";

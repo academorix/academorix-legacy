@@ -40,7 +40,7 @@ export const test = base.extend<ConsoleFixtures>({
   localeStaysLocal: [
     async ({ page }, provide) => {
       // The personas are accounts shared by every worker. A test that picks Arabic (localStorage
-      // or the header menu) would save it to the account (LocaleSync, apps/console/src/lib/i18n.tsx)
+      // or the header menu) would save it to the account (LocaleSync, apps/console/src/components/i18n/i18n.tsx)
       // and every later test signed in as that persona would hydrate to Arabic.
       await page.route("**/settings/values", (route) => {
         const req = route.request();

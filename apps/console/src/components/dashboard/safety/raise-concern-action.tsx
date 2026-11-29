@@ -2,7 +2,7 @@ import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { RaiseConcernDrawer } from "./raise-concern-drawer";
 import { useShowRaiseConcern } from "./use-raise-concern";

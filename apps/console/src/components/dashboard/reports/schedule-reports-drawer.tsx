@@ -16,7 +16,7 @@ import {
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { Bound } from "../commerce/kit";
 import { ConfirmDialog, runWithToast } from "../crud";

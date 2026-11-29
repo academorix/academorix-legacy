@@ -114,7 +114,7 @@ import { ConfirmDialog } from "@/components/dashboard/crud";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
 import { Notice } from "@/components/platform/notice";
-import { useLatest } from "@/lib/use-latest";
+import { useLatest } from "@/hooks/use-latest";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -126,8 +126,8 @@ import {
 } from "@/components/dashboard/presence/softlock-banner";
 import { formatTime } from "@/components/dashboard/format";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
 import { BoardComments } from "./board-comments";

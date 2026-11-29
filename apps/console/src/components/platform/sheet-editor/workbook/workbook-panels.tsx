@@ -3,7 +3,7 @@ import type { Dispatch, ReactNode } from "react";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { HoldInvitesOption } from "../../hold-invites";
 import { Notice } from "../../notice";

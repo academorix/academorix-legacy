@@ -14471,6 +14471,1495 @@
         }
       ],
       "notes": []
+    },
+    "console": {
+      "moves": [
+        {
+          "from": "scripts/academy-defaults.test.mjs",
+          "to": "scripts/__tests__/academy-defaults.test.mjs"
+        },
+        {
+          "from": "scripts/access-jwt.test.mjs",
+          "to": "scripts/__tests__/access-jwt.test.mjs"
+        },
+        {
+          "from": "scripts/access-map.test.mjs",
+          "to": "scripts/__tests__/access-map.test.mjs"
+        },
+        {
+          "from": "scripts/announcement-translations.test.mjs",
+          "to": "scripts/__tests__/announcement-translations.test.mjs"
+        },
+        {
+          "from": "scripts/app-icon-card.test.mjs",
+          "to": "scripts/__tests__/app-icon-card.test.mjs"
+        },
+        {
+          "from": "scripts/app-promo.test.mjs",
+          "to": "scripts/__tests__/app-promo.test.mjs"
+        },
+        {
+          "from": "scripts/app-stylesheet-ratchet.test.mjs",
+          "to": "scripts/__tests__/app-stylesheet-ratchet.test.mjs"
+        },
+        {
+          "from": "scripts/apps-page.test.mjs",
+          "to": "scripts/__tests__/apps-page.test.mjs"
+        },
+        {
+          "from": "scripts/aria-locales.test.mjs",
+          "to": "scripts/__tests__/aria-locales.test.mjs"
+        },
+        {
+          "from": "scripts/assistant-docked-render.test.mjs",
+          "to": "scripts/__tests__/assistant-docked-render.test.mjs"
+        },
+        {
+          "from": "scripts/athlete-edit-patch.test.mjs",
+          "to": "scripts/__tests__/athlete-edit-patch.test.mjs"
+        },
+        {
+          "from": "scripts/athlete-views.test.mjs",
+          "to": "scripts/__tests__/athlete-views.test.mjs"
+        },
+        {
+          "from": "scripts/athletes-list-cells.test.mjs",
+          "to": "scripts/__tests__/athletes-list-cells.test.mjs"
+        },
+        {
+          "from": "scripts/athletes-states.test.mjs",
+          "to": "scripts/__tests__/athletes-states.test.mjs"
+        },
+        {
+          "from": "scripts/attendance-states.test.mjs",
+          "to": "scripts/__tests__/attendance-states.test.mjs"
+        },
+        {
+          "from": "scripts/auth-brand-tokens.test.mjs",
+          "to": "scripts/__tests__/auth-brand-tokens.test.mjs"
+        },
+        {
+          "from": "scripts/auth-field-errors.test.mjs",
+          "to": "scripts/__tests__/auth-field-errors.test.mjs"
+        },
+        {
+          "from": "scripts/boot-splash.test.mjs",
+          "to": "scripts/__tests__/boot-splash.test.mjs"
+        },
+        {
+          "from": "scripts/branch-rows.test.mjs",
+          "to": "scripts/__tests__/branch-rows.test.mjs"
+        },
+        {
+          "from": "scripts/brand-import.test.mjs",
+          "to": "scripts/__tests__/brand-import.test.mjs"
+        },
+        {
+          "from": "scripts/brand-swatches.test.mjs",
+          "to": "scripts/__tests__/brand-swatches.test.mjs"
+        },
+        {
+          "from": "scripts/bundle-meta.test.mjs",
+          "to": "scripts/__tests__/bundle-meta.test.mjs"
+        },
+        {
+          "from": "scripts/catalog-index.test.mjs",
+          "to": "scripts/__tests__/catalog-index.test.mjs"
+        },
+        {
+          "from": "scripts/catalog-lazy-keys.test.mjs",
+          "to": "scripts/__tests__/catalog-lazy-keys.test.mjs"
+        },
+        {
+          "from": "scripts/catalog-parts.test.mjs",
+          "to": "scripts/__tests__/catalog-parts.test.mjs"
+        },
+        {
+          "from": "scripts/catalog-prune.test.mjs",
+          "to": "scripts/__tests__/catalog-prune.test.mjs"
+        },
+        {
+          "from": "scripts/catalog-trie.test.mjs",
+          "to": "scripts/__tests__/catalog-trie.test.mjs"
+        },
+        {
+          "from": "scripts/celebration.test.mjs",
+          "to": "scripts/__tests__/celebration.test.mjs"
+        },
+        {
+          "from": "scripts/chat-routes.test.mjs",
+          "to": "scripts/__tests__/chat-routes.test.mjs"
+        },
+        {
+          "from": "scripts/chatwoot-policy.test.mjs",
+          "to": "scripts/__tests__/chatwoot-policy.test.mjs"
+        },
+        {
+          "from": "scripts/check-ai-mark.test.mjs",
+          "to": "scripts/__tests__/check-ai-mark.test.mjs"
+        },
+        {
+          "from": "scripts/check-cursors.test.mjs",
+          "to": "scripts/__tests__/check-cursors.test.mjs"
+        },
+        {
+          "from": "scripts/check-notices.test.mjs",
+          "to": "scripts/__tests__/check-notices.test.mjs"
+        },
+        {
+          "from": "scripts/check-rtl.test.mjs",
+          "to": "scripts/__tests__/check-rtl.test.mjs"
+        },
+        {
+          "from": "scripts/check-selected-ring.test.mjs",
+          "to": "scripts/__tests__/check-selected-ring.test.mjs"
+        },
+        {
+          "from": "scripts/check-toggles.test.mjs",
+          "to": "scripts/__tests__/check-toggles.test.mjs"
+        },
+        {
+          "from": "scripts/choice-previews.test.mjs",
+          "to": "scripts/__tests__/choice-previews.test.mjs"
+        },
+        {
+          "from": "scripts/coach-assignment.test.mjs",
+          "to": "scripts/__tests__/coach-assignment.test.mjs"
+        },
+        {
+          "from": "scripts/code-fields.test.mjs",
+          "to": "scripts/__tests__/code-fields.test.mjs"
+        },
+        {
+          "from": "scripts/command-center.test.mjs",
+          "to": "scripts/__tests__/command-center.test.mjs"
+        },
+        {
+          "from": "scripts/command-quick-links.test.mjs",
+          "to": "scripts/__tests__/command-quick-links.test.mjs"
+        },
+        {
+          "from": "scripts/community-playback.test.mjs",
+          "to": "scripts/__tests__/community-playback.test.mjs"
+        },
+        {
+          "from": "scripts/connectors-registry.test.mjs",
+          "to": "scripts/__tests__/connectors-registry.test.mjs"
+        },
+        {
+          "from": "scripts/connectors.test.mjs",
+          "to": "scripts/__tests__/connectors.test.mjs"
+        },
+        {
+          "from": "scripts/context-menus.test.mjs",
+          "to": "scripts/__tests__/context-menus.test.mjs"
+        },
+        {
+          "from": "scripts/create-flow-finished.test.mjs",
+          "to": "scripts/__tests__/create-flow-finished.test.mjs"
+        },
+        {
+          "from": "scripts/custom-host.test.mjs",
+          "to": "scripts/__tests__/custom-host.test.mjs"
+        },
+        {
+          "from": "scripts/data-count-on-library-part.test.mjs",
+          "to": "scripts/__tests__/data-count-on-library-part.test.mjs"
+        },
+        {
+          "from": "scripts/density-tokens.test.mjs",
+          "to": "scripts/__tests__/density-tokens.test.mjs"
+        },
+        {
+          "from": "scripts/deps-pass.test.mjs",
+          "to": "scripts/__tests__/deps-pass.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-browser-sign-in.test.mjs",
+          "to": "scripts/__tests__/desktop-browser-sign-in.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-capabilities.test.mjs",
+          "to": "scripts/__tests__/desktop-capabilities.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-feel.test.mjs",
+          "to": "scripts/__tests__/desktop-feel.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-publish.test.mjs",
+          "to": "scripts/__tests__/desktop-publish.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-session-end.test.mjs",
+          "to": "scripts/__tests__/desktop-session-end.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-signing.test.mjs",
+          "to": "scripts/__tests__/desktop-signing.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-socket.test.mjs",
+          "to": "scripts/__tests__/desktop-socket.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-strings.test.mjs",
+          "to": "scripts/__tests__/desktop-strings.test.mjs"
+        },
+        {
+          "from": "scripts/desktop-welcome.test.mjs",
+          "to": "scripts/__tests__/desktop-welcome.test.mjs"
+        },
+        {
+          "from": "scripts/dev-tools-guard.test.mjs",
+          "to": "scripts/__tests__/dev-tools-guard.test.mjs"
+        },
+        {
+          "from": "scripts/dev-tools-proxy.test.mjs",
+          "to": "scripts/__tests__/dev-tools-proxy.test.mjs"
+        },
+        {
+          "from": "scripts/development-states.test.mjs",
+          "to": "scripts/__tests__/development-states.test.mjs"
+        },
+        {
+          "from": "scripts/dictation-jobs.test.mjs",
+          "to": "scripts/__tests__/dictation-jobs.test.mjs"
+        },
+        {
+          "from": "scripts/dnd-destructure.test.mjs",
+          "to": "scripts/__tests__/dnd-destructure.test.mjs"
+        },
+        {
+          "from": "scripts/domain-states.test.mjs",
+          "to": "scripts/__tests__/domain-states.test.mjs"
+        },
+        {
+          "from": "scripts/effects-pass.test.mjs",
+          "to": "scripts/__tests__/effects-pass.test.mjs"
+        },
+        {
+          "from": "scripts/emergency-view.test.mjs",
+          "to": "scripts/__tests__/emergency-view.test.mjs"
+        },
+        {
+          "from": "scripts/encore-binds.test.mjs",
+          "to": "scripts/__tests__/encore-binds.test.mjs"
+        },
+        {
+          "from": "scripts/error-catalog.test.mjs",
+          "to": "scripts/__tests__/error-catalog.test.mjs"
+        },
+        {
+          "from": "scripts/error-reporting-collection.test.mjs",
+          "to": "scripts/__tests__/error-reporting-collection.test.mjs"
+        },
+        {
+          "from": "scripts/errors.test.mjs",
+          "to": "scripts/__tests__/errors.test.mjs"
+        },
+        {
+          "from": "scripts/feedback-family.test.mjs",
+          "to": "scripts/__tests__/feedback-family.test.mjs"
+        },
+        {
+          "from": "scripts/filter-commands.test.mjs",
+          "to": "scripts/__tests__/filter-commands.test.mjs"
+        },
+        {
+          "from": "scripts/flow-draft.test.mjs",
+          "to": "scripts/__tests__/flow-draft.test.mjs"
+        },
+        {
+          "from": "scripts/guide-player-path.test.mjs",
+          "to": "scripts/__tests__/guide-player-path.test.mjs"
+        },
+        {
+          "from": "scripts/guide-player.test.mjs",
+          "to": "scripts/__tests__/guide-player.test.mjs"
+        },
+        {
+          "from": "scripts/help-content.test.mjs",
+          "to": "scripts/__tests__/help-content.test.mjs"
+        },
+        {
+          "from": "scripts/heroui-pro-css.test.mjs",
+          "to": "scripts/__tests__/heroui-pro-css.test.mjs"
+        },
+        {
+          "from": "scripts/home-children-render.test.mjs",
+          "to": "scripts/__tests__/home-children-render.test.mjs"
+        },
+        {
+          "from": "scripts/hosts.test.mjs",
+          "to": "scripts/__tests__/hosts.test.mjs"
+        },
+        {
+          "from": "scripts/i18n-lazy-catalog.test.mjs",
+          "to": "scripts/__tests__/i18n-lazy-catalog.test.mjs"
+        },
+        {
+          "from": "scripts/import-fixes.test.mjs",
+          "to": "scripts/__tests__/import-fixes.test.mjs"
+        },
+        {
+          "from": "scripts/import-mapping.test.mjs",
+          "to": "scripts/__tests__/import-mapping.test.mjs"
+        },
+        {
+          "from": "scripts/install-prompt.test.mjs",
+          "to": "scripts/__tests__/install-prompt.test.mjs"
+        },
+        {
+          "from": "scripts/invite-emails.test.mjs",
+          "to": "scripts/__tests__/invite-emails.test.mjs"
+        },
+        {
+          "from": "scripts/invite-flow.test.mjs",
+          "to": "scripts/__tests__/invite-flow.test.mjs"
+        },
+        {
+          "from": "scripts/invoicing-entities.test.mjs",
+          "to": "scripts/__tests__/invoicing-entities.test.mjs"
+        },
+        {
+          "from": "scripts/jobs-centre.test.mjs",
+          "to": "scripts/__tests__/jobs-centre.test.mjs"
+        },
+        {
+          "from": "scripts/journey-runner-resume.test.mjs",
+          "to": "scripts/__tests__/journey-runner-resume.test.mjs"
+        },
+        {
+          "from": "scripts/kiosk-lock.test.mjs",
+          "to": "scripts/__tests__/kiosk-lock.test.mjs"
+        },
+        {
+          "from": "scripts/kiosk-station.test.mjs",
+          "to": "scripts/__tests__/kiosk-station.test.mjs"
+        },
+        {
+          "from": "scripts/kiosk.test.mjs",
+          "to": "scripts/__tests__/kiosk.test.mjs"
+        },
+        {
+          "from": "scripts/legacy-routes.test.mjs",
+          "to": "scripts/__tests__/legacy-routes.test.mjs"
+        },
+        {
+          "from": "scripts/lint-exceptions.test.mjs",
+          "to": "scripts/__tests__/lint-exceptions.test.mjs"
+        },
+        {
+          "from": "scripts/lint-hoisted-cells.test.mjs",
+          "to": "scripts/__tests__/lint-hoisted-cells.test.mjs"
+        },
+        {
+          "from": "scripts/lint-hooks.test.mjs",
+          "to": "scripts/__tests__/lint-hooks.test.mjs"
+        },
+        {
+          "from": "scripts/live-board-sync.test.mjs",
+          "to": "scripts/__tests__/live-board-sync.test.mjs"
+        },
+        {
+          "from": "scripts/locale-sync.test.mjs",
+          "to": "scripts/__tests__/locale-sync.test.mjs"
+        },
+        {
+          "from": "scripts/logo-handover.test.mjs",
+          "to": "scripts/__tests__/logo-handover.test.mjs"
+        },
+        {
+          "from": "scripts/logo-slot.test.mjs",
+          "to": "scripts/__tests__/logo-slot.test.mjs"
+        },
+        {
+          "from": "scripts/logo-source.test.mjs",
+          "to": "scripts/__tests__/logo-source.test.mjs"
+        },
+        {
+          "from": "scripts/maplibre-core.test.mjs",
+          "to": "scripts/__tests__/maplibre-core.test.mjs"
+        },
+        {
+          "from": "scripts/maplibre-mlt.test.mjs",
+          "to": "scripts/__tests__/maplibre-mlt.test.mjs"
+        },
+        {
+          "from": "scripts/member-defaults.test.mjs",
+          "to": "scripts/__tests__/member-defaults.test.mjs"
+        },
+        {
+          "from": "scripts/mentions.test.mjs",
+          "to": "scripts/__tests__/mentions.test.mjs"
+        },
+        {
+          "from": "scripts/module-routes.test.mjs",
+          "to": "scripts/__tests__/module-routes.test.mjs"
+        },
+        {
+          "from": "scripts/money-follow-ups.test.mjs",
+          "to": "scripts/__tests__/money-follow-ups.test.mjs"
+        },
+        {
+          "from": "scripts/money-input.test.mjs",
+          "to": "scripts/__tests__/money-input.test.mjs"
+        },
+        {
+          "from": "scripts/money-safety-fixes-guard.test.mjs",
+          "to": "scripts/__tests__/money-safety-fixes-guard.test.mjs"
+        },
+        {
+          "from": "scripts/motion-js.test.mjs",
+          "to": "scripts/__tests__/motion-js.test.mjs"
+        },
+        {
+          "from": "scripts/nav-descriptions.test.mjs",
+          "to": "scripts/__tests__/nav-descriptions.test.mjs"
+        },
+        {
+          "from": "scripts/nav-sidebar.test.mjs",
+          "to": "scripts/__tests__/nav-sidebar.test.mjs"
+        },
+        {
+          "from": "scripts/no-desktop-in-web.test.mjs",
+          "to": "scripts/__tests__/no-desktop-in-web.test.mjs"
+        },
+        {
+          "from": "scripts/no-dev-tools-in-prod.test.mjs",
+          "to": "scripts/__tests__/no-dev-tools-in-prod.test.mjs"
+        },
+        {
+          "from": "scripts/no-text-shimmer.test.mjs",
+          "to": "scripts/__tests__/no-text-shimmer.test.mjs"
+        },
+        {
+          "from": "scripts/notice-layout.test.mjs",
+          "to": "scripts/__tests__/notice-layout.test.mjs"
+        },
+        {
+          "from": "scripts/onboarding-exits.test.mjs",
+          "to": "scripts/__tests__/onboarding-exits.test.mjs"
+        },
+        {
+          "from": "scripts/onboarding-lock.test.mjs",
+          "to": "scripts/__tests__/onboarding-lock.test.mjs"
+        },
+        {
+          "from": "scripts/onboarding-no-tenant.test.mjs",
+          "to": "scripts/__tests__/onboarding-no-tenant.test.mjs"
+        },
+        {
+          "from": "scripts/opening-audio.test.mjs",
+          "to": "scripts/__tests__/opening-audio.test.mjs"
+        },
+        {
+          "from": "scripts/oryx-map-step.test.mjs",
+          "to": "scripts/__tests__/oryx-map-step.test.mjs"
+        },
+        {
+          "from": "scripts/palette-grouping.test.mjs",
+          "to": "scripts/__tests__/palette-grouping.test.mjs"
+        },
+        {
+          "from": "scripts/passkey-cancel.test.mjs",
+          "to": "scripts/__tests__/passkey-cancel.test.mjs"
+        },
+        {
+          "from": "scripts/pay-model.test.mjs",
+          "to": "scripts/__tests__/pay-model.test.mjs"
+        },
+        {
+          "from": "scripts/people-avatars.test.mjs",
+          "to": "scripts/__tests__/people-avatars.test.mjs"
+        },
+        {
+          "from": "scripts/plan-offer.test.mjs",
+          "to": "scripts/__tests__/plan-offer.test.mjs"
+        },
+        {
+          "from": "scripts/plan-price.test.mjs",
+          "to": "scripts/__tests__/plan-price.test.mjs"
+        },
+        {
+          "from": "scripts/polish-baseline.test.mjs",
+          "to": "scripts/__tests__/polish-baseline.test.mjs"
+        },
+        {
+          "from": "scripts/preference-keys-match.test.mjs",
+          "to": "scripts/__tests__/preference-keys-match.test.mjs"
+        },
+        {
+          "from": "scripts/preferences.test.mjs",
+          "to": "scripts/__tests__/preferences.test.mjs"
+        },
+        {
+          "from": "scripts/product-logo.test.mjs",
+          "to": "scripts/__tests__/product-logo.test.mjs"
+        },
+        {
+          "from": "scripts/radius-codemod.test.mjs",
+          "to": "scripts/__tests__/radius-codemod.test.mjs"
+        },
+        {
+          "from": "scripts/reception-board-access.test.mjs",
+          "to": "scripts/__tests__/reception-board-access.test.mjs"
+        },
+        {
+          "from": "scripts/record-pager.test.mjs",
+          "to": "scripts/__tests__/record-pager.test.mjs"
+        },
+        {
+          "from": "scripts/reset-on-change.test.mjs",
+          "to": "scripts/__tests__/reset-on-change.test.mjs"
+        },
+        {
+          "from": "scripts/resource-drawer-footer.test.mjs",
+          "to": "scripts/__tests__/resource-drawer-footer.test.mjs"
+        },
+        {
+          "from": "scripts/return-origin.test.mjs",
+          "to": "scripts/__tests__/return-origin.test.mjs"
+        },
+        {
+          "from": "scripts/route-page.test.mjs",
+          "to": "scripts/__tests__/route-page.test.mjs"
+        },
+        {
+          "from": "scripts/route-prefetch.test.mjs",
+          "to": "scripts/__tests__/route-prefetch.test.mjs"
+        },
+        {
+          "from": "scripts/route-sections.test.mjs",
+          "to": "scripts/__tests__/route-sections.test.mjs"
+        },
+        {
+          "from": "scripts/row-actions-visibility.test.mjs",
+          "to": "scripts/__tests__/row-actions-visibility.test.mjs"
+        },
+        {
+          "from": "scripts/sales-sections.test.mjs",
+          "to": "scripts/__tests__/sales-sections.test.mjs"
+        },
+        {
+          "from": "scripts/same-origin-api.test.mjs",
+          "to": "scripts/__tests__/same-origin-api.test.mjs"
+        },
+        {
+          "from": "scripts/scanner.test.mjs",
+          "to": "scripts/__tests__/scanner.test.mjs"
+        },
+        {
+          "from": "scripts/schedule-states.test.mjs",
+          "to": "scripts/__tests__/schedule-states.test.mjs"
+        },
+        {
+          "from": "scripts/scope-combobox.test.mjs",
+          "to": "scripts/__tests__/scope-combobox.test.mjs"
+        },
+        {
+          "from": "scripts/select-field-a11y.test.mjs",
+          "to": "scripts/__tests__/select-field-a11y.test.mjs"
+        },
+        {
+          "from": "scripts/session-check.test.mjs",
+          "to": "scripts/__tests__/session-check.test.mjs"
+        },
+        {
+          "from": "scripts/session-device.test.mjs",
+          "to": "scripts/__tests__/session-device.test.mjs"
+        },
+        {
+          "from": "scripts/session-status.test.mjs",
+          "to": "scripts/__tests__/session-status.test.mjs"
+        },
+        {
+          "from": "scripts/settings-module-gate.test.mjs",
+          "to": "scripts/__tests__/settings-module-gate.test.mjs"
+        },
+        {
+          "from": "scripts/settings-over-page.test.mjs",
+          "to": "scripts/__tests__/settings-over-page.test.mjs"
+        },
+        {
+          "from": "scripts/settings-override.test.mjs",
+          "to": "scripts/__tests__/settings-override.test.mjs"
+        },
+        {
+          "from": "scripts/settings-registry.test.mjs",
+          "to": "scripts/__tests__/settings-registry.test.mjs"
+        },
+        {
+          "from": "scripts/settings-titles.test.mjs",
+          "to": "scripts/__tests__/settings-titles.test.mjs"
+        },
+        {
+          "from": "scripts/share-preview.test.mjs",
+          "to": "scripts/__tests__/share-preview.test.mjs"
+        },
+        {
+          "from": "scripts/shortcut-hint-name.test.mjs",
+          "to": "scripts/__tests__/shortcut-hint-name.test.mjs"
+        },
+        {
+          "from": "scripts/shortcuts.test.mjs",
+          "to": "scripts/__tests__/shortcuts.test.mjs"
+        },
+        {
+          "from": "scripts/side-effect-free.test.mjs",
+          "to": "scripts/__tests__/side-effect-free.test.mjs"
+        },
+        {
+          "from": "scripts/sidebar-auto.test.mjs",
+          "to": "scripts/__tests__/sidebar-auto.test.mjs"
+        },
+        {
+          "from": "scripts/sidekick.test.mjs",
+          "to": "scripts/__tests__/sidekick.test.mjs"
+        },
+        {
+          "from": "scripts/sport-open.test.mjs",
+          "to": "scripts/__tests__/sport-open.test.mjs"
+        },
+        {
+          "from": "scripts/staff-paths.test.mjs",
+          "to": "scripts/__tests__/staff-paths.test.mjs"
+        },
+        {
+          "from": "scripts/staff-photo.test.mjs",
+          "to": "scripts/__tests__/staff-photo.test.mjs"
+        },
+        {
+          "from": "scripts/stale-chunk.test.mjs",
+          "to": "scripts/__tests__/stale-chunk.test.mjs"
+        },
+        {
+          "from": "scripts/strip-slot-render.test.mjs",
+          "to": "scripts/__tests__/strip-slot-render.test.mjs"
+        },
+        {
+          "from": "scripts/stripe-gate.test.mjs",
+          "to": "scripts/__tests__/stripe-gate.test.mjs"
+        },
+        {
+          "from": "scripts/studio-context-menu.test.mjs",
+          "to": "scripts/__tests__/studio-context-menu.test.mjs"
+        },
+        {
+          "from": "scripts/studio-export.test.mjs",
+          "to": "scripts/__tests__/studio-export.test.mjs"
+        },
+        {
+          "from": "scripts/studio-handoff.test.mjs",
+          "to": "scripts/__tests__/studio-handoff.test.mjs"
+        },
+        {
+          "from": "scripts/studio-hub.test.mjs",
+          "to": "scripts/__tests__/studio-hub.test.mjs"
+        },
+        {
+          "from": "scripts/studio-menu-focus.test.mjs",
+          "to": "scripts/__tests__/studio-menu-focus.test.mjs"
+        },
+        {
+          "from": "scripts/studio-modes.test.mjs",
+          "to": "scripts/__tests__/studio-modes.test.mjs"
+        },
+        {
+          "from": "scripts/studio-operations.test.mjs",
+          "to": "scripts/__tests__/studio-operations.test.mjs"
+        },
+        {
+          "from": "scripts/studio-replay.test.mjs",
+          "to": "scripts/__tests__/studio-replay.test.mjs"
+        },
+        {
+          "from": "scripts/studio-v2.test.mjs",
+          "to": "scripts/__tests__/studio-v2.test.mjs"
+        },
+        {
+          "from": "scripts/sub-page-header.test.mjs",
+          "to": "scripts/__tests__/sub-page-header.test.mjs"
+        },
+        {
+          "from": "scripts/success-state.test.mjs",
+          "to": "scripts/__tests__/success-state.test.mjs"
+        },
+        {
+          "from": "scripts/table-memory.test.mjs",
+          "to": "scripts/__tests__/table-memory.test.mjs"
+        },
+        {
+          "from": "scripts/table-url-state.test.mjs",
+          "to": "scripts/__tests__/table-url-state.test.mjs"
+        },
+        {
+          "from": "scripts/tauri-config.test.mjs",
+          "to": "scripts/__tests__/tauri-config.test.mjs"
+        },
+        {
+          "from": "scripts/theme-live.test.mjs",
+          "to": "scripts/__tests__/theme-live.test.mjs"
+        },
+        {
+          "from": "scripts/theme-reset.test.mjs",
+          "to": "scripts/__tests__/theme-reset.test.mjs"
+        },
+        {
+          "from": "scripts/today-slot-render.test.mjs",
+          "to": "scripts/__tests__/today-slot-render.test.mjs"
+        },
+        {
+          "from": "scripts/trial-copy.test.mjs",
+          "to": "scripts/__tests__/trial-copy.test.mjs"
+        },
+        {
+          "from": "scripts/typography-ratchet.test.mjs",
+          "to": "scripts/__tests__/typography-ratchet.test.mjs"
+        },
+        {
+          "from": "scripts/ui-tools.test.mjs",
+          "to": "scripts/__tests__/ui-tools.test.mjs"
+        },
+        {
+          "from": "scripts/units.test.mjs",
+          "to": "scripts/__tests__/units.test.mjs"
+        },
+        {
+          "from": "scripts/use-latest.test.mjs",
+          "to": "scripts/__tests__/use-latest.test.mjs"
+        },
+        {
+          "from": "scripts/use-now.test.mjs",
+          "to": "scripts/__tests__/use-now.test.mjs"
+        },
+        {
+          "from": "scripts/value-diff.test.mjs",
+          "to": "scripts/__tests__/value-diff.test.mjs"
+        },
+        {
+          "from": "scripts/virtualize.test.mjs",
+          "to": "scripts/__tests__/virtualize.test.mjs"
+        },
+        {
+          "from": "scripts/walkthroughs.test.mjs",
+          "to": "scripts/__tests__/walkthroughs.test.mjs"
+        },
+        {
+          "from": "scripts/web-push.test.mjs",
+          "to": "scripts/__tests__/web-push.test.mjs"
+        },
+        {
+          "from": "scripts/website-boards.test.mjs",
+          "to": "scripts/__tests__/website-boards.test.mjs"
+        },
+        {
+          "from": "scripts/website-coedit.test.mjs",
+          "to": "scripts/__tests__/website-coedit.test.mjs"
+        },
+        {
+          "from": "scripts/website-connect.test.mjs",
+          "to": "scripts/__tests__/website-connect.test.mjs"
+        },
+        {
+          "from": "scripts/website-editor.test.mjs",
+          "to": "scripts/__tests__/website-editor.test.mjs"
+        },
+        {
+          "from": "scripts/website-features.test.mjs",
+          "to": "scripts/__tests__/website-features.test.mjs"
+        },
+        {
+          "from": "scripts/website-focus.test.mjs",
+          "to": "scripts/__tests__/website-focus.test.mjs"
+        },
+        {
+          "from": "scripts/website-followups-editor.test.mjs",
+          "to": "scripts/__tests__/website-followups-editor.test.mjs"
+        },
+        {
+          "from": "scripts/website-followups.test.mjs",
+          "to": "scripts/__tests__/website-followups.test.mjs"
+        },
+        {
+          "from": "scripts/website-languages.test.mjs",
+          "to": "scripts/__tests__/website-languages.test.mjs"
+        },
+        {
+          "from": "scripts/website-matrix.test.mjs",
+          "to": "scripts/__tests__/website-matrix.test.mjs"
+        },
+        {
+          "from": "scripts/website-news-markup.test.mjs",
+          "to": "scripts/__tests__/website-news-markup.test.mjs"
+        },
+        {
+          "from": "scripts/website-preview-handle.test.mjs",
+          "to": "scripts/__tests__/website-preview-handle.test.mjs"
+        },
+        {
+          "from": "scripts/website-preview-marks.test.mjs",
+          "to": "scripts/__tests__/website-preview-marks.test.mjs"
+        },
+        {
+          "from": "scripts/website-publish-flow.test.mjs",
+          "to": "scripts/__tests__/website-publish-flow.test.mjs"
+        },
+        {
+          "from": "scripts/website-publish-refusal.test.mjs",
+          "to": "scripts/__tests__/website-publish-refusal.test.mjs"
+        },
+        {
+          "from": "scripts/website-publish.test.mjs",
+          "to": "scripts/__tests__/website-publish.test.mjs"
+        },
+        {
+          "from": "scripts/website-w16-console.test.mjs",
+          "to": "scripts/__tests__/website-w16-console.test.mjs"
+        },
+        {
+          "from": "scripts/website-w17-hooks.test.mjs",
+          "to": "scripts/__tests__/website-w17-hooks.test.mjs"
+        },
+        {
+          "from": "scripts/website-w17-memory.test.mjs",
+          "to": "scripts/__tests__/website-w17-memory.test.mjs"
+        },
+        {
+          "from": "scripts/website-w3h.test.mjs",
+          "to": "scripts/__tests__/website-w3h.test.mjs"
+        },
+        {
+          "from": "scripts/website-w3j.test.mjs",
+          "to": "scripts/__tests__/website-w3j.test.mjs"
+        },
+        {
+          "from": "scripts/website-widget-branch.test.mjs",
+          "to": "scripts/__tests__/website-widget-branch.test.mjs"
+        },
+        {
+          "from": "scripts/website-widgets-model.test.mjs",
+          "to": "scripts/__tests__/website-widgets-model.test.mjs"
+        },
+        {
+          "from": "scripts/website-wordpress.test.mjs",
+          "to": "scripts/__tests__/website-wordpress.test.mjs"
+        },
+        {
+          "from": "scripts/welcome-tour.test.mjs",
+          "to": "scripts/__tests__/welcome-tour.test.mjs"
+        },
+        {
+          "from": "scripts/work-surface.test.mjs",
+          "to": "scripts/__tests__/work-surface.test.mjs"
+        },
+        {
+          "from": "scripts/workspace-hint.test.mjs",
+          "to": "scripts/__tests__/workspace-hint.test.mjs"
+        },
+        {
+          "from": "src/components/auth/otp-field.test.ts",
+          "to": "src/components/auth/__tests__/otp-field.test.ts"
+        },
+        {
+          "from": "src/components/boot-splash.tsx",
+          "to": "src/components/boot-splash/boot-splash.tsx"
+        },
+        {
+          "from": "src/components/config-gate.tsx",
+          "to": "src/components/config-gate/config-gate.tsx"
+        },
+        {
+          "from": "src/components/dashboard/commerce/archive-button.i18n.test.ts",
+          "to": "src/components/dashboard/commerce/__tests__/archive-button.i18n.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/memberships/finance-r163-model.test.ts",
+          "to": "src/components/dashboard/memberships/__tests__/finance-r163-model.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/refine/router-binding.test.ts",
+          "to": "src/components/dashboard/refine/__tests__/router-binding.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/settings/modules/model.test.ts",
+          "to": "src/components/dashboard/settings/modules/__tests__/model.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/settings/r125.test.ts",
+          "to": "src/components/dashboard/settings/__tests__/r125.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/venue/wall/wall-no-exit.test.ts",
+          "to": "src/components/dashboard/venue/wall/__tests__/wall-no-exit.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/video/library-controls.test.ts",
+          "to": "src/components/dashboard/video/__tests__/library-controls.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/video/processed-in-notice.test.ts",
+          "to": "src/components/dashboard/video/__tests__/processed-in-notice.test.ts"
+        },
+        {
+          "from": "src/components/dashboard/video/sample-result-notice.test.ts",
+          "to": "src/components/dashboard/video/__tests__/sample-result-notice.test.ts"
+        },
+        {
+          "from": "src/components/family-consent/family-consent-model.test.ts",
+          "to": "src/components/family-consent/__tests__/family-consent-model.test.ts"
+        },
+        {
+          "from": "src/components/impersonation-banner.tsx",
+          "to": "src/components/impersonation-banner/impersonation-banner.tsx"
+        },
+        {
+          "from": "src/components/password-field.tsx",
+          "to": "src/components/password-field/password-field.tsx"
+        },
+        {
+          "from": "src/components/platform/appearance-rows.test.ts",
+          "to": "src/components/platform/__tests__/appearance-rows.test.ts"
+        },
+        {
+          "from": "src/components/platform/feedback-wiring.test.ts",
+          "to": "src/components/platform/__tests__/feedback-wiring.test.ts"
+        },
+        {
+          "from": "src/components/platform/settings-window/access-model.test.ts",
+          "to": "src/components/platform/settings-window/__tests__/access-model.test.ts"
+        },
+        {
+          "from": "src/components/platform/settings-window/model.test.ts",
+          "to": "src/components/platform/settings-window/__tests__/model.test.ts"
+        },
+        {
+          "from": "src/components/platform/shell/notice-homes.test.ts",
+          "to": "src/components/platform/shell/__tests__/notice-homes.test.ts"
+        },
+        {
+          "from": "src/components/platform/shell/overlay-locks.test.ts",
+          "to": "src/components/platform/shell/__tests__/overlay-locks.test.ts"
+        },
+        {
+          "from": "src/components/platform/shell/rail/grouped-rail-press.test.ts",
+          "to": "src/components/platform/shell/rail/__tests__/grouped-rail-press.test.ts"
+        },
+        {
+          "from": "src/components/platform/shell/rail/rail-flyout.test.ts",
+          "to": "src/components/platform/shell/rail/__tests__/rail-flyout.test.ts"
+        },
+        {
+          "from": "src/components/platform/shell/strip-model.test.ts",
+          "to": "src/components/platform/shell/__tests__/strip-model.test.ts"
+        },
+        {
+          "from": "src/components/studio/live/use-live-board.test.ts",
+          "to": "src/components/studio/live/__tests__/use-live-board.test.ts"
+        },
+        {
+          "from": "src/components/website/editor-work-surface.test.ts",
+          "to": "src/components/website/__tests__/editor-work-surface.test.ts"
+        },
+        {
+          "from": "src/components/website/preview-end-toast.test.ts",
+          "to": "src/components/website/__tests__/preview-end-toast.test.ts"
+        },
+        {
+          "from": "src/desktop-flag.d.ts",
+          "to": "src/types/desktop-flag.d.ts"
+        },
+        {
+          "from": "src/dev-tools-flag.d.ts",
+          "to": "src/types/dev-tools-flag.d.ts"
+        },
+        {
+          "from": "src/lib/__tests__/academy-theme.test.ts",
+          "to": "src/functions/__tests__/academy-theme.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/branding-health.test.ts",
+          "to": "src/functions/__tests__/branding-health.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/console-handoff.test.ts",
+          "to": "src/functions/__tests__/console-handoff.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/error-reporting.test.ts",
+          "to": "src/functions/__tests__/error-reporting.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/invite-flow.test.ts",
+          "to": "src/functions/__tests__/invite-flow.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/kiosk-cache.test.ts",
+          "to": "src/functions/__tests__/kiosk-cache.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/kiosk-lock.test.ts",
+          "to": "src/functions/__tests__/kiosk-lock.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/kiosk-opening.test.ts",
+          "to": "src/functions/__tests__/kiosk-opening.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/number-format.test.ts",
+          "to": "src/functions/__tests__/number-format.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/printing.test.ts",
+          "to": "src/functions/__tests__/printing.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/segment-fit.test.ts",
+          "to": "src/functions/__tests__/segment-fit.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/session-status.test.ts",
+          "to": "src/functions/__tests__/session-status.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/sign-in-realm.test.ts",
+          "to": "src/functions/__tests__/sign-in-realm.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/sign-in-slides.test.ts",
+          "to": "src/functions/__tests__/sign-in-slides.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/storage-housekeeping.test.ts",
+          "to": "src/functions/__tests__/storage-housekeeping.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/turnstile.test.ts",
+          "to": "src/functions/__tests__/turnstile.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/uae-pass-session.test.ts",
+          "to": "src/functions/__tests__/uae-pass-session.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/video-seek.test.ts",
+          "to": "src/functions/__tests__/video-seek.test.ts"
+        },
+        {
+          "from": "src/lib/__tests__/workspace-host.test.ts",
+          "to": "src/functions/__tests__/workspace-host.test.ts"
+        },
+        {
+          "from": "src/lib/academy-defaults.ts",
+          "to": "src/functions/academy-defaults.ts"
+        },
+        {
+          "from": "src/lib/academy-theme.ts",
+          "to": "src/functions/academy-theme.ts"
+        },
+        {
+          "from": "src/lib/access.ts",
+          "to": "src/functions/access.ts"
+        },
+        {
+          "from": "src/lib/analytics.tsx",
+          "to": "src/components/analytics/analytics.tsx"
+        },
+        {
+          "from": "src/lib/api.ts",
+          "to": "src/functions/api.ts"
+        },
+        {
+          "from": "src/lib/app-promo.ts",
+          "to": "src/functions/app-promo.ts"
+        },
+        {
+          "from": "src/lib/apps-page-model.ts",
+          "to": "src/functions/apps-page-model.ts"
+        },
+        {
+          "from": "src/lib/auth-branding.ts",
+          "to": "src/functions/auth-branding.ts"
+        },
+        {
+          "from": "src/lib/auth-realm.ts",
+          "to": "src/functions/auth-realm.ts"
+        },
+        {
+          "from": "src/lib/boot-academy.ts",
+          "to": "src/boot/boot-academy.ts"
+        },
+        {
+          "from": "src/lib/boot-wait.ts",
+          "to": "src/boot/boot-wait.ts"
+        },
+        {
+          "from": "src/lib/brand-import.ts",
+          "to": "src/functions/brand-import.ts"
+        },
+        {
+          "from": "src/lib/branding-health.ts",
+          "to": "src/functions/branding-health.ts"
+        },
+        {
+          "from": "src/lib/chat-routes.ts",
+          "to": "src/functions/chat-routes.ts"
+        },
+        {
+          "from": "src/lib/chatwoot-policy.ts",
+          "to": "src/functions/chatwoot-policy.ts"
+        },
+        {
+          "from": "src/lib/chatwoot.ts",
+          "to": "src/functions/chatwoot.ts"
+        },
+        {
+          "from": "src/lib/config.ts",
+          "to": "src/functions/config.ts"
+        },
+        {
+          "from": "src/lib/console-can.ts",
+          "to": "src/functions/console-can.ts"
+        },
+        {
+          "from": "src/lib/console-handoff.ts",
+          "to": "src/functions/console-handoff.ts"
+        },
+        {
+          "from": "src/lib/console-session.tsx",
+          "to": "src/components/console-session/console-session.tsx"
+        },
+        {
+          "from": "src/lib/desk-idle.ts",
+          "to": "src/functions/desk-idle.ts"
+        },
+        {
+          "from": "src/lib/desktop-auth.ts",
+          "to": "src/functions/desktop-auth.ts"
+        },
+        {
+          "from": "src/lib/desktop-browser-sign-in.ts",
+          "to": "src/functions/desktop-browser-sign-in.ts"
+        },
+        {
+          "from": "src/lib/desktop-env.ts",
+          "to": "src/functions/desktop-env.ts"
+        },
+        {
+          "from": "src/lib/desktop-feel-model.ts",
+          "to": "src/functions/desktop-feel-model.ts"
+        },
+        {
+          "from": "src/lib/desktop-feel.ts",
+          "to": "src/functions/desktop-feel.ts"
+        },
+        {
+          "from": "src/lib/desktop-i18n.ts",
+          "to": "src/functions/desktop-i18n.ts"
+        },
+        {
+          "from": "src/lib/desktop-session-end.ts",
+          "to": "src/functions/desktop-session-end.ts"
+        },
+        {
+          "from": "src/lib/desktop-socket.ts",
+          "to": "src/functions/desktop-socket.ts"
+        },
+        {
+          "from": "src/lib/desktop-welcome-model.ts",
+          "to": "src/functions/desktop-welcome-model.ts"
+        },
+        {
+          "from": "src/lib/desktop-welcome.ts",
+          "to": "src/functions/desktop-welcome.ts"
+        },
+        {
+          "from": "src/lib/desktop.ts",
+          "to": "src/functions/desktop.ts"
+        },
+        {
+          "from": "src/lib/error-reporting.ts",
+          "to": "src/functions/error-reporting.ts"
+        },
+        {
+          "from": "src/lib/i18n.tsx",
+          "to": "src/components/i18n/i18n.tsx"
+        },
+        {
+          "from": "src/lib/identity.ts",
+          "to": "src/functions/identity.ts"
+        },
+        {
+          "from": "src/lib/install-prompt.ts",
+          "to": "src/functions/install-prompt.ts"
+        },
+        {
+          "from": "src/lib/invite-capture.ts",
+          "to": "src/functions/invite-capture.ts"
+        },
+        {
+          "from": "src/lib/invite-flow.ts",
+          "to": "src/functions/invite-flow.ts"
+        },
+        {
+          "from": "src/lib/kiosk-cache.ts",
+          "to": "src/functions/kiosk-cache.ts"
+        },
+        {
+          "from": "src/lib/kiosk-guard.ts",
+          "to": "src/functions/kiosk-guard.ts"
+        },
+        {
+          "from": "src/lib/kiosk-lock.ts",
+          "to": "src/functions/kiosk-lock.ts"
+        },
+        {
+          "from": "src/lib/kiosk-scan.ts",
+          "to": "src/functions/kiosk-scan.ts"
+        },
+        {
+          "from": "src/lib/kiosk-signout.ts",
+          "to": "src/functions/kiosk-signout.ts"
+        },
+        {
+          "from": "src/lib/landing.ts",
+          "to": "src/functions/landing.ts"
+        },
+        {
+          "from": "src/lib/legacy-routes.ts",
+          "to": "src/functions/legacy-routes.ts"
+        },
+        {
+          "from": "src/lib/live.ts",
+          "to": "src/functions/live.ts"
+        },
+        {
+          "from": "src/lib/locale-sync-model.ts",
+          "to": "src/functions/locale-sync-model.ts"
+        },
+        {
+          "from": "src/lib/logo-handover.ts",
+          "to": "src/functions/logo-handover.ts"
+        },
+        {
+          "from": "src/lib/logo-slot.ts",
+          "to": "src/functions/logo-slot.ts"
+        },
+        {
+          "from": "src/lib/membership-plans-copy.test.ts",
+          "to": "src/functions/__tests__/membership-plans-copy.test.ts"
+        },
+        {
+          "from": "src/lib/modules.ts",
+          "to": "src/functions/modules.ts"
+        },
+        {
+          "from": "src/lib/money-input.ts",
+          "to": "src/functions/money-input.ts"
+        },
+        {
+          "from": "src/lib/network-error.ts",
+          "to": "src/functions/network-error.ts"
+        },
+        {
+          "from": "src/lib/no-shiki.ts",
+          "to": "src/functions/no-shiki.ts"
+        },
+        {
+          "from": "src/lib/number-format.ts",
+          "to": "src/functions/number-format.ts"
+        },
+        {
+          "from": "src/lib/opening-audio.ts",
+          "to": "src/functions/opening-audio.ts"
+        },
+        {
+          "from": "src/lib/plan-price.ts",
+          "to": "src/functions/plan-price.ts"
+        },
+        {
+          "from": "src/lib/price.ts",
+          "to": "src/functions/price.ts"
+        },
+        {
+          "from": "src/lib/printing.ts",
+          "to": "src/functions/printing.ts"
+        },
+        {
+          "from": "src/lib/reduced-motion.ts",
+          "to": "src/functions/reduced-motion.ts"
+        },
+        {
+          "from": "src/lib/remote-config.ts",
+          "to": "src/functions/remote-config.ts"
+        },
+        {
+          "from": "src/lib/return-origin.ts",
+          "to": "src/functions/return-origin.ts"
+        },
+        {
+          "from": "src/lib/safe-next.ts",
+          "to": "src/functions/safe-next.ts"
+        },
+        {
+          "from": "src/lib/save-file.ts",
+          "to": "src/functions/save-file.ts"
+        },
+        {
+          "from": "src/lib/scanner.ts",
+          "to": "src/functions/scanner.ts"
+        },
+        {
+          "from": "src/lib/segment-fit.ts",
+          "to": "src/functions/segment-fit.ts"
+        },
+        {
+          "from": "src/lib/segment-token-drift.test.ts",
+          "to": "src/functions/__tests__/segment-token-drift.test.ts"
+        },
+        {
+          "from": "src/lib/sentry-sdk.ts",
+          "to": "src/functions/sentry-sdk.ts"
+        },
+        {
+          "from": "src/lib/session-check.ts",
+          "to": "src/functions/session-check.ts"
+        },
+        {
+          "from": "src/lib/session-lock.ts",
+          "to": "src/functions/session-lock.ts"
+        },
+        {
+          "from": "src/lib/session-status.ts",
+          "to": "src/functions/session-status.ts"
+        },
+        {
+          "from": "src/lib/side-channel-lite.cjs",
+          "to": "src/functions/side-channel-lite.cjs"
+        },
+        {
+          "from": "src/lib/sign-in-realm.ts",
+          "to": "src/functions/sign-in-realm.ts"
+        },
+        {
+          "from": "src/lib/sign-in-slides.ts",
+          "to": "src/functions/sign-in-slides.ts"
+        },
+        {
+          "from": "src/lib/signed-in-hint.ts",
+          "to": "src/functions/signed-in-hint.ts"
+        },
+        {
+          "from": "src/lib/signup-ads.ts",
+          "to": "src/functions/signup-ads.ts"
+        },
+        {
+          "from": "src/lib/staff-photo.ts",
+          "to": "src/functions/staff-photo.ts"
+        },
+        {
+          "from": "src/lib/stale-chunk.ts",
+          "to": "src/functions/stale-chunk.ts"
+        },
+        {
+          "from": "src/lib/storage-housekeeping.ts",
+          "to": "src/functions/storage-housekeeping.ts"
+        },
+        {
+          "from": "src/lib/support-chat.ts",
+          "to": "src/functions/support-chat.ts"
+        },
+        {
+          "from": "src/lib/support-session.ts",
+          "to": "src/functions/support-session.ts"
+        },
+        {
+          "from": "src/lib/tenancy.tsx",
+          "to": "src/components/tenancy/tenancy.tsx"
+        },
+        {
+          "from": "src/lib/theme-defs.ts",
+          "to": "src/functions/theme-defs.ts"
+        },
+        {
+          "from": "src/lib/theme-reset.ts",
+          "to": "src/functions/theme-reset.ts"
+        },
+        {
+          "from": "src/lib/theme-sync.tsx",
+          "to": "src/components/theme-sync/theme-sync.tsx"
+        },
+        {
+          "from": "src/lib/theme.tsx",
+          "to": "src/components/theme/theme.tsx"
+        },
+        {
+          "from": "src/lib/turnstile.ts",
+          "to": "src/functions/turnstile.ts"
+        },
+        {
+          "from": "src/lib/uae-pass-session.ts",
+          "to": "src/functions/uae-pass-session.ts"
+        },
+        {
+          "from": "src/lib/use-academy-defaults.ts",
+          "to": "src/hooks/use-academy-defaults.ts"
+        },
+        {
+          "from": "src/lib/use-hidden-document-types.ts",
+          "to": "src/hooks/use-hidden-document-types.ts"
+        },
+        {
+          "from": "src/lib/use-idle-lock.ts",
+          "to": "src/hooks/use-idle-lock.ts"
+        },
+        {
+          "from": "src/lib/use-latest.ts",
+          "to": "src/hooks/use-latest.ts"
+        },
+        {
+          "from": "src/lib/use-now.ts",
+          "to": "src/hooks/use-now.ts"
+        },
+        {
+          "from": "src/lib/use-scanner.ts",
+          "to": "src/hooks/use-scanner.ts"
+        },
+        {
+          "from": "src/lib/video-seek.ts",
+          "to": "src/functions/video-seek.ts"
+        },
+        {
+          "from": "src/lib/web-push.ts",
+          "to": "src/functions/web-push.ts"
+        },
+        {
+          "from": "src/lib/workspace-directory.ts",
+          "to": "src/functions/workspace-directory.ts"
+        },
+        {
+          "from": "src/lib/workspace-hint-switch.tsx",
+          "to": "src/components/workspace-hint-switch/workspace-hint-switch.tsx"
+        },
+        {
+          "from": "src/lib/workspace-hint.ts",
+          "to": "src/functions/workspace-hint.ts"
+        },
+        {
+          "from": "src/lib/workspace-host.ts",
+          "to": "src/functions/workspace-host.ts"
+        },
+        {
+          "from": "src/stackra-bridge.css",
+          "to": "src/styles/stackra-bridge.css"
+        },
+        {
+          "from": "src/styles.css",
+          "to": "src/styles/styles.css"
+        }
+      ],
+      "notes": []
     }
   },
   "summary": {
@@ -14485,6 +15974,7 @@
     "oversight": 322,
     "sites": 227,
     "landing": 1642,
-    "mobile": 1007
+    "mobile": 1007,
+    "console": 371
   }
 }

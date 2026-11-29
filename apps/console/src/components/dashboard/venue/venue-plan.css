@@ -2,7 +2,7 @@
  * The venue's own drawing (Venue in 3D: the Plan and the live Plan). These are the venue components'
  * own SVG classes, not a HeroUI or Pro look, so they live beside the components that draw them
  * rather than in the app stylesheet (whose selector ratchet counts any `.name__part`). Moved out of
- * src/styles.css unchanged.
+ * src/styles/styles.css unchanged.
  */
 
 /* Venue in 3D: the Plan (components/dashboard/venue/venue-plan.tsx). Metres in the SVG's own units; lines

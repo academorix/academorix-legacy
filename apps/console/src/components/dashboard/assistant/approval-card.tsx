@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useId } from "react";
 
 import { formatTime } from "@/components/dashboard/datetime";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { toolKey } from "./tool-names";
 

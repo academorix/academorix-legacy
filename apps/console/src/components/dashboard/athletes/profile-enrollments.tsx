@@ -27,7 +27,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import type { FieldValue } from "../crud";
 import { useStackedOverlay } from "../drawer";

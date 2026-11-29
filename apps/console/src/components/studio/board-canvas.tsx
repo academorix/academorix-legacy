@@ -41,7 +41,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { BoardPin } from "./board-operations";
 import type { MenuTarget } from "./context-menu-model";
 import { BoardPictures, type BoardPicture } from "./studio-avatars";

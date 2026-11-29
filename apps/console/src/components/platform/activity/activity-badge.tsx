@@ -1,7 +1,7 @@
 import { useNotificationCounts } from "@academorix/api/react";
 import { Chip } from "@heroui/react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /** What waits for this person: the one count on Activity's badge. Updates and jobs never add to it. */
 export function useActivityBadge(): { count: number; label: string } {

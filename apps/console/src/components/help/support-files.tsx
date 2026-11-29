@@ -3,7 +3,7 @@ import type { Id } from "@academorix/domain";
 import { Paperclip } from "@gravity-ui/icons";
 
 import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * A ticket message's attachments (platform/files ids). Each shows its scan state in an icon and a

@@ -2,7 +2,7 @@ import { Button } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
 import { Notice } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { MissingPlace } from "./publish-model.ts";
 import type { RefusalAction } from "./publish-refusal.ts";

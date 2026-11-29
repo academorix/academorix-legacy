@@ -1,8 +1,8 @@
 import { regionNameOf } from "@academorix/i18n";
 import { AE, BH, EG, JO, KW, OM, QA, SA } from "country-flag-icons/react/3x2";
 import { BrandLogo } from "@/components/appearance/brand-logo";
-import { useI18n } from "@/lib/i18n";
-import type { RealmAcademy } from "@/lib/sign-in-realm";
+import { useI18n } from "@/components/i18n/i18n";
+import type { RealmAcademy } from "@/functions/sign-in-realm";
 
 /*
  * The academies on an organization's sign-in panel (board AuthRealmSignIn B, "One sign-in for

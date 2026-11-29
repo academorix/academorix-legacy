@@ -1,7 +1,7 @@
 import { Flask } from "@gravity-ui/icons";
 
 import { Notice } from "@/components/platform/notice";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * "Sample result" (vision engine G-15; docs/standards/ui.md "Sample results"): the notice every

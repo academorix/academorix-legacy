@@ -5,7 +5,7 @@ import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform";
 import { PageState } from "@/components/platform/page-states";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { kitHeldBack, kitWindow, needsSizes, returnWindow, sizeList } from "./shop-model";
 

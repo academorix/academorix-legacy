@@ -5,7 +5,7 @@ import { Button, ButtonGroup, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 
 import { Mark } from "@/components/platform/mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ARROW_PAINT, TOKEN_PAINT } from "../palette";
 import { FIXTURE_PAINT } from "../pitch/realistic-paint";

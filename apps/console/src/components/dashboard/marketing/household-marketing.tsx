@@ -21,8 +21,8 @@ import {
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useCanOpen } from "@/lib/access";
-import { useI18n, useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { notify } from "@/components/platform/notify";
 

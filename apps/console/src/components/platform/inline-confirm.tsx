@@ -1,7 +1,7 @@
 import { Button } from "@heroui/react";
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ShortcutKbd } from "./command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "./command-center/shortcuts";

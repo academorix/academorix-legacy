@@ -4,7 +4,7 @@ import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-compon
 
 import { notify } from "@/components/platform/notify";
 import { useOptimisticOverlay } from "@/components/platform/optimistic";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import {
   BOARD_OTHER,

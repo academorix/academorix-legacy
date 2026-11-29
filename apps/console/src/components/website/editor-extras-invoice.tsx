@@ -4,8 +4,8 @@ import { Eye } from "@gravity-ui/icons";
 
 import { Crest, Frame } from "@/components/dashboard/settings/branding-editor/preview-frame";
 import { StatusChip } from "@/components/platform";
-import { useT } from "@/lib/i18n";
-import { usePriceText } from "@/lib/price";
+import { useT } from "@/components/i18n/i18n";
+import { usePriceText } from "@/functions/price";
 
 import { useStagedTheme } from "./samples";
 import type { SurfaceProps } from "./slot-types";

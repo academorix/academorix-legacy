@@ -9,7 +9,7 @@ import {
 import { type ReactNode } from "react";
 
 import { formatInZone } from "@/components/dashboard/format";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Dates the academy types in Dubai time (UTC+4, no summer time): the announcement bar's "Show

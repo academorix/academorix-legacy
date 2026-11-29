@@ -6,7 +6,7 @@ import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
 import { Spinner } from "@heroui/react";
 import { useEffect, useRef } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime } from "../format";

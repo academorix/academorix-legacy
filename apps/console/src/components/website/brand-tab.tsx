@@ -14,7 +14,7 @@ import {
 import { ErrorNote } from "@/components/dashboard/ui";
 import { notify, Notice, StatusChip } from "@/components/platform";
 import { BrandIconSlot, BrandLogoSlots } from "@/components/platform/brand-logo-slots";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 
 import { useBrandDraft, type BrandDraft } from "./brand-draft";
 import { brandChanges, brandSettled } from "./brand-model";

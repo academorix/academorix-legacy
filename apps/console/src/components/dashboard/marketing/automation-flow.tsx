@@ -1,7 +1,7 @@
 import { cn } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { AUTOMATION_FLOW_STEPS, moveStep, type AutomationFlowStep } from "./automation-flow-model";
 

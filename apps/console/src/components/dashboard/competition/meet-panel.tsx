@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import { formatDate } from "../format";
 import { DetailSkeleton, ErrorNote } from "../ui";
 import { summariseMeet } from "./meet-model";

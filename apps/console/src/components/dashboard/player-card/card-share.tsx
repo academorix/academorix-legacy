@@ -1,7 +1,7 @@
 import { notify } from "@/components/platform/notify";
 import { Notice } from "@/components/platform/notice";
 import { CopyValue } from "@/components/platform/copy-value";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 import type { PlayerCardExtras, ShareLink, ShareLocale, SpecialCardView } from "@academorix/api";
 import { useCreateShareLink, useRevokeShareLink } from "@academorix/api/react";
 import {

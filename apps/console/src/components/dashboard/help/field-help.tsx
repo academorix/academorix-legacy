@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { useDeferredCatalog, useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/components/i18n/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useOpenPageHelp } from "./page-help";

@@ -5,7 +5,7 @@ import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { EmptyState } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { RowsSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";

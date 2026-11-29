@@ -17,7 +17,7 @@ import { Button, Checkbox } from "@heroui/react";
 import { useState } from "react";
 import { useParams } from "react-router";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";

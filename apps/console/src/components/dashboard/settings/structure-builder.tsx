@@ -20,7 +20,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { ScopePicker } from "../tenancy/scope-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "./kit";
 import { EnumCombobox } from "../pickers";
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import { createI18n, scopeLabelKey } from "@academorix/i18n";
 import { Notice } from "@/components/platform";
 

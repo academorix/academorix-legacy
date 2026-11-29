@@ -1,7 +1,7 @@
 import { Button, ColorSwatch } from "@heroui/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { failing, guardColour, nearestPassing } from "./guard-model";
 

@@ -1,6 +1,6 @@
 /*
  * Matched words in a found row (R9): the words typed, wherever they sit in the text, case and
- * accents ignored. Pure, so it is tested (`scripts/command-center.test.mjs`).
+ * accents ignored. Pure, so it is tested (`scripts/__tests__/command-center.test.mjs`).
  */
 
 export interface MarkedPart {

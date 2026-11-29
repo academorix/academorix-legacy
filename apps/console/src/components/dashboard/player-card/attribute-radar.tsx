@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { PlayerCardView } from "@academorix/domain";
 import { RadarChart } from "@heroui-pro/react/radar-chart";
 

@@ -2,7 +2,7 @@ import type { SiteDocumentV2, SiteLocale } from "@academorix/domain";
 
 import { createFormatters } from "@academorix/i18n";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { ChangeLine } from "./publish-model";
 import { findSection } from "./website-model";

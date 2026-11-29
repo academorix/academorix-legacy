@@ -25,7 +25,7 @@ import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
 import { Mark } from "@/components/platform/mark";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import type { Tool } from "./board-canvas";
 import { ARROW_PAINT } from "./palette";

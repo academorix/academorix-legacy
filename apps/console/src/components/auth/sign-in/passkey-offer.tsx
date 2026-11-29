@@ -3,8 +3,8 @@ import { Fingerprint } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useState } from "react";
 
-import { useT } from "@/lib/i18n";
-import { identity } from "@/lib/identity";
+import { useT } from "@/components/i18n/i18n";
+import { identity } from "@/functions/identity";
 
 /** "No thanks" on the one-time passkey offer is remembered on this browser for good. */
 const OFFER_DISMISSED_KEY = "academorix.console.passkeyOffer.dismissed";

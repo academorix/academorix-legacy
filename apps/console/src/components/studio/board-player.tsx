@@ -12,7 +12,7 @@ import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { SurfaceSvg } from "./surface-svg";
 

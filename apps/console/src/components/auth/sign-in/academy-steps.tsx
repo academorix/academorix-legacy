@@ -2,8 +2,8 @@ import { Button, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
-import { useT } from "@/lib/i18n";
-import type { Workspace } from "@/lib/workspace-directory";
+import { useT } from "@/components/i18n/i18n";
+import type { Workspace } from "@/functions/workspace-directory";
 
 import { StepCard } from "./parts";
 

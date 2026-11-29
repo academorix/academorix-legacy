@@ -1,4 +1,4 @@
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 import type { BranchRecord } from "@/components/dashboard/refine";
 import { formatBps, formatDate } from "@/components/dashboard/format";
 import { LazyVenueMap, type VenuePin } from "@/components/dashboard/map";

@@ -31,8 +31,8 @@ import { usePress } from "react-aria";
 
 import { notify } from "@/components/platform/notify";
 import { Notice } from "@/components/platform/notice";
-import { useT } from "@/lib/i18n";
-import { seekVideo, useVideoTime } from "@/lib/video-seek";
+import { useT } from "@/components/i18n/i18n";
+import { seekVideo, useVideoTime } from "@/functions/video-seek";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { SelectField } from "../pickers/select-field";

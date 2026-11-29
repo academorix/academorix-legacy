@@ -18,7 +18,7 @@ import { useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
 import { notify } from "@/components/platform/notify";
 import { PageState } from "@/components/platform/page-states";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { SupportConfirmDialog } from "./confirm-dialog";
 import { FileRequestCard } from "./file-request-card";

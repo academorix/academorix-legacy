@@ -164,7 +164,7 @@ function indexedCatalogs(devTools: boolean): Plugin {
       if (!enId) {
         const en = await this.resolve(
           "@academorix/i18n/locales/en.json",
-          fileURLToPath(new URL("./src/lib/i18n.tsx", import.meta.url)),
+          fileURLToPath(new URL("./src/components/i18n/i18n.tsx", import.meta.url)),
         );
         if (!en) throw new Error("@academorix/i18n/locales/en.json did not resolve");
         enId = en.id;
@@ -439,7 +439,7 @@ export default defineConfig(({ mode }) => {
         ),
       ),
       // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
-      // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles.css resolves
+      // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles/styles.css resolves
       // to that subset of Pro's compiled sheet. Fails the build when the list is out of date.
       heroUiProCss({
         consoleDir: fileURLToPath(new URL(".", import.meta.url)),
@@ -516,16 +516,18 @@ export default defineConfig(({ mode }) => {
           ? [{ find: /^tailwind-variants$/, replacement: tailwindVariants }]
           : []),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
-        // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
+        // renders no highlighted code, so it gets a stub and plain text (src/functions/no-shiki.ts).
         {
           find: "shiki",
-          replacement: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+          replacement: fileURLToPath(new URL("./src/functions/no-shiki.ts", import.meta.url)),
         },
         // `qs` (Refine's URL parsing) is the only browser importer of `side-channel`, which links
         // object-inspect, get-intrinsic and ten more modules for an `assert` error qs never raises.
         {
           find: "side-channel",
-          replacement: fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
+          replacement: fileURLToPath(
+            new URL("./src/functions/side-channel-lite.cjs", import.meta.url),
+          ),
         },
       ],
       // @academorix/api carries its own dev copies of react / react-query: one instance only,

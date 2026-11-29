@@ -1,4 +1,4 @@
-import { useI18n, useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/components/i18n/i18n";
 import type { GeoPoint } from "@academorix/domain";
 import { Compass, Globe, LocationArrow, Minus, Plus, Target } from "@gravity-ui/icons";
 import { useVenueImagery } from "@academorix/api/react";

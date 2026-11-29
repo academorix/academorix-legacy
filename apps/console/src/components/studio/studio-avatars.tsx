@@ -4,7 +4,7 @@ import type { Id } from "@academorix/domain";
 import { clsx } from "clsx";
 
 import { RoleAvatar } from "@/components/dashboard/role-avatar";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Pictures on Coach Studio surfaces (row 12.25).

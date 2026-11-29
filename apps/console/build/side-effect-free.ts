@@ -6,7 +6,7 @@
 // UMD bundle with no `sideEffects` field, so the bundler had to run it for its side effects and
 // it rode in the first load (≈5.7 KiB gzip). It has none in a page (it sets a global only inside
 // its own worker blob), so the build marks it side-effect free: dropped while unread, bundled
-// exactly as before the moment anything reads it. `scripts/side-effect-free.test.mjs` checks the
+// exactly as before the moment anything reads it. `scripts/__tests__/side-effect-free.test.mjs` checks the
 // plugin and that console code still never calls Refine's CSV hooks or imports papaparse itself.
 import type { Plugin } from "vite";
 

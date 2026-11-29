@@ -3,9 +3,9 @@ import { Button } from "@heroui/react";
 import { Component, useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { reportError } from "@/lib/error-reporting";
+import { reportError } from "@/functions/error-reporting";
 import { InlineDisclosure } from "./disclosure-section";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 /*
  * Route-level error boundary (feedback #58): a render fault in one page (React #185 update-depth

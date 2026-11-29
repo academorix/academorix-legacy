@@ -9,8 +9,8 @@
  * Persistence is per user per browser (localStorage, keyed by user id).
  * Nothing uses it yet — briefs 06 and 07 adopt it.
  */
-import { useT } from "@/lib/i18n";
-import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/components/i18n/i18n";
+import { useConsoleSession } from "@/components/console-session/console-session";
 import { useMediaQuery } from "@/components/dashboard/crud";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { OtpField } from "@/components/auth/otp-field";
 import { LifecycleChip, notify } from "@/components/platform";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsCard } from "./kit";

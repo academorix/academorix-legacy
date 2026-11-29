@@ -1,5 +1,5 @@
-import { useT } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
+import { useT } from "@/components/i18n/i18n";
+import { useTheme } from "@/components/theme/theme";
 import { tierFrame } from "@academorix/brand/card-frames";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { PICTOGRAMS } from "@academorix/brand/pictograms";

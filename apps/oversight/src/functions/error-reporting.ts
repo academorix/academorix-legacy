@@ -3,7 +3,7 @@
  * no crash reporting yet: `reportError` does nothing today and exists so the error boundaries
  * (`components/route-error.tsx`) already call the one place that will.
  *
- * Wiring Sentry later is one change here, as in the console (`apps/console/src/lib/error-reporting.ts`):
+ * Wiring Sentry later is one change here, as in the console (`apps/console/src/functions/error-reporting.ts`):
  *   - read the DSN from `config.reporterDsn` (`lib/config.ts`: `VITE_OVERSIGHT_SENTRY_DSN`, public
  *     configuration per build environment; without it nothing starts) and add the `cap-observability`
  *     capability and the DSN host to `connect-src` in `worker/headers.ts` (a new binding beside

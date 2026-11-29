@@ -9,7 +9,7 @@ import { Clock } from "@gravity-ui/icons";
 import { ChoiceCards, type ChoiceCardOption } from "@/components/platform/choice-cards";
 import { DataRegionFlag } from "@/components/platform/data-region";
 import { StatusChip } from "@/components/platform/status";
-import { useI18n } from "@/lib/i18n";
+import { useI18n } from "@/components/i18n/i18n";
 
 /*
  * Sign-up: "Where should your academy's data be stored?" (ADR 0046 Phase 0, flag

@@ -1,7 +1,7 @@
 import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
 
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { KpiStrip, MetricKpi, moneySum } from "../analytics";
 import { formatDate } from "../format";

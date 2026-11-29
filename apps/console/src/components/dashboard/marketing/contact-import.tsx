@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import { Notice, SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { MetricKpi } from "../analytics/metric-kpi";

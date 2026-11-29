@@ -41,8 +41,8 @@ import { Notice, SubPageHeader } from "@/components/platform";
 import { ChoiceCards, type ChoiceCardOption } from "@/components/platform/choice-cards";
 import { notify } from "@/components/platform/notify";
 import { PageState } from "@/components/platform/page-states";
-import { useT } from "@/lib/i18n";
-import { useNow } from "@/lib/use-now";
+import { useT } from "@/components/i18n/i18n";
+import { useNow } from "@/hooks/use-now";
 
 import { KpiStrip } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";

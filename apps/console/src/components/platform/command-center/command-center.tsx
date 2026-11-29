@@ -26,9 +26,9 @@ import { useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
 import { useDebounced } from "@/components/dashboard/filters";
-import { useCanOpen } from "@/lib/access";
-import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useCanOpen } from "@/functions/access";
+import { useConsoleSession } from "@/components/console-session/console-session";
+import { useT } from "@/components/i18n/i18n";
 
 import { OPEN_HELP_EVENT } from "../events";
 import { notify } from "../notify";

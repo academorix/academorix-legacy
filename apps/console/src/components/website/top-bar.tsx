@@ -14,7 +14,7 @@ import { clsx } from "clsx";
 import { Header } from "react-aria-components";
 
 import { errorSentence, StatusChip } from "@/components/platform";
-import { useT } from "@/lib/i18n";
+import { useT } from "@/components/i18n/i18n";
 
 import { EditorSegment } from "./editor-bits";
 import { EDITOR_SURFACES } from "./editor-work-surface";

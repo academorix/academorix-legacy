@@ -249,9 +249,16 @@ export const saveSiteVisibility = api(
           const key = hash ? newAccessKey() : null;
           return inTenant(a, async (em) => {
             const [row] = await em.execute<VisibilityRow[]>(
+              // The proposed row is checked against `site_visibility_password_check` BEFORE the
+              // conflict is resolved, so a password-mode row with no new password must already
+              // carry the stored hash and access key (the same ones the update keeps): the check
+              // stays as it is, and switching back needs no new password.
               `INSERT INTO site_visibility AS v (tenant_id, mode, password_hash, access_key,
                  maintenance_until, contact_phone, contact_email, changed_by, changed_at)
-               VALUES (?::uuid, ?, ?, ?, ?::timestamptz, ?, ?, ?::uuid, now())
+               VALUES (?::uuid, ?,
+                 COALESCE(?::text, (SELECT s.password_hash FROM site_visibility s WHERE s.tenant_id = ?::uuid)),
+                 COALESCE(?::text, (SELECT s.access_key FROM site_visibility s WHERE s.tenant_id = ?::uuid)),
+                 ?::timestamptz, ?, ?, ?::uuid, now())
                ON CONFLICT (tenant_id) DO UPDATE SET
                  mode = EXCLUDED.mode,
                  password_hash = COALESCE(EXCLUDED.password_hash, v.password_hash),
@@ -267,7 +274,9 @@ export const saveSiteVisibility = api(
                 tid(em),
                 input.mode,
                 hash,
+                tid(em),
                 key,
+                tid(em),
                 input.until,
                 input.phone,
                 input.email,

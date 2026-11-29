@@ -355,9 +355,10 @@ export function cssRefs(text) {
 /**
  * Replaces exact path tokens in a text. `pairs` are `[old, new]` repo- or app-relative paths with an extension; a token
  * is not part of a longer path (`old` followed by a word character, `/` or `.ext` does not match). When `appName` is
- * given the tokens are app-relative and may follow `./`, `../` or `apps/<appName>/` only.
+ * given the tokens are app-relative and may follow `./`, `../` or `apps/<appName>/` only; with `relative` false (a file that
+ * moved, whose relative paths the path passes already mapped) they may follow `apps/<appName>/` only.
  */
-export function replacePathTokens(text, pairs, appName) {
+export function replacePathTokens(text, pairs, appName, relative = true) {
   let out = text;
   let count = 0;
   for (const [from, to] of pairs) {
@@ -366,8 +367,8 @@ export function replacePathTokens(text, pairs, appName) {
     out = out.replace(re, (match, offset, whole) => {
       if (appName !== undefined && whole[offset - 1] === "/") {
         const before = whole.slice(Math.max(0, offset - 200), offset);
-        if (!/(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before) && !before.endsWith(`apps/${appName}/`))
-          return match;
+        const viaRelative = relative && /(?:^|[^\w.-])(?:\.\.?\/)+$/.test(before);
+        if (!viaRelative && !before.endsWith(`apps/${appName}/`)) return match;
       }
       count += 1;
       return to;
@@ -644,7 +645,7 @@ export function applyApp({ repoRoot, name, config, moves, format = true }) {
     )) {
       if (!f.startsWith(`${appRel}/`)) continue;
       const p = join(repoRoot, f);
-      const r = replacePathTokens(readFileSync(p, "utf8"), appPairs, name);
+      const r = replacePathTokens(readFileSync(p, "utf8"), appPairs, name, !oldOfAbs.has(p));
       if (!r.count) continue;
       writeFileSync(p, r.text);
       touched.add(p);

@@ -462,6 +462,20 @@ test('urlRefs sees the own folder written fileURLToPath(new URL(".", import.meta
   assert.match(r.text, /new URL\("\.", import\.meta\.url\)\), "\.\.", "\.\.", "\.\.", "\.\."\)/);
 });
 
+test("replacePathTokens leaves a token after ./ or ../ alone in a file that moved", () => {
+  const pairs = [["components/x.tsx", "src/components/x/x.tsx"]];
+  const text =
+    'read("../components/x.tsx"); read("components/x.tsx"); "apps/demo/components/x.tsx"';
+  assert.equal(
+    replacePathTokens(text, pairs, "demo", false).text,
+    'read("../components/x.tsx"); read("src/components/x/x.tsx"); "apps/demo/src/components/x/x.tsx"',
+  );
+  assert.match(
+    replacePathTokens(text, pairs, "demo").text,
+    /read\("\.\.\/src\/components\/x\/x\.tsx"\)/,
+  );
+});
+
 test("cssRefs finds @import, @source and url()", () => {
   const css =
     '@import "./a.css";\n@source "../components/**/*.tsx";\n.x { background: url(./b.png); }\n';

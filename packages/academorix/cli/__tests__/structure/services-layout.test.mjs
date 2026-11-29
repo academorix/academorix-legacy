@@ -305,3 +305,21 @@ test("plan: a service with a declaration is deferred, not moved", () => {
   assert.deepEqual(demo.moves, []);
   assert.deepEqual(plan.summary.deferred, ["care/demo"]);
 });
+
+test("infra: a database declared in a file with other code is extracted and re-exported in place", () => {
+  const { root } = fixture();
+  put(
+    root,
+    "services/platform/other/db.ts",
+    'import { SQLDatabase } from "encore.dev/storage/sqldb";\n\nexport const db = new SQLDatabase("other", { migrations: "./migrations" });\n\nexport const tenancyDb = SQLDatabase.named("tenancy");\n',
+  );
+  put(root, "services/platform/other/migrations/1_init.up.sql", "CREATE TABLE o (id int);\n");
+  execFileSync("git", ["add", "-A"], { cwd: root });
+  applyServicesMove(root, buildServicesPlan(root));
+  assert.deepEqual(applyDatabaseSplit(root).sort(), ["care/demo", "platform/other"]);
+  const decl = readFileSync(join(root, "services/platform/other/src/database/database.ts"), "utf8");
+  assert.match(decl, /new SQLDatabase\("other", \{ migrations: "\.\/migrations" \}\)/);
+  const infra = readFileSync(join(root, "services/platform/other/src/infra/database.ts"), "utf8");
+  assert.match(infra, /export \{ db \} from "\.\.\/database\/database"/);
+  assert.match(infra, /SQLDatabase\.named\("tenancy"\)/);
+});

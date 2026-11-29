@@ -7,4 +7,4 @@ import { SQLDatabase } from "encore.dev/storage/sqldb";
  * Wallet's own Postgres database (Encore provisions one per service).
  * Migrations are plain SQL in ./migrations/.
  */
-export const db = new SQLDatabase("wallet", { migrations: "./migrations" });
+export { db } from "./src/database/database";

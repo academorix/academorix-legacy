@@ -1,6 +1,6 @@
 import { SQLDatabase } from "encore.dev/storage/sqldb";
 
-export const db = new SQLDatabase("settings", { migrations: "../../../database/migrations" });
+export { db } from "../../../database/database";
 
 /**
  * tenancy's database, READ-ONLY, for scope-node ancestry (ltree `scopes.path`) — the one

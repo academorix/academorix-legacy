@@ -4,7 +4,7 @@
 // Runtime: node
 // Governing contract: docs/standards/repo-layout.md (section 3), .generated/structure/services-resources.before.json (names stay identical)
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { codeFiles } from "./move-engine.function.mjs";
 import { listServices } from "./services-plan.function.mjs";
@@ -63,37 +63,78 @@ function exportedNames(file, text) {
   return names;
 }
 
-const REEXPORT_NOTE =
-  "// Encore reads a migrations path as a folder at or below the declaring file, so the database is declared in\n// ../database/database.ts, beside its migrations; this file is the resource file the rest of the service imports.\n";
+/** The declaring statement of `new SQLDatabase(...)` in a file (not `.named`), with its variable name. */
+function databaseStatement(file, text) {
+  const ts = loadTypescript();
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    for (const d of st.declarationList.declarations) {
+      const init = d.initializer;
+      if (
+        init &&
+        ts.isNewExpression(init) &&
+        ts.isIdentifier(init.expression) &&
+        init.expression.text === "SQLDatabase" &&
+        ts.isIdentifier(d.name)
+      )
+        return {
+          name: d.name.text,
+          start: st.getStart(sf),
+          end: st.getEnd(),
+          text: st.getText(sf),
+          only: sf.statements.every((x) => ts.isImportDeclaration(x) || x === st),
+        };
+    }
+  }
+  return null;
+}
 
 /**
- * The database of a service is declared where its migrations are. Moves `src/infra/database.ts` (a file that declares
- * `new SQLDatabase`) to `src/database/database.ts`, points its migrations literal at `./migrations`, and leaves
- * `src/infra/database.ts` re-exporting what the declaring file exports. Returns the services changed.
+ * The database of a service is declared where its migrations are. A file that declares `new SQLDatabase` outside
+ * src/database/database.ts: when it holds nothing else (src/infra/database.ts) it moves there, else the declaring statement
+ * moves there and the old place re-exports it. Either way the migrations literal becomes `./migrations`.
+ * Returns the services changed.
  */
 export function applyDatabaseSplit(repo, { dryRun = false } = {}) {
   const changed = [];
   for (const svc of listServices(repo)) {
-    const infra = join(repo, svc.dir, "src/infra/database.ts");
     const decl = join(repo, svc.dir, "src/database/database.ts");
     const migrations = join(repo, svc.dir, "src/database/migrations");
-    if (!existsSync(infra) || existsSync(decl) || !existsSync(migrations)) continue;
-    const text = readFileSync(infra, "utf8");
-    if (!/new SQLDatabase\(/.test(text)) continue;
-    changed.push(svc.key);
-    if (dryRun) continue;
-    execFileSync("git", ["mv", posix(relative(repo, infra)), posix(relative(repo, decl))], {
-      cwd: repo,
-    });
-    let moved = readFileSync(decl, "utf8");
-    for (const e of migrationPathEdits(decl, moved, migrations).sort((a, b) => b.start - a.start))
-      moved = moved.slice(0, e.start) + e.next + moved.slice(e.start + e.length);
-    writeFileSync(decl, moved);
-    const names = exportedNames(decl, moved);
-    writeFileSync(
-      infra,
-      `${REEXPORT_NOTE}export { ${names.join(", ")} } from "../database/database";\n`,
-    );
+    if (existsSync(decl) || !existsSync(migrations)) continue;
+    for (const file of codeFiles(join(repo, svc.dir))) {
+      const text = readFileSync(file, "utf8");
+      if (!text.includes("new SQLDatabase(")) continue;
+      const st = databaseStatement(file, text);
+      if (!st) continue;
+      changed.push(svc.key);
+      if (dryRun) break;
+      const rel = (f) => posix(relative(repo, f));
+      const note = `// Encore reads a migrations path as a folder at or below the declaring file, so the database is declared in\n// ${posix(relative(dirname(file), decl))}, beside its migrations; this file is the resource file the rest of the service imports.\n`;
+      if (st.only && file === join(repo, svc.dir, "src/infra/database.ts")) {
+        execFileSync("git", ["mv", rel(file), rel(decl)], { cwd: repo });
+        let moved = readFileSync(decl, "utf8");
+        for (const e of migrationPathEdits(decl, moved, migrations).sort(
+          (x, y) => y.start - x.start,
+        ))
+          moved = moved.slice(0, e.start) + e.next + moved.slice(e.start + e.length);
+        writeFileSync(decl, moved);
+        writeFileSync(
+          file,
+          `${note}export { ${exportedNames(decl, moved).join(", ")} } from "../database/database";\n`,
+        );
+      } else {
+        mkdirSync(dirname(decl), { recursive: true });
+        const body = `import { SQLDatabase } from "encore.dev/storage/sqldb";\n\n${st.text.replace(/migrations:\s*"[^"]*"/, 'migrations: "./migrations"')}\n`;
+        writeFileSync(decl, body);
+        const spec = posix(relative(dirname(file), decl)).replace(/\.ts$/, "");
+        writeFileSync(
+          file,
+          `${text.slice(0, st.start)}export { ${st.name} } from "${spec.startsWith(".") ? spec : `./${spec}`}";${text.slice(st.end)}`,
+        );
+      }
+      break;
+    }
   }
   return changed;
 }

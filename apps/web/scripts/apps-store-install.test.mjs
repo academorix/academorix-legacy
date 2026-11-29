@@ -2,7 +2,8 @@
  * The store's Install (ACA-2606, board AppsStore F4): the link opens the console's app drawer with
  * the app's id and nothing else, only a priced Live or Beta add-on shows one, and the status the
  * console's server reads (`addOnStoreStatus` in `@academorix/domain`) is the one the store and the
- * landing's Coming badges show (`addOnStatus`), for every add-on and every Ops chip value.
+ * landing's Coming badges show (`addOnStatus`), for every add-on, Ops chip value, environment and
+ * pilot switch, and the server reads the very switch the catalogue names for each app.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -13,7 +14,7 @@ import { describe, it } from "node:test";
 import "../../../tools/scripts/ts-resolve.mjs";
 
 const { storeInstallHref } = await import("../lib/apps-store/install.ts");
-const { addOnStatus, addOnKey, pricedOn, storeShelves } =
+const { addOnStatus, addOnKey, pilotFlagOn, pilotSwitchOf, pricedOn, storeShelves } =
   await import("../lib/marketing/content/apps-store.ts");
 const { ADDON_OF, ADDON_SLUGS, addOnChipKey } =
   await import("../lib/marketing/content/docs/land/addons-prices.ts");
@@ -21,7 +22,9 @@ const {
   APPS_STORE_IN_PRODUCTION: DOMAIN_IN_PRODUCTION,
   ADD_ON_STATUS_SLUG,
   ADD_ON_DATA_ACCESS,
+  ADD_ON_PILOT_SWITCH,
   addOnOfStoreAppId,
+  addOnPilotSwitch,
   addOnStatusChipKey,
   addOnStoreStatus,
   installOffer,
@@ -34,6 +37,7 @@ const { STORE_APP_SOURCES } = await import("../lib/apps-store/catalogue-source.t
 const { APPS_STORE_IN_PRODUCTION } = await import("../lib/apps-store/hosts.mjs");
 
 const IDS = Object.keys(ADD_ONS);
+const ENVS = ["development", "staging", "production"];
 const CONSOLE = "https://console.academorix.com";
 
 describe("the Install link carries the app id only", () => {
@@ -87,17 +91,53 @@ describe("one status source: the console's server says what the store says", () 
     }
   });
 
-  it("for every add-on and every Ops chip, the server's status is the store's", () => {
+  it("the server's pilot switch for every add-on is the one the store's catalogue names", () => {
     for (const id of IDS)
-      for (const chip of [null, "live", "beta_invite", "coming"]) {
-        const key = addOnStatusChipKey(id);
-        const record = key && chip ? new Map([[key, chip]]) : new Map();
+      assert.equal(addOnPilotSwitch(id), pilotSwitchOf({ kind: "addOn", id }), id);
+    for (const row of STORE_APP_SOURCES)
+      if (row.ref.kind === "addOn")
+        assert.equal(row.pilotFlag ?? null, addOnPilotSwitch(row.ref.id), row.ref.id);
+    // Every switch the server reads is one the store reads too (no server-only switch).
+    for (const [id, key] of Object.entries(ADD_ON_PILOT_SWITCH))
+      assert.equal(pilotSwitchOf({ kind: "addOn", id }), key, id);
+  });
+
+  it("for every add-on, Ops chip and environment, the server's status is the store's", () => {
+    for (const env of ENVS)
+      for (const id of IDS)
+        for (const chip of [null, "live", "beta_invite", "coming"]) {
+          const key = addOnStatusChipKey(id);
+          const record = key && chip ? new Map([[key, chip]]) : new Map();
+          const sw = addOnPilotSwitch(id);
+          const switchOn = sw === null || pilotFlagOn(sw, env);
+          assert.equal(
+            addOnStoreStatus(id, chip, switchOn),
+            addOnStatus(id, record, { env }),
+            `${id} with ${chip} in ${env}`,
+          );
+        }
+  });
+
+  it("a switch turned off or on by an operator moves both the same way", () => {
+    for (const [id, key] of Object.entries(ADD_ON_PILOT_SWITCH))
+      for (const value of [true, false]) {
+        const at = { env: "production", flagOverrides: { [key]: value } };
+        assert.equal(pilotFlagOn(key, "production", at.flagOverrides), value, key);
         assert.equal(
-          addOnStoreStatus(id, chip),
-          addOnStatus(id, record, { env: "development" }),
-          `${id} with ${chip}`,
+          addOnStoreStatus(id, null, value),
+          addOnStatus(id, new Map(), at),
+          `${id} with ${key}=${value}`,
         );
       }
+  });
+
+  it("in production the held apps of ruling 3 are Coming on the server while their switch is off", () => {
+    for (const id of ["payroll", "live_streaming", "branded_app", "ads_connector", "wearables"]) {
+      const sw = addOnPilotSwitch(id);
+      assert.ok(sw, id);
+      assert.equal(pilotFlagOn(sw, "production"), false, sw);
+      assert.equal(addOnStoreStatus(id, "live", false), "coming", id);
+    }
   });
 });
 

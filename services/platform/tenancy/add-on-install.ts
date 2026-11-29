@@ -4,6 +4,7 @@ import {
   ADD_ON_ASKS_FAMILY_CONSENT,
   ADD_ON_BILLING_READY,
   addOnDataAccess,
+  addOnPilotSwitch,
   addOnStatusChipKey,
   addOnStoreStatus,
   appsStoreOpen,
@@ -21,9 +22,10 @@ import {
   type InstallRefusal,
   type StoreDataKind,
 } from "@academorix/domain";
+import { FLAG_CATALOGUE, isFlagKey } from "@academorix/api";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { identity, website } from "~encore/clients";
+import { config, identity, website } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, requirePermission, tenantCaller } from "../../lib/authz";
@@ -42,7 +44,8 @@ import { planOf } from "./plans";
  * Nothing the client sends decides anything: the academy is the caller's session (`tenantCaller`;
  * switching goes through identity's `switchTenant`), the plan is the academy's own, the price is the
  * price book's for that plan, the status is the one status source (the Ops chip of the add-on's
- * landing page, then the owner's Live list, then the price book: `addOnStoreStatus`), and who may
+ * landing page, then the owner's Live list, then the price book, then the app's pilot switch:
+ * `addOnStoreStatus` with `pilotSwitchOn`), and who may
  * add it is the caller's permission at the academy's root (billing is academy-wide). A body that
  * carries a tenant, a price or a plan is ignored (the request types hold none of them).
  *
@@ -229,6 +232,13 @@ export function catalogueAddOn(raw: string): AddOnId {
   return id;
 }
 
+/** A status the server can't read refuses the quote rather than guess. */
+const STATUS_UNAVAILABLE = () =>
+  coded.failedPrecondition(
+    "tenancy_add_on_status_unavailable",
+    "the app's status can't be read right now: try again in a minute",
+  );
+
 /**
  * The add-on's chip in the Ops status record. A record that can't be read refuses the quote (the
  * console never offers an app on a guess about whether it is Coming).
@@ -240,10 +250,28 @@ async function statusChip(id: AddOnId): Promise<string | null> {
     const { statuses } = await website.websiteStatusChipsInternal({ keys: [key] });
     return statuses.find((s) => s.key === key)?.status ?? null;
   } catch {
-    throw coded.failedPrecondition(
-      "tenancy_add_on_status_unavailable",
-      "the app's status can't be read right now: try again in a minute",
-    );
+    throw STATUS_UNAVAILABLE();
+  }
+}
+
+/**
+ * Whether the add-on's pilot switch (CTO ruling 3, `addOnPilotSwitch`) lets it be Live here: true
+ * for an add-on with none. A platform capability switch (Payroll and WPS, Live streaming, the
+ * Branded store app, the Ads connector: on in development and staging, off in production until the
+ * owner turns it on) is read platform-wide, as the store reads it; a module switch (Wearables) is
+ * read for the caller's academy, the answer the console's module gate gives (off whenever the flag
+ * store can't be read). A switch that can't be read refuses the quote, like the Ops record: the
+ * console never offers an app on a guess. A key the flag catalogue does not know holds the app.
+ */
+async function pilotSwitchOn(id: AddOnId): Promise<boolean> {
+  const key = addOnPilotSwitch(id);
+  if (key === null) return true;
+  if (!isFlagKey(key)) return false;
+  try {
+    if (FLAG_CATALOGUE[key].kind === "module") return (await config.moduleFlag({ key })).on;
+    return (await config.platformCapabilityFlag({ key })).on;
+  } catch {
+    throw STATUS_UNAVAILABLE();
   }
 }
 
@@ -289,9 +317,11 @@ export async function buildQuote(
   now = new Date(),
 ): Promise<InstallQuoteWire> {
   // Only an app of the store can be added here (an extra academy, branch or login is bought
-  // elsewhere); its status is the one status source's.
+  // elsewhere); its status is the one status source's, its pilot switch included.
   const listed = storeCategoryOfAddOn(id) !== null;
-  const status = listed ? addOnStoreStatus(id, await statusChip(id)) : null;
+  const status = listed
+    ? addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id))
+    : null;
   const tenant = fromPublicId("tenant", a.tenantID);
   const { plan, pending } = await withTenant(await getOrm(), a, async (em) => ({
     plan: await planOf(em, now),

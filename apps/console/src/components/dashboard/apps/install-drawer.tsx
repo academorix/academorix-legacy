@@ -298,9 +298,11 @@ function InstallSteps({ q }: { q: AddOnInstallQuoteView }) {
       }
       title={
         <span className="flex items-center gap-3">
+          {/* The board's app tile: the illustration panel in its dark form (lime on near-black,
+              in both themes), its glyph in the illustration primary, one inset ring. */}
           <span
             aria-hidden
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-app-tile)] bg-accent text-accent-foreground"
+            className="dark inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-app-tile)] bg-(--illustration-panel) text-(--illustration-primary) ring-1 ring-(--illustration-primary)/35 ring-inset"
           >
             <CategoryIcon className="size-6" />
           </span>

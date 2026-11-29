@@ -11,8 +11,10 @@ import { ADD_ONS, type AddOnDefinition, type AddOnId } from "./pricing-catalogue
  *               carries this id and nothing else (no tenant, price, plan or permission);
  *   status      the one status source the landing's Coming badges use: the Ops status chip of the
  *               add-on's landing page (`/pricing/add-ons/<slug>`) when one is set, else the owner's
- *               Live list (every add-on page), else the price book's launch state. The landing's
- *               `addOnStatus` and the server both call `addOnStoreStatus`, so they never disagree;
+ *               Live list (every add-on page), else the price book's launch state; then the app's
+ *               pilot switch (`ADD_ON_PILOT_SWITCH`), Coming wherever it is off. The server reads
+ *               `addOnStoreStatus`; the store's test proves the landing's `addOnStatus` says the
+ *               same for every add-on, chip and switch;
  *   offer       how the add-on stands on a plan, from the price book only (`ADD_ONS[].perPlan`):
  *               a price in integer minor units (flat, per unit, or both), included, sold under
  *               contract, or not sold. Only a positive price is an offer the drawer shows; anything
@@ -94,11 +96,45 @@ const isChip = (v: unknown): v is StatusChipValue =>
   v === "live" || v === "beta_invite" || v === "coming";
 
 /**
- * An add-on's status. Order: the Ops status chip of its landing page when one is set (the pilot
- * flags turn these on and off in production), then the owner's Live list (every add-on with a
- * landing page, 16 Nov), then the price book's launch state. Null: unlisted, never shown.
+ * The pilot switch of each add-on the store holds back with one (a key of `@academorix/api`
+ * `FLAG_CATALOGUE`; CTO ruling 3, 29 Nov 2026): wherever it is off, the add-on is Coming, whatever
+ * its landing answer, so it carries no price and can't be added or asked for. The store's
+ * catalogue names the same switch on each row (apps/web `catalogue-source.ts` `pilotFlag`), and the
+ * store's test fails while the two differ. Payroll and WPS, Live streaming, the Branded store app
+ * and the Ads connector have their own switches (off in production); Wearables reads the module
+ * switch the console reads (`wearables`).
  */
-export function addOnStoreStatus(id: AddOnId, chip?: string | null): AddOnStoreStatus | null {
+export const ADD_ON_PILOT_SWITCH: Readonly<Partial<Record<AddOnId, string>>> = {
+  payroll: "apps.payrollWps.live",
+  live_streaming: "apps.liveStreaming.live",
+  branded_app: "apps.brandedStoreApp.live",
+  ads_connector: "apps.adsConnector.live",
+  wearables: "wearables",
+};
+
+/** The add-on's pilot switch, or null when nothing but its landing answer decides. */
+export const addOnPilotSwitch = (id: AddOnId): string | null => ADD_ON_PILOT_SWITCH[id] ?? null;
+
+/**
+ * An add-on's status. Order: the Ops status chip of its landing page when one is set, then the
+ * owner's Live list (every add-on with a landing page, 16 Nov), then the price book's launch
+ * state; then its pilot switch (`switchOn`: false wherever `addOnPilotSwitch` names a switch that
+ * is off, true for an add-on with none), which makes it Coming. Null: unlisted, never shown. The
+ * caller reads the switch (the server for the caller's academy, the store for where it is served)
+ * and must pass it: there is no default that would forget it.
+ */
+export function addOnStoreStatus(
+  id: AddOnId,
+  chip: string | null,
+  switchOn: boolean,
+): AddOnStoreStatus | null {
+  const landing = addOnLandingStoreStatus(id, chip);
+  if (landing === null) return null;
+  return switchOn ? landing : "coming";
+}
+
+/** The landing's own answer for an add-on, before its pilot switch. */
+function addOnLandingStoreStatus(id: AddOnId, chip: string | null): AddOnStoreStatus | null {
   if (ADD_ON_STATUS_SLUG[id] !== null) {
     if (isChip(chip)) return chip === "live" ? "live" : chip === "beta_invite" ? "beta" : "coming";
     return "live";

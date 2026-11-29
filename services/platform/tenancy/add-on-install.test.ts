@@ -1,9 +1,18 @@
 import { firstPartialMonthMinor, installOffer } from "@academorix/domain";
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { config, tenancy } from "~encore/clients";
 
-import { authAs, grant, idem, outcomeOf, refusalCode, testSlug } from "../../lib/testing";
+import {
+  authAs,
+  gateTestOperator,
+  grant,
+  idem,
+  moduleOverride,
+  outcomeOf,
+  refusalCode,
+  testSlug,
+} from "../../lib/testing";
 import { getOrm as websiteOrm } from "../website/orm";
 import { assertAppsStoreOpen, overrideAddOnBillingReady } from "./add-on-install";
 import { getOrm } from "./orm";
@@ -16,7 +25,8 @@ import { getOrm } from "./orm";
  * invoice charges for; the endpoints answer in production while the store is closed there. The
  * server decides each from the session, the price book and the one status source, and these tests
  * pin that down. Real tenancy endpoints; the Ops status chip of Live streaming is switched in the
- * website's own table. Nothing charges a console install yet (`ADD_ON_BILLING_READY` is off), so
+ * website's own table, and its pilot switch (and Wearables' module switch) through config as an
+ * operator would. Nothing charges a console install yet (`ADD_ON_BILLING_READY` is off), so
  * the first block proves every paid install and request is refused; the rest run the install path
  * with the switch on (`overrideAddOnBillingReady`), as it will run once add-on billing lands.
  */
@@ -59,6 +69,14 @@ async function academy(tag: string) {
     guardian: as("guardian"),
     running,
   };
+}
+
+/** Set a platform switch at the global layer as an operator would (null: back to the default). */
+async function setGlobalFlag(key: string, value: boolean | null) {
+  await config.setFlagOverride(
+    { idempotencyKey: idem(), layer: "global", key, value, reason: "add-on install test" },
+    { authData: gateTestOperator },
+  );
 }
 
 /** Set (or clear back to Live) the Ops status chip of Live streaming. */
@@ -297,6 +315,70 @@ describe("install: only an owner, only a Live priced app, never a client price o
         ),
       ),
     ).toBe("tenancy_add_on_coming");
+  });
+
+  it("an app its pilot switch holds back is Coming, whatever its chip, and comes back with it", async () => {
+    // CTO ruling 3: the store shows Live streaming Coming while apps.liveStreaming.live is off, so
+    // the server does too: no price, no install, no request.
+    await setLiveStreamingChip("live");
+    await setGlobalFlag("apps.liveStreaming.live", false);
+    try {
+      const q = await tenancy.addOnInstallQuote({ addOn: "live_streaming" }, { authData: A.owner });
+      expect(q.status).toBe("coming");
+      expect(q.refusal).toBe("coming");
+      expect(q.offer.amountMinor).toBeNull();
+      expect(q.firstPartialMinor).toBeNull();
+      expect(
+        await outcomeOf(
+          tenancy.installAddOn(
+            { idempotencyKey: idem(), addOn: "live_streaming" },
+            { authData: A.owner },
+          ),
+        ),
+      ).toBe("tenancy_add_on_coming");
+      expect(
+        await outcomeOf(
+          tenancy.requestAddOn(
+            { idempotencyKey: idem(), addOn: "live_streaming" },
+            { authData: A.coach },
+          ),
+        ),
+      ).toBe("tenancy_add_on_coming");
+      expect(await A.running()).not.toContain("live_streaming");
+    } finally {
+      await setGlobalFlag("apps.liveStreaming.live", null);
+    }
+    const back = await tenancy.addOnInstallQuote(
+      { addOn: "live_streaming" },
+      { authData: A.owner },
+    );
+    expect(back.status).toBe("live");
+    expect(back.refusal).not.toBe("coming");
+  });
+
+  it("Wearables follows its module switch for the academy: off, it is Coming", async () => {
+    await config.setFlagOverride(moduleOverride(A.tenantId, "wearables", false), {
+      authData: gateTestOperator,
+    });
+    try {
+      const q = await tenancy.addOnInstallQuote({ addOn: "wearables" }, { authData: A.owner });
+      expect(q.status).toBe("coming");
+      expect(q.refusal).toBe("coming");
+      expect(q.offer.amountMinor).toBeNull();
+      expect(
+        await outcomeOf(
+          tenancy.installAddOn(
+            { idempotencyKey: idem(), addOn: "wearables" },
+            { authData: A.owner },
+          ),
+        ),
+      ).toBe("tenancy_add_on_coming");
+      expect(await A.running()).not.toContain("wearables");
+    } finally {
+      await config.setFlagOverride(moduleOverride(A.tenantId, "wearables", null), {
+        authData: gateTestOperator,
+      });
+    }
   });
 
   it("an unpriced app (a contract price) is refused", async () => {

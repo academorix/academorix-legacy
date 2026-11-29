@@ -4,7 +4,9 @@ import { ACADEMY_PLAN_IDS } from "./academy-plans";
 import {
   ADD_ON_BILLING_READY,
   ADD_ON_DATA_ACCESS,
+  ADD_ON_PILOT_SWITCH,
   APPS_STORE_IN_PRODUCTION,
+  addOnPilotSwitch,
   appsStoreOpen,
   ADD_ON_STATUS_SLUG,
   STORE_DATA_KINDS,
@@ -63,11 +65,11 @@ describe("the status comes from the one status source", () => {
   it("an add-on with a landing page follows its Ops chip, else the owner's Live list", () => {
     expect(addOnStatusChipKey("own_domain")).toBe("/pricing/add-ons/own-domain");
     expect(addOnStatusChipKey("branded_app")).toBe("/pricing/add-ons/store-app");
-    expect(addOnStoreStatus("live_streaming", "coming")).toBe("coming");
-    expect(addOnStoreStatus("live_streaming", "beta_invite")).toBe("beta");
-    expect(addOnStoreStatus("live_streaming", "live")).toBe("live");
-    expect(addOnStoreStatus("live_streaming", null)).toBe("live");
-    expect(addOnStoreStatus("live_streaming", "something else")).toBe("live");
+    expect(addOnStoreStatus("live_streaming", "coming", true)).toBe("coming");
+    expect(addOnStoreStatus("live_streaming", "beta_invite", true)).toBe("beta");
+    expect(addOnStoreStatus("live_streaming", "live", true)).toBe("live");
+    expect(addOnStoreStatus("live_streaming", null, true)).toBe("live");
+    expect(addOnStoreStatus("live_streaming", "something else", true)).toBe("live");
   });
 
   it("an add-on without a page reads the price book's launch state and ignores any chip", () => {
@@ -75,7 +77,35 @@ describe("the status comes from the one status source", () => {
     expect(addOnStatusChipKey("wearables")).toBeNull();
     const state = ADD_ONS.wearables.launchState;
     const want = state === "live" ? "live" : state === "unlisted" ? null : ("coming" as const);
-    expect(addOnStoreStatus("wearables", "coming")).toBe(want);
+    expect(addOnStoreStatus("wearables", "coming", true)).toBe(want);
+  });
+
+  it("its pilot switch off makes it Coming, whatever the chip; on, the landing answer stands", () => {
+    for (const chip of [null, "live", "beta_invite", "coming"]) {
+      expect(addOnStoreStatus("live_streaming", chip, false), String(chip)).toBe("coming");
+      expect(addOnStoreStatus("payroll", chip, false), String(chip)).toBe("coming");
+    }
+    expect(addOnStoreStatus("wearables", null, false)).toBe("coming");
+    expect(addOnStoreStatus("live_streaming", "live", true)).toBe("live");
+    // An unlisted add-on stays unlisted: a switch never lists it.
+    const unlisted = IDS.filter((id) => addOnStoreStatus(id, null, true) === null);
+    expect(unlisted.map((id) => addOnStoreStatus(id, null, false))).toEqual(
+      unlisted.map(() => null),
+    );
+  });
+
+  it("the held apps of ruling 3 each name their switch; an add-on with none has none", () => {
+    expect(addOnPilotSwitch("payroll")).toBe("apps.payrollWps.live");
+    expect(addOnPilotSwitch("live_streaming")).toBe("apps.liveStreaming.live");
+    expect(addOnPilotSwitch("branded_app")).toBe("apps.brandedStoreApp.live");
+    expect(addOnPilotSwitch("ads_connector")).toBe("apps.adsConnector.live");
+    expect(addOnPilotSwitch("wearables")).toBe("wearables");
+    expect(addOnPilotSwitch("own_domain")).toBeNull();
+    for (const id of Object.keys(ADD_ON_PILOT_SWITCH))
+      expect(
+        IDS.some((known) => known === id),
+        id,
+      ).toBe(true);
   });
 });
 

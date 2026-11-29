@@ -12,9 +12,9 @@
   "summary": {
     "rootScripts": 144,
     "kept": 9,
-    "commands": 185,
-    "commandsFromRootScripts": 83,
-    "commandsFromToolFiles": 102,
+    "commands": 190,
+    "commandsFromRootScripts": 82,
+    "commandsFromToolFiles": 108,
     "toolFiles": 528,
     "planned": 528,
     "undecided": 0,
@@ -136,6 +136,7 @@
         "casts:baseline"
       ],
       "catalog": [
+        "catalog:fix",
         "catalog:check"
       ],
       "console-budget": [
@@ -414,11 +415,6 @@
         "events:check"
       ]
     },
-    "fix": {
-      "catalog": [
-        "catalog:fix"
-      ]
-    },
     "gen": {
       "addon-facts": [
         "addons:facts",
@@ -532,7 +528,25 @@
       ]
     },
     "runway": {
-      "runway": [
+      "check": [
+        "(tool file, no root script)"
+      ],
+      "explain": [
+        "(tool file, no root script)"
+      ],
+      "matrix": [
+        "(tool file, no root script)"
+      ],
+      "plan": [
+        "(tool file, no root script)"
+      ],
+      "secrets-check": [
+        "(tool file, no root script)"
+      ],
+      "shadow": [
+        "(tool file, no root script)"
+      ],
+      "validate": [
         "(tool file, no root script)"
       ]
     },
@@ -2061,7 +2075,7 @@
       ]
     },
     "catalog:fix": {
-      "command": "fix catalog",
+      "command": "check catalog --fix",
       "was": "node tools/scripts/catalogize.mjs",
       "steps": [
         {
@@ -2331,6 +2345,7 @@
     {
       "command": "check catalog",
       "replaces": [
+        "catalog:fix",
         "catalog:check"
       ],
       "impl": [
@@ -2593,15 +2608,6 @@
       ],
       "impl": [
         "tools/scripts/event-versions.mjs"
-      ]
-    },
-    {
-      "command": "fix catalog",
-      "replaces": [
-        "catalog:fix"
-      ],
-      "impl": [
-        "tools/scripts/catalogize.mjs"
       ]
     },
     {
@@ -3430,9 +3436,49 @@
       ]
     },
     {
-      "command": "runway runway",
+      "command": "runway check",
       "impl": [
-        "tools/runway/bin/runway.mjs"
+        "tools/ci/check-runway.mjs"
+      ]
+    },
+    {
+      "command": "runway explain",
+      "impl": [
+        "tools/runway/src/explain.mjs"
+      ]
+    },
+    {
+      "command": "runway matrix",
+      "impl": [
+        "tools/runway/src/matrix.mjs"
+      ]
+    },
+    {
+      "command": "runway plan",
+      "impl": [
+        "tools/ci/deploy-plan.mjs"
+      ]
+    },
+    {
+      "command": "runway secrets-check",
+      "impl": [
+        "tools/runway/src/secrets.mjs"
+      ]
+    },
+    {
+      "command": "runway shadow",
+      "impl": [
+        "tools/runway/src/shadow.mjs"
+      ]
+    },
+    {
+      "command": "runway validate",
+      "impl": [
+        "tools/ci/check-runway.mjs"
+      ],
+      "fixedArgs": [
+        "--rules",
+        "R1,R2,R3"
       ]
     },
     {
@@ -3709,7 +3755,7 @@
       "group": "bots"
     },
     "tools/bots/register.sh": {
-      "to": "packages/academorix/cli/src/scripts/bots/register.script.sh",
+      "to": "packages/academorix/cli/src/scripts/bots/register.sh",
       "kind": "script",
       "group": "bots"
     },
@@ -4004,7 +4050,7 @@
       "group": "ci"
     },
     "tools/ci/ensure-gh.sh": {
-      "to": "packages/academorix/cli/src/scripts/ci/ensure-gh.script.sh",
+      "to": "packages/academorix/cli/src/scripts/ci/ensure-gh.sh",
       "kind": "script",
       "group": "ci"
     },
@@ -4279,7 +4325,7 @@
       "group": "runway"
     },
     "tools/ci/secret-scan.sh": {
-      "to": "packages/academorix/cli/src/scripts/ci/secret-scan.script.sh",
+      "to": "packages/academorix/cli/src/scripts/ci/secret-scan.sh",
       "kind": "script",
       "group": "ci"
     },
@@ -4329,7 +4375,7 @@
       "group": "ci"
     },
     "tools/ci/wait-for-check.sh": {
-      "to": "packages/academorix/cli/src/scripts/ci/wait-for-check.script.sh",
+      "to": "packages/academorix/cli/src/scripts/ci/wait-for-check.sh",
       "kind": "script",
       "group": "ci"
     },
@@ -4529,7 +4575,7 @@
       "group": "api"
     },
     "tools/scripts/api-e2e.sh": {
-      "to": "packages/academorix/cli/src/scripts/api/api-e2e.script.sh",
+      "to": "packages/academorix/cli/src/scripts/api/api-e2e.sh",
       "kind": "script",
       "group": "api"
     },
@@ -4564,7 +4610,7 @@
       "group": "deploy"
     },
     "tools/scripts/auth-e2e.sh": {
-      "to": "packages/academorix/cli/src/scripts/api/auth-e2e.script.sh",
+      "to": "packages/academorix/cli/src/scripts/api/auth-e2e.sh",
       "kind": "script",
       "group": "api"
     },
@@ -4729,7 +4775,7 @@
       "group": "check"
     },
     "tools/scripts/ci-pnpm-store-prune.sh": {
-      "to": "packages/academorix/cli/src/scripts/ci/ci-pnpm-store-prune.script.sh",
+      "to": "packages/academorix/cli/src/scripts/ci/ci-pnpm-store-prune.sh",
       "kind": "script",
       "group": "ci"
     },
@@ -5019,7 +5065,7 @@
       "group": "codemod"
     },
     "tools/scripts/cost-gate.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/cost-gate.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/cost-gate.sh",
       "kind": "script",
       "group": "deploy"
     },
@@ -5054,12 +5100,12 @@
       "group": "api"
     },
     "tools/scripts/deploy-backend.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/deploy-backend.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/deploy-backend.sh",
       "kind": "script",
       "group": "deploy"
     },
     "tools/scripts/deploy-frontends.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/deploy-frontends.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh",
       "kind": "script",
       "group": "deploy"
     },
@@ -5139,7 +5185,7 @@
       "group": "check"
     },
     "tools/scripts/full-checks.sh": {
-      "to": "packages/academorix/cli/src/scripts/ci/full-checks.script.sh",
+      "to": "packages/academorix/cli/src/scripts/ci/full-checks.sh",
       "kind": "script",
       "group": "ci"
     },
@@ -5189,7 +5235,7 @@
       "group": "structure"
     },
     "tools/scripts/heavy.sh": {
-      "to": "packages/academorix/cli/src/scripts/ci/heavy.script.sh",
+      "to": "packages/academorix/cli/src/scripts/ci/heavy.sh",
       "kind": "script",
       "group": "ci"
     },
@@ -5819,7 +5865,7 @@
       "group": "deploy"
     },
     "tools/scripts/mcp.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/mcp.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/mcp.sh",
       "kind": "script",
       "group": "deploy"
     },
@@ -5834,7 +5880,7 @@
       "group": "gen"
     },
     "tools/scripts/mobile-release.sh": {
-      "to": "packages/academorix/cli/src/scripts/mobile/mobile-release.script.sh",
+      "to": "packages/academorix/cli/src/scripts/mobile/mobile-release.sh",
       "kind": "script",
       "group": "mobile"
     },
@@ -6029,22 +6075,22 @@
       "group": "api"
     },
     "tools/scripts/rollback-backend.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/rollback-backend.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/rollback-backend.sh",
       "kind": "script",
       "group": "deploy"
     },
     "tools/scripts/rollback-frontends.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/rollback-frontends.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh",
       "kind": "script",
       "group": "deploy"
     },
     "tools/scripts/secrets/check-secrets.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/check-secrets.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/check-secrets.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/cloudflare-stream-setup.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.sh",
       "kind": "script",
       "group": "secrets"
     },
@@ -6059,7 +6105,7 @@
       "group": "secrets"
     },
     "tools/scripts/secrets/lib.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/lib.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/lib.sh",
       "kind": "script",
       "group": "secrets"
     },
@@ -6079,7 +6125,7 @@
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-edge-secret.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-edge-secret.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-edge-secret.sh",
       "kind": "script",
       "group": "secrets"
     },
@@ -6089,37 +6135,37 @@
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-shopify-app.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-shopify-app.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-shopify-app.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-sites-forms-token.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-sites-forms-token.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-sites-forms-token.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-to-eas.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-eas.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-eas.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-to-encore.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-encore.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-to-github.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-github.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-github.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/sync-to-worker.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-worker.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh",
       "kind": "script",
       "group": "secrets"
     },
     "tools/scripts/secrets/sync.sh": {
-      "to": "packages/academorix/cli/src/scripts/secrets/sync.script.sh",
+      "to": "packages/academorix/cli/src/scripts/secrets/sync.sh",
       "kind": "script",
       "group": "secrets"
     },
@@ -6129,17 +6175,17 @@
       "group": "secrets"
     },
     "tools/scripts/seed-env.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/seed-env.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/seed-env.sh",
       "kind": "script",
       "group": "deploy"
     },
     "tools/scripts/seed-staging.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/seed-staging.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/seed-staging.sh",
       "kind": "script",
       "group": "deploy"
     },
     "tools/scripts/seed-world.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/seed-world.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/seed-world.sh",
       "kind": "script",
       "group": "deploy"
     },
@@ -6194,7 +6240,7 @@
       "group": "structure"
     },
     "tools/scripts/wait-for-revision.sh": {
-      "to": "packages/academorix/cli/src/scripts/deploy/wait-for-revision.script.sh",
+      "to": "packages/academorix/cli/src/scripts/deploy/wait-for-revision.sh",
       "kind": "script",
       "group": "deploy"
     },
@@ -10220,7 +10266,7 @@
     "shell": [
       {
         "from": "tools/bots/register.sh",
-        "to": "packages/academorix/cli/src/scripts/bots/register.script.sh"
+        "to": "packages/academorix/cli/src/scripts/bots/register.sh"
       },
       {
         "from": "tools/box/academorix-deploy",
@@ -10236,11 +10282,11 @@
       },
       {
         "from": "tools/ci/ensure-gh.sh",
-        "to": "packages/academorix/cli/src/scripts/ci/ensure-gh.script.sh"
+        "to": "packages/academorix/cli/src/scripts/ci/ensure-gh.sh"
       },
       {
         "from": "tools/ci/secret-scan.sh",
-        "to": "packages/academorix/cli/src/scripts/ci/secret-scan.script.sh"
+        "to": "packages/academorix/cli/src/scripts/ci/secret-scan.sh"
       },
       {
         "from": "tools/ci/secret-scan.test.mjs",
@@ -10248,7 +10294,7 @@
       },
       {
         "from": "tools/ci/wait-for-check.sh",
-        "to": "packages/academorix/cli/src/scripts/ci/wait-for-check.script.sh"
+        "to": "packages/academorix/cli/src/scripts/ci/wait-for-check.sh"
       },
       {
         "from": "tools/ci/wait-for-check.test.mjs",
@@ -10256,15 +10302,15 @@
       },
       {
         "from": "tools/scripts/api-e2e.sh",
-        "to": "packages/academorix/cli/src/scripts/api/api-e2e.script.sh"
+        "to": "packages/academorix/cli/src/scripts/api/api-e2e.sh"
       },
       {
         "from": "tools/scripts/auth-e2e.sh",
-        "to": "packages/academorix/cli/src/scripts/api/auth-e2e.script.sh"
+        "to": "packages/academorix/cli/src/scripts/api/auth-e2e.sh"
       },
       {
         "from": "tools/scripts/ci-pnpm-store-prune.sh",
-        "to": "packages/academorix/cli/src/scripts/ci/ci-pnpm-store-prune.script.sh"
+        "to": "packages/academorix/cli/src/scripts/ci/ci-pnpm-store-prune.sh"
       },
       {
         "from": "tools/scripts/ci-pnpm-store-prune.test.sh",
@@ -10272,7 +10318,7 @@
       },
       {
         "from": "tools/scripts/cost-gate.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/cost-gate.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/cost-gate.sh"
       },
       {
         "from": "tools/scripts/cost-gate.test.sh",
@@ -10280,95 +10326,95 @@
       },
       {
         "from": "tools/scripts/deploy-backend.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/deploy-backend.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/deploy-backend.sh"
       },
       {
         "from": "tools/scripts/deploy-frontends.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/deploy-frontends.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/deploy-frontends.sh"
       },
       {
         "from": "tools/scripts/full-checks.sh",
-        "to": "packages/academorix/cli/src/scripts/ci/full-checks.script.sh"
+        "to": "packages/academorix/cli/src/scripts/ci/full-checks.sh"
       },
       {
         "from": "tools/scripts/heavy.sh",
-        "to": "packages/academorix/cli/src/scripts/ci/heavy.script.sh"
+        "to": "packages/academorix/cli/src/scripts/ci/heavy.sh"
       },
       {
         "from": "tools/scripts/mcp.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/mcp.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/mcp.sh"
       },
       {
         "from": "tools/scripts/mobile-release.sh",
-        "to": "packages/academorix/cli/src/scripts/mobile/mobile-release.script.sh"
+        "to": "packages/academorix/cli/src/scripts/mobile/mobile-release.sh"
       },
       {
         "from": "tools/scripts/rollback-backend.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/rollback-backend.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/rollback-backend.sh"
       },
       {
         "from": "tools/scripts/rollback-frontends.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/rollback-frontends.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/rollback-frontends.sh"
       },
       {
         "from": "tools/scripts/secrets/check-secrets.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/check-secrets.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/check-secrets.sh"
       },
       {
         "from": "tools/scripts/secrets/cloudflare-stream-setup.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/cloudflare-stream-setup.sh"
       },
       {
         "from": "tools/scripts/secrets/lib.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/lib.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/lib.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-edge-secret.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-edge-secret.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-edge-secret.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-shopify-app.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-shopify-app.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-shopify-app.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-sites-forms-token.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-sites-forms-token.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-sites-forms-token.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-to-eas.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-eas.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-eas.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-to-encore.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-encore.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-encore.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-to-github.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-github.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-github.sh"
       },
       {
         "from": "tools/scripts/secrets/sync-to-worker.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-worker.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync-to-worker.sh"
       },
       {
         "from": "tools/scripts/secrets/sync.sh",
-        "to": "packages/academorix/cli/src/scripts/secrets/sync.script.sh"
+        "to": "packages/academorix/cli/src/scripts/secrets/sync.sh"
       },
       {
         "from": "tools/scripts/seed-env.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/seed-env.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/seed-env.sh"
       },
       {
         "from": "tools/scripts/seed-staging.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/seed-staging.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/seed-staging.sh"
       },
       {
         "from": "tools/scripts/seed-world.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/seed-world.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/seed-world.sh"
       },
       {
         "from": "tools/scripts/wait-for-revision.sh",
-        "to": "packages/academorix/cli/src/scripts/deploy/wait-for-revision.script.sh"
+        "to": "packages/academorix/cli/src/scripts/deploy/wait-for-revision.sh"
       }
     ]
   }

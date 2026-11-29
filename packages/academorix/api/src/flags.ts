@@ -4,22 +4,27 @@
  *
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
- *                except a module marked `staging: false` (globalIds, wearables: not usable;
- *                mediaday: built and kept switched off until its privacy assessment is signed)
- *   production   the pilot set: every module but those in `PILOT_OFF_MODULES`
+ *                except a module marked `staging: false` (globalIds: the person registry is
+ *                not set up; wearables: Footbar is configured, off until an operator turns it
+ *                on; mediaday: built and kept switched off until its privacy assessment is
+ *                signed)
+ *   production   every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
  * module flag is tenant-overridable). Owner decision 2026-11-14 ("everything in launch scope")
  * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
- * decision D2 (2026-11-21, ACA-2011) then cut the Oryx pilot back. Off in production for the
- * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
- * payments, financeOps, expenses, payroll, bookings, privateSessions, goals, performance,
- * pathways, awards, studio, competition, trials, enrollment, marketing and identityDocuments, plus
- * community (waits for the owner's signature), globalIds (the person registry is not set up) and
- * wearables (Footbar is configured, off until an operator turns it on). Staging stays on for these so testers still see them. What still
- * protects each module is code, not this default: restrictive RLS and the DSL rota for
- * safeguarding cases, the medical read rules, the community's moderation-contact and
+ * decision D2 (2026-11-21, ACA-2011) then cut the Oryx pilot back, and the owner's "all on now"
+ * (2026-11-28, FIG-88) switched the seventeen D2 modules back on: messages, payments, financeOps,
+ * expenses, payroll, bookings, privateSessions, goals, performance, pathways, awards, studio,
+ * competition, trials, enrollment, marketing and identityDocuments (config migration 3 also
+ * stores them as global overrides, so the decision is in the override history). Still off in
+ * production: community (waits for the owner's signature), globalIds (the person registry is
+ * not set up) and wearables (Footbar is configured, off until an operator turns it on),
+ * workforce (server only) and mediaday (AI portraits of children: waits for its privacy
+ * assessment). Staging stays on for all but globalIds, wearables and mediaday so testers still
+ * see them. What still protects each module is code, not this default: restrictive RLS and the
+ * DSL rota for safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
  * the academy turns it on, `services/platform/ai`).
  *
@@ -76,8 +81,8 @@ export const MODULE_FLAGS = {
   facilities: { label: "Facilities & resources", pilot: true },
   bookings: {
     label: "Facility bookings",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   // --- people -----------------------------------------------------------------------
   athletes: { label: "Athletes", pilot: true },
@@ -93,51 +98,51 @@ export const MODULE_FLAGS = {
   documents: { label: "Documents & forms", pilot: true },
   identityDocuments: {
     label: "Identity documents",
-    pilot: false,
-    note: 'passports, national / Emirates / GCC IDs and birth certificates on a person\'s documents (`IDENTITY_DOCUMENT_TYPES`); every read masked to the last 4. The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy.',
+    pilot: true,
+    note: "passports, national / Emirates / GCC IDs and birth certificates on a person's documents (`IDENTITY_DOCUMENT_TYPES`); every read masked to the last 4. On in production again (owner decision 28 Nov 2026, all on, FIG-88), after D2 (ACA-2011, 21 Nov 2026) had cut it from the Oryx pilot; an operator can still turn it off per academy.",
   },
   // --- teams ------------------------------------------------------------------------
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
   trials: {
     label: "Trials",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   enrollment: {
     label: "Enrolment & CRM",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
   privateSessions: {
     label: "Private sessions",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   attendance: { label: "Attendance registers", pilot: true },
   attendanceAnalytics: { label: "Attendance analytics", pilot: true },
   // --- development ------------------------------------------------------------------
   goals: {
     label: "Goals & assessments",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   performance: {
     label: "Performance tests",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   pathways: {
     label: "Pathways & scouting",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   awards: {
     label: "Awards",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   wearables: {
     label: "Wearables (Footbar)",
@@ -147,13 +152,13 @@ export const MODULE_FLAGS = {
   },
   studio: {
     label: "Coach Studio",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   competition: {
     label: "Competition",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   // --- health & safety --------------------------------------------------------------
   medical: { label: "Medical status", pilot: true },
@@ -190,31 +195,31 @@ export const MODULE_FLAGS = {
   },
   payments: {
     label: "Orders, payments & refunds",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   memberships: { label: "Memberships", pilot: true },
   expenses: {
     label: "Expenses",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   payroll: {
     label: "Payroll",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   financeOps: {
     label: "Finance overview & commerce ops",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
   messages: {
     label: "Messaging threads",
-    pilot: false,
-    note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
+    pilot: true,
+    note: "on in production (owner decision 28 Nov 2026, all on, FIG-88; off for the Oryx pilot under D2, ACA-2011, before); an operator can still turn it off per academy.",
   },
   community: {
     label: "Academy community",
@@ -223,8 +228,8 @@ export const MODULE_FLAGS = {
   },
   marketing: {
     label: "Marketing",
-    pilot: false,
-    note: 'spec 048 Phase 1 (+ SMS). The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy. A promotional send still needs an opt-in in the consent ledger and the notifications layer.',
+    pilot: true,
+    note: "spec 048 Phase 1 (+ SMS). On in production again (owner decision 28 Nov 2026, all on, FIG-88), after D2 (ACA-2011, 21 Nov 2026) had cut it from the Oryx pilot; an operator can still turn it off per academy. A promotional send still needs an opt-in in the consent ledger and the notifications layer.",
   },
   reports: { label: "Reports & exports", pilot: true },
   frontDesk: { label: "Front desk", pilot: true },
@@ -246,34 +251,19 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
 /**
  * The modules a pilot academy starts with switched off. Owner decision P-2 (2026-11-10) named five;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
- * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
- * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
- * before; `workforce` (server only for now) joins them, and so does `mediaday` (AI portraits of
- * children: waits for its privacy assessment). Staging keeps them on (bar `globalIds` /
- * `wearables` / `mediaday`) so testers still see them. Each entry
- * here must be `pilot: false` above, so a change to either is a test failure until both agree.
+ * Oryx pilot back to a smaller set; the owner's "all on now" (2026-11-28, FIG-88) switched the
+ * seventeen D2 modules on again (messaging and the money, booking, development, competition,
+ * enrolment, marketing and identity document modules). Left off: `community` (waits for the
+ * owner's signature on its DPIA), `globalIds` (the person registry is not set up) and `wearables`
+ * (Footbar is configured, off until an operator turns it on), `workforce` (server only for now)
+ * and `mediaday` (AI portraits of children: waits for its privacy assessment). Staging keeps them
+ * on (bar `globalIds` / `wearables` / `mediaday`) so testers still see them. Each entry here must
+ * be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
-  "messages",
-  "payments",
-  "financeOps",
-  "expenses",
-  "payroll",
-  "bookings",
-  "privateSessions",
-  "goals",
-  "performance",
-  "pathways",
-  "awards",
-  "studio",
-  "competition",
   "wearables",
-  "trials",
-  "enrollment",
-  "marketing",
   "community",
   "globalIds",
-  "identityDocuments",
   "workforce",
   "mediaday",
 ] as const satisfies readonly ModuleKey[];
@@ -1134,7 +1124,8 @@ export const CAPABILITY_FLAGS = {
    * board-parity check). Owner decision 2026-11-25 ("enable all ai day 1"): the AI addendum's
    * section 3 flags are on in production from day 1 too, except the ones the CTO held for the
    * owner the same day (the scheduled workflows, the agent's write tools, operator assist) and
-   * web search (CTO ruling 27 Nov);
+   * web search (CTO ruling 27 Nov). Owner decision 2026-11-28 (all on, FIG-88): `ai.publicHelp`
+   * is on in staging and production under its 200 credits a day cap;
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
@@ -1200,17 +1191,20 @@ export const CAPABILITY_FLAGS = {
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
   /**
-   * The public website's help chat over public docs only. Global. Stays off everywhere (owner
-   * 25 Nov; confirmed by the CTO decision on ACA-1439, 26 Nov, and the CTO ruling of 27 Nov).
+   * The public website's help chat over public docs only. Global. On in staging and production
+   * (owner decision 28 Nov 2026, all on, FIG-88: the CTO lifts his 27 Nov hold), capped by
+   * `ai.publicHelp.dailyCapCredits` (200 credits a day for all visitors together). Development
+   * keeps it off, so a local backend and `encore test` start from the flag off and a test turns it
+   * on. An operator can still switch it off globally.
    */
-  "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
+  "ai.publicHelp": onFromLaunch("Academorix AI: public help chat", false),
   /**
    * The public help chat's cost cap: credits (US$0.01 of provider cost each) a UTC day, for every
-   * visitor together (services/platform/ai/budget.ts). Reached: every public question answers
-   * resource_exhausted until 00:00 UTC. 0 = no public question reaches a model. On top of the per
-   * visitor limit (10 an hour) and the bucket's 600 an hour. Global only. Defined but unused while
-   * `ai.publicHelp` is off everywhere (CTO ruling 27 Nov): it takes effect only if that flag is
-   * ever turned on.
+   * visitor together (services/platform/ai/budget.ts `assertPublicDailyCap`, checked before every
+   * public-bucket model call). Reached: every public question answers resource_exhausted until
+   * 00:00 UTC. 0 = no public question reaches a model. On top of the per visitor limit (10 an
+   * hour) and the bucket's 600 an hour. Global only. 200 everywhere (owner decision 28 Nov 2026,
+   * FIG-88, with `ai.publicHelp` on).
    */
   "ai.publicHelp.dailyCapCredits": {
     label: "Academorix AI: public help chat credits a day, all visitors (0 = none)",

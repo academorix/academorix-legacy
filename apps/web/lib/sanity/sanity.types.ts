@@ -4960,6 +4960,105 @@ export type CategoryPage = {
   alsoNote: string;
 };
 
+export type AppPage = {
+  price: AppPagePrice;
+  gallery: AppPageGallery;
+  does: string;
+  access: Access;
+  removed: string;
+  questions: string;
+  reviews: Reviews;
+  related: AppPageRelated;
+  plans: AppPagePlans;
+  processing: Processing;
+  before: AppPageBefore;
+  see: string;
+  items: Array<{
+    app: string;
+    lede: string;
+    facts: Array<{
+      icon:
+        | "globe"
+        | "lock"
+        | "brush"
+        | "people"
+        | "home"
+        | "mail"
+        | "key"
+        | "receipt"
+        | "bell"
+        | "calendar"
+        | "card"
+        | "code"
+        | "shield"
+        | "chat";
+      text: string;
+      _type: "appsStoreAppFact";
+      _key: string;
+    }>;
+    ownLine?: string;
+    poster?: AppsStoreAppWordsPoster;
+    frames: Array<{
+      caption: string;
+      fragment: AppsStoreGalleryFrameFragment;
+      _type: "appsStoreGalleryFrame";
+      _key: string;
+    }>;
+    does: Array<{
+      icon:
+        | "globe"
+        | "lock"
+        | "brush"
+        | "people"
+        | "home"
+        | "mail"
+        | "key"
+        | "receipt"
+        | "bell"
+        | "calendar"
+        | "card"
+        | "code"
+        | "shield"
+        | "chat";
+      title: string;
+      body: string;
+      _type: "appsStoreAppCard";
+      _key: string;
+    }>;
+    removed: string;
+    questions: Array<{
+      q: string;
+      a: string;
+      _type: "appsStoreAppQuestion";
+      _key: string;
+    }>;
+    priceNote?: string;
+    partnersNote?: PartnersNote;
+    before: Array<{
+      icon:
+        | "globe"
+        | "lock"
+        | "brush"
+        | "people"
+        | "home"
+        | "mail"
+        | "key"
+        | "receipt"
+        | "bell"
+        | "calendar"
+        | "card"
+        | "code"
+        | "shield"
+        | "chat";
+      text: string;
+      _type: "appsStoreAppNeed";
+      _key: string;
+    }>;
+    _type: "appsStoreAppWords";
+    _key: string;
+  }>;
+};
+
 export type Cards = {
   by: string;
   worksWith: string;
@@ -7513,6 +7612,124 @@ export type FilterEmpty = {
   reset: string;
 };
 
+export type AppPagePrice = {
+  per: Per;
+  add: string;
+  addNamed: string;
+  opens: string;
+  who: string;
+  includedOn: string;
+  invoice: string;
+};
+
+export type Per = {
+  month: string;
+  monthSetup: string;
+  year: string;
+  yearSetup: string;
+  once: string;
+  employees: string;
+  check: string;
+  athlete: string;
+};
+
+export type AppPageGallery = {
+  label: string;
+  position: string;
+  drawn: string;
+  previous: string;
+  next: string;
+  watch: string;
+};
+
+export type Access = {
+  title: string;
+  reads: string;
+  changes: string;
+  never: string;
+  notBuilt: string;
+};
+
+export type Reviews = {
+  title: string;
+  empty: string;
+};
+
+export type AppPageRelated = {
+  title: string;
+  note: string;
+  all: string;
+};
+
+export type AppPagePlans = {
+  title: string;
+  included: string;
+  contract: string;
+  notSold: string;
+  source: string;
+};
+
+export type Processing = {
+  title: string;
+  untraced: string;
+  where: Where;
+};
+
+export type Where = {
+  cell: string;
+  us: string;
+  eu: string;
+  saudi: string;
+  uae: string;
+  global: string;
+  device: string;
+  academy: string;
+  unconfirmed: string;
+};
+
+export type AppPageBefore = {
+  title: string;
+  billing: string;
+  tenant: string;
+  finance: string;
+  member: string;
+};
+
+export type AppsStoreAppWordsPoster = {
+  photo: string;
+  caption: string;
+  video?: string;
+};
+
+export type AppsStoreGalleryFrameFragment = {
+  kind: "address" | "sender";
+  head: string;
+  badge: string;
+  title: string;
+  note?: string;
+  action?: string;
+  field?: FragmentField;
+  listLabel: string;
+  rows: Array<{
+    time: string;
+    text: string;
+    strong?: string;
+    _type: "appsStoreGalleryRow";
+    _key: string;
+  }>;
+};
+
+export type FragmentField = {
+  label: string;
+  value: string;
+  badge: string;
+};
+
+export type PartnersNote = {
+  body: string;
+  note: string;
+};
+
 export type Free = {
   title: string;
   note: string;
@@ -7537,7 +7754,7 @@ export type AppsStoreSpotlightFragment = {
   title: string;
   note?: string;
   action?: string;
-  field?: FragmentField;
+  field?: AppsStoreSpotlightFragmentField;
   listLabel: string;
   rows: Array<{
     time: string;
@@ -7548,7 +7765,7 @@ export type AppsStoreSpotlightFragment = {
   }>;
 };
 
-export type FragmentField = {
+export type AppsStoreSpotlightFragmentField = {
   label: string;
   value: string;
   badge: string;
@@ -7587,6 +7804,7 @@ export type AppsStoreHome = {
   search: Search;
   categories: Categories;
   categoryPage: CategoryPage;
+  appPage: AppPage;
   cards: Cards;
   shelves: Shelves;
   spotlight: Spotlight;
@@ -26125,6 +26343,7 @@ export type AllSanitySchemaTypes =
   | Search
   | Categories
   | CategoryPage
+  | AppPage
   | Cards
   | Shelves
   | Spotlight
@@ -26378,11 +26597,25 @@ export type AllSanitySchemaTypes =
   | Filter
   | Sorts
   | FilterEmpty
+  | AppPagePrice
+  | Per
+  | AppPageGallery
+  | Access
+  | Reviews
+  | AppPageRelated
+  | AppPagePlans
+  | Processing
+  | Where
+  | AppPageBefore
+  | AppsStoreAppWordsPoster
+  | AppsStoreGalleryFrameFragment
+  | FragmentField
+  | PartnersNote
   | Free
   | ShelvesAddOns
   | Coming
   | AppsStoreSpotlightFragment
-  | FragmentField
+  | AppsStoreSpotlightFragmentField
   | Feature
   | Module
   | AppsStoreHome

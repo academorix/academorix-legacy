@@ -327,6 +327,175 @@ const HOME: AppsStoreHomeSection = {
     },
     alsoNote: "From other categories.",
   },
+  appPage: {
+    price: {
+      per: {
+        month: "a month, on {plan}",
+        monthSetup: "a month and {setup} set-up once, on {plan}",
+        year: "a month, billed yearly, on {plan}",
+        yearSetup: "a month, billed yearly, and {setup} set-up once, on {plan}",
+        once: "once, on {plan}",
+        employees: "a month for {count} employees, then {unit} each, on {plan}",
+        check: "a check, on {plan}",
+        athlete: "per connected athlete a month, on {plan}",
+      },
+      add: "Add to your academy",
+      addNamed: "Add {name} to your academy in your console",
+      opens: "Opens your console.",
+      who: "An owner adds it; staff ask an owner, with the price.",
+      includedOn: "Included on {plans}.",
+      invoice: "On the invoice of the 1st, with the first partial month.",
+    },
+    gallery: {
+      label: "Pictures of {name}",
+      position: "{index} of {count}",
+      drawn: "drawn from the product, sample academy",
+      previous: "Previous picture",
+      next: "Next picture",
+      watch: "Watch: {caption}",
+    },
+    does: "What it does",
+    access: {
+      title: "What it reads and changes",
+      reads: "Reads",
+      changes: "Changes",
+      never: "Never",
+      notBuilt: "Nothing is built yet, so it reads and changes nothing.",
+    },
+    removed: "If you remove it",
+    questions: "Questions",
+    reviews: {
+      title: "Reviews",
+      empty:
+        "No reviews yet. Reviews from academies show here once there are real ones, never a score before.",
+    },
+    related: {
+      title: "Related apps",
+      note: "More from {category}.",
+      all: "See the category",
+    },
+    plans: {
+      title: "Price by plan",
+      included: "Included",
+      contract: "Agreed in your contract",
+      notSold: "Not on this plan",
+      source: `From the price book, in ${CURRENCY}, no VAT charged.`,
+    },
+    processing: {
+      title: "Who processes its data",
+      untraced: "An outside provider, not confirmed yet",
+      where: {
+        cell: "Academorix's own servers",
+        us: "United States",
+        eu: "European Union",
+        saudi: "Saudi Arabia",
+        uae: "United Arab Emirates",
+        global: "Worldwide network",
+        device: "On the person's own device",
+        academy: "Your academy's own account",
+        unconfirmed: "Not confirmed yet",
+      },
+    },
+    before: {
+      title: "Before you add it",
+      billing: "An owner adds it; staff ask an owner",
+      tenant: "An owner or an admin sets it up",
+      finance: "Finance staff set it up",
+      member: "Each member connects their own",
+    },
+    see: "See {name}",
+    items: [
+      {
+        app: "own-domain",
+        lede: "Your console and family sign-up page at an address you own. Add two records where you manage your domain, and we check the rest ourselves.",
+        facts: [
+          { icon: "globe", text: "Console or website" },
+          { icon: "lock", text: "Certificate renews by itself" },
+        ],
+        ownLine: "Works with the domain provider you already use",
+        poster: { photo: "img-033", caption: "Your academy at your own address" },
+        frames: [
+          {
+            caption: "Staff sign in and work at your address",
+            fragment: {
+              kind: "address",
+              head: "console.elitesports.example",
+              badge: "Verified",
+              title: "Elite Sports Academy",
+              listLabel: "Today",
+              rows: [
+                { time: "17:00", text: "Under 12 Blue" },
+                { time: "18:00", text: "Under 14 Red" },
+                { time: "19:00", text: "Open training" },
+              ],
+            },
+          },
+          {
+            caption: "Step 1: type the address you own",
+            fragment: {
+              kind: "sender",
+              head: "Your own domain",
+              badge: "Console",
+              title: "console.elitesports.example",
+              note: "Your address on Academorix keeps working.",
+              field: { label: "Records to add", value: "TXT and CNAME", badge: "Checking" },
+              listLabel: "Checks",
+              rows: [
+                { strong: "TXT record", time: "Found", text: "The domain is yours." },
+                { strong: "CNAME record", time: "Found", text: "It points to Academorix." },
+              ],
+            },
+          },
+        ],
+        does: [
+          {
+            icon: "people",
+            title: "Staff sign in at your address",
+            body: "Your console at an address such as console.elitesports.example.",
+          },
+          {
+            icon: "home",
+            title: "Families join there too",
+            body: "Your family sign-up page at an address of yours.",
+          },
+          {
+            icon: "mail",
+            title: "Links in your emails open there",
+            body: "Invites and reminders point to your address.",
+          },
+        ],
+        removed:
+          "Your console and sign-up page go back to your address on Academorix, which every plan keeps.",
+        questions: [
+          {
+            q: "What do I need?",
+            a: "A domain you own, bought from the company you choose, and access to its DNS records, or the person who manages your domain.",
+          },
+          {
+            q: "How long does it take?",
+            a: "As long as your domain provider takes to publish the two records. The console checks them for you, shows each one as it passes, then issues the certificate.",
+          },
+          {
+            q: "Does my Academorix address stop working?",
+            a: "No. Your address on Academorix stays yours on every plan, so links people already have still reach your academy.",
+          },
+          {
+            q: "What do people see while they sign in?",
+            a: "Your academy's name and crest at your own address, on the same sign-in they already know.",
+          },
+        ],
+        priceNote: "A month, for one address of yours.",
+        partnersNote: {
+          body: "The domain provider you already use: any company that lets you add a TXT and a CNAME record.",
+          note: "No partner account to connect.",
+        },
+        before: [
+          { icon: "globe", text: "A domain you own" },
+          { icon: "key", text: "Access to its DNS records" },
+        ],
+      },
+    ],
+  },
   cards: {
     by: "By Academorix",
     worksWith: "Works with",

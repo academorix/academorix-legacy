@@ -216,6 +216,109 @@ export const STRINGS: Record<string, string> = {
     "Ваши сотрудники видят, кто что получил, по какому каналу, и любые ошибки провайдера.",
   "via Academorix": "через Academorix",
   "{count} apps shown": "Показано приложений: {count}",
+  // ACA-2605: the app page (board AppsStoreApp, example Own domain).
+  "From the price book, in {{currency}}, no VAT charged.":
+    "Из прайс-листа, в {{currency}}, без НДС.",
+  "A domain you own, bought from the company you choose, and access to its DNS records, or the person who manages your domain.":
+    "Домен, которым вы владеете, купленный у выбранной вами компании, и доступ к его DNS-записям или человек, который управляет вашим доменом.",
+  "A month, for one address of yours.": "В месяц, за один ваш адрес.",
+  "Academorix's own servers": "Собственные серверы Academorix",
+  "Add to your academy": "Добавить в вашу академию",
+  "Add {name} to your academy in your console": "Добавить {name} в вашу академию в консоли",
+  "Agreed in your contract": "По вашему договору",
+  "An outside provider, not confirmed yet": "Внешний поставщик, ещё не подтверждён",
+  "An owner adds it; staff ask an owner": "Добавляет владелец; сотрудники просят владельца",
+  "An owner adds it; staff ask an owner, with the price.":
+    "Добавляет владелец; сотрудники просят владельца, указав цену.",
+  "An owner or an admin sets it up": "Настраивает владелец или администратор",
+  "As long as your domain provider takes to publish the two records. The console checks them for you, shows each one as it passes, then issues the certificate.":
+    "Столько, сколько вашему регистратору нужно, чтобы опубликовать две записи. Консоль проверяет их за вас, показывает каждую по мере прохождения проверки и затем выпускает сертификат.",
+  "Before you add it": "Прежде чем добавить",
+  "CNAME record": "Запись CNAME",
+  "Certificate renews by itself": "Сертификат продлевается сам",
+  Changes: "Меняет",
+  Checking: "Проверяется",
+  Checks: "Проверки",
+  Console: "Консоль",
+  "Console or website": "Консоль или сайт",
+  "Does my Academorix address stop working?": "Перестанет ли работать мой адрес на Academorix?",
+  "Each member connects their own": "Каждый участник подключает своё",
+  "Families join there too": "Семьи тоже присоединяются там",
+  "Finance staff set it up": "Настраивают сотрудники финансов",
+  Found: "Найдена",
+  "If you remove it": "Если вы его уберёте",
+  Included: "Включено",
+  "Included on {plans}.": "Включено в {plans}.",
+  "Invites and reminders point to your address.": "Приглашения и напоминания ведут на ваш адрес.",
+  "It points to Academorix.": "Она указывает на Academorix.",
+  "Links in your emails open there": "Ссылки в ваших письмах открываются там",
+  "More from {category}.": "Ещё из раздела «{category}».",
+  Never: "Никогда",
+  "Next picture": "Следующее изображение",
+  "No partner account to connect.": "Не нужно подключать аккаунт партнёра.",
+  "No reviews yet. Reviews from academies show here once there are real ones, never a score before.":
+    "Отзывов пока нет. Отзывы академий появятся здесь, когда будут настоящие, и никакой оценки до этого.",
+  "No. Your address on Academorix stays yours on every plan, so links people already have still reach your academy.":
+    "Нет. Ваш адрес на Academorix остаётся за вами на любом тарифе, поэтому ссылки, которые уже есть у людей, по-прежнему ведут в вашу академию.",
+  "Not confirmed yet": "Ещё не подтверждено",
+  "Not on this plan": "Нет в этом тарифе",
+  "Nothing is built yet, so it reads and changes nothing.":
+    "Пока ничего не создано, поэтому оно ничего не читает и не меняет.",
+  "On the invoice of the 1st, with the first partial month.":
+    "В счёте за 1-е число, вместе с первым неполным месяцем.",
+  "On the person's own device": "На устройстве самого человека",
+  "Opens your console.": "Откроется ваша консоль.",
+  "Pictures of {name}": "Изображения {name}",
+  "Previous picture": "Предыдущее изображение",
+  Questions: "Вопросы",
+  Reads: "Читает",
+  "Records to add": "Записи, которые нужно добавить",
+  "Related apps": "Похожие приложения",
+  Reviews: "Отзывы",
+  "See the category": "Открыть категорию",
+  "See {name}": "Подробнее: {name}",
+  "Staff sign in and work at your address": "Сотрудники входят и работают на вашем адресе",
+  "Staff sign in at your address": "Сотрудники входят на вашем адресе",
+  "Step 1: type the address you own": "Шаг 1: введите адрес, которым вы владеете",
+  "TXT and CNAME": "TXT и CNAME",
+  "TXT record": "Запись TXT",
+  "The domain is yours.": "Домен ваш.",
+  "The domain provider you already use: any company that lets you add a TXT and a CNAME record.":
+    "Регистратор домена, которым вы уже пользуетесь: любая компания, где можно добавить записи TXT и CNAME.",
+  "Watch: {caption}": "Смотреть: {caption}",
+  "What do I need?": "Что мне нужно?",
+  "What do people see while they sign in?": "Что видят люди при входе?",
+  "What it reads and changes": "Что оно читает и меняет",
+  "Who processes its data": "Кто обрабатывает его данные",
+  "Works with the domain provider you already use":
+    "Работает с регистратором домена, которым вы уже пользуетесь",
+  "Worldwide network": "Глобальная сеть",
+  "Your academy at your own address": "Ваша академия на вашем адресе",
+  "Your academy's name and crest at your own address, on the same sign-in they already know.":
+    "Название и герб вашей академии на вашем адресе, на том же входе, который они уже знают.",
+  "Your academy's own account": "Собственный аккаунт вашей академии",
+  "Your address on Academorix keeps working.": "Ваш адрес на Academorix продолжает работать.",
+  "Your console and family sign-up page at an address you own. Add two records where you manage your domain, and we check the rest ourselves.":
+    "Ваша консоль и страница записи для семей на адресе, которым вы владеете. Добавьте две записи там, где управляете доменом, остальное мы проверим сами.",
+  "Your console and sign-up page go back to your address on Academorix, which every plan keeps.":
+    "Консоль и страница записи возвращаются на ваш адрес на Academorix, который есть на любом тарифе.",
+  "Your console at an address such as console.elitesports.example.":
+    "Ваша консоль на адресе вроде console.elitesports.example.",
+  "Your family sign-up page at an address of yours.": "Страница записи для семей на вашем адресе.",
+  "a check, on {plan}": "за проверку, на тарифе {plan}",
+  "a month and {setup} set-up once, on {plan}":
+    "в месяц и {setup} за подключение один раз, на тарифе {plan}",
+  "a month for {count} employees, then {unit} each, on {plan}":
+    "в месяц за {count} сотрудников, затем {unit} за каждого, на тарифе {plan}",
+  "a month, billed yearly, and {setup} set-up once, on {plan}":
+    "в месяц, оплата за год, и {setup} за подключение один раз, на тарифе {plan}",
+  "a month, billed yearly, on {plan}": "в месяц, оплата за год, на тарифе {plan}",
+  "a month, on {plan}": "в месяц, на тарифе {plan}",
+  "drawn from the product, sample academy": "взято из продукта, пример академии",
+  "once, on {plan}": "один раз, на тарифе {plan}",
+  "per connected athlete a month, on {plan}":
+    "за подключённого спортсмена в месяц, на тарифе {plan}",
+  "{index} of {count}": "{index} из {count}",
 };
 
 export const MARKS: Record<string, string> = {

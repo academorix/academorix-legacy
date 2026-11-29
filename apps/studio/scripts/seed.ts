@@ -349,6 +349,12 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // Studio schema first, then import this file with `--replace` (it carries the Arabic and Russian
   // twins); it supersedes change-apps-store-a5.ndjson.
   "change-apps-store-a5-category.ndjson": ["page-apps-store"],
+  // ACA-2605: the store's app pages (board AppsStoreApp, v94, example Own domain): the page's shared
+  // words (price card, gallery, reads and changes, reviews row, related apps, price by plan, who
+  // processes its data, before you add it) and Own domain's own words. Deploy the Studio schema first,
+  // then import this file with `--replace` (it carries the Arabic and Russian twins); it supersedes
+  // change-apps-store-a5-category.ndjson.
+  "change-apps-store-a5-app.ndjson": ["page-apps-store"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

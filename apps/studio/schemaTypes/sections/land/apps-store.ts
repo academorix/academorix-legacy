@@ -45,6 +45,35 @@ const RULE_ICONS = ["shield", "lock", "log", "eye", "key"].map((value) => ({
   value,
 }));
 const MESSAGE_KINDS = ["email", "text", "chat"].map((value) => ({ title: value, value }));
+/** The app page's icons (`AppsStoreAppIcon` in the web schema). */
+const APP_ICONS = [
+  "globe",
+  "lock",
+  "brush",
+  "people",
+  "home",
+  "mail",
+  "key",
+  "receipt",
+  "bell",
+  "calendar",
+  "card",
+  "code",
+  "shield",
+  "chat",
+].map((value) => ({ title: value, value }));
+/** Where an outside service processes (`ProcessorWhere` in `@academorix/domain`). */
+const PROCESSOR_WHERE = [
+  "cell",
+  "us",
+  "eu",
+  "saudi",
+  "uae",
+  "global",
+  "device",
+  "academy",
+  "unconfirmed",
+];
 
 const shelf = (extra: ReturnType<typeof str>[] = []) => [
   str("title", { required: true }),
@@ -286,6 +315,228 @@ export const appsStoreHome = defineSection(
         str("alsoNote", { required: true, description: 'Under "Also useful".' }),
       ],
       { required: true, description: "The category page's words (ACA-2604)." },
+    ),
+    obj(
+      "appPage",
+      [
+        obj(
+          "price",
+          [
+            obj(
+              "per",
+              [
+                line("month", '"a month, on {plan}"'),
+                line("monthSetup", '"a month and {setup} set-up once, on {plan}"'),
+                line("year", '"a month, billed yearly, on {plan}"'),
+                line("yearSetup", '"a month, billed yearly, and {setup} set-up once, on {plan}"'),
+                line("once", '"once, on {plan}"'),
+                line("employees", '"a month for {count} employees, then {unit} each, on {plan}"'),
+                line("check", '"a check, on {plan}"'),
+                line("athlete", '"per connected athlete a month, on {plan}"'),
+              ],
+              {
+                required: true,
+                description: "After the amount, without the amount itself. " + PRICE_TOKEN_NOTE,
+              },
+            ),
+            str("add", { required: true, description: '"Add to your academy".' }),
+            str("addNamed", {
+              required: true,
+              description: 'For screen readers: "Add {name} to your academy in your console".',
+            }),
+            str("opens", { required: true, description: '"Opens your console."' }),
+            str("who", { required: true, description: "Who may add it." }),
+            str("includedOn", { required: true, description: '"Included on {plans}."' }),
+            str("invoice", {
+              required: true,
+              description: "The invoice line; the server computes the first partial month.",
+            }),
+          ],
+          { required: true },
+        ),
+        obj(
+          "gallery",
+          [
+            str("label", { required: true, description: '"Pictures of {name}".' }),
+            str("position", { required: true, description: '"{index} of {count}".' }),
+            str("drawn", { required: true }),
+            str("previous", { required: true }),
+            str("next", { required: true }),
+            str("watch", { required: true, description: '"Watch: {caption}".' }),
+          ],
+          { required: true },
+        ),
+        str("does", { required: true, description: '"What it does".' }),
+        obj(
+          "access",
+          [
+            str("title", { required: true }),
+            str("reads", { required: true }),
+            str("changes", { required: true }),
+            str("never", { required: true }),
+            str("notBuilt", { required: true, description: "A Coming app with nothing built." }),
+          ],
+          { required: true },
+        ),
+        str("removed", { required: true, description: '"If you remove it".' }),
+        str("questions", { required: true }),
+        obj(
+          "reviews",
+          [
+            str("title", { required: true }),
+            text("empty", {
+              required: true,
+              rows: 2,
+              description: "No score, star or count before real reviews exist.",
+            }),
+          ],
+          { required: true },
+        ),
+        obj(
+          "related",
+          [
+            str("title", { required: true }),
+            str("note", { required: true, description: '"More from {category}."' }),
+            str("all", { required: true, description: '"See the category".' }),
+          ],
+          { required: true },
+        ),
+        obj(
+          "plans",
+          [
+            str("title", { required: true, description: '"Price by plan".' }),
+            str("included", { required: true }),
+            str("contract", { required: true, description: "A contract plan: never an amount." }),
+            str("notSold", { required: true }),
+            str("source", { required: true }),
+          ],
+          { required: true },
+        ),
+        obj(
+          "processing",
+          [
+            str("title", { required: true }),
+            str("untraced", { required: true }),
+            obj(
+              "where",
+              PROCESSOR_WHERE.map((w) => str(w, { required: true })),
+              {
+                required: true,
+                description: "Where each outside service processes, in words.",
+              },
+            ),
+          ],
+          { required: true },
+        ),
+        obj(
+          "before",
+          [
+            str("title", { required: true }),
+            str("billing", {
+              required: true,
+              description: "Who may add an app decided by settings.billing.manage.",
+            }),
+            str("tenant", { required: true, description: "By settings.tenant.edit." }),
+            str("finance", { required: true, description: "By finance.manage." }),
+            str("member", { required: true, description: "By console.access." }),
+          ],
+          { required: true },
+        ),
+        str("see", { required: true, description: '"See {name}".' }),
+        objList(
+          "items",
+          "appsStoreAppWords",
+          [
+            str("app", { required: true, description: "The app's catalogue id (own-domain)." }),
+            text("lede", { required: true, rows: 3 }),
+            objList(
+              "facts",
+              "appsStoreAppFact",
+              [str("icon", { required: true, list: APP_ICONS }), str("text", { required: true })],
+              { required: true, max: 2, preview: { select: { title: "text" } } },
+            ),
+            str("ownLine", { description: "The works-with line of an app with no partner." }),
+            obj("poster", [
+              str("photo", {
+                required: true,
+                description: "A named adult from the photo library (img-033); never a child.",
+              }),
+              str("caption", { required: true }),
+              str("video", { description: "The film's file; without one there is no play pill." }),
+            ]),
+            objList(
+              "frames",
+              "appsStoreGalleryFrame",
+              [
+                str("caption", { required: true }),
+                obj(
+                  "fragment",
+                  [
+                    str("kind", { required: true, list: FRAGMENT_KINDS }),
+                    str("head", { required: true, description: "The address bar, or the title." }),
+                    str("badge", { required: true }),
+                    str("title", { required: true }),
+                    str("note"),
+                    str("action", { description: "Drawn as a link that does nothing." }),
+                    obj("field", [
+                      str("label", { required: true }),
+                      str("value", { required: true }),
+                      str("badge", { required: true }),
+                    ]),
+                    str("listLabel", { required: true }),
+                    objList(
+                      "rows",
+                      "appsStoreGalleryRow",
+                      [
+                        str("time", { required: true }),
+                        str("text", { required: true }),
+                        str("strong"),
+                      ],
+                      { required: true, preview: { select: { title: "text", subtitle: "time" } } },
+                    ),
+                  ],
+                  { required: true, description: "Sample words drawn as a piece of the product." },
+                ),
+              ],
+              { required: true, max: 5, preview: { select: { title: "caption" } } },
+            ),
+            objList(
+              "does",
+              "appsStoreAppCard",
+              [
+                str("icon", { required: true, list: APP_ICONS }),
+                str("title", { required: true }),
+                str("body", { required: true }),
+              ],
+              { required: true, max: 3, preview: { select: { title: "title", subtitle: "body" } } },
+            ),
+            text("removed", {
+              required: true,
+              rows: 2,
+              description: "What goes back to how it was.",
+            }),
+            objList(
+              "questions",
+              "appsStoreAppQuestion",
+              [str("q", { required: true }), text("a", { required: true, rows: 3 })],
+              { required: true, preview: { select: { title: "q" } } },
+            ),
+            str("priceNote", { description: 'Under "Price by plan".' }),
+            obj("partnersNote", [
+              text("body", { required: true, rows: 2 }),
+              str("note", { required: true }),
+            ]),
+            objList(
+              "before",
+              "appsStoreAppNeed",
+              [str("icon", { required: true, list: APP_ICONS }), str("text", { required: true })],
+              { required: true, preview: { select: { title: "text" } } },
+            ),
+          ],
+          { required: true, preview: { select: { title: "app" } } },
+        ),
+      ],
+      { required: true, description: "The app page's words (ACA-2605)." },
     ),
     obj(
       "cards",

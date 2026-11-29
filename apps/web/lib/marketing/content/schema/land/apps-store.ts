@@ -163,6 +163,192 @@ export interface AppsStoreCategoryPageWords {
 }
 
 /**
+ * The icon of an app page's fact chip, "What it does" card or requirement (board AppsStoreApp): a
+ * closed set the page maps to its icons, so content names an icon and never draws one.
+ */
+export type AppsStoreAppIcon =
+  | "globe"
+  | "lock"
+  | "brush"
+  | "people"
+  | "home"
+  | "mail"
+  | "key"
+  | "receipt"
+  | "bell"
+  | "calendar"
+  | "card"
+  | "code"
+  | "shield"
+  | "chat";
+
+/** A short line with its icon: a head fact chip or a requirement ("A domain you own"). */
+export interface AppsStoreAppLine {
+  _key?: string;
+  icon: AppsStoreAppIcon;
+  text: string;
+}
+
+/** One "What it does" card: its icon, a bold line and a muted line. */
+export interface AppsStoreAppCard {
+  _key?: string;
+  icon: AppsStoreAppIcon;
+  title: string;
+  body: string;
+}
+
+/** One gallery frame drawn from the product with sample words, and its caption. */
+export interface AppsStoreGalleryFrame {
+  _key?: string;
+  /** Under the frame: "Staff sign in and work at your address". */
+  caption: string;
+  fragment: AppsStoreFragment;
+}
+
+/**
+ * One app's own words on its page (ACA-2605; board AppsStoreApp, example Own domain). `app` is the
+ * catalogue id; an app has a page only when its words are here. Its name, tile, status, prices,
+ * partners, what it reads and changes and who processes its data are the catalogue's, never these.
+ */
+export interface AppsStoreAppWords {
+  _key?: string;
+  app: string;
+  /** The head's lede, longer than the catalogue's one line. */
+  lede: string;
+  /** The head's fact chips: where it works and what renews (its category is added from the catalogue). */
+  facts: AppsStoreAppLine[];
+  /** For an app with no partner, the head's works-with line: "Works with the domain provider you already use". */
+  ownLine?: string;
+  /**
+   * The gallery's first frame: a named adult of the photo library (`photo`, a `PHOTOS` id whose
+   * entry names its person; any other is left out) with its caption. `video` is the film's file;
+   * without one the frame is a photograph and carries no play pill.
+   */
+  poster?: { photo: string; caption: string; video?: string };
+  /** The gallery's fragments, after the poster and before the catalogue's screenshots. */
+  frames: AppsStoreGalleryFrame[];
+  /** "What it does": three cards. */
+  does: AppsStoreAppCard[];
+  /** "If you remove it": what goes back to how it was. */
+  removed: string;
+  questions: { _key?: string; q: string; a: string }[];
+  /** Under "Price by plan": "A month, for one address of yours." */
+  priceNote?: string;
+  /** The Works with card of an app with no partner: what it works with, and the muted line. */
+  partnersNote?: { body: string; note: string };
+  /** "Before you add it": what the academy needs first (who may add it is the catalogue's). */
+  before: AppsStoreAppLine[];
+}
+
+/** Where an outside service processes an app's data (`ProcessorWhere` in `@academorix/domain`). */
+export type AppsStoreProcessorWhere =
+  | "cell"
+  | "us"
+  | "eu"
+  | "saudi"
+  | "uae"
+  | "global"
+  | "device"
+  | "academy"
+  | "unconfirmed";
+
+/**
+ * The app page's words (ACA-2605; boards AppsStoreApp, Dark, Ar, Phone P1-P3), shared by every app;
+ * each app's own words are in `items`. `{plan}`, `{plans}`, `{name}`, `{category}`, `{index}`,
+ * `{count}` and the price tokens are filled by the page.
+ */
+export interface AppsStoreAppPageWords {
+  price: {
+    /**
+     * After the amount in the display face, one per price-line shape, without the amount itself:
+     * "a month, on {plan}", "a month and {setup} set-up once, on {plan}".
+     */
+    per: Record<AppsStorePriceLine, string>;
+    /** The hand-off to the console's install drawer: "Add to your academy". */
+    add: string;
+    /** `{name}`: its name for a screen reader: "Add {name} to your academy in your console". */
+    addNamed: string;
+    /** Bold, under the button: "Opens your console." */
+    opens: string;
+    /** Who may add it: "An owner adds it; staff ask an owner, with the price." */
+    who: string;
+    /** `{plans}`: "Included on {plans}." */
+    includedOn: string;
+    /** "On the invoice of the 1st, with the first partial month." (the server computes it). */
+    invoice: string;
+  };
+  gallery: {
+    /** `{name}`: the scroller's name for a screen reader: "Pictures of {name}". */
+    label: string;
+    /** "{index} of {count}". */
+    position: string;
+    /** After the position: "drawn from the product, sample academy". */
+    drawn: string;
+    previous: string;
+    next: string;
+    /** `{caption}`: the play pill of a poster with a video: "Watch: {caption}". */
+    watch: string;
+  };
+  /** "What it does". */
+  does: string;
+  access: {
+    title: string;
+    reads: string;
+    changes: string;
+    never: string;
+    /** A Coming app whose access is not built yet. */
+    notBuilt: string;
+  };
+  /** "If you remove it". */
+  removed: string;
+  /** "Questions". */
+  questions: string;
+  /** The reviews row: no score, star or count before real reviews exist. */
+  reviews: { title: string; empty: string };
+  related: {
+    title: string;
+    /** `{category}`: "More from {category}." */
+    note: string;
+    /** "See the category". */
+    all: string;
+  };
+  plans: {
+    /** "Price by plan". */
+    title: string;
+    included: string;
+    /** A plan agreed in a contract: never an amount. */
+    contract: string;
+    /** A plan that does not sell it. */
+    notSold: string;
+    /** "From the price book, in AED, no VAT charged." */
+    source: string;
+  };
+  processing: {
+    /** "Who processes its data". */
+    title: string;
+    /** An outside provider the processor catalogue has not traced yet. */
+    untraced: string;
+    /** Where each processes, said in words. */
+    where: Record<AppsStoreProcessorWhere, string>;
+  };
+  before: {
+    /** "Before you add it". */
+    title: string;
+    /**
+     * Who may add it, by the permission the catalogue names: `billing` settings.billing.manage,
+     * `tenant` settings.tenant.edit, `finance` finance.manage, `member` console.access.
+     */
+    billing: string;
+    tenant: string;
+    finance: string;
+    member: string;
+  };
+  /** `{name}`: inside a card that links to the app's page: "See {name}". */
+  see: string;
+  items: AppsStoreAppWords[];
+}
+
+/**
  * The words of the store's search in the ink band (ACA-2603, wave a3; boards AppsStoreHome search
  * band, AppsStoreRequest empty result). `{query}` is what was typed, `{count}` a number of apps and
  * `{name}` a partner's or service's product name; the page fills them. The search reads the
@@ -347,6 +533,8 @@ export interface AppsStoreHomeSection extends SectionBase {
   };
   /** The category page's words (ACA-2604); each category's own words are in `categories.items`. */
   categoryPage: AppsStoreCategoryPageWords;
+  /** The app page's words (ACA-2605); each app's own words are in `appPage.items`. */
+  appPage: AppsStoreAppPageWords;
   /** The words every app card shares (docs/standards/ui.md "Store app card and spotlight"). */
   cards: {
     /** Under one of our own apps' names: "By Academorix". */

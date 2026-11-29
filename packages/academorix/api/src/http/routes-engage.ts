@@ -375,6 +375,11 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     endpoint: "GET /reports/saved",
     impl: (c) => async () => wire((await c.enc.reports.savedReports()).reports),
   },
+  savedReportSummary: {
+    service: "reports",
+    endpoint: "GET /reports/saved/summary",
+    impl: (c) => () => wire(c.enc.reports.savedReportSummary()),
+  },
   saveReport: {
     service: "reports",
     endpoint: "POST /reports/saved",

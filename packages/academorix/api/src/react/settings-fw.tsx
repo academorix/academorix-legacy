@@ -18,6 +18,8 @@ export const settingsFwKeys = {
   scopes: ["settings-fw", "scopes"] as const,
   history: (key: SettingKey, scope: SettingsScopeSelector) =>
     ["settings-fw", "history", key, scope] as const,
+  /** Under `all`, so any settings write refreshes the counts. */
+  layoutOverview: ["settings-fw", "layout-overview"] as const,
 };
 
 /** Every key's Effective Value at `scope` (null = not yet chosen → nothing is fetched). */
@@ -27,6 +29,19 @@ export const useEffectiveSettings = (scope: SettingsScopeSelector | null) => {
     queryKey: settingsFwKeys.effective(scope ?? "tenant"),
     queryFn: () => api.effectiveSettings(scope!),
     enabled: scope !== null,
+  });
+};
+
+/**
+ * What the academy changed from the standard console (G5, ACA-1249): counts from the server.
+ * Pass `enabled = false` while the `console.layoutOverview` flag is off (the server refuses then).
+ */
+export const useLayoutOverview = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: settingsFwKeys.layoutOverview,
+    queryFn: () => api.layoutOverview(),
+    enabled,
   });
 };
 

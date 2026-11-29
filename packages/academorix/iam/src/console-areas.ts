@@ -454,6 +454,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/settings/plan", "/settings/billing"],
     anyOf: ["settings.billing.manage"],
   },
+  // G5 (ACA-1249): the layout overview is the owners' and admins' (the server checks
+  // settings.tenant.edit and the `console.layoutOverview` flag on both reads).
+  {
+    id: "settings-layout",
+    what: "the layout overview",
+    paths: ["/settings/layout"],
+    anyOf: ["settings.tenant.edit"],
+  },
   {
     id: "settings-users",
     what: "users and access",

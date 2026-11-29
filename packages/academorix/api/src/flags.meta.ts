@@ -877,4 +877,10 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "the new console shell, on everywhere; the console lead removes the flag with the old shell",
   },
+  "console.layoutOverview": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason: "the layout overview page (G5), off until an operator turns it on per academy",
+    removal: "ACA-1249",
+  },
 };

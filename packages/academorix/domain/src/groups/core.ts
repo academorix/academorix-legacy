@@ -54,6 +54,7 @@ export * from "../dashboard-layouts";
 export * from "../dismissals";
 export * from "../pinned-pages";
 export * from "../console-layout";
+export * from "../layout-overview";
 export * from "../short-links";
 export * from "../app-icons";
 export * from "../search";

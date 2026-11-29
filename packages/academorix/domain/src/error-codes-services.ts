@@ -773,6 +773,7 @@ export const SERVICE_ERROR_CODES = [
   "reports_finance_reports_are_for_owners_admins",
   "reports_give_report_name",
   "reports_keep_name_under_80_characters",
+  "reports_layout_overview_off",
   "reports_not_recipient_of_this_schedule",
   "reports_only_person_who_saved_it_can",
   "reports_only_person_who_saved_it_can_2",

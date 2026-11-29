@@ -412,6 +412,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_is_readable_by_only",
   "settings_needs_non_empty_value",
   "settings_needs_plan",
+  "settings_layout_overview_off",
   "settings_module_is_off",
   "settings_no_active_tenant_switch_tenant_first",
   "settings_not_your_own_setting",

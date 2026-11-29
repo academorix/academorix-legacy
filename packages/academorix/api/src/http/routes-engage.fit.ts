@@ -86,6 +86,8 @@ export const ENGAGE_ROUTE_SERVES = {
   previewReportDigest:
     fits<Serves<Wire<"reports", "previewReportDigest">, Out<"previewReportDigest">>>(true),
   savedReports: fits<Serves<Wire<"reports", "savedReports">["reports"], Out<"savedReports">>>(true),
+  savedReportSummary:
+    fits<Serves<Wire<"reports", "savedReportSummary">, Out<"savedReportSummary">>>(true),
   reportRecipients:
     fits<Serves<Wire<"reports", "reportRecipients">["recipients"], Out<"reportRecipients">>>(true),
   reportSchedules:

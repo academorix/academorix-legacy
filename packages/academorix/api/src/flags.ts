@@ -1800,6 +1800,15 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * The layout overview (G5, ACA-1249): Academy settings › General › Layout, counting what the
+   * academy changed from the standard console (shared views, dashboards, rail items, widgets, per
+   * role) with a link to customise each. Off in every environment until a Platform Operator turns
+   * it on for one academy or for all (ideas workflow, owner 28 Nov: built behind its own flag,
+   * off). The server enforces it too: `settings.layoutOverview` and `reports.savedReportSummary`
+   * refuse while it is off, and the console hides the page. Never in an all-on list.
+   */
+  "console.layoutOverview": offEverywhere("Console: layout overview settings page", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

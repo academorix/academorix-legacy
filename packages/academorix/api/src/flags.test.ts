@@ -469,8 +469,13 @@ describe("AI capability flags (plan 2026-11-11)", () => {
 });
 
 describe("generated AI tools (ACA-2721)", () => {
+  const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+    "development",
+    "staging",
+    "production",
+  ];
   it("are off in every environment; only an operator or one academy (the staging demo) turns them on", () => {
-    for (const env of ["development", "staging", "production"] as const)
+    for (const env of envs)
       expect([env, defaultFlags(env)["ai.tools.generated"]]).toEqual([env, false]);
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "global", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "tenant", true)).toBeNull();

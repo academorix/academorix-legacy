@@ -279,7 +279,12 @@ describe("the denylist test fails on every row it must refuse", () => {
 
 describe("off by default: in production, and per academy", () => {
   it("ai.tools.generated is off in every environment and never per member", () => {
-    for (const env of ["development", "staging", "production"] as const)
+    const envs: readonly Parameters<typeof defaultFlags>[0][] = [
+      "development",
+      "staging",
+      "production",
+    ];
+    for (const env of envs)
       expect([env, defaultFlags(env)["ai.tools.generated"]]).toEqual([env, false]);
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.tools.generated", "user", true)).toBe(
       "not_overridable",

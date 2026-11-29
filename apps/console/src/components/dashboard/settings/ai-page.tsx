@@ -27,6 +27,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
 import { AiAllowancesCard } from "./ai-allowances-card";
+import { AiChannelPreviewCard } from "./ai/channel-preview";
 import { AiCreditsCards } from "./ai-credits-card";
 import { readAiSettings } from "./ai-settings-model";
 import { AiVideoOutsideUsCard } from "./ai-video-outside-us-card";
@@ -98,6 +99,9 @@ export function AiSettingsPage() {
           <AiAllowancesCard />
         </AiSkewGuard>
       ) : null}
+      {/* How an answer reads in each chat app that is switched on (ACA-2731, `ai.channels.*`):
+          owners / admins; nothing shows while every channel flag is off. */}
+      {settings?.canManage ? <AiChannelPreviewCard /> : null}
     </SettingsPage>
   );
 }

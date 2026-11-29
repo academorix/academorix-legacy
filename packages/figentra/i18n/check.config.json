@@ -240,6 +240,9 @@
     "except": {}
   },
   "allowIdentical": [
+    "console.ai.channelPreview.channel.whatsapp",
+    "console.ai.channelPreview.channel.telegram",
+    "console.ai.channelPreview.channel.apple",
     "console.care.safety.kit.consentKind.ai",
     "mobile.safety.consentKind.ai.label",
     "setting.ai.enabled",
@@ -411,6 +414,9 @@
     "ops.incidents.area.ops"
   ],
   "allowIdenticalWhy": {
+    "console.ai.channelPreview.channel.whatsapp": "brand name: WhatsApp, Meta's chat app, kept as written in every language (ACA-2731 channel preview)",
+    "console.ai.channelPreview.channel.telegram": "brand name: Telegram, the chat app, kept as written in every language (ACA-2731 channel preview)",
+    "console.ai.channelPreview.channel.apple": "brand name: Apple Messages, Apple's chat app, kept as written where the language does not translate it (ACA-2731 channel preview)",
     "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
     "mobile.safety.consentKind.ai.label": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
     "setting.ai.enabled": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",

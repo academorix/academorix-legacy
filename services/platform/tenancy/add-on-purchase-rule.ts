@@ -14,9 +14,11 @@ import {
  * below Business; pricing decision D28; the pure part). Read from the catalogue's `perPlan`
  * (`ADD_ONS` in the domain's pricing-catalogue.ts), the same figures the stacking line shows.
  *
- * - Self-serve here: a flat price billed with the plan's interval (yearly = 10 months for 12, D20),
- *   live, with no setup fee, no per-unit part and no DPIA gate. Everything else (the branded app's
- *   yearly price, usage add-ons, SMS sender ids, Enterprise contract lines) is bought another way.
+ * - Self-serve here: one flat price billed with the plan's interval (yearly = 10 months for 12,
+ *   D20), live, with no setup fee, no per-unit part and no DPIA gate, and not a capacity add-on
+ *   (extra academies, branches and staff logins are bought by the number, organization billing).
+ *   Everything else (the branded app's yearly price, usage add-ons, SMS sender ids, Enterprise
+ *   contract lines) is bought another way.
  * - Each bought add-on is its own Stripe Subscription on the academy's Customer (billing-provider
  *   `startAddOnSubscription`), so a plan, interval or price-book change never has to move it.
  * - Settling after the plan changed (`addOnSettlements`): a plan that includes the add-on stops its
@@ -69,6 +71,7 @@ export function addOnTerms(
     def.needsDpia === true ||
     def.kind === "usage" ||
     def.kind === "one_off" ||
+    def.kind === "capacity" ||
     on.setup !== undefined ||
     on.perUnit !== undefined ||
     on.includedUnits !== undefined

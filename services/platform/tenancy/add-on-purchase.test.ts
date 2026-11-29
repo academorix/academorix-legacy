@@ -104,6 +104,15 @@ describe("add-on purchase rule", () => {
       sold: false,
       why: "not_sold",
     });
+    // Capacity is bought by the number (organization billing), the branded app yearly with sales.
+    expect(addOnTerms("extra_branch", "pro", "month", "AED")).toEqual({
+      sold: false,
+      why: "not_self_serve",
+    });
+    expect(addOnTerms("branded_app", "business", "month", "AED")).toEqual({
+      sold: false,
+      why: "not_self_serve",
+    });
   });
 
   it("settles add-on subscriptions after a plan change", () => {

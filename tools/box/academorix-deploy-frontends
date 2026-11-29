@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# academorix-deploy-frontends — box 1's FRONTENDS deploy, in git (ACA-2864). Installed as
+# /usr/local/lib/academorix-deploy/academorix-deploy-frontends, next to academorix-deploy, which gates the run
+# (launch branch, quick check, last successful backend rollout = the sha; its lock; the GATES OK / BACKEND OK log lines)
+# and then starts this wrapper:
+#
+#   FE_ENV=<staging|prod> academorix-deploy-frontends <full sha> <target> [--dry-run]
+#   sudo -u academorix-deploy /usr/local/bin/academorix-deploy frontends-staging-launch <full sha> <target> [--dry-run]
+#
+# It is a THIN wrapper: it checks the sha out of the hub, installs, loads its owner-only settings files and calls
+# tools/scripts/deploy-frontends.sh <env> <target> from that checkout, so every step of that script (the Oversight
+# target, the edge target with its route step, the host routes) takes effect here exactly as it does in
+# frontends.yml. The old wrapper was a root-owned file outside git that ran its own build and wrangler steps.
+#
+# Targets (what each one runs, in this order; "all" and "sites" are what the old wrapper logged as {all,sites}):
+#   all         deploy-frontends.sh <env> all, then <env> sites   (console, ops console, oversight [staging only],
+#                                                                  landing, help centre, host routes; academy sites)
+#   sites       deploy-frontends.sh <env> sites
+#   oversight   deploy-frontends.sh staging oversight             (staging only; production Oversight stays off)
+#   edge        deploy-frontends.sh staging edge                  (staging only: bindings check, wrangler deploy,
+#                                                                  then the route step, check-only first)
+#   everything  all, sites, then edge                             (staging only: Oversight is deployed before the
+#                                                                  edge, the edge's bindings check needs its Worker)
+#   seed        tools/scripts/seed-env.sh staging-gcp             (staging only; SEED_KEY and SEED_API_URL from the
+#                                                                  settings file)
+# Production's edge goes through frontends.yml behind the owner's approval (docs/runbooks/edge.md): this wrapper
+# refuses edge and everything there. seed-review is not a seed-env.sh mode any more (production is never seeded).
+#
+# Same conventions as tools/box/academorix-deploy:
+#   - the lock is the deploy tool's /work/state/deploy/.lock, inherited on fd 9 (a run that does not hold it was not
+#     started by the tool, so its gates did not run: refused);
+#   - log lines go to /work/state/deploy/staging.log as "<time> <user> frontends[<env>] …", the step output also to
+#     /work/state/deploy/fe-deploy.log, the install output to /work/state/deploy/fe-install.log;
+#   - exit codes: 1 = refused (nothing ran), else the first failing step's rc (0 = every step passed).
+# Each invocation of deploy-frontends.sh runs on its own: a failed `all` does not hold back `sites` (28 Nov rule),
+# and the wrapper ends with the first non-zero rc.
+#
+# Settings (owner-only files in /etc/academorix-deploy, values never printed, logged or put on a command line):
+#   frontends-<env>.env       NAME=value lines: CLOUDFLARE_API_TOKEN (required), optional CLOUDFLARE_ACCOUNT_ID,
+#                             CF_ACCESS_AUD, the optional public keys deploy-frontends.sh lists, SEED_KEY and
+#                             SEED_API_URL for `seed`. 0400 academorix-deploy; no access for other users.
+#   public-build-<env>.env    OPTIONAL, VITE_* / NEXT_PUBLIC_* lines only: absent = built without the optional public
+#                             keys (Sentry, Google sign-in, analytics), logged as a note.
+# The files are parsed, never executed. The wrapper starts with an empty environment (PATH, HOME, LANG, TZ only) so
+# nothing the caller exported (GITHUB_ACTIONS, npm_config_*, GIT_*) changes a deploy, and hands the settings to
+# deploy-frontends.sh as DEPLOY_SECRETS_IN_ENV=1: no Infisical call, no typed-commit prompt (the tool's gates are
+# the approval). The install runs with an empty environment, so no dependency script sees a key.
+#
+# --dry-run: the plan, the checkout and the list of steps deploy-frontends.sh would take (its --plan); no install,
+# no key read, nothing deployed.
+set -euo pipefail
+umask 077
+
+# --- box constants (tools/box/academorix-deploy-frontends.test.mjs rewrites exactly this block) ---
+STATE=/work/state/deploy
+HUB=/work/git/academorix.git
+BIN=/usr/local/lib/academorix-deploy/bin
+SETTINGS=/etc/academorix-deploy
+DEPLOY_HOME=/work/state/deploy/home
+# --- end of box constants ---
+
+# Start again with an empty environment (the lock on fd 9 is kept).
+if [ -z "${FE_CLEAN:-}" ]; then
+  exec /usr/bin/env -i FE_CLEAN=1 FE_ENV="${FE_ENV:-}" HOME="$DEPLOY_HOME" PATH="$BIN:/usr/local/bin:/usr/bin:/bin" \
+    LANG=C.UTF-8 TZ=UTC "$BASH" "$0" "$@"
+fi
+
+LOG=$STATE/staging.log
+LOCK=$STATE/.lock
+WT=$STATE/wt-frontends
+FE_LOG=$STATE/fe-deploy.log
+INSTALL_LOG=$STATE/fe-install.log
+SHA="${1:-}"
+TARGET="${2:-}"
+DRY=0
+if [ "${3:-}" = --dry-run ]; then DRY=1; fi
+
+log() { echo "$(date -u +%FT%TZ) $(id -un) $*" | tee -a "$LOG"; }
+TAG=frontends
+flog() { log "$TAG $*"; }
+die() {
+  flog "REFUSED $*"
+  exit 1
+}
+
+case "${FE_ENV:-}" in
+  staging | prod) TAG="frontends[$FE_ENV]" ;;
+  *) die "FE_ENV must be staging or prod (academorix-deploy sets it)" ;;
+esac
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "need the full 40-hex SHA (got '${SHA}')"
+# The tool's lock, held on fd 9 since it started this wrapper: proof that its gates ran.
+[ /dev/fd/9 -ef "$LOCK" ] || die "not started by academorix-deploy (its lock is not held): use 'academorix-deploy frontends-${FE_ENV/prod/production}-launch <sha> <target>'"
+flock -n 9 || die "another deploy is running"
+
+case "$TARGET" in
+  all | sites | oversight | edge | everything | seed | seed-review) ;;
+  *) die "unknown target '${TARGET}' (all|sites|oversight|edge|everything|seed)" ;;
+esac
+case "$FE_ENV:$TARGET" in
+  prod:oversight) die "oversight is staging only (production Oversight stays off until the owner turns it on, ACA-2864)" ;;
+  prod:edge | prod:everything) die "the edge is not deployed from here on production: it goes through frontends.yml behind the owner's approval (docs/runbooks/edge.md)" ;;
+  prod:seed) die "seed on production" ;;
+  staging:seed-review) die "seed-review is production only (staging uses 'seed')" ;;
+  prod:seed-review) die "seed-review is not a seed-env.sh mode any more (production is never seeded)" ;;
+esac
+
+if [ "$FE_ENV" = prod ]; then
+  suffix="(PRODUCTION UNTESTED LAUNCH, rollback fc4ede79)"
+else
+  suffix="(UNTESTED LAUNCH, staging)"
+fi
+flog "plan $SHA target=$TARGET secrets=files $suffix"
+
+# The invocations of deploy-frontends.sh this target stands for, in order.
+case "$TARGET" in
+  all) STEPS=(all sites) ;;
+  everything) STEPS=(all sites edge) ;;
+  *) STEPS=("$TARGET") ;;
+esac
+
+SECRETS_FILE=$SETTINGS/frontends-$FE_ENV.env
+PUBLIC_FILE=$SETTINGS/public-build-$FE_ENV.env
+
+# The sha, checked out clean in the deploy checkout (a clone of the hub, as academorix-deploy reads the hub: the
+# hub belongs to another user, so safe.directory names it). Ignored files (node_modules, build caches) stay.
+checkout_sha() {
+  local g=(git -c "safe.directory=$HUB" -C "$WT")
+  if [ ! -d "$WT/.git" ]; then
+    git -c "safe.directory=$HUB" clone --quiet --no-checkout "$HUB" "$WT" || die "cannot clone the hub into $WT"
+  fi
+  "${g[@]}" fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*' || die "cannot fetch the hub"
+  "${g[@]}" cat-file -e "$SHA^{commit}" 2>/dev/null || die "$SHA is not in the hub"
+  "${g[@]}" checkout --quiet --force --detach "$SHA" || die "cannot check out $SHA"
+  [ "$("${g[@]}" rev-parse HEAD)" = "$SHA" ] || die "the checkout is not at $SHA"
+  "${g[@]}" clean --quiet -fd
+}
+
+# Names a settings file may never set: anything that steers the shell, the loader, git, node, pnpm or Infisical.
+RESERVED='^(PATH|HOME|SHELL|IFS|BASH_ENV|ENV|SHELLOPTS|BASHOPTS|PS4|PWD|OLDPWD|TMPDIR|LANG|TZ|NODE_OPTIONS|NODE_PATH|GITHUB_ACTIONS|DEPLOY_SECRETS_IN_ENV|FE_ENV|FE_CLEAN|LD_[A-Z0-9_]*|GIT_[A-Z0-9_]*|INFISICAL_[A-Z0-9_]*|NPM_[A-Z0-9_]*|PNPM_[A-Z0-9_]*)$'
+
+# load_env_file <file> <secret|public>: export its NAME=value lines. Parsed, never executed; a bad line is named by
+# its number, never shown.
+load_env_file() {
+  local file="$1" kind="$2" line key val n=0
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n + 1))
+    case "$line" in '' | '#'*) continue ;; esac
+    [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]] || die "$file line $n is not NAME=value"
+    key="${BASH_REMATCH[1]}"
+    val="${BASH_REMATCH[2]}"
+    if [[ "$val" =~ ^\"(.*)\"$ ]] || [[ "$val" =~ ^\'(.*)\'$ ]]; then val="${BASH_REMATCH[1]}"; fi
+    if [ "$kind" = public ]; then
+      [[ "$key" =~ ^(VITE|NEXT_PUBLIC)_[A-Z0-9_]+$ ]] || die "$file line $n: $key is not a public build key (VITE_* or NEXT_PUBLIC_*)"
+    else
+      [[ ! "$key" =~ $RESERVED ]] || die "$file line $n: $key may not be set from a settings file"
+    fi
+    export "$key=$val"
+  done <"$file"
+}
+
+# The secrets file: present, readable, closed to other users, and it holds the Cloudflare token.
+load_secrets() {
+  [ -r "$SECRETS_FILE" ] || die "$SECRETS_FILE is missing or unreadable (the owner places it: NAME=value lines, 0400 academorix-deploy)"
+  local mode
+  mode="$(stat -c %a "$SECRETS_FILE")" || die "cannot stat $SECRETS_FILE"
+  [ $((8#$mode & 7)) -eq 0 ] || die "$SECRETS_FILE is accessible to other users (mode $mode): chmod 0400"
+  load_env_file "$SECRETS_FILE" secret
+  if [ "$TARGET" != seed ]; then
+    [ -n "${CLOUDFLARE_API_TOKEN:-}" ] || die "$SECRETS_FILE has no CLOUDFLARE_API_TOKEN"
+  else
+    [ -n "${SEED_KEY:-}" ] && [ -n "${SEED_API_URL:-}" ] || die "$SECRETS_FILE has no SEED_KEY / SEED_API_URL"
+  fi
+}
+
+# Run one command in the checkout with its output on stdout, in fe-deploy.log and in the deploy log; sets RC.
+run_logged() {
+  set +e
+  (cd "$WT" && "$@") 2>&1 | tee -a "$FE_LOG" | tee -a "$LOG"
+  RC=${PIPESTATUS[0]}
+  set -e
+}
+
+if [ "$DRY" = 1 ]; then
+  checkout_sha
+  for f in "$SECRETS_FILE" "$PUBLIC_FILE"; do
+    if [ -e "$f" ]; then flog "DRY-RUN settings file $(basename "$f"): present"; else flog "DRY-RUN settings file $(basename "$f"): absent"; fi
+  done
+  flog "DRY-RUN: would check out $SHA, install all and run deploy-frontends.sh $FE_ENV ${STEPS[*]} from it; nothing deployed, no key read"
+  for s in "${STEPS[@]}"; do
+    case "$s" in
+      seed) flog "DRY-RUN seed-env.sh staging-gcp" ;;
+      *)
+        flog "DRY-RUN deploy-frontends $FE_ENV $s"
+        while IFS= read -r line; do flog "DRY-RUN   $line"; done < <(cd "$WT" && bash tools/scripts/deploy-frontends.sh "$FE_ENV" "$s" --plan 2>&1)
+        ;;
+    esac
+  done
+  exit 0
+fi
+
+# seed: no build, no install.
+if [ "$TARGET" = seed ]; then
+  checkout_sha
+  load_secrets
+  flog "seed-env.sh staging (POST /ops/seed-demo, key on stdin only)"
+  run_logged bash tools/scripts/seed-env.sh staging-gcp
+  flog "seed end rc=$RC"
+  exit "$RC"
+fi
+
+checkout_sha
+if [ ! -e "$PUBLIC_FILE" ]; then
+  flog "note: public-build-$FE_ENV.env absent: building without the optional public keys (Sentry, Google sign-in, analytics)"
+fi
+# The settings first, so a missing or malformed file refuses before anything runs (parsed in this shell: a refusal
+# ends the run). The install below still starts from an empty environment.
+if [ -e "$PUBLIC_FILE" ]; then
+  load_env_file "$PUBLIC_FILE" public
+fi
+load_secrets
+export DEPLOY_SECRETS_IN_ENV=1
+flog "install all"
+set +e
+(cd "$WT" && /usr/bin/env -i HOME="$HOME" PATH="$PATH" LANG=C.UTF-8 TZ=UTC CI=true pnpm install --frozen-lockfile) >"$INSTALL_LOG" 2>&1
+RC=$?
+set -e
+if [ "$RC" -ne 0 ]; then
+  flog "install FAILED rc=$RC (see $INSTALL_LOG)"
+  flog "end $SHA rc=$RC"
+  exit "$RC"
+fi
+
+FINAL=0
+for s in "${STEPS[@]}"; do
+  case "$s" in
+    edge) flog "edge wrangler deploy ($FE_ENV)" ;;
+    *) flog "deploy-frontends $FE_ENV $s" ;;
+  esac
+  run_logged bash tools/scripts/deploy-frontends.sh "$FE_ENV" "$s"
+  flog "$s rc=$RC"
+  if [ "$FINAL" -eq 0 ]; then FINAL=$RC; fi
+done
+flog "end $SHA rc=$FINAL"
+exit "$FINAL"

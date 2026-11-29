@@ -103,8 +103,9 @@ workflow's `job_workflow_ref`, and put its id in a variable of its own.
   build values: configuration, not secrets; still set in EAS.
 - Workers of `dev`, `staging-aws` and `preview`, and Encore `staging-aws` / `prod-aws`: add rows when those
   environments carry secrets.
-- Box 1's frontends deploy tool (`academorix-deploy-frontends`): its settings files are owner-only and not in
-  git; add rows once it is moved to Infisical like the backend tool (below).
+- Box 1's frontends deploy tool (`tools/box/academorix-deploy-frontends`, in git since ACA-2864; see
+  `docs/runbooks/box-frontends-deploy.md`): its settings files (`/etc/academorix-deploy/frontends-<env>.env`) are
+  owner-only and not in git; add rows once it is moved to Infisical like the backend tool (below).
 
 ## Box 1: the deploy tool reads its Encore login from Infisical at run time
 

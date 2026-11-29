@@ -10,8 +10,9 @@
 //                VITE_OVERSIGHT_MODE=production, and nothing of the demo is in the files (`check-no-fixtures --dist`
 //                fails the build otherwise). `pnpm --filter @academorix/oversight build`, then
 //                `wrangler deploy --env <name> --var BUILD_ID:<commit short id>`.
-// The app is not in any workflow yet: the build lane adds it to .github/workflows/frontends.yml and
-// tools/scripts/deploy-frontends.sh (README.md, "What the build lane needs").
+// Staging deploys through tools/scripts/deploy-frontends.sh (`staging oversight`, and in `staging all`; ACA-2864):
+// a production-mode build, then `wrangler deploy --env staging` with BUILD_ID, API_ORIGIN and AUTH_ORIGIN as `--var`s.
+// The production entry below is OFF: the script refuses `prod oversight` and leaves it out of `prod all`.
 //
 // Bindings (none is a secret; names only, values per environment below; the full table is the README's):
 //   API_ORIGIN       the Encore API the proxy forwards to
@@ -70,18 +71,20 @@
       },
       "routes": [],
     },
-    // Staging: UAE (academorix.online is also UAE staging, owner decision 2026-11-13). Authority hosts are
-    // custom hostnames of this Worker (Cloudflare for SaaS, as an academy's custom domain is: the
-    // authority adds a CNAME and the build lane registers the hostname), so no `routes` here until the
-    // fallback origin exists. PLACEHOLDERS: the build lane confirms the two origins.
+    // Staging: today's staging (the `staging` environment of tools/scripts/deploy-frontends.sh: the API is
+    // staging.api.academorix.com and the sign-in host is the staging console, which serves /custom-host).
+    // The deploy script passes the same two origins as `--var`s, so a hand deploy and the script agree.
+    // Authority hosts are custom hostnames of this Worker (Cloudflare for SaaS, as an academy's custom
+    // domain is: the authority adds a CNAME and the build lane registers the hostname), so no `routes`
+    // here until the fallback origin exists.
     "staging": {
       "name": "academorix-oversight-staging",
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": false,
       "vars": {
         "ENVIRONMENT": "staging",
-        "API_ORIGIN": "https://api.academorix.online",
-        "AUTH_ORIGIN": "https://auth.academorix.online",
+        "API_ORIGIN": "https://staging.api.academorix.com",
+        "AUTH_ORIGIN": "https://staging.console.academorix.com",
       },
       "routes": [],
     },

@@ -389,24 +389,13 @@ export const previewHashShape = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 
 /**
- * The "waiting for your approval" notice (push and inbox): it says only that something waits, never
- * the card, the amount or a child's name (notification previews carry no child detail).
+ * The "waiting for your approval" notice (push and inbox), as the producer's text: it says only
+ * that something waits, never the card, the amount or a child's name (notification previews carry
+ * no child detail). The notifications service renders it in the recipient's language at delivery
+ * (platform/notifications/family-copy.ts `account.ai_approval_waiting`: en / ar / ru written, the
+ * other app languages read English, ACA-2072).
  */
-const NOTICE: Readonly<Record<"en" | "ar" | "ru", { title: string; body: string }>> = {
-  en: {
-    title: "An assistant is waiting for your approval",
-    body: "Open Academorix to approve or decline the change. Nothing changes until you do.",
-  },
-  ar: {
-    title: "مساعد ينتظر موافقتك",
-    body: "افتح Academorix للموافقة على التغيير أو رفضه. لن يتغيّر شيء حتى تفعل.",
-  },
-  ru: {
-    title: "Ассистент ждёт вашего одобрения",
-    body: "Откройте Academorix, чтобы одобрить или отклонить изменение. Пока вы не решите, ничего не изменится.",
-  },
+export const OUTSIDE_APPROVAL_NOTICE: Readonly<{ title: string; body: string }> = {
+  title: "An assistant is waiting for your approval",
+  body: "Open Academorix to approve or decline the change. Nothing changes until you do.",
 };
-
-export function outsideApprovalNotice(locale: unknown): { title: string; body: string } {
-  return locale === "ar" ? NOTICE.ar : locale === "ru" ? NOTICE.ru : NOTICE.en;
-}

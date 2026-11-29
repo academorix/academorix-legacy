@@ -5,6 +5,7 @@ import {
   DEFAULT_OUTSIDE_APPROVAL_MODE,
   OUTSIDE_APPROVAL_MODES,
   OUTSIDE_APPROVAL_MS,
+  OUTSIDE_APPROVAL_NOTICE,
   acceptedSource,
   approvalIdShape,
   boundedPreview,
@@ -16,7 +17,6 @@ import {
   newChannelButtonId,
   outsideApprovalExpiry,
   outsideApprovalModeError,
-  outsideApprovalNotice,
   outsidePressVerdict,
   outsidePreviewHash,
   outsideStandingOf,
@@ -386,13 +386,9 @@ describe("press sources", () => {
 });
 
 describe("the waiting notice", () => {
-  it("says only that something waits, in the person's language, never the card", () => {
-    for (const l of ["en", "ar", "ru", "auto", undefined, "xx"]) {
-      const n = outsideApprovalNotice(l);
-      expect(n.title.length).toBeGreaterThan(5);
-      expect(`${n.title} ${n.body}`).not.toMatch(/Sam|AED|Book|50/);
-    }
-    expect(outsideApprovalNotice("ar").title).not.toBe(outsideApprovalNotice("en").title);
-    expect(outsideApprovalNotice("auto")).toEqual(outsideApprovalNotice("en"));
+  it("says only that something waits, never the card (the recipient's language is family-copy.ts's)", () => {
+    const n = OUTSIDE_APPROVAL_NOTICE;
+    expect(n.title.length).toBeGreaterThan(5);
+    expect(`${n.title} ${n.body}`).not.toMatch(/Sam|AED|Book|50|aap_/);
   });
 });

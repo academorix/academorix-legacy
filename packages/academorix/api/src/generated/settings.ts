@@ -6,12 +6,13 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "51aylg";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
   | "ai.academyKey.anthropic"
+  | "ai.approvals.mode"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
   | "ai.dictation"
@@ -429,6 +430,7 @@ export interface SettingValues {
   "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
   "ai.academyKey.anthropic": string | null;
+  "ai.approvals.mode": "elicitation_or_app" | "app_only" | "off";
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
@@ -1019,6 +1021,40 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "engine",
     "order": 5,
     "customPage": "ai"
+  }),
+  "ai.approvals.mode": /* @__PURE__ */ formMeta("ai.approvals.mode", {
+    "module": "assistant",
+    "type": "enum",
+    "default": "elicitation_or_app",
+    "scopes": [
+      "tenant"
+    ],
+    "keywords": [
+      "ai",
+      "approvals",
+      "outside assistants",
+      "mcp",
+      "elicitation",
+      "connected apps"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 10,
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "elicitation_or_app",
+        "i18n": "setting.option.aiApprovalMode.elicitation_or_app"
+      },
+      {
+        "id": "app_only",
+        "i18n": "setting.option.aiApprovalMode.app_only"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.aiApprovalMode.off"
+      }
+    ]
   }),
   "ai.consent.answeredAt": /* @__PURE__ */ formMeta("ai.consent.answeredAt", {
     "module": "assistant",
@@ -10231,6 +10267,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.academy.features.description",
   "setting.ai.academyKey.anthropic",
   "setting.ai.academyKey.description",
+  "setting.ai.approvals.mode",
+  "setting.ai.approvals.mode.description",
   "setting.ai.consent.answeredAt",
   "setting.ai.consent.answeredAt.description",
   "setting.ai.credits.memberCap",
@@ -10669,6 +10707,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ops.reason.maxLength.description",
   "setting.ops.reason.minLength",
   "setting.ops.reason.minLength.description",
+  "setting.option.aiApprovalMode.app_only",
+  "setting.option.aiApprovalMode.elicitation_or_app",
+  "setting.option.aiApprovalMode.off",
   "setting.option.aiLanguage.auto",
   "setting.option.aiLength.detailed",
   "setting.option.aiLength.short",

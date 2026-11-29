@@ -7,7 +7,6 @@ import { recordAudit } from "../audit-publish";
 import { dropConfirmation, pressConfirmation, type ConfirmBinding } from "../confirmations";
 import { AssistantOutsideApprovalRow } from "../entities";
 import { getOrm } from "../orm";
-import { PREFERENCE_KEYS } from "../settings";
 import {
   elicitationAnswerOf,
   elicitationIdShape,
@@ -22,12 +21,12 @@ import {
   ELICITATION_MS,
   OUTSIDE_APPROVAL_KEEP_MS,
   OUTSIDE_APPROVAL_MODE_KEY,
+  OUTSIDE_APPROVAL_NOTICE,
   acceptedSource,
   boundedPreview,
   channelButtonHash,
   newChannelButtonId,
   outsideApprovalExpiry,
-  outsideApprovalNotice,
   outsidePressVerdict,
   outsidePreviewHash,
   parseOutsideApprovalMode,
@@ -144,20 +143,6 @@ export interface OpenedOutsideApproval {
   preview: OutsidePreview;
 }
 
-/** Locale for the notice: the person's Assistant language (en when unset or unreadable). */
-async function noticeLocale(a: Caller): Promise<string> {
-  try {
-    const { entries } = await settings.userValuesInternal(
-      { keys: [PREFERENCE_KEYS.language] },
-      { authData: a },
-    );
-    const v = entries[0]?.value;
-    return typeof v === "string" ? v : "en";
-  } catch {
-    return "en";
-  }
-}
-
 /** One pending approval for a write an outside assistant previewed, and the notice to the person. */
 export async function openOutsideApproval(
   a: Caller,
@@ -211,7 +196,8 @@ export async function openOutsideApproval(
   );
   await audit(a, "requested", id, i.tool, { channel: "mcp" });
   // The push and the inbox item say only that something waits: never the card or a child's name.
-  const copy = outsideApprovalNotice(await noticeLocale(a));
+  // The notifications service renders them in the person's language (family-copy.ts).
+  const copy = OUTSIDE_APPROVAL_NOTICE;
   const base = {
     category: "account",
     kind: "ai_approval_waiting",

@@ -61,6 +61,10 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Web: glass on the floating tier only (the sticky top stack, the command bar and shell popovers, the floating bulk and phone foot bars, Coach Studio's floating tools, the scrim), drawn by the one `glass` utility; solid under reduced transparency, opaque with an edge under more contrast. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-on-the-floating-tier-only) |
 | MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
+| MUST | Landing: the sub-nav is attached directly under the header in the one sticky glass stack; never below the hero or any other section | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
+| MUST | Landing: two hero types, standard (contained, on the ground) and immersive (full bleed under the glass header and sub-nav, tone `media`, moving layers below the bars); immersive only on home, AI, Studio, Sites and Enterprise | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
+| MUST | Landing: a Night or Volt band is always inset, with equal gaps on both sides and to its neighbours, one gap value per page; never edge to edge, never mixed | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
+| MUST | Landing: standard section rhythm, no large gap between a section title and its content | [Landing layout](#landing-layout-sub-nav-hero-types-and-inset-bands-owner-28-nov-2026-aca-2610) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
@@ -2370,6 +2374,9 @@ The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, a
 the announcement banner, the site header, and the page's sub-nav (the product bar on product, solution,
 sport and resource pages; the add-on navigation on add-on pages). Owner round 2, 26 Nov, ACA-2449.
 
+Where the sub-nav sits against the hero, the two hero types and the inset bands are in 5g.2 "Landing
+layout: sub-nav, hero types and inset bands".
+
 **One stack, one controller** (`apps/web/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
 
 - **MUST** The banner and the header sit in one sticky wrapper (`.ld-stack`); the sub-nav pins directly
@@ -2870,6 +2877,49 @@ neighbouring bands never share a layout. These four are offered to any landing p
 - **The one showcase.** A page has at most one auto-advancing showcase (for the overview: the tabbed day). It
   follows the carousel rules of 5g.11 on HeroUI `Tabs`, through `useDemoInView` and `useLoop`
   (`components/land/kit/in-view.ts`); every other demo on the page runs once on view and then rests.
+
+#### Landing layout: sub-nav, hero types and inset bands (owner, 28 Nov 2026, ACA-2610)
+
+Where the sub-nav sits, which hero a page may use, and how a dark or lime band is set in the page. Applies to
+every landing page (`apps/web`); academy websites follow the same shape where they have a sub-nav, a hero
+or a dark band. The top stack's own behaviour (one controller, transform-only hide, adaptive glass) stays in
+5e "The landing's top stack and its adaptive glass"; this section says where things go.
+
+- **MUST** A page's sub-nav (the product bar, or the add-on navigation) is attached directly under the site
+  header, in the one sticky glass stack (banner, header, sub-nav). It never sits below the hero or below any
+  other section, it is never a second sticky bar of its own, and it never scrolls away on its own: it leaves
+  only by the stack's own slide (5e "The landing's top stack").
+- **MUST** A hero is one of two types, and a page uses one:
+  - **Standard.** Contained in the page column (content 1200, 5g.2 "Page widths") on the page ground. At rest
+    the header and the hero are one surface (the header has the hero's ground), and the sub-nav sits right
+    under the header, above the hero's content. This is the default for every page.
+  - **Immersive.** A full-bleed image or scene that runs under the glass header and sub-nav. The hero declares
+    `data-tone="media"` (5e "Glass"), so the bars take the media recipe and their text stays AA over the
+    picture. Moving layers (video, parallax, loops) stay below the bars, never under them (ACA-2449). Under
+    reduced motion or data saver the still poster shows (5g.11).
+- **MUST** The immersive hero is used **only** on home, AI, Studio, Sites and Enterprise. Every other page,
+  including product, solution, sport, resource, add-on, pricing and legal pages, uses the standard hero. A page
+  is added to this list in this file first, in its own commit. Enterprise is on the list because the owner
+  approved its immersive hero (D6) after the rule was first drafted (28 Nov 2026).
+- **MUST** The phone rules for a hero (5g.2 "Hero on phones") apply to both types: on a phone each is its own
+  composition that fits the first screen, and an immersive picture never carries the headline's text inside
+  itself (words stay live text, so they translate and meet contrast).
+- **MUST** A Night (dark) or Volt (lime) band is always an inset panel: the same gap on its start and end
+  sides, and the same gap above and below to the header, the footer and the neighbouring sections. One gap
+  value for all four sides, from the spacing scale (5e "Spacing scale"), the same on every band of the
+  page. No such band runs edge to edge, and none has one side flush and the other inset; a page never mixes
+  inset and edge-to-edge dark or lime bands. The page ground shows in the gaps (this is the gutter the glass
+  recipe's Night tint is built for, 5e "Glass"). Paper and Chalk sections (the page ground and its lifted
+  surfaces) are not bands and run the full column as before.
+- **MUST** Standard section rhythm: a section's title block and its content sit close, with no large gap
+  between them. The gap from a title to its content is the small step of the spacing scale and is smaller
+  than the gap between two sections; tabs, chips or a filter that belong to the section (the Studio sport
+  tabs) sit inside that content, under the title, and never open a second block with a gap of their own.
+- **MUST** All of the above hold in English and Arabic, light and dark, and at 375 and 1440 (5g.2), mirrored by
+  logical properties only (RTL), with theme tokens only and no sport-specific wording or art.
+- **Review.** A PR that moves a sub-nav below a hero, gives a page a hero type it may not have, or sets a
+  dark or lime band edge to edge or with uneven gaps is a BLOCK against this section. The landing pages that
+  do not yet follow it are moved in ACA-2611 to ACA-2615.
 
 **Density.** The person's preference, never the page's (section 4 "Radius ... Density"; spec 051 D14).
 
@@ -3779,6 +3829,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 28 Nov 2026 | Console no-growth rule until 16 Dec 2026: a train that grows the console total cuts as much in the same train; no budget number or tool changed (5g.13; CTO, ACA-2653) |
 | 29 Nov 2026 | Second factor (ACA-2707): "Use another way" lists every enrolled factor from the server after the first factor, one shared `SecondFactorPanel` / `OtherWays`; a failed passkey in plain words (another Academorix address, no passkey here, generic) with its error name reported; Ops "Can't use any of these?" opens operator recovery; operator enrolment shows the backup codes once before the gate opens ("Lock screen (console and Ops)") |
 | 29 Nov 2026 | CN-1a (lead 19 Nov): a stripe reads `mark`, never `keyline`; the console rail, flyout, settings and modules lists drop their keyline start bars (a class the theme never defined, so they drew nothing) for the selected look, and the Two-level strip adds the corner mark (5g.1 colour roles, ACA-953) |
+| 28 Nov 2026 | Landing layout: the sub-nav under the header in the one sticky stack, two hero types (immersive only on home, AI, Studio, Sites and Enterprise), Night and Volt bands always inset with equal gaps, standard section rhythm (5g.2, ACA-2610, from ACA-2532) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |

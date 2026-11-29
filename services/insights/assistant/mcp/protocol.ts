@@ -202,6 +202,9 @@ export function assertNoCursor(params: Record<string, unknown> | undefined): voi
 
 export const CONSENT_REQUIRED =
   "Connect this assistant in Academorix first (Settings → AI → Connected apps), or connect it again: the grant expired or was revoked.";
+/** The session endpoint where the pasted token is retired and the caller holds no live grant (ACA-2726). */
+export const CONNECT_WITH_OAUTH =
+  "Academorix no longer takes a pasted connector code here. Add Academorix as a connector in your assistant: it signs in with OAuth, and the person approves it in Academorix.";
 export const SCOPE_MISSING =
   "This assistant isn't allowed to do that. The person can connect it again with more access.";
 export const TOOL_UNAVAILABLE =

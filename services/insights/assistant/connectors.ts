@@ -17,11 +17,14 @@ import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { oauthDiscoveryOn } from "../../platform/identity/oauth/config";
 import { profileOf } from "./agent/profile";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { mayMintPastedToken, PASTED_TOKEN_RETIRED } from "./connectors/retirement";
 import { AssistantConnectorGrantRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
@@ -34,11 +37,19 @@ import { aiRoleExcluded } from "./role-rule";
  * `onFromLaunch` in packages/academorix/api/src/flags.ts; off = every endpoint here answers
  * not_found and the MCP server behaves exactly as before).
  *
- *   GET    /assistant/connectors/consent?client=&name=   the consent screen: what the app may do
+ *   GET    /assistant/connectors/consent?client=&name=   what the app may be offered (also what the
+ *                                                        OAuth consent screen offers, through
+ *                                                        identity's `offeredScopes`)
  *   POST   /assistant/connectors/grants                  Allow: a scoped grant for 90 days and a
- *                                                        connector token (shown once, stored hashed)
+ *                                                        connector token (shown once, stored hashed);
+ *                                                        refused where the pasted token is retired
  *   GET    /assistant/connectors/grants                  Connected apps: the caller's live grants
  *   DELETE /assistant/connectors/grants/:id              Revoke (the caller's own grant only)
+ *
+ * The pasted token is retired where OAuth is on for the academy (ACA-2726,
+ * connectors/retirement.ts): no new token is minted (the app's sheet is the OAuth consent screen),
+ * a token minted before keeps working through its live grant until it expires or is revoked, and
+ * then the session endpoint refuses every message there. Off (production today), nothing changes.
  *
  * Scopes are billing.read and bookings.with_confirmation; paying is never a scope. Every grant,
  * use and revoke is audited (ids, the app's name, scopes; never a token). The grant lives in the
@@ -71,6 +82,11 @@ export interface ConnectorConsentWire {
   expiresInDays: number;
   /** A live grant for this app already exists (Allow replaces it). */
   connected: boolean;
+  /**
+   * The academy connects outside assistants with OAuth (ACA-2726): Allow here mints no pasted
+   * token any more; the person adds Academorix in the assistant and approves it there instead.
+   */
+  pastedTokenRetired: boolean;
 }
 
 export interface ConnectorGrantCreated {
@@ -96,6 +112,24 @@ const wire = (r: InferEntity<typeof AssistantConnectorGrantRow>): ConnectorGrant
 /** Whether `ai.connectors.consent` is on for this caller's academy. */
 export async function connectorsOn(a: AuthData): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.connectors.consent" }, { authData: a })).on;
+}
+
+/** Identity's per-academy OAuth flag (services/platform/identity/oauth/standing.ts `OAUTH_FLAG`). */
+const OAUTH_FLAG = "ai.oauth";
+
+/**
+ * Whether the pasted connector token is retired in this caller's academy (ACA-2726): this
+ * environment serves the OAuth authorization server and `ai.oauth` is on for the academy.
+ * Production stays false until the switch-on (`OAUTH_DISCOVERY_ON.production`). A flag read that
+ * fails counts as retired: no token is minted and the session alone reaches nothing on a guess.
+ */
+export async function pastedTokenRetired(a: AuthData): Promise<boolean> {
+  if (!oauthDiscoveryOn(envConfig())) return false;
+  try {
+    return (await config.capabilityFlag({ key: OAUTH_FLAG }, { authData: a })).on;
+  } catch {
+    return true;
+  }
 }
 
 /** not_found while the flag is off or AI is not for this member at all. */
@@ -137,6 +171,7 @@ export const connectorConsent = api(
         scopes: [...AI_CONNECTOR_SCOPES],
         expiresInDays: AI_CONNECTOR_GRANT_DAYS,
         connected: connected > 0,
+        pastedTokenRetired: await pastedTokenRetired(a),
       };
     }),
 );
@@ -159,6 +194,12 @@ export const createConnectorGrant = api(
         throw coded.permissionDenied(
           "assistant_only_family_member_can_connect_outside_assistant",
           "only a family member can connect an outside assistant",
+        );
+      // ACA-2726: where OAuth is on, the assistant connects with OAuth; no pasted token any more.
+      if (!mayMintPastedToken({ retired: await pastedTokenRetired(a) }))
+        throw coded.failedPrecondition(
+          PASTED_TOKEN_RETIRED,
+          "Outside assistants now connect without a code: add Academorix in the assistant and approve it in the app.",
         );
       const bad = validateConnectorScopes(req.scopes);
       if (bad) throw coded.invalidArgument("assistant_connector_invalid_input", bad);

@@ -10,9 +10,11 @@ import type { AuthData } from "../../../lib/auth-data";
 import {
   connectorsOn,
   liveConnectorGrant,
+  pastedTokenRetired,
   recordConnectorUse,
   type LiveConnectorGrant,
 } from "../connectors";
+import { legacyMcpPath, needsGrant } from "../connectors/retirement";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../minors";
 import { aiPermissionsFor, NOT_PERMITTED } from "../permissions";
 import { ARGUMENT_REFUSED, undeclaredArguments } from "../security/deputy-rules";
@@ -24,6 +26,7 @@ import {
   MCP_TOOLS,
 } from "./billing-tools";
 import {
+  CONNECT_WITH_OAUTH,
   CONSENT_REQUIRED,
   INTERNAL_ERROR,
   INVALID_PARAMS,
@@ -41,6 +44,7 @@ import {
 } from "./protocol";
 
 export {
+  CONNECT_WITH_OAUTH,
   CONSENT_REQUIRED,
   MCP_AI_OFF,
   MCP_CONSENT_REQUIRED,
@@ -51,9 +55,14 @@ export {
 };
 
 /*
- * The session MCP endpoint, `POST /assistant/mcp` (spec 058 E.42), kept on the shared billing
- * tools (billing-tools.ts) while guardians move to OAuth: ACA-2726 retires it with the pasted
- * connector token. New clients connect to the OAuth server (endpoint.ts, server.ts) instead.
+ * The session MCP endpoint, `POST /assistant/mcp` (spec 058 E.42), on the shared billing tools
+ * (billing-tools.ts). New clients connect to the OAuth server (endpoint.ts, server.ts) instead.
+ *
+ * Retired with the pasted connector token (ACA-2726, connectors/retirement.ts): where OAuth is on
+ * for the academy, every message but ping needs the token of a live grant the person gave before
+ * (minting stopped there), whatever `ai.connectors.consent` says; once those grants expire or are
+ * revoked every message is refused with CONNECT_WITH_OAUTH, so the header path is gone for that
+ * academy. Where OAuth is off (production today), nothing changes:
  *
  * A client signs in with the person's own session; the academy is the session's (AGENTS.md rule
  * 10). Outside assistant consent (`ai.connectors.consent`, plan ai-full-scope §14; off = exactly
@@ -92,7 +101,7 @@ export async function handleMcp(
     const userID = a.userID;
     if (!tenantID || !userID) throw new RpcError(MCP_SIGN_IN, "Sign in to an academy first");
     const caller: Caller = { ...a, tenantID, userID };
-    /** The person's consent for this app while `ai.connectors.consent` is on; null = not in force. */
+    /** The person's live grant for this app, while a grant is needed at all; null = none or not needed. */
     let grant: LiveConnectorGrant | null = null;
     // DPIA C11: the billing tools are Academorix AI, so they obey the platform kill switch and
     // the academy's own switch like every other AI surface (checked on every message).
@@ -101,11 +110,16 @@ export async function handleMcp(
       if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
       // DPIA C10: no AI for athletes under 18, whatever the switches say.
       if (await callerIsMinorAthlete(a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
-      // Plan §14: with consent in force, a live grant the person gave this app, or nothing.
-      if (await connectorsOn(a)) {
-        grant = await liveConnectorGrant(caller, opts.connectorToken);
-        if (!grant) throw new RpcError(MCP_CONSENT_REQUIRED, CONSENT_REQUIRED);
-      }
+      // Plan §14 and ACA-2726: with consent in force, or the pasted token retired, a live grant
+      // the person gave this app, or nothing (connectors/retirement.ts).
+      const facts = { retired: await pastedTokenRetired(a), consentOn: await connectorsOn(a) };
+      if (needsGrant(facts)) grant = await liveConnectorGrant(caller, opts.connectorToken);
+      const path = legacyMcpPath({ ...facts, grant: grant !== null });
+      if (!path.ok)
+        throw new RpcError(
+          MCP_CONSENT_REQUIRED,
+          path.refusal === "connect_with_oauth" ? CONNECT_WITH_OAUTH : CONSENT_REQUIRED,
+        );
     }
     /** What the AI may do for this person (null while `ai.permissions` is off: no change). */
     const allowed =

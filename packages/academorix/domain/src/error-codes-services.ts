@@ -1034,6 +1034,7 @@ export const SERVICE_ERROR_CODES = [
   "assistant_confirm_full_time_first",
   "assistant_connector_invalid_input",
   "assistant_connector_token_already_shown",
+  "assistant_connector_token_retired",
   "assistant_half_time_points_are_for_this_teams",
   "assistant_keep_captions_under_characters",
   "assistant_keep_english_caption",

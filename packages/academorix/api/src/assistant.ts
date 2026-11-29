@@ -680,6 +680,11 @@ export interface ConnectorConsent {
   expiresInDays: number;
   /** A live grant for this app exists (Allow replaces it). */
   connected: boolean;
+  /**
+   * The academy connects outside assistants with OAuth (ACA-2726): no pasted token is minted any
+   * more; the person adds Academorix in the assistant and approves it in the app's consent sheet.
+   */
+  pastedTokenRetired: boolean;
 }
 
 export interface ConnectorGrant {

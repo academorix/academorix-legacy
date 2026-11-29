@@ -21,10 +21,14 @@
  * derives an accent word's mark from `strings` when the marked word is a substring of the
  * translated title (`translate.ts`), else drops it (the lime marker then does not apply).
  *
+ * Then it runs `land-legal.mjs --write` on the languages it wrote: a language with no native review
+ * recorded keeps no legal or consent entry (CTO rulings of 29 Nov 2026, ACA-2837).
+ *
  * `--run` defaults to `.claude/workflows-tmp/i18n-site` at the repository root. The run's
  * language folders are named `zh-Hans` and `pt-BR`; the assets are named after the URL prefix
  * (`zh-hans.json`, `pt-br.json`).
  */
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,6 +128,13 @@ function main() {
   }
   const file = arg("report");
   if (file) writeFileSync(file, JSON.stringify(report, null, 2));
+  // Legal and consent text stays in the approved English where no native review is recorded.
+  const legal = spawnSync(
+    process.execPath,
+    [join(WEB, "scripts", "land-legal.mjs"), "--write", "--lang", Object.keys(report).join(",")],
+    { stdio: "inherit" },
+  );
+  if (legal.status !== 0) process.exit(legal.status ?? 1);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

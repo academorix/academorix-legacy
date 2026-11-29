@@ -26,6 +26,7 @@ import type { FormServerCopy, FormsCopy } from "@/lib/marketing/content";
 
 import { useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
+import { LegalDiv, LegalSpan } from "../../util/legal-lang";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -219,7 +220,7 @@ export function DpaForm({
         </Select>
       </div>
 
-      <div className="flex flex-col gap-2" data-field="consent">
+      <LegalDiv className="flex flex-col gap-2" data-field="consent">
         <Checkbox
           isInvalid={Boolean(errors.consent)}
           isSelected={values.consent}
@@ -234,7 +235,7 @@ export function DpaForm({
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? <p className="text-sm text-danger">{errors.consent}</p> : null}
-      </div>
+      </LegalDiv>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
@@ -252,7 +253,7 @@ export function DpaForm({
             </span>
           ) : null}
         </Button>
-        {note ? <span className="ld-small text-muted">{note}</span> : null}
+        {note ? <LegalSpan className="ld-small text-muted">{note}</LegalSpan> : null}
       </div>
     </Form>
   );

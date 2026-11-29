@@ -21,6 +21,7 @@
 import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
 
 import type { AoSignHeroSection, AoSignRecordSection } from "@/lib/marketing/content";
+import { legalLangAttrs } from "@/lib/marketing/content/legal-text";
 
 import { Chip, Head } from "../../../kit/base";
 import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
@@ -47,12 +48,14 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
               </span>
             </div>
             <p className="ao-es-ttl">{d.title}</p>
-            <p className="ao-es-p">{d.body}</p>
+            <p className="ao-es-p" {...legalLangAttrs(site.locale)}>
+              {d.body}
+            </p>
             <PicturePress className="ao-es-ck">
               <span aria-hidden="true" className="ao-es-box on">
                 <Check />
               </span>
-              <span>{d.agree}</span>
+              <span {...legalLangAttrs(site.locale)}>{d.agree}</span>
             </PicturePress>
             <div className="ao-es-sg">
               <small>{d.signedBy}</small>
@@ -79,7 +82,7 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
   );
 }
 
-export function SignRecord({ section: s }: SectionProps<AoSignRecordSection>) {
+export function SignRecord({ section: s, site }: SectionProps<AoSignRecordSection>) {
   const id = `${s._key}-h`;
   const f = s.form;
   return (
@@ -120,8 +123,12 @@ export function SignRecord({ section: s }: SectionProps<AoSignRecordSection>) {
               <Chip>{f.status}</Chip>
             </div>
             <p className="ttl">{f.title}</p>
-            <span className="ao-es-p">{f.body}</span>
-            <SignAgree>{f.agree}</SignAgree>
+            <span className="ao-es-p" {...legalLangAttrs(site.locale)}>
+              {f.body}
+            </span>
+            <SignAgree>
+              <span {...legalLangAttrs(site.locale)}>{f.agree}</span>
+            </SignAgree>
             <span className="fl">
               <small aria-hidden="true">{f.nameLabel}</small>
               <PicturePress className="ao-es-fld" label={`${f.nameLabel}: ${f.name}`}>

@@ -8,6 +8,7 @@ import Link from "@/components/land/kit/page-link";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { localePath } from "@/lib/i18n/locale";
+import { legalLangAttrs } from "@/lib/marketing/content/legal-text";
 import type { StatesCopy } from "@/lib/marketing/content/schema/site";
 
 import { useSiteCopy } from "../util/site-copy";
@@ -59,6 +60,8 @@ export function LandConsentBanner({
   offerAdvertising: boolean;
 }) {
   const { locale } = useSiteCopy();
+  // Consent text: the approved English, marked and isolated, in a language with no native review.
+  const legal = legalLangAttrs(locale);
   const consent = useConsent();
   const { settingsOpen, closeSettings } = consent;
   const decided = consent.state.status === "set";
@@ -146,6 +149,7 @@ export function LandConsentBanner({
           className="st-consent"
           data-consent-banner=""
           role="region"
+          {...legal}
         >
           <h2 id={titleId}>{copy.title}</h2>
           <p>
@@ -182,11 +186,11 @@ export function LandConsentBanner({
         <Modal.Container size="lg">
           <Modal.Dialog className="st-sheet">
             <Modal.CloseTrigger aria-label={copy.close} />
-            <Modal.Header className="st-sh">
+            <Modal.Header className="st-sh" {...legal}>
               <Modal.Heading>{copy.sheetTitle}</Modal.Heading>
               <p>{copy.sheetBody}</p>
             </Modal.Header>
-            <Modal.Body className="st-opts">
+            <Modal.Body className="st-opts" {...legal}>
               <div className="st-opt">
                 <div>
                   <b>{copy.essential}</b>
@@ -216,7 +220,7 @@ export function LandConsentBanner({
                 />
               ) : null}
             </Modal.Body>
-            <Modal.Footer className="st-acts">
+            <Modal.Footer className="st-acts" {...legal}>
               <Button className={ACT} variant="secondary" onPress={onOnlyNeeded}>
                 {copy.onlyNeeded}
               </Button>
@@ -232,7 +236,7 @@ export function LandConsentBanner({
       </Modal.Backdrop>
 
       {saved ? (
-        <div className="st-toast" role="status">
+        <div className="st-toast" role="status" {...legal}>
           <span aria-hidden="true" className="okc">
             <Check />
           </span>

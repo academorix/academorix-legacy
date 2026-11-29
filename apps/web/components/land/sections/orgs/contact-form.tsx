@@ -33,6 +33,7 @@ import type { FormCommonCopy, FormServerCopy, EntContactSection } from "@/lib/ma
 
 import { fromSubmit, useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
+import { LegalDiv } from "../../util/legal-lang";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -259,7 +260,7 @@ export function EnterpriseForm({
         <TextArea placeholder={copy.messagePlaceholder} rows={4} />
       </TextField>
 
-      <div className="flex flex-col gap-2" data-field="consent">
+      <LegalDiv className="flex flex-col gap-2" data-field="consent">
         <Checkbox
           isInvalid={Boolean(errors.consent)}
           isSelected={values.consent}
@@ -274,7 +275,7 @@ export function EnterpriseForm({
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? <p className="text-sm text-danger">{errors.consent}</p> : null}
-      </div>
+      </LegalDiv>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
         {/* loading: the spinner takes the label's place and the button keeps its size */}

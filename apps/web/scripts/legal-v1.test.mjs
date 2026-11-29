@@ -375,6 +375,7 @@ const INDEXES = {
   "docs/land/library.ts": LAND_DOCS.find((d) => d._type === "page" && d.slug === "legal"),
   served: LOCAL_DOCS.page.find((d) => d.slug === "legal"),
 };
+const { legalWordsOf } = await import(`${C}/legal-text.ts`);
 const INDEX_LOCALES = {
   en: { of: (d) => ({ value: d, missing: [] }) },
   ar: { of: (d) => arabicDoc(d) },
@@ -389,7 +390,12 @@ for (const [where, index] of Object.entries(INDEXES))
     test(`the legal index (${where}, ${locale}) shows terms, privacy and DPA as v1.0, and no document as a draft`, () => {
       assert.ok(index, `${where}: no /legal page`);
       const { value, missing } = of(index);
-      if (locale !== "en") assert.deepEqual(missing, [], `${locale}: untranslated strings`);
+      // A language with a native review recorded translates every string; one without shows the
+      // English index (fail closed, CTO rulings of 29 Nov 2026, ACA-2837: Russian today).
+      if (locale !== "en" && legalWordsOf(locale) === "own")
+        assert.deepEqual(missing, [], `${locale}: untranslated strings`);
+      if (legalWordsOf(locale) === "approved")
+        assert.deepEqual(value.sections, index.sections, `${locale}: the English index`);
       const hero = value.sections.find((s) => s._type === "hero");
       assert.doesNotMatch(hero.body, ALL_PENDING);
       assert.match(hero.body, /1\.0/, "the hero names version 1.0");

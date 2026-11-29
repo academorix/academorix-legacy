@@ -34,6 +34,7 @@ import { fill, fillNodes } from "@/lib/marketing/copy";
 import { SmartLink } from "../../util/smart-link";
 import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
+import { LegalDiv, LegalSpan } from "../../util/legal-lang";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
 
@@ -326,7 +327,7 @@ export function DemoFields({
         <Description className="text-[13px]">{demo.messageHint}</Description>
       </TextField>
 
-      <div className="flex flex-col gap-1.5" data-field="consent">
+      <LegalDiv className="flex flex-col gap-1.5" data-field="consent">
         <Checkbox
           isDisabled={pending}
           isInvalid={Boolean(errors.consent)}
@@ -342,7 +343,7 @@ export function DemoFields({
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? <FieldMessage>{errors.consent}</FieldMessage> : null}
-      </div>
+      </LegalDiv>
 
       {booking.marketing ? (
         // ACA-2153: a separate, optional opt-in, unticked until the visitor ticks it.
@@ -385,7 +386,7 @@ export function DemoFields({
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
         <CountryFlag className="mt-0.5" code="QA" label={booking.flag} size="sm" />
-        <span>
+        <LegalSpan>
           {privacyBefore}
           <SmartLink
             className="rounded-[2px] text-link underline underline-offset-3 hover:text-foreground active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -394,7 +395,7 @@ export function DemoFields({
             {booking.privacyLink.label}
           </SmartLink>
           {privacyAfter}
-        </span>
+        </LegalSpan>
       </p>
     </Form>
   );

@@ -442,6 +442,8 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     assert.match(f, TEXT, f);
 });
 
+const { legalWordsOf } = await import("../lib/marketing/content/legal-text.ts");
+
 test("the /legal hub's cards and llms.txt name no former form, in all 15 languages", () => {
   const pages = readFileSync(resolve(ROOT, "apps/web/lib/marketing/content/docs/pages.ts"), "utf8");
   const library = readFileSync(
@@ -464,12 +466,18 @@ test("the /legal hub's cards and llms.txt name no former form, in all 15 languag
     facts,
     /legal: legal\.filter\(visible\)\.map\(\(d\) => docLink\(d, legalCard\(d\)\)\)/,
   );
-  // Every language has the cards, and no translation names a former form.
+  // Every language with a native review recorded has the cards, and no translation names a former
+  // form; the others show the English cards, legal text of the /legal index (ACA-2837).
   const files = readdirSync(I18N).filter((f) => f.endsWith(".json"));
   assert.equal(files.length, 14, "14 dictionaries + English");
   for (const f of files) {
     const { strings } = JSON.parse(readFileSync(resolve(I18N, f), "utf8"));
+    const own = legalWordsOf(f.replace(/\.json$/, "")) === "own";
     for (const s of CARD_SUMMARIES) {
+      if (!own) {
+        assert.equal(strings[s], undefined, `${f}: ${s} (the English card)`);
+        continue;
+      }
       assert.equal(typeof strings[s], "string", `${f}: ${s}`);
       assert.doesNotMatch(strings[s], FORBIDDEN, `${f}: ${s}`);
     }

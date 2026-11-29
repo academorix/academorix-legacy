@@ -5,6 +5,8 @@ import { Button } from "@heroui/react";
 
 import { useSiteCopy } from "@/components/site/site-copy";
 
+import { LegalSpan } from "../legal-lang";
+
 /**
  * Footer link that reopens the consent preferences, so a visitor can change their mind at any
  * time (PDPL / GDPR: withdrawing is as easy as giving). A button — it opens a panel, it does not
@@ -15,7 +17,7 @@ export function PrivacyChoicesButton() {
   const { settings } = useSiteCopy();
   return (
     <Button className="self-start" size="sm" variant="ghost" onPress={openSettings}>
-      {settings.consent.manageLabel}
+      <LegalSpan>{settings.consent.manageLabel}</LegalSpan>
     </Button>
   );
 }

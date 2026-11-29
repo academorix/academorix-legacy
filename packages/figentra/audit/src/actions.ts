@@ -148,6 +148,10 @@ export type AuditTargetType =
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
   | "hire_quote"
+  // Venue cameras (ACA-2830 / ACA-2832): a camera and a session's recording switch; never a key or a person
+  | "venue_camera"
+  // The venue recorder (ACA-2832): a recorder and its pairing codes; never a code or a credential
+  | "venue_recorder"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -333,6 +337,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
   hire_quote: "Hire quote",
+  venue_camera: "Venue camera",
+  venue_recorder: "Venue recorder",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -1499,6 +1505,56 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "hire.extra_created": a("Hire extra added", "facilities", "hire_extra", "create"),
   "hire.extra_updated": a("Hire extra changed", "facilities", "hire_extra", "update"),
   "hire.extra_switched": a("Hire extra switched on or off", "facilities", "hire_extra", "update"),
+  // Venue cameras and the venue recorder (ACA-2832; behind `venue.cameras` + `venue.cameras.available`): ids, counts
+  // and words only. A pairing code, a recorder credential, an athlete's name or a consent answer is never in a record.
+  "camera.created": a("Camera added", "facilities", "venue_camera", "create"),
+  "camera.updated": a("Camera changed", "facilities", "venue_camera", "update"),
+  "camera.removed": a("Camera removed", "facilities", "venue_camera", "delete"),
+  "camera.session_recording_set": a(
+    "Recording switched on or off for a session",
+    "facilities",
+    "venue_camera",
+    "update",
+  ),
+  "camera.recording_armed": a(
+    "Camera recording armed by the consent gate",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_accepted": a(
+    "Recording file accepted for upload",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_discarded": a(
+    "Recording file discarded by the server",
+    "facilities",
+    "venue_camera",
+    "transition",
+  ),
+  "camera.recording_stored": a("Recording file stored", "facilities", "venue_camera", "transition"),
+  "camera.recording_purged": a(
+    "Recording file purged after 30 days",
+    "facilities",
+    "venue_camera",
+    "delete",
+  ),
+  "recorder.code_created": a(
+    "Recorder pairing code made",
+    "facilities",
+    "venue_recorder",
+    "create",
+  ),
+  "recorder.code_cancelled": a(
+    "Recorder pairing code cancelled",
+    "facilities",
+    "venue_recorder",
+    "update",
+  ),
+  "recorder.paired": a("Venue recorder paired", "facilities", "venue_recorder", "create"),
+  "recorder.unpaired": a("Venue recorder unpaired", "facilities", "venue_recorder", "delete"),
   "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
   "hire.quote_status": a(
     "Hire quote status changed",

@@ -421,6 +421,18 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
   "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
+  // Venue cameras (ACA-2830 / ACA-2832): owners / admins through "*"; a branch manager sees camera health only.
+  "cameras.view": {
+    group: "Facilities",
+    label: "See the venue's cameras and recorders, their state and the sessions they record",
+  },
+  "cameras.manage": {
+    group: "Facilities",
+    label:
+      "Pair a venue recorder, add, rename or remove a camera, unpair a recorder and switch recording on for a session",
+    description:
+      "A pairing code works for 10 minutes and once, for one venue. Recording still needs the automatic consent gate: it arms only when every checked-in athlete has a filming consent.",
+  },
 
   // --- Planner by Academorix: plans for a new venue or a change (services/academy/planner) ----
   // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).

@@ -30,6 +30,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "facilities.view",
       "facilities.manage",
       "facilities.book",
+      "cameras.view",
       "planning.view",
       "person_links.view",
       "person_links.request",

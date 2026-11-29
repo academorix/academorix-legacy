@@ -1,7 +1,7 @@
 # @academorix/web-ui — agent rules
 
 The Academorix parts that the console (`apps/console`) and Ops (`apps/ops`) both draw, written
-once (ACA-1252). Listed in `docs/standards/ui.md` §2. Product-neutral parts every console shares go
+once (ACA-1252). Listed in `apps/docs/src/internal/standards/ui.md` §2. Product-neutral parts every console shares go
 to `@academorix/console-kit` instead; this package may say "Academorix".
 
 - HeroUI v3 and HeroUI Pro, `@academorix/brand` and `@academorix/theming` tokens. Never

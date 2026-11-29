@@ -2,7 +2,7 @@
 // Purpose: Subscribes to audit.recorded and hands each event to the ops Slack poster.
 // Boundary: what subscriptions.listener declares and nothing the rest of the ops_monitoring module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { Subscription } from "encore.dev/pubsub";
 
 import { auditRecorded } from "../../../../../audit/events";

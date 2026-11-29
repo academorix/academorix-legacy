@@ -1,5 +1,5 @@
 #!/bin/sh
-# figbot — act as a product bot on GitHub, Slack and Linear (docs/runbooks/bots.md).
+# figbot — act as a product bot on GitHub, Slack and Linear (apps/docs/src/internal/runbooks/bots.md).
 #
 #   figbot <product> gh <args…>                      gh as <slug>[bot]
 #   figbot <product> git <args…>                     git as <slug>[bot] (HTTPS push, token via GIT_ASKPASS)
@@ -26,7 +26,7 @@ if [ "${FIGBOT_ASKPASS:-}" = 1 ]; then
 fi
 
 PRODUCTS="academorix figentra retail-os legal-os"
-RUNBOOK="docs/runbooks/bots.md"
+RUNBOOK="apps/docs/src/internal/runbooks/bots.md"
 
 # product → slug | display name | icon (icons.json is the source; figbot.test.mjs checks they match)
 product_info() {

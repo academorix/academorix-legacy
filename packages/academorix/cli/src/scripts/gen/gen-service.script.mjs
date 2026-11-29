@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The service generator (encore generator pilot, docs/plans/encore-generator-study-2026-11.md).
+// The service generator (encore generator pilot, cbc6fc6270:docs/plans/encore-generator-study-2026-11.md).
 //
 //   node packages/academorix/cli/bin/academorix.mjs gen service academy/structure            write the generated files
 //   node packages/academorix/cli/bin/academorix.mjs gen service academy/structure --check    exit 1 if a generated file is stale,

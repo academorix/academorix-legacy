@@ -1,5 +1,5 @@
 /**
- * Closure stages and erasure receipts shown to the owner (docs/policies/tenant-erasure.md). Only
+ * Closure stages and erasure receipts shown to the owner (apps/docs/src/internal/policies/tenant-erasure.md). Only
  * what `GET /tenancy/close` answers: status, closingAt, eraseAfter, each service's receipt and,
  * for the owner who closed the academy, the certificate of erasure (ACA-854). Nothing is worked
  * out here that the server did not say.

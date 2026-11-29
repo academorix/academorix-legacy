@@ -16,7 +16,7 @@
 //
 // Why names only: the API answers with values too. Each response is cut down to the secret keys at
 // once and the rest is dropped; on failure only the HTTP status is reported (never a body, a header
-// or the token). Design: docs/plans/runway-standard-implementation-2026-11-17.md section 5.
+// or the token). Design: cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md section 5.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";

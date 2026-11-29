@@ -5,7 +5,7 @@ import type { AriaRole, ReactNode } from "react";
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 
 /*
- * The full-page state (docs/standards/ui.md, "Full-page states always carry a brand illustration"):
+ * The full-page state (apps/docs/src/internal/standards/ui.md, "Full-page states always carry a brand illustration"):
  * whatever takes the place of a whole page (not found, something went wrong, no access, module off,
  * update required, maintenance, offline, suspended) is this one component: the brand illustration,
  * a heading, one line, then the actions. The drawing is required and decorative (`aria-hidden`, no

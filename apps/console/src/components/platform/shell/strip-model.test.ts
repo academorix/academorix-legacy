@@ -98,7 +98,7 @@ const kinds = (seen: StripVisit[]) => seen.map((v) => v.strip.value);
 describe("the severity order", () => {
   it("is ui.md's list, in ui.md's order", () => {
     const ui = readFileSync(
-      new URL("../../../../../../docs/standards/ui.md", import.meta.url),
+      new URL("../../../../../docs/src/internal/standards/ui.md", import.meta.url),
       "utf8",
     );
     const block = ui.slice(

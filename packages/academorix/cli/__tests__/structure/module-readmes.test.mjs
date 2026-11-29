@@ -2,7 +2,7 @@
 // Purpose: proves the module README generator reads endpoints, permission keys and PII rows from the files and the AGENTS.md table, and refuses a carve-out service.
 // Boundary: builds a throwaway module under the OS temp directory; never reads a real service.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 3)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 3)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

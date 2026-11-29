@@ -131,7 +131,10 @@ describe("domain connect: pure helpers", () => {
   it("keeps the template file in step with the records we ask for", () => {
     const tpl = JSON.parse(
       readFileSync(
-        resolve(__dirname, "../../../docs/domain-connect/academorix.com.custom-domain.json"),
+        resolve(
+          __dirname,
+          "../../../apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
+        ),
         "utf8",
       ),
     ) as {

@@ -4,8 +4,8 @@
 - Superseded by: ADR 0050, 2026-11-16
 - Date: 2026-10-17
 - Deciders: owner (to accept), CI agent (encore-compose owner); drafted by Claude
-- Design brief: [`docs/plans/define-app.md`](../plans/define-app.md), worked example
-  [`docs/plans/define-app-example.md`](../plans/define-app-example.md). Infrastructure generation is recorded by
+- Design brief: `cbc6fc6270:docs/plans/define-app.md`, worked example
+  `cbc6fc6270:docs/plans/define-app-example.md`. Infrastructure generation is recorded by
   the encore-compose plan itself; this ADR covers only endpoints and the registry.
 
 ## Context

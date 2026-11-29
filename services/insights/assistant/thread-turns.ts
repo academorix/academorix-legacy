@@ -5,7 +5,7 @@ import type { AssistantBlockWire } from "./blocks";
 import { NEW_CHAT, threadTitle } from "./title";
 
 /*
- * Saved conversations on the chat socket (docs/plans/ai-assistant-phases-2026-11-11.md item 6,
+ * Saved conversations on the chat socket (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 6,
  * §2.3): what a v2 turn writes to its thread while `ai.threads` is on. Pure over a `ThreadStore`
  * (threads.ts is the Postgres one), so the rules are tested without a database:
  *

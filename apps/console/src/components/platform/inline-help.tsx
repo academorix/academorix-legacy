@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { helpButtonNames } from "./inline-help-model";
 
 /*
- * InlineHelp — the one "label + help" primitive (docs/standards/ui.md "Inline help"). A 16px
+ * InlineHelp — the one "label + help" primitive (apps/docs/src/internal/standards/ui.md "Inline help"). A 16px
  * muted ⓘ button that sits right after the label text of the field or section it explains
  * (same line, after it in RTL reading order too) and opens a small brand card: the title, what
  * it is, what it changes, an example and a "Learn more". Everything but the title is optional.
@@ -199,7 +199,7 @@ export function InlineHelp({
 }
 
 /**
- * "Why is this locked?" (docs/standards/ui.md, "Inline help"; backlog S13): the lock beside a row
+ * "Why is this locked?" (apps/docs/src/internal/standards/ui.md, "Inline help"; backlog S13): the lock beside a row
  * or value the person can't change. Same button and card as `InlineHelp`; the card's title says
  * the state ("Always on") and the body gives the reason the server sent.
  */

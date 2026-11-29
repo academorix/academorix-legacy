@@ -6,11 +6,11 @@ of logic (the table at the end).
 
 Where things are described (one home each):
 
-- The pipeline, its gates, deploys and the production approval: `docs/runbooks/ci.md`.
+- The pipeline, its gates, deploys and the production approval: `apps/docs/src/internal/runbooks/ci.md`.
 - The check scripts in this folder (`scripts/`), their budgets and where each check's config lives:
-  `docs/runbooks/ci.md` section 8 (section 7 there is the one automatic retry of a machine fault).
-- Domains and which URL shows what: `docs/runbooks/review-loop.md` section 1.
-- Local CI, the manual deploy, the one-time owner setup and the secret names: `docs/runbooks/staging.md`.
+  `apps/docs/src/internal/runbooks/ci.md` section 8 (section 7 there is the one automatic retry of a machine fault).
+- Domains and which URL shows what: `apps/docs/src/internal/runbooks/review-loop.md` section 1.
+- Local CI, the manual deploy, the one-time owner setup and the secret names: `apps/docs/src/internal/runbooks/staging.md`.
 
 ## Porting to GitLab CI
 

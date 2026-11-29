@@ -1,5 +1,5 @@
 /*
- * Saved conversation titles (docs/plans/ai-assistant-phases-2026-11-11.md §2.7). A new thread is
+ * Saved conversation titles (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.7). A new thread is
  * titled with its first question's first 60 characters (whitespace collapsed, cut at a word when
  * one ends near the limit); the owner may rename it (1–80 characters). A question that was
  * refused (special-category words) never becomes a title: the thread gets the neutral one. Pure.

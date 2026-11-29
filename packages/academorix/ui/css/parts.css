@@ -1,4 +1,4 @@
-/* Shared parts (owner feedback, 19 Nov 2026; docs/standards/ui.md "Shared parts"). Hand-written, used by
+/* Shared parts (owner feedback, 19 Nov 2026; apps/docs/src/internal/standards/ui.md "Shared parts"). Hand-written, used by
    the landing AND the console. Import AFTER the HeroUI styles and the theming layer:
 
      @import "@academorix/ui/parts.css";

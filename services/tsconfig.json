@@ -21,7 +21,7 @@
       // conditions but follows paths, and an Encore Cloud build has no dist/. An unmapped import stays
       // external, and Node would then load an unbuilt dist/ (`encore run` died on that). Drop them once
       // Encore honours the condition or dist/ is built before every Encore parse/build
-      // (docs/plans/structure-v2.md, Wave D).
+      // (cbc6fc6270:docs/plans/structure-v2.md, Wave D).
       "@academorix/identity/server": ["../packages/figentra/identity/src/server/index.ts"],
       "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
       "@academorix/settings/codegen": ["../packages/figentra/settings/src/codegen/index.ts"],

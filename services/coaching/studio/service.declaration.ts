@@ -40,7 +40,7 @@ who; Studio owns what happens inside. The one link is attaching a plan / lineup 
   audit: { recorders: ["recordAudit"] },
   erasure: {
     mode: "standard",
-    summary: `studio's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `studio's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — drills, plans, formations, line-ups, boards and their Live Board
 documents are the academy's own content. \`requested\` / \`cancelled\` change nothing.
 Idempotent: a redelivery deletes zero rows.`,

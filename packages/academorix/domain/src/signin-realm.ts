@@ -1,5 +1,5 @@
 /*
- * Sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md).
+ * Sign-in by realm (cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md).
  *
  * The HOST a person came from decides which realm they sign in to (platform, academy,
  * organization, authority, ops), and from it the sign-in page, the methods and the policy. Never

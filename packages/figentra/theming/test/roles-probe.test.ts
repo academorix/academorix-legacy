@@ -23,7 +23,7 @@ import {
 } from "./css-rules";
 
 /*
- * docs/plans/radius-and-field-unification.md 8.1: a probe of the built stylesheet. The console's
+ * cbc6fc6270:docs/plans/radius-and-field-unification.md 8.1: a probe of the built stylesheet. The console's
  * own pipeline is used (Tailwind 4 from `apps/console`, then its minifier): HeroUI, HeroUI Pro,
  * the theme, `roles.css` and `controls.css`, in the order `apps/console/src/styles.css` imports them. The probe
  * reads what each part's corner ends up as (the last declaration in the components layer wins),

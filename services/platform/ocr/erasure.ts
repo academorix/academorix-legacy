@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * ocr's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete every
+ * ocr's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
  * tenant-owned table — jobs and extracted fields are personal data (document contents).
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

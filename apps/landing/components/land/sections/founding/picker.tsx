@@ -2,7 +2,7 @@
 
 /**
  * The application's one-from-a-list fields (country, athletes today, what the academy uses today),
- * by the picker rule (docs/standards/ui.md, "Choosing a value: one picker, chosen by case"): a
+ * by the picker rule (apps/docs/src/internal/standards/ui.md, "Choosing a value: one picker, chosen by case"): a
  * HeroUI `Select` for a short list (the popover, the focus, the arrow keys, Escape and the check at
  * the end of the chosen row are the library's). On a phone the list opens as a BOTTOM SHEET, as the
  * standard requires ("On phones the picker opens as a bottom sheet"): the library's `Drawer` holding

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ShowBlocksInput } from "../assistant-blocks";
 
-/* The answer block catalogue (docs/plans/ai-assistant-phases-2026-11-11.md §2.6). */
+/* The answer block catalogue (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.6). */
 
 const ok = (blocks: unknown[]) => ShowBlocksInput.safeParse({ blocks }).success;
 const ref = { call: "billing_overview", path: "children[0].sessionsAvailable" };

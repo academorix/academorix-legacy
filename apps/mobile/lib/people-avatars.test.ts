@@ -1,5 +1,5 @@
 /**
- * A person never gets an initials tile (CTO, 27 Nov 2026; docs/standards/ui.md "J PersonAvatar").
+ * A person never gets an initials tile (CTO, 27 Nov 2026; apps/docs/src/internal/standards/ui.md "J PersonAvatar").
  * Source guard over the app's people lists: each draws a person through the kit's face (`Face`,
  * `Avatar`, `StaffAvatar`, `AuthorAvatar`) or `PersonAvatar` itself, all of which end in
  * `components/ui/person-avatar.tsx`; nothing in the app draws letters for a person: a whole-tree

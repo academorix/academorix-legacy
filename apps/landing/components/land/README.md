@@ -148,7 +148,7 @@ can look at it.
 
 ## The UI standard is mandatory (owner, 14 Nov 2026)
 
-`docs/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
+`apps/docs/src/internal/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
 the file; the current version (rules index, 5e, 5f, 5g) is on `build/integrate-2026-11-15`: read it
 with `git show build/integrate-2026-11-15:docs/standards/ui.md` until the branch is rebased (at least
 the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
@@ -247,7 +247,7 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
 
 ## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
 
-Read `docs/standards/ui.md` section 5e "Every interactive element has every state". For this app:
+Read `apps/docs/src/internal/standards/ui.md` section 5e "Every interactive element has every state". For this app:
 
 - A pressable is a HeroUI / HeroUI Pro component, a kit part (`Cta`, `More`) or a real `a` /
   `button` / `summary`; never a clickable `div`, `span` or `li`.
@@ -339,7 +339,7 @@ LandCoachStudioShowcase). Other areas use those section types and do not build t
   hidden behind a switch. What truly cannot be built inside this app (it needs a backend that does
   not exist, or it lives on another host) is reported under notBuilt with exactly what it needs.
 - Follow the boards 100%: section order, words, pictures, components, states. Do not redesign,
-  simplify or "improve". Where a board and docs/standards/ui.md disagree, the standard wins and you
+  simplify or "improve". Where a board and apps/docs/src/internal/standards/ui.md disagree, the standard wins and you
   report it.
 - Status chips say what the board says. Do not add a "Coming" chip the board does not have and do
   not remove one it has.

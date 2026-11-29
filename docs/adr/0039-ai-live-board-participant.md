@@ -4,7 +4,7 @@
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
 - Builds on: spec 047 (presence, Live Boards), ADR 0029 (Studio operation batches, remote-delete
-  conflicts), `docs/plans/ai-full-scope-2026-11-11.md` §7 and §13, `docs/plans/ai-assistant-phases-2026-11-11.md`
+  conflicts), `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` §7 and §13, `cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md`
   item 13 (C11)
 - Read first: `services/platform/presence/AGENTS.md`, `services/coaching/studio-sync/AGENTS.md`
 

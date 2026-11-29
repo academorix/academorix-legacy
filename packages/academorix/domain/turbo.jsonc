@@ -4,6 +4,11 @@
   "tags": ["lib"],
   "tasks": {
     // processors-legal.test.ts reads the published legal texts: a change there re-runs the tests.
-    "test": { "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/policies/legal/v1.0.1/*.md"] },
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/docs/src/internal/policies/legal/v1.0.1/*.md",
+      ],
+    },
   },
 }

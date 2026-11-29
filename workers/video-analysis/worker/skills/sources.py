@@ -7,7 +7,7 @@
   Apache-2.0 / MIT) finds the one player's COCO-17 keypoints, and the ball comes from the
   Apache-2.0 detector behind ``worker.detectors`` (RF-DETR, ADR 0042). Weights live under
   ``~/.cache/academorix/video-models`` and are never committed. It refuses until the owner signs
-  the video DPIA (``docs/policies/dpia-video-analysis.md`` section 16): until then nothing reads a
+  the video DPIA (``apps/docs/src/internal/policies/dpia-video-analysis.md`` section 16): until then nothing reads a
   real clip. Never Ultralytics / YOLO (AGPL-3.0).
 
 No source returns a face, a crop or an image: only keypoints, the ball and a count of other people

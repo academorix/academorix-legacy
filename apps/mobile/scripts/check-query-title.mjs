@@ -35,7 +35,7 @@ const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
 const bad = titleRegressions(counts, baseline);
 if (bad.length) {
   console.error(
-    `check-query-title: a failed load must name what did not load (docs/standards/ui.md section 5). Pass title={t("mobile.queryState.title.<key>")}:\n  ${bad.join("\n  ")}`,
+    `check-query-title: a failed load must name what did not load (apps/docs/src/internal/standards/ui.md section 5). Pass title={t("mobile.queryState.title.<key>")}:\n  ${bad.join("\n  ")}`,
   );
   process.exit(1);
 }

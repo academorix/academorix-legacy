@@ -49,7 +49,7 @@ export function pushDrawer(stack: readonly EntityRef[], ref: EntityRef): EntityR
 }
 
 /**
- * The list a record drawer steps through (docs/standards/ui.md "Record drawers: previous and
+ * The list a record drawer steps through (apps/docs/src/internal/standards/ui.md "Record drawers: previous and
  * next"): the key the list's table publishes its order under, by kind of record.
  */
 export const RECORD_LISTS = {
@@ -111,7 +111,7 @@ export function useDrawers() {
 }
 
 /*
- * Route drawers (docs/standards/ui.md "Create and edit open as route drawers"): a form that
+ * Route drawers (apps/docs/src/internal/standards/ui.md "Create and edit open as route drawers"): a form that
  * creates or changes a record is named in the address, `?sheet=plan-inspection&academy=aca_x`,
  * so Back closes it and a reload opens it again. One at a time, and never over an entity drawer.
  */

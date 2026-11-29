@@ -2,7 +2,7 @@
 // Purpose: Every imported session matched to one scheduled session / match.
 // Boundary: what event-load.query declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 

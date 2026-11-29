@@ -16,7 +16,7 @@ import { info } from "encore.dev/log";
  * (`idn`) is special PII: it is NEVER copied out of the userinfo response here. The verification
  * level and verified EN / AR names are recorded per UAE PASS uuid via `onProfile` (ADR 0011, 16.6).
  *
- * Row 16.4 (pre-assessment gate, docs/integrations/uae-pass-onboarding.md §5.1):
+ * Row 16.4 (pre-assessment gate, apps/docs/src/internal/integrations/uae-pass-onboarding.md §5.1):
  *   - `ui_locales` follows the caller's language: the surface sends `additionalParams`
  *     (`uaePassAuthorizationParams` in @academorix/identity) and `uaePassRequestPlugin` keeps
  *     only `ui_locales` (en / ar) and `acr_values` (web / app-to-app); nothing else a client

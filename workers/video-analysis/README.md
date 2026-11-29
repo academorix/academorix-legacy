@@ -13,7 +13,7 @@ processed there by the CPU job (`"cloudrun"`), or, with the owner's assessments
 (`video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed`), by the GPU job in
 `europe-west4` (`"cloudrun-gpu"`), which keeps nothing; `us-central1` is only a declared fallback, off
 (`video.gpu.usFallback`). Every cloud run stays off until the owner signs off the video DPIA
-(`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector licence
+(`apps/docs/src/internal/policies/dpia-video-analysis.md`, DRAFT) and the detector licence
 (`docs/adr/0042-object-detector-licence.md`). The AWS Batch path below (GPUs in me-central-1) is history:
 ADR 0073 superseded it.
 
@@ -80,7 +80,7 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 | opencv-python-headless 5.0.0.93 | Apache-2.0 |
 | paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
 | ffmpeg / ffprobe (subprocess, not a Python dependency) | GPL build in the image (Ubuntu 24.04, `--enable-gpl`); never linked or distributed (ADR 0073) |
-| Detector weights: the generic RF-DETR Small COCO checkpoint (`rfdetr-small-coco`, the default; `worker/detectors/weights.py`) | Apache-2.0 (Roboflow); SHA-256 in `docs/policies/third-party-models.md` |
+| Detector weights: the generic RF-DETR Small COCO checkpoint (`rfdetr-small-coco`, the default; `worker/detectors/weights.py`) | Apache-2.0 (Roboflow); SHA-256 in `apps/docs/src/internal/policies/third-party-models.md` |
 | Not shipped: the football fine-tune (`rfdetr-small-football-v2`) | training data unclear (ADR 0073); the owner's Mac only, local comparison only |
 
 ## Highlight clip step (`video.highlights`)
@@ -172,7 +172,7 @@ clearly better on consented clips. `sets.py`, `scoring.py` and `compare.py` are 
 in `tests/test_evaluation.py`); `predict.py` needs the local ML venv and the weights. Label and
 prediction files hold boxes, classes, track and shirt numbers only and refuse a name, athlete id,
 face or image field. How to run it, the dropped-class note and the footage request:
-`docs/history/reviews/video-model-evaluation-2026-11-26/`.
+`cbc6fc6270:docs/history/reviews/video-model-evaluation-2026-11-26/`.
 
 ```bash
 python -m worker.evaluation.compare --coco supplier=<export>/_annotations.coco.json \
@@ -185,7 +185,7 @@ baseline and a later v3 is compared with them on the same clips. `footage_gate.p
 footage (`consented_clip`) everywhere, `predict.py --source` included: evaluating on academy clips
 needs its own consent purpose and DPIA row first. `family_bar.py` adds the 0.7 family bar and label
 agreement. Tests: `tests/test_eval_doha.py` (synthetic only). Design:
-`docs/plans/video-eval-doha-2026-11-27.md`.
+`cbc6fc6270:docs/plans/video-eval-doha-2026-11-27.md`.
 
 ## AWS Batch (ADR 0045; history, superseded by ADR 0073)
 
@@ -203,7 +203,7 @@ credentials. `tests/test_batch.py` covers it with the network faked.
 The `Dockerfile` is multi-stage: `runtime` (CUDA 13.2, the pinned `requirements-gpu.txt`, ffmpeg,
 `tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is never built on a laptop; `test` is a
 small CPU image for the unit tests. No weights in any image. The AWS GPU stack that built and ran `runtime`
-(`infra/video-analysis`, `docs/runbooks/video-worker.md`) was retired on 27 Nov 2026: Vision runs on GCP
+(`infra/video-analysis`, `apps/docs/src/internal/runbooks/video-worker.md`) was retired on 27 Nov 2026: Vision runs on GCP
 (`infra/gcp-vision`), and `.github/workflows/video-worker.yml` now runs the pytest job only.
 
 GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BSD-3-Clause), rfdetr
@@ -232,7 +232,7 @@ sets the threads; `ACADEMORIX_DETECTOR_DEVICE=cpu` keeps PyTorch on the CPU.
   in `backends.py` `PARITY` and the runbook.
 - `worker/evaluation/cpu_bench.py` measures each backend's stages on the CPU, on the licensed adult
   clip of ADR 0042 only (it refuses anything else and never downloads a video). Owner command and
-  the results table: `docs/runbooks/video-worker.md` "The Doha CPU job".
+  the results table: `apps/docs/src/internal/runbooks/video-worker.md` "The Doha CPU job".
 
 ## EU GPU job (Cloud Run in europe-west4, ADR 0073 addendum)
 
@@ -266,4 +266,4 @@ job the way `worker/batch.py` does (wall clock, rounded up, model load included)
 numbers-only record (a short label, device, GPU model, durations, stage seconds; never a path, a
 frame or a person); `summary` pools the records into GPU seconds per video hour by device, against
 the planning figure of 5,400. The dry-run pack that uses it is
-`docs/history/reviews/video-dry-run-oryx-2026-11-26/`. Tests: `tests/test_gpu_cost.py` (no model, no video).
+`cbc6fc6270:docs/history/reviews/video-dry-run-oryx-2026-11-26/`. Tests: `tests/test_gpu_cost.py` (no model, no video).

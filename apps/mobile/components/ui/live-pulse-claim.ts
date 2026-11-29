@@ -1,5 +1,5 @@
 /*
- * Who may loop (docs/plans/mobile-revamp-map-2026-11-16.md section 6: "at most one halo per
+ * Who may loop (cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md section 6: "at most one halo per
  * screen"). Every live pulse that wants to loop registers here; only the newest one still mounted
  * holds the loop, the others show their settled state. The newest wins because the screen on top of
  * a stack mounts after the screens below it. Pure (no React), so it is tested without React Native.

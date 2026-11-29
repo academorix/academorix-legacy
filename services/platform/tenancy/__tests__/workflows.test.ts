@@ -12,7 +12,7 @@ import { provisionRunId, provisionScopeNode, startProvisionIn } from "../workflo
 
 /*
  * Crash / resume of a durable workflow run on the real Postgres store (BL 14.15,
- * docs/plans/workflows.md "Testing helpers": kill between commit and next step → the tick /
+ * cbc6fc6270:docs/plans/workflows.md "Testing helpers": kill between commit and next step → the tick /
  * sweeper finishes the run exactly once).
  *
  * The run is `provision-scope-node`: a node's provisioning run is started in the transaction

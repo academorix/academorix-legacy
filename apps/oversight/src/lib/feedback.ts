@@ -1,6 +1,6 @@
 /*
  * The shared feedback rules for Oversight toasts, the same as Ops' (`apps/ops/src/lib/feedback.ts`)
- * and the console's (docs/standards/ui.md 5g.8 "Feedback"): success and info stay 4 s, warning 6 s,
+ * and the console's (apps/docs/src/internal/standards/ui.md 5g.8 "Feedback"): success and info stay 4 s, warning 6 s,
  * a toast with an action 8 s, danger STAYS until it is closed; bottom centre, three at most. Pure, so
  * the runner can test it; `notify.tsx` hands it to HeroUI's toast queue, and the toast recipe of
  * `@academorix/theming/roles.css` (mirrored in `styles.css`) gives the one look.

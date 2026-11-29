@@ -96,7 +96,8 @@ export const aiJourneyHero = defineSection(
       {
         required: true,
         max: 6,
-        description: "The sport carousel: at most six slides (docs/standards/ui.md, Carousels).",
+        description:
+          "The sport carousel: at most six slides (apps/docs/src/internal/standards/ui.md, Carousels).",
         preview: { select: { title: "aiTitle", subtitle: "sport" } },
       },
     ),

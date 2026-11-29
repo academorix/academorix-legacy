@@ -212,7 +212,7 @@ function ListGapWide() {
 /**
  * Loading skeleton / error / not-found handling for a query, then renders `children(data)`.
  *
- * A failed load follows docs/standards/ui.md section 5 (what, why, action): `title` names what did not
+ * A failed load follows apps/docs/src/internal/standards/ui.md section 5 (what, why, action): `title` names what did not
  * load ("Couldn't load the schedule"; the generic one when a screen passes none), one of the shared
  * descriptions is chosen by the kind of failure (components/ui/error-kind.ts), and the action is
  * "Try again", or, when trying again cannot help (not allowed, not found), a way back. Every one

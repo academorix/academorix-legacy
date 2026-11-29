@@ -1,6 +1,6 @@
 # apps/oversight — agent guide
 
-Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
+Read `apps/docs/src/internal/standards/ui.md`, `apps/docs/src/internal/specs/oversight-api.md` and the package guide
 (`packages/oversight/api/AGENTS.md`) first. The screens are drawn on the design canvas
 "Academorix command centre"; never invent a pattern that is not on the canvas or in `ui.md`.
 
@@ -68,7 +68,7 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
     (`wrap-break-word`), never `truncate`; names, figures and codes may still end in an ellipsis.
     QA: `VITE_OVERSIGHT_ALL_LOCALES=1` (or, on a dev server only, `academorix.oversight.allLocales=1`
     in localStorage) offers all fifteen and the pseudo-locales en-XA (accented, padded) and ar-XB
-    (right to left). How to add a language: `docs/standards/oversight-languages.md`.
+    (right to left). How to add a language: `apps/docs/src/internal/standards/oversight-languages.md`.
 6. **Brand:** the authority's colour and heading face only (`src/lib/brand.tsx`). A brand
    reaches the band, the active page's mark, main buttons, links and page titles: after the
    theme engine runs, every token but `--accent*`, `--link`, `--mark`, `--keyline` and
@@ -331,14 +331,14 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
 
 ## What the beta does and does not do
 
-Open work is never listed here: it is `docs/history/REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
+Open work is never listed here: it is `cbc6fc6270:docs/history/REMAINING-TASKS.md` section 21 (rows 21.1 to 21.12). This section says how the
 beta behaves today, so a reader is not surprised.
 
 - **Data.** The app runs on the fixture by default and can run on the real server. `src/lib/backend.ts` reads
   `VITE_OVERSIGHT_DATA=fixture|http` (default `fixture`) and `VITE_OVERSIGHT_API_URL` (default `/api`); the fixture adapter is a
   dynamic import loaded in fixture mode only, so an `http` build holds no fixture code (`check-no-fixtures.mjs --dist` fails one
   that does, and a fixture build that does not). The HTTP adapter is tested against the package's mock server
-  (`docs/specs/oversight-api.md` 7.9); `services/oversight` does not exist, so nothing has run against a real server (rows 21.2,
+  (`apps/docs/src/internal/specs/oversight-api.md` 7.9); `services/oversight` does not exist, so nothing has run against a real server (rows 21.2,
   21.7). A 401 on any call refreshes the session query, so the sign-in shows in place on the same address.
 - **Try the app on the HTTP adapter with no backend** (development only, not the production path):
   `VITE_OVERSIGHT_DATA=http VITE_OVERSIGHT_MOCK=1 pnpm --filter @academorix/oversight dev` (beside another dev server:
@@ -454,7 +454,7 @@ beta behaves today, so a reader is not surprised.
 - **Map.** `/map` is a work surface (rule 15): the rail folds, the top bar carries Register | Map, one toolbar
   sits over the map between a docked list (the sidebar) and a docked aside (Layers and Details). Tiles are
   CARTO's public styles, a placeholder until self-hosted tiles in the authority's data region
-  (`docs/policies/dpia-oversight.md`). "Draw an area" on the coverage layer is drawn with a pointer (press and
+  (`apps/docs/src/internal/policies/dpia-oversight.md`). "Draw an area" on the coverage layer is drawn with a pointer (press and
   drag; touch works, the map does not pan meanwhile, Escape stops): a sample of the board's freehand tool, the
   server names the places inside the line and its size, nothing is kept, and the keyboard's way to choose
   places is the list's ticks. The map rules page (`/standards/maps`) is the server's rules as a reference with
@@ -555,7 +555,7 @@ beta behaves today, so a reader is not surprised.
   More) is a question for the design lane. The app is installable (`public/manifest.webmanifest`, `public/sw.js`: the app shell
   and its hashed files only, never an API or sign-in answer, a write, another host or a signed link; registered by a
   production build only, `lib/pwa.ts`). (21.4)
-- **The checklist by answer type** (inspection spine, wave 3; `docs/oversight/INSPECTION-WAVE-3.md`). A visit's items are the
+- **The checklist by answer type** (inspection spine, wave 3; `apps/docs/src/internal/oversight/INSPECTION-WAVE-3.md`). A visit's items are the
   pack the visit pinned (`useVisitPackView`: the server's `getVisitPack`, or the one the sync kept on the device beside the
   checklist, `META.visitPack`), not the older four-answer rows; with no pack (not read yet, refused, an official who may not read it)
   the screens fall back to the older rows, so a visit is never hidden. Each of the 17 answer types has ONE control, found by its
@@ -586,7 +586,7 @@ beta behaves today, so a reader is not surprised.
   (`components/checklist/severity-pick.tsx`); only a raise is sent, with `packVersionId`, and the reason is written under the
   finding's own words (`composeWhat`) because the contract has no field for it yet. The ten owner answers are assumed
   (`INSPECTION_ASSUMPTIONS`): nothing on these screens says they are final.
-- **The presence lock and the sixteen ways through** (inspection spine, wave 4; `docs/oversight/INSPECTION-WAVE-4.md`).
+- **The presence lock and the sixteen ways through** (inspection spine, wave 4; `apps/docs/src/internal/oversight/INSPECTION-WAVE-4.md`).
   With the authority's lock off (`VisitRules.presenceLock`, off until an administrator turns it on, Settings, Visits) the Start is
   the plain arrival it was. With it on (`components/presence/start-visit.tsx`, in the tablet's and the phone's visit) the visit starts
   at the place: "Check my place" reads the position ONCE (`lib/device-place.ts`: never watched, never kept, a refusal says why
@@ -620,7 +620,7 @@ beta behaves today, so a reader is not surprised.
   exceptions": the exceptions counted by kind (`getVisitExceptionCounts`) and the starts off site. Not built: an evidence or a close
   stamp with no signal (the pack's challenges are of purpose `start` only), the ways through with no signal (they are live calls),
   a way to decline a start approval (the contract has none).
-- **The handshake with the academy** (inspection spine, wave 6; `docs/oversight/INSPECTION-WAVE-6.md`). A confirmation, never a
+- **The handshake with the academy** (inspection spine, wave 6; `apps/docs/src/internal/oversight/INSPECTION-WAVE-6.md`). A confirmation, never a
   key: a refusal or a skip is recorded ("not confirmed by the academy") and the visit goes on; never for a mystery visit
   (`lib/handshake.ts` `offerOf`). The inspector's card (`components/handshake/inspector-handshake.tsx`, `HandshakeCard`, on the
   visit before the start and inside the sign-off for the close) opens a sheet (inline in the sign-off) that makes the seed
@@ -646,7 +646,7 @@ beta behaves today, so a reader is not surprised.
   (`/pilot/setup/:step`), the plan (Settings, "Plan and contract"; `/pricing` opens it), the academy's side (`/academy-side/*`,
   demo build only: sample pages of the academy's own console signed in as a sample owner chosen from the demo's list) and the import API guide
   (`/portal/api`) run on the fixture: no code is sent anywhere, the passkey step is
-  a button, and the PDF of the pilot report does not exist (`docs/specs/oversight-api.md` section 5). The beta gate is a demo
+  a button, and the PDF of the pilot report does not exist (`apps/docs/src/internal/specs/oversight-api.md` section 5). The beta gate is a demo
   flag, off until the demo menu switches it on.
 
 ## PII

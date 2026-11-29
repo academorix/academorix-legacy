@@ -327,7 +327,10 @@ test("no translation in the twelve JSON languages names the UAE where its Englis
 });
 
 const NOT_STATED = "Not stated in our DPA";
-const ANNEX_C = readFileSync(join(WEB, "../../docs/policies/legal/v1.0.1/dpa.en.md"), "utf8")
+const ANNEX_C = readFileSync(
+  join(WEB, "../../apps/docs/src/internal/policies/legal/v1.0.1/dpa.en.md"),
+  "utf8",
+)
   .split("## 17. Annex C")[1]
   .split("## 18.")[0];
 /** The locations DPA Annex C (v1.0.1, served) states, by provider (no other provider has one). */
@@ -478,11 +481,11 @@ test("no page, legal text or language dictionary says the data is on Neon", () =
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")))
     for (const [k, v] of Object.entries(JSON.parse(readFileSync(join(dir, f), "utf8")).strings))
       if (NEON.test(k) || NEON.test(v)) bad.push(`public/i18n/${f}: ${k.slice(0, 100)}`);
-  const legal = resolve(WEB, "..", "..", "docs", "policies", "legal");
+  const legal = resolve(WEB, "..", "..", "apps", "docs", "src", "internal", "policies", "legal");
   for (const v of ["v1.0", "v2.2"])
     for (const f of readdirSync(join(legal, v)).filter((x) => x.endsWith(".md")))
       if (NEON.test(readFileSync(join(legal, v, f), "utf8")))
-        bad.push(`docs/policies/legal/${v}/${f}`);
+        bad.push(`apps/docs/src/internal/policies/legal/${v}/${f}`);
   assert.deepEqual(bad, []);
 });
 

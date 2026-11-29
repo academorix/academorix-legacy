@@ -49,7 +49,8 @@ export const commands = [
   {
     group: "structure",
     name: "check",
-    summary: "report where tracked files drift from docs/standards/repo-layout.md",
+    summary:
+      "report where tracked files drift from apps/docs/src/internal/standards/repo-layout.md",
     load: () => import("./structure/check.command.mjs"),
   },
 ];

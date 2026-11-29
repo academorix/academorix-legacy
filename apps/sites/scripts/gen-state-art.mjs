@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The brand drawings of the Worker's own pages (docs/standards/ui.md, "Full-page states always carry a
+ * The brand drawings of the Worker's own pages (apps/docs/src/internal/standards/ui.md, "Full-page states always carry a
  * brand illustration"): the outage page and the no-site page are answered by the Worker entry,
  * where React does not run and the libraries stay import-free (lib/state-page.ts). Their drawings are
  * the brand set's own markup (`illustrationSvg` of `@academorix/brand/illustrations`), painted with the

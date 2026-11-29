@@ -4,8 +4,8 @@
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
-- Builds on: ADR 0007 (AI engine, `ai.step` amendment), `docs/plans/ai-full-scope-2026-11-11.md` §6,
-  `docs/plans/ai-assistant-phases-2026-11-11.md` (C11, C15, `ask_user`, answer blocks)
+- Builds on: ADR 0007 (AI engine, `ai.step` amendment), `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` §6,
+  `cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md` (C11, C15, `ask_user`, answer blocks)
 
 ## Context
 
@@ -100,12 +100,12 @@
 ## Revival trigger
 
 - A screen needs an action that does not fit a tier. Add it to the catalogue and to
-  `docs/standards/ui.md` first, with its tier argued in a short amendment here.
+  `apps/docs/src/internal/standards/ui.md` first, with its tier argued in a short amendment here.
 - If people often decline Ask-first actions, review which actions sit in that tier.
 
 ## Addendum (2026-11-12): AI permissions and AI guides
 
-Two owner requests extend this decision; the AI scope (`docs/plans/ai-full-scope-2026-11-11.md`
+Two owner requests extend this decision; the AI scope (`cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md`
 sections 14 and 15) has the detail.
 
 **AI permissions.** A Permissions tab in the Sidekick settings lets a person narrow what Academorix AI

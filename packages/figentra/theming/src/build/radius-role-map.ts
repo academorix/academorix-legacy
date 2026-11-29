@@ -1,5 +1,5 @@
 /*
- * Which corner role each HeroUI and HeroUI Pro part takes (docs/plans/radius-and-field-unification.md
+ * Which corner role each HeroUI and HeroUI Pro part takes (cbc6fc6270:docs/plans/radius-and-field-unification.md
  * 3.2). The selectors are the ones the installed stylesheets use, read from
  * `@heroui/styles/dist/heroui.min.css` (3.2.8) and `@heroui-pro/react/dist/heroui-pro.min.css`
  * (1.0.0-beta.10): every rule that sets a radius other than 0 or inherit, split by comma, in source

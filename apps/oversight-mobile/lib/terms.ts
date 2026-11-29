@@ -4,7 +4,7 @@ import { pickText, type AppLocale } from "./locales";
 
 /*
  * The words of a jurisdiction (licence, inspection, case, warning, area, office) come from the
- * authority's profile, never from a screen (docs/standards/ui.md 5h). A message says
+ * authority's profile, never from a screen (apps/docs/src/internal/standards/ui.md 5h). A message says
  * "{Inspections} today"; this fills `{Inspections}` with the authority's word in the reader's
  * language. The same forms as the web app (`apps/oversight/src/lib/i18n.tsx` `termValues`), so a
  * message reads the same on both.

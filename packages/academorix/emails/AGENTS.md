@@ -6,13 +6,13 @@
   `withBeta`). Arabic, Urdu and Persian are right to left (`isRtl`, never `locale === "ar"`); headings are
   upright where the script has no italic (`hasItalic`). Latin digits in every language.
 - Every template is a React Email component with English and Arabic copy. Adding a template means
-  adding both languages and a row in `docs/standards/EMAILS.md`.
+  adding both languages and a row in `apps/docs/src/internal/standards/EMAILS.md`.
 - The colours come from `src/tokens.ts`, which is the hex form of the brand tokens. A test fails
   when they drift; update the tokens, not the test.
-- Every email has a light and a dark scheme (`docs/standards/EMAILS.md` "Light and dark"). An element that
+- Every email has a light and a dark scheme (`apps/docs/src/internal/standards/EMAILS.md` "Light and dark"). An element that
   sets a colour inline carries an `ax-*` hook from `components/dark-mode.ts`; text never sits on a
   locked (gradient) ground; text on an academy colour is picked by `brandOf`, never hard-coded.
-  The frame and parts are one design (`docs/standards/EMAILS.md` "The design"): use the slots, never a
+  The frame and parts are one design (`apps/docs/src/internal/standards/EMAILS.md` "The design"): use the slots, never a
   template's own layout. After changing a template, regenerate `docs/generated/email-schemes.html` (see `schemes.test.tsx`).
 - Print a person's name through `personName()` (`src/names.ts`): never an address or its local part.
 - Notifications carry no child name and no detail for safeguarding (`incident-report`). Keep that

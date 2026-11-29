@@ -10,7 +10,7 @@ import { legalGateReader } from "../../lib/legal-gate";
  * clinical processing — clinical notes and the clinical injury entries (diagnosis, treatment, scans)
  * — is closed in production until legal clears it. While closed, api.ts writes none and reads none
  * back (the profile answers without them and `access.clinical` false); the stored rows stay
- * untouched, and erasure still removes them. docs/runbooks/legal-gates.md has the assessment.
+ * untouched, and erasure still removes them. apps/docs/src/internal/runbooks/legal-gates.md has the assessment.
  */
 export const legalGate = legalGateReader(
   async (keys) => (await settings.platformValues({ keys })).values,

@@ -577,7 +577,7 @@ html[data-head="hide"] {
     margin-inline: auto;
   }
   /* A mega menu is a full-width panel docked to the header's bottom edge, over the page; its
-     content sits on the header's container grid (docs/standards/ui.md, "where menus open"). */
+     content sits on the header's container grid (apps/docs/src/internal/standards/ui.md, "where menus open"). */
   .ld-mega {
     position: absolute;
     z-index: 41;
@@ -627,7 +627,7 @@ html[data-head="hide"] {
   .ld-mlink.plain {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* Stacked pressable items never touch (docs/standards/ui.md): the list carries a 4px gap, each
+  /* Stacked pressable items never touch (apps/docs/src/internal/standards/ui.md): the list carries a 4px gap, each
      item keeps its own corners. Hover, pressed, focus and current: styles/land/selection.css (ACA-2286). */
   .ld-mlink b {
     display: block;
@@ -854,7 +854,7 @@ html[data-head="hide"] {
     gap: 12px;
     height: 36px;
     padding-inline: 12px;
-    /* the surface ladder (docs/standards/ui.md "Surfaces", ACA-1635): the bar is the surface, no grey band */
+    /* the surface ladder (apps/docs/src/internal/standards/ui.md "Surfaces", ACA-1635): the bar is the surface, no grey band */
     background: var(--surface);
     border-block-end: 1px solid var(--separator);
     flex: none;
@@ -910,7 +910,7 @@ html[data-head="hide"] {
     width: 100%;
     height: auto;
   }
-  /* The one phone frame (docs/standards/ui.md, "Frames"): true iPhone proportions that scale with the
+  /* The one phone frame (apps/docs/src/internal/standards/ui.md, "Frames"): true iPhone proportions that scale with the
      frame's width (cqw), a thin even titanium bezel with an inner edge, slim side buttons, the Dynamic
      Island, the 9:41 status line, the home indicator and one soft two-layer shadow (hardware, not
      interface: the only shadow a frame keeps). The screen is a real 390 x 844 screen, filled; a sized
@@ -2031,7 +2031,7 @@ html[data-head="hide"] {
     }
   }
 
-  /* ── 14b · overlays (docs/standards/ui.md, "Overlays") ─────────────────────────────────────────────
+  /* ── 14b · overlays (apps/docs/src/internal/standards/ui.md, "Overlays") ─────────────────────────────────────────────
      Every dialog, drawer, focus modal and search opens over the scrim: the page colour at 55% with a
      6px blur. The library's Modal and Drawer (React Aria: inert page, Escape, focus return) and any
      native <dialog> opened with showModal() get it here; anything else uses .ld-scrim behind its panel. */
@@ -2059,7 +2059,7 @@ html[data-head="hide"] {
     z-index: 49;
   }
 
-  /* ── 15 · interaction states (docs/standards/ui.md, "Every interactive element has every state") ──
+  /* ── 15 · interaction states (apps/docs/src/internal/standards/ui.md, "Every interactive element has every state") ──
      One place for what every pressable of the marketing layer shows: hover (pointer devices only),
      pressed, focus visible, current. Components add nothing for these classes; a bespoke pressable
      uses a HeroUI component or spells out hover:, active: and focus-visible: itself. */

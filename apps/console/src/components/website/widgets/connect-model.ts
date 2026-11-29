@@ -7,7 +7,7 @@ import { WIDGET_CONNECT_SECRET_PATTERN, isWidgetConnectPlatform } from "@academo
 
 /*
  * Connecting a WordPress plugin or a Shopify app, the console's side (boards EmbedWordPress,
- * EmbedShopify, EmbedUsage; docs/integrations/CONNECT-CONTRACT.md). Pure, so the approval page's
+ * EmbedShopify, EmbedUsage; apps/docs/src/internal/integrations/CONNECT-CONTRACT.md). Pure, so the approval page's
  * states, the address the sign-in brings a person back to, and the cards' grouping are tested
  * without a browser.
  *

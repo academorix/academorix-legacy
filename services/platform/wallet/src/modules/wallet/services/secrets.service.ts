@@ -2,7 +2,7 @@
 // Purpose: Declares the eight Apple and Google Wallet secret names and reads them into provider configs, leaving an unset provider out instead of failing.
 // Boundary: what secrets.service declares and nothing the rest of the wallet module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { secret } from "encore.dev/config";
 
 /*

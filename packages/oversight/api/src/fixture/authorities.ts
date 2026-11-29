@@ -955,7 +955,7 @@ const CRYSO: AuthorityDefinition = {
     },
     // A sample. The registry has no European region (ADR 0046: `uae`, `ksa`, `bhr`), so this invented
     // coastal authority is hosted where Academorix hosts today. Whether an authority outside the
-    // Gulf can be served, and from where, is an open question in docs/policies/dpia-oversight.md.
+    // Gulf can be served, and from where, is an open question in apps/docs/src/internal/policies/dpia-oversight.md.
     dataRegion: registryRegion("uae"),
     map: { centre: [-8.7, 39.4], zoom: 6.1 },
     sports: "all",

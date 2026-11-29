@@ -10,7 +10,7 @@
 // reported as exempt, not failures. Connection URIs come from `encore db conn-uri` (local dev credentials) and are never printed.
 //
 // Staging / production: run the same SQL read-only through Encore Cloud (MCP `db_query`, one call
-// per database) and record the result in docs/history/audits/rls-staging-<date>.md.
+// per database) and record the result in cbc6fc6270:docs/history/audits/rls-staging-<date>.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";

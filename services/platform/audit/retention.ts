@@ -9,7 +9,7 @@ import { addYears, erasureStart } from "../../lib/retention-sweep";
 import { getOrm } from "./orm";
 
 /*
- * audit's retention sweep (docs/policies/tenant-erasure.md). The audit log is not erased with
+ * audit's retention sweep (apps/docs/src/internal/policies/tenant-erasure.md). The audit log is not erased with
  * the academy: it is kept for retention.audit.years (7 minimum) and purged here, daily, only
  * for an `erasing` / `erased` academy (a live academy's log is never touched).
  *

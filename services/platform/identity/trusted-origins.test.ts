@@ -10,7 +10,7 @@ import { isAcademyLabel } from "./sign-in-hosts";
 import { apiOriginRule, isSiteOrigin, siteRefusal } from "./site-origin-guard";
 
 /*
- * Better Auth's trusted origins per environment (docs/runbooks/review-loop.md). Pinned in full for
+ * Better Auth's trusted origins per environment (apps/docs/src/internal/runbooks/review-loop.md). Pinned in full for
  * production and for the Encore environment named `staging`: adding dev, previews and staging-aws
  * must change nothing for either.
  */
@@ -270,7 +270,10 @@ describe("only the named hosts may sign in (F45)", () => {
     // The infra, domain and email-DNS runbooks are where our hosts are written down. Both spellings
     // are read: `errors-staging.academorix.com` and the short `crm-staging.` of a host table. An
     // example academy host in a runbook is written `<slug>.academorix.com`, which is not read.
-    const runbooks = resolve(dirname(fileURLToPath(import.meta.url)), "../../../docs/runbooks");
+    const runbooks = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../apps/docs/src/internal/runbooks",
+    );
     const labels = new Set<string>();
     for (const file of readdirSync(runbooks).filter((f) => f.endsWith(".md"))) {
       const text = readFileSync(join(runbooks, file), "utf8");

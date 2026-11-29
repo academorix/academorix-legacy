@@ -77,7 +77,7 @@ real-server build still holds fixture code.
   generator's rules.
 - The package imports `@academorix/domain`, so a change to the error-code shape or the region registry reaches
   it; tests catch it.
-- `docs/specs/oversight-api.md` and the package guide cite only this ADR, not the untracked briefs.
+- `apps/docs/src/internal/specs/oversight-api.md` and the package guide cite only this ADR, not the untracked briefs.
 
 ## Alternatives considered
 

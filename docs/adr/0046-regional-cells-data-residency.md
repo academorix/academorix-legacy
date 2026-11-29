@@ -1,6 +1,6 @@
 # 0046 — Regional cells: every academy's data in its home region
 
-- Status: Proposed. **Phase 0 implemented** (2026-11-13, branch `feat/regions-phase0`); Phase 1 is planned in `docs/plans/regions-phase1.md`
+- Status: Proposed. **Phase 0 implemented** (2026-11-13, branch `feat/regions-phase0`); Phase 1 is planned in `cbc6fc6270:docs/plans/regions-phase1.md`
 - Date: 2026-11-12
 - Deciders: the owner (direction 2026-11-12: home-region residency, UAE first, "fully multi-region now"); Claude (design)
 - Amends: ADR 0014 §6 (regional hosts, row 20.35), ADR 0004 (scan bucket per region), ADR 0030 (organizations across regions), owner decision P-1 of 2026-11-10 (data location), AGENTS.md rule 10 (the region comes from the host or a tagged token, never a client choice the server trusts)
@@ -35,7 +35,7 @@
 
 **Interim rule on where Encore Cloud `staging` runs (lead, 17 Nov 2026; the owner has not yet confirmed it).**
 The repo contradicts itself: `docs/staging.md` and `services/figentra.yaml` say `me-central-1`;
-`docs/runbooks/ops-integrations-uae.md` and `docs/adr/0004-malware-scanning-guardduty.md` say the
+`apps/docs/src/internal/runbooks/ops-integrations-uae.md` and `docs/adr/0004-malware-scanning-guardduty.md` say the
 current API and its processors are in Ireland (`eu-west-1`); the paragraph under Context below calls it open.
 Until the owner has read the region in the Encore dashboard (academorix-xt52 → Environments → staging) and it is written
 here, **treat Encore Cloud `staging` as not in the UAE.** The rule holds wherever it runs:
@@ -61,7 +61,7 @@ What the code has today:
   rolls out to the Encore environments `staging` and `prod` through the rollout API. `services/figentra.yaml`
   declares both in `me-central-1`, and `policy.yaml` `residency.allowed_regions` is `[me-south-1, me-central-1]`.
   `docs/staging.md` says the staging backend runs in AWS `me-central-1` and production is "Encore Cloud prod".
-  Owner decision P-1 (2026-11-10, `docs/runbooks/owner-decisions-2026-11-10.md`) put the pilot's data in
+  Owner decision P-1 (2026-11-10, `apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md`) put the pilot's data in
   **EU (Ireland)**. This ADR takes the 2026-11-12 direction as superseding P-1; where production runs today is
   an open question (below).
 - **A region field already exists.** `tenants.data_region` (tenancy migration 17, row 20.35) is `NOT NULL DEFAULT
@@ -400,7 +400,7 @@ steps.
   `tools/scripts/secrets/{sync-to-encore,check-secrets}.sh` (`--region`, layered folders), new
   `tools/scripts/secrets/region-keys.sh` (the owner generates the key pair; the private key goes to Infisical over
   stdin, the public key is printed for `regions.json`), `services/figentra.yaml`, new
-  `docs/runbooks/open-a-region.md`.
+  `apps/docs/src/internal/runbooks/open-a-region.md`.
 - Runbook, infrastructure only: cloud account and region → Encore environment `prod-<id>` linked to it → custom
   domain `api-<id>.academorix.com` → scan bucket with GuardDuty → Infisical `/services/backend/regions/<id>` →
   `region-keys.sh` → the `regions.json` entry → `sync-to-encore.sh --region <id>` → `check-secrets.sh` →
@@ -472,5 +472,5 @@ File overlap is limited to `packages/academorix/domain/src/regions.ts` (A owns i
 
 ## Revival trigger
 
-The first academy that needs a region other than the default (open it with `docs/runbooks/open-a-region.md`), or
+The first academy that needs a region other than the default (open it with `apps/docs/src/internal/runbooks/open-a-region.md`), or
 any change in where a processor in §8 may run.

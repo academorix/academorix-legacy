@@ -86,7 +86,7 @@ export function pluralCategories(code) {
 }
 
 /*
- * The Arabic glossary (docs/standards/arabic-glossary.md), the two rules a script can see: the
+ * The Arabic glossary (apps/docs/src/internal/standards/arabic-glossary.md), the two rules a script can see: the
  * product name is always Latin script, and an athlete is رياضي, never لاعب (that is a "player",
  * for a sport whose own terminology says so, and Oversight's words are never one sport's). A
  * stem that merely contains the letters (ملعب, ملاعب a pitch; تلاعب manipulation) is another word.

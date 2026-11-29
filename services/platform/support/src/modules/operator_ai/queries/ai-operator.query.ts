@@ -2,7 +2,7 @@
 // Purpose: Operator reads of Academorix AI spend and feedback counts, served here for the operator app.
 // Boundary: what ai-operator.query declares and nothing the rest of the operator_ai module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 import { ai, assistant } from "~encore/clients";
 
@@ -13,7 +13,7 @@ import { operatorFor } from "../../../../operator-console";
 
 /*
  * The operator app's Academorix AI views (plan ai-full-scope §11, ADR 0038; runbook
- * docs/runbooks/ai-operator.md). Served here because a tenant-data service answers an operator
+ * apps/docs/src/internal/runbooks/ai-operator.md). Served here because a tenant-data service answers an operator
  * `not_found` outside a support session (impersonationGuard, spec 046 criterion 3.5); the owning
  * services' internal endpoints re-check the roster flag and the second factor.
  *

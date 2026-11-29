@@ -39,7 +39,7 @@ import { surfaceExportOf } from "./surface-exports";
 import { formatMinor } from "../money";
 
 /*
- * EXPORTS domain on sample data (docs/specs/oversight-api.md, "Files and exports"). A job is
+ * EXPORTS domain on sample data (apps/docs/src/internal/specs/oversight-api.md, "Files and exports"). A job is
  * decided when it is requested: the fixture builds the table from the very reads the screens make
  * (so it is cut to the caller's reach and suppressed exactly as on screen), guards it, makes the
  * bytes and keeps them in its object store; the job then walks `queued`, `running`, `ready` on

@@ -4,7 +4,7 @@ import { Text, View } from "react-native";
 
 /*
  * An empty or failed state: an icon, one sentence of what is here, one of what to do, and at most
- * one action (docs/standards/ui.md 6, "One sentence, then one action").
+ * one action (apps/docs/src/internal/standards/ui.md 6, "One sentence, then one action").
  */
 export function EmptyState({
   icon: Icon,

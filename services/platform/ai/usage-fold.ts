@@ -71,7 +71,7 @@ export const totalKey = (t: Pick<UsageTotal, "month" | "capability" | "provider"
   [t.month, t.capability, t.provider, t.outcome].join("\u0000");
 
 /**
- * Whether a usage row is one AI credit (docs/plans/ai-assistant-phases-2026-11-11.md, C2): a
+ * Whether a usage row is one AI credit (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md, C2): a
  * one-shot call (`step` null) or the first step of a product tool loop's question. The later
  * steps of the same question are metered (their tokens are real) but cost nothing more.
  */

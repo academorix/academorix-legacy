@@ -2,7 +2,7 @@
 // Purpose: proves the map check calls a map ready only when it is reviewed and valid, and names the reason otherwise.
 // Boundary: builds a throwaway repository under the OS temp directory; never reads a real service.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 5, rule 3)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 5, rule 3)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +21,7 @@ put("services/care/demo/rules.ts", "export const r = 1;\n");
 put("services/lib/uses.ts", 'import { r } from "../care/demo/rules";\nexport const u = r;\n');
 
 const write = (map) => {
-  const file = join(repo, "docs/plans/member-standard-maps/care-demo.json");
+  const file = join(repo, "apps/docs/src/internal/standards/member-standard-maps/care-demo.json");
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(map));
   return file;
@@ -77,7 +77,7 @@ test("a valid map nobody reviewed is a draft, not an error", () => {
 test("an app map is checked against its own unit, not services/<file name>", () => {
   put("apps/demo/lib/copy.ts", "export const c = 1;\n");
   put("apps/demo/app/page.tsx", 'import { c } from "@/lib/copy";\nexport default () => c;\n');
-  const file = join(repo, "docs/plans/member-standard-maps/apps-demo.json");
+  const file = join(repo, "apps/docs/src/internal/standards/member-standard-maps/apps-demo.json");
   writeFileSync(
     file,
     JSON.stringify({

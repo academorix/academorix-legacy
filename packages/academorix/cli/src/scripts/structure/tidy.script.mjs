@@ -15,7 +15,7 @@
 //                               library) whose file name no other tracked text file mentions
 //
 // Not covered, by design: dead source files and unused dependencies (needs an import graph, which
-// is a person's or a tool's call), generated files, migrations, anything under docs/policies.
+// is a person's or a tool's call), generated files, migrations, anything under apps/docs/src/internal/policies.
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";

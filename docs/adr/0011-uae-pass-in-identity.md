@@ -28,7 +28,7 @@ Academies need to know the adult responsible for a child is who they say they ar
    (mobile + email only, or an unknown user type) is refused in the callback: it is neither signed in
    nor linked, nothing about it is recorded, and the surface shows the "upgrade your UAE PASS account"
    message (the flow's error URL carries `error=uaepass_sop1`). This matches the onboarding pack
-   submitted to UAE PASS (`docs/integrations/uae-pass-onboarding.md` §2, §3, scenario 4); it replaces
+   submitted to UAE PASS (`apps/docs/src/internal/integrations/uae-pass-onboarding.md` §2, §3, scenario 4); it replaces
    the earlier "SOP1 = sign-in only" rule (row 16.4). "Verified identity" is SOP2 or SOP3. We store the
    level (`sop2|sop3`) and when it was last confirmed; a lower level never lowers a recorded one.
    `ui_locales` follows the person's language (Arabic UI → `ar`, every other language → `en`), sent per

@@ -204,7 +204,7 @@ export default defineSettings("tenancy", {
   // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so
   // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
   // E15: DNS providers (the host in their `_domainconnect` TXT record) that accepted our Domain
-  // Connect template (docs/domain-connect). EMPTY by default: no one-click DNS offer until set.
+  // Connect template (apps/docs/src/internal/domain-connect). EMPTY by default: no one-click DNS offer until set.
   "domains.connect.providers": {
     type: "json",
     default: [],
@@ -721,7 +721,7 @@ export default defineSettings("tenancy", {
   ...creditCap("whatsapp", 3),
   // Video Analytics (owner decision 2026-11-12): videos a month, pooled like the others.
   ...creditCap("video", 4),
-  // Tenant erasure (row 7.10, docs/policies/tenant-erasure.md): how long the statutory carve-outs
+  // Tenant erasure (row 7.10, apps/docs/src/internal/policies/tenant-erasure.md): how long the statutory carve-outs
   // are kept after the academy is erased. The platform defaults are floors — an academy may
   // lengthen a period, never shorten it below the minimum (owner decision P-7: financial
   // records five years from the end of the VAT period each belongs to; safeguarding 7 years after the case closes, or the child's 25th

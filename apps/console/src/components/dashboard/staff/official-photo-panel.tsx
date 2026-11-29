@@ -58,7 +58,7 @@ export function useCheckingPoll(
 }
 
 /*
- * My profile › Official photo (docs/standards/ui.md "Staff official photos"): a staff member adds
+ * My profile › Official photo (apps/docs/src/internal/standards/ui.md "Staff official photos"): a staff member adds
  * their own official photo for this academy; a reviewer approves it or rejects it with a reason.
  * Shows the approved photo (with the verified mark), the waiting one (being checked / waiting for
  * approval / couldn't be checked) with Withdraw, the last rejection's reason, and in block mode

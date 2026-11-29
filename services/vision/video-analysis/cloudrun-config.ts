@@ -29,7 +29,7 @@ import { chooseGpuJobs, CLOUDRUN, CLOUDRUN_GPU } from "./runner-choice";
  * - The map is EMPTY on purpose until infrastructure creates the job (Artifact Registry repository,
  *   the job from `workers/video-analysis/Dockerfile.cpu`, its own service account, and
  *   `run.jobs.runWithOverrides` + execution read / cancel for this service's account on that job
- *   only; docs/runbooks/video-worker.md). Nothing is applied in this phase.
+ *   only; apps/docs/src/internal/runbooks/video-worker.md). Nothing is applied in this phase.
  * - It is validated when this module loads: an entry outside me-central1, or with a malformed
  *   project id or job name, throws, so the service never starts with video pointed elsewhere.
  * - No key: the service calls Cloud Run as its own runtime service account (metadata server), so

@@ -49,7 +49,7 @@ Fans out from the owners' pub/sub events; payloads carry ids and non-personal fa
   audit: { recorders: ["recordAudit"] },
   erasure: {
     mode: "standard",
-    summary: `webhooks' part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `webhooks' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — endpoint configs and delivery records are operational data.
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },

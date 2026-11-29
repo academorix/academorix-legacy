@@ -9,7 +9,7 @@
   hooks generator reads the catalogue, not a hand-kept registry)
 - Sources: `.claude/worktrees/STACKRA-DECISION-2026-11-15.md` section 5, `STACKRA-STUDY-2026-11-15.md` sections 4
   and 5, `STACKRA-LEARNINGS-2026-11-15.md` section 7 (local files of the main checkout)
-- Plan: `docs/plans/platform-foundations-2026-11-16.md` (items F1, F2, F13, F14)
+- Plan: `cbc6fc6270:docs/plans/platform-foundations-2026-11-16.md` (items F1, F2, F13, F14)
 
 ## Context
 
@@ -26,7 +26,7 @@ hand-written Encore backend, depend on nothing from Stackra, and rebuild its man
 ## Decision
 
 1. **One committed catalogue, extracted from code.** `tools/scripts/action-catalogue.mjs` writes
-   `docs/api/actions.json`, one row per endpoint, from `tests/e2e/api/inventory.json` (the wire facts) and the
+   `apps/docs/src/internal/api/actions.json`, one row per endpoint, from `tests/e2e/api/inventory.json` (the wire facts) and the
    handlers' source (permission, audit action, idempotency, live announce, guards). Field names follow
    Stackra's manifest where they mean the same thing: `key`, `permission`, `risk`, `actors`, `idempotency`,
    `endpoint`, `tool { name, default: false }`, `input`, `output`. `--check` keeps it fresh.
@@ -42,7 +42,7 @@ hand-written Encore backend, depend on nothing from Stackra, and rebuild its man
    the declaration, so Encore's static parser, the typed client and tracing are untouched.
 4. **A compatibility check guards the wire** (`tools/scripts/api-compat.mjs`): a removed endpoint, a changed
    method or path, a removed or retyped field, a new required request field, a response field made optional or
-   nullable, a narrowed request enum. It compares with `docs/api/baseline/release.json` (the last release) or
+   nullable, a narrowed request enum. It compares with `apps/docs/src/internal/api/baseline/release.json` (the last release) or
    any git ref. Every converted service is proven by zero wire differences.
 5. **Report-only first.** The catalogue's findings and the compatibility check never fail a run until the
    build lane decides they block.
@@ -66,7 +66,7 @@ The four tests of the decision study (section 5.3), looked at again on 15 Dec 20
 
 ## Amendment of 17 Nov 2026: the Academorix generator (option B), chosen by the owner
 
-Source: `docs/plans/encore-generator-study-2026-11.md` (study and pilot), owner decision typed in the build-box session on 17 Nov
+Source: `cbc6fc6270:docs/plans/encore-generator-study-2026-11.md` (study and pilot), owner decision typed in the build-box session on 17 Nov
 ("option B is chosen; the freeze exception is granted"). This amendment replaces what it names and leaves the rest of this record as written.
 
 - **Decision 2 is replaced.** A service declares itself once in `service.declaration.ts` (`defineService`, with `defineAction` and
@@ -91,7 +91,7 @@ Source: `docs/plans/encore-generator-study-2026-11.md` (study and pilot), owner 
 
 ## Amendment of 26 Nov 2026: the manifest additions of row 14.22 (ACA-201)
 
-Source: Linear ACA-201 (row 14.22, "the manifest additions" of `docs/plans/define-app.md`), CTO ruling of 26 Nov: we build it
+Source: Linear ACA-201 (row 14.22, "the manifest additions" of `cbc6fc6270:docs/plans/define-app.md`), CTO ruling of 26 Nov: we build it
 ourselves, on this generator. The additions were asked of a `figentra.yaml` compose (ADR 0019); compose stays withdrawn, so each one
 is built into `service.declaration.ts` and `tools/scripts/gen-service.mjs`. This amendment adds to the one of 17 Nov and replaces
 nothing in it.
@@ -110,7 +110,7 @@ nothing in it.
   notifications use by hand today, so a converted service keeps its Encore resources. The engine stays the service's own `workflows()`
   (ADR 0016). Refusal G23 (a trigger name taken elsewhere, a hand-written triggers file); the engine's export is G9.
 - **Event version validation.** A generated topic declares `version` and, from version 2, `supersedes`; the generator applies
-  `docs/standards/event-versioning.md` from the declaration and reads the payload's literal `version: N` (refusal G22).
+  `apps/docs/src/internal/standards/event-versioning.md` from the declaration and reads the payload's literal `version: N` (refusal G22).
   `tools/scripts/event-versions.mjs` stays the gate for hand-written topics and now follows a payload's relative type import, so a
   generated topics file passes it too.
 - **Gateway and CORS** stay in `services/encore.app`, the one file Encore reads them from (one gateway per product). The app

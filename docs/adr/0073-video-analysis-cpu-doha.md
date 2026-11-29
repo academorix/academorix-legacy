@@ -7,7 +7,7 @@
 - Deciders: Idris (CTO), the owner (pending); drafted by Claude
 - Supersedes: [ADR 0045](0045-video-worker-deployment.md) (AWS Batch on GPU in AWS me-central-1 with
   an eu-west-1 fallback) and the region recommendation in section 2 of
-  `docs/plans/ai-video-runner-2026-11-25.md` (ACA-2269)
+  `cbc6fc6270:docs/plans/ai-video-runner-2026-11-25.md` (ACA-2269)
 - Builds on: ADR 0041 (video analysis pipeline), ADR 0042 (detector licence), ADR 0046 (regional
   cells), the owner's rule that children's footage stays in the production region, GCP me-central1
   (Doha), and the CTO's phase-1 assessment of the video engine (27 Nov 2026, sections 2 to 5)
@@ -254,7 +254,7 @@ licence of the binary.
 6. **Always disclosed.** Every analysis read carries `processedIn` (`doha` | `eu` | `us` | null),
    computed by the server from the job's runner and its execution's region; the console and the app
    show "Analysed on secure servers in the EU" (or "in the US"), never worked out by a client
-   (`docs/standards/ui.md` "Processing location"). The privacy notice and the DPA name the places (the
+   (`apps/docs/src/internal/standards/ui.md` "Processing location"). The privacy notice and the DPA name the places (the
    v1.1 processing addendum's [PUBLISH WHEN VIDEO GOES LIVE] items), and the guardian text B12 is
    redrafted to say so (a new text version asks every guardian again).
 7. **Same protocol, same records.** The same `CloudRunJobRunner`, signed callback, kind jobs, poll and

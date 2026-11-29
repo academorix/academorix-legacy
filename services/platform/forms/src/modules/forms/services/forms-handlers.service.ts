@@ -2,7 +2,7 @@
 // Purpose: Holds the academy-root permission scope, the key and target input checks, the version wire mapper and the seven handler functions (list, draft, save, publish, discard, assign, get published) that the generated api.ts calls inside its transaction.
 // Boundary: what forms-handlers.service declares and nothing the rest of the forms module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { newPublicId } from "@academorix/db";
 import type { StoredForm } from "@academorix/forms/stored";
 import { APIError } from "encore.dev/api";

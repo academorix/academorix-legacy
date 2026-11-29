@@ -17,7 +17,7 @@
  * Bahrain is `planned` and shown nowhere. A region is a property of an academy — never a
  * switcher level and never a host of its own (no `uae.` / `ksa.` app hosts). Opening a
  * region later means flipping its status and filling its environments, origins and processor
- * policy here (the runbook in docs/plans/regions-phase1.md) — this entry is data, reviewed like
+ * policy here (the runbook in cbc6fc6270:docs/plans/regions-phase1.md) — this entry is data, reviewed like
  * the `regions` block of `runway.yaml`.
  *
  * EVERY processor (not only the twelve policies below) is listed in `processors.ts` and re-exported from here: the single
@@ -104,7 +104,7 @@ export interface DataRegion {
   readonly shortName: { readonly en: string; readonly ar: string; readonly ru: string };
   /**
    * ISO 3166-1 alpha-2 of the country the data stays in. It is also the region's flag: apps draw
-   * it from `country-flag-icons` (docs/standards/ui.md: no emoji as icons), always beside the
+   * it from `country-flag-icons` (apps/docs/src/internal/standards/ui.md: no emoji as icons), always beside the
    * name, never alone.
    */
   readonly country: string;

@@ -307,6 +307,6 @@ export function listBox() {
   return {
     ok: false,
     reason:
-      "owner-only file on box 1; copied by hand until the run-time read lands (docs/runbooks/secrets-sync.md, box proposal)",
+      "owner-only file on box 1; copied by hand until the run-time read lands (apps/docs/src/internal/runbooks/secrets-sync.md, box proposal)",
   };
 }

@@ -1,4 +1,4 @@
-"""The 0.7 family bar and label agreement (ACA-850, docs/plans/video-eval-doha-2026-11-27.md).
+"""The 0.7 family bar and label agreement (ACA-850, cbc6fc6270:docs/plans/video-eval-doha-2026-11-27.md).
 
 **Family bar.** The backend never sends a number below ``FAMILY_CONFIDENCE`` (0.7,
 ``worker/schema.py``) to development or a family, and a per-player number's confidence grows with

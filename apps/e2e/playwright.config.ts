@@ -28,7 +28,7 @@ import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
  *                 servers started here: `encore run` (:4000, seeded) and the console dev server
  *                 (:3200) must already be up. URLs come from E2E_CONSOLE_URL / E2E_API_URL,
  *                 the demo password from ACADEMORIX_DEMO_PASSWORD. Run: `pnpm test:journeys`
- *                 (E2E_ONLY=journeys). See docs/runbooks/TESTING.md.
+ *                 (E2E_ONLY=journeys). See apps/docs/src/internal/runbooks/TESTING.md.
  *
  * api            (api-setup + api) the HTTP API on its own — no browser, no servers started here:
  *                 `encore run` (:4000, seeded) must already be up (packages/academorix/cli/src/scripts/api/api-e2e.sh does

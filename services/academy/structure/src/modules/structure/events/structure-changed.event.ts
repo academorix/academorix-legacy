@@ -2,7 +2,7 @@
 // Purpose: Declares the StructureChangedV1 message and the at-least-once structure-changed topic that people, scheduling, development, competition, reports, safety and calendar-sync subscribe to.
 // Boundary: what structure-changed.event declares and nothing the rest of the structure module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 import type { Iso } from "@academorix/domain";

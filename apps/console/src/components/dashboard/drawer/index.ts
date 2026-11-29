@@ -1,5 +1,5 @@
 /*
- * The console's overlay system — see docs/standards/console-conventions.md "Console overlays" for when to use which.
+ * The console's overlay system — see apps/docs/src/internal/standards/console-conventions.md "Console overlays" for when to use which.
  *
  *   RouteFocusSheet   full-screen, route-bound: stepped creates (CreateFlow `focus`)
  *   RouteDrawer       right drawer, route-bound: edit forms, record detail (sm/md/lg/xl)

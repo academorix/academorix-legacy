@@ -2,7 +2,7 @@
 // Purpose: Static catalogue of every Encore cron job in the backend (name, purpose, schedule, service) for the ops console.
 // Boundary: what cron-catalogue.function declares and nothing the rest of the ops_monitoring module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import type { OperatorCronWire } from "../../../../wire";
 
 /*

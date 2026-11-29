@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * notifications' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * notifications' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — the inbox, deliveries, preferences, push devices, consents,
  * suppressions, provider config and template overrides are personal data. `requested` /
  * `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.

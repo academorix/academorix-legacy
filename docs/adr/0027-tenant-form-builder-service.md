@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-10-18
-- Deciders: the owner (decision D-5, `docs/runbooks/owner-decisions-2026-10-18.md`; REMAINING-TASKS 12.37)
+- Deciders: the owner (decision D-5, `apps/docs/src/internal/runbooks/owner-decisions-2026-10-18.md`; REMAINING-TASKS 12.37)
 - Builds on: ADR 0010 (placement), spec 056 §15 (D2), row 12.21 (`@academorix/forms`)
 
 ## Context

@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * forms' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete every
+ * forms' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
  * tenant-owned table — form definitions are the academy's own content. `requested` /
  * `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

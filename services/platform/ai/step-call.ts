@@ -6,7 +6,7 @@ import { CAPABILITY_MATRIX, NOT_WITH_PROVIDER } from "./provider-features";
 import { redactPii } from "./redact";
 
 /*
- * ai.step, the pure part (docs/plans/ai-assistant-phases-2026-11-11.md §2.1). A product tool loop
+ * ai.step, the pure part (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.1). A product tool loop
  * (the assistant's agent) sends the engine one model step at a time as JSON: the conversation so
  * far (system / user / assistant / tool messages), its function tools and how many tokens it may
  * write. Everything here is an allow-list: a part, option or tool shape that is not named below

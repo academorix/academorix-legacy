@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Interaction states guard for the academy sites (docs/standards/ui.md, "Every interactive element
+ * Interaction states guard for the academy sites (apps/docs/src/internal/standards/ui.md, "Every interactive element
  * has every state"; owner, 14 Nov 2026). The public site has no component kit: every pressable is a
  * native <a>, <button>, <summary> or <label> styled by a class of `styles/v3/*.css`, so the states
  * live in CSS and this script reads the stylesheet sources.

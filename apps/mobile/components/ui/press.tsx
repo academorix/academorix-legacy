@@ -1,5 +1,5 @@
 /*
- * Press feedback, one pattern (docs/standards/ui.md 5e "Every interactive element has every state",
+ * Press feedback, one pattern (apps/docs/src/internal/standards/ui.md 5e "Every interactive element has every state",
  * mobile revamp A12). Pressed = a `PRESS_SCALE` (0.97) spring from `SPRINGS` plus a small dip in
  * opacity; no scale under reduced motion (the opacity step stays, so a press is still shown).
  * Disabled = 50 % opacity, presses ignored, and the reason (when a caller passes one) read as the

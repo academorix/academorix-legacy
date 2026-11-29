@@ -7,7 +7,7 @@
 - Amends (proposed): ADR 0046 (regional cells), ADR 0010 decision 1 (the service groups)
 - Builds on: ADR 0030, ADR 0047 (apps), ADR 0049 (add-on boundary), ADR 0007 (AI engine)
 - Related: ADR 0056 and 0057 (realm hosts and the authority principal, branch `claude/signin-realms-48f164`),
-  ADR 0060 to 0065, `docs/policies/dpia-oversight.md`
+  ADR 0060 to 0065, `apps/docs/src/internal/policies/dpia-oversight.md`
 
 ## Context
 

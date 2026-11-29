@@ -164,6 +164,6 @@ notification's screen; email never does (owner decision). A `payments.payment_du
 pay page instead (row 2.59, `reminderPayLink`, minted per send): e-mail carries it whole, SMS / WhatsApp shorten it with
 the pay link's own expiry. That short link's target holds the pay token, so treat a reminder's short link as the credential. `GET /go/:code` is public; its one cross-academy read
 (`tenantOfCode`) sets the bypass clause for a single `SELECT tenant_id`, then the redirect runs in withTenant.
-One link rule (ACA-2146, `docs/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
+One link rule (ACA-2146, `apps/docs/src/internal/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
 link in a message to a person and a secure code redirect and record nothing. `GET /go/:code` is limited to 60 resolves
 a minute per IP (`goLimits`).

@@ -1,7 +1,7 @@
 import { warn } from "encore.dev/log";
 
 /*
- * Members' character avatars on read models other people see (docs/standards/ui.md, "Avatars"):
+ * Members' character avatars on read models other people see (apps/docs/src/internal/standards/ui.md, "Avatars"):
  * one call to identity's internal `memberAvatars` per response, never per row. A member without
  * a choice is absent and draws their default from the user id; when identity cannot answer the
  * list still loads and everyone draws their default. Preset ids only: no personal data.

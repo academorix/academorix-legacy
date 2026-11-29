@@ -28,7 +28,7 @@ import { useMediaQuery } from "./use-media-query";
  * the home indicator; below 640px the actions collapse into one menu (icons kept,
  * danger actions last, below a separator).
  *
- * Board "Selection bar" (docs/standards/ui.md, "Lists"): the count and "Select all N", the first
+ * Board "Selection bar" (apps/docs/src/internal/standards/ui.md, "Lists"): the count and "Select all N", the first
  * actions as ghost buttons with their icons, a More menu for the rarer ones and "Export
  * selection", "Ask about these N" (hands the Assistant a prompt about the selection), the
  * destructive actions as outlined danger buttons at the far end, and a close button last. With

@@ -1,10 +1,10 @@
 /*
  * Everything `gen-spec.ts` writes, as pure functions of the route table and the contract's types:
  *
- * - the route tables of `docs/specs/oversight-api.md` (one region per domain table, between
+ * - the route tables of `apps/docs/src/internal/specs/oversight-api.md` (one region per domain table, between
  *   `<!-- gen:routes:start <key> -->` and `<!-- gen:routes:end -->`; every other line of the file
  *   is hand-written and is never touched),
- * - `docs/specs/oversight-api.openapi.json` (OpenAPI 3.1),
+ * - `apps/docs/src/internal/specs/oversight-api.openapi.json` (OpenAPI 3.1),
  * - `src/http/schemas.generated.json` (JSON Schema 2020-12, the input and output of each call).
  *
  * The drift test calls the same functions and compares with the committed files.
@@ -24,8 +24,11 @@ import { generateSchemas, type GeneratedSchemas, type JsonSchema } from "./schem
 
 export const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const REPO_ROOT = resolve(PACKAGE_ROOT, "..", "..", "..");
-export const SPEC_PATH = resolve(REPO_ROOT, "docs/specs/oversight-api.md");
-export const OPENAPI_PATH = resolve(REPO_ROOT, "docs/specs/oversight-api.openapi.json");
+export const SPEC_PATH = resolve(REPO_ROOT, "apps/docs/src/internal/specs/oversight-api.md");
+export const OPENAPI_PATH = resolve(
+  REPO_ROOT,
+  "apps/docs/src/internal/specs/oversight-api.openapi.json",
+);
 export const SCHEMAS_PATH = resolve(PACKAGE_ROOT, "src/http/schemas.generated.json");
 
 export const REGENERATE_HINT =
@@ -167,7 +170,9 @@ export function applyRegions(markdown: string, regions: Record<string, string>):
   const found = readRegions(markdown);
   for (const key of Object.keys(regions))
     if (!(key in found))
-      throw new Error(`docs/specs/oversight-api.md has no \`gen:routes:start ${key}\` marker`);
+      throw new Error(
+        `apps/docs/src/internal/specs/oversight-api.md has no \`gen:routes:start ${key}\` marker`,
+      );
   for (const key of Object.keys(found))
     if (!(key in regions))
       throw new Error(`the spec has a region ${key} the generator does not make`);
@@ -477,7 +482,7 @@ export function openApiFile(schemas: GeneratedSchemas): string {
     info: {
       title: "Academorix Oversight API",
       version: pkg.version,
-      description: `The contract of \`services/oversight\`, generated from the route table and the contract's types (docs/specs/oversight-api.md is the prose; this file is derived: do not edit, ${REGENERATE_HINT}). A success is the call's result with no envelope; a failure is the platform's error body of section 7.2.`,
+      description: `The contract of \`services/oversight\`, generated from the route table and the contract's types (apps/docs/src/internal/specs/oversight-api.md is the prose; this file is derived: do not edit, ${REGENERATE_HINT}). A success is the call's result with no envelope; a failure is the platform's error body of section 7.2.`,
     },
     servers: [
       {

@@ -61,7 +61,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }} # built-in, scoped to this run
 
-  # The owner's /approve before a production store build (docs/runbooks/ci.md "Production approval").
+  # The owner's /approve before a production store build (apps/docs/src/internal/runbooks/ci.md "Production approval").
   approve-production:
     name: approve production
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile

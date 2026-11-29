@@ -37,7 +37,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)"
 
-# The staging API hosts (docs/runbooks/review-loop.md): staging today, staging-aws after the
+# The staging API hosts (apps/docs/src/internal/runbooks/review-loop.md): staging today, staging-aws after the
 # cutover, and their Encore URLs. Nothing else, and never a production host.
 RATE_HOSTS=(
   staging.api.academorix.com

@@ -2,7 +2,7 @@
 // Purpose: Daily sweep: expires reviews left open past their window and deletes extracted values past retention, in one cross-academy transaction each, behind the internal /internal/ocr/sweep endpoint.
 // Boundary: what ocr-sweep.action declares and nothing the rest of the ocr module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 

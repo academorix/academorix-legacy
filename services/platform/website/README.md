@@ -3,7 +3,7 @@
 Ops > Website backend: promotions, status chips, providers and the versioned price catalogue, the content
 bridge (pages, structure, redirects, activity, fallbacks) over Sanity, and the public endpoints the marketing
 site uses. See `AGENTS.md` for the rules (and the PII table) and `migrations/` for the tables. Owner runbook:
-`docs/runbooks/website-control.md`.
+`apps/docs/src/internal/runbooks/website-control.md`.
 
 ## Operator endpoints (auth: operator, second factor; read = any operator, write = capability `website`)
 
@@ -139,7 +139,7 @@ claims no source. Read on 27 Nov 2026:
 | Google Calendar | Google's global data centres (no region choice for Calendar) | https://cloud.google.com/terms/data-processing-addendum/ (section 10.1), https://www.google.com/about/datacenters/locations/ | none |
 | Intercom (no provider row) | EU (Dublin, Ireland, AWS eu-west-1) | https://www.intercom.com/legal/subprocessors | none: `support.intercom.region` defaults to `eu` |
 
-The same list feeds the sub-processor list (ACA-105, `docs/policies/sub-processors.md`).
+The same list feeds the sub-processor list (ACA-105, `apps/docs/src/internal/policies/sub-processors.md`).
 
 ## Provider catalogue (`provider-catalogue.ts`, 31 providers, no Intercom)
 
@@ -208,7 +208,7 @@ Submit and approve enforce 1-4; schedule enforces all six. Prices change at midn
 `GET /website/public/status`, `GET /website/public/providers`, plus the redirects document and the two
 counting POSTs described under the content bridge. The PII table (including the content tables) is in `AGENTS.md`.
 
-## Owner steps (the click-by-click version is `docs/runbooks/website-control.md`)
+## Owner steps (the click-by-click version is `apps/docs/src/internal/runbooks/website-control.md`)
 
 1. Put an operator on the roster with `website` (Ops > Roster; the roster capability list now has it).
 2. The seeded promotion `founding_announcement` is a DRAFT with no start date. To show it: an operator with

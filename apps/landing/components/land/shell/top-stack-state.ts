@@ -1,5 +1,5 @@
 /**
- * The landing's top stack (docs/standards/ui.md, "The landing's top stack and its adaptive glass";
+ * The landing's top stack (apps/docs/src/internal/standards/ui.md, "The landing's top stack and its adaptive glass";
  * owner round 2, ACA-2449): the banner, the header and the page's sub-nav, always in that order, with
  * one controller (`top-stack.tsx`) deciding whether the header shows. This file holds the parts with
  * no React: the headroom decision (a pure function, pinned by scripts/route-triggers.test.mjs), the

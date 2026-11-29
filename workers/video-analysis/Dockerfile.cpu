@@ -47,7 +47,7 @@ LABEL org.opencontainers.image.title="academorix-video-worker-cpu" \
 # The job's own settings: it is the Cloud Run runner, its weights are in GCS, PyTorch stays on the
 # CPU. The detector backend (torch | onnx | onnx-int8 | openvino, worker/detectors/backends.py) and
 # the thread count are the job's configuration; torch is the default until the CPU benchmark on the
-# licensed adult clip (docs/runbooks/video-worker.md) picks another.
+# licensed adult clip (apps/docs/src/internal/runbooks/video-worker.md) picks another.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \

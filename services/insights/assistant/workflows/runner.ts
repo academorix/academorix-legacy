@@ -29,7 +29,7 @@ import {
 } from "./rules";
 
 /*
- * The scheduled AI workflow runner (docs/plans/ai-assistant-phases-2026-11-11.md item 9). For one
+ * The scheduled AI workflow runner (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 9). For one
  * workflow: every academy with someone opted in → only if that academy's `ai.workflows.*` flag is
  * on (off everywhere by default: no row, no read, no model call) → each opted-in member:
  *

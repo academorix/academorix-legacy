@@ -2,7 +2,7 @@
 // Purpose: reminders action, part of the documents module.
 // Boundary: what reminders.action declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import {
   dueExpiryReminder,
   expiryReminderIntents,

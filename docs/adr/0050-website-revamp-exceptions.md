@@ -35,7 +35,7 @@ behaviour, because the renderer reads the document's schema, not the flag alone.
   marketing sends the address and the token to `siteverify`. That is personal data leaving the UAE, the one
   exception to "all personal data stays in the UAE" for the public site: only for a visitor who opens a
   form, no form content (AGENTS.md row "Website booking forms"). The owner confirms the exception; Turnstile
-  is added to the processor lists of the DPIAs under `docs/policies` and to ADR 0046's processor notes.
+  is added to the processor lists of the DPIAs under `apps/docs/src/internal/policies` and to ADR 0046's processor notes.
 - **Widget frames and the editor's preview.** `/~embed/<widget>` answers with `frame-ancestors` for one
   origin instead of `'none'`: the embedding page's origin only when the widget key's allowed sites list it
   (read by the Worker from `GET /sites/widget-access`, sent with the visitor's address and the Worker's
@@ -102,7 +102,7 @@ tries, 3 sends per 15 minutes, never logged. A member who **has** an enrolled fa
 code at both ends (send and confirm), because a stolen session plus the mailbox must never beat the enrolled
 factor; an operator never confirms by email. It stamps `secondFactor = email_code`, which is not an
 enrolled factor (`requireEnrolledSecondFactor`). Closing an academy accepts it under the same rule
-(`docs/policies/tenant-erasure.md`). The public connect handshake for the WordPress plugin and the Shopify
+(`apps/docs/src/internal/policies/tenant-erasure.md`). The public connect handshake for the WordPress plugin and the Shopify
 route (`integrations/CONNECT-CONTRACT.md`) is the other new mechanism: a request code plus a poll value, the
 admin's yes in the console makes a publishable key with the shop's address, the admin's name is shown to the
 requester only after the yes.

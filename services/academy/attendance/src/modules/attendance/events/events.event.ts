@@ -2,7 +2,7 @@
 // Purpose: events event, part of the attendance module.
 // Boundary: what events.event declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

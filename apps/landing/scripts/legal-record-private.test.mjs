@@ -6,7 +6,7 @@
  * repository (CTO ruling of 28 Nov 2026 on FIG-88, option b): it quotes the former licence, its
  * authority and address, as approved, and the company-name rule keeps exactly three whole-file
  * exemptions, none of them the record. The public texts are built only from
- * `docs/policies/legal/v2.2/<slug>.en.md` (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs`).
+ * `apps/docs/src/internal/policies/legal/v2.2/<slug>.en.md` (`packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs`).
  *
  * Held here, with git (tracked files only):
  *   1. no app, package, service or tool names the record (no import, route, rewrite, copy step),
@@ -17,7 +17,7 @@
  *   4. the record is not in the repository: no tracked file (and nothing at its former path) is an
  *      approval record, by name, anywhere;
  *   5. the formatter (`.oxfmtrc.jsonc`) has no legal-specific ignore entry: every file of
- *      `docs/policies/legal` is formatted under the repository-wide rules only.
+ *      `apps/docs/src/internal/policies/legal` is formatted under the repository-wide rules only.
  *
  * Run: `pnpm --filter @academorix/landing test`.
  */
@@ -33,7 +33,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SELF = "apps/landing/scripts/legal-record-private.test.mjs";
 
 /** Where the record was tracked until it left the repository, and the approved copy's size and sha256. */
-const RECORD = "docs/policies/legal/v2.2/approval-record.html";
+const RECORD = "apps/docs/src/internal/policies/legal/v2.2/approval-record.html";
 const RECORD_BYTES = 107586;
 const RECORD_SHA256 = "11fcd0a3ff0627d1cc9063291f342df03f4bd1d197dfb4f2ca91c2d31d5f8e2b";
 
@@ -81,7 +81,7 @@ test("1: no app, package, service or tool names the approval record", async () =
 
 test("1: only the generator, the legal modules and the tests name the v2.2 folder; no glob copies it", () => {
   const code = ["apps", "packages", "services", "tools", "ci", ".github"];
-  assert.deepEqual(grepFiles("docs/policies/legal/v2.2", code).sort(), [
+  assert.deepEqual(grepFiles("apps/docs/src/internal/policies/legal/v2.2", code).sort(), [
     "apps/landing/lib/marketing/content/docs/legal-v22.generated.ts",
     "apps/landing/lib/marketing/content/docs/legal.ts",
     "apps/landing/lib/marketing/content/legal-pin.ts",
@@ -93,12 +93,12 @@ test("1: only the generator, the legal modules and the tests name the v2.2 folde
     "apps/landing/scripts/legal-v22.test.mjs",
     "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs",
   ]);
-  // A whole-folder copy or serve of the legal folders (CI path filters on docs/** only trigger runs).
+  // A whole-folder copy or serve of the legal folders (CI path filters on apps/docs/src/internal/** only trigger runs).
   const globs = [
-    "docs/policies/legal/**",
-    "docs/policies/legal/v2.2/**",
-    "docs/policies/legal/v2.2/*.html",
-    "docs/policies/legal/*",
+    "apps/docs/src/internal/policies/legal/**",
+    "apps/docs/src/internal/policies/legal/v2.2/**",
+    "apps/docs/src/internal/policies/legal/v2.2/*.html",
+    "apps/docs/src/internal/policies/legal/*",
   ];
   for (const glob of globs)
     assert.deepEqual(grepFiles(glob, [...code, `:!${SELF}`]), [], `"${glob}" is copied or served`);
@@ -123,13 +123,16 @@ test("2: no tracked file is a copy of the record", () => {
 test("3: the generator reads the nine public texts and nothing else", async () => {
   const { SLUGS, SRC } =
     await import("../../../packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs");
-  assert.equal(SRC, resolve(ROOT, "docs/policies/legal/v2.2"));
+  assert.equal(SRC, resolve(ROOT, "apps/docs/src/internal/policies/legal/v2.2"));
   const src = readFileSync(
     resolve(ROOT, "packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs"),
     "utf8",
   );
   assert.doesNotMatch(src, /readdirSync|\.html/, "the generator lists or reads other files");
-  const sums = readFileSync(resolve(ROOT, "docs/policies/legal/v2.2/SHA256SUMS"), "utf8");
+  const sums = readFileSync(
+    resolve(ROOT, "apps/docs/src/internal/policies/legal/v2.2/SHA256SUMS"),
+    "utf8",
+  );
   for (const line of sums.trim().split("\n")) {
     const name = line.split(/\s+/)[1];
     assert.ok(
@@ -150,12 +153,16 @@ test("4: the record is not in the repository: no tracked approval record, nothin
 test("4: must fail: an approval record put back, under any name or folder, is caught", () => {
   const planted = [
     RECORD,
-    "docs/policies/legal/v2.2/approval-record.html.bak",
-    "docs/policies/legal/v2.3/Approval-Record.htm",
-    "docs/policies/legal/approval_record.pdf",
+    "apps/docs/src/internal/policies/legal/v2.2/approval-record.html.bak",
+    "apps/docs/src/internal/policies/legal/v2.3/Approval-Record.htm",
+    "apps/docs/src/internal/policies/legal/approval_record.pdf",
     "apps/landing/public/legal/approval record.html",
   ];
-  const clean = ["docs/policies/legal/v2.2/CHANGES.md", "docs/policies/legal/v2.2/README.md", SELF];
+  const clean = [
+    "apps/docs/src/internal/policies/legal/v2.2/CHANGES.md",
+    "apps/docs/src/internal/policies/legal/v2.2/README.md",
+    SELF,
+  ];
   assert.deepEqual(approvalRecords([...clean, ...planted]), planted);
   assert.deepEqual(approvalRecords(clean), []);
   // The real list with the record put back fails the check of the test above.
@@ -165,7 +172,7 @@ test("4: must fail: an approval record put back, under any name or folder, is ca
 
 test("5: the formatter has no legal-specific ignore entry", () => {
   // The record left the repository (CTO, 28 Nov 2026), and with it its exact-path ignore: no entry
-  // names a legal path, and every file of docs/policies/legal is formatted under the repository-wide rules.
+  // names a legal path, and every file of apps/docs/src/internal/policies/legal is formatted under the repository-wide rules.
   const config = readFileSync(resolve(ROOT, ".oxfmtrc.jsonc"), "utf8")
     .split("\n")
     .filter((l) => !l.trim().startsWith("//"))
@@ -178,7 +185,9 @@ test("5: the formatter has no legal-specific ignore entry", () => {
     "a legal-specific ignore entry",
   );
   const REPO_WIDE = new Set(["**/*.md", "**/*.yaml", "**/*.yml"]);
-  const legal = git("ls-files", "-z", "--", "docs/policies/legal").split("\0").filter(Boolean);
+  const legal = git("ls-files", "-z", "--", "apps/docs/src/internal/policies/legal")
+    .split("\0")
+    .filter(Boolean);
   for (const f of [...legal, RECORD])
     assert.deepEqual(
       ignorePatterns.filter((p) => matchesGlob(f, p) && !REPO_WIDE.has(p)),

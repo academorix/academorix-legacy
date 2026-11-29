@@ -8,7 +8,7 @@ import { homeFor } from "@/lib/nav";
 import { useSessionContext } from "@/lib/session";
 
 /*
- * "Not available": the plain state of a page the official cannot open (docs/standards/ui.md 5g.7, "No
+ * "Not available": the plain state of a page the official cannot open (apps/docs/src/internal/standards/ui.md 5g.7, "No
  * access"). It says the same whether the page is not theirs or does not exist, so nothing about what exists
  * leaks, says who to ask, and offers the way back.
  *

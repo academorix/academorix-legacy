@@ -1,7 +1,7 @@
 /*
  * AiPoster: the poster that opens an Academorix AI screen (the assistant sheet when it is ready, AI
  * permissions, connect, connected apps, usage). The mobile look in
- * docs/plans/mobile-revamp-map-2026-11-16.md section 6, with the AI rule of docs/standards/ui.md
+ * cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md section 6, with the AI rule of apps/docs/src/internal/standards/ui.md
  * "Academorix AI": brand lime on night and slanted speed bars at the 12 degree lean, never purple,
  * never a sparkle, never the academy accent. The ground is night in light and dark alike (Volt is
  * the AI ink on Night), the bars are Volt at rising strength, and the AI mark sits on a surface

@@ -24,7 +24,7 @@ export type AiProviderId = "bedrock" | "anthropic";
 
 /**
  * The first Academorix AI notice version (`AI_NOTICE_VERSION`, "YYYY-MM-DD.N") whose words name
- * Amazon Bedrock in the EU (Sweden) as a sub-processor (docs/policies/ai-consent-texts.md A9,
+ * Amazon Bedrock in the EU (Sweden) as a sub-processor (apps/docs/src/internal/policies/ai-consent-texts.md A9,
  * DPIA addendum section 5). Before it the notice and the guardians' consent say "Anthropic, in the
  * United States" only, so Bedrock stays off whatever the operator flag says: nothing is sent to
  * a processor or a country the academy and the guardians were never told about. An academy that

@@ -26,7 +26,7 @@ import { RoleAvatar } from "./role-avatar";
 import { Panel } from "./ui";
 
 /*
- * My profile › Your avatar (docs/standards/ui.md, "Avatars"): the signed-in member builds their
+ * My profile › Your avatar (apps/docs/src/internal/standards/ui.md, "Avatars"): the signed-in member builds their
  * character. Steps for look, face, hair, outfit and extras, a large live preview and "Surprise
  * me"; nothing is saved until they press Save. Members choose look, face, skin, hair (and colour),
  * expression, facial hair and glasses and may switch seasonal themes off; the outfit follows

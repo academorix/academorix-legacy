@@ -25,7 +25,7 @@ describe("identity migrations", () => {
       [
         "account",
         "account_data_exports",
-        // Sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md): an authority is not a
+        // Sign-in by realm (cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md): an authority is not a
         // tenant; single sign-on belongs to an organization or authority; security events are
         // the person's and the realm's. Code-enforced (authority-members.ts, sso.ts,
         // security-events.ts).

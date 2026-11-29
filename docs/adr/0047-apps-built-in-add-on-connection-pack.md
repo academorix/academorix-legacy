@@ -9,8 +9,8 @@
 - Builds on: pricing decisions D1 to D29 (`packages/academorix/domain/src/pricing-catalogue.ts`), row 20.40
   (plan features), spec 042 (flag catalogue and Member Config)
 - Related: ADR 0048 (modules), ADR 0049 (add-on boundary and manifest), ADR 0020 (session entitlements in
-  commerce, a different use of the word "entitlement"), `docs/standards/addons.md`,
-  `docs/plans/modules-and-addons-plan.md`
+  commerce, a different use of the word "entitlement"), `apps/docs/src/internal/standards/addons.md`,
+  `cbc6fc6270:docs/plans/modules-and-addons-plan.md`
 - Launch freeze: this record changes no code. Every change it names is work for the build lane after Oryx is
   live, unless the owner says otherwise.
 
@@ -71,7 +71,7 @@ The two files do not import each other and share no ids.
 | SMS | `unifonic`, `twilio` (connectable) | `sms_sender_ae`, `sms_sender_sa` (`unlisted`), whose `freeSubstitute` names the academy's own Unifonic or Twilio account; 2 SMS meters; 4 packs | BYO credentials in `services/platform/settings` |
 | Wearables | `footbar` (connectable) | add-on `wearables` (`usage`, `soon`); meter `wearables.connected_athletes` | module flag `wearables` (off for pilot academies) in `packages/academorix/api/src/flags.ts`; service `services/coaching/wearables` |
 | Accounting | `accounting`, `soon: true` | nothing | no accounting provider code found (to confirm) |
-| Ads | nothing | add-on `ads_connector` (`after_launch`) | `docs/standards/ui.md` names Ads and Accounting as apps with providers inside |
+| Ads | nothing | add-on `ads_connector` (`after_launch`) | `apps/docs/src/internal/standards/ui.md` names Ads and Accounting as apps with providers inside |
 | Developer access | `webhooks` (connectable) | add-on `developer_api` (Business and Enterprise, `live`); meter `api.requests` | to confirm whether outbound webhooks are part of the Developer API app or free on every plan |
 | Own domain | nothing | add-on `own_domain`: Starter AED 29.00, included on Pro, Business and Enterprise | plan feature `customDomains` on Pro, Business and Enterprise (`ACADEMY_PLANS[*].features`); see section 7 |
 | Extra academy, extra branch | nothing | add-ons `extra_academy`, `extra_branch` | the same prices again in `ACADEMY_PLANS[*].organization.addOnMonthlyMinor` (to confirm that a test pins the two equal) |
@@ -180,7 +180,7 @@ source for Connections. A new **Apps index** in the same package lists every til
 - `tile`: `built_in`, `add_on`, `connection` or `pack`.
 - a reference to its definition: an `AddOnId`, an `IntegrationId` or a pack id.
 - where one app has both a paid part and a free Connection (WhatsApp, SMS, wearables), one tile with the
-  providers inside it, as `docs/standards/ui.md` already says ("an app is a capability priced once; providers
+  providers inside it, as `apps/docs/src/internal/standards/ui.md` already says ("an app is a capability priced once; providers
   connect inside it").
 
 Rules for the index:

@@ -87,7 +87,7 @@ deletes them at once on a refusal or withdrawal.
 The raw video is a private `match_video` file slot in `platform/files`, stored by a seam
 (`video-storage.ts` there): the local fake (parts in the private `care-files` bucket, everywhere today) or the real
 store, the private GCS bucket in Qatar (Doha, GCP me-central1, ADR 0073), which refuses every call until
-`video.privacy.assessmentSigned` is on and its bucket exists (`docs/runbooks/video-storage.md`). History: the S3
+`video.privacy.assessmentSigned` is on and its bucket exists (`apps/docs/src/internal/runbooks/video-storage.md`). History: the S3
 bucket in me-central-1 (ADR 0045) is superseded, refused everywhere and kept only in the deletion sweep. The browser sends parts three at a time
 with retry, fresh links and resume (`packages/academorix/api/src/video-upload.ts`); the same engine serves the trial
 video and the skills clip. Deleting never needs the switch: a purge, a removed match and tenant erasure also sweep
@@ -96,7 +96,7 @@ the real bucket whenever it is set up.
 The coach who started a job is told once per job (staff notices `video_analysis_ready`: in-app only; `video_analysis_failed`:
 in-app + push; kind-only copy, ids in the data, never a child, team or error text). A failed analysis shows "Try again"
 in the console (`retryMatchAnalysis`). Where an athlete id is read or written here:
-`docs/plans/video-athlete-id-map-2026-11-17.md`.
+`cbc6fc6270:docs/plans/video-athlete-id-map-2026-11-17.md`.
 
 ## Pipeline
 
@@ -117,7 +117,7 @@ guardian (their child) or an adult athlete (themself) films an attempt of up to 
 the worker (`workers/video-analysis/worker/skills/`) counts or times it from RTMPose body keypoints
 and the ball; confident results count at once and go on progress (`skills.<kind>` readings) and the
 team leaderboard, uncertain ones wait for the coach. Behind `video.skillsChallenges` (off
-everywhere); only the local fake runner runs. DPIA: `docs/policies/dpia-video-analysis.md` section 16.
+everywhere); only the local fake runner runs. DPIA: `apps/docs/src/internal/policies/dpia-video-analysis.md` section 16.
 
 | Endpoint | Who | What |
 | --- | --- | --- |

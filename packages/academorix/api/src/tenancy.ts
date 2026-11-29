@@ -51,7 +51,7 @@ export interface ScopeLevelsResult {
 }
 
 /**
- * An academy's closure (docs/policies/tenant-erasure.md): `closing` is the 30-day read-only grace
+ * An academy's closure (apps/docs/src/internal/policies/tenant-erasure.md): `closing` is the 30-day read-only grace
  * period, cancellable by the owner; `erasing` comes after `eraseAfter`; `erased` once every
  * service has reported. Both are final.
  */

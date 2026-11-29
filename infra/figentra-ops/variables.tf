@@ -26,7 +26,7 @@ variable "region" {
 }
 
 variable "serve" {
-  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in docs/runbooks/figentra-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data (and the running services keep deletion protection, so turning an app off first needs a reviewed change). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
+  description = "The apps that run a Cloud Run service, e.g. { glitchtip = true }. An app's service is created only after the owner's yes for that app (its cost line in apps/docs/src/internal/runbooks/figentra-ops-cost.md) and once its secret values are set in Infisical. Absent means false: the database, bucket and secret names still exist, and turning an app off deletes only its running services (Cloud Run service, worker pool, job, scheduler), never its data (and the running services keep deletion protection, so turning an app off first needs a reviewed change). Memorystore exists only while chatwoot or twenty is true (cost lever 2)."
   type        = map(bool)
   default     = {}
   validation {
@@ -45,7 +45,7 @@ variable "glitchtip_public_url" {
 }
 
 variable "public_ingestion" {
-  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: a security decision, made by the CTO on 27 Nov (true in the tfvars; the web UI goes behind Cloudflare Access with the ingest paths left out, docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
+  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: a security decision, made by the CTO on 27 Nov (true in the tfvars; the web UI goes behind Cloudflare Access with the ingest paths left out, apps/docs/src/internal/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
   type        = bool
 }
 
@@ -64,21 +64,21 @@ variable "chatwoot_public_access" {
   default     = null
   validation {
     condition     = var.chatwoot_public_access != null || !lookup(var.serve, "chatwoot", false)
-    error_message = "serve.chatwoot needs chatwoot_public_access set to true or false (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)."
+    error_message = "serve.chatwoot needs chatwoot_public_access set to true or false (a CTO decision: apps/docs/src/internal/runbooks/gcp-chatwoot.md section 2)."
   }
 }
 
 variable "chatwoot_behind_cloudflare_access" {
-  description = "True once the owner has put Chatwoot's whole host behind the Cloudflare Access Allow application (@figentra.com and @academorix.com only; docs/runbooks/figentra-ops-cloudflare-access.md). CTO (27 Nov): Chatwoot is public ONLY behind Access, so chatwoot_public_access = true needs it; the widget paths get a Bypass application only when the widget is switched on. No default: written in the tfvars."
+  description = "True once the owner has put Chatwoot's whole host behind the Cloudflare Access Allow application (@figentra.com and @academorix.com only; apps/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md). CTO (27 Nov): Chatwoot is public ONLY behind Access, so chatwoot_public_access = true needs it; the widget paths get a Bypass application only when the widget is switched on. No default: written in the tfvars."
   type        = bool
   validation {
     condition     = var.chatwoot_behind_cloudflare_access || var.chatwoot_public_access != true
-    error_message = "chatwoot_public_access = true needs chatwoot_behind_cloudflare_access = true: Chatwoot is public only behind Cloudflare Access (docs/runbooks/gcp-chatwoot.md section 2)."
+    error_message = "chatwoot_public_access = true needs chatwoot_behind_cloudflare_access = true: Chatwoot is public only behind Cloudflare Access (apps/docs/src/internal/runbooks/gcp-chatwoot.md section 2)."
   }
 }
 
 variable "chatwoot_retention_days" {
-  description = "Chatwoot keeps a support conversation this many days after its last activity, then the daily job deletes it. A setting, no default: written in the tfvars. 730 today, from privacy policy v1.0 section 11 \"demo and contact requests: up to 24 months after our last contact\"; no clause names support conversations, so the owner and counsel confirm the period (CTO ruling 6, docs/runbooks/gcp-chatwoot.md section 5). The ceiling is that clause: a longer period needs the policy changed first."
+  description = "Chatwoot keeps a support conversation this many days after its last activity, then the daily job deletes it. A setting, no default: written in the tfvars. 730 today, from privacy policy v1.0 section 11 \"demo and contact requests: up to 24 months after our last contact\"; no clause names support conversations, so the owner and counsel confirm the period (CTO ruling 6, apps/docs/src/internal/runbooks/gcp-chatwoot.md section 5). The ceiling is that clause: a longer period needs the policy changed first."
   type        = number
   validation {
     condition     = var.chatwoot_retention_days >= 30 && var.chatwoot_retention_days <= 730 && floor(var.chatwoot_retention_days) == var.chatwoot_retention_days
@@ -101,32 +101,32 @@ variable "twenty_public_access" {
   default     = null
   validation {
     condition     = var.twenty_public_access != null || !lookup(var.serve, "twenty", false)
-    error_message = "serve.twenty needs twenty_public_access set to true or false (a CTO decision: docs/runbooks/gcp-twenty.md section 2)."
+    error_message = "serve.twenty needs twenty_public_access set to true or false (a CTO decision: apps/docs/src/internal/runbooks/gcp-twenty.md section 2)."
   }
 }
 
 variable "twenty_behind_cloudflare_access" {
-  description = "True once the owner has put Twenty's host behind Cloudflare Access (@figentra.com and @academorix.com only; docs/runbooks/gcp-twenty.md section 2). CTO ruling 1: Twenty is public ONLY behind Access, so twenty_public_access = true needs it."
+  description = "True once the owner has put Twenty's host behind Cloudflare Access (@figentra.com and @academorix.com only; apps/docs/src/internal/runbooks/gcp-twenty.md section 2). CTO ruling 1: Twenty is public ONLY behind Access, so twenty_public_access = true needs it."
   type        = bool
   default     = false
   validation {
     condition     = var.twenty_behind_cloudflare_access || var.twenty_public_access != true
-    error_message = "twenty_public_access = true needs twenty_behind_cloudflare_access = true: Twenty is public only behind Cloudflare Access (docs/runbooks/gcp-twenty.md section 2)."
+    error_message = "twenty_public_access = true needs twenty_behind_cloudflare_access = true: Twenty is public only behind Cloudflare Access (apps/docs/src/internal/runbooks/gcp-twenty.md section 2)."
   }
 }
 
 variable "twenty_setup_window" {
-  description = "True only while a named admin makes Twenty's first account (docs/runbooks/gcp-twenty.md section 2): sign-up open (IS_SIGN_UP_DISABLED=false), reached through the load balancer behind the admin-only Access application (named admins, MFA, 1h; CTO 27 Nov). Allowed only with twenty_public_access and twenty_behind_cloudflare_access both true; set back to false once the first workspace exists, which closes sign-up."
+  description = "True only while a named admin makes Twenty's first account (apps/docs/src/internal/runbooks/gcp-twenty.md section 2): sign-up open (IS_SIGN_UP_DISABLED=false), reached through the load balancer behind the admin-only Access application (named admins, MFA, 1h; CTO 27 Nov). Allowed only with twenty_public_access and twenty_behind_cloudflare_access both true; set back to false once the first workspace exists, which closes sign-up."
   type        = bool
   default     = false
   validation {
     condition     = !var.twenty_setup_window || (var.twenty_public_access == true && var.twenty_behind_cloudflare_access)
-    error_message = "twenty_setup_window needs twenty_public_access = true and twenty_behind_cloudflare_access = true: sign-up is open only behind the admin-only Access application (docs/runbooks/gcp-twenty.md section 2)."
+    error_message = "twenty_setup_window needs twenty_public_access = true and twenty_behind_cloudflare_access = true: sign-up is open only behind the admin-only Access application (apps/docs/src/internal/runbooks/gcp-twenty.md section 2)."
   }
 }
 
 variable "twenty_logic_function_type" {
-  description = "Twenty's LOGIC_FUNCTION_TYPE. LOCAL (CTO ruling 4, ACA-2122 17 Nov demo findings): workflow code steps on, as the tax pack needs; accepted by CTO ruling 2 (27 Nov) while only staff write functions, a risk to revisit before any customer-written function (docs/runbooks/gcp-twenty.md section 3). DISABLED turns them off. Never LAMBDA (an outside processor)."
+  description = "Twenty's LOGIC_FUNCTION_TYPE. LOCAL (CTO ruling 4, ACA-2122 17 Nov demo findings): workflow code steps on, as the tax pack needs; accepted by CTO ruling 2 (27 Nov) while only staff write functions, a risk to revisit before any customer-written function (apps/docs/src/internal/runbooks/gcp-twenty.md section 3). DISABLED turns them off. Never LAMBDA (an outside processor)."
   type        = string
   default     = "LOCAL"
 }
@@ -151,12 +151,12 @@ variable "redis_tier" {
 }
 
 variable "db_ownership_done" {
-  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in docs/runbooks/gcp-infra.md section 13.6 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it."
+  description = "Production only (CTO ruling 4, 27 Nov): true once the owner has run the SQL step in apps/docs/src/internal/runbooks/gcp-infra.md section 13.6 on the shared instance (each app's IAM user owns its own database only, the extensions made by postgres, no app user in cloudsqlsuperuser). Production serves no app before it."
   type        = bool
   default     = false
   validation {
     condition     = var.db_ownership_done || length([for app, on in var.serve : app if on]) == 0
-    error_message = "production serves no app before the database ownership step (CTO ruling 4): run the SQL in docs/runbooks/gcp-infra.md section 13.6, check it, then set db_ownership_done = true in envs/production.tfvars."
+    error_message = "production serves no app before the database ownership step (CTO ruling 4): run the SQL in apps/docs/src/internal/runbooks/gcp-infra.md section 13.6, check it, then set db_ownership_done = true in envs/production.tfvars."
   }
 }
 
@@ -223,7 +223,7 @@ variable "run_ingress" {
   }
   validation {
     condition     = var.run_ingress == "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER" || (length([for app, on in var.serve : app if on]) == 0 && !var.public_ingestion && var.chatwoot_public_access != true && var.twenty_public_access != true)
-    error_message = "an app serves or is public only with run_ingress = \"INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER\" (CTO 27 Nov: *.run.app closed, the load balancer behind Cloudflare is the only way in; docs/runbooks/figentra-ops-cloudflare-access.md section 5)."
+    error_message = "an app serves or is public only with run_ingress = \"INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER\" (CTO 27 Nov: *.run.app closed, the load balancer behind Cloudflare is the only way in; apps/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md section 5)."
   }
 }
 
@@ -238,7 +238,7 @@ variable "load_balancer_enabled" {
 }
 
 variable "cloudflare_ip_ranges" {
-  description = "Cloudflare's published edge ranges, the ONLY sources Cloud Armor admits (CTO 27 Nov). Copied by hand from https://www.cloudflare.com/ips/ (the lists https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6), never fetched at plan time; a change is a reviewed pull request (docs/runbooks/figentra-ops-cloudflare-access.md section 5). No default: written in the tfvars."
+  description = "Cloudflare's published edge ranges, the ONLY sources Cloud Armor admits (CTO 27 Nov). Copied by hand from https://www.cloudflare.com/ips/ (the lists https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6), never fetched at plan time; a change is a reviewed pull request (apps/docs/src/internal/runbooks/figentra-ops-cloudflare-access.md section 5). No default: written in the tfvars."
   type        = list(string)
   validation {
     condition     = alltrue([for r in var.cloudflare_ip_ranges : can(cidrhost(r, 0)) && r != "0.0.0.0/0" && r != "::/0"])

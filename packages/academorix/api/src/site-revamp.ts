@@ -234,7 +234,7 @@ export interface SiteRevampApi {
   widgetUsage(days: 7 | 30): Promise<WidgetUsageWire>;
 
   // connecting a WordPress plugin or a Shopify app (boards EmbedWordPress / EmbedShopify,
-  // `site-widget-connect.ts`, docs/integrations/CONNECT-CONTRACT.md): the approval page and Disconnect
+  // `site-widget-connect.ts`, apps/docs/src/internal/integrations/CONNECT-CONTRACT.md): the approval page and Disconnect
   /** What the approval page asks before Allow (read-only; the code in the address is the capability). */
   previewWidgetConnect(code: string): Promise<WidgetConnectPreviewWire>;
   /** Allow: a new key whose allowed site is the shop's address (or the shop's existing connection). */

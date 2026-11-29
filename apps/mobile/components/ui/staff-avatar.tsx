@@ -10,7 +10,7 @@ import { Avatar, type AvatarProps, type FaceSize } from "./avatar";
 /**
  * A person shown in a staff role (coach on a session or team, the staff member who released a
  * child, a staff reader in the access log, a roll-call recipient): their approved official photo
- * in this academy, with the verified mark, else their character (docs/standards/ui.md "Avatars" ›
+ * in this academy, with the verified mark, else their character (apps/docs/src/internal/standards/ui.md "Avatars" ›
  * "Staff official photos").
  *
  * - Guardians and athletes never get a photo (`staffPhotoShownFor`): no request is made and the
@@ -75,7 +75,7 @@ export type FaceProps = Omit<
 };
 
 /**
- * One call for the right face (docs/standards/ui.md "J PersonAvatar"), in the kit's four sizes.
+ * One call for the right face (apps/docs/src/internal/standards/ui.md "J PersonAvatar"), in the kit's four sizes.
  * Every kind is a person, so every kind is `PersonAvatar`: never initials (CTO, 27 Nov).
  * - `staff`: the approved official photo, round, with the verified mark; else their cast character.
  * - `athlete`: their ready-made library character (`avatar.character`, or the `character` prop for

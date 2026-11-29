@@ -2,7 +2,7 @@
 // Purpose: absence streak function, part of the attendance module.
 // Boundary: what absence-streak.function declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 /*
  * Consecutive unexcused absences (2.61). Pure: the caller loads the team's confirmed registers
  * (newest first, up to and including the one just confirmed) and their marks.

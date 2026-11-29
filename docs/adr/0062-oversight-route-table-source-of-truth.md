@@ -5,7 +5,7 @@
 - Deciders: owner (contract first, demo then backend: 14 and 16 Nov); Claude (design)
 - Builds on: ADR 0018 (generated hooks), ADR 0019 (`defineEndpoint` and `services/endpoints.json`)
 - Related: ADR 0060 (the package), ADR 0063 (wire protocol), ADR 0066 (service plan); the platform-foundations
-  plan (`docs/plans/platform-foundations-2026-11-16.md`, rows F1 and F13) proposes ADR 0050, which would change
+  plan (`cbc6fc6270:docs/plans/platform-foundations-2026-11-16.md`, rows F1 and F13) proposes ADR 0050, which would change
   how ADR 0018 and 0019 stand; this record follows whatever 0050 decides about the catalogue
 
 ## Context
@@ -27,8 +27,8 @@ who, step-up or governed writes.
    `OVERSIGHT_READ_EXCEPTIONS` with its reason. Today: 353 calls, 186 writes (307 owned by `oversight`, 44 by `identity`, 2 by `tenancy`).
 2. **Everything else is generated or checked from it** (`pnpm --filter @academorix/oversight-api gen:spec`,
    `gen:spec:check`):
-   - the route tables and the contents table in `docs/specs/oversight-api.md` (between `gen:routes` markers);
-   - `docs/specs/oversight-api.openapi.json` (OpenAPI 3.1, one operation per call, `x-oversight` for level,
+   - the route tables and the contents table in `apps/docs/src/internal/specs/oversight-api.md` (between `gen:routes` markers);
+   - `apps/docs/src/internal/specs/oversight-api.openapi.json` (OpenAPI 3.1, one operation per call, `x-oversight` for level,
      who, step-up, idempotent, async, governed);
    - `src/http/schemas.generated.json` (JSON Schema 2020-12 of every input and output, from the TypeScript
      types through the compiler API);

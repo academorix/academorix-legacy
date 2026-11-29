@@ -1,5 +1,5 @@
 #!/bin/bash
-# Device QA on an iOS simulator (ACA-75, CTO decision 26 Nov; runbook docs/runbooks/mobile-release.md
+# Device QA on an iOS simulator (ACA-75, CTO decision 26 Nov; runbook apps/docs/src/internal/runbooks/mobile-release.md
 # §4d). The automated pass that replaces the device-QA gate:
 #   1. every persona (family, coach, athlete, front desk) signed in by Maestro, then every tab
 #      screenshotted and put through XCUITest performAccessibilityAudit (device-qa/ios), at the

@@ -1,5 +1,5 @@
 /*
- * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9), the pure rules:
+ * Scheduled AI workflows (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 9), the pure rules:
  * which workflows exist, their flags, the period a run belongs to (the idempotency key), who may
  * receive one, and the notification copy. No database, no Encore.
  *

@@ -36,7 +36,7 @@ Webhooks signing, retries with backoff and the delivery log with replay.
 - Written by hand: `createEndpoint` and `rotateSecret` (`signing.ts`: the signing secret is made and sealed inside the
   replay and answered once, outside it, so the stored answer never holds it: a generated wrapper has no step after the
   replay) and the internal cron endpoint (`retention.ts`). The four subscriptions stay in `dispatch.ts` on purpose:
-  `docs/api/events.json` reads each owner's `from...` mapper out of the `Subscription` call. `events.ts`, `jobs.ts` and
+  `apps/docs/src/internal/api/events.json` reads each owner's `from...` mapper out of the `Subscription` call. `events.ts`, `jobs.ts` and
   `secrets.ts` are not generated.
 - The permission is checked at the academy **root** (`academyRoot` in `handlers.ts`, named as every permission's
   `scope`), never "anywhere the caller holds it". Do not change a permission to `scope: null`. `order.test.ts` pins

@@ -3,7 +3,7 @@
 // Purpose: writes one README.md per module of a moved service (what it is for, what it holds, its endpoints and their permission keys, the personal-data rows it holds), from the reviewed module map and the files themselves.
 // Boundary: writes only src/modules/<module>/README.md of the service it is given; every fact comes from the map, the service's AGENTS.md PII table or the per-action files, never from guessing; a service on the carve-out list is refused.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 3: a module README says what the module is for, its PII and its permissions)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 3: a module README says what the module is for, its PII and its permissions)
 //
 //   node packages/academorix/cli/bin/academorix.mjs units readmes platform/wallet [--dry]
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -70,7 +70,7 @@ function readme(service, module, info, endpoints, counts, pii) {
     `Purpose: what the ${module} module of ${service} is for, what it holds, its endpoints and permissions, and the personal data it touches.`,
     "Boundary: generated from the reviewed module map and the module's files by packages/academorix/cli/src/scripts/structure/module-readmes.script.mjs; change the map or the code, then run it again.",
     "Runtime: none (documentation read by agents and reviewers).",
-    "Governing contract: docs/plans/member-standard-2026-11.md (section 3).",
+    "Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 3).",
     "-->",
     "",
     `# ${module}`,
@@ -123,7 +123,7 @@ function main(service, dry) {
   if (!existsSync(modulesDir)) throw new Error(`${service} has no src/modules yet`);
   const mapFile = join(
     repo,
-    "docs/plans/member-standard-maps",
+    "apps/docs/src/internal/standards/member-standard-maps",
     `${service.replace("/", "-")}.json`,
   );
   const map = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, "utf8")) : {};

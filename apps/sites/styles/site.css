@@ -320,7 +320,7 @@ nav a[aria-current="true"] {
   font-size: 0.875rem;
 }
 
-/* Cursors (docs/standards/ui.md §4). Links already show the hand; any other control does too, and
+/* Cursors (apps/docs/src/internal/standards/ui.md §4). Links already show the hand; any other control does too, and
    a disabled one never does. */
 :where(
   button,

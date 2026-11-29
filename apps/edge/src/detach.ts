@@ -5,7 +5,7 @@
 // wins over a Custom Domain on this zone (ACA-2032); if that precedence ever flipped, traffic would
 // skip the edge, including the Ops Access check and the edge proof. `packages/academorix/cli/src/scripts/deploy/edge-domain-check.script.mjs`
 // fails on every such host, except the ones listed here: staging hosts whose Custom Domain the owner
-// has not detached yet (runbook docs/runbooks/edge.md, "One host, one owner").
+// has not detached yet (runbook apps/docs/src/internal/runbooks/edge.md, "One host, one owner").
 //
 // Taking a host off this list needs, in ONE change: the app's `custom_domain` entry out of its
 // `wrangler.jsonc` and the host out of this list. The check also fails on a listed host that is no

@@ -2,7 +2,7 @@
 // Purpose: Subscribes to ocr-job-queued, reads the file bytes through platform/files, runs the engine adapter and the shared processExtraction check, and stores the fields or the failure reason on the job.
 // Boundary: what extract-job.listener declares and nothing the rest of the ocr module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import {
   canTransitionOcrJob,
   OCR_REVIEW_WINDOW_DAYS,

@@ -76,7 +76,7 @@ export function shade(hex: string, to: string, ok: (candidate: string) => boolea
  * A model of forced dark mode, for tests and for choosing colours that survive it: the client
  * flips the HSL lightness of a colour and keeps its hue and saturation. It matches what the
  * 2026-11-11 Zoho Mail report showed (white sheet to dark, white button label to dark, a
- * mid-tone button fill barely moved). It is a model, not a measured client: see docs/standards/EMAILS.md.
+ * mid-tone button fill barely moved). It is a model, not a measured client: see apps/docs/src/internal/standards/EMAILS.md.
  */
 export function forcedDark(hex: string): string {
   const [r, g, b] = parse(hex).map((v) => v / 255) as unknown as Rgb;

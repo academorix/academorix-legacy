@@ -2,14 +2,14 @@
 // Purpose: `academorix structure check`: the layout report (banned folders, wrong kind folder, missing unit files, tests outside __tests__).
 // Boundary: passes through to packages/academorix/cli/src/scripts/structure/repo-layout-check.script.mjs until the tools move into this CLI (ACA-2841 step 5).
 // Runtime: node
-// Governing contract: docs/standards/repo-layout.md section 9
+// Governing contract: apps/docs/src/internal/standards/repo-layout.md section 9
 import { defineCommand } from "../../core/define-command.function.mjs";
 import { runScript } from "../../core/run-script.function.mjs";
 
 export default defineCommand({
   group: "structure",
   name: "check",
-  summary: "report where tracked files drift from docs/standards/repo-layout.md",
+  summary: "report where tracked files drift from apps/docs/src/internal/standards/repo-layout.md",
   options: {
     json: { type: "boolean", summary: "print every finding as JSON" },
     strict: { type: "boolean", summary: "exit 1 on any finding" },

@@ -4,9 +4,9 @@
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
-- Builds on: ADR 0007 (AI engine, `ai.step`), `docs/standards/AI.md` §3–4, `docs/plans/ai-full-scope-2026-11-11.md`
-  §8 and §10, `docs/plans/ai-assistant-phases-2026-11-11.md` (C2, C17); numbers and worked examples in
-  `docs/plans/ai-credits-proposal.md` (draft for the owner)
+- Builds on: ADR 0007 (AI engine, `ai.step`), `apps/docs/src/internal/standards/AI.md` §3–4, `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md`
+  §8 and §10, `cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md` (C2, C17); numbers and worked examples in
+  `cbc6fc6270:docs/plans/ai-credits-proposal.md` (draft for the owner)
 
 ## Context
 
@@ -94,7 +94,7 @@ until credits are added; credits shown under every reply.
     shows credits and provider cost per academy. Numbers come from the ledger, never from model text.
 12. **Moving from per-question credits.** Top-up packs are re-sized in the new unit (proposed 500 /
     2,000 / 10,000 credits) and stay off sale until the owner sets their prices. Unexpired purchased
-    credits are converted once at the comparison figure in `docs/plans/ai-credits-proposal.md` §4.2
+    credits are converted once at the comparison figure in `cbc6fc6270:docs/plans/ai-credits-proposal.md` §4.2
     (about 2.5 new credits per old answer), subject to the owner's yes. The switch is one flag,
     `ai.credits.tokenPriced` (global, off until then). The numbers and worked examples live in that
     proposal; this ADR records the mechanism.

@@ -1,5 +1,5 @@
 /*
- * Model routing, the pure part (docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since
+ * Model routing, the pure part (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since
  * ACA-2616). The ENGINE decides which model a call runs on, never the product:
  *
  *   Bedrock      a call that carries an image runs on the vision tier (`ai.model.vision`, Kimi K2.5,

@@ -15,7 +15,7 @@ import {
 } from "../css-rules";
 
 /*
- * docs/plans/radius-and-field-unification.md 3.5: the role map is checked against the installed
+ * cbc6fc6270:docs/plans/radius-and-field-unification.md 3.5: the role map is checked against the installed
  * stylesheets. A HeroUI or Pro upgrade that adds a part which sets a corner stops here, not in a
  * review, and a selector that HeroUI removed stops here too.
  */

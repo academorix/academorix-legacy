@@ -154,7 +154,7 @@ which the free certificate covers. No Advanced Certificate is bought.
   `*.academorix.com/*`, so it wins; the edge host check probes
   `edge-check-sites-staging.academorix.com` and proves it (the edge header, below 500). The
   two-level route is retired: never owned again, handed back to `academorix-sites-staging` if it
-  still points at the edge, and deleted by the owner (`docs/runbooks/edge.md`).
+  still points at the edge, and deleted by the owner (`apps/docs/src/internal/runbooks/edge.md`).
 - **Reserved suffix.** A workspace slug ending in `-sites-staging` is refused (the `-staging`
   pattern of `RESERVED_WORKSPACE_SLUG_PATTERNS`, `packages/academorix/domain`), so a production
   academy host `<slug>.academorix.com` can never be a staging site host. The sites Worker's preview
@@ -215,7 +215,7 @@ secret `SitesRevalidateToken` = Worker secret `SITES_REVALIDATE_TOKEN`) and goes
 academy can repoint. The purge is best effort: a failure leaves the 60 s window as the fallback
 and never fails the publish.
 
-### 7. Amendment, 2026-11-12 — site document v2 and live data (plan `docs/plans/sites-builder-2026-11-12.md`)
+### 7. Amendment, 2026-11-12 — site document v2 and live data (plan `cbc6fc6270:docs/plans/sites-builder-2026-11-12.md`)
 
 Behind two flags (`sites.builder`, `sites.renderer`); an academy whose flags are off keeps exactly the behaviour
 above. (Written as "off in staging and production"; superseded 2026-11-16: the flags are on everywhere from day 1,
@@ -273,7 +273,7 @@ them is ADR 0050 section 2; this section is the same text kept beside the policy
   "all personal data stays in the UAE" for the public site. It is limited to a visitor who opens a form,
   carries no form content, and is recorded in the AGENTS.md PII row of the website booking forms. Open for
   the owner: confirm the exception, and add Cloudflare Turnstile to the processor and residency lists of
-  the DPIAs under `docs/policies`.
+  the DPIAs under `apps/docs/src/internal/policies`.
 - **Widget frames (`/~embed/<widget>`) and the editor's preview.** Both answer with `frame-ancestors` for
   one origin instead of `'none'`: a widget frame for the embedding page's origin only when the key's allowed
   sites list it (read by the Worker from `GET /sites/widget-access`, sent with the visitor's address and the
@@ -312,7 +312,7 @@ them is ADR 0050 section 2; this section is the same text kept beside the policy
 ### 10. Amendment, 2026-11-26 — the form bot check is a setting; Turnstile is an opt-in residency exception (SITE-T35, ACA-1059)
 
 CTO decision under the owner's "apply all recommendations" (26 Nov). It replaces the plan's
-"Turnstile from day one" (`docs/plans/sites-builder-2026-11-12.md` §9.1, R6): a website form no
+"Turnstile from day one" (`cbc6fc6270:docs/plans/sites-builder-2026-11-12.md` §9.1, R6): a website form no
 longer sends every visitor to Cloudflare by default.
 
 - **The setting.** `sites.forms.botCheck` (platform and tenant scopes; the academy edits it with
@@ -350,7 +350,7 @@ longer sends every visitor to Cloudflare by default.
   (`botCheckMode`, `siteBotCheck`), so an outage or a bad value never sends a visitor's data to a third party.
 - **Records.** The check is `services/platform/forms/bot-check.ts` (reason codes only; nothing it
   sees is logged or stored besides the used nonce, for 2 h). The assessment, the transfer note and
-  the notice text are `docs/policies/dpia-sites-forms-bot-check.md`. Cloudflare is already a listed
+  the notice text are `apps/docs/src/internal/policies/dpia-sites-forms-bot-check.md`. Cloudflare is already a listed
   sub-processor ("protection against attacks", "international networks") in the v1.0 privacy policy
   and DPA Annex C, so no legal version changes; the opt-in is recorded per academy by the setting's
   history (who and when).

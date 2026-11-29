@@ -8,7 +8,7 @@
 
 - Status: Superseded by ADR 0073 (2026-11-27); was Proposed. AWS GPU stack retired 27 Nov 2026; Vision runs on GCP
   (`infra/gcp-vision`). `infra/video-analysis` was removed (last tree: `18f4e7162d508ce687de79767ec025afab94588a`); the
-  owner's clean-up is in `docs/runbooks/video-worker.md`.
+  owner's clean-up is in `apps/docs/src/internal/runbooks/video-worker.md`.
 - Date: 2026-11-12 (revised 2026-11-13: safety review fixes, aligned with the platform app; renumbered
   from 0043, which `backlog/ai-phase4` uses for AI model routing, after the platform's 0044)
 - Deciders: the owner (pending); drafted by Claude
@@ -17,7 +17,7 @@
   processing may run in the EU or the US; storage stays in the UAE), AI-OWNER-DECISIONS item 4 (GPU
   budget US$150) and item 7 (Video Analytics allowance), ADR 0044 (platform infrastructure: the
   account bootstrap, the shared CDK conventions, the budgets stack and the production approval gate)
-- Runbook: `docs/runbooks/video-worker.md`
+- Runbook: `apps/docs/src/internal/runbooks/video-worker.md`
 
 ## Context
 
@@ -37,7 +37,7 @@
    ([AWS What's New](https://aws.amazon.com/about-aws/whats-new/2025/08/amazon-ec2-g6-now-available-middle-east-uae-region/)),
    G6e (L40S) since 5 Feb 2026
    ([AWS What's New](https://aws.amazon.com/about-aws/whats-new/2026/02/amazon-ec2-g6e-instances-uae-region)),
-   G5 (A10G) per the price list checked in `docs/plans/video-phase-research-2026-11-12.md` §6; there
+   G5 (A10G) per the price list checked in `cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md` §6; there
    is no G4dn. AWS Batch has endpoints in me-central-1
    ([AWS Batch endpoints](https://docs.aws.amazon.com/general/latest/gr/batch.html)). On-demand
    `g6.xlarge` (1× L4, 4 vCPU, 16 GiB) is US$0.988 an hour there (EC2 price list for me-central-1,

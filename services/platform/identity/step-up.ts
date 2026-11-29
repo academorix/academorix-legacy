@@ -23,7 +23,7 @@ import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
 
 /*
- * Step-up (docs/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
+ * Step-up (apps/docs/src/internal/policies/tenant-erasure.md, row 7.10): a signed-in member proves a second factor
  * again, and the session row's `secondFactorAt` is stamped. lib/step-up.ts then lets a
  * destructive action (closing the academy) through for a few minutes.
  *

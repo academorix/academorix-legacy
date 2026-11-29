@@ -17,7 +17,7 @@ import { db } from "./db";
  *   PATCH /identity/me/profile   idempotent; `preferredName: null` (or blank) clears it
  *   PATCH /identity/me/avatar    idempotent; `avatar: null` goes back to the default character
  *
- * The avatar is the member's character (docs/standards/ui.md, "Avatars"): a small object of
+ * The avatar is the member's character (apps/docs/src/internal/standards/ui.md, "Avatars"): a small object of
  * preset ids checked by `parseAvatarConfig(…, "member")` in `@academorix/domain` before the write
  * (members choose look, face, skin, hair and the adult parts; never an outfit, a background or
  * free text). Read back on `GET /identity/me` as `user.avatar`. The first set's face id

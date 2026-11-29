@@ -45,7 +45,7 @@ CSV export (audited), saved reports, and scheduled e-mail digests (a cron that e
   audit: { recorders: ["recordAudit", "recordSystemAudit"] },
   erasure: {
     mode: "standard",
-    summary: `reports' part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `reports' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — report definitions, run results and analytics snapshots are
 operational / personal data. \`requested\` / \`cancelled\` change nothing. Idempotent: a
 redelivery deletes zero rows.`,

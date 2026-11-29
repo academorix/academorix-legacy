@@ -5,7 +5,7 @@ import { Notice } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";
 
 /*
- * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum; docs/standards/ui.md "Processing
+ * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum; apps/docs/src/internal/standards/ui.md "Processing
  * location"): the disclosure every console surface shows beside every video analysis output (match
  * review, highlight reels, skills scores, trial-day results), when the server says the result came
  * from the GPU job in the EU (or its US fallback). The place is the server's `processedIn` (or

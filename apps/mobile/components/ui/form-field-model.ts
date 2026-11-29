@@ -3,7 +3,7 @@
  * tested without rendering. No React, no native imports (the left-to-right style arrives already
  * resolved from `LTR_INPUT`, so this file stays plain).
  *
- * What the rules protect (docs/standards/ui.md): a message is shown as words under the field (colour
+ * What the rules protect (apps/docs/src/internal/standards/ui.md): a message is shown as words under the field (colour
  * is never the only signal: the invalid border always comes with a `FieldError` text where the screen
  * has one); the screen reader reads the label the screen gave it and nothing more; the piece never
  * invents input behaviour, so the keyboard props of a `kind` are exactly what the sign-in, phone and

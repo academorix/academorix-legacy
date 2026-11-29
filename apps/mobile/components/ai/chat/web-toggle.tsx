@@ -7,8 +7,8 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * "Search the web" above the assistant sheet's composer (docs/plans/ai-assistant-phases-2026-11-11.md
- * item 11; docs/standards/ui.md "Assistant answers"). Shown only while the server says
+ * "Search the web" above the assistant sheet's composer (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
+ * item 11; apps/docs/src/internal/standards/ui.md "Assistant answers"). Shown only while the server says
  * `features.webSearch`; the server decides again on every question. While on, the next question
  * goes alone to the web search (nothing from the screen or the chat, nothing saved). On / off is
  * the button's selected state, a tick instead of the globe, and the variant — never colour alone.

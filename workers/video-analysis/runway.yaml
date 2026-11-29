@@ -52,6 +52,6 @@ legacy:
 notes:
   - It is Python and not a pnpm workspace member.
   - video-worker.yml runs on pull requests into main and pushes to main only, not integrate/**. It runs the tests and nothing else.
-  - "Retired 27 Nov 2026: the AWS Batch GPU stack (AcademorixVideoWorker-<stage>, AcademorixVideoCi, ECR academorix-video-worker-<stage>) and its deploy jobs. The pre-removal commit and the owner's clean-up command are in docs/runbooks/video-worker.md."
+  - "Retired 27 Nov 2026: the AWS Batch GPU stack (AcademorixVideoWorker-<stage>, AcademorixVideoCi, ECR academorix-video-worker-<stage>) and its deploy jobs. The pre-removal commit and the owner's clean-up command are in apps/docs/src/internal/runbooks/video-worker.md."
   - The runner stays fake (video.analysis.runner) until an operator sets it; nothing here switches it on.
   - "Video is stored in Qatar (Doha), in the backend's private GCS video store (GCP me-central1, ADR 0073), and processed there or, with the owner's assessments, on the EU GPU job; the worker only gets signed URLs, never bucket credentials. The AWS Batch path (ADR 0045) is history."

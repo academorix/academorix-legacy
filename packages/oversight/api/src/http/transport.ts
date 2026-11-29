@@ -1,6 +1,6 @@
 /*
  * The HTTP transport of the Oversight adapter: one place that knows how a request travels
- * (docs/specs/oversight-api.md section 7, "Wire protocol") and nothing about any call. The adapter
+ * (apps/docs/src/internal/specs/oversight-api.md section 7, "Wire protocol") and nothing about any call. The adapter
  * (`adapter.ts`) turns a call into a `TransportRequest` from the route table; this file sends it.
  *
  * What it does, for every call:

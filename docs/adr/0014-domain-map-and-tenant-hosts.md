@@ -106,7 +106,7 @@ revisited only with data residency (row 20.35).
 
 - Worker routes and custom domains of our own hosts: `wrangler` config in each app (reviewed in PRs).
 - DNS records of `academorix.com`: changed through the Cloudflare API (MCP or dashboard) only after the
-  owner approves the exact records; recorded in `docs/runbooks/domains.md`.
+  owner approves the exact records; recorded in `apps/docs/src/internal/runbooks/domains.md`.
 - Tenant custom hostnames: by the backend at runtime, never by hand.
 
 ### 9. Security headers on every host

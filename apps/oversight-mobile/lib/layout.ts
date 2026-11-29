@@ -2,7 +2,7 @@
  * Tablet panes (OM-M4). The layout keys on the window's WIDTH, never on the device type: an iPad in
  * Slide Over or a narrow Split View is as narrow as a phone and gets the phone layout; a phone in
  * landscape or an unfolded foldable may be wide enough for two panes. The width classes are the
- * ones of `docs/standards/ui.md` 5g.2 and `apps/mobile/lib/layout.ts`:
+ * ones of `apps/docs/src/internal/standards/ui.md` 5g.2 and `apps/mobile/lib/layout.ts`:
  *
  *   compact   width < 600        one pane: a list, and a pushed screen for the record
  *   medium    600 <= width < 900 two panes: the list and the record side by side

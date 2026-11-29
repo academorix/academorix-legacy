@@ -1,5 +1,5 @@
 /*
- * @academorix/console-kit: the product-neutral console parts (docs/standards/ui.md §2). One part per
+ * @academorix/console-kit: the product-neutral console parts (apps/docs/src/internal/standards/ui.md §2). One part per
  * file; the apps import from here, and the console keeps a re-export at each part's old path.
  */
 export {

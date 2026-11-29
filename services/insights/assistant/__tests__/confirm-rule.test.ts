@@ -13,7 +13,7 @@ import {
 } from "../confirm-rule";
 
 /*
- * Write confirmations (confirm-rule.ts; docs/plans/ai-assistant-phases-2026-11-11.md §2.5): a
+ * Write confirmations (confirm-rule.ts; cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.5): a
  * token is bound to the person's channel, tool, exact arguments, resolved write and (chat) the
  * question and tool call; it expires after 15 minutes; and every write re-checks it before it
  * runs. The cache round trip (single use: deleted on success) is confirmations.ts, tested in the

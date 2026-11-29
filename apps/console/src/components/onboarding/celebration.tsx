@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { burstSeenKey, confettiPieces, shouldBurst, SPEED_BAR_CLIP } from "./celebration-model";
 
 /*
- * The end of a journey (spec 045 glossary "Celebration", docs/standards/ui.md 5c): a lead (the
+ * The end of a journey (spec 045 glossary "Celebration", apps/docs/src/internal/standards/ui.md 5c): a lead (the
  * academy's logo and name), the brand kit's pennant, a summary of what was set and the way on. One
  * confetti burst when the run completed in this session (`burst`), never on a revisit; reduced
  * motion shows the pennant still with a static tick. Focus lands on the title, like every step.

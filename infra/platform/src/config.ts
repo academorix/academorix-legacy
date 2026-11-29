@@ -4,7 +4,7 @@
  * passed at deploy time (CI reads it from Infisical `/ci`), never committed.
  *
  * Names are a contract: the workflow (`.github/workflows/infra-platform.yml`), the runbook
- * (`docs/runbooks/infra-platform.md`) and the app (`services/platform/files/scan.ts`) use them.
+ * (`apps/docs/src/internal/runbooks/infra-platform.md`) and the app (`services/platform/files/scan.ts`) use them.
  * Change them together.
  */
 

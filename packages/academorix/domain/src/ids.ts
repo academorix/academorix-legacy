@@ -294,7 +294,7 @@ export const ID_PREFIX = {
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */
   aiCall: "aic",
-  /** Assistant (docs/standards/AI.md §2.10): one AI draft and its output-check results. */
+  /** Assistant (apps/docs/src/internal/standards/AI.md §2.10): one AI draft and its output-check results. */
   aiDraft: "aid",
   /** Assistant: one verdict on an AI draft (useful / wrong / not needed / tone). */
   aiFeedback: "aif",
@@ -411,7 +411,7 @@ export const ID_PREFIX = {
   apiKey: "apk",
   /** Tenancy: a custom domain an academy points at its site / console. */
   customDomain: "cdo",
-  // --- sign-in by realm (docs/plans/signin-by-realm-2026-11-16.md) ---
+  // --- sign-in by realm (cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md) ---
   /** Tenancy: an Oversight authority (a realm, not a tenant: it holds no academy data). */
   authority: "aut",
   /** Identity: an invitation for an official to join an authority. */

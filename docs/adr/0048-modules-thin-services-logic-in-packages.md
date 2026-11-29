@@ -1,15 +1,15 @@
 # 0048 — Modules: thin services, logic in packages
 
 - Status: Proposed (owner direction 2026-11-15). No code moves before Oryx is live; the stages are in
-  `docs/plans/modules-and-addons-plan.md`.
+  `cbc6fc6270:docs/plans/modules-and-addons-plan.md`.
 - See: amended by ADR 0051 (EntityManager as the port; the endpoint declaration), 2026-11-16
 - Date: 2026-11-15
 - Deciders: the owner (direction); Claude (design)
 - Builds on: ADR 0010 as amended on 2026-10-14 (structure v2), ADR 0026 (shared platform packages)
 - Amends: ADR 0010 decision 2 (where one service's pure logic lives), decision 3 (how `@academorix/domain`
   splits) and the amendment's rule that services keep their layout until `figentra encore compose` ships
-- Related: ADR 0047 (apps), ADR 0049 (add-on boundary), `docs/standards/modules.md`,
-  `docs/standards/package.md`, `docs/standards/repository.md`, `docs/plans/structure-v2.md`
+- Related: ADR 0047 (apps), ADR 0049 (add-on boundary), `apps/docs/src/internal/standards/modules.md`,
+  `apps/docs/src/internal/standards/package.md`, `apps/docs/src/internal/standards/repository.md`, `cbc6fc6270:docs/plans/structure-v2.md`
 
 ## Context
 
@@ -39,8 +39,8 @@ What the worktree holds on 2026-11-15:
   amendment of the same day replaced that end state with "one package per domain under
   `packages/academorix/<domain>`, holding the service logic and a `figentra.yaml`", generated into services
   by `figentra encore compose` (structure v2 Wave C, `REMAINING-TASKS.md` row 14.23, open, waiting on
-  compose). `docs/standards/package.md` still shows the `domain-<group>` table.
-- **Encore and workspace packages.** `docs/plans/structure-v2.md` records that Encore's parser ignores custom
+  compose). `apps/docs/src/internal/standards/package.md` still shows the `domain-<group>` table.
+- **Encore and workspace packages.** `cbc6fc6270:docs/plans/structure-v2.md` records that Encore's parser ignores custom
   export conditions and that an Encore Cloud build has no `dist/`. `services/tsconfig.json` therefore keeps
   path entries for Encore: a wildcard `@academorix/*` to `packages/figentra/*/src/index.ts` and
   `packages/academorix/*/src/index.ts`, plus one explicit entry per subpath a service uses
@@ -88,11 +88,11 @@ A module package holds:
 | `src/app/` | Use-cases written against **ports** (`ports.ts`: repositories, publisher, clock, other modules' contracts). No database, no Encore import | the module's own service only, through the `./node` export |
 | `src/testing/` | Fakes for the ports, builders, fixtures | tests, through `./testing` |
 
-Exports follow `docs/standards/repository.md`: `.` (contracts and pure rules, safe for the console and the
+Exports follow `apps/docs/src/internal/standards/repository.md`: `.` (contracts and pure rules, safe for the console and the
 mobile app), `./node` (use-cases, server only) and `./testing`. An app never imports `./node`.
 
 Module packages are product packages: they live under `packages/academorix/`, are never published, and
-follow `docs/standards/package.md` otherwise.
+follow `apps/docs/src/internal/standards/package.md` otherwise.
 
 ### 2. What must stay in the service
 
@@ -103,7 +103,7 @@ at module top level, and never in a package:
   `api.streamOut(...)` and the like, with path, method, `auth`, `expose`, `sensitive` and tags.
 - Databases and their `migrations/` folder (`SQLDatabase`), with every RLS policy.
 - Topics and subscriptions (`Topic`, `Subscription`) in `events.ts`, with the payload interface and its
-  literal `version` beside the topic (`docs/standards/event-versioning.md` checks that file).
+  literal `version` beside the topic (`apps/docs/src/internal/standards/event-versioning.md` checks that file).
 - Cron jobs (`CronJob`).
 - Secrets (`secret("Name")`), read only through `readAppSecret()` (AGENTS.md rule 8).
 - Cache keyspaces, object-storage buckets and the auth handler (to confirm against the Encore version in
@@ -122,7 +122,7 @@ use-case, map the result to the wire type and failures to `APIError`.
   Encore provides takes it as a port.
 - A service imports its own module's `./node`. It reads another domain only through that domain's service
   (an endpoint or a topic) or the other module's `.` export. It never imports another service's files, as
-  today (`docs/standards/backend-events.md`: "a subscriber imports only the `Topic` from the owner's
+  today (`apps/docs/src/internal/standards/backend-events.md`: "a subscriber imports only the `Topic` from the owner's
   `events.ts`").
 - Apps import `.` only.
 - Add-on modules have stricter rules (ADR 0049).
@@ -146,7 +146,7 @@ use-case, map the result to the wire type and failures to `APIError`.
   the shape compose would generate, so the two do not conflict. Decision 6's `api/`, `domain/`, `data/` and
   `module.ts` layout stays unadopted.
 
-`docs/standards/package.md` is not edited by this record; its `domain-<group>` rows and "Services (target
+`apps/docs/src/internal/standards/package.md` is not edited by this record; its `domain-<group>` rows and "Services (target
 layout)" section are stale against the amendment and this record, and are corrected when stage 3 starts.
 
 **ADR 0026: builds on it, changes nothing in it.** Modules are product-scope packages, which 0026 says are
@@ -180,7 +180,7 @@ pattern for the family.
 ## Risks
 
 1. **Encore's parser and workspace packages.** The parser follows `tsconfig` paths, not export conditions,
-   and Encore Cloud builds have no `dist/` (`docs/plans/structure-v2.md`). Every module and every subpath a
+   and Encore Cloud builds have no `dist/` (`cbc6fc6270:docs/plans/structure-v2.md`). Every module and every subpath a
    service imports (`./node`) must resolve through `services/tsconfig.json`. An unmapped import stays
    external and `encore run` then loads an unbuilt `dist/`: that failure is on record in the tsconfig
    comment. Whether Encore's resolver accepts a path pattern with the `*` in the middle

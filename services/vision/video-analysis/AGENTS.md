@@ -1,7 +1,7 @@
 # video-analysis — agent notes
 
 Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the ADR, ADR 0042 and
-`docs/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
+`apps/docs/src/internal/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
 
 - **Behind flags, on in staging, off in production until a real runner exists.** `video.analysis` (tenant): off → every endpoint is `not_found`
   and no workflow starts. `video.analysis.runner` (text, global default with a one-academy override
@@ -11,7 +11,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 - **One runner flag per kind of work** (ADR 0073, `runner-choice.ts`): `video.analysis.runner` (matches),
   `video.highlights.runner` (reels and clips), `video.skills.runner` (skills clips), `video.trialDay.runner`
   (trial day analysis and clips); `"fake"` everywhere by default. **The pilot (ACA-2506,
-  `docs/runbooks/vision-pilot.md`):** a Platform Operator may override a runner flag (and
+  `apps/docs/src/internal/runbooks/vision-pilot.md`):** a Platform Operator may override a runner flag (and
   `video.analysis`) for ONE academy (tenant layer, never per member); the privacy and GPU switches stay
   global only, so an academy override can choose `"cloudrun"` but never turn the GPU on
   (`gpuOverrideRefusal`; `pilot-cpu-doha.test.ts`). `"cloudrun"` (the CPU Cloud Run job in

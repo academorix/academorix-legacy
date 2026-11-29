@@ -32,7 +32,7 @@ export const PROVIDER_SECRET: Record<AiProvider, string> = {
   anthropic: "AnthropicApiKey",
 };
 
-/** Drafting model per provider (docs/standards/AI.md §2.7). Bedrock: GLM-5, the only model it may run. */
+/** Drafting model per provider (apps/docs/src/internal/standards/AI.md §2.7). Bedrock: GLM-5, the only model it may run. */
 export const MODEL_ID: Record<AiProvider, string> = {
   bedrock: BEDROCK_MODEL,
   anthropic: "claude-sonnet-5-5",

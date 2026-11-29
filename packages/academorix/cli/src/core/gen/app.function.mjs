@@ -1,4 +1,4 @@
-// The app declaration (G24; row 14.22, docs/plans/define-app.md "Manifest additions" 2 and 5):
+// The app declaration (G24; row 14.22, cbc6fc6270:docs/plans/define-app.md "Manifest additions" 2 and 5):
 // `services/app.declaration.ts` holds `export const declaration = defineApp({ presets: {...} })`, the
 // service defaults a `service.declaration.ts` takes by naming `preset: "<name>"`. Like a service
 // declaration it is READ with the TypeScript parser and never run: only literals.

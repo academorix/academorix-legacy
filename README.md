@@ -13,7 +13,8 @@ Read [`AGENTS.md`](AGENTS.md) (the rules every change follows) first; open work 
 | `workers/`            | `video-analysis`, the batch worker for match video                                                                                                             |
 | `packages/academorix` | product packages: `api` (the contract and typed client), `domain`, `brand`, `emails`, `footbar`, `oversight-api`, `venue`                                       |
 | `packages/figentra`   | generic packages: `db`, `iam`, `audit`, `identity`, `tenancy`, `settings`, `theming` and others                                                                |
-| `docs/`               | standards (`docs/standards/ui.md`, `docs/standards/repository-preset.md`), ADRs, specs, plans, runbooks                                                        |
+| `docs/adr/` | the architecture decision records, cited by path from code, AGENTS.md files and Linear |
+| `apps/docs/src/internal/` | internal documents, never built into the Help Centre: standards (`apps/docs/src/internal/standards/ui.md`, `apps/docs/src/internal/standards/repository-preset.md`), specs, runbooks, policies                                                        |
 | `tools/`, `ci/`       | scripts, bots and the CI pipeline                                                                                                                              |
 | `infra/`, `tests/`    | infrastructure code; end-to-end tests                                                                                                                          |
 

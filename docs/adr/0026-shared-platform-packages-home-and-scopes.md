@@ -4,7 +4,7 @@
 - Superseded by: ADR 0052, 2026-11-16
 - Date: 2026-10-17
 - Deciders: the owner; architecture-guardian review
-- Plan: [`docs/plans/platform-packages-plan.md`](../plans/platform-packages-plan.md)
+- Plan: `cbc6fc6270:docs/plans/platform-packages-plan.md`
 - Related: ADR 0010 (package and service structure), ADR 0018/0019 (generator, endpoint registry), ADR 0025
   (desktop kit, amended here), Legal OS ADR 0002 (copied packages), figentra/platform ADR 0002 and HUM-O23 (registry)
 

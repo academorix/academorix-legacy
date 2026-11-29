@@ -48,7 +48,7 @@
   "routes": [],
   "env": {
     // The demo address. A Worker Custom Domain, as `ops.` and `app.` are: Cloudflare creates the
-    // DNS record and the certificate on the first deploy (docs/runbooks/domains.md §1b). Fixture
+    // DNS record and the certificate on the first deploy (apps/docs/src/internal/runbooks/domains.md §1b). Fixture
     // data only: the proxy and the sign-in routes answer 503 here (no API_ORIGIN).
     "demo": {
       "name": "academorix-oversight-demo",

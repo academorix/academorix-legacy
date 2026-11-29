@@ -1,6 +1,6 @@
 # @academorix/workflows
 
-Durable workflows on Encore (BL 14.15, design: `docs/plans/workflows.md`). A **library**, not a service:
+Durable workflows on Encore (BL 14.15, design: `cbc6fc6270:docs/plans/workflows.md`). A **library**, not a service:
 each service keeps its runs in its own database and declares its Encore primitives literally.
 
 ```ts

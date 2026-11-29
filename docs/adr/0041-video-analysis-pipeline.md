@@ -11,10 +11,10 @@
 - Status: Proposed
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
-- Builds on: `docs/plans/ai-full-scope-2026-11-11.md` §9 (phase 5), ADR 0007 (AI engine), ADR 0016
+- Builds on: `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` §9 (phase 5), ADR 0007 (AI engine), ADR 0016
   (durable workflows), ADR 0038 (credits ledger), ADR 0042 (detector licence); ADR 0034 (community
   video on Cloudflare Stream, on the community branch) for playback;
-  `docs/plans/video-phase-research-2026-11-12.md` (vendors, licences, UAE services, cost per match minute)
+  `cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md` (vendors, licences, UAE services, cost per match minute)
 
 ## Context
 
@@ -70,7 +70,7 @@
    tracks are then unlinked from their identity.
 6. **Region (history; superseded by ADR 0073, see the note at the top).** As first decided: raw video,
    frames, clips and GPU jobs stay in me-central-1. AWS Batch and GPU instances
-   (`g5`, `g6`, `g6e`; no `g4dn`) are available there (`docs/plans/video-phase-research-2026-11-12.md`
+   (`g5`, `g6`, `g6e`; no `g4dn`) are available there (`cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md`
    §6); GPU work runs as AWS Batch jobs on EC2 GPUs. Derived stats live where the backend database
    lives (eu-west-1 today) and move with the backend.
 7. **Cost.** GPU seconds are metered per match into the credits ledger (ADR 0038) and shown as "per
@@ -182,4 +182,4 @@ Built by lane `video-day1`; nothing here is switched on or deployed.
   key is kept per match and file in the browser). The size cap stays 8 GB; 3 GB is the tested size.
 - **Coach notice.** The staff kinds `video_analysis_ready` and `video_analysis_failed` go to the
   coach who started the job (in-app and push, never text), kind-only copy, one per job and outcome.
-- Owner steps (bucket, lifecycle, CORS, IAM user, secrets, the two flags): `docs/runbooks/video-storage.md`.
+- Owner steps (bucket, lifecycle, CORS, IAM user, secrets, the two flags): `apps/docs/src/internal/runbooks/video-storage.md`.

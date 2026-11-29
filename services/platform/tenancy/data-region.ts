@@ -10,7 +10,7 @@ import { getOrm } from "./orm";
 
 /*
  * The caller's academy's data region (row 20.35), for the AI region rule: Academorix AI steps that
- * reach Claude are for US-region academies only (docs/policies/dpia-ai-agent-addendum.md §1a). The
+ * reach Claude are for US-region academies only (apps/docs/src/internal/policies/dpia-ai-agent-addendum.md §1a). The
  * tenant comes from the session, never from the request; an academy that cannot be read answers
  * "unknown", which every reader refuses. Today every academy is `uae` (the UAE environment; the old placeholder `primary` was rewritten to `uae`).
  */

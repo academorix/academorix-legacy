@@ -11,7 +11,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * settings' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete the
+ * settings' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * academy's values, history, secrets and data keys. `requested` / `cancelled` change nothing
  * here. Idempotent: a redelivery deletes zero rows. A person's own `user_values` survive (they
  * belong to the person, not the academy).

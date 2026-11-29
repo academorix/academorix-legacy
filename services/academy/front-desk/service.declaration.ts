@@ -60,7 +60,7 @@ as commerce orders, and the approvals inbox (a read model; decisions call the ow
   erasure: {
     mode: "standard",
     name: "front-desk",
-    summary: `front-desk's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `front-desk's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — the till, passes, visitors and approvals are operational /
 personal data. \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes
 zero rows.`,

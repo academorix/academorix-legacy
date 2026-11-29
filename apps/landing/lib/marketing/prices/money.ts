@@ -2,7 +2,7 @@
  * The ONE money function of the landing. Every price the site prints, in a component, a document, an
  * Open Graph frame, `llms.txt` or the facts page, comes from here: integer minor units in, the
  * currency's code and every decimal it is charged in out ("AED 249.00", "USD 70.00", "KWD 21.000"),
- * Latin digits on every language (docs/standards/ui.md 5g.9).
+ * Latin digits on every language (apps/docs/src/internal/standards/ui.md 5g.9).
  *
  * Why not `formatMoney` from `@academorix/domain` alone (AGENTS.md rule 3): it drops whole decimals
  * ("AED 249") and writes "$" for dollars; a price list keeps every decimal and the code. It cannot be

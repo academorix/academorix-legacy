@@ -1,5 +1,5 @@
 // Shared helpers for `runway.yaml` (the deploy description beside every deployable unit; plan
-// docs/plans/deploy-units-2026-11-16.md). Imported by check-runway.mjs and the deploy-plan collector.
+// cbc6fc6270:docs/plans/deploy-units-2026-11-16.md). Imported by check-runway.mjs and the deploy-plan collector.
 // Not run by hand: `import { loadUnits, matchesAny } from "./runway-lib.function.mjs"`.
 //
 //   - finding and parsing the files (git when possible, a directory walk otherwise);

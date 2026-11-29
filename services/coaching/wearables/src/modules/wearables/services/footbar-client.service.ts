@@ -2,7 +2,7 @@
 // Purpose: Seals and opens tokens at rest, holds the cross-instance refresh lock, builds the per-tenant token manager and API client, and keeps the weekly request meter.
 // Boundary: what footbar-client.service declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { WEEKLY_REQUEST_CAP } from "@academorix/domain";
 import {

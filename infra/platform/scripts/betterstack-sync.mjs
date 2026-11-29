@@ -61,7 +61,9 @@ async function main() {
   for (const u of unmanaged)
     console.log(`unmanaged ${u.name} ${u.url} (not in the config; left as it is)`);
   for (const h of heartbeatDrift(cfg, await list(token, "/heartbeats")))
-    console.log(`heartbeat ${h.name}: ${h.problem} (fix by hand, docs/runbooks/incident.md §1)`);
+    console.log(
+      `heartbeat ${h.name}: ${h.problem} (fix by hand, apps/docs/src/internal/runbooks/incident.md §1)`,
+    );
 
   const todo = steps.filter((s) => s.action !== "ok");
   if (!apply) {

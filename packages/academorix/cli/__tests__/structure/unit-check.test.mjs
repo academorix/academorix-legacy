@@ -98,7 +98,7 @@ put(`${kit}/wire.ts`, `${HEADER}export type W = 1;\n`);
 put(`${kit}/stray.ts`, "export {};\n");
 put(`${kit}/migrations/1_init.up.sql`, "create table t ();\n");
 put(
-  "docs/plans/member-standard-maps/care-kit.json",
+  "apps/docs/src/internal/standards/member-standard-maps/care-kit.json",
   JSON.stringify({ keep: ["wire.ts", "encore.service.ts"], moves: [] }),
 );
 const kitRows = Object.fromEntries(checkUnits({ root }).map((r) => [r.unit, r]));

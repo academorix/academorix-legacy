@@ -2,7 +2,7 @@
 // Purpose: demo data, part of this unit.
 // Boundary: what demo-data declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { coded } from "../../lib/errors";

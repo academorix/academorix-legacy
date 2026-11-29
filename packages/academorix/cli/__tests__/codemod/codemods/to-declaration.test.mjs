@@ -485,7 +485,7 @@ describe("what keeps an endpoint, or the whole service, by hand", () => {
 });
 
 describe("meta.sensitive is decided from the field classes", () => {
-  // docs/privacy/field-classes.json is written into a scratch copy: TrinketRow holds a special field,
+  // apps/docs/src/internal/privacy/field-classes.json is written into a scratch copy: TrinketRow holds a special field,
   // DrawerRow none. drawers.ts adds endpoints that touch a drawer only, touch a trinket through a helper,
   // and touch something the codemod cannot name.
   const FIELD_CLASSES = {
@@ -578,8 +578,11 @@ export const drawerSecret = api(
   const prepare = (withClasses = true) => {
     const root = copy();
     if (withClasses) {
-      mkdirSync(join(root, "docs/privacy"), { recursive: true });
-      writeFileSync(join(root, "docs/privacy/field-classes.json"), JSON.stringify(FIELD_CLASSES));
+      mkdirSync(join(root, "apps/docs/src/internal/privacy"), { recursive: true });
+      writeFileSync(
+        join(root, "apps/docs/src/internal/privacy/field-classes.json"),
+        JSON.stringify(FIELD_CLASSES),
+      );
     }
     writeFileSync(join(svc(root), "drawers.ts"), DRAWERS);
     return root;
@@ -632,7 +635,10 @@ export const drawerSecret = api(
     const root = prepare();
     const noSpecial = JSON.parse(JSON.stringify(FIELD_CLASSES));
     noSpecial.services[ID].entities.TrinketRow.fields.notes = "personal";
-    writeFileSync(join(root, "docs/privacy/field-classes.json"), JSON.stringify(noSpecial));
+    writeFileSync(
+      join(root, "apps/docs/src/internal/privacy/field-classes.json"),
+      JSON.stringify(noSpecial),
+    );
     const r = byName(convertService({ root, id: ID, ts }));
     assert.equal(r.listTrinkets.sensitive, false);
   });
@@ -667,10 +673,10 @@ export const drawerSecret = api(
 
 describe("meta.risk carries the hand row's risk from the catalogue", () => {
   const SRC = "services/platform/trinkets/api.ts";
-  /** A copy of the fixture with docs/api/actions.json holding the given hand rows `{ name: risk | null }`. */
+  /** A copy of the fixture with apps/docs/src/internal/api/actions.json holding the given hand rows `{ name: risk | null }`. */
   function withCatalogue(rows, extra = []) {
     const root = copy();
-    mkdirSync(join(root, "docs/api"), { recursive: true });
+    mkdirSync(join(root, "apps/docs/src/internal/api"), { recursive: true });
     const actions = Object.entries(rows).map(([name, risk]) => ({
       key: `trinkets.${name}`,
       service: "trinkets",
@@ -679,7 +685,7 @@ describe("meta.risk carries the hand row's risk from the catalogue", () => {
       source: SRC,
     }));
     writeFileSync(
-      join(root, "docs/api/actions.json"),
+      join(root, "apps/docs/src/internal/api/actions.json"),
       JSON.stringify({ actions: [...actions, ...extra] }),
     );
     return root;
@@ -722,8 +728,8 @@ describe("meta.risk carries the hand row's risk from the catalogue", () => {
 
   test("an unreadable catalogue is ignored", () => {
     const root = copy();
-    mkdirSync(join(root, "docs/api"), { recursive: true });
-    writeFileSync(join(root, "docs/api/actions.json"), "{ not json");
+    mkdirSync(join(root, "apps/docs/src/internal/api"), { recursive: true });
+    writeFileSync(join(root, "apps/docs/src/internal/api/actions.json"), "{ not json");
     assert.equal(byName(convertService({ root, id: ID, ts })).listTrinkets.riskFrom, "table");
   });
 

@@ -398,7 +398,7 @@ export function deriveServiceLevel(ts, { read, files, id }) {
         while (lines.length && lines.at(-1) === "") lines.pop();
         summary = lines.join("\n");
       } else {
-        summary = `${word}'s part of tenant erasure (docs/policies/tenant-erasure.md).`;
+        summary = `${word}'s part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md).`;
         notes.push("erasure.ts has no block comment: the erasure summary is defaulted");
       }
       decl.erasure = { mode: "standard", summary, ...(word !== decl.name ? { name: word } : {}) };

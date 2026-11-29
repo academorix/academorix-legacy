@@ -3,7 +3,7 @@
    The page follows the visitor's theme (Light / Dark / System, ACA-2328; it was a dark page until
    then), with one inverse stage ("Know", `.ov-stage`: Night on a light page, Paper on a dark
    one). Tokens only; logical properties; everything inside @layer components.
-   Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
+   Breakpoints: 640, 768, 1024 (apps/docs/src/internal/standards/ui.md 5g.2). */
 @layer components {
   /* ── the page frame: sections on the page's ground, no guides, no rule between sections ─ */
   .ov-sec {

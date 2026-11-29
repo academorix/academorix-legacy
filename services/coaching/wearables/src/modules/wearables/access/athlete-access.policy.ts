@@ -2,7 +2,7 @@
 // Purpose: Decides from AuthData and the placements read model who may see, connect or pay for an athlete's wearable data (coaches by team, guardians by child, athletes themselves).
 // Boundary: what athlete-access.policy declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import type { AcademorixPermission } from "@academorix/iam";
 import { coded } from "../../../../../../lib/errors";
 import type { EntityManager } from "@mikro-orm/postgresql";

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The add-on facts (platform foundations, F4, ADR 0053 section 1) -> docs/api/addons.json
+// The add-on facts (platform foundations, F4, ADR 0053 section 1) -> apps/docs/src/internal/api/addons.json
 //
 //   pnpm academorix gen addon-facts            write it
 //   pnpm academorix gen addon-facts --check    fail if the committed file is stale
@@ -8,9 +8,9 @@
 // The manifest in packages/academorix/domain/src/addons/manifests.ts keeps the decisions. This
 // file reads the facts about the code of each service the manifest names:
 //
-//   permissions     docs/api/actions.json: the permissions its endpoints require or check
-//   topicsOut       docs/api/events.json: topics the service declares
-//   topicsIn        docs/api/events.json: topics the service subscribes to
+//   permissions     apps/docs/src/internal/api/actions.json: the permissions its endpoints require or check
+//   topicsOut       apps/docs/src/internal/api/events.json: topics the service declares
+//   topicsIn        apps/docs/src/internal/api/events.json: topics the service subscribes to
 //   tables          migrations (CREATE TABLE minus DROP TABLE) and `tableName` in entities.ts
 //   filePurposes    the platform/files purposes the service reads or writes (`purpose: "x"`,
 //                   `purpose === "x"`, `const X_PURPOSE = "x"`, `purposes: ["x"]`)
@@ -26,7 +26,7 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 
-export const FACTS_PATH = "docs/api/addons.json";
+export const FACTS_PATH = "apps/docs/src/internal/api/addons.json";
 export const FACTS_VERSION = 1;
 export const MANIFESTS_PATH = "packages/academorix/domain/src/addons/manifests.ts";
 export const CATALOGUE_SOURCE_PATH = "packages/academorix/domain/src/pricing-catalogue.ts";
@@ -232,8 +232,8 @@ export function sourceFacts(files) {
  * Build the document. Pure: no disk, no clock.
  *   manifests  parseManifests() output
  *   dirs       { serviceName: directory }
- *   actions    the parsed docs/api/actions.json (may be {})
- *   events     the parsed docs/api/events.json (may be {})
+ *   actions    the parsed apps/docs/src/internal/api/actions.json (may be {})
+ *   events     the parsed apps/docs/src/internal/api/events.json (may be {})
  *   sourceOf   (directory) => the files of that service as { path, text }
  */
 export function buildFacts({ manifests, dirs, actions = {}, events = {}, sourceOf }) {
@@ -309,8 +309,8 @@ export function buildFromDisk(repoRoot = root) {
   return buildFacts({
     manifests,
     dirs: serviceDirs(repoRoot),
-    actions: readJson(join(repoRoot, "docs/api/actions.json"), {}),
-    events: readJson(join(repoRoot, "docs/api/events.json"), {}),
+    actions: readJson(join(repoRoot, "apps/docs/src/internal/api/actions.json"), {}),
+    events: readJson(join(repoRoot, "apps/docs/src/internal/api/events.json"), {}),
     sourceOf: (dir) => readTree(repoRoot, dir),
   });
 }

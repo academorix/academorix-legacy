@@ -54,7 +54,7 @@ import { useSignedIn } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /**
- * The avatar sheet (docs/standards/ui.md, "Avatars"), over any tab:
+ * The avatar sheet (apps/docs/src/internal/standards/ui.md, "Avatars"), over any tab:
  *  - Me › "Your avatar": the member's own character builder (no params). Look, face, hair and
  *    extras; the outfit follows their role. A large live preview, steps, "Surprise me"; nothing is
  *    saved until Save. Saved to their own profile (no user id in the write). Presets only.

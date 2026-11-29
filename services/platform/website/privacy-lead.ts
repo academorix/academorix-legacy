@@ -13,7 +13,7 @@ import { PUBLIC_RULE } from "./limit-rule";
  * shown on the website's privacy policy page and in the console's Data & privacy settings where a
  * Data Protection Officer's contact would be. Both settings are empty by default and nothing is
  * seeded: until the email is set the answer is `contact: null` and no surface shows anything. No
- * DPO is named (docs/runbooks/privacy-lead.md). Public like every `/website/public/*` read: no
+ * DPO is named (apps/docs/src/internal/runbooks/privacy-lead.md). Public like every `/website/public/*` read: no
  * sign-in, the same answer for everyone, `Cache-Control: public, max-age=60`, limited per visitor.
  */
 

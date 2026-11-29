@@ -19,7 +19,7 @@ import { IconButton } from "@/components/kit-console/icon-button";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * The one overlay primitive of the app (docs/standards/ui.md "Overlays: every drawer, dialog and
+ * The one overlay primitive of the app (apps/docs/src/internal/standards/ui.md "Overlays: every drawer, dialog and
  * sheet dims the page"). Every drawer and form sheet is an `OverlaySheet` (HeroUI Pro Sheet) and
  * every yes-or-no an `OverlayConfirm` (HeroUI AlertDialog):
  *

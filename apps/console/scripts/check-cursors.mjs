@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Cursor rule (docs/standards/ui.md §4 "Cursors"): the hand means "this does something when
+ * Cursor rule (apps/docs/src/internal/standards/ui.md §4 "Cursors"): the hand means "this does something when
  * clicked". The global stylesheet gives every real control its cursor (HeroUI's own rules plus
  * the theme's cursor block in packages/figentra/theming/css/roles.css), so a screen never hand-writes one. This fails
  * on the two ways a screen breaks that promise:
@@ -75,7 +75,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (problems.length) {
     console.error(`check-cursors: ${problems.length} problem(s):\n`);
     for (const p of problems) console.error(`  ${p}`);
-    console.error('\nSee docs/standards/ui.md §4 "Cursors".');
+    console.error('\nSee apps/docs/src/internal/standards/ui.md §4 "Cursors".');
     process.exit(1);
   }
   console.log(`check-cursors: ok (${files.length} files)`);

@@ -225,7 +225,9 @@ function main() {
   if (problems.length) {
     console.error(`check-pickers: ${problems.length} problem(s)\n`);
     for (const p of problems) console.error(`  ${p}`);
-    console.error("\nSee docs/standards/ui.md, Choosing a value, and AGENTS.md rule 11.");
+    console.error(
+      "\nSee apps/docs/src/internal/standards/ui.md, Choosing a value, and AGENTS.md rule 11.",
+    );
     process.exit(1);
   }
   console.log(`check-pickers: ok (${scanned} files, ${allow.length} allowed Select files)`);

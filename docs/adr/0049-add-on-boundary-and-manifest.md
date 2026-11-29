@@ -5,8 +5,8 @@
 - Date: 2026-11-15
 - Deciders: the owner (direction); Claude (design)
 - Builds on: ADR 0047 (apps and the entitlement gate), ADR 0048 (modules)
-- Related: `docs/standards/addons.md`, `docs/standards/backend-events.md`,
-  `docs/standards/event-versioning.md`, `docs/plans/modules-and-addons-plan.md`
+- Related: `apps/docs/src/internal/standards/addons.md`, `apps/docs/src/internal/standards/backend-events.md`,
+  `apps/docs/src/internal/standards/event-versioning.md`, `cbc6fc6270:docs/plans/modules-and-addons-plan.md`
 
 ## Context
 
@@ -33,7 +33,7 @@ Two corrections to the hand-over follow from the table:
 
 Things the repo already has that an add-on boundary can lean on: one database per service with RLS
 ENABLE + FORCE and an `isolation.test.ts` (39 services have one), versioned topics with a written
-publisher and subscriber table (`docs/standards/backend-events.md`), erasure by subscription
+publisher and subscriber table (`apps/docs/src/internal/standards/backend-events.md`), erasure by subscription
 (`tenant-erasure-requested` and `tenant-erasure-handled` in `services/platform/tenancy/events.ts`,
 `account-erased` in `services/platform/identity/events.ts`; 40 `erasure.ts` files), a contracts folder for
 cross-service types (`services/lib/contracts/`), and services that already use commerce by calling it, with

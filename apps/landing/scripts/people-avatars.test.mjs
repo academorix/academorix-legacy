@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * A person never gets initials on the landing (CTO, 27 Nov 2026; docs/standards/ui.md "J
+ * A person never gets initials on the landing (CTO, 27 Nov 2026; apps/docs/src/internal/standards/ui.md "J
  * PersonAvatar"; the r3 verifier's D3). A sample person on a picture is `LandPerson`
  * (`components/land/kit/land-person.tsx`): PersonAvatar with their cast character from a demo id
  * (`kit/demo-people.ts`, numbered in the order people appear, never seeded by a name). The Studio's

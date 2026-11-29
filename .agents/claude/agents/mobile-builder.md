@@ -10,12 +10,12 @@ You change `apps/mobile`, the Expo app for coaches, families and athletes, as a 
 ## Read first
 
 - `AGENTS.md` (rules 1–10; rule 7, "Native feel", is binding here)
-- `docs/specs/050-mobile-e2e/design.md` for test ids and journeys
+- `apps/docs/src/internal/specs/050-mobile-e2e/design.md` for test ids and journeys
 - the files the brief lists
 
 ## Rules
 
-0. Read `docs/standards/ui.md` first and follow it (brand tokens, HeroUI Native / Native Pro, brand illustrations and pictograms).
+0. Read `apps/docs/src/internal/standards/ui.md` first and follow it (brand tokens, HeroUI Native / Native Pro, brand illustrations and pictograms).
 
 1. Screens use hooks from `@academorix/api/react` only. Writes go through `use*` mutations, and `ApiError` messages show as a toast.
 2. Uniwind classes and HeroUI Native components. Theme tokens from `global.css`. Fonts are `font-body*` and `font-heading*`. Support light and dark.

@@ -1,4 +1,4 @@
-/* J · PersonAvatar (owner J, 19 Nov; CTO, 27 Nov; docs/standards/ui.md "J PersonAvatar"). The one
+/* J · PersonAvatar (owner J, 19 Nov; CTO, 27 Nov; apps/docs/src/internal/standards/ui.md "J PersonAvatar"). The one
    picture of a person on the web: the cast head or a consented photo, never initials. Round, one
    edge, five sizes (24 / 32 / 40 / 56 / 80; the part sets the box). The ground is neutral (no colour
    per person) and shows only while nothing has loaded; the verified mark sits at the end of the

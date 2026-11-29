@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Input of packages/academorix/cli/src/scripts/gen/hooks-generator.script.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
+    "Input of packages/academorix/cli/src/scripts/gen/hooks-generator.script.mjs (row 14.1, cbc6fc6270:docs/plans/api-hooks-generator.md): what the",
     "endpoint registry cannot say yet. Paths are relative to this file.",
     "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
     "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",

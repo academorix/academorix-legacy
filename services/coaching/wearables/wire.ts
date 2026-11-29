@@ -2,7 +2,7 @@
 // Purpose: Wire shapes for wearables' endpoints — plain strings only (no branded `Id<K>` template types.
 // Boundary: what wire declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 
 /*
  * Wire shapes for wearables' endpoints — plain strings only (no branded `Id<K>` template types:

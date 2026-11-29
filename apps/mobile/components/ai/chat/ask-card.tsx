@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { FormField } from "@/components/ui/form-field";
 
 /*
- * The question picker on mobile (docs/standards/ui.md "Assistant answers"): the agent asks one
+ * The question picker on mobile (apps/docs/src/internal/standards/ui.md "Assistant answers"): the agent asks one
  * question and waits. Single → RadioGroup, multiple → Checkbox rows, yes / no → two labelled
  * buttons, text → TextField with the free-text guard line (the server checks it too and refuses
  * health or safeguarding details — the refusal shows under the field and the question stays

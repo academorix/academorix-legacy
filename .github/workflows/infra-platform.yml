@@ -1,5 +1,5 @@
 # infra-platform — Academorix's non-Encore AWS infrastructure (infra/platform, ADR 0044).
-# Runbook: docs/runbooks/infra-platform.md. Nobody deploys by hand; the owner's only manual infra
+# Runbook: apps/docs/src/internal/runbooks/infra-platform.md. Nobody deploys by hand; the owner's only manual infra
 # step is the one-time `infra/platform/scripts/bootstrap.sh`, and the only human click per release is
 # the production approval (`approve-production`).
 #
@@ -235,7 +235,7 @@ jobs:
               || echo "::notice::$svc not present (lean profile) or not running"
           done
 
-  # The owner's explicit yes (docs/runbooks/ci.md "Production approval"): opens an issue and waits for
+  # The owner's explicit yes (apps/docs/src/internal/runbooks/ci.md "Production approval"): opens an issue and waits for
   # `/approve` from a listed admin; /deny or no answer in 24 h fails, so deploy-production never starts.
   # GitHub Environment required reviewers need GitHub Enterprise on this private repository.
   approve-production:

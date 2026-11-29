@@ -21,7 +21,7 @@ import { PersonAvatar } from "./person-avatar";
 /**
  * Our size tokens. HeroUI's Avatar has three (40/48/64), so the box is pinned here and the
  * library size only picks the fallback's base type scale. `mark` is the verified mark's size
- * (docs/standards/ui.md "Staff official photos": 12 px under 40 px, 16 px above).
+ * (apps/docs/src/internal/standards/ui.md "Staff official photos": 12 px under 40 px, 16 px above).
  * The kit's four face sizes are `xs` 24, `sm` 32, `base` 40 and `lg` 64; `md` (44, a row's
  * leading face) and `xl` (96, a profile header) stay for the callers that already use them.
  */
@@ -104,7 +104,7 @@ export function libraryPicture(role: AvatarRole, picked: string | null, px: numb
 }
 
 /**
- * A person's face (CTO, 27 Nov; CTO ruling (a), 28 Nov; docs/standards/ui.md "J PersonAvatar"):
+ * A person's face (CTO, 27 Nov; CTO ruling (a), 28 Nov; apps/docs/src/internal/standards/ui.md "J PersonAvatar"):
  * `PersonAvatar`, never initials. Their photo when we may show one (an athlete's with photo
  * consent, a staff member's approved official photo), else the library character they picked
  * (`avatar.character`, or the `character` preview) drawn from the brand pack's picture, else that

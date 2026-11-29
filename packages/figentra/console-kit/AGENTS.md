@@ -1,7 +1,7 @@
 # @academorix/console-kit — agent rules
 
 The one home of the console parts that every web console shares (the Academorix console, Oversight,
-Ops). Listed in `docs/standards/ui.md` §2. ACA-1292 moves the console originals here one part at a
+Ops). Listed in `apps/docs/src/internal/standards/ui.md` §2. ACA-1292 moves the console originals here one part at a
 time; the console keeps a thin re-export at the old path so its folder `index.ts` exports stay the same.
 
 - Product-neutral: no Refine, no router, no `@academorix/domain`, no `@academorix/api`, no product

@@ -2,7 +2,7 @@
 // Purpose: The athlete's own training streak (FA-12d, ACA-702). Pure: the caller loads the athlete's marks on confirmed registers, newest register first. - `present` and `late` extend the streak; - `absent` ends it; - `excused` neither extends nor ends it (an agreed absence never costs a streak); - a register without a mark for the athlete (not on the roster then) is not in the input. `current` is the traili
 // Boundary: what training-streak.function declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 /*
  * The athlete's own training streak (FA-12d, ACA-702). Pure: the caller loads the athlete's marks
  * on confirmed registers, newest register first.

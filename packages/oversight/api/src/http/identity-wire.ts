@@ -6,7 +6,7 @@
  * what the wire says and gives what the contract promises, invents nothing it cannot know and keeps what
  * it is told (a value it has no place for is dropped, not guessed).
  *
- * Differences found, each mapped below (docs/specs/oversight-api.md 11):
+ * Differences found, each mapped below (apps/docs/src/internal/specs/oversight-api.md 11):
  *   getSignInContext      names are plain strings, `copy` and `defaultLocale` can be null, `legal` is two urls
  *   getAuthorityPrincipal `{ principal: { authorityID, role, admin, allReach, officeIDs, areaIDs, sports } }`
  *   listSecurityEvents    `{ events: [{ action, actorId, at, details, realmKind, subjectId }] }`, no id, no role

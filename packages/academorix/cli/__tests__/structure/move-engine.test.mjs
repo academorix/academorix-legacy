@@ -2,7 +2,7 @@
 // Purpose: proves the move engine keeps every import working across a move, reports what it may not edit, adds headers only where they belong, and refuses a map that is incomplete or collides.
 // Boundary: builds a throwaway repository under the OS temp directory; never touches a real service.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 5)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 5)
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

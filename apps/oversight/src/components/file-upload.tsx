@@ -26,7 +26,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 
 /*
- * The one upload control of the app (docs/standards/ui.md "Uploads"): the Pro drop zone over
+ * The one upload control of the app (apps/docs/src/internal/standards/ui.md "Uploads"): the Pro drop zone over
  * `useOversightUpload(purpose)`. What a purpose accepts and its size limit are written before anything
  * is chosen (`UPLOAD_LIMITS`, the server holds the same table); a file is dropped, chosen, or pasted
  * where that makes sense (a document or a logo, never a facility photo); a photo purpose also offers

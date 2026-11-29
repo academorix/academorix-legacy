@@ -32,7 +32,7 @@
  * (cloudrun-config.ts `cloudRunSelection`).
  *
  * The pilot (ACA-2506): the runner flags may be overridden for ONE academy (the tenant layer, set
- * by a Platform Operator; docs/runbooks/vision-pilot.md); their global defaults stay "fake". The
+ * by a Platform Operator; apps/docs/src/internal/runbooks/vision-pilot.md); their global defaults stay "fake". The
  * privacy switches stay global only. Precedence: a tenant override can choose "cloudrun" (the Doha
  * CPU job, which needs only the signed assessment), but it can never turn the GPU on: "cloudrun-gpu"
  * still needs the GLOBAL `video.privacy.gpuTransferAssessed` from the store, which no academy can
@@ -86,11 +86,11 @@ export interface RunnerChoice {
 }
 
 export const CLOUDRUN_NEEDS_ASSESSMENT =
-  "is refused until the video privacy assessment is signed (video.privacy.assessmentSigned, docs/policies/dpia-video-analysis.md)";
+  "is refused until the video privacy assessment is signed (video.privacy.assessmentSigned, apps/docs/src/internal/policies/dpia-video-analysis.md)";
 export const CLOUDRUN_UNAVAILABLE =
   "has no Cloud Run job in this environment yet (ADR 0073); the fake stays in use";
 export const GPU_NEEDS_TRANSFER_ASSESSMENT =
-  "is refused until processing in the EU or the US is assessed (video.privacy.gpuTransferAssessed, docs/policies/dpia-video-analysis.md)";
+  "is refused until processing in the EU or the US is assessed (video.privacy.gpuTransferAssessed, apps/docs/src/internal/policies/dpia-video-analysis.md)";
 export const GPU_UNAVAILABLE =
   "has no GPU Cloud Run job in this environment yet (ADR 0073 addendum); the fake stays in use";
 

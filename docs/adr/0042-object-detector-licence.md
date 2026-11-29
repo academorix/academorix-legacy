@@ -11,8 +11,8 @@
 > the table below).
 - Deciders: the owner (pending; the default below is the owner's stated default); drafted by Claude.
   The licence reading needs counsel's confirmation before launch.
-- Builds on: ADR 0041 (video analysis pipeline), `docs/plans/ai-full-scope-2026-11-11.md` §9 and §10,
-  `docs/plans/video-phase-research-2026-11-12.md` (licences and benchmarks checked)
+- Builds on: ADR 0041 (video analysis pipeline), `cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md` §9 and §10,
+  `cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md` (licences and benchmarks checked)
 
 ## Context
 
@@ -32,7 +32,7 @@
     Apache-2.0. The Atto, Femto, Pico, XLarge and 2XLarge sizes are under Roboflow's Platform Model
     License 1.0, which needs a paid add-on for commercial self-hosting
     ([rfdetr.roboflow.com](https://rfdetr.roboflow.com/latest/learn/run/detection/);
-    `docs/plans/video-phase-research-2026-11-12.md` §2).
+    `cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md` §2).
   - **RT-DETR**, the original implementation by its authors (the `lyuwenyu/RT-DETR` repository and
     PaddleDetection): Apache-2.0. Not the copy inside `ultralytics`.
   - **YOLOX** (Megvii): Apache-2.0. Smaller and older; a useful baseline for small or on-site GPUs.
@@ -53,7 +53,7 @@
 3. **Never use a non-Apache checkpoint by accident.** Only the RF-DETR Nano, Small, Medium and Large
    detectors are allowed; Atto, Femto, Pico, XLarge and 2XLarge are not. Weights are downloaded once, checked against a
    recorded hash and kept in our own private storage. Nothing pulls "latest" at run time.
-4. **A model register.** `docs/policies/third-party-models.md` lists each model in use: name, version,
+4. **A model register.** `apps/docs/src/internal/policies/third-party-models.md` lists each model in use: name, version,
    source URL, code licence, weights licence, the data it was pretrained on, and the hash of the
    weights file. A model enters production only through a reviewed change to this register.
 5. **The detector sits behind an interface** (`Detector`: frames in, boxes with class and score out),
@@ -100,7 +100,7 @@ run on a developer machine. Shipped code uses only Apache-2.0, MIT and BSD compo
 | `numpy` / `pydantic` | 2.3.5 / 2.14.3 | BSD-3-Clause / MIT | maths, the result schema |
 | ffmpeg / ffprobe | system build, subprocess only | GPL build: Ubuntu 24.04's package is configured with `--enable-gpl` and links x264 / x265 (ADR 0073); run as a separate program on our own servers, never linked or distributed. Ship the image to anyone only with the GPL source offer, or build an LGPL ffmpeg first | decode at the analysis rate into a pipe |
 
-Hashes and sources are in `docs/policies/third-party-models.md` (the register of rule 4, started
+Hashes and sources are in `apps/docs/src/internal/policies/third-party-models.md` (the register of rule 4, started
 here). `ci/scripts/check-ai-deps.mjs` scans `requirements-ml.txt` too.
 
 **Roboflow terms for the trained weights.** Roboflow's licensing page (version effective
@@ -179,7 +179,7 @@ about half. On `g6.xlarge` (NVIDIA L4, not yet measured) RF-DETR Small runs in a
 frame and OCR moves to the GPU, so the projection stays **about 10 GPU-minutes per video hour at 5
 fps, about 20 at 10 fps**; the planning figure is **30 GPU-minutes per video hour (0.5 per match
 minute)** until a g6 run is measured. Details and the credit mapping:
-`docs/plans/video-phase-research-2026-11-12.md` section 7.
+`cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md` section 7.
 
 ## Alternatives considered
 

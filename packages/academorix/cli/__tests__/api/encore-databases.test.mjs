@@ -2,7 +2,7 @@
 // Purpose: proves database discovery follows the declaration, not the file name or depth, and fails below its floor.
 // Boundary: builds a throwaway repository under the OS temp directory; the one real-repository test only counts names.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 8, decision 1)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 8, decision 1)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

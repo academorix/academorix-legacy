@@ -1,6 +1,6 @@
 // What the generator knows by name: the middlewares of the service app, the files it writes, the
 // words it accepts in a declaration. Every entry is read from the 45 services as they are today
-// (docs/plans/encore-generator-study-2026-11.md, inventory table A and B); an unknown name is a
+// (cbc6fc6270:docs/plans/encore-generator-study-2026-11.md, inventory table A and B); an unknown name is a
 // refusal (G3), never a guess.
 
 /** Bumped when the templates change in a way that alters the text of a generated file. */
@@ -189,7 +189,7 @@ export const ACTION_KEYS = [
 ];
 
 /**
- * The split format (docs/plans/encore-declaration-format-2026-11.md): one `*.action.ts` / `*.query.ts` file
+ * The split format (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md): one `*.action.ts` / `*.query.ts` file
  * holds one `defineAction({...})` / `defineQuery({...})`. The file's keys, by kind. `endpoint` is the
  * model's `http`, `input` its `request`, `output` its `response`; `kind` and `name` are not written (the
  * wrapper and the export identifier say them); `key` is the action's identity and is not in the hashed model.
@@ -316,7 +316,7 @@ export const GENERATED_TOPIC_KEYS = [
 ];
 
 /**
- * Event versions of a generated topic (row 14.20, docs/standards/event-versioning.md; G22): `version` is the
+ * Event versions of a generated topic (row 14.20, apps/docs/src/internal/standards/event-versioning.md; G22): `version` is the
  * payload's literal `version: N`; a topic named `<base>-vN` carries version N, and version N >= 2 lives on
  * `<base>-vN` and names its predecessor (`supersedes: "<topic of version N-1>"`, or `{ name, removed: true }`
  * once that topic is gone). `internalJob: true` (only the owning service subscribes) is exempt.
@@ -355,7 +355,7 @@ export const workflowNames = (service) => ({
 
 /**
  * The app declaration (`services/app.declaration.ts`, `defineApp({...})`: the `kind-encore-app` presets of
- * docs/plans/define-app.md). `presets` is the only key: service defaults a declaration takes by naming
+ * cbc6fc6270:docs/plans/define-app.md). `presets` is the only key: service defaults a declaration takes by naming
  * `preset`. The gateway and CORS stay in `services/encore.app` (one gateway per product): those keys are
  * refused with that answer, never written.
  */

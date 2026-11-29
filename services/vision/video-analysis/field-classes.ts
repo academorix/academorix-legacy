@@ -3,7 +3,7 @@ import { defineFieldClasses, type FieldClassTable } from "@academorix/audit";
 /*
  * The data class of every field of video-analysis' entities (platform foundations F7, wave 1:
  * data and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs` into
- * `docs/privacy/field-classes.json`. Keys: the `name` of the entity, then the property name. The
+ * `apps/docs/src/internal/privacy/field-classes.json`. Keys: the `name` of the entity, then the property name. The
  * classes follow the PII table in AGENTS.md.
  *
  * Every table here is about children on video, but the rows hold numbers, ids and private file

@@ -2,7 +2,7 @@
 // Purpose: Declares the support.* settings (chat provider, Intercom and Chatwoot values, help centre URL, mailbox, operator session bounds) with their validators.
 // Boundary: what support_chat.settings declares and nothing the rest of the support_chat module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { defineSettings } from "@academorix/settings";
 
 /*

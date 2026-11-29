@@ -6,7 +6,7 @@ import type { BrandIllustrationName } from "@academorix/brand/illustrations";
  * writer or editor changes a list here and never in a component. Every value has a default: a
  * guide not named below takes its section's picture and frame, with no video.
  *
- * Until real captures exist every frame shows the brand illustration (docs/standards/ui.md,
+ * Until real captures exist every frame shows the brand illustration (apps/docs/src/internal/standards/ui.md,
  * "Illustrations"); a capture that replaces one comes from the sample academy only, at 16:9.
  * The help centre keeps no analytics, so "popular" is an editor's choice, never a count of
  * anyone's reading.

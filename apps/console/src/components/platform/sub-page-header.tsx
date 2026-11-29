@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import { hasInAppPrevious } from "./sub-page-back";
 
 /*
- * The back header of a sub-page (docs/standards/ui.md, "Sub-pages: the back header"): a page
+ * The back header of a sub-page (apps/docs/src/internal/standards/ui.md, "Sub-pages: the back header"): a page
  * with no place in the sidebar, reached from a menu, a panel or a link. One slim bar: a back
  * arrow (start side, mirrored in RTL), the page title, optional actions at the end. Back goes
  * to the previous console page when there is one, otherwise to `fallback` (the dashboard).

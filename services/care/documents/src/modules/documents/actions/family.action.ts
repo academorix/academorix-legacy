@@ -2,7 +2,7 @@
 // Purpose: family action, part of the documents module.
 // Boundary: what family.action declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { effectiveSignatureStatus } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";

@@ -2,7 +2,7 @@
 // Purpose: Shared test setup: operator accounts with capabilities, grants and tickets for the support tests and for other services' tests.
 // Boundary: what test-world declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { withGlobal } from "@academorix/db";
 import { iam, identity, tenancy } from "~encore/clients";
 

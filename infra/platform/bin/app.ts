@@ -10,7 +10,7 @@ import { buildApp } from "../src/app.ts";
  *   pnpm --filter @academorix/infra-platform exec cdk synth -c alertEmail=alerts@example.invalid
  *
  * Agents synth and test only. Deploys happen in CI (OIDC), after the owner's one-time
- * `scripts/bootstrap.sh` (docs/runbooks/infra-platform.md).
+ * `scripts/bootstrap.sh` (apps/docs/src/internal/runbooks/infra-platform.md).
  */
 
 const app = new App();

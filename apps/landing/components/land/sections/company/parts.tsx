@@ -82,7 +82,7 @@ export function Flags({
 
 /**
  * An address as a mail link: the envelope, the address, and the new-tab mark (it opens the mail
- * app; docs/standards/ui.md "Action links and the new-tab mark"), with `newTabLabel` read out.
+ * app; apps/docs/src/internal/standards/ui.md "Action links and the new-tab mark"), with `newTabLabel` read out.
  */
 export function MailLink({
   email,

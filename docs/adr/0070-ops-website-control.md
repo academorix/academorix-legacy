@@ -5,7 +5,7 @@
 - Deciders: the owner (15 Nov 2026: "control all things from ops, no hard coding or code level content access"; 16 Nov 2026: the catalogue flag goes on before Oryx, staging first; four add-ons say Live; the language job is deferred); Claude (design)
 - Builds on: ADR 0015 (Ops console), ADR 0017 (provider fakes), ADR 0067 (landing architecture)
 - Amends: ADR 0015 decision 4 (API surface) for the website service only
-- Related: `services/platform/website/README.md` and `AGENTS.md`, `docs/runbooks/website-control.md`, `apps/operator/AGENTS.md`, `.claude/worktrees/OPS-WEBSITE-CONTROL-PLAN.md`
+- Related: `services/platform/website/README.md` and `AGENTS.md`, `apps/docs/src/internal/runbooks/website-control.md`, `apps/operator/AGENTS.md`, `.claude/worktrees/OPS-WEBSITE-CONTROL-PLAN.md`
 
 ## Context
 

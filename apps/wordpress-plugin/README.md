@@ -32,7 +32,7 @@ The plugin holds the academy's site address, the **publishable** key (public by 
 connection recorded (academy name, when, and who approved only if the approving admin chose to show their name). There is no field for a secret. PHP makes no
 remote call (a test fails on `wp_remote_*`, curl, `file_get_contents`, `fopen`). The editor loads no widget.
 
-## Connecting (follows `../../docs/integrations/CONNECT-CONTRACT.md`)
+## Connecting (follows `../docs/src/internal/integrations/CONNECT-CONTRACT.md`)
 
 **Decision: the approval page is the console's** (`<console>/connect/wordpress`, where the session cookie
 lives), never a page on a public site host. The sites host drops `Cookie` and `Authorization` and never sets the
@@ -68,7 +68,7 @@ API answers a stopped key with 404 and no date); the same warnings sit inside ev
 
 ## Where the zip comes from
 
-Install from wordpress.org once listed (owner steps in `docs/runbooks/OWNER-STEPS-PLUGINS.md`), or upload the zip from the
+Install from wordpress.org once listed (owner steps in `apps/docs/src/internal/runbooks/OWNER-STEPS-PLUGINS.md`), or upload the zip from the
 Academorix site's downloads page (Plugins, Add Plugin, Upload Plugin). Hosting the zip there is not built:
 `build.sh` makes it and its SHA-256.
 

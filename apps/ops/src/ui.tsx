@@ -15,7 +15,7 @@ import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
 import { reasonOkFor } from "./lib/reason-rule";
 
-/* Page header + the three states every screen has (docs/standards/ui.md §5). */
+/* Page header + the three states every screen has (apps/docs/src/internal/standards/ui.md §5). */
 
 /**
  * The page header every screen uses: title, an optional one-line description, and the page's

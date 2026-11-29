@@ -193,7 +193,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
-  // (docs/policies/legal/v1.0.1; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
+  // (apps/docs/src/internal/policies/legal/v1.0.1; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
   // and setting that stated hosting or the company, now as DPA v1.0.1 says (Google Cloud in Doha,
   // Qatar, me-central1; at least 14 days' written notice before data goes to another region);
   // the Trust centre's sub-processors as DPA Annex C; the company's name as its

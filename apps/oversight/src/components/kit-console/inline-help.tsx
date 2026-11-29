@@ -8,7 +8,7 @@ import { ActionLink } from "@/components/pressable";
 import { useI18n } from "@/lib/i18n";
 
 /*
- * InlineHelp: the one "label + help" primitive (docs/standards/ui.md 5a "Inline help"). A 16px
+ * InlineHelp: the one "label + help" primitive (apps/docs/src/internal/standards/ui.md 5a "Inline help"). A 16px
  * muted info button that sits right after the label text of the field, figure or section it
  * explains (same line, after it in RTL reading order too) and opens a small card: the title,
  * what it is, what it changes, an example and a "Learn more". Everything but the title is

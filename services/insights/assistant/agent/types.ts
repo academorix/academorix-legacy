@@ -9,7 +9,7 @@ import type { Handles } from "./handles";
 import type { ToolAudience } from "./profile";
 
 /*
- * The chat agent's shared types (docs/plans/ai-assistant-phases-2026-11-11.md items 1–5). Pure.
+ * The chat agent's shared types (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md items 1–5). Pure.
  *
  * The model is the AI SDK's provider-level `LanguageModelV4`: in production the remote adapter
  * (services/lib/ai/remote-model.ts) that sends each step to `ai.step`; in tests a scripted fake.

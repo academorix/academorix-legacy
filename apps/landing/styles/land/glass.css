@@ -1,6 +1,6 @@
 /* ═══ The landing's glass · glass.css ════════════════════════════════════════════════════════════════
    The one translucent material of the landing: the top stack's bars (the header, the product bar, the
-   add-on navigation). docs/standards/ui.md, "Glass, in three places only" and "The landing's top stack
+   add-on navigation). apps/docs/src/internal/standards/ui.md, "Glass, in three places only" and "The landing's top stack
    and its adaptive glass" (ACA-2449). Tokens only.
 
    - One recipe per tone of the section under the stack: light (Paper), dark (Night), media (a photo or

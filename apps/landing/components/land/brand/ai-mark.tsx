@@ -9,7 +9,7 @@ import { createElement } from "react";
 
 /**
  * The Academorix AI mark on the site: three slanted speed bars trailing a ball
- * (`@academorix/brand/ai-mark`; docs/standards/ui.md, "Academorix AI"), never a sparkle. Decorative
+ * (`@academorix/brand/ai-mark`; apps/docs/src/internal/standards/ui.md, "Academorix AI"), never a sparkle. Decorative
  * beside the word it marks ("Beta", "Ask Academorix AI"), so hidden from assistive tech; mirrored
  * in right-to-left layouts. Colour comes from the caller's `text-(--ai-*)` token (`--ai-ink` on the
  * page, `--ai-on-volt` on a volt badge). `working` streaks the bars (`ai.css`, still under reduced

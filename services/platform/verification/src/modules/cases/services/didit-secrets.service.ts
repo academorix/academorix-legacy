@@ -2,7 +2,7 @@
 // Purpose: Declares the four Didit secret names and reads them only through readAppSecret(), never holding a value.
 // Boundary: what didit-secrets.service declares and nothing the rest of the cases module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { secret } from "encore.dev/config";
 
 import { readAppSecret } from "../../../../../../lib/secrets";

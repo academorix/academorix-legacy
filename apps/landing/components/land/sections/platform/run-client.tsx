@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The one-time run of a `/product` band (ACA-2306, docs/standards/ui.md 5g.11 "In view"): the box
+ * The one-time run of a `/product` band (ACA-2306, apps/docs/src/internal/standards/ui.md 5g.11 "In view"): the box
  * gets `data-run` the first time it meets the in-view rule (`useDemoInView`, the shared observer),
  * and keeps it; its CSS plays once from there (styles/land/platform.css, `[data-run]`). Under reduced
  * motion, on the server and without script it never gets it: the band shows its settled frame. No

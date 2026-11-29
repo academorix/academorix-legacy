@@ -39,7 +39,7 @@ export function useAiColours() {
 }
 
 /**
- * The Academorix AI mark (`@academorix/brand/ai-mark`; rule in docs/standards/ui.md, "Academorix
+ * The Academorix AI mark (`@academorix/brand/ai-mark`; rule in apps/docs/src/internal/standards/ui.md, "Academorix
  * AI"): three slanted speed bars trailing a ball, drawn with react-native-svg. The app's one
  * wrapper: no screen draws the mark itself, and no screen uses a stock sparkle for AI.
  *

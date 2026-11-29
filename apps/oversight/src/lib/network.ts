@@ -1,6 +1,6 @@
 /*
  * How the app behaves with no network, and when what is on screen has gone old, with no React (the node
- * test runs this file as it is). One behaviour for every data view (docs/standards/ui.md 5g.7, "Offline"):
+ * test runs this file as it is). One behaviour for every data view (apps/docs/src/internal/standards/ui.md 5g.7, "Offline"):
  *
  *   reads    pause while the browser is offline (react-query `networkMode: "online"`) and run again by
  *            themselves when it returns. A paused read with nothing to show says so ("Waiting for a

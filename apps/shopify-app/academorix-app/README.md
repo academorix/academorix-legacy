@@ -40,7 +40,7 @@ twelve languages follow when translation resumes.
 
 ## The handshake
 
-The same flow as the WordPress plugin (`docs/integrations/CONNECT-CONTRACT.md`, addresses 1 to 4):
+The same flow as the WordPress plugin (`apps/docs/src/internal/integrations/CONNECT-CONTRACT.md`, addresses 1 to 4):
 
 1. The page asks `POST <api>/sites/connect/requests` (public, no credentials) for a code for the shop address.
    The code is 32 random bytes, single use, 10 minutes.
@@ -88,7 +88,7 @@ Two Worker secrets, set by the owner, never a value in this repo (the tests make
 - `SHOPIFY_API_SECRET`: the app's client secret.
 
 Both live in Infisical `/apps/shopify-app` and reach the Worker with `pnpm academorix secrets sync-shopify-app <staging|prod>`
-(listed in `.agents/rules/secrets.md` and `docs/runbooks/integrations-and-secrets.md`). One public variable,
+(listed in `.agents/rules/secrets.md` and `apps/docs/src/internal/runbooks/integrations-and-secrets.md`). One public variable,
 `ACADEMORIX_API_URL`, is in `wrangler.jsonc` per environment. Without a name the Worker answers 503 and says which
 (`GET /health` lists the names that are missing, never a value).
 

@@ -1,6 +1,6 @@
 /**
  * The landing's one door to plan, allowance and price-book knowledge (boundary crossings K1, K2 and
- * K9 of `docs/plans/landing-boundaries-2026-11-17.md`).
+ * K9 of `cbc6fc6270:docs/plans/landing-boundaries-2026-11-17.md`).
  *
  * The plans, their limits, the AI and video allowances, the trial, the founding offer and the price
  * book versions belong to the product (`@academorix/domain`, the same tables the public catalogue

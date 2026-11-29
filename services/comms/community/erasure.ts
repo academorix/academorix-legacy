@@ -18,7 +18,7 @@ import { getOrm } from "./orm";
 import { videoCleanupProvider } from "./video/registry";
 
 /*
- * community's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * community's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — posts and comments (their keep-guard admits the erasure path
  * whatever `retain_until` says), reactions, reports, the moderation trail, blocks, follows,
  * story views, rules acceptances, live sessions and the athlete facts. The photos themselves
@@ -29,7 +29,7 @@ import { videoCleanupProvider } from "./video/registry";
  * A provider error other than "not found" (a revoked token, an outage) throws before any row is
  * deleted, so the references survive for the retry; the subscription retries with backoff for
  * about eight days and every failure is logged as an error naming the academy, the sign for ops
- * that it is stuck in `erasing` (re-review 2026-11-12, 1b; docs/runbooks/cloudflare-stream-setup.md).
+ * that it is stuck in `erasing` (re-review 2026-11-12, 1b; apps/docs/src/internal/runbooks/cloudflare-stream-setup.md).
  */
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,

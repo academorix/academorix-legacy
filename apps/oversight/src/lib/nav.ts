@@ -172,7 +172,7 @@ export const NAV: readonly NavGroup[] = [
 ];
 
 /*
- * The Assistant is not on the rail: it is opened from the top bar (docs/standards/ui.md "The
+ * The Assistant is not on the rail: it is opened from the top bar (apps/docs/src/internal/standards/ui.md "The
  * Assistant's fixed places"), and `/assistant` only lands on the official's home with it open. The
  * entry exists so that the address is a known one and the section names its page.
  */

@@ -7,7 +7,7 @@ import { networkBannerOf } from "@/lib/network";
 import { useOnline } from "@/lib/use-online";
 
 /*
- * The app strip for no connection (docs/standards/ui.md "Where a notice may appear": above the top
+ * The app strip for no connection (apps/docs/src/internal/standards/ui.md "Where a notice may appear": above the top
  * bar, full width, stays while true). It says it once for the whole app, whichever screen is open:
  *
  *   offline       the browser has no network: reads wait and run again by themselves when it returns,

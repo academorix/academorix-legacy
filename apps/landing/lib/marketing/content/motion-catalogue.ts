@@ -72,7 +72,7 @@ export const MOTION_CATALOGUE_EN: MotionCatalogueCopy = {
   title: "Motion catalogue",
   lede: "Every motion pattern of the landing, live, with the tokens it runs on. Internal: not indexed and not in any menu.",
   rulesNote:
-    "The rules are in docs/standards/ui.md, 5g.11 Motion. Everything here comes from components/land/kit/motion-kit.tsx.",
+    "The rules are in apps/docs/src/internal/standards/ui.md, 5g.11 Motion. Everything here comes from components/land/kit/motion-kit.tsx.",
   tokens: {
     title: "Tokens",
     body: "One source: the brand CSS defines these once; the landing's other names point at them, and kit/motion-tokens.ts mirrors them for scripts.",

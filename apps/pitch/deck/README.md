@@ -23,8 +23,8 @@ Then deploy with `wrangler deploy` from `apps/pitch` (the investor site deploys 
 ## Rules for the content
 
 - Every claim is checked against the code and the owner decisions before it ships: live / not live
-  follows `docs/runbooks/owner-decisions-*.md`; prices follow `packages/academorix/domain` and
-  `docs/product/sales/pricing-sheet.md`.
+  follows `apps/docs/src/internal/runbooks/owner-decisions-*.md`; prices follow `packages/academorix/domain` and
+  `apps/docs/src/internal/product/sales/pricing-sheet.md`.
 - No customer logos, testimonials or case studies until real ones exist. Demo data is fictional and is
   labelled so.
 - Presenter notes are public on the customer deck (press N): no internal paths or instructions.

@@ -8,7 +8,7 @@ import { declineConsent, horizontalOverflow, openConsole, useLocale } from "../s
  * J7 — Arabic / right-to-left smoke on key pages, on real data. The UI language is a
  * per-browser preference set before first paint. Checks structure, not copy: <html dir="rtl">,
  * the sidebar on the right, the table's row header at the inline start, and no horizontal
- * scroll. (Copy review is a human task: docs/runbooks/TESTING.md.)
+ * scroll. (Copy review is a human task: apps/docs/src/internal/runbooks/TESTING.md.)
  *
  * The console does not keep that choice to the browser: when the account has no saved language, it
  * uploads the device's (`locale-sync-model.ts` `toWrites`: `appearance.locale` and

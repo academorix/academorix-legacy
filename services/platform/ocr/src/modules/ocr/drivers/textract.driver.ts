@@ -2,7 +2,7 @@
 // Purpose: Amazon Textract adapter (AnalyzeID, AnalyzeExpense, AnalyzeDocument queries, SigV4 over fetch) that returns contract field keys only, with amounts in integer minor units.
 // Boundary: what textract.driver declares and nothing the rest of the ocr module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import {
   amountToMinor,
   currencyExponent,

@@ -18,10 +18,10 @@ by hand drifts.
 
 1. **Facts are generated, decisions are written.** `tools/scripts/addon-facts.mjs` reads each add-on
    service's permissions, topics in and out, tables, file purposes and cache keyspaces into
-   `docs/api/addons.json`. The manifest (`defineAddOn()` in `@academorix/domain`) keeps only decisions: `id`,
+   `apps/docs/src/internal/api/addons.json`. The manifest (`defineAddOn()` in `@academorix/domain`) keeps only decisions: `id`,
    `kind`, `entitlementKey`, `minimumPlan`, `meters`, entry points, `onDowngrade`, `onErase`. A check compares
    what a manifest claims with the facts.
-2. **The catalogue row carries the app key** (`app` in `docs/api/actions.json`, ADR 0050), joined from the
+2. **The catalogue row carries the app key** (`app` in `apps/docs/src/internal/api/actions.json`, ADR 0050), joined from the
    service.
 3. **One server gate helper**, `assertApp(key)` beside `assertPlanFeature`, answers from the plan today and
    has the seams for purchase, trial and operator grant. `run` applies it as a stage when a declaration names

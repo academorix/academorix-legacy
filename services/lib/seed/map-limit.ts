@@ -1,7 +1,7 @@
 /*
  * Bounded concurrency for the demo-world seed (owner decision 2026-10-18, lowered 2026-10-24 for the
  * 512 MiB production instance: at most 2 internal RPCs in flight at once). The staging seed crashed twice on 2026-10-18 when the App Run
- * instance restarted mid-run under the parallel RPC burst (docs/history/HANDOVER.md §0 item 1); the
+ * instance restarted mid-run under the parallel RPC burst (cbc6fc6270:docs/history/HANDOVER.md §0 item 1); the
  * seed's fan-outs (per-service purges and coverage counts, per-team boards) go through
  * `mapLimit` so a run is at most DEMO_RPC_LIMIT calls wide, never unbounded like Promise.all.
  */

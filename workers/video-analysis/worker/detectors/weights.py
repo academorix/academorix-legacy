@@ -1,4 +1,4 @@
-"""The detector weights register (ADR 0073, ``docs/policies/third-party-models.md``).
+"""The detector weights register (ADR 0073, ``apps/docs/src/internal/policies/third-party-models.md``).
 
 One record per checkpoint the worker knows: where it came from, its licence, its SHA-256, which of
 its labels we use and what they become, and the per-class thresholds. The weights are a config

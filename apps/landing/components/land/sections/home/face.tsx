@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
 
-/** The verified mark on a staff member's official photo (docs/standards/ui.md 5f). */
+/** The verified mark on a staff member's official photo (apps/docs/src/internal/standards/ui.md 5f). */
 export function Verified({ className }: { className?: string }) {
   return (
     <span aria-hidden="true" className={cn("hp-vf", className)}>

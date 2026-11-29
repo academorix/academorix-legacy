@@ -57,7 +57,7 @@ Launch is Monday 2026-10-19; a structural move that touches the apps' imports mu
    `APIError` (authz, impersonation, read-only, cache-cluster, idempotency, rate-limit, errors, relations,
    plan-limits, realtime, the Encore-bound seed files).
 
-5. **Package standard** (`docs/standards/package.md`), a lighter copy of Figentra OS's:
+5. **Package standard** (`apps/docs/src/internal/standards/package.md`), a lighter copy of Figentra OS's:
    `src/index.ts` (the public surface), `src/contracts/` (types and constants only), `src/core/` (logic),
    `src/testing/` (fakes and fixtures, exported as `./testing`), explicit `exports`, `#internal` imports,
    and `README.md`, `AGENTS.md` (with a PII table), `package.json`, `tsconfig.json`, `turbo.jsonc`, tests
@@ -102,7 +102,7 @@ with a stable 1.x and Encore's request context can be bridged into the container
 
 ## Amendment 2026-10-14 (structure v2)
 
-Plan: `docs/plans/structure-v2.md`. Where this section conflicts with the Decision above, it wins.
+Plan: `cbc6fc6270:docs/plans/structure-v2.md`. Where this section conflicts with the Decision above, it wins.
 
 - **Family folders** (replaces "one flat `packages/`"): `packages/figentra/*` is generic and product-free
   (analytics, audit, backend-kit, collaboration, db, forms, i18n, iam, identity, settings, tenancy, theming);
@@ -122,7 +122,7 @@ Plan: `docs/plans/structure-v2.md`. Where this section conflicts with the Decisi
 - **Config law:** packages declare schema and defaults; apps and services inject values; packages never read
   `process.env`.
 - **`tools/` keeps its name** (scripts, codemods).
-- **Order:** Wave A (this amendment, `docs/standards/repository.md`, report-only checks, inventory) now;
+- **Order:** Wave A (this amendment, `apps/docs/src/internal/standards/repository.md`, report-only checks, inventory) now;
   Wave B (scripted move into families) after launch; Waves C/D (compose pilots, hybrid exports) post-launch.
 
 ## Amendment 2026-11-26 (Wave C status; UI primitives, row 12.23)

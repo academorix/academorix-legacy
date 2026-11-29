@@ -19,7 +19,7 @@ const RTL_RUNTIMES = {
   "react/jsx-runtime": path.join(__dirname, "shims/rtl-jsx-runtime.js"),
   "react/jsx-dev-runtime": path.join(__dirname, "shims/rtl-jsx-dev-runtime.js"),
 };
-// Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
+// Structure Wave D: workspace packages resolve to src/ (cbc6fc6270:docs/plans/structure-v2.md).
 config.resolver.unstable_conditionNames = [
   "academorix-source",
   ...(config.resolver.unstable_conditionNames ?? []),

@@ -1,7 +1,7 @@
 import type { LanguageModel } from "ai";
 
 /*
- * The remote model adapter (docs/plans/ai-assistant-phases-2026-11-11.md §2.2). A product service
+ * The remote model adapter (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.2). A product service
  * runs its tool loop with the AI SDK (`streamText` + tools) AS THE CALLER, but the model step
  * itself must go through the engine (`ai.step`, services/platform/ai/step.ts), which owns the
  * provider key, the switches, redaction, the question's budget and metering. This adapter is the

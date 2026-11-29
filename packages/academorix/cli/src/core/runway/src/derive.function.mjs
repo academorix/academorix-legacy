@@ -1,5 +1,5 @@
-// Derived triggers for runway.yaml units (design docs/plans/runway-standard-design-2026-11-17.md section 6,
-// contract docs/plans/runway-standard-implementation-2026-11-17.md section 5). Imported by deploy-plan.mjs
+// Derived triggers for runway.yaml units (design cbc6fc6270:docs/plans/runway-standard-design-2026-11-17.md section 6,
+// contract cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md section 5). Imported by deploy-plan.mjs
 // and the shadow tool; not run by hand: `import { workspacePackages, deriveTriggers } from "./derive.function.mjs"`.
 //
 //   - workspacePackages(root): every pnpm workspace package, from the `packages` globs of

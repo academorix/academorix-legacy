@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Cloudflare WAF in front of the Encore API (row 7.7, runbook docs/runbooks/api-waf.md).
+// Cloudflare WAF in front of the Encore API (row 7.7, runbook apps/docs/src/internal/runbooks/api-waf.md).
 // A HUMAN applies it; the rules live here so they are reviewed in PRs like any other config.
 //
 //   node packages/academorix/cli/bin/academorix.mjs api waf staging                 # print the rules (no network)
@@ -9,7 +9,7 @@
 // phase entrypoint, swaps our rules and keeps every other rule (landing, other hosts) untouched.
 // The token (CLOUDFLARE_API_TOKEN, Zone WAF edit) comes from the environment and is never printed.
 
-// `staging-aws`: staging on its own domain (docs/runbooks/review-loop.md).
+// `staging-aws`: staging on its own domain (apps/docs/src/internal/runbooks/review-loop.md).
 const ZONES = {
   staging: "academorix.com",
   "staging-aws": "academorix.online",

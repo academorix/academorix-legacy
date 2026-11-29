@@ -3,14 +3,14 @@ import type { AcademorixPermission } from "@academorix/iam";
 import type { ActionMeta } from "./action-meta";
 
 /*
- * The types of `service.declaration.ts` (docs/plans/encore-generator-study-2026-11.md). One
+ * The types of `service.declaration.ts` (cbc6fc6270:docs/plans/encore-generator-study-2026-11.md). One
  * `defineService({...})` per service; the compiler checks it while editing, tools/scripts/
  * gen-service.mjs READS it (it never runs it) and writes the service's boilerplate files.
  *
  * Literals only: a string, a number, a boolean, null, an array or an object. A function, a
  * variable or a call inside the declaration is refused by the generator (G8).
  *
- * Two formats (docs/plans/encore-declaration-format-2026-11.md), read by the same generator into one model:
+ * Two formats (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md), read by the same generator into one model:
  *   split   `service.declaration.ts` holds `defineService({...})` without `endpoints`, with `order`; every
  *           endpoint is its own file, `<kebab-name>.action.ts` / `<kebab-name>.query.ts`, holding one
  *           `export const <name> = defineAction({...})` / `defineQuery({...})` (`ActionFile`, `QueryFile`):
@@ -400,7 +400,7 @@ export interface ServiceDeclaration {
       typeImports?: readonly TypeImport[];
       delivery?: "at-least-once" | "exactly-once";
       /**
-       * The payload's literal `version: N` (docs/standards/event-versioning.md, G22). Required unless
+       * The payload's literal `version: N` (apps/docs/src/internal/standards/event-versioning.md, G22). Required unless
        * `internalJob`. A topic named `<name>-vN` has version N; a version 2 or later is a topic of its own.
        */
       version?: number;

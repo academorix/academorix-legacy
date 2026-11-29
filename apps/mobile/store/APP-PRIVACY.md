@@ -73,7 +73,7 @@ life.
 3. **Children's data.** The app is not in the Kids category (`kidsAgeBand: null`), but it handles
    data about children on behalf of academies. Nothing in Apple's label covers that directly. Say it
    plainly in the privacy policy (it does) and in the review notes (they do).
-4. **PostHog key in production.** `docs/runbooks/mobile-release.md` (2.3 and 3) marks `EXPO_PUBLIC_POSTHOG_KEY` as
+4. **PostHog key in production.** `apps/docs/src/internal/runbooks/mobile-release.md` (2.3 and 3) marks `EXPO_PUBLIC_POSTHOG_KEY` as
    optional. Check `eas env:list --environment production` before answering the Product
    Interaction row. PostHog generates its own random anonymous id per install; with no
    `identify()` call it is not linked to the account. If you prefer the stricter reading, also add

@@ -1,5 +1,5 @@
 // The project-level rules of the runway standard: root file, accounts, region and data class, needs, image pins,
-// managed services and derived triggers (contract: docs/plans/runway-standard-implementation-2026-11-17.md, section 4).
+// managed services and derived triggers (contract: cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md, section 4).
 // Library, not run by hand: check-runway.mjs calls it after its own rules (R1 to R12):
 //
 //   import { runRules } from "../../tools/runway/src/rules.mjs";

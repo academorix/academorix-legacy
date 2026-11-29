@@ -3,7 +3,7 @@
 - Status: Accepted (provider chosen by the owner 2026-11-11: Cloudflare Stream)
 - Date: 2026-11-11
 - Deciders: owner; drafted by Claude
-- Spec: [`docs/specs/055-academy-community`](../specs/055-academy-community/design.md) §9 · CD-2, CD-3
+- Spec: [`apps/docs/src/internal/specs/055-academy-community`](../../apps/docs/src/internal/specs/055-academy-community/design.md) §9 · CD-2, CD-3
 
 ## Context
 

@@ -16,7 +16,7 @@ import { cssVariables, MANAGED_VARS } from "../src/web";
 import { defs, randomInput, rng } from "./fixtures";
 
 /*
- * WCAG 1.4.11 for the one field look (docs/plans/radius-and-field-unification.md 2.1, 3.5; moved
+ * WCAG 1.4.11 for the one field look (cbc6fc6270:docs/plans/radius-and-field-unification.md 2.1, 3.5; moved
  * here from apps/console/scripts/dark-field-borders.test.mjs). In the console and Ops every field
  * has a 1 px edge (css/roles.css); the edge must hold 3:1 against the page and against the fill, in
  * both modes, on the baseline, on every preset and on branded academies. The fill in play is the

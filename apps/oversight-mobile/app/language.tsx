@@ -17,7 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { LOCALE_INFO, isAppLocale, type AppLocale } from "@/lib/locales";
 
 /*
- * The language switcher, the phone's form of the one switcher (docs/standards/ui.md "Language
+ * The language switcher, the phone's form of the one switcher (apps/docs/src/internal/standards/ui.md "Language
  * switcher"): a full-height sheet, the search field fixed at the top, a Suggested group (the
  * current language, the device's) and then every language; while a query is typed, one flat list.
  * A row is the language's own name in its own direction, then its name in the reader's language,

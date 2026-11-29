@@ -57,7 +57,7 @@ export function parseRelease(
 /**
  * The release manifest as the download host serves it, fetched at most hourly (ISR): the one
  * request every reader of `/release.json` shares (boundary crossing A3 of
- * `docs/plans/landing-boundaries-2026-11-17.md`). Any failure answers `undefined`.
+ * `cbc6fc6270:docs/plans/landing-boundaries-2026-11-17.md`). Any failure answers `undefined`.
  */
 export async function getReleaseManifest(): Promise<unknown> {
   try {

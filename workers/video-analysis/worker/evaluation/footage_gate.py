@@ -14,19 +14,19 @@ where a clip comes from; it is the same word as the label file's ``kind`` (``set
 
 Why academy footage is refused even with a guardian's yes: evaluating a detector on academy clips is
 its own purpose. It needs its own consent kind and wording (the B9 draft in
-``docs/policies/ai-consent-texts.md`` is the starting text; not B12, which covers analysis for the
+``apps/docs/src/internal/policies/ai-consent-texts.md`` is the starting text; not B12, which covers analysis for the
 child's own coaches and family, and not ``video_analysis``), its own row in
-``docs/policies/dpia-video-analysis.md`` and the owner's signature. None of the three exists, so no
+``apps/docs/src/internal/policies/dpia-video-analysis.md`` and the owner's signature. None of the three exists, so no
 code path here reads an academy clip. There is no flag, environment variable or argument that opens
 this refusal: it is replaced in code, in a reviewed change that names the consent purpose and the
-DPIA row, once both exist (docs/plans/video-eval-doha-2026-11-27.md section 7).
+DPIA row, once both exist (cbc6fc6270:docs/plans/video-eval-doha-2026-11-27.md section 7).
 """
 
 from __future__ import annotations
 
 ACADEMY = "consented_clip"
 SOURCES = ("synthetic", "licensed_adult", "supplier_test", ACADEMY)
-# What the in-region evaluation job may read (docs/plans/video-eval-doha-2026-11-27.md).
+# What the in-region evaluation job may read (cbc6fc6270:docs/plans/video-eval-doha-2026-11-27.md).
 IN_REGION_SOURCES = ("synthetic", "licensed_adult")
 
 # The consent purpose and the DPIA row that evaluation on academy footage would need. Neither exists;

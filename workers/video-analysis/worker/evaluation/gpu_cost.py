@@ -16,7 +16,7 @@ clock from start to result, rounded up, model load included), plus the pipeline'
 ``summary`` pools the runs: total video hours, pooled GPU seconds per video hour (sum of GPU
 seconds over sum of video hours), median and worst run, grouped by device, set against the
 planning figure (1.5 GPU seconds per video second = 5,400 per video hour,
-``docs/plans/video-phase-research-2026-11-12.md`` section 7). A run on a CPU is kept but never
+``cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md`` section 7). A run on a CPU is kept but never
 counted as a GPU measurement.
 
 What a record holds: a short label the operator chose (``oryx-match-1``), the device kind and GPU
@@ -36,7 +36,7 @@ import time
 from typing import Iterable, Optional, Sequence
 
 RECORD_VERSION = "1"
-# docs/plans/video-phase-research-2026-11-12.md section 7: 1.5 GPU-minutes per match minute.
+# cbc6fc6270:docs/plans/video-phase-research-2026-11-12.md section 7: 1.5 GPU-minutes per match minute.
 PLANNING_GPU_SECONDS_PER_VIDEO_HOUR = 1.5 * 3600
 # The same cap the Batch entrypoint uses for one job.
 MAX_GPU_SECONDS = 86_400

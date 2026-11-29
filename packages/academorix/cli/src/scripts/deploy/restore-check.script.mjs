@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Backup restore drill check (backlog 1.1, docs/runbooks/backups-and-restore.md).
+// Backup restore drill check (backlog 1.1, apps/docs/src/internal/runbooks/backups-and-restore.md).
 //
 //   RESTORE_CHECK_URL=<staging branch URL> node packages/academorix/cli/bin/academorix.mjs deploy restore-check snapshot > snap.json
 //   RESTORE_CHECK_URL=<restored branch URL> node packages/academorix/cli/bin/academorix.mjs deploy restore-check verify snap.json

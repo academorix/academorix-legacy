@@ -3,7 +3,7 @@
 - Status: Proposed (becomes Accepted when spec 057 task V.2 passes on SDK 57 device builds)
 - Date: 2026-10-11
 - Deciders: the owner (scope request 2026-10-11); Claude (library choice)
-- Refines: `docs/specs/057-app-icons-branding-persona-settings/brief.md` §3
+- Refines: `apps/docs/src/internal/specs/057-app-icons-branding-persona-settings/brief.md` §3
 
 ## Context
 

@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * messaging's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * messaging's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — threads, messages (their guard admits the erasure path whatever
  * `retain_until` says, migrations 5_erasure), edits, read marks and reports. Messages are
  * personal data; the live-academy retention (7 years a minor's thread, 2 otherwise) yields to

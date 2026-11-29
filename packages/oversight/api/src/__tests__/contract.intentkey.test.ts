@@ -12,7 +12,7 @@ import {
 import { oversightWriteOptions, withWriteExtras } from "../react/hooks";
 
 /*
- * Idempotency per intent (docs/specs/oversight-api.md, "Wire protocol", 7.4). A form makes one
+ * Idempotency per intent (apps/docs/src/internal/specs/oversight-api.md, "Wire protocol", 7.4). A form makes one
  * key when it opens and every attempt sends it; a retry after an answer that never arrived
  * replays the first attempt instead of doing it twice. A caller that passes nothing still gets
  * one fresh key per call.

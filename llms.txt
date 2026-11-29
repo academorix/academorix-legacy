@@ -2,5 +2,5 @@
 > Multi-tenant sports-academy platform (apps, Encore.ts services, workers). Read AGENTS.md first; open work lives in Linear.
 - [AGENTS.md](AGENTS.md): rules every agent follows
 - [README.md](README.md): what the repo holds
-- [docs/standards/ui.md](docs/standards/ui.md): the one UI standard
-- [docs/standards/repository-preset.md](docs/standards/repository-preset.md): the repository standard (Stackra neutral preset) and the declared differences
+- [apps/docs/src/internal/standards/ui.md](apps/docs/src/internal/standards/ui.md): the one UI standard
+- [apps/docs/src/internal/standards/repository-preset.md](apps/docs/src/internal/standards/repository-preset.md): the repository standard (Stackra neutral preset) and the declared differences

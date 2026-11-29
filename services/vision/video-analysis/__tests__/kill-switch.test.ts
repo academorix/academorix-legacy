@@ -2,7 +2,7 @@
 // Purpose: proves the kill switches stop work that is already running on the Doha CPU job (ACA-2506): with the academy's video.analysis switched off, or the global signed assessment withdrawn, the worker's signed input refresh, outputs and succeeded complete are answered a typed stop, the execution is cancelled, the job fails switched_off with its outputs removed and its videos given back, and a stored result is never loaded, not by the poll either when the complete call was lost; a job whose switches stay on runs on.
 // Boundary: synthetic zero bytes only (no person, no frame, no real footage); the Encore runtime, the test database, the local fake storage and a fake Cloud Run client; no network, no provider.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/runbooks/vision-pilot.md (kill switch), docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/runbooks/vision-pilot.md (kill switch), docs/adr/0073-video-analysis-cpu-doha.md
 
 import { fromPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
@@ -134,7 +134,7 @@ beforeAll(async () => {
   };
   setCloudRunRuntimeForTests(rt);
   setVideoAllowanceForTests(recording);
-  // The pilot's switches (docs/runbooks/vision-pilot.md): one academy, the Doha CPU job.
+  // The pilot's switches (apps/docs/src/internal/runbooks/vision-pilot.md): one academy, the Doha CPU job.
   await setFlag("global", "video.privacy.assessmentSigned", true);
   await setFlag("tenant", "video.analysis", true);
   await setFlag("tenant", "video.analysis.runner", "cloudrun");

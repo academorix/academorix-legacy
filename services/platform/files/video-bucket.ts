@@ -35,7 +35,7 @@ export function gcsVideoBucketFor(
 /*
  * The superseded S3 bucket (ADR 0045, replaced by ADR 0073; refused everywhere, kept until a later
  * step removes it). Where the real match video bucket is, per environment (video-storage.ts
- * `S3MultipartVideoStorage`; docs/runbooks/video-storage.md). The names only, never a value:
+ * `S3MultipartVideoStorage`; apps/docs/src/internal/runbooks/video-storage.md). The names only, never a value:
  *
  *   VideoBucketAwsAccessKeyId / VideoBucketAwsSecretAccessKey   an IAM user limited to this one
  *       bucket; the owner keeps the values in Infisical and syncs them to Encore (no

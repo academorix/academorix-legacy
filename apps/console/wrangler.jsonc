@@ -32,7 +32,7 @@
   // The console's custom domain. Cloudflare creates the DNS record and certificate on the
   // first deploy (the academorix.com zone must be on this account).
   // Workspace hosts `<slug>.academorix.com` (rows 20.15 / 20.27, ADR 0014 §1–2): one wildcard
-  // route on the zone. It needs a proxied `*` DNS record (owner action, docs/runbooks/domains.md);
+  // route on the zone. It needs a proxied `*` DNS record (owner action, apps/docs/src/internal/runbooks/domains.md);
   // hosts with their own Custom Domain (www, api, staging …) take precedence over this route.
   // ADR 0014 §1 (row 20.37), owner 25 Nov: `console.` (the console, no academy chosen), `auth.`
   // (every sign-in screen) and the retired `app.` (kept only to 301 to `console.`,
@@ -56,7 +56,7 @@
 
   // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build;
   // today's hosts, unchanged. `env.staging-aws` below is the production host map on
-  // academorix.online, deployed only after the owner's cutover (docs/runbooks/review-loop.md §4.7).
+  // academorix.online, deployed only after the owner's cutover (apps/docs/src/internal/runbooks/review-loop.md §4.7).
   // `routes` is inherited by every env: each block below names its own (dev / preview: none).
   "env": {
     "staging": {
@@ -83,7 +83,7 @@
       "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
-    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // 2026-11-13; apps/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
     // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
     // No CF_ACCESS_AUD on purpose (the deploy passes one for `staging` only): the staging Access app
     // covers staging.console.academorix.com only, not these academorix.online hosts, so Dev tools'

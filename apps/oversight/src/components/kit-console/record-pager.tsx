@@ -16,7 +16,7 @@ import {
 } from "@academorix/console-kit";
 
 /*
- * Previous / next in a record drawer (docs/standards/ui.md "Record drawers: previous and next"):
+ * Previous / next in a record drawer (apps/docs/src/internal/standards/ui.md "Record drawers: previous and next"):
  * "5 of 7" in the list's current filters and order, and the list's own J / K keys while the
  * drawer is open. A list publishes its order with `usePublishListOrder(key, ids)`
  * (`ResourceTable` does it for every table under its `tableId`); the drawer asks

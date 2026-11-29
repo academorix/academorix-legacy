@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n";
 /**
  * What the app shows when a screen throws and no route boundary below caught it (the root layout's
  * `ErrorBoundary`): the shared whole-screen message with the brand's error drawing, never Expo's red
- * developer screen or a blank one (docs/standards/ui.md, "Full-page states always carry a brand
+ * developer screen or a blank one (apps/docs/src/internal/standards/ui.md, "Full-page states always carry a brand
  * illustration"). "Try again" re-renders the app through the boundary's `retry`.
  *
  * It renders where the root layout's providers may be gone, so the root boundary wraps it in the

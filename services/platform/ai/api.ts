@@ -155,7 +155,7 @@ export const AI_OFF = "Academorix AI is turned off for this academy";
 export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
 
 /**
- * The platform kill switch (docs/standards/AI.md §2.12): the `ai.engine` capability flag in the config
+ * The platform kill switch (apps/docs/src/internal/standards/AI.md §2.12): the `ai.engine` capability flag in the config
  * service, which a Platform Operator turns off globally without a deploy. Checked first, before
  * the academy's own switch and before any provider is contacted. Fails closed: if the flag
  * cannot be read (the config call fails, or the flag store is unreachable and only the catalogue

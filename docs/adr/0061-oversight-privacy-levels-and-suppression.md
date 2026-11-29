@@ -7,7 +7,7 @@
 - Builds on: ADR 0010 (a pure rule that both sides need lives in a package), ADR 0030 (an organization must
   not become a cross-tenant way in)
 - Related: ADR 0060 (the package), ADR 0057 (authority principal), ADR 0065 (audit of openings),
-  `docs/policies/dpia-oversight.md`, `docs/specs/oversight-api.md` section 2
+  `apps/docs/src/internal/policies/dpia-oversight.md`, `apps/docs/src/internal/specs/oversight-api.md` section 2
 
 ## Context
 

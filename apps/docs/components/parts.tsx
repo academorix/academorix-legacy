@@ -7,7 +7,7 @@ import type { Lang } from "@/lib/i18n";
 import { SHOTS, shotExists, type ShotId, type ShotSpec } from "@/lib/shots";
 
 /**
- * The article parts (docs/standards/ui.md; SURFACE-LADDER.md): every part sits on the white
+ * The article parts (apps/docs/src/internal/standards/ui.md; SURFACE-LADDER.md): every part sits on the white
  * surface with one fine edge and no shadow, tinted where it carries a state; no words in pixels (a
  * caption, a label or an alt text always comes from the catalogue in lib/copy.ts or lib/shots.ts).
  * Logical properties only, so Arabic mirrors.

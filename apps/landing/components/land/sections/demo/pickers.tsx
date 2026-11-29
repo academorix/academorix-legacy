@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The demo form's choice controls, by the picker rule (docs/standards/ui.md, "Choosing a value: one
+ * The demo form's choice controls, by the picker rule (apps/docs/src/internal/standards/ui.md, "Choosing a value: one
  * picker, chosen by case"), built only from the library parts:
  *
  * - `Picker` in `single` mode: a HeroUI `Select` for a short list (up to 7 options: the role, the
@@ -72,7 +72,7 @@ function PickerError({ children }: { children: string }) {
   );
 }
 
-/** A list longer than this gets the search field at the top (docs/standards/ui.md). */
+/** A list longer than this gets the search field at the top (apps/docs/src/internal/standards/ui.md). */
 const SEARCH_FROM = 8;
 
 const ARABIC = /[\u0600-\u06FF]/;

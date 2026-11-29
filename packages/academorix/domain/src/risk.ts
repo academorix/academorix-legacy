@@ -2,7 +2,7 @@
  * One risk scale (platform foundations F5, ADR 0054). Pure: no Encore, no I/O.
  *
  * Every permission key carries one level (`@academorix/iam`, `academorix/permission-risk.ts`), the
- * action catalogue (`docs/api/actions.json`) shows the level of each endpoint, and an AI tool may be
+ * action catalogue (`apps/docs/src/internal/api/actions.json`) shows the level of each endpoint, and an AI tool may be
  * generated only for a level its kind allows. The level names follow the sister framework's L0 to
  * L4 so a later move stays mechanical; the AI kinds (read, draft, act) are ours.
  *

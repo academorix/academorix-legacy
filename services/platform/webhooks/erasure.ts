@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * webhooks' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * webhooks' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — endpoint configs and delivery records are operational data.
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

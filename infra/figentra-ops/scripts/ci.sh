@@ -9,7 +9,7 @@
 #                              has no default for); else print why
 #   ci.sh ready-apply <env>    `ready`, plus what an APPLY needs: the owner's apply switch FIGENTRA_OPS_APPLY=true
 #                              (the repository variable, set after the owner's cost yes,
-#                              docs/runbooks/figentra-ops-cost.md; the workflow passes it in)
+#                              apps/docs/src/internal/runbooks/figentra-ops-cost.md; the workflow passes it in)
 #   ci.sh registry <env>       print the environment's Artifact Registry host
 #   ci.sh images <env>         print "<source>@<digest> <copy>:<tag> <digest>" per image of images.json
 #   ci.sh mirror <env>         copy each pinned upstream image unchanged (same digest) into the environment's
@@ -61,8 +61,8 @@ case "$cmd" in
     [ "$project" = "$want_project" ] || why+=("project must be ${want_project}, not \"${project}\" (CTO rulings 1 and 27 Nov)")
     [ "$region" = "$want_region" ] || why+=("region must be ${want_region}, not \"${region}\"")
     # The root has no default for these on purpose: a plan refuses without them.
-    [ -n "$(tfbool public_ingestion)" ] || why+=("public_ingestion is not decided (a CTO decision: docs/runbooks/gcp-glitchtip.md section 2)")
-    [ -n "$(tfbool chatwoot_behind_cloudflare_access)" ] || why+=("chatwoot_behind_cloudflare_access is not decided (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)")
+    [ -n "$(tfbool public_ingestion)" ] || why+=("public_ingestion is not decided (a CTO decision: apps/docs/src/internal/runbooks/gcp-glitchtip.md section 2)")
+    [ -n "$(tfbool chatwoot_behind_cloudflare_access)" ] || why+=("chatwoot_behind_cloudflare_access is not decided (a CTO decision: apps/docs/src/internal/runbooks/gcp-chatwoot.md section 2)")
     if [ ${#why[@]} -gt 0 ]; then
       echo "envs/${env_name}.tfvars: $(printf '%s; ' "${why[@]}" | sed 's/; $//')"
       exit 1
@@ -71,10 +71,10 @@ case "$cmd" in
   ready-apply)
     why=()
     if ! ready_out="$("$0" ready "$env_name")"; then why+=("$ready_out"); fi
-    # The owner's apply switch: no ops apply until the owner's cost yes (docs/runbooks/figentra-ops-cost.md) and
+    # The owner's apply switch: no ops apply until the owner's cost yes (apps/docs/src/internal/runbooks/figentra-ops-cost.md) and
     # the repository variable set by the owner. The jobs are already skipped without it; this repeats the
     # check inside the job. Agents never set it; anything but exactly "true" refuses.
-    [ "${FIGENTRA_OPS_APPLY:-}" = "true" ] || why+=("the figentra-ops apply is off: after the cost yes (docs/runbooks/figentra-ops-cost.md) the owner sets the repository variable FIGENTRA_OPS_APPLY to true")
+    [ "${FIGENTRA_OPS_APPLY:-}" = "true" ] || why+=("the figentra-ops apply is off: after the cost yes (apps/docs/src/internal/runbooks/figentra-ops-cost.md) the owner sets the repository variable FIGENTRA_OPS_APPLY to true")
     if [ ${#why[@]} -gt 0 ]; then
       printf '%s\n' "${why[@]}" | sed 's/^/- /'
       exit 1

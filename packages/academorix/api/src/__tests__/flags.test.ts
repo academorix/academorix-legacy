@@ -353,7 +353,7 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
   });
 });
 
-describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {
+describe("assistant phase 2 flags (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {
   const OFF = ["ai.routing.smallModel", "ai.promptCaching"] as const;
 
   it("routing, caching and help are on in staging and production; the workflows are held off in production", () => {
@@ -387,7 +387,7 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
   });
 });
 
-describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 11–13)", () => {
+describe("assistant phase 3 flags (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md items 11–13)", () => {
   it("web search is on in staging, seeded with the rule and federation sites (ACA-1423)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       expect(defaultFlags(env)["ai.webSearch"], env).toBe(env === "staging");

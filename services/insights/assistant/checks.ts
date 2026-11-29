@@ -1,5 +1,5 @@
 /*
- * Output checks (docs/standards/AI.md §2.6, mechanical leakage scan): a draft is held back, never softened.
+ * Output checks (apps/docs/src/internal/standards/AI.md §2.6, mechanical leakage scan): a draft is held back, never softened.
  * A term from the special-category vocabulary (EN / AR / RU) that appears in the model's answer
  * but not in what it was sent means the model introduced health, injury or safeguarding content
  * on its own — run.ts regenerates once, then refuses. Terms the person typed themselves are theirs.

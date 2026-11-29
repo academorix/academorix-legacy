@@ -4,7 +4,7 @@
 - Date: 2026-11-16
 - Deciders: the owner (15 Nov 2026 night: "translate 15 lang … most common ones"; 16 Nov 2026: fifteen languages at launch, marked Beta on every screen, the rest of the language job deferred until everything else is finished); Claude (design)
 - Builds on: ADR 0067; `.claude/worktrees/LANGUAGES-15.md` (the design lane's plan: which fifteen, type per script)
-- Related: `PAGE-TYPES.md` sections 24 and 25, `docs/standards/ui.md` 5g.9
+- Related: `PAGE-TYPES.md` sections 24 and 25, `apps/docs/src/internal/standards/ui.md` 5g.9
 
 ## Context
 

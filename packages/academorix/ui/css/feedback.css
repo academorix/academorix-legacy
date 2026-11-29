@@ -1,4 +1,4 @@
-/* The feedback family (owner OK, lead decisions as drawn; FEEDBACK-PATTERNS-PROPOSAL.md; docs/standards/ui.md
+/* The feedback family (owner OK, lead decisions as drawn; FEEDBACK-PATTERNS-PROPOSAL.md; apps/docs/src/internal/standards/ui.md
    "Feedback"). ONE theming layer over HeroUI's Toast, Alert, AlertDialog and FieldError, for the console,
    Ops, Oversight and the website. Import AFTER the HeroUI styles and the theming layer:
 

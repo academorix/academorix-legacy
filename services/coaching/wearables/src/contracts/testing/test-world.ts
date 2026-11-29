@@ -2,7 +2,7 @@
 // Purpose: Test world for wearables tests: a tenant with a team, a placed athlete, an owner, a coach and a scripted recorded Footbar.
 // Boundary: what test-world declares and nothing the rest of this unit owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { newPublicId } from "@academorix/db";
 import { createFootbarClient, type FootbarClient } from "@academorix/footbar";
 

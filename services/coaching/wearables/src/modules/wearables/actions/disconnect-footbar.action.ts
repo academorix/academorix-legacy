@@ -2,7 +2,7 @@
 // Purpose: Purge the tokens, stop the sync, apply the retention choice.
 // Boundary: what disconnect-footbar.action declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 
 import { defineAction } from "../../../../../../lib/kit/declaration";
 

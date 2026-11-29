@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Academorix file contract:
 // Purpose: drafts a complete module map for one service from what its files contain, so a reviewing agent corrects a draft that already covers every file and passes the engine's validation.
-// Boundary: heuristic and read-only; it never moves a file, never marks a map reviewed and puts the whole service in one module named after it, in snake_case as ADR 0231 says of module keys (the reviewer splits modules). Encore resource files, the kit's declaration and generated files, and migrations stay where they are (docs/plans/member-standard-2026-11.md, section 8).
+// Boundary: heuristic and read-only; it never moves a file, never marks a map reviewed and puts the whole service in one module named after it, in snake_case as ADR 0231 says of module keys (the reviewer splits modules). Encore resource files, the kit's declaration and generated files, and migrations stay where they are (apps/docs/src/internal/standards/member-standard-2026-11.md, section 8).
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (sections 3 and 5)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (sections 3 and 5)
 //
 //   node packages/academorix/cli/bin/academorix.mjs units propose-map platform/live                 the draft as JSON on stdout
-//   node packages/academorix/cli/bin/academorix.mjs units propose-map platform/live --out docs/plans/member-standard-maps/platform-live.json
+//   node packages/academorix/cli/bin/academorix.mjs units propose-map platform/live --out apps/docs/src/internal/standards/member-standard-maps/platform-live.json
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

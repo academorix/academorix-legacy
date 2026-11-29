@@ -1,7 +1,7 @@
 import { newIdempotencyKey } from "./idempotency";
 
 /*
- * Hooks-generator rules (REMAINING-TASKS 14.3, docs/plans/api-hooks-generator.md).
+ * Hooks-generator rules (REMAINING-TASKS 14.3, cbc6fc6270:docs/plans/api-hooks-generator.md).
  *
  * One entry of the endpoint registry (`services/endpoints.json`, emitted from `defineEndpoint()`
  * options, row 14.17) and the rules every generated hook obeys:

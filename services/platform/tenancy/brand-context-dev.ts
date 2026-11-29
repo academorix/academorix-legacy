@@ -1,6 +1,6 @@
 /*
  * The context.dev (formerly Brand.dev) client behind brand import, the pure part
- * (docs/plans/ai-assistant-phases-2026-11-11.md item 12). No Encore import here, so it is unit
+ * (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 12). No Encore import here, so it is unit
  * tested with an injected `fetch` (brand-context-dev.test.ts); brand-provider.ts picks the
  * provider and reads the key.
  *

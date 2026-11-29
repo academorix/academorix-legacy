@@ -1,5 +1,5 @@
 /*
- * AI top-up packs (row 20.32, docs/standards/AI.md §4.2): extra AI credits an academy buys once, spent
+ * AI top-up packs (row 20.32, apps/docs/src/internal/standards/AI.md §4.2): extra AI credits an academy buys once, spent
  * after the plan's monthly allowance runs out, valid for 12 months from purchase. Prices are
  * AUTHORED per currency in minor units (never FX-derived); a currency with no price sells no pack.
  */
@@ -104,7 +104,7 @@ export function aiCreditPackPriceMinor(pack: AiCreditPackId, currency: string): 
 
 /**
  * Answers left in an answer pack become token-priced credits once, at 2.5 credits per answer
- * (docs/plans/ai-credits-proposal.md §4.2, accepted 2026-11-12), rounded down. Integer maths.
+ * (cbc6fc6270:docs/plans/ai-credits-proposal.md §4.2, accepted 2026-11-12), rounded down. Integer maths.
  */
 export const legacyAnswersToCredits = (answers: number): number =>
   Math.floor((Math.max(0, Math.trunc(answers)) * 5) / 2);

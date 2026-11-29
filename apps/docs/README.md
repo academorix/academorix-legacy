@@ -3,7 +3,7 @@
 The public Help Centre at **help.academorix.com** (staging: staging.help.academorix.com): guides for
 owners, staff, coaches and families. [Fumadocs](https://fumadocs.dev) UI + MDX on Next.js 16,
 prerendered at build and served by a Cloudflare Worker through OpenNext, like the landing
-(`apps/landing`). Owner steps for domains and deploys: `docs/runbooks/help-centre.md`.
+(`apps/landing`). Owner steps for domains and deploys: `apps/docs/src/internal/runbooks/help-centre.md`.
 
 ```bash
 pnpm --filter @academorix/docs dev          # http://localhost:3250
@@ -20,7 +20,7 @@ pnpm --filter @academorix/docs test         # content, links, translations table
   must be listed there (`scripts/content.test.mjs`).
 - Write for the current product only: check the code, the i18n catalogs and the specs before
   stating anything, and never describe a feature that doesn't ship. Plain, short, sentence case
-  (docs/standards/ui.md §6).
+  (apps/docs/src/internal/standards/ui.md §6).
 - Components: Fumadocs' defaults (`<Callout>`, `<Cards>`/`<Card>`, tables). No other markup.
 - Links between articles are absolute paths without a language (`/getting-started/roles`);
   `components/mdx.tsx` sends each reader to the article in their language.
@@ -74,7 +74,7 @@ would be cut off.
 
 ## Look and feel
 
-docs/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
+apps/docs/src/internal/standards/ui.md applies: Fumadocs UI is themed only with the brand's tokens
 (`styles/globals.css` maps every `--color-fd-*` to `@academorix/brand/tokens.css` and
 `@academorix/theming/theme.css`), light and dark, the brand fonts self-hosted from `@fontsource`
 (Barlow, Barlow Condensed; Tajawal and Changa for Arabic; Roboto for Cyrillic), the brand wordmark

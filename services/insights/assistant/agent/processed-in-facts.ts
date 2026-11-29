@@ -1,6 +1,6 @@
 /*
  * "Analysed on secure servers in the EU" in the assistant (ADR 0073 EU GPU addendum, owner 27 Nov
- * 2026: always disclosed; docs/standards/ui.md "Processing location"). video-analysis says on every
+ * 2026: always disclosed; apps/docs/src/internal/standards/ui.md "Processing location"). video-analysis says on every
  * read of its output whether the result it shows was processed outside Qatar (Doha): `processedIn`
  * "eu" or "us", null otherwise. An assistant answer built from that output is video analysis output
  * too, so the tools that read it (`video_match_stats`, `video_match_events`) carry the place in

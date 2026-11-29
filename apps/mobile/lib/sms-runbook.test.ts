@@ -9,7 +9,7 @@ const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..", ".."
 describe("phone sign-in code length (M1)", () => {
   it("the SMS runbook says the Verify service's code length must be 6", () => {
     const runbook = readFileSync(
-      join(ROOT, "docs", "runbooks", "integrations-and-secrets.md"),
+      join(ROOT, "apps", "docs", "src", "internal", "runbooks", "integrations-and-secrets.md"),
       "utf8",
     );
     expect(runbook).toContain("Verify service's code length must be 6");

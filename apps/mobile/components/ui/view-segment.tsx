@@ -8,7 +8,7 @@ import * as Haptics from "@/lib/haptics";
 import { segmentFits } from "./view-segment-fit";
 
 /*
- * ViewSegment — two to five mutually exclusive view options (docs/standards/ui.md §5: "Two to five
+ * ViewSegment — two to five mutually exclusive view options (apps/docs/src/internal/standards/ui.md §5: "Two to five
  * mutually exclusive view options stay a segmented control"). HeroUI Native Pro `Segment` (built on
  * heroui-native `Tabs`, so it renders on iOS and Android): a sliding indicator, tab semantics and the
  * selected state announced by the platform. A selection tick (`@/lib/haptics`) on change. Screens use

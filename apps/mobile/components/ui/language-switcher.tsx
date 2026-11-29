@@ -21,7 +21,7 @@ import { Icon } from "./icon";
 import { PressableScale } from "./press";
 
 /*
- * THE language switcher on the phone (lead, 19 Nov, spec LANGUAGE-SWITCHER-SPEC.md; docs/standards/ui.md
+ * THE language switcher on the phone (lead, 19 Nov, spec LANGUAGE-SWITCHER-SPEC.md; apps/docs/src/internal/standards/ui.md
  * "Language switcher"): a settings row (globe, "Language", the current language in its own name) that
  * opens a full-height sheet. The sheet draws the shared model of `@academorix/i18n`: a search field
  * FIXED at the top (native name, translated name, English name or code), a "Suggested" group (current,

@@ -16,7 +16,7 @@ import { withStorageRetry } from "./storage-retry";
 import { careFilesOps, type PrefixBucket } from "./video-job-files";
 
 /*
- * Object cleanup (C-12, docs/plans/c12-file-deletion-failures-2026-11-17.md sections 6.1, 6.3, 6.5).
+ * Object cleanup (C-12, cbc6fc6270:docs/plans/c12-file-deletion-failures-2026-11-17.md sections 6.1, 6.3, 6.5).
  *
  * The key of an object must outlive its `files` row until the object is confirmed gone. No storage
  * call runs inside an open transaction (F34, ACA-1700), so a caller that deletes a row first tries
@@ -26,7 +26,7 @@ import { careFilesOps, type PrefixBucket } from "./video-job-files";
  * then daily), deleting it once the object is gone. At the platform's
  * `files.cleanup.stuckAttempts` (default 5), once, it writes the audit line
  * `file.object_cleanup_stuck` (object key and attempts, never a name) and a `warn` with the count,
- * the operator's signal for a permissions regression (runbook `docs/runbooks/file-cleanup.md`).
+ * the operator's signal for a permissions regression (runbook `apps/docs/src/internal/runbooks/file-cleanup.md`).
  *
  * `object_cleanup` is global by design (like `scan_queue` and `export_expiry`): bucket, object
  * key, tenant uuid, a reason word and an error class name only.

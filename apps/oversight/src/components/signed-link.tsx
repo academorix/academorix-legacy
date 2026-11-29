@@ -17,7 +17,7 @@ import {
 } from "@/lib/signed-link";
 
 /*
- * Opening a stored file (docs/standards/ui.md "Files"): the signed link is asked for on the press
+ * Opening a stored file (apps/docs/src/internal/standards/ui.md "Files"): the signed link is asked for on the press
  * (`createDownload`, a new link each time), opened in a new tab with `noopener`, and never kept: it is
  * not put in the query cache (the call is withheld), the address, storage or a log, and the page lets it
  * go the moment it ends. The demo's object store has no address a browser can open, so there its bytes

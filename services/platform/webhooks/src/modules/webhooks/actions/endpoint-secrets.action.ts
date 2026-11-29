@@ -2,7 +2,7 @@
 // Purpose: Holds the hand-written createEndpoint and rotateSecret endpoints, which make and seal the signing secret inside the replay and answer it once, outside it.
 // Boundary: what endpoint-secrets.action declares and nothing the rest of the webhooks module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 

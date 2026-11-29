@@ -1,5 +1,5 @@
 /*
- * The AI price table (ADR 0038 §2, docs/plans/ai-credits-proposal.md §3.2). Pure: no Encore, no
+ * The AI price table (ADR 0038 §2, cbc6fc6270:docs/plans/ai-credits-proposal.md §3.2). Pure: no Encore, no
  * I/O, tested on its own (prices.test.ts).
  *
  * Every price is an integer: micro-US$ per million tokens, which is the same number as US$ per

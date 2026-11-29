@@ -17,7 +17,7 @@
       "date": "2026-11-17",
       "initialGzip": 686080,
       "totalGzip": 2150400,
-      "note": "TEMPORARY until 2026-12-15, owner approved 17 Nov 2026: initial 640 -> 670 KiB, total 2048 -> 2100 KiB (restore 640 / 2048). The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load). Measured after the Pro-chunk and KPI lazy fixes: see handover/reports/green-base-2026-11-17.md section 9."
+      "note": "TEMPORARY until 2026-12-15, owner approved 17 Nov 2026: initial 640 -> 670 KiB, total 2048 -> 2100 KiB (restore 640 / 2048). The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load). Measured after the Pro-chunk and KPI lazy fixes: see handover/reports/green-base-2026-11-17.md section 9."
     }
   ],
   "temporary": {
@@ -28,6 +28,6 @@
       "initialGzip": 655360,
       "totalGzip": 2097152
     },
-    "note": "The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load)."
+    "note": "The owner approved these temporary limits on 17 Nov 2026 (relayed by the lead). They hold until 15 Dec 2026; the earlier numbers (`temporary.restore`) come back on 15 Dec 2026 unless he says otherwise (then change `until`). Debt recorded: the console API-client split (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md), the HeroUI Pro CSS split (per component, not all of it), and Motion features in oversight (static in the first load)."
   }
 }

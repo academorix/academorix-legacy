@@ -5,7 +5,7 @@ import type { AriaRole, ReactNode } from "react";
 import { SpotIllustration } from "./spot-illustration";
 
 /*
- * The full-page state of the Ops console (docs/standards/ui.md, "Full-page states always carry a
+ * The full-page state of the Ops console (apps/docs/src/internal/standards/ui.md, "Full-page states always carry a
  * brand illustration"): whatever takes the place of a whole page (the route error boundary, a page
  * that could not load) is the brand illustration, a heading, one line, then the actions. The drawing
  * is required and decorative (`aria-hidden`, no pointer events); it takes the theme's illustration

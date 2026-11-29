@@ -1,5 +1,5 @@
 /*
- * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
+ * Staff official photos (owner decision 2026-11-14; apps/docs/src/internal/standards/ui.md "Avatars" › "Staff
  * official photos"). Every staff member of an academy has one official photo there: they add it
  * themselves (or a holder of `staff.photos.review` adds it for them), a reviewer approves or
  * rejects it, and only the approved one is ever shown. Families and athletes never get a photo

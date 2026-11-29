@@ -16,7 +16,7 @@
 # The run is a chain of short steps on the server (about half an hour); this job follows it and prints the
 # coverage. The key travels on curl's stdin (packages/academorix/cli/src/scripts/deploy/seed-env.sh), never on a command line, in a file or
 # in the log. Hosted runner (ubuntu-latest) like every job that holds a deploy-grade credential.
-# Test of the guard: packages/academorix/cli/__tests__/deploy/seed-staging.test.mjs. Runbook: docs/runbooks/review-loop.md.
+# Test of the guard: packages/academorix/cli/__tests__/deploy/seed-staging.test.mjs. Runbook: apps/docs/src/internal/runbooks/review-loop.md.
 name: seed-staging
 
 on:

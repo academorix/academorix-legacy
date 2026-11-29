@@ -9,7 +9,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { toolKey } from "./tool-names";
 
 /*
- * The approval card (docs/standards/ui.md "Assistant answers"): a write the agent wants to make
+ * The approval card (apps/docs/src/internal/standards/ui.md "Assistant answers"): a write the agent wants to make
  * on the person's behalf (book, cancel). Everything on it was built by the server — the title,
  * the lines, the amount (integer minor units, shown with the money formatter) — never by the
  * model, and the token it carries is checked inside the write itself (single use, bound to these

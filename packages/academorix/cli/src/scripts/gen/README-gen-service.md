@@ -4,9 +4,9 @@
 `packages/academorix/cli/src/scripts/codemod/codemods/declaration-to-actions.script.mjs` turns the older inline declaration into one file per action and query.
 Both are plain Node scripts with no dependency of their own (they use the repository's TypeScript parser and its `oxfmt`).
 
-Background and decisions: `docs/plans/encore-generator-study-2026-11.md` (the study and the proof, section 13),
-`docs/plans/encore-generator-decision-2026-11.md`, `docs/plans/encore-declaration-format-2026-11.md` (the file format),
-`docs/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
+Background and decisions: `cbc6fc6270:docs/plans/encore-generator-study-2026-11.md` (the study and the proof, section 13),
+`cbc6fc6270:docs/plans/encore-generator-decision-2026-11.md`, `cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md` (the file format),
+`apps/docs/src/internal/standards/service-declaration.md` (the short standard and one worked example), ADR 0050 (amended 17 Nov 2026).
 The scripts' own tests are `packages/academorix/cli/__tests__/gen/gen-service.test.mjs`.
 
 Status on development (27 Nov 2026): 16 services are declared in `service.declaration.ts` and generated. Twelve came
@@ -37,7 +37,7 @@ Top-level keys (anything else is G12): `name`, `summary`, `preset`, `middlewares
 An endpoint is one `defineAction({...})` (a write: permission, idempotency, audit, one tenant transaction) or one
 `defineQuery({...})` (a read: no idempotency, no audit, GET unless a `postReason` says why it is a POST). The handler stays a
 plain function `(ctx, req, prepared) => { out, audit }` in a hand-written file and imports nothing from `encore.dev`; the
-declaration points at it with `handler: { file, export }`. A worked example is in `docs/standards/service-declaration.md`.
+declaration points at it with `handler: { file, export }`. A worked example is in `apps/docs/src/internal/standards/service-declaration.md`.
 
 An endpoint that cannot keep today's order (authorise inside the replay, a `dryRun` bypass, several transactions, secrets read
 before the transaction) is not generated. It stays hand-written and is listed in `handWritten.endpoints`; the generator checks
@@ -230,7 +230,7 @@ at `3501a36bd` (the new-service shapes of section 6 included). Lane-test results
 
 ## 9. App presets, workflow triggers and event versions (row 14.22, ACA-201)
 
-The manifest additions of `docs/plans/define-app.md`, built into the generator (ADR 0050, amendment of 26 Nov 2026). No service in the
+The manifest additions of `cbc6fc6270:docs/plans/define-app.md`, built into the generator (ADR 0050, amendment of 26 Nov 2026). No service in the
 repository uses them yet; they are tested on the widgets fixture (`gen-service.test.mjs`, "row 14.22").
 
 **Presets (G24).** `services/app.declaration.ts`, read like a service declaration (literals only, never run):
@@ -281,4 +281,4 @@ v1, so a v1 topic is written exactly as before. `packages/academorix/cli/src/scr
 payload's relative type import and passes the generated file too.
 
 **Endpoint registry.** The `defineEndpoint()` options of the plan are the `endpoint` of each action and query; the registry rows are
-`--registry` (`docs/standards/service-declaration.md`, "The endpoint registry").
+`--registry` (`apps/docs/src/internal/standards/service-declaration.md`, "The endpoint registry").

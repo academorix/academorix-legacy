@@ -252,7 +252,7 @@ describe("the legal documents an acceptance names", () => {
         expect(legalDocument(kind, "1.0.1", locale)?.sha256).not.toBe(
           legalDocument(kind, "1.0", locale)?.sha256,
         );
-    // The v1.0 hashes are production's (docs/policies/legal/v1.0/SHA256SUMS at 1867a1d118).
+    // The v1.0 hashes are production's (apps/docs/src/internal/policies/legal/v1.0/SHA256SUMS at 1867a1d118).
     expect(legalDocument("terms", "1.0", "en")?.sha256).toBe(
       "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
     );

@@ -3091,7 +3091,7 @@ describe("command line", () => {
   });
 });
 
-// ---- the split format: one file per action and query (M1, docs/plans/encore-declaration-format-2026-11.md) ----
+// ---- the split format: one file per action and query (M1, cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md) ----
 
 /** The good fixtures with each service's declaration replaced by its split form (good-split/). */
 function splitRoot() {
@@ -6183,7 +6183,7 @@ describe("golden: the committed generated files of the repository", () => {
 });
 
 // ---- row 14.22 (ACA-201): presets, workflows: true, event versions ---------------------------------
-// The four manifest additions of docs/plans/define-app.md on the Academorix generator (ADR 0050, amendment of
+// The four manifest additions of cbc6fc6270:docs/plans/define-app.md on the Academorix generator (ADR 0050, amendment of
 // 26 Nov 2026): a service takes defaults from a preset of services/app.declaration.ts (G24, which also
 // refuses the gateway and CORS: they stay in services/encore.app), `workflows: true` writes the engine's
 // triggers (G23), and generated topics carry their event version (G22). The endpoint registry rows are the

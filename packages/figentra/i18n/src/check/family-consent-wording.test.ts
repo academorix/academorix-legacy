@@ -20,7 +20,7 @@ import { ACADEMORIX_LOCALES } from "../../definitions/locales";
  *  - a language's words name other places than `FAMILY_CONSENT_LOCATIONS`, pair a place with the
  *    wrong provider, or fall back to the vague "hosting region" / old EU wording;
  *  - the console or the mobile step states a place in its own words instead of the two keys;
- *  - `docs/policies/ai-consent-texts.md` copies different words or another version;
+ *  - `apps/docs/src/internal/policies/ai-consent-texts.md` copies different words or another version;
  *  - a legal page or a web dictionary on this base says the data is hosted anywhere but Doha,
  *    Qatar, or keeps the old "hosted in the EU (Encore Cloud, Ireland region)" wording.
  */
@@ -218,8 +218,8 @@ describe("the family consent says where data is stored and processed in one set 
     }
   });
 
-  it("docs/policies/ai-consent-texts.md copies the current version's words, every language", () => {
-    const doc = read("docs/policies/ai-consent-texts.md");
+  it("apps/docs/src/internal/policies/ai-consent-texts.md copies the current version's words, every language", () => {
+    const doc = read("apps/docs/src/internal/policies/ai-consent-texts.md");
     const heading = `### First-use family consent, version \`${FAMILY_CONSENT_VERSION}\``;
     const start = doc.indexOf(heading);
     expect(start, heading).toBeGreaterThanOrEqual(0);
@@ -240,9 +240,9 @@ const IRELAND_HOSTING =
 
 describe("the legal pages and web dictionaries on this base agree with the consent's storage", () => {
   const LEGAL = [
-    "docs/policies/legal/v1.0/privacy.en.md",
-    "docs/policies/legal/v1.0/dpa.en.md",
-    "docs/policies/legal/v1.0/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0/privacy.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0/dpa.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0/terms.en.md",
   ];
 
   it("the privacy notice and the DPA say academy data is hosted in Doha, Qatar", () => {

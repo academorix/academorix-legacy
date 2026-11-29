@@ -4,8 +4,8 @@
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
-- Builds on: ADR 0007 (AI engine; Claude API amendment; `ai.step`), `docs/standards/AI.md` §2.7 and §3,
-  `docs/plans/ai-assistant-phases-2026-11-11.md` item 8 and C8 / C13, ADR 0038 (credits ledger)
+- Builds on: ADR 0007 (AI engine; Claude API amendment; `ai.step`), `apps/docs/src/internal/standards/AI.md` §2.7 and §3,
+  `cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md` item 8 and C8 / C13, ADR 0038 (credits ledger)
 
 ## Context
 

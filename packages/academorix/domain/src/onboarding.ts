@@ -272,7 +272,7 @@ export function shouldAutoOpen(run: Pick<RunState, "status" | "deferredAt"> | nu
 
 // --- sample data -----------------------------------------------------------------------------
 
-/** `docs/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these. */
+/** `apps/docs/src/internal/runbooks/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these. */
 export type SampleSize = "none" | "minimal" | "full";
 export const SAMPLE_SIZES: readonly SampleSize[] = ["none", "minimal", "full"];
 export const isSampleSize = (v: unknown): v is SampleSize => SAMPLE_SIZES.some((s) => s === v);

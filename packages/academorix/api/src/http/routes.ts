@@ -337,7 +337,7 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
-  // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
+  // --- academy closure (apps/docs/src/internal/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
   academyClosure: {
     service: "tenancy",
     endpoint: "GET /tenancy/close",

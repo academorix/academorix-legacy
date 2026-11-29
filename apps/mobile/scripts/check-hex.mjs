@@ -21,7 +21,7 @@ for (const d of ["app", "components", "lib"]) walk(join(root, d));
 const offenders = findHexOffenders(files);
 if (offenders.length) {
   console.error(
-    `check-hex: ${offenders.length} file(s) use a hex colour — use theme tokens (docs/standards/ui.md §4):\n  ${offenders.join("\n  ")}`,
+    `check-hex: ${offenders.length} file(s) use a hex colour — use theme tokens (apps/docs/src/internal/standards/ui.md §4):\n  ${offenders.join("\n  ")}`,
   );
   process.exit(1);
 }

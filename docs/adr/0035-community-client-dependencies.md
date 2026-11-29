@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-11-11
 - Deciders: owner; drafted by Claude
-- Spec: [`docs/specs/055-academy-community`](../specs/055-academy-community/design.md) · CD-4
+- Spec: [`apps/docs/src/internal/specs/055-academy-community`](../../apps/docs/src/internal/specs/055-academy-community/design.md) · CD-4
 
 ## Context
 
@@ -15,7 +15,7 @@ owner asked for emoji reactions with an emoji picker and for video.
 1. **Emoji picker: our own component, no package.** The emoji list (grouped, searchable by
    keyword) is data in `@academorix/domain` (`community/emoji.ts`); the picker is composed from
    HeroUI components on each surface (mobile: a bottom sheet with a grid; console: a popover).
-   It is the first entry of a new pattern in `docs/standards/ui.md`.
+   It is the first entry of a new pattern in `apps/docs/src/internal/standards/ui.md`.
 2. **A reaction is one emoji** (`isSingleEmoji`, checked on the server); six quick reactions are
    shown first.
 3. **Video playback: `expo-video`** (Expo first-party) on mobile, the browser's `<video>` on the

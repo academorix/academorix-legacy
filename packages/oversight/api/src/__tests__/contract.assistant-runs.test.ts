@@ -9,7 +9,7 @@ import {
 } from "../index";
 
 /*
- * ASSISTANT runs (docs/specs/oversight-api.md, ASSISTANT): a question is started, polled while it
+ * ASSISTANT runs (apps/docs/src/internal/specs/oversight-api.md, ASSISTANT): a question is started, polled while it
  * is written, stopped, refused or failed; the screening that askAssistant does applies at the start.
  */
 

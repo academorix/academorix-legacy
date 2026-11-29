@@ -29710,7 +29710,7 @@
     "B",
     "C"
    ],
-   "description": "The privacy levels of docs/specs/oversight-api.md section 2. Level D is never a layer."
+   "description": "The privacy levels of apps/docs/src/internal/specs/oversight-api.md section 2. Level D is never a layer."
   },
   "GisNeverOnMap": {
    "type": "string",
@@ -53477,7 +53477,7 @@
     "to_finish",
     "current"
    ],
-   "description": "The four states of a step of a guided set-up (docs/standards/ui.md \"Guided journeys\")."
+   "description": "The four states of a step of a guided set-up (apps/docs/src/internal/standards/ui.md \"Guided journeys\")."
   },
   "SetupWaiting": {
    "type": "object",

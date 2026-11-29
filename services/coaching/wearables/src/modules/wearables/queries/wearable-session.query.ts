@@ -2,7 +2,7 @@
 // Purpose: One session with its metrics and EPTS timeline (if fetched).
 // Boundary: what wearable-session.query declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 
 import { defineQuery } from "../../../../../../lib/kit/declaration";
 

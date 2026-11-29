@@ -2,7 +2,7 @@
 // Purpose: the operator's purge of what sample (demo-engine) results left in development and Coach Studio before they were kept in video-analysis.
 // Boundary: platform operators only (roster capability and a fresh second factor in support, the operator flag and factor again here); linked rows only, never guessed; audited with ids and counts.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/standards/ui.md "Sample results"; CTO ruling 27 Nov 2026 (G-15 follow-up)
+// Governing contract: apps/docs/src/internal/standards/ui.md "Sample results"; CTO ruling 27 Nov 2026 (G-15 follow-up)
 
 import { fromPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";

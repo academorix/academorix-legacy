@@ -4,7 +4,7 @@ import { createFixtureOversightApi } from "../fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "../index";
 
 /*
- * CALLS, the call state machine (docs/specs/oversight-api.md, CALLS): the desk, answering and
+ * CALLS, the call state machine (apps/docs/src/internal/specs/oversight-api.md, CALLS): the desk, answering and
  * ending a call, availability, the provider's status and logs that link to a call. The fixture's
  * telephony stand-in is a script on the clock the test moves.
  */

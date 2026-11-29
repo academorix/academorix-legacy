@@ -4,7 +4,7 @@
 - Superseded by: ADR 0050 in part (the generator reads the catalogue, not a hand registry), 2026-11-16
 - Date: 2026-10-17
 - Deciders: owner (to accept); drafted by Claude
-- Design brief: [`docs/plans/api-hooks-generator.md`](../plans/api-hooks-generator.md) · depends on
+- Design brief: `cbc6fc6270:docs/plans/api-hooks-generator.md` · depends on
   [ADR-0019](0019-define-endpoint-and-registry.md) · publish as `@figentra/encore-query` (14.13)
 
 ## Context

@@ -2,7 +2,7 @@
 // Purpose: Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check.
 // Boundary: what demo-data.action declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {

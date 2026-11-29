@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { usePhone } from "@/components/overlay";
 
 /*
- * The one iPhone frame (docs/standards/ui.md "Frames"): on a wide screen the inspector app is
+ * The one iPhone frame (apps/docs/src/internal/standards/ui.md "Frames"): on a wide screen the inspector app is
  * shown as the real 390 x 844 screen inside the device, with the status bar at 9:41 on its own
  * layer, the Dynamic Island and the home indicator; on a phone the app fills the screen and the
  * device's own safe areas apply. The hardware and the status bar never mirror right to left;

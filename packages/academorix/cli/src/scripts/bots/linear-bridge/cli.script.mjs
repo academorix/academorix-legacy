@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// linear-bridge cli: the Linear bot bridge (docs/runbooks/bots.md "Linear bridge").
+// linear-bridge cli: the Linear bot bridge (apps/docs/src/internal/runbooks/bots.md "Linear bridge").
 //
 //   cli.mjs poll [--bot <name>] [--dry] [--per-lane <n>]   hand new delegated issues to lanes of the role
 //   cli.mjs progress [--dry] <bot> <ACA-id> <text>          post progress as the bot

@@ -1312,7 +1312,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "settings",
     "update",
   ),
-  // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
+  // tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased

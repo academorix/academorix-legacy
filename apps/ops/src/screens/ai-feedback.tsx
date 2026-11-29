@@ -83,7 +83,7 @@ function feedbackColumns({
 }
 
 /*
- * AI feedback review (plan ai-full-scope §11; runbook docs/runbooks/ai-operator.md "Feedback
+ * AI feedback review (plan ai-full-scope §11; runbook apps/docs/src/internal/runbooks/ai-operator.md "Feedback
  * review"): per capability, model and price version, how many answers were rated useful and how
  * many down, by reason (wrong · not needed · tone), and how many drafts the checks held — counts
  * only, across academies. Draft text and the asker's note are never shown here: they appear only

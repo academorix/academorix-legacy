@@ -1,6 +1,6 @@
 /*
  * ToneGlow: the quiet tone pool behind the top of a screen body (kit: `mk-glow`; the mobile look in
- * docs/plans/mobile-revamp-map-2026-11-16.md section 6: artwork, the gradient exception). The
+ * cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md section 6: artwork, the gradient exception). The
  * programme's tone at a few percent, centred on the top edge and fading out downwards and sideways.
  *
  * React Native has no radial gradient, so the pool is a few stacked ellipses, each at 5 % of the

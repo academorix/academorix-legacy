@@ -9,7 +9,7 @@ import type { AgentProfile } from "./profile";
 import type { AskOptionWire } from "./types";
 
 /*
- * The records an `ask_user` question offers (docs/plans/ai-assistant-phases-2026-11-11.md §2.4),
+ * The records an `ask_user` question offers (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.4),
  * listed by the SERVER as the caller — never written by the model — and listed again when the
  * person answers, so a pick that left their reach (or lost its AI consent) is refused. Children
  * and athletes only with AI consent (C9). At most 6 options; the option id is the record's handle.

@@ -1,4 +1,4 @@
-// The generated Encore client, split per service (docs/plans/console-client-split-2026-11-12.md).
+// The generated Encore client, split per service (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md).
 //
 // `encore gen client` writes ONE module: every service's types and `ServiceClient` class in an
 // `export namespace <service> { … }` block, `BaseClient` with the stream and error helpers, and a

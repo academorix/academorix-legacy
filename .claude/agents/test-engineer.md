@@ -11,7 +11,7 @@ report it and don't fix it.
 
 ## Read first
 
-- `AGENTS.md`, `docs/runbooks/TESTING.md`
+- `AGENTS.md`, `apps/docs/src/internal/runbooks/TESTING.md`
 - `tests/e2e/playwright.config.ts`, `tests/e2e/support/*`, and the existing spec nearest to your task (for example `tests/e2e/console/shell.spec.ts`)
 
 ## Rules

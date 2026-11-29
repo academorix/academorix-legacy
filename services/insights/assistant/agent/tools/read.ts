@@ -18,7 +18,7 @@ import { withHandles } from "../rows";
 import type { ReadTool, ToolContext } from "../types";
 
 /*
- * The chat agent's read tools (docs/plans/ai-assistant-phases-2026-11-11.md item 1). Each wraps
+ * The chat agent's read tools (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 1). Each wraps
  * an existing allow-listed builder (context.ts) or the owning service's own endpoint, called AS
  * THE CALLER (their AuthData passed explicitly), so the agent reads exactly what the person can
  * see in the app — and nothing the builders leave out (no medical, safeguarding, message text,

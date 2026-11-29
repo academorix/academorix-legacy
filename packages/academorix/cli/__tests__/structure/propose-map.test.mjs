@@ -2,7 +2,7 @@
 // Purpose: proves the map proposer drafts a complete, valid map from file contents: kinds by name and content, tests beside their subject, resource files and migrations kept.
 // Boundary: builds a throwaway service under the OS temp directory; never reads a real service.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (sections 3 and 8)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (sections 3 and 8)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

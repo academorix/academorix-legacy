@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * iam's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete every
+ * iam's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete every
  * tenant-owned table — grants, grant versions, staff invites and the team-coach sync state are
  * the academy's access data. `requested` / `cancelled` change nothing. Idempotent: a redelivery
  * deletes zero rows.

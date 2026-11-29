@@ -1,8 +1,0 @@
-Colour,Token,Screen hex,CMYK build,Pantone candidates,Coated pick,Uncoated pick,CMYK build OK on coated (Yes/No),CMYK build OK on uncoated (Yes/No),Note,Picked by,Date
-Volt,--volt,#b5ff56,C25 M0 Y90 K0,PANTONE 802 C / PANTONE 801 C / PANTONE 375 C,,,,,,,
-Grass volt,--volt-700,#3a7411,C75 M20 Y100 K8,PANTONE 363 C / PANTONE 7741 C,,,,,,,
-Night,--night,#090b08,C60 M40 Y40 K100,PANTONE Black 6 C / PANTONE Neutral Black C,,,,,,,
-Graphite,--graphite,#151711,C50 M35 Y55 K85,PANTONE 426 C / PANTONE 447 C,,,,,,,
-Amber,--amber,#f8bd40,C0 M30 Y90 K0,PANTONE 1235 C / PANTONE 7408 C,,,,,,,
-Paper,--paper,#f9fbf5,no ink (paper),none (stock),,,,,,,
-Chalk,--chalk,#f5f5f4,no ink (paper),none (stock),,,,,,,

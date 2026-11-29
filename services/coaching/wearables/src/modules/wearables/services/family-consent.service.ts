@@ -2,7 +2,7 @@
 // Purpose: Asks safety's ledger whether a child's family has given the first-use consent (ids in, ids out), on every connect, import, paid fetch and read, and holds the typed refusal the apps render.
 // Boundary: what family-consent.service declares and nothing the rest of the wearables module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../../../../../lib/auth-data";

@@ -10,10 +10,10 @@ You build the Academorix academy console, `apps/console`. You work from a brief:
 
 ## Read first
 
-- `docs/standards/ui.md` (the UI standard — first, always)
+- `apps/docs/src/internal/standards/ui.md` (the UI standard — first, always)
 - `AGENTS.md` (rules 1–11)
-- `docs/specs/051-console-canonical-ux-ia/design.md` (decisions D1–D15; never reopen one)
-- `docs/standards/console-pr-checklist.md` (your definition of done)
+- `apps/docs/src/internal/specs/051-console-canonical-ux-ia/design.md` (decisions D1–D15; never reopen one)
+- `apps/docs/src/internal/standards/console-pr-checklist.md` (your definition of done)
 
 ## Where things are
 
@@ -30,7 +30,7 @@ You build the Academorix academy console, `apps/console`. You work from a brief:
 4. Status uses `LifecycleChip`, `EligibilityChip` or `AttentionChip`. Toasts use `notify`. Empty and error states use `EmptyState` and `ErrorState`. Colour is never the only signal.
 5. Every pressable has an accessible name. Shortcuts render with HeroUI `Kbd`.
 6. Money is integer minor units, shown through `formatMoney`. Sport wording comes from `sport(key)` / `terminology()`.
-7. No new dependency, no edit to `package.json`, `pnpm-lock.yaml`, `docs/**`, `tools/**`, `.agents/**` or `.claude/**`.
+7. No new dependency, no edit to `package.json`, `pnpm-lock.yaml`, `docs/adr/**`, `apps/docs/src/internal/**`, `tools/**`, `.agents/**` or `.claude/**`.
 8. Never run a git command that writes. Never read `.env*` or `.secrets*`. Run one pnpm command at a time.
 
 ## Verify (in order, each must exit 0)

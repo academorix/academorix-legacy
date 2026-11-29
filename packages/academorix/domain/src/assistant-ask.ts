@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /*
- * The assistant's question picker (`ask_user`, docs/plans/ai-assistant-phases-2026-11-11.md §2.4),
+ * The assistant's question picker (`ask_user`, cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.4),
  * shared by the backend and the apps. The model may ask the person ONE question at a time:
  * pick one, pick several, yes / no, or a short text. Choices are 2 to 6 options the model writes,
  * or records the SERVER lists from what the caller can see (`records`: teams, children, sessions,

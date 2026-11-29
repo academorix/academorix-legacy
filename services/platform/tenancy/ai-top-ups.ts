@@ -25,7 +25,7 @@ import { checkUrl } from "./return-url";
 import { subscriptionRow } from "./subscription-row";
 
 /*
- * AI top-up packs (row 20.32, docs/standards/AI.md §4.2) on the platform Stripe account. Tenant from
+ * AI top-up packs (row 20.32, apps/docs/src/internal/standards/AI.md §4.2) on the platform Stripe account. Tenant from
  * AuthData only.
  *
  *   POST /tenancy/billing/ai-top-up        settings.billing.manage: a one-time Checkout for a

@@ -18,7 +18,7 @@
 - Superseded by: ADR 0054 (decision 4 only: writes behind approval cards), 2026-11-16
 - Date: 2026-10-11
 - Deciders: the owner ("implement all" AI entry points, TASKLIST §8 row 14 / S.39, S.36, S.91)
-- Refines: `docs/standards/AI.md` §2 (the plan). Follows Basalt ADR-0083 / ADR-0090: the engine is `os/ai` on Encore + AI SDK core + Bedrock / Anthropic as providers — no AI gateway, no Python/LangGraph, no Mastra.
+- Refines: `apps/docs/src/internal/standards/AI.md` §2 (the plan). Follows Basalt ADR-0083 / ADR-0090: the engine is `os/ai` on Encore + AI SDK core + Bedrock / Anthropic as providers — no AI gateway, no Python/LangGraph, no Mastra.
 
 ## Context
 
@@ -79,7 +79,7 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
 
 ## Amendment 2026-11-12: the step primitive (`ai.step`)
 
-The assistant's tool-calling agent (docs/plans/ai-assistant-phases-2026-11-11.md, C1) runs its
+The assistant's tool-calling agent (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md, C1) runs its
 loop in the product service, as the caller, because its tools are the product's reads and writes.
 `ai` gains `ai.step` (internal streamInOut): ONE model step per request, with every per-step rule
 still here — kill switch, academy switch, provider + model, `inference_geo`, the allow-list and

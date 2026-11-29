@@ -7,7 +7,7 @@
   `services/lib/step-up.ts`
 - Related: ADR 0056 and 0057 (the realm session and the authority principal, branch
   `claude/signin-realms-48f164`: the cookie, the realm host, no JWT), ADR 0060, ADR 0062 (route table), ADR 0065
-- Detail: `docs/specs/oversight-api.md` section 7, `docs/specs/oversight-error-codes.md`
+- Detail: `apps/docs/src/internal/specs/oversight-api.md` section 7, `apps/docs/src/internal/specs/oversight-error-codes.md`
 
 ## Context
 
@@ -28,7 +28,7 @@ of 16 Nov asked Oversight to pick one.
    directions; the mock server and `services/oversight` answer through `errorToWire`.
 2. **A reason is a catalogue code.** The word a screen translates (`same_approver`) travels as a code:
    `OVERSIGHT_REASON_CODES` (`src/core/reason-codes.ts`) maps it to the platform's code where one has the
-   meaning, else to the proposed `oversight_<reason>`. `docs/specs/oversight-error-codes.md` lists 206 proposed
+   meaning, else to the proposed `oversight_<reason>`. `apps/docs/src/internal/specs/oversight-error-codes.md` lists 206 proposed
    codes (plus three family defaults: `oversight_not_found`, `oversight_precondition_failed`,
    `oversight_conflict`) for a new `error-codes-oversight.ts` in `@academorix/domain`; `core.reason-codes.test.ts`
    keeps the file and the table equal. A client keeps a code it does not know and shows the server's message.

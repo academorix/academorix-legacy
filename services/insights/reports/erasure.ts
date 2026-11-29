@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * reports' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * reports' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — report definitions, run results and analytics snapshots are
  * operational / personal data. `requested` / `cancelled` change nothing. Idempotent: a
  * redelivery deletes zero rows.

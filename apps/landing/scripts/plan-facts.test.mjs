@@ -1,6 +1,6 @@
 /**
  * Guardrail for the landing's two typed doors to product knowledge (boundary crossings K1, K2, K9 and
- * K10 of `docs/plans/landing-boundaries-2026-11-17.md`; A3 for the release manifest reader):
+ * K10 of `cbc6fc6270:docs/plans/landing-boundaries-2026-11-17.md`; A3 for the release manifest reader):
  *   - `lib/marketing/plan-facts.ts`: plans, allowances, trial, founding offer, price book versions;
  *   - `lib/marketing/residency.ts`: the data-region table.
  *

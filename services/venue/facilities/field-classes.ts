@@ -3,7 +3,7 @@ import { defineFieldClasses } from "@academorix/audit";
 /*
  * The data class of every field of facilities' entities (platform foundations F7, wave 1: data
  * and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs` into
- * `docs/privacy/field-classes.json`. Keys: the `name` of the entity in `entities.ts`, then the
+ * `apps/docs/src/internal/privacy/field-classes.json`. Keys: the `name` of the entity in `entities.ts`, then the
  * property name. Customer name, email and phone of a hire are the personal data here.
  */
 export const FIELD_CLASSES = defineFieldClasses({

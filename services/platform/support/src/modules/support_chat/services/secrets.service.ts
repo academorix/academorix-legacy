@@ -2,7 +2,7 @@
 // Purpose: Names of the support service's Encore secrets (Intercom identity secret, Chatwoot validation token, Slack ops webhook); values are read only through readAppSecret.
 // Boundary: what secrets.service declares and nothing the rest of the support_chat module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../../../../../lib/secrets";
 

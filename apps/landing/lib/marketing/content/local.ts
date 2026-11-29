@@ -7,14 +7,14 @@
  * 1. the loader (`./index.ts`) serves it only when Sanity is switched off (`SANITY_DISABLED=1`:
  *    tests and offline builds). A deployed site never falls back to it, except:
  * 2. the legal documents and the /legal index are ALWAYS served from here, on every deployment and
- *    in every language (`./legal-pin.ts`): legal text is versioned in the repo (`docs/policies/legal/v1.0.1`),
+ *    in every language (`./legal-pin.ts`): legal text is versioned in the repo (`apps/docs/src/internal/policies/legal/v1.0.1`),
  *    so editing `legal` text in the Studio changes nothing on the site;
  * 3. `apps/cms/scripts/seed.ts` turns it into `seed/landing.ndjson` for a first import.
  *
  * Nothing outside `lib/marketing/content/` may import it (or `./docs/*`): components get content
  * through `getPage` / `getAll` / `getNavigation` / `getSiteSettings` only. `scripts/content-boundary.test.mjs`
  * enforces that. Editing text here does NOT change the live site — edit it in the Studio — except
- * the legal pages, which change only here (through a new `docs/policies/legal/vX`).
+ * the legal pages, which change only here (through a new `apps/docs/src/internal/policies/legal/vX`).
  */
 import { LEGAL, legalTrustPage } from "./docs/legal";
 import { CORE_PAGES, SOLUTIONS_INDEX } from "./docs/pages";

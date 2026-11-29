@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { toolKey } from "./blocks-model";
 
 /*
- * How the agent worked (docs/standards/ui.md "Assistant answers"), on heroui-native Accordion:
+ * How the agent worked (apps/docs/src/internal/standards/ui.md "Assistant answers"), on heroui-native Accordion:
  * "Working…" with a spinner while the turn runs — the final text still waits for the output
  * checks — then "Worked for Ns". Opened, one row per model step with the tools it used, by
  * localised name; the server never sends a tool's arguments or results.

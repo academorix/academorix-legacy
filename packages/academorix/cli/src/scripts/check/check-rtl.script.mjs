@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * RTL guard (docs/standards/console-conventions.md "RTL rules"). Every web surface ships in Arabic, so layout must be
+ * RTL guard (apps/docs/src/internal/standards/console-conventions.md "RTL rules"). Every web surface ships in Arabic, so layout must be
  * written with logical directions: `ms-/me-/ps-/pe-`, `start-/end-`, `text-start/end`,
  * `rounded-s/e`, `border-s/e`, and `margin-inline-start` & co. in CSS and inline styles.
  *
@@ -179,7 +179,7 @@ if (problems.length) {
   console.error(`check-rtl: ${problems.length} physical-direction style(s):\n`);
   for (const p of problems) console.error(`  ${p}`);
   console.error(
-    `\nUse the logical equivalent, or mark a genuinely physical one with a "${ALLOW} <reason>" comment on the same or previous line. See docs/standards/console-conventions.md → RTL rules.`,
+    `\nUse the logical equivalent, or mark a genuinely physical one with a "${ALLOW} <reason>" comment on the same or previous line. See apps/docs/src/internal/standards/console-conventions.md → RTL rules.`,
   );
   process.exit(1);
 }

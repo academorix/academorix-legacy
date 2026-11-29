@@ -14,7 +14,7 @@ import { getOrm } from "./orm";
 import type { AvatarWire } from "./wire";
 
 /*
- * An athlete's character avatar (docs/standards/ui.md, "Avatars").
+ * An athlete's character avatar (apps/docs/src/internal/standards/ui.md, "Avatars").
  *
  *   PATCH /people/athletes/:id/avatar   idempotent; `avatar: null` goes back to the default
  *

@@ -1,5 +1,5 @@
 /*
- * The live pulse (kit: `mk-live`; the mobile look in docs/plans/mobile-revamp-map-2026-11-16.md
+ * The live pulse (kit: `mk-live`; the mobile look in cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md
  * section 6). One shared piece for everything that says "live now": the dot in a live chip, the ring
  * around a live story, the live match header. It is one of the only things that loops, and a
  * screen carries at most one loop: every pulse asks `haloRegistry` and only the newest mounted one

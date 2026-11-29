@@ -9,7 +9,7 @@ import { createElement } from "react";
 
 /**
  * A drawing of the brand illustration set (`@academorix/brand/illustrations`, the only source;
- * docs/standards/ui.md, "Illustrations"), drawn inline like the landing's `BrandIllustration`
+ * apps/docs/src/internal/standards/ui.md, "Illustrations"), drawn inline like the landing's `BrandIllustration`
  * so it takes the `--illustration-*` tokens of the theme and mirrors in right-to-left layouts.
  * Decorative: the heading next to it carries the meaning. `className` sizes the box around it.
  */

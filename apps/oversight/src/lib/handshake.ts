@@ -10,7 +10,7 @@ import { HANDSHAKE_ROTATE_SECONDS, normaliseCode } from "@academorix/oversight-a
 import { holdsAPerson } from "@academorix/oversight-api/privacy";
 
 /*
- * The handshake as pure rules (INSPECTION-END-TO-END.md section 4, docs/specs/oversight-api.md 12.5; no React, the
+ * The handshake as pure rules (INSPECTION-END-TO-END.md section 4, apps/docs/src/internal/specs/oversight-api.md 12.5; no React, the
  * node test runs this file as it is). The inspector's phone holds a seed in memory and shows the six digits it
  * gives for the moment; the academy reads them on its own screen, sees who is at the door and confirms. It is a
  * confirmation, never a key: a refusal or a skip is recorded and the visit goes on. Nothing here ever judges the

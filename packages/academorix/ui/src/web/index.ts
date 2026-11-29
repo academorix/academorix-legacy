@@ -1,4 +1,4 @@
-/** Shared web parts for the landing and the console (docs/standards/ui.md "Shared parts"). */
+/** Shared web parts for the landing and the console (apps/docs/src/internal/standards/ui.md "Shared parts"). */
 export { ArrowLink, type ArrowLinkProps } from "./arrow-link";
 export { Callout, type CalloutTone } from "./callout";
 export {

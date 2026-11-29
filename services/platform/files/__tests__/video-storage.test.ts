@@ -46,7 +46,7 @@ import {
 
 /*
  * The real video bucket behind `S3MultipartVideoStorage`, built and tested with the privacy switch
- * OFF (docs/runbooks/video-storage.md). Everything runs against an in-memory S3 (fake-s3.ts) with a
+ * OFF (apps/docs/src/internal/runbooks/video-storage.md). Everything runs against an in-memory S3 (fake-s3.ts) with a
  * made-up bucket and made-up keys: no AWS call, no real key. What this file proves:
  *
  *  - the seam REFUSES every method until the video privacy assessment is signed, the environment

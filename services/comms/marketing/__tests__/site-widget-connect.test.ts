@@ -14,7 +14,7 @@ import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "../site-worker-au
 
 /*
  * Connecting a WordPress plugin or a Shopify app (boards EmbedWordPress, EmbedShopify;
- * docs/integrations/CONNECT-CONTRACT.md): a public ask with a code and a poll value (only hashes
+ * apps/docs/src/internal/integrations/CONNECT-CONTRACT.md): a public ask with a code and a poll value (only hashes
  * stored), an admin's yes in the console that makes a new key with the shop's address in one
  * transaction, single use, ending after 10 minutes, Cancel, the key limit, Disconnect, the
  * shop's own "I left" mark, and tenant isolation.

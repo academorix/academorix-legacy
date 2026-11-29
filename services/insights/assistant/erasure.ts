@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * assistant's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * assistant's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — chats, drafts and runs are operational / personal data.
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

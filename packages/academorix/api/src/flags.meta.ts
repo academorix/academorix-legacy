@@ -262,7 +262,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason: "waits for the owner's signature on the community privacy assessment",
-    removal: "docs/policies/dpia-academy-community.md",
+    removal: "apps/docs/src/internal/policies/dpia-academy-community.md",
   },
   marketing: {
     owner: "comms",
@@ -340,7 +340,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason:
       "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
-    removal: "docs/plans/venue-income-backend-2026-11-17.md",
+    removal: "cbc6fc6270:docs/plans/venue-income-backend-2026-11-17.md",
   },
   "facilities.hireDeposits": {
     owner: "billing",
@@ -413,7 +413,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.agent.turnTokenCap": {
     owner: "ai",
@@ -425,33 +425,33 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-31",
     reason:
       "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.threads": {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.helpDocs": {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.workflows.coachBrief": {
     owner: "owner",
     expires: "2026-12-31",
     reason:
       "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.workflows.familyWeekly": {
     owner: "owner",
     expires: "2026-12-31",
     reason:
       "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.routing.smallModel": {
     owner: "ai",
@@ -473,7 +473,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging with the seeded domains; production off (CTO ruling 27 Nov)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.webSearch.allowedDomains": {
     owner: "ai",
@@ -484,7 +484,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.credits.tokenPriced": {
     owner: "billing",
@@ -563,14 +563,14 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-31",
     reason:
       "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.operator.assist": {
     owner: "owner",
     expires: "2026-12-31",
     reason:
       "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.publicHelp": {
     owner: "ai",
@@ -595,7 +595,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.guides": {
     owner: "ai",
@@ -607,7 +607,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-31",
     reason:
       "on in staging; production waits for the owner's go (files from people reach the model)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "studio.layout.v2": {
     owner: "design-lane",
@@ -621,13 +621,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2026-12-31",
     reason:
       "on in staging; renders only in the v2 shell, so production follows studio.layout.v2 (ACA-1439)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.studio.sessionDraft": {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "match.eventLog": {
     owner: "coaching",
@@ -658,31 +658,31 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.match.reports": {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "stories.auto": {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging; production waits for the owner's signature on the AI addendum",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.stories.captions": {
     owner: "owner",
     expires: "2026-12-31",
     reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
-    removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
+    removal: "apps/docs/src/internal/policies/dpia-ai-agent-addendum.md section 7",
   },
   "video.analysis": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.analysis.runner": {
     owner: "coaching",
@@ -713,13 +713,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for the owner's signature on the video privacy assessment",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.privacy.gpuTransferAssessed": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for the owner's and counsel's sign-off on EU / US GPU processing",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.gpu.usFallback": {
     owner: "coaching",
@@ -730,7 +730,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "ai.video.allowance": {
     owner: "ai",
@@ -762,50 +762,50 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.analysis.playerStats": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.studioMoment": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "ai.video.ask": {
     owner: "ai",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.highlights": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.trialDay": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "video.skillsChallenges": {
     owner: "coaching",
     expires: "2027-03-31",
     reason: "waits for a real video runner (only the local fake exists)",
-    removal: "docs/policies/dpia-video-analysis.md",
+    removal: "apps/docs/src/internal/policies/dpia-video-analysis.md",
   },
   "branding.import.contextDev": {
     owner: "owner",
     expires: "2026-12-31",
     reason:
       "off until the owner signs the DPIA in the ACA-1419 pack and sets the context.dev key (ACA-1439)",
-    removal: "docs/policies/dpia-brand-import-context-dev.md",
+    removal: "apps/docs/src/internal/policies/dpia-brand-import-context-dev.md",
   },
   "ai.provider.bedrock": {
     owner: "ai",

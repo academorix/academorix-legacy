@@ -3,7 +3,7 @@
 - Status: Proposed (owner decisions 17.1 and vendor diligence 17.2 still open)
 - Date: 2026-10-16
 - Deciders: the owner (request 2026-10-15); BL 17.3
-- Builds on: `docs/plans/identity-verification-kyc-kyb.md`, ADR 0010 (placement), UAE PASS (REMAINING-TASKS §16)
+- Builds on: `apps/docs/src/internal/integrations/identity-verification-kyc-kyb.md`, ADR 0010 (placement), UAE PASS (REMAINING-TASKS §16)
 
 ## Context
 

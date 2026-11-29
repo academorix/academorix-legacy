@@ -1,4 +1,4 @@
-// Endpoint registry check (REMAINING-TASKS 14.8, docs/plans/api-hooks-generator.md "Risks").
+// Endpoint registry check (REMAINING-TASKS 14.8, cbc6fc6270:docs/plans/api-hooks-generator.md "Risks").
 // Every write endpoint in services/endpoints.json (the moved domains until encore-compose emits it, row 14.22) belongs to exactly one
 // resource and declares at least one invalidation of a known resource. Run: node packages/academorix/cli/bin/academorix.mjs api registry
 import { existsSync, readFileSync } from "node:fs";

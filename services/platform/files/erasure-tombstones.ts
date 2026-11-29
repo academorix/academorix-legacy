@@ -12,7 +12,7 @@ import { careFiles } from "./bucket";
 import { withStorageRetry } from "./storage-retry";
 
 /*
- * Erasure tombstones (Legal v2.2 T09, docs/policies/tenant-erasure.md "Restored backups"): one small
+ * Erasure tombstones (Legal v2.2 T09, apps/docs/src/internal/policies/tenant-erasure.md "Restored backups"): one small
  * object per academy whose erasure has started, kept in the private `care-files` bucket OUTSIDE every
  * academy's own prefix — so an academy's erasure never removes it, and a database restored from a
  * backup taken before the erasure does not roll it back. Tenancy writes it when it publishes `due`

@@ -33,7 +33,7 @@
 # fixed ports. One VM per row shares nothing, so all seven backend rows now start together (no `max-parallel`).
 # No job here holds a deploy credential (packages/academorix/cli/src/scripts/ci/prod-jobs-hosted.script.mjs); the only secrets are the HeroUI /
 # Uniwind Pro licence tokens, as ci.yml's hosted-production-path passes them. packages/academorix/cli/__tests__/ci/e2e-hosted.test.mjs pins
-# this shape. Hosted minutes of a run: `node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <id>` (docs/runbooks/ci.md).
+# this shape. Hosted minutes of a run: `node packages/academorix/cli/bin/academorix.mjs ci hosted-minutes --run <id>` (apps/docs/src/internal/runbooks/ci.md).
 #
 # Ports: a row without a backend gets its own console / landing port (E2E_CONSOLE_PORT, E2E_LANDING_PORT),
 # a backend row its own API port (`encore run --port`) and Encore namespace (its own Postgres cluster);

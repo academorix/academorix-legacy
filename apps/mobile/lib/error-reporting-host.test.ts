@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /*
  * Error reporting goes to whichever Sentry-compatible server the DSN names (GlitchTip at
- * errors.figentra.com, Figentra Errors, docs/runbooks/glitchtip-errors.md): the build never hard-codes a host.
+ * errors.figentra.com, Figentra Errors, apps/docs/src/internal/runbooks/glitchtip-errors.md): the build never hard-codes a host.
  * The source-map upload takes its server from SENTRY_URL; the SDK keeps the no-personal-data rules.
  */
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");

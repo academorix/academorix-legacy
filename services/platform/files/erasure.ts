@@ -25,7 +25,7 @@ import {
 } from "./video-storage";
 
 /*
- * files' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, the erased
+ * files' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, the erased
  * academy's objects go first — every `files` row's key in the private `care-files` bucket, its
  * derived variants (every width of every purpose: a website picture has five), and, for a
  * `brand_logo` row, the same key and its variants in the public `brand-assets` bucket (for a

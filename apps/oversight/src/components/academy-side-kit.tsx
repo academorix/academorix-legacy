@@ -151,7 +151,7 @@ export function AcademySideLayout() {
   const data = side.data;
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      {/* One strip at a time: no connection takes the place of the sample strip (docs/standards/ui.md). */}
+      {/* One strip at a time: no connection takes the place of the sample strip (apps/docs/src/internal/standards/ui.md). */}
       {offline ? <OfflineStrip /> : <EnvironmentStrip />}
       <header className="border-b border-separator bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">

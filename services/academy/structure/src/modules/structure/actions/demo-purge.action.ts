@@ -2,7 +2,7 @@
 // Purpose: Declares the private purgeAll, purgeReviewTenant and purgeSample endpoints that wipe or trim this service's demo rows through the shared seed helpers.
 // Boundary: what demo-purge.action declares and nothing the rest of the structure module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { api } from "encore.dev/api";
 
 import {

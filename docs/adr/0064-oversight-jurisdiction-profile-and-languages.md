@@ -7,7 +7,7 @@
 - Builds on: ADR 0046 (data regions), AGENTS.md rule 2 (sport words come from the domain, here the same idea
   for the law's words)
 - Related: ADR 0056 (an authority's languages and brand sit in the realm registry), ADR 0060, ADR 0066
-- Detail: `docs/standards/oversight-languages.md`, `docs/specs/oversight-api.md` section 3
+- Detail: `apps/docs/src/internal/standards/oversight-languages.md`, `apps/docs/src/internal/specs/oversight-api.md` section 3
 
 ## Context
 
@@ -52,7 +52,7 @@ done later (row 21.9, deferred on 16 Nov).
 6. **Data region is a registry id.** `dataRegion` is `{ key: DataRegionId, label }` from
    `DATA_REGION_REGISTRY` (`uae`, `ksa`, `bhr`), never free text (ADR 0046, ADR 0066).
 7. **Adding an authority:** one profile (validated: `minCount` at least 6), its realm and hosts (ADR 0056), its
-   languages and brand. **Adding a language:** `docs/standards/oversight-languages.md`: catalogue, coverage,
+   languages and brand. **Adding a language:** `apps/docs/src/internal/standards/oversight-languages.md`: catalogue, coverage,
    registry entry, boot script, face, profile list, catalogue name keys. No screen changes.
 
 ## Consequences

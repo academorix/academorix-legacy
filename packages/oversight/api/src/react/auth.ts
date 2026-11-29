@@ -18,7 +18,7 @@ import { useSession } from "./session";
 
 /*
  * AUTH: how a person gets a session, keeps it, proves who they are again and signs out of it
- * (docs/specs/oversight-api.md 7.8). The steps of a sign-in are the `AuthStep` union of the
+ * (apps/docs/src/internal/specs/oversight-api.md 7.8). The steps of a sign-in are the `AuthStep` union of the
  * contract (`@academorix/oversight-api`): a screen switches on `step.step` and draws exactly that.
  * The calls that carry no idempotency key (each is bound to the `state` of its half-done
  * sign-in) are `useAuthCall`; the writes that do are the usual `useOversightWrite`.

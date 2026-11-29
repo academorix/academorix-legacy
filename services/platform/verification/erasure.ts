@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * verification's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`,
+ * verification's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`,
  * hard-delete every tenant-owned table — verification cases and the append-only reviews (their
  * trigger admits the erasure path, migration 4_erasure) are personal data. `requested` /
  * `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.

@@ -3,7 +3,7 @@ import { defineFieldClasses } from "@academorix/audit";
 /*
  * The data class of every field of attendance's entities (platform foundations F7, wave 1: data
  * and a report; nothing reads it at run time). Read by `packages/academorix/cli/src/scripts/gen/field-classes.script.mjs` into
- * `docs/privacy/field-classes.json`. Keys: the `name` of the entity in `entities.ts`, then the
+ * `apps/docs/src/internal/privacy/field-classes.json`. Keys: the `name` of the entity in `entities.ts`, then the
  * property name. A coach's note on a mark is about a child, so it is personal; the credential's
  * UID hash and the idempotency key are secret; the stored idempotency response can hold
  * anything a write returned, so it is personal.

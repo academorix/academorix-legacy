@@ -3,7 +3,7 @@ import { Calendar, DateField, DatePicker, Description, FieldError, Label } from 
 import type { ReactNode } from "react";
 
 /*
- * DayField — the one calendar-day field outside the form kit (docs/standards/ui.md; backlog S12).
+ * DayField — the one calendar-day field outside the form kit (apps/docs/src/internal/standards/ui.md; backlog S12).
  * HeroUI DatePicker (typed segments plus a calendar popover), reading and writing the
  * "YYYY-MM-DD" string the API stores. Same anatomy as the form kit's `kind: "date"` field. Screens
  * use this, never `<Input type="date">` or DatePicker directly, so the implementation changes in

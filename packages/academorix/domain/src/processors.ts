@@ -3,7 +3,7 @@ import type { ProcessorKey } from "./data-regions";
 /*
  * The processor catalogue: EVERY outside service that receives, or can receive, an academy's or a member's
  * data, in one typed list. It is the single source of the Data residency page and of /trust (the landing
- * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list: docs/policies/processor-register.md is the
+ * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list: apps/docs/src/internal/policies/processor-register.md is the
  * readable copy of these rows, and processors-register.test.ts fails when it differs). Read on 19 Nov 2026 from the code
  * (docs: /work/handover/SERVICES-INVENTORY-2026-11-19.md; the evidence column of each row is the file).
  *
@@ -537,7 +537,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "when_configured",
     turnedOnBy: "operator",
     note: "Becomes the crash-report server once the owner swaps the DSNs; no personal data by rule.",
-    evidence: "infra/platform/src/ops-apps-stack.ts, docs/runbooks/glitchtip-errors.md",
+    evidence:
+      "infra/platform/src/ops-apps-stack.ts, apps/docs/src/internal/runbooks/glitchtip-errors.md",
   }),
   E({
     key: "gatus",
@@ -795,7 +796,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     status: "live",
     turnedOnBy: "always",
     note: "Secrets only, no personal data.",
-    evidence: "docs/runbooks/ops-integrations-uae.md",
+    evidence: "apps/docs/src/internal/runbooks/ops-integrations-uae.md",
   }),
   E({
     key: "widgetPlugins",
@@ -849,7 +850,7 @@ export function processorGroups(catalogue: readonly ProcessorEntry[] = PROCESSOR
   };
 }
 
-/** The register's words for where a processor works (docs/policies/processor-register.md). */
+/** The register's words for where a processor works (apps/docs/src/internal/policies/processor-register.md). */
 const REGISTER_WHERE: Readonly<Record<ProcessorWhere, string>> = {
   cell: "Our UAE cell",
   us: "United States",
@@ -871,7 +872,7 @@ const REGISTER_STATUS: Readonly<Record<ProcessorStatus, string>> = {
 };
 
 /**
- * One row of the readable register (docs/policies/processor-register.md) as its cells: name, purpose, where (with the
+ * One row of the readable register (apps/docs/src/internal/policies/processor-register.md) as its cells: name, purpose, where (with the
  * place when it says more), personal data, status. processors-register.test.ts compares the file with these.
  */
 export function processorRegisterCells(p: ProcessorEntry): readonly string[] {

@@ -1,6 +1,6 @@
 # verification — agent guide
 
-Provider-neutral identity verification (backlog 17; plan `docs/plans/identity-verification-kyc-kyb.md`).
+Provider-neutral identity verification (backlog 17; plan `apps/docs/src/internal/integrations/identity-verification-kyc-kyb.md`).
 Product-agnostic: it returns a result, the domain service decides what it permits.
 
 - Tenant, subject and academy root come from `AuthData` only. Case tables: `withTenant` + RLS ENABLE + FORCE.

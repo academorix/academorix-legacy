@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * facilities' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * facilities' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — venues, resources and their settings are operational data.
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

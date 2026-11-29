@@ -1,5 +1,5 @@
 /**
- * The Academorix AI states (docs/standards/ui.md, "Academorix AI", points 6–8): the one list both
+ * The Academorix AI states (apps/docs/src/internal/standards/ui.md, "Academorix AI", points 6–8): the one list both
  * apps draw their AI status chips, the AI draft label and the thinking bars from, so a state looks
  * and reads the same on the console and on mobile. Pure data: each app maps `icon` to its own icon
  * set and `tone` to its own status chip, and reads its words from the catalog (`ai.status.*`).

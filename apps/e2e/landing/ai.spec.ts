@@ -5,7 +5,7 @@ import { declineConsent, openLanding } from "../support/landing";
 /*
  * `/ai`, Academorix AI (apps/landing/components/land/sections/ai, notes in JOURNEY-NOTES.md; content in
  * apps/landing/lib/marketing/content/docs/land/ai.ts). The hero rotates through sports
- * (docs/standards/ui.md carousel rules: at most six slides, progress tied to tabs, pause on keyboard
+ * (apps/docs/src/internal/standards/ui.md carousel rules: at most six slides, progress tied to tabs, pause on keyboard
  * focus / Pause / off screen, reduced motion = first sport with manual tabs; owner 15 Nov: the mouse
  * does not pause it) on the page's own ground, so the product bar over it is never a grey band.
  * Below it the journey is one scroll over a pinned stage, the page's one inverse stage: every chapter

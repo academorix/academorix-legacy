@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the mobile app, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the mobile app, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: the Academorix Expo app for iOS and Android (bundle id app.academorix.mobile), built and shipped with EAS.
 # Scope: apps/mobile. frontends.yml and deploy-frontends.sh never touch it.
 # Owner: mobile-revamp (proposed; no CODEOWNERS file exists)
@@ -107,6 +107,6 @@ notes:
   - release.yml's EAS production build does not run the require_e2e gate that the EAS production.yml has; release.yml's gate is approve-production only.
   - Store credentials (App Store Connect key, Play service account) live in EAS. The iOS team X9L33G82W3 is borrowed for the first release (apps/mobile/eas.json).
   - The MAESTRO_* values are EAS preview-environment secrets for the e2e journeys; mobile-e2e.yml reads DEMO_PASSWORD and EMAIL_* GitHub secrets instead.
-  - docs/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
+  - apps/docs/src/internal/runbooks/mobile-release.md says release.yml reads secrets through a vault step; the job reads EXPO_TOKEN from the mobile-production Environment.
   - uses glitchtip because apps/mobile/app.config.ts says crash reports go to whichever Sentry-compatible server the DSN names, Figentra Errors, the self-hosted GlitchTip at errors.figentra.com once the owner swaps the DSN; the DSN itself is a variable, not a file value.
   - "Shadow mode (17 Nov): the lint stage reads files outside the folder and the workspace closure (apps/console/src/app/router.tsx through scripts/check-console-paths.mjs, packages/academorix/cli/src/scripts/check/check-query-keys.script.mjs, check-illustrations.mjs, packages/academorix/cli/src/scripts/deploy/heroui-pro-install.script.mjs as postinstall). They gate lint and build nothing, so they are not in paths.extra; a console route change does not re-lint the mobile app in the plan."

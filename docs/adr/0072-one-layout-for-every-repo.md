@@ -7,7 +7,7 @@
 - Supersedes: ADR 0051 decision 1 ("services stay flat"). ADR 0051 decisions 2 to 6 stand.
 - Source: `/work/handover/REORGANISING-PLAN.md` (the lead's plan, approved by the owner); Stackra
   `structure.mdx` and `members.mdx`
-- Standard: `docs/standards/repo-layout.md`
+- Standard: `apps/docs/src/internal/standards/repo-layout.md`
 
 ## Context
 
@@ -20,7 +20,7 @@ chosen one layout, done in stages so the open work of the build lanes is not bro
 
 ## Decision
 
-1. **Every repo follows the OS layout**, written in `docs/standards/repo-layout.md`: the root list, the unit files,
+1. **Every repo follows the OS layout**, written in `apps/docs/src/internal/standards/repo-layout.md`: the root list, the unit files,
    the service, app, package and worker shapes, `<name>.<kind>.ts` with one export per file and the four-line file
    contract, tests in `__tests__/`, `index.ts` as the only barrel and never `export *`, and the repo-level homes.
    Academorix differs from the OS only in its entry files (Encore) and in keeping one migrations list per database.

@@ -386,7 +386,7 @@ export interface CoreApi {
     input: Idempotent & { preferredName: string | null },
   ): Promise<{ preferredName: string | null }>;
   /**
-   * The caller's own character avatar (docs/standards/ui.md, "Avatars"): preset ids checked by
+   * The caller's own character avatar (apps/docs/src/internal/standards/ui.md, "Avatars"): preset ids checked by
    * `parseAvatarConfig(…, "member")` in `@academorix/domain`; null goes back to the character
    * picked from their id. The server refuses anything off its allow-list (`invalid_argument`).
    */

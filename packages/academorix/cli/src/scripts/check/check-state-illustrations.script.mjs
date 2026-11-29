@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Full-page states always carry a brand illustration (docs/standards/ui.md, owner 28 Nov 2026).
+ * Full-page states always carry a brand illustration (apps/docs/src/internal/standards/ui.md, owner 28 Nov 2026).
  *
  * A full-page state is drawn by the app's shared state page (heading, one line, actions) with a
  * drawing of the brand set. This guard, part of each app's `lint`, fails when:
@@ -348,7 +348,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     for (const p of problems)
       console.error(`check-state-illustrations: ${p.file}:${p.line} ${p.message}`);
     console.error(
-      "Full-page states always carry a brand illustration (docs/standards/ui.md): draw them with the app's state page and a drawing of the brand set. There is no allow-list; a state that cannot carry one goes to the owner.",
+      "Full-page states always carry a brand illustration (apps/docs/src/internal/standards/ui.md): draw them with the app's state page and a drawing of the brand set. There is no allow-list; a state that cannot carry one goes to the owner.",
     );
     process.exit(1);
   }

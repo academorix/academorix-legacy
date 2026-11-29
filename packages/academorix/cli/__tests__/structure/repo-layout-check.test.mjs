@@ -125,7 +125,7 @@ test("root folders and loose root files outside the standard are reported, with 
   ]);
   assert.deepEqual(of(f, "root-folder"), ["ci", "tests"]);
   assert.deepEqual(of(f, "root-file").sort(), ["REMAINING-TASKS.md", "tsconfig.base.json"]);
-  assert.match(f.find((x) => x.path === "REMAINING-TASKS.md").message, /docs\/history/);
+  assert.match(f.find((x) => x.path === "REMAINING-TASKS.md").message, /Linear is the work list/);
   assert.match(f.find((x) => x.path === "ci").message, /tools\/ci/);
 });
 

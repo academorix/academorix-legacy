@@ -3,7 +3,7 @@
 - Status: Proposed (built on `feat/community`; the owner asked for the build on 2026-11-11)
 - Date: 2026-11-11
 - Deciders: owner (to confirm); drafted by Claude
-- Spec: [`docs/specs/055-academy-community`](../specs/055-academy-community/design.md) · row 15.41
+- Spec: [`apps/docs/src/internal/specs/055-academy-community`](../../apps/docs/src/internal/specs/055-academy-community/design.md) · row 15.41
 
 ## Context
 

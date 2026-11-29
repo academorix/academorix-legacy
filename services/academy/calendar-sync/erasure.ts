@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * calendar-sync's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`,
+ * calendar-sync's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`,
  * hard-delete every tenant-owned table — calendar connections, provider state and user ↔ staff
  * links are operational data, as are its rows in the global OAuth-state and push-channel
  * routing tables. `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes

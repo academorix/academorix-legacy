@@ -2,7 +2,7 @@
  * Which recorded acceptance of a legal document still counts (ACA-2165, ACA-2547). An acceptance
  * records the version and the SHA-256 of the text the signer was shown, and is never rewritten.
  * A new version asks for a new acceptance only when it is material: a non-material correction
- * (v1.0.1 corrects only the company's registered name, `docs/policies/legal/v1.0.1/CHANGES.md`) names the
+ * (v1.0.1 corrects only the company's registered name, `apps/docs/src/internal/policies/legal/v1.0.1/CHANGES.md`) names the
  * version it supersedes, and an acceptance of that version (or of anything it in turn superseded
  * without a material change) still satisfies the current one. The founding agreement's versions are
  * platform settings, not in this list: only its exact current version counts.

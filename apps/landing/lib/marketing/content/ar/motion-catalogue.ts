@@ -8,7 +8,7 @@ export const MOTION_CATALOGUE_AR: MotionCatalogueCopy = {
   title: "دليل الحركة",
   lede: "كل أنماط الحركة في الموقع، حيّة، مع الرموز التي تعمل بها. صفحة داخلية: لا تُفهرس ولا تظهر في أي قائمة.",
   rulesNote:
-    "القواعد في docs/standards/ui.md، القسم 5g.11. كل ما هنا يأتي من components/land/kit/motion-kit.tsx.",
+    "القواعد في apps/docs/src/internal/standards/ui.md، القسم 5g.11. كل ما هنا يأتي من components/land/kit/motion-kit.tsx.",
   tokens: {
     title: "الرموز",
     body: "مصدر واحد: تعرّفها ملفات الهوية مرة واحدة، وتشير إليها الأسماء الأخرى في الموقع، ويحمل kit/motion-tokens.ts القيم نفسها للبرامج.",

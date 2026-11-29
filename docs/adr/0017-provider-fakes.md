@@ -3,7 +3,7 @@
 - Status: Accepted (step 1 built: `services/platform/notifications/providers/fake-sms.ts`)
 - Date: 2026-10-17
 - Deciders: owner (brief accepted 2026-10-14); drafted by Claude
-- Design brief: [`docs/plans/provider-fakes.md`](../plans/provider-fakes.md) · rows 14.16 (done), 14.25
+- Design brief: `cbc6fc6270:docs/plans/provider-fakes.md` · rows 14.16 (done), 14.25
 
 ## Context
 

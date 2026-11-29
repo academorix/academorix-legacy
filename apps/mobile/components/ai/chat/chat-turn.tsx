@@ -38,7 +38,7 @@ import type { BlockRoute } from "./blocks-model";
 import { StepProgress, useElapsed } from "./step-progress";
 
 /*
- * One question and its answer in the assistant sheet (docs/standards/ui.md "Assistant
+ * One question and its answer in the assistant sheet (apps/docs/src/internal/standards/ui.md "Assistant
  * answers"): the question, what the person answered or approved along the way, how the agent
  * worked, the open question or approval card, the checked text and blocks, and the controls —
  * Regenerate (the last answer), thumbs up / down (an answer with a draft), Share or copy.

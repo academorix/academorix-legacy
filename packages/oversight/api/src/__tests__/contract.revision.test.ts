@@ -6,7 +6,7 @@ import { isApiError } from "../index";
 import { applied } from "../approvals-test-kit";
 
 /*
- * Concurrency tokens (docs/specs/oversight-api.md, "Wire protocol", 7.5). The reads that show an
+ * Concurrency tokens (apps/docs/src/internal/specs/oversight-api.md, "Wire protocol", 7.5). The reads that show an
  * editable record carry its `revision`; the write that edits it sends it back and is answered
  * `aborted` / `stale_revision` when it is not the current one, with nothing written. A write that
  * sends none is applied to whatever is current. The revision changes on every write.

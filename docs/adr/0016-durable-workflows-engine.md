@@ -4,7 +4,7 @@
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-10-17
 - Deciders: owner (to accept); drafted by Claude
-- Design brief: [`docs/plans/workflows.md`](../plans/workflows.md) · rows 14.15, 14.18, 14.19, 14.20 · upstream offer 14.14
+- Design brief: `cbc6fc6270:docs/plans/workflows.md` · rows 14.15, 14.18, 14.19, 14.20 · upstream offer 14.14
 
 ## Context
 

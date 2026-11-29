@@ -2,7 +2,7 @@
 // Purpose: Holds the handler, prepare and finish functions of the six generated endpoints (catalog, endpoint list and update, send test, delivery list and replay) with the academy-root permission rule, id checks and wire mapping.
 // Boundary: what webhook-handlers.service declares and nothing the rest of the webhooks module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 
 import type { AuthData } from "../../../../../../lib/auth-data";

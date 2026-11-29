@@ -27,11 +27,11 @@ day 1") schedules it instead.
    what is truly outside: the publisher, the clock, other services, providers. The service opens the transaction
    and sets the tenant; the use-case receives an `em` already bound and cannot open another.
 4. **ADR 0048 change 2: the endpoint declaration is part of the module standard.** An exposed endpoint is
-   declared with `defineEndpoint` and run by `run` (ADR 0050). `docs/standards/modules.md` carries the section.
+   declared with `defineEndpoint` and run by `run` (ADR 0050). `apps/docs/src/internal/standards/modules.md` carries the section.
 5. **Boundary rules stay, as report-only checks** (`tools/scripts/boundaries.mjs` and `pnpm structure:check`):
    the core never imports an add-on, an add-on imports only public contracts, one add-on never imports another,
    no package imports `services/` or `apps/`, `packages/figentra/*` imports no product package.
-6. **`docs/standards/package.md` is rewritten** to the packages that exist.
+6. **`apps/docs/src/internal/standards/package.md` is rewritten** to the packages that exist.
 
 ## Consequences
 

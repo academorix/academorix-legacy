@@ -1,7 +1,7 @@
 import { color } from "../tokens";
 
 /*
- * The frame's two layouts (docs/standards/ui.md 5g.12 "Email", owner 26 Nov: "too much wrapping
+ * The frame's two layouts (apps/docs/src/internal/standards/ui.md 5g.12 "Email", owner 26 Nov: "too much wrapping
  * and containers on the mobile").
  *
  *   - Phone, the default: the inline styles. One surface edge to edge, no page gutter, no card,

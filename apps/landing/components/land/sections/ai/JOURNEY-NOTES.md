@@ -172,7 +172,7 @@ the Assistant they frame the morning panel and run into the prepared action; in 
 step spine to a press; in Vision they resolve back into a video frame and draw the players' tracks; in
 Controls they fill the credit meter; in Safety they settle into the UAE store, trace the one exception
 out and back, and finally draw the retention chart. Lime on Night in dark; ink and dark limes on the
-pale-lime illustration panel on Paper (the illustration grammar of `docs/standards/ui.md`).
+pale-lime illustration panel on Paper (the illustration grammar of `apps/docs/src/internal/standards/ui.md`).
 
 **Layout.** Desktop (≥ 1100px): a sticky chapter rail on the start side (chapter, local time, the
 steps of the open chapter), the sticky square stage in the middle, step cards scrolling on the end
@@ -241,7 +241,7 @@ progress bar. What changed:
 - **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports with a cast photo
   each: football (img-004), swimming (img-009), karate (img-020), tennis (img-016), athletics
   (img-028), gymnastics (img-024). Judo has no cast photo yet; a slide is added in content when one
-  exists (at most six, docs/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
+  exists (at most six, apps/docs/src/internal/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
   output for that sport (session notes, a family's weekly summary, assessment wording the coach
   decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow
   keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on keyboard focus, a

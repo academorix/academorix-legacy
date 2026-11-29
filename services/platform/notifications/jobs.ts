@@ -43,7 +43,7 @@ import { getOrm } from "./orm";
 import { workflows } from "./workflows";
 
 /*
- * Background jobs (rows 20.3 / 20.14, V2 / V3; docs/plans/owner-asks-2026-10-17.md §6).
+ * Background jobs (rows 20.3 / 20.14, V2 / V3; cbc6fc6270:docs/plans/owner-asks-2026-10-17.md §6).
  *
  *   GET  /notifications/jobs              the caller's running jobs and those finished in the last
  *                                         day — the notification centre's "Running" group and the

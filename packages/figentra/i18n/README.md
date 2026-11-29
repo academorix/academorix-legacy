@@ -30,7 +30,7 @@ pnpm --filter @academorix/i18n oversight:coverage   # regenerate locales/oversig
 source; any other language may hold part of it). `scripts/oversight-catalogs.mjs` checks each file that
 exists (keys within English, same named values, valid ICU, plural categories the language has) and writes
 the coverage manifest the app reads to decide which languages its picker offers. How to add a language:
-`docs/standards/oversight-languages.md`.
+`apps/docs/src/internal/standards/oversight-languages.md`.
 
 ## Test
 

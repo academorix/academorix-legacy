@@ -10,7 +10,7 @@ import { listState } from "./searchable-state";
 
 /*
  * SearchableMultiSelect — pick several people (or things) from a list the server searches
- * (docs/standards/ui.md "Choosing a value"; component map §3a, messages recipients). HeroUI Native
+ * (apps/docs/src/internal/standards/ui.md "Choosing a value"; component map §3a, messages recipients). HeroUI Native
  * Pro `Autocomplete` in multiple mode: the trigger opens a popover whose search field drives
  * `search` (the caller passes it to its query, so the server decides who can be found), and the
  * chosen values show under the field as a HeroUI `TagGroup`, each with a remove button. Screens use

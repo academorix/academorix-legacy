@@ -2,7 +2,7 @@
 // Purpose: Declares the daily ocr-sweep cron job that calls the internal sweep endpoint.
 // Boundary: what ocr-sweep.listener declares and nothing the rest of the ocr module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { CronJob } from "encore.dev/cron";
 
 import { ocrSweepDaily } from "../actions/ocr-sweep.action";

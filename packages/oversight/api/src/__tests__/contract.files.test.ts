@@ -24,7 +24,7 @@ import {
 } from "../index";
 
 /*
- * FILES (docs/specs/oversight-api.md, "Files and exports"): the signed upload protocol, the scan,
+ * FILES (apps/docs/src/internal/specs/oversight-api.md, "Files and exports"): the signed upload protocol, the scan,
  * the signed download and the writes that now take a `fileId`, for both sample authorities. The
  * fixture's clock is a variable here, so a 15-minute link and a scan move when the test says.
  */

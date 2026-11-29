@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 
 /*
- * The shared core of the carve-out retention sweeps (docs/policies/tenant-erasure.md). Tenant
+ * The shared core of the carve-out retention sweeps (apps/docs/src/internal/policies/tenant-erasure.md). Tenant
  * erasure keeps the statutory carve-outs — the ledger and finance records, sealed safeguarding
  * cases, the audit log — and these daily crons purge them once their period ends. Each owning
  * service (commerce, finance, safety, audit) has a `retention.ts` that:

@@ -6,7 +6,7 @@
 - Deciders: the owner (direction: "realistic 3d experience not just something weak", "the system will generate it
   and we need to test and see the results"); Claude (design)
 - Number given by the build lane (session "academorix-legacy-8c") on 2026-11-16
-- Related: ADR 0048 (logic in packages), `docs/standards/ui.md` section 5f and the work-surface layout rule
+- Related: ADR 0048 (logic in packages), `apps/docs/src/internal/standards/ui.md` section 5f and the work-surface layout rule
   (W1 to W12), the requirements `VENUE-3D-REQUIREMENTS.md` (design lane, 16 Nov 2026), the working lab
   `labs/venue-3d/` in the design repo
 

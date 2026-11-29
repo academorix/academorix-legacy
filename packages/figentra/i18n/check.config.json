@@ -212,9 +212,9 @@
     "lock.opsProduct"
   ],
   "allowIdenticalWhy": {
-    "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
-    "mobile.safety.consentKind.ai.label": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
-    "setting.ai.enabled": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
+    "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/docs/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
+    "mobile.safety.consentKind.ai.label": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/docs/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
+    "setting.ai.enabled": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/docs/src/internal/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
     "console.settings.apiKeys.group.academorix_id": "brand name: Academorix ID, the product's identity name (precedent mobile.header.academorixId)",
     "setting.option.paymentMethod.applePay": "brand name: Apple Pay, Apple's payment product (precedent console.onb.fees.method.apple_pay)",
     "ops.releases.platform.android": "brand name: Android, the platform's own name (precedent console.website.app.android)",
@@ -227,7 +227,7 @@
     "console.branding.import.placeholder": "URL example: an example site address, not prose (precedent console.website.widgets.sites.addPlaceholder)",
     "console.rest.competition.timePlaceholder": "format mask: m:ss.hh shows the time format to type (m:ss.hh already in allow)",
     "mobile.competition.fixture.timePlaceholder": "format mask: m:ss.hh shows the time format to type (m:ss.hh already in allow)",
-    "console.notice.word.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md line 576, \"Academorix AI\"; an image alone is named \"Academorix AI\", lines 601-602)",
+    "console.notice.word.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (apps/docs/src/internal/standards/ui.md line 576, \"Academorix AI\"; an image alone is named \"Academorix AI\", lines 601-602)",
     "console.setup.requirements.documents.requester.academorix": "brand name",
     "console.setup.requirements.documents.requester.stripe": "brand name",
     "ops.requirements.requester.academorix": "brand name",

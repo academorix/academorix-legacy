@@ -9,7 +9,7 @@ import { Picker } from "@/components/picker";
 import { useT } from "@/lib/i18n";
 
 /*
- * The one filter control of a list or a map (docs/standards/ui.md 5g.7 "Filtering"): a
+ * The one filter control of a list or a map (apps/docs/src/internal/standards/ui.md 5g.7 "Filtering"): a
  * "Filters" button with a count badge that opens every filter of the view in one panel (a
  * popover; a sheet over the scrim at phone width), the active filters beside it as removable
  * chips ("Band: Below standards ×") and "Clear all". The page owns the values (they live in the

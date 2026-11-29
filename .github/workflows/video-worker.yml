@@ -5,7 +5,7 @@
 # Tests only: nothing here builds an image or deploys. The AWS GPU stack this workflow used to build and
 # deploy (infra/video-analysis, ADR 0045: ECR image, AcademorixVideoWorker-<stage>, AcademorixVideoCi) was
 # retired on 27 Nov 2026; Vision runs on GCP (infra/gcp-vision). The clean-up of any stack left in the KS
-# account is an owner step in docs/runbooks/video-worker.md.
+# account is an owner step in apps/docs/src/internal/runbooks/video-worker.md.
 name: video-worker-tests
 
 on:

@@ -20,7 +20,7 @@ import { getOrm } from "./orm";
  * flow). For a pending domain we
  *   1. look up the TXT record `_domainconnect.<domain>` (the provider's API host),
  *   2. offer setup only when that host is in the platform allow-list `domains.connect.providers`
- *      (EMPTY by default: each provider must accept our template first, docs/domain-connect),
+ *      (EMPTY by default: each provider must accept our template first, apps/docs/src/internal/domain-connect),
  *   3. read the provider's settings from `https://<host>/v2/<domain>/settings`,
  *   4. build the unsigned apply URL for our template; the member approves at the provider and
  *      comes back to press "Check DNS". We never hold a provider token or the member's secret.

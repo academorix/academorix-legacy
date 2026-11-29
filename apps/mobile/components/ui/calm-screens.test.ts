@@ -1,5 +1,5 @@
 /*
- * Calm routes never take the poster or the motion pieces (docs/plans/mobile-revamp-map-2026-11-16.md
+ * Calm routes never take the poster or the motion pieces (cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md
  * section 6: "Safeguarding, medical, incident and account-deletion screens take no poster and no
  * motion beyond loading and the success tick"). A prop is not enough, so the routes and their
  * component folders are listed here and this test fails if any file in them imports `HeroPoster`,

@@ -10,7 +10,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * support's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete the
+ * support's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * tenant-owned tables (support grants, tickets and their messages — free text) and clear the
  * erased academy's link in the global support tables: impersonation sessions / requests made in
  * the academy go with it; an account grant's `origin_tenant_id` is nulled (the account-scope

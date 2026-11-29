@@ -1,5 +1,5 @@
 /**
- * `platformDuo` — "05 · Families and growth" (ACA-2306, "Duo with a runner" in docs/standards/ui.md
+ * `platformDuo` — "05 · Families and growth" (ACA-2306, "Duo with a runner" in apps/docs/src/internal/standards/ui.md
  * 5g.2): the band's head, then the family's app on a phone beside the academy's own site, and under
  * the site the enquiry's outcome in words (a new lead in Enrolment, the count going up by one). Then
  * the area's other capabilities as a row of linked cards. Sample data, no person's name on the

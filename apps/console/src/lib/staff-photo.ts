@@ -10,7 +10,7 @@ import { stableCodeOf } from "../components/platform/errors";
 import type { Lifecycle } from "../components/platform/status";
 
 /*
- * Staff official photos in the console (owner decision 2026-11-14; docs/standards/ui.md "Avatars"
+ * Staff official photos in the console (owner decision 2026-11-14; apps/docs/src/internal/standards/ui.md "Avatars"
  * › "Staff official photos"). Pure rules for `StaffAvatar`, the "Official photo" panel on My
  * profile and the review queue in Users and access › Photos, so `scripts/staff-photo.test.mjs`
  * can pin them. Nothing here decides who may do what: the server answers that (`useCan` only

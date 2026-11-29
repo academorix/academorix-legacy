@@ -2,7 +2,7 @@
 // Purpose: checked in rule function, part of the attendance module.
 // Boundary: what checked-in-rule.function declares and nothing the rest of the attendance module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 /*
  * Who is "in" at a session, the pure part (Venue in 3D, L1: "13 of 14 in"). A mark counts only when someone observed
  * it (`observedAt` set: a coach's tap, a gate tap, a correction, a queued mark): the register is pre-filled for the

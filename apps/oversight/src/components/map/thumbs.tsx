@@ -2,7 +2,7 @@ import { ListCheck, MapPin as PlaceIcon } from "@gravity-ui/icons";
 import type { ReactNode } from "react";
 
 /*
- * The small pictures of the Layers panel (docs/standards/ui.md "Choosing how something looks:
+ * The small pictures of the Layers panel (apps/docs/src/internal/standards/ui.md "Choosing how something looks:
  * picture choices"): what a view or a figures layer draws on the map, and the mark a place or
  * marker layer puts there. Each is drawn from the theme tokens, so it follows light and dark;
  * figures use the data colour (`--brand-mark`), never the authority's accent. They are

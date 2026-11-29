@@ -1,6 +1,6 @@
 /*
  * IllustrationPanel: the brand illustration for the current theme, a heading, one sentence and at
- * most one action (kit: the empty and first-run panels; docs/standards/ui.md "Illustrations" and
+ * most one action (kit: the empty and first-run panels; apps/docs/src/internal/standards/ui.md "Illustrations" and
  * 5g.11 motion). It is what `Empty` draws when it is given an illustration name.
  *
  * The drawing is the brand's, in ink on paper and lime on night, mirrored in right-to-left layouts

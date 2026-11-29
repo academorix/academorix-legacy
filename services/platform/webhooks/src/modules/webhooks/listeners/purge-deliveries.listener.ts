@@ -2,7 +2,7 @@
 // Purpose: Declares the daily 03:45 cron job webhooks-purge-deliveries that calls the retention endpoint.
 // Boundary: what purge-deliveries.listener declares and nothing the rest of the webhooks module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { CronJob } from "encore.dev/cron";
 
 import { purgeDeliveriesDaily } from "../actions/purge-deliveries.action";

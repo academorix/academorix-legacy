@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { EXTRA_COLOUR_NAMES, GLASS_VARIABLE_NAMES, TOKEN_NAMES } from "../src";
 
 /*
- * Gate: the contract with HeroUI (docs/standards/theming.md section 6; R1-38g).
+ * Gate: the contract with HeroUI (apps/docs/src/internal/standards/theming.md section 6; R1-38g).
  * HeroUI declares its source variables in `@heroui/styles/dist/themes/default/variables.css`: a
  * common block (`:root, :host`) and one block per mode, each with a "Calculated Colors" part that
  * HeroUI derives itself. Our generated css/theme.css must
@@ -20,7 +20,7 @@ import { EXTRA_COLOUR_NAMES, GLASS_VARIABLE_NAMES, TOKEN_NAMES } from "../src";
 /**
  * Documented extras beyond TOKEN_NAMES that css/theme.css may set: the row states and role colours
  * of semantic.ts (R1-38b), and the glass of the floating tier (GLASS, ui.md 5e). A new one goes
- * through docs/standards/theming.md section 4 first.
+ * through apps/docs/src/internal/standards/theming.md section 4 first.
  */
 const OURS_EXTRAS: readonly string[] = [...EXTRA_COLOUR_NAMES, ...GLASS_VARIABLE_NAMES];
 

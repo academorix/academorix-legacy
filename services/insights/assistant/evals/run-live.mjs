@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Real-model evals (docs/plans/ai-assistant-phases-2026-11-11.md item 10; quality bar in
-// docs/standards/ai-quality-bar.md). A MANUAL operator script: never in CI, never in a test,
+// Real-model evals (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 10; quality bar in
+// apps/docs/src/internal/standards/ai-quality-bar.md). A MANUAL operator script: never in CI, never in a test,
 // never against staging or production.
 //
 //   node services/insights/assistant/evals/run-live.mjs --base http://localhost:4000 [--set help]

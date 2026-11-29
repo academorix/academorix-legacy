@@ -24,7 +24,7 @@ The app's node tests import the built `dist` of `@academorix/oversight-api` and 
 Data: `VITE_OVERSIGHT_DATA=fixture` (default) is the demo on sample data; `VITE_OVERSIGHT_DATA=http` calls the
 server (`VITE_OVERSIGHT_API_URL`, default `/api`) and the build holds no fixture code. To try the HTTP adapter in a browser
 with no backend (development only), add `VITE_OVERSIGHT_MOCK=1`: the page answers its own calls from the package's mock
-server. See `AGENTS.md` and `docs/specs/oversight-api.md` 7.9.
+server. See `AGENTS.md` and `apps/docs/src/internal/specs/oversight-api.md` 7.9.
 
 ### The authority host (a real server)
 
@@ -232,7 +232,7 @@ installed app's manifest is the default.
 | Switches | `VITE_OVERSIGHT_DATA_<DOMAIN>=fixture\|http` per domain (default `fixture`); see the package README |
 | Authority brand | `src/lib/brand.tsx`: one colour and a heading face from the session's authority, turned into tokens by `@academorix/theming`. Status colours, privacy marks and data colours are not part of a brand |
 | Jurisdiction | `src/lib/i18n.tsx`: the authority's profile decides the languages offered, the time zone and the words of its law. `useI18n().t` fills `{licence}`, `{Inspections}`, `{unit}`, `{minCount}` and the rest into every message |
-| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/lib/locales.ts` is the one registry of the fifteen languages; how to add one: `docs/standards/oversight-languages.md` |
+| Strings | `packages/figentra/i18n/locales/<code>/oversight.json` (keys `oversight.*`; `en` is the source, `ar` is complete, the other thirteen of the fifteen languages arrive from the translation run and may be partial; `oversight-coverage.json` is generated). `src/lib/locales.ts` is the one registry of the fifteen languages; how to add one: `apps/docs/src/internal/standards/oversight-languages.md` |
 | Navigation | `src/lib/nav.ts`: the rail of board CcRail, one entry per built section, filtered by the sections the server granted; `nav.test.ts` checks the order, that nothing is listed twice and that every item has a route |
 | Fonts | Barlow (UI, amounts), Barlow Condensed 800 and 900 italic (display and big figures), Geist and Geist Mono (codes and references; the two Mono files are copied into `public/fonts/files`, SIL OFL), Tajawal / Changa for Arabic, and per script (all self-hosted, `public/fonts/README.md`): Noto Sans Arabic (Urdu), Vazirmatn (Persian), Noto Sans Devanagari / Bengali / Malayalam / SC, Roboto and Roboto Condensed (Cyrillic) |
 | Map | `src/components/map`: HeroUI Pro `Map` (MapLibre), lazy-loaded; tile styles only in `src/lib/map-config.ts` |
@@ -350,7 +350,7 @@ None of it is in the repository yet (`.github` is the build lane's):
 6. **Per environment:** the confirmed `API_ORIGIN` and `AUTH_ORIGIN`, `MAP_TILE_ORIGINS` once the tiles are self-hosted,
    `OBJECT_STORE_ORIGIN` once the object store has a host (the Worker also allows it as the source of published crests).
 7. **Compliance:** the demo holds sample data only (`pii: none`). A production Worker serves real officials' work: the
-   environments, the compliance line in `runway.yaml` and the DPIA (`docs/policies/dpia-oversight.md`) are the build
+   environments, the compliance line in `runway.yaml` and the DPIA (`apps/docs/src/internal/policies/dpia-oversight.md`) are the build
    lane's and the owner's to update.
 8. **The identity service:** `GET /public/sign-in/context` should carry `indexing` (the authority's choice to list its
    public register); until it does every host is `noindex`.
@@ -379,7 +379,7 @@ Proposed address: **`https://oversight-demo.academorix.com`**.
 
 It is a Cloudflare **Custom Domain** on the Worker `academorix-oversight-demo`, declared in
 `wrangler.jsonc` (`env.demo`) the same way `ops.academorix.com` and `console.academorix.com` are
-(`docs/runbooks/domains.md` §1b). **Nobody adds a DNS record by hand:** Cloudflare creates the
+(`apps/docs/src/internal/runbooks/domains.md` §1b). **Nobody adds a DNS record by hand:** Cloudflare creates the
 record and the certificate itself on the first deploy, because the `academorix.com` zone is on
 the same account.
 

@@ -20,7 +20,7 @@ import {
 import { NO_PROFILE } from "./agent/profile";
 
 /*
- * The help corpus (docs/plans/ai-assistant-phases-2026-11-11.md item 7): public help only (the
+ * The help corpus (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 7): public help only (the
  * catalogs' in-product help and the Help Centre articles in apps/docs/content/docs), current with
  * both (run `pnpm --filter @academorix/backend help-corpus:gen` when this fails), within the
  * engine's 120 000-character limit, with no special-category words.

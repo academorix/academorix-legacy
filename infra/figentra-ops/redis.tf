@@ -1,6 +1,6 @@
 # One Memorystore for Redis instance shared by Chatwoot (Sidekiq, Action Cable) and Twenty (BullMQ, cache),
 # each on its own database index (local.redis_db). GlitchTip does not use it (it runs without Valkey;
-# docs/runbooks/gcp-glitchtip.md section 3). Reached only from the ops network through the private
+# apps/docs/src/internal/runbooks/gcp-glitchtip.md section 3). Reached only from the ops network through the private
 # services range: no public address exists.
 #
 # CTO ruling 3 (27 Nov):
@@ -11,7 +11,7 @@
 #     main.tf hands to Chatwoot and Twenty with rediss:// URLs). There is no staging ops infra. Memorystore sets
 #     this only when the instance is created: a change replaces the instance, which deletion_protection
 #     refuses in production, so it is decided before the first apply (variables.tf refuses anything else in
-#     production). No extra charge for TLS (docs/runbooks/figentra-ops-cost.md).
+#     production). No extra charge for TLS (apps/docs/src/internal/runbooks/figentra-ops-cost.md).
 #
 # Cost lever 2 (DECIDED, CTO 27 Nov): the instance exists only while Chatwoot or Twenty serves
 # (local.redis_needed in main.tf). GlitchTip alone, or nothing serving, creates no Redis and bills none.

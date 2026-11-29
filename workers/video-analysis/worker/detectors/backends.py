@@ -27,7 +27,7 @@ before anything here runs. A backend only decides how the same, verified model i
   every backend against PyTorch on synthetic frames (``tests/test_export_parity.py``).
 
 Speed is unmeasured until the CPU benchmark runs on the licensed adult clip of ADR 0042
-(``worker/evaluation/cpu_bench.py``; runbook ``docs/runbooks/video-worker.md``).
+(``worker/evaluation/cpu_bench.py``; runbook ``apps/docs/src/internal/runbooks/video-worker.md``).
 """
 
 from __future__ import annotations

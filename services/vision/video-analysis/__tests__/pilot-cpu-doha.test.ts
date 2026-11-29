@@ -2,7 +2,7 @@
 // Purpose: proves the Vision pilot (ACA-2506) on the fake providers: video analysis and the Doha CPU runner switched on for ONE academy through the tenant override path, the whole CPU-only path in Doha (upload, the Doha CPU job reading the original, outputs, result, coach review and approval) with no GPU, no blur and no transfer assessment, another academy refused and left on the global defaults, and a tenant override never turning the GPU on while the global GPU switch is off.
 // Boundary: synthetic zero bytes only (no person, no frame, no real footage); the Encore runtime, the test database, the local fake storage and a fake Cloud Run client; no network, no provider.
 // Runtime: encore test (video-analysis)
-// Governing contract: docs/runbooks/vision-pilot.md, docs/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: apps/docs/src/internal/runbooks/vision-pilot.md, docs/adr/0073-video-analysis-cpu-doha.md
 
 import { fromPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
@@ -37,7 +37,7 @@ import { videoWorld, type VideoWorld } from "../test-world";
 import { signWorkerCall } from "../worker-auth";
 
 /*
- * The pilot academy (A) gets two tenant overrides, exactly as docs/runbooks/vision-pilot.md sets
+ * The pilot academy (A) gets two tenant overrides, exactly as apps/docs/src/internal/runbooks/vision-pilot.md sets
  * them: `video.analysis` = true and `video.analysis.runner` = "cloudrun". The one global switch the
  * Doha CPU path needs is `video.privacy.assessmentSigned`; `video.privacy.gpuTransferAssessed` is
  * never set here. Academy B has no override at all.

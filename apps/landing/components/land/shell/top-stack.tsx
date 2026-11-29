@@ -20,7 +20,7 @@ import {
 } from "./top-stack-state";
 
 /**
- * The top stack (docs/standards/ui.md, "The landing's top stack and its adaptive glass"; ACA-2449):
+ * The top stack (apps/docs/src/internal/standards/ui.md, "The landing's top stack and its adaptive glass"; ACA-2449):
  * one sticky wrapper around the banner and the header, and the one controller of the bars. It
  * measures the stack, runs the headroom (show / hide with hysteresis, past the hero only), and reads
  * the tone of the section under the bars for the glass. The page's sub-nav (the product bar, the

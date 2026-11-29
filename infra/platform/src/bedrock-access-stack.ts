@@ -38,7 +38,7 @@ export class BedrockAccessStack extends Stack {
     // Any Mantle project of this account in this Region (ACA-2616 r2, D2): the default project's
     // exact ARN format is not confirmed yet. Still pinned to the Region and the account. After the
     // staging tier smoke check, narrow this to the exact default-project ARN it confirms (runbook
-    // docs/runbooks/ai-incidents.md "Model tiers: staging smoke check").
+    // apps/docs/src/internal/runbooks/ai-incidents.md "Model tiers: staging smoke check").
     const mantleProjects = `arn:aws:bedrock-mantle:${BEDROCK_REGION}:${this.account}:project/*`;
 
     const policy = new iam.ManagedPolicy(this, "BedrockPolicy", {

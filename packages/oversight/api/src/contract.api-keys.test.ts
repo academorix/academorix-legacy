@@ -5,7 +5,7 @@ import { createFixtureOversightApi } from "./fixture/index";
 import { isApiError, OVERSIGHT_METHOD_DOMAINS, OVERSIGHT_WRITES } from "./index";
 
 /*
- * API KEYS (docs/specs/oversight-api.md, SETTINGS): created with a secret that is answered once,
+ * API KEYS (apps/docs/src/internal/specs/oversight-api.md, SETTINGS): created with a secret that is answered once,
  * listed without it, revoked, rotated, expired by the clock, and the map exchange's links use them.
  */
 

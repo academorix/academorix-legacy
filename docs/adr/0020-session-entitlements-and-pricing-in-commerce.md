@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-10-17
-- Deciders: pending owner and finance review (spec 058 E.1 records the SOW §16 answers in `docs/specs/058-session-entitlements-billing/decisions.md`)
+- Deciders: pending owner and finance review (spec 058 E.1 records the SOW §16 answers in `apps/docs/src/internal/specs/058-session-entitlements-billing/decisions.md`)
 - Refines: spec 058 `brief.md` §2–§5, ADR 0006 (Academorix Pay), `services/money/commerce/AGENTS.md`
 
 ## Context
@@ -28,7 +28,7 @@ booking stays consistent across two services without a distributed transaction.
    `booking-policy.ts`): `versionInEffect`, `resolveRate` (coach > venue > programme > kind >
    default, stable tie-break), `eligible`, `chooseFunding` (allowance → earliest-expiring eligible
    lot → authorized PAYG), the unit moves, `cancellationOutcome`, `attendanceOutcome`.
-3. **One new synchronous call**, added to the allowed list in `docs/standards/backend-events.md`:
+3. **One new synchronous call**, added to the allowed list in `apps/docs/src/internal/standards/backend-events.md`:
    scheduling → commerce `POST /internal/commerce/funding/{quote,reserve,confirm,release}`. The parent
    is waiting and the answer must be authoritative now (an event could confirm a booking unfunded
    or spend the last credit twice). It runs under the caller's `AuthData`, has a 2 s deadline, is

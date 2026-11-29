@@ -8,7 +8,7 @@ import { getOrm } from "../orm";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "../testing";
 
 /*
- * An athlete's character avatar (docs/standards/ui.md, "Avatars"): the athlete's own guardians
+ * An athlete's character avatar (apps/docs/src/internal/standards/ui.md, "Avatars"): the athlete's own guardians
  * and the athlete themself may change it; another family, a coach and staff may not; another
  * academy cannot even find the athlete; only allow-listed preset ids are stored; every read
  * model that carries the athlete carries the avatar.

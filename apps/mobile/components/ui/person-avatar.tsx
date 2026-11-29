@@ -9,7 +9,7 @@ import { CAST_HEADS } from "./cast-heads";
 import { Image } from "./styled";
 
 /**
- * PersonAvatar on the phone (CTO, 27 Nov; CTO ruling (a), 28 Nov; docs/standards/ui.md "J
+ * PersonAvatar on the phone (CTO, 27 Nov; CTO ruling (a), 28 Nov; apps/docs/src/internal/standards/ui.md "J
  * PersonAvatar"): the native twin of `@academorix/ui/web`'s, reading the same rules
  * (`@academorix/ui/person`, here through `lib/person-picture.ts`). A PERSON NEVER GETS INITIALS. A
  * consented, chosen photo (an athlete's where the screen may show one, a staff member's approved

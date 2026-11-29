@@ -2,7 +2,7 @@
 // Purpose: a video consent withdrawal reaches every derived copy at once (ACA-2506 pilot blocker): every face-blurred copy and job output in derived/ that can show the athlete is removed now, never on the bucket's 2-day lifecycle, and every open job that can show them is cancelled (matches, trial sessions and skills attempts).
 // Boundary: tenant and athlete (or trialist) from the consent event our own subscribers receive, never from a worker or a client; ids and counts only, never a name, a frame or an object key.
 // Runtime: encore service (video-analysis)
-// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), docs/runbooks/vision-pilot.md
+// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), apps/docs/src/internal/runbooks/vision-pilot.md
 
 import { development } from "~encore/clients";
 

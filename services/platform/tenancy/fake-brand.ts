@@ -1,7 +1,7 @@
 import type { BrandLookup, BrandProvider } from "./brand-context-dev";
 
 /*
- * The fake brand provider (docs/plans/ai-assistant-phases-2026-11-11.md item 12): the only one
+ * The fake brand provider (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 12): the only one
  * under `encore test`. Deterministic answers in context.dev's shape for any domain, and a record
  * of every domain it was asked about, so a test can prove the flag-off path asked nothing.
  */

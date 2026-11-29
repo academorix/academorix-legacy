@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /*
- * Density (docs/standards/ui.md 4 and 5g.2, MUST): comfortable, compact and dense are the person's
+ * Density (apps/docs/src/internal/standards/ui.md 4 and 5g.2, MUST): comfortable, compact and dense are the person's
  * preference, never a page's, and every screen works in all three. It is one token set that
  * `styles.css` mirrors as `--density-*` on `<html data-density>` (`density.test.ts` fails when the
  * two drift): spacing between stacked parts, control height, list and menu row height, card padding

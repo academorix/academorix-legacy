@@ -1,5 +1,5 @@
 /*
- * A conversation's bubbles (row 2.70; docs/standards/ui.md "Message bubbles"). Mine sit on the end
+ * A conversation's bubbles (row 2.70; apps/docs/src/internal/standards/ui.md "Message bubbles"). Mine sit on the end
  * side on the secondary surface, theirs on the start side on a bordered surface with the sender's
  * face beside the first of a run. My messages end with ticks and the word (one tick Sent, two
  * Delivered, two in the link colour Read); a message I reported carries a flag and the word. A

@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * trinkets' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete the
+ * trinkets' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * academy's trinkets. Idempotent: a redelivery deletes zero rows.
  */
 export async function onTenantErasure(

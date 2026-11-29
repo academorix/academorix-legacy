@@ -14,7 +14,7 @@ import { segmentFits } from "@/lib/segment-fit";
 import { EnumCombobox } from "../pickers/enum-combobox";
 
 /*
- * FitSegment — the one single-choice view switch (docs/standards/ui.md L21): the library's Segment,
+ * FitSegment — the one single-choice view switch (apps/docs/src/internal/standards/ui.md L21): the library's Segment,
  * equal parts at phone width while every label fits uncut; when one would be cut (or the switch is
  * wider than its row) the same options, label and onChange become the standard's searchable picker (EnumCombobox). Never a
  * sideways scroll, never a cut label. A hidden probe measures the labels' natural widths.

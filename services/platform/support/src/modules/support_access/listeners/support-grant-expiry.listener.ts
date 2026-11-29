@@ -2,7 +2,7 @@
 // Purpose: Declares the support-grant-expiry cron job that calls the expiry sweep every five minutes.
 // Boundary: what support-grant-expiry.listener declares and nothing the rest of the support_access module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { CronJob } from "encore.dev/cron";
 
 import { apiKeyRequestRetention } from "../../../../api-key-requests";

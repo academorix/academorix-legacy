@@ -6,7 +6,7 @@
   to it, and reduce Hero UI and Hero UI Pro calls as much as we can for all base components, and then the drawer");
   Idris (CTO, lead); Claude (design)
 - Issue: ACA-2378 (spec `/work/state/specs/ACA-2378.md` on the build box)
-- Related: `docs/standards/ui.md` §2 "Base components" and §3; `docs/standards/theming.md`; ACA-2377 (drawer stacking)
+- Related: `apps/docs/src/internal/standards/ui.md` §2 "Base components" and §3; `apps/docs/src/internal/standards/theming.md`; ACA-2377 (drawer stacking)
 
 ## Context
 

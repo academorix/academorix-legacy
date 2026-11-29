@@ -2,7 +2,7 @@
 // Purpose: proves the rehearsal's made-up files have the counts the rehearsal test asserts (40 players, 60 guardians, 6 teams, 3 coaches), no gender in the Oryx shape, and only example.test addresses.
 // Boundary: pure functions and a throwaway folder under the OS temp directory; never reads an export.
 // Runtime: node
-// Governing contract: docs/runbooks/oryx-import-rehearsal.md
+// Governing contract: apps/docs/src/internal/runbooks/oryx-import-rehearsal.md
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";

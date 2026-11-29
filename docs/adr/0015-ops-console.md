@@ -46,7 +46,7 @@ cookie.
    failed jobs / dead letters with retry, cron runs, flags and config — absorbs 2.9) · Releases (versions,
    EAS Update channels, minimum version / force update) · Support & audit (tickets, grants, Enter, audit
    search — then the console's Operator view is removed).
-6. **UI kit.** The operator app follows `docs/standards/ui.md`. Until the console's platform primitives
+6. **UI kit.** The operator app follows `apps/docs/src/internal/standards/ui.md`. Until the console's platform primitives
    (`ResourceTable`, `SummaryTable`, `EmptyState`, `notify`) move to a shared package, the operator app uses
    HeroUI Pro (`DataGrid`, `KPI`) and HeroUI directly; it does not copy console components.
 

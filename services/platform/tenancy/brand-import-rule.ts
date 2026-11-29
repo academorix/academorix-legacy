@@ -1,7 +1,7 @@
 import { isPublicHostname } from "../../lib/ai/web-domains";
 
 /*
- * Brand import, the pure part (docs/plans/ai-assistant-phases-2026-11-11.md item 12). An owner
+ * Brand import, the pure part (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 12). An owner
  * types the academy's public website; the server asks the brand provider (context.dev, formerly
  * Brand.dev) for that site's public brand and answers a PROPOSAL — name, logo, colours, fonts —
  * that nothing saves. Everything the provider returns is untrusted: each field is re-checked here

@@ -10,7 +10,7 @@ import { ANONYMISED_TABLES } from "./erasure";
 import { getOrm } from "./orm";
 
 /*
- * finance's carve-out retention sweep (docs/policies/tenant-erasure.md, owner decision P-7).
+ * finance's carve-out retention sweep (apps/docs/src/internal/policies/tenant-erasure.md, owner decision P-7).
  * Erasure kept the anonymised statutory records (expenses, pay runs and their payslips, pay
  * profiles). Each is purged retention.financial.years (5 minimum) after the END of the VAT period
  * it belongs to: the period of its own date (`RECORD_DATE`: expense incurred, pay run period end),

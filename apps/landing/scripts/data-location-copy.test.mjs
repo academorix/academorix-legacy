@@ -50,7 +50,7 @@
  *      screen as the site draws it. Each form fails as a planted fixture.
  *
  * Legal text is not marketing copy: the terms, privacy notice and DPA are the owner-approved
- * `docs/policies/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
+ * `apps/docs/src/internal/policies/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
  * legal version (`legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`). So legal text is outside
  * this guard by FILE and TYPE only, never by sentence: `legal` documents, the legal modules
  * (`LEGAL_FILES`: the generated v1.0 modules, the `legal` documents module and the `legal` part of
@@ -330,7 +330,7 @@ export function termsInText(text, name) {
 
 /**
  * The files that hold legal text, outside the guard by file (see the header): the v1.0 modules
- * generated from `docs/policies/legal/v1.0` (English and Arabic), the generated v2.2 module (approved,
+ * generated from `apps/docs/src/internal/policies/legal/v1.0` (English and Arabic), the generated v2.2 module (approved,
  * served only once `legal.version` moves), the `legal` documents module, and the `legal` part of
  * the Arabic and Russian dictionaries. Nothing else is skipped.
  */

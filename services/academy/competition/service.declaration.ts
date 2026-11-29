@@ -42,7 +42,7 @@ through the \`fixture-changed\` event (scheduling owns the event).`,
   audit: { recorders: ["recordAudit"] },
   erasure: {
     mode: "standard",
-    summary: `competition's part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
+    summary: `competition's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on \`due\`, hard-delete
 every tenant-owned table — competitions, fixtures and line-ups are operational data.
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },

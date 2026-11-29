@@ -2,7 +2,7 @@
 # switch off until the owner has signed the video DPIA (assessment_signed) and, for the GPU job, its EU / US
 # processing addendum (gpu_transfer_assessed). Staging has its switches set in envs/staging.tfvars (V6, CTO
 # Vision track ACA-2506, 28 Nov): nothing is applied until the owner's inputs are in (Encore's account, the
-# two image digests) and the owner's GCP_VISION_APPLY switch is on (docs/runbooks/gcp-vision.md section 5).
+# two image digests) and the owner's GCP_VISION_APPLY switch is on (apps/docs/src/internal/runbooks/gcp-vision.md section 5).
 
 variable "environment" {
   description = "staging or production."
@@ -301,7 +301,7 @@ variable "cpu_scratch_gib" {
 # --- GPU job (processing only; nothing is stored in these regions) ----------------------------------
 
 variable "gpu_region" {
-  description = "Where the GPU job runs: europe-west4 (Netherlands), which offers the NVIDIA L4 to Cloud Run jobs (docs/runbooks/gcp-vision.md section 10). Owner decision 27 Nov (FIG-88): GPU processing outside the Middle East is allowed and always disclosed; stored data stays in Doha."
+  description = "Where the GPU job runs: europe-west4 (Netherlands), which offers the NVIDIA L4 to Cloud Run jobs (apps/docs/src/internal/runbooks/gcp-vision.md section 10). Owner decision 27 Nov (FIG-88): GPU processing outside the Middle East is allowed and always disclosed; stored data stays in Doha."
   type        = string
   default     = "europe-west4"
   validation {

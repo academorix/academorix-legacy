@@ -6,7 +6,7 @@ import { boardFacts } from "../studio-boards";
 import type { ReadTool } from "../types";
 
 /*
- * Coach Studio for the chat agent (docs/plans/ai-assistant-phases-2026-11-11.md item 13, C11,
+ * Coach Studio for the chat agent (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 13, C11,
  * flag `ai.studio.agent`, off). One read tool: the boards the coach can open, from the studio
  * service AS THE CALLER (`GET /studio/boards` applies Studio's own read rules), by handle only.
  *

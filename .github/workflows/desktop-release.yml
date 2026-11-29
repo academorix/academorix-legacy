@@ -65,7 +65,7 @@ permissions:
 
 jobs:
   # Production only: the owner's /approve before production signing keys are used or anything is
-  # published (docs/runbooks/ci.md "Production approval"). Staging never waits.
+  # published (apps/docs/src/internal/runbooks/ci.md "Production approval"). Staging never waits.
   approve-production:
     name: approve production
     if: (inputs.channel || 'production') == 'production'

@@ -5,7 +5,7 @@ import { useT } from "@/lib/i18n";
 
 /**
  * An address the app has no screen for (a stale deep link, a typo in a shared link): the shared
- * whole-screen message with the brand illustration, never Expo's developer screen (docs/standards/ui.md,
+ * whole-screen message with the brand illustration, never Expo's developer screen (apps/docs/src/internal/standards/ui.md,
  * "Full-page states always carry a brand illustration").
  */
 export default function NotFoundScreen() {

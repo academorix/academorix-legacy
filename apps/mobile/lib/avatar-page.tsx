@@ -10,7 +10,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { KITS_IN_OUR_COLOURS, avatarClubTheme, kitsInOurColours } from "./avatar-club";
 
 /*
- * What every avatar on screen shares (docs/standards/ui.md, "Avatars"): the academy's colour for
+ * What every avatar on screen shares (apps/docs/src/internal/standards/ui.md, "Avatars"): the academy's colour for
  * athletes' kits, its theme colours for the `club` colourway (with `avatars.kitsInOurColours`)
  * and today's seasonal theme. Mounted once under the tenant; signed out, or before the academy
  * has loaded, avatars draw the brand green, a club kit as the home kit and no theme.

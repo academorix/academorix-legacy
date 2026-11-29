@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * scheduling's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * scheduling's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — sessions, bookings, RSVPs and squads are operational / personal
  * data. Its calendar-feed tokens (global table) go too, so no feed URL outlives the academy.
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.

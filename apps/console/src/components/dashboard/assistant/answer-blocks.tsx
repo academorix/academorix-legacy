@@ -52,7 +52,7 @@ import {
 } from "@/components/dashboard/notifications/announcement-handoff";
 
 /*
- * An answer's blocks (docs/standards/ui.md "Assistant answers"): the fixed catalogue the server
+ * An answer's blocks (apps/docs/src/internal/standards/ui.md "Assistant answers"): the fixed catalogue the server
  * resolved from this question's tool results — every number is the server's, never the model's
  * text. One wrapper per block type, each over the console's existing kit:
  *
@@ -67,10 +67,10 @@ import {
  *                and channels, the AI draft label, Edit (in place) and Use (the announcement
  *                composer opens prefilled); nothing is sent from here
  *   sample       the server's mark that the answer used the demo engine's video output: the
- *                "Sample result" notice first, over the whole answer (docs/standards/ui.md
+ *                "Sample result" notice first, over the whole answer (apps/docs/src/internal/standards/ui.md
  *                "Sample results"); never worked out here
  *   processed_in the server's mark that the answer used video output processed in the EU or the
- *                US: `ProcessedInNotice` beside the sample notice (docs/standards/ui.md
+ *                US: `ProcessedInNotice` beside the sample notice (apps/docs/src/internal/standards/ui.md
  *                "Processing location"); never worked out here
  */
 

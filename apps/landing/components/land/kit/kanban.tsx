@@ -1,6 +1,6 @@
 /**
  * The kanban: ONE board pattern for the whole site, copied from the console's HeroUI Pro board
- * (design lane boards ViewsRule, EnrolmentViews, TasksViews and IssuesViews; docs/standards/ui.md).
+ * (design lane boards ViewsRule, EnrolmentViews, TasksViews and IssuesViews; apps/docs/src/internal/standards/ui.md).
  *
  * Anatomy, with the console's measurements (styles/land/kanban.css):
  * - a column: surface-secondary, radius `lg`, 8 px padding, 8 px between cards, 16 px between

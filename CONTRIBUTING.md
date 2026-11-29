@@ -4,13 +4,13 @@ This is the Academorix monorepo: apps in `apps/`, product and generic packages i
 the Encore backend in `services/`, scripts in `tools/` and `ci/`. Humans and agents follow the same
 rules. Start with these entry points and read them before changing anything:
 
-- [`README.md`](README.md) and [`docs/history/REMAINING-TASKS.md`](docs/history/REMAINING-TASKS.md): what the product is and
+- [`README.md`](README.md) and `cbc6fc6270:docs/history/REMAINING-TASKS.md`: what the product is and
   what is still open.
 - [`AGENTS.md`](AGENTS.md): the rules every change follows (hooks from `@academorix/api/react`,
   sport-agnostic wording, money in minor units, tenant and scope from the session, PII table).
-- [`docs/standards/ui.md`](docs/standards/ui.md): mandatory before building or changing any screen,
+- [`apps/docs/src/internal/standards/ui.md`](apps/docs/src/internal/standards/ui.md): mandatory before building or changing any screen,
   email or PDF.
-- [`docs/standards/repository-preset.md`](docs/standards/repository-preset.md): the repository
+- [`apps/docs/src/internal/standards/repository-preset.md`](apps/docs/src/internal/standards/repository-preset.md): the repository
   standard (root layout, catalogs, hooks) before adding a root file, a config, a package or a
   dependency.
 
@@ -29,7 +29,7 @@ rules. Start with these entry points and read them before changing anything:
 4. Never force-push and never push to `main` (`AGENTS.md` rule 9). Do not skip hooks (`--no-verify`);
    bypass a hook once with `LEFTHOOK=0` only on the owner's word (`lefthook.yml`).
 5. Secret values never go in a file, a log or a message. Name the secret, never its value
-   (`AGENTS.md` rule 8, `docs/runbooks/integrations-and-secrets.md`).
+   (`AGENTS.md` rule 8, `apps/docs/src/internal/runbooks/integrations-and-secrets.md`).
 
 ## Hooks
 
@@ -70,7 +70,7 @@ the quick typecheck above. A heavy job you must run on the box goes through `box
 
 `AGENTS.md` rule 9 is the repository policy: agents may commit, push their branch and open pull
 requests; merges follow the risk policy there (normal risk after an independent review and green
-CI tests; high risk also needs the `ready-to-merge` label). `docs/runbooks/ci.md` describes the
+CI tests; high risk also needs the `ready-to-merge` label). `apps/docs/src/internal/runbooks/ci.md` describes the
 pipeline. Nothing on GitHub enforces the gates on the current plan, so never merge unless both
 "verify" and "encore tests" are green on the pull request's latest commit. Production deploys
 only after the owner's `/approve`; agents never comment `/approve` or `/deny`.

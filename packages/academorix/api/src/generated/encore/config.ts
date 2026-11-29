@@ -47,7 +47,7 @@ export namespace config {
 
         /**
          * Public by design: the Better Stack uptime monitor on `api.academorix.com/health`
-         * (docs/runbooks/incident.md). 200 means the gateway, a service and its database answer; a
+         * (apps/docs/src/internal/runbooks/incident.md). 200 means the gateway, a service and its database answer; a
          * database failure throws, so the monitor sees a 5xx. Reveals nothing about the app.
          */
         public async health(): Promise<HealthResponse> {

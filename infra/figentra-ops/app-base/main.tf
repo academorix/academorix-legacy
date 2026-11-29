@@ -23,7 +23,7 @@ resource "google_sql_database" "this" {
 # No password: the app signs in with its service account through the Auth Proxy (--auto-iam-authn).
 # CTO ruling 4 (27 Nov): the IAM user gets no role here (production only; there is no staging ops infra, so
 # cloudsqlsuperuser is never granted): before anything serves, the owner's SQL step
-# (docs/runbooks/gcp-infra.md section 13.6) creates the extensions and makes the user the owner of its own
+# (apps/docs/src/internal/runbooks/gcp-infra.md section 13.6) creates the extensions and makes the user the owner of its own
 # database only, and the root refuses to serve until db_ownership_done.
 resource "google_sql_user" "this" {
   project        = var.project

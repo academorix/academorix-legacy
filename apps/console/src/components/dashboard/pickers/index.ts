@@ -1,5 +1,5 @@
 /*
- * Every dropdown in the console is one of these (docs/standards/console-conventions.md "Console conventions" → pickers):
+ * Every dropdown in the console is one of these (apps/docs/src/internal/standards/console-conventions.md "Console conventions" → pickers):
  * a select-style trigger (`SelectField` — a plain Select for short lists, an Autocomplete with
  * a search field in the popover for long or async ones).
  * A raw HeroUI `Select`, `NativeSelect` or `<select>` outside this folder fails

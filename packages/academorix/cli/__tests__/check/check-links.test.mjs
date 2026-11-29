@@ -75,7 +75,7 @@ test("leaves public links, field names, tests and docs alone", () => {
   // Off-by-default is fine.
   assert.deepEqual(rules("services/platform/notifications/e.ts", "click_tracking: false"), []);
   assert.deepEqual(rules("services/a/b.test.ts", `"https://bit.ly/x?utm_source=x"`), []);
-  assert.deepEqual(rules("docs/standards/ui.md", "never bit.ly/x"), []);
+  assert.deepEqual(rules("apps/docs/src/internal/standards/ui.md", "never bit.ly/x"), []);
   assert.deepEqual(rules("services/platform/tenancy/demo-world-platform.ts", "?utm_source=qr"), []);
 });
 

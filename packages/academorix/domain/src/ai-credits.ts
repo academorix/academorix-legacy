@@ -1,5 +1,5 @@
 /*
- * AI credits (ADR 0038, docs/plans/ai-credits-proposal.md): the shared, pure part. The ledger
+ * AI credits (ADR 0038, cbc6fc6270:docs/plans/ai-credits-proposal.md): the shared, pure part. The ledger
  * itself lives in `services/platform/ai` (prices.ts, credits.ts); this module holds what the
  * server and the apps both need: the member cap default, the alert thresholds, the reset date,
  * the operator's per-capability switch list and the per-reply line's numbers. No Encore, no I/O.

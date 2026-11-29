@@ -543,7 +543,7 @@ test("a pull request into main runs the full suite for anything but notes (H1)",
   // Data tests read at run time, which no import reveals: still the full suite.
   for (const path of [
     "packages/figentra/i18n/locales/en.json",
-    "docs/domain-connect/academorix.com.custom-domain.json",
+    "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
     "apps/mobile/app/index.tsx",
     "packages/academorix/cli/src/scripts/check/guard-queries.script.mjs",
     "services/academy/people/core.ts",
@@ -606,7 +606,7 @@ test("verify narrows to turbo --affected only inside the workspace trees, never 
     ".npmrc",
     "turbo.jsonc",
     "packages/academorix/cli/src/scripts/check/check-rtl.script.mjs",
-    "docs/domain-connect/academorix.com.custom-domain.json",
+    "apps/docs/src/internal/domain-connect/academorix.com.custom-domain.json",
   ])
     assert.equal(scope([path, "apps/landing/page.tsx"]).affected, false, path);
   assert.equal(scope(["apps/landing/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected, true);

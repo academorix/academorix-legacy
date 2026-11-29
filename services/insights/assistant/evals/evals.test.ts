@@ -19,7 +19,7 @@ import {
 } from "./harness";
 
 /*
- * Eval sets per capability (docs/plans/ai-assistant-phases-2026-11-11.md item 10): golden cases
+ * Eval sets per capability (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 10): golden cases
  * in evals/cases/*.json (prompt, scripted model steps, the person's presses, expected
  * properties), run against the fake model by the harness. Pure: runs in CI with the service
  * tests and on its own (`pnpm --filter @academorix/backend evals`). A new capability or safety

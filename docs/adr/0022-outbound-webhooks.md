@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-10-17
 - Deciders: the owner (owner asks 2026-10-17, "Outbound webhooks"); REMAINING-TASKS 20.29
-- Builds on: ADR 0010 (placement), `docs/standards/backend-events.md`
+- Builds on: ADR 0010 (placement), `apps/docs/src/internal/standards/backend-events.md`
 
 ## Context
 

@@ -3,7 +3,7 @@ import type { ComponentPropsWithoutRef } from "react";
 
 /*
  * THE text link with an arrow ("Book a demo →"), one part for the landing and the console
- * (docs/standards/ui.md "Shared parts", C3). Hover and focus: the arrow moves 4 px in the reading
+ * (apps/docs/src/internal/standards/ui.md "Shared parts", C3). Hover and focus: the arrow moves 4 px in the reading
  * direction (150 ms ease-out, mirrored in Arabic) and the text gains an underline with a 4 px offset;
  * the colour does not change; reduced motion keeps the underline only. All of it is `parts.css`.
  */

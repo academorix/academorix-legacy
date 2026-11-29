@@ -10,7 +10,7 @@
 // and the check compares code, not whose laptop generated it. Needs the Encore CLI; no secrets.
 //
 // Split per service so an app's first load carries only the services it calls before its first
-// screen (docs/plans/console-client-split-2026-11-12.md): the rest load on their first call.
+// screen (cbc6fc6270:docs/plans/console-client-split-2026-11-12.md): the rest load on their first call.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

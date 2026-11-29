@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * wearables' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * wearables' part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — Footbar connections (with their OAuth tokens), consents, session
  * data and the read model are personal data with no carve-out. `requested` / `cancelled` change
  * nothing. Idempotent: a redelivery deletes zero rows.

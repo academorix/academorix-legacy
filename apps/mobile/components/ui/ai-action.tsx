@@ -24,7 +24,7 @@ const SLANT = `${SWEEP.angleDeg - 90}deg`;
 const PRESS = { damping: 18, stiffness: 320, mass: 0.6 } as const;
 
 /**
- * An AI action (docs/standards/ui.md, "Academorix AI", point 3): the mark, the action in words and
+ * An AI action (apps/docs/src/internal/standards/ui.md, "Academorix AI", point 3): the mark, the action in words and
  * a small "AI" tag on a surface-coloured face inside the 1.5 pt AI edge. The app's one wrapper.
  *
  * - The spoken label says what it does and that AI does it ("Draft session notes with Academorix

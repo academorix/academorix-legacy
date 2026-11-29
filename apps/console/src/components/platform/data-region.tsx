@@ -13,7 +13,7 @@ import { useI18n } from "@/lib/i18n";
 
 /*
  * An academy's home data region (ADR 0046), drawn one way everywhere: the country's flag from
- * `country-flag-icons` (docs/standards/ui.md §4: flags from that set, never an emoji) beside the
+ * `country-flag-icons` (apps/docs/src/internal/standards/ui.md §4: flags from that set, never an emoji) beside the
  * region's name in the reader's language. The flag is decorative; the words always carry the
  * meaning. A region is a property of an academy: it is shown, never switched.
  *

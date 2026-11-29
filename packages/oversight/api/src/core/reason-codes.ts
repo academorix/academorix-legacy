@@ -14,7 +14,7 @@ import type { ApiErrorCode } from "./errors";
  *   `step_up_required`);
  * - every other reason is the code `oversight_<reason>` (snake_case, the platform's shape:
  *   `ERROR_CODE_SHAPE`), registered in the catalogue as `OVERSIGHT_ERROR_CODES`
- *   (`error-codes-oversight.ts` in `@academorix/domain`, `docs/specs/oversight-error-codes.md`).
+ *   (`error-codes-oversight.ts` in `@academorix/domain`, `apps/docs/src/internal/specs/oversight-error-codes.md`).
  *   A client still keeps a code it does not know (newer than its build) and shows the server's
  *   message.
  *

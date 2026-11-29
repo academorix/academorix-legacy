@@ -37,7 +37,7 @@ import { getOrm } from "./orm";
  */
 
 // shortcut: only the local fake exists until the owner picks a provider (DPIA,
-// docs/policies/dpia-stylised-avatars.md); wire the real one here behind its own secret().
+// apps/docs/src/internal/policies/dpia-stylised-avatars.md); wire the real one here behind its own secret().
 let provider: AvatarProvider | null = null;
 export const avatarProvider = (): AvatarProvider => (provider ??= fakeAvatarProvider());
 /** Tests swap the provider (a photoreal fake, a failing one). */

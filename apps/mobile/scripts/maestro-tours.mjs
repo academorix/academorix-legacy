@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Coming-soon sweep + per-persona screenshot tour, generated from the route inventory
- * (spec 050 tasks 7.9, 7.10). Reads `docs/specs/050-mobile-e2e/inventory.generated.md` (routes →
+ * (spec 050 tasks 7.9, 7.10). Reads `apps/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md` (routes →
  * module flag) and `MODULE_FLAGS` in `@academorix/api` (`pilot`), writes
  * `.maestro/generated/{coming-soon-sweep,tour-<persona>}.yaml`. `--check` exits 1 when stale.
  *
@@ -156,7 +156,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const outDir = join(root, ".maestro/generated");
   const files = generate(
-    readFileSync(join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md"), "utf8"),
+    readFileSync(
+      join(root, "../../apps/docs/src/internal/specs/050-mobile-e2e/inventory.generated.md"),
+      "utf8",
+    ),
     readFileSync(join(root, "../../packages/academorix/api/src/flags.ts"), "utf8"),
   );
   if (process.argv.includes("--check")) {

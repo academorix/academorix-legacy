@@ -1,4 +1,4 @@
-// The printer of the split declaration format (docs/plans/encore-declaration-format-2026-11.md): the
+// The printer of the split declaration format (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md): the
 // model -> `*.action.ts` / `*.query.ts` files and the service file. One printer for the codemod
 // (codemods/declaration-to-actions.mjs), for the tests and for any later codemod that writes
 // declarations (platform-foundations' `to-declaration`); `read-service.mjs` is its inverse.

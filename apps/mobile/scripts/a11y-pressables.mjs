@@ -1,5 +1,5 @@
 /**
- * AGENTS.md rule 6 + docs/standards/ui.md: every raw pressable carries an explicit VoiceOver /
+ * AGENTS.md rule 6 + apps/docs/src/internal/standards/ui.md: every raw pressable carries an explicit VoiceOver /
  * TalkBack role and label, so screen readers announce what it does even when its child is an
  * icon or a long sentence. A tag that spreads props (`{...rest}`) is skipped: its caller labels it.
  * HeroUI `Button` is not listed — it announces its own `Button.Label`. The compound parts of

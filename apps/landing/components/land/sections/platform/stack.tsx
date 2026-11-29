@@ -1,6 +1,6 @@
 /**
  * `platformStack` — "06 · Scale and platform" as a layered stack (ACA-2306, "Layered stack" in
- * docs/standards/ui.md 5g.2): full-width layers, one under the other, each with its name on the
+ * apps/docs/src/internal/standards/ui.md 5g.2): full-width layers, one under the other, each with its name on the
  * reading-start side and its content on the end side. By kind: a tree of branches with its plan chip,
  * line and links; one prepared line of the Assistant with its draft chip (the brand's AI mark and one
  * mark-colour edge, never a glow); a row of providers with their approved marks (live connections

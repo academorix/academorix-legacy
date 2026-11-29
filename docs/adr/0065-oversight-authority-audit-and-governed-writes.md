@@ -8,7 +8,7 @@
   (the typed action catalogue, redaction, chain)
 - Related: ADR 0057 (the authority principal has no tenant; branch `claude/signin-realms-48f164`), ADR 0061 (named
   records and their three logs), ADR 0063 (`202` pending approval, `If-Match`), ADR 0066
-- Detail: `docs/specs/oversight-api.md` sections 4 (AUDIT) and 9
+- Detail: `apps/docs/src/internal/specs/oversight-api.md` sections 4 (AUDIT) and 9
 
 ## Context
 

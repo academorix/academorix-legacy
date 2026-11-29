@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The radius codemod (docs/plans/radius-and-field-unification.md, section 4): the mapping rows of
+ * The radius codemod (cbc6fc6270:docs/plans/radius-and-field-unification.md, section 4): the mapping rows of
  * plan 4.1, the mark rule, the pill listing, side forms, kept helpers, the allow-list, multi-line
  * tags and class lists built with templates, `cn(...)` and `clsx(...)`.
  *   node --test scripts/radius-codemod.test.mjs

@@ -58,12 +58,12 @@
   ETags it lists; no SDK: `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by
   the global flag `video.storage.provider` (`fake` everywhere). **The S3 bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
   with `files_video_storage_not_configured` unless the global flag `video.privacy.assessmentSigned` is
-  on (an operator sets it only after the owner has signed `docs/policies/dpia-video-analysis.md`; off
+  on (an operator sets it only after the owner has signed `apps/docs/src/internal/policies/dpia-video-analysis.md`; off
   in every environment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME` in
   `video-bucket.ts`, empty until infrastructure fills it, region fixed `me-central-1`) and both
   secrets exist (`VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey`, read through
   `readAppSecret`). `s3` with the privacy flag off refuses; it never falls back to the fake. Never turn
-  any of these on from code, a test or a seed; the steps are `docs/runbooks/video-storage.md`. Part size
+  any of these on from code, a test or a seed; the steps are `apps/docs/src/internal/runbooks/video-storage.md`. Part size
   comes from the storage (`storage.partSizeFor(size)`, never `FAKE_PART_BYTES` at a call site) and so does
   the link lifetime (`createUpload` returns `ttlSeconds`; `expiresAt` follows it). The GPU worker's read is
   `storage.readUrls` (one presigned GET of the whole object for S3), tenant erasure sweeps
@@ -126,7 +126,7 @@
 | Website pictures (photos the academy puts on its public site, which may show children) | `files` (purpose `site_image`, owner `site`), private bucket; EXIF-free widths 480 / 960 / 1600 only | special-category risk (children) | owned by marketing (`site_images`); served only through `GET /sites/image` (302 to a signed URL) and the sites Worker's same-origin `/~img/`; public only while every tagged athlete's photo answers and Consent Centre Photo are yes; on withdrawal the page stops drawing it at once (a copy cached by the Worker or a browser can show for up to 5 minutes), the file is deleted when the owners confirm; deleted 30 days after no document uses it |
 | Website downloads (a PDF the academy publishes, like a camp timetable) | `files` (purpose `site_download`, owner `site`), private bucket | public (a document the academy chose to publish) | PDF only, ≤ 10 MB, scan-gated; signed only through `GET /sites/download/:key` (302, a few minutes); deleted 30 days after no document uses it; the file name is the academy's own words |
 | Assistant attachments (an image or PDF a member attaches to one AI chat question; may show or name a child) | `files` (purpose `assistant_attachment`), private bucket; `export_expiry` entry | personal (may be special category; refused when it matches a care-service or special-category file) | the uploader only (`downloadUrl`); the AI engine gets a two-minute signed URL per model step through `assistantAttachmentUrls`, as the uploader, never stored, logged or audited; removed with its object a day after upload |
-| Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `docs/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
+| Object cleanup queue (C-12) | `object_cleanup` | internal | global by design: bucket, object key, tenant uuid, a reason word, attempts and an error class name; no name, uploader or content; the hourly `files-object-cleanup` sweep retries the deletion with backoff and audits `file.object_cleanup_stuck` once at the platform's `files.cleanup.stuckAttempts` (Ops setting, default 5; key and attempts only); runbook `apps/docs/src/internal/runbooks/file-cleanup.md`; deleted with the academy by tenant erasure after its objects are confirmed gone |
 
 - Assistant attachments (`assistant_attachment`, ACA-1513; `assistant-attachment.ts`): JPEG, PNG,
   WebP or PDF only (no HEIC: the model can't read it), the document slot's 10 MB, never reused from

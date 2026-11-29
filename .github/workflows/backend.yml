@@ -1,7 +1,7 @@
 # backend — test the Encore backend ONCE in GitHub, then roll it out WITHOUT re-running the suite
 # in Encore's build (`skip_tests: true`). Encore's own push-to-deploy is turned OFF for these
 # environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
-# shows what: docs/runbooks/review-loop.md.
+# shows what: apps/docs/src/internal/runbooks/review-loop.md.
 #
 #   pull_request into development, staging, integrate/** or launch/** → the AFFECTED tests → "encore tests"
 #                          (early answer; the `changes` job picks them with packages/academorix/cli/src/scripts/ci/encore-affected.script.mjs
@@ -29,22 +29,22 @@
 #   manual run   → full suite → deploy staging / dev (or deploy only: skip-tests input, for a redeploy
 #                  of a commit that already passed); env=staging-aws deploys the UAE rehearsal env ALONE
 #                  (KS, me-central-1) without STAGING_ENCORE_ENV, so staging and the frontends do not move
-#                  (docs/runbooks/uae-environment-checklist.md step 11b)
+#                  (apps/docs/src/internal/runbooks/uae-environment-checklist.md step 11b)
 #   rollback     → deploy only `sha`         (packages/academorix/cli/src/scripts/deploy/rollback-backend.sh: a commit on main that
-#                                             already passed; docs/runbooks/incident.md §3)
+#                                             already passed; apps/docs/src/internal/runbooks/incident.md §3)
 #
 # Production: the Encore environment `prod` (Encore Cloud) until the owner sets the repository variable
 # PROD_ENCORE_ENV to prod-aws (AWS me-central-1, UAE) or production-gcp (Google Cloud me-central1, Doha, the
 # interim region decided 22 Nov, ACA-2101); the guard refuses anything else.
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only),
 # and only after the owner comments /approve on the approval issue (approve-production.yml;
-# docs/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
+# apps/docs/src/internal/runbooks/ci.md "Production approval"). A prod rollback waits for the same approval.
 # Dev: GitHub Environment `dev` (secrets ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET, SEED_KEY; no
 # approval); dev rolls out from integrate/launch only (the job's `if`, and the environment's
 # deployment-branch rule).
 # `encore test` runs on vars.CI_TEST_RUNNER (our machines) for its first 7 shards and on GitHub-hosted ubuntu-latest
 # for the rest (ACA-2112, the `test` job below); the rollout job is API calls only.
-# docs/runbooks/ci.md explains the selection and how to read a run.
+# apps/docs/src/internal/runbooks/ci.md explains the selection and how to read a run.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
 # (Encore → Settings → OAuth Clients) in the Infisical vault /ci, env staging, via GitHub OIDC.
@@ -73,7 +73,7 @@ on:
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
     branches: [main, "integrate/**", "!integrate/train-*"]
     # Everything an Encore test reads: the backend, the packages, and the data tests scan at run time
-    # (apps/ and packages/ catalogs, locales, docs/domain-connect, apps/e2e fixtures).
+    # (apps/ and packages/ catalogs, locales, apps/docs/src/internal/domain-connect, apps/e2e fixtures).
     paths:
       - services/**
       - packages/**
@@ -175,7 +175,7 @@ jobs:
             { echo "merge=$(git rev-parse HEAD)"; echo "base=$(git rev-parse HEAD^1)"; echo "head=$(git rev-parse HEAD^2)"; } >> "$GITHUB_OUTPUT"
           fi
       # OFF unless the repository variable ENCORE_REUSE_PROOF is exactly `true` (the owner turns it on,
-      # docs/runbooks/ci.md §4): without it this step is skipped, no proof is ever set, and every push
+      # apps/docs/src/internal/runbooks/ci.md §4): without it this step is skipped, no proof is ever set, and every push
       # to main runs the full suite.
       # Push to main: was this exact tree already tested in full? GitHub returns no pull_requests for
       # a merged pull request's runs, so each pull request run records what it tested in an artifact
@@ -679,7 +679,7 @@ jobs:
           # staging or production, whatever the variable says.
           if [ "$DEPLOY_TARGET" = dev ]; then
             case "${DEV_ENCORE_ENV:-}" in
-              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See docs/runbooks/review-loop.md §4."
+              "") echo "::notice::DEV_ENCORE_ENV is not set (repository variable) — dev deploy skipped. See apps/docs/src/internal/runbooks/review-loop.md §4."
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               staging|staging-aws|staging-gcp|prod|prod-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
@@ -757,7 +757,7 @@ jobs:
             sleep 10
           done
           echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1
-      # Post-deploy smoke (ACA-8, docs/runbooks/incident.md §1): probe the API's Better Stack checks
+      # Post-deploy smoke (ACA-8, apps/docs/src/internal/runbooks/incident.md §1): probe the API's Better Stack checks
       # (infra/platform/config/betterstack.json: /health, /health/deep, sign-in) once, the way the
       # monitors do, so a rollout that would turn them red fails here before it pages the on-call.
       # Production always; staging while it is the `staging` Encore environment on its classic hosts

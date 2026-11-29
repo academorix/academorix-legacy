@@ -231,7 +231,7 @@ kit has no staging marker); its name says "Staging".
 ## First-run welcome
 
 `../src/components/onboarding/desktop-welcome.tsx`, shown once per install before sign-in, only in the
-desktop app (`docs/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications,
+desktop app (`apps/docs/src/internal/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications,
 the analytics choice (the web banner's own consent store, so the floating card does not also appear) and
 "Open at login" (off). Nothing else is asked: the app requests no camera, microphone or location
 permission, and the bundle declares none.

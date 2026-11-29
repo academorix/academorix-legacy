@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the desktop app, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the desktop app, as it is TODAY. Version 1 commands and triggers sit in `legacy` until the unit is switched (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: the Tauri desktop shell of the console (Mac universal, Windows x64 and arm64, Linux x64 AppImage and .deb), published to downloads.academorix.com.
 # Scope: apps/console/src-tauri. It embeds the console build, so a console change also means a new desktop build.
 # Owner: console-revamp (proposed; no CODEOWNERS file exists)
@@ -111,6 +111,6 @@ legacy:
 notes:
   - Releases are by tag or dispatch, not by push; frontends.yml and deploy-frontends.sh never touch the desktop app.
   - The signing and Apple/Azure/Linux values come from Infisical /ci through the vault-secrets OIDC action; the R2 token pair comes from the desktop-staging and desktop-production GitHub Environments (the account id is the repository variable R2_ACCOUNT_ID). Windows ships unsigned unless the Azure values are set. Linux (ACA-1225) gets a detached GPG signature from LinuxReleaseGpgKey; a production run skips the Linux leg until that key is placed.
-  - The staging channel still names the old staging hosts (docs/runbooks/review-loop.md section 5).
+  - The staging channel still names the old staging hosts (apps/docs/src/internal/runbooks/review-loop.md section 5).
   - paths.extra keeps apps/console/** because the shell embeds the console build and this folder has no package.json of its own, so the dependency closure cannot reach the console package from here.
   - "Shadow mode (17 Nov): an extra glob that is a whole workspace package (apps/console/**) now also brings that package's workspace dependency closure into the derived triggers (packages/academorix/cli/src/core/runway/src/derive.function.mjs), so a change in a package the console uses rebuilds the desktop shell as the old trigger list said. paths.extra also lists the console build gates (packages/academorix/cli/src/scripts/check/console-bundle-budget.script.mjs, .json and console-no-fixtures.mjs) because tauri:build runs the console build that chains them."

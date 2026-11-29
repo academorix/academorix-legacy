@@ -2,7 +2,7 @@
 // Purpose: settings definitions function, part of the documents module.
 // Boundary: what settings-definitions.function declares and nothing the rest of the documents module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { EXPIRY_REMINDER_DAYS } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 

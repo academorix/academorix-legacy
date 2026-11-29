@@ -1,5 +1,5 @@
 /*
- * The athlete character picker's pure rules (docs/plans/mobile-revamp-map-2026-11-16.md P3;
+ * The athlete character picker's pure rules (cbc6fc6270:docs/plans/mobile-revamp-map-2026-11-16.md P3;
  * rules/ATHLETE-CHARACTERS-DAY1.md). What it builds on is in the repo: `character` on the avatar
  * config (AC-1, `@academorix/domain`), the 32-key map (AC-2, `@academorix/brand/characters`) and
  * the `character` props of `Avatar` / `Face` (drawn by `PersonAvatar`). Whether the picker can offer the grid

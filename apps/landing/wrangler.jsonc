@@ -101,7 +101,7 @@
       ],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
-    // 2026-11-13; docs/runbooks/review-loop.md). Deployed only once the repository variable
+    // 2026-11-13; apps/docs/src/internal/runbooks/review-loop.md). Deployed only once the repository variable
     // STAGING_ENCORE_ENV=staging-aws is set. ZONE routes only, never `custom_domain`.
     "staging-aws": {
       "name": "academorix-web-staging-aws",

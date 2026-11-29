@@ -26,7 +26,7 @@ import type { AuthorityBrand } from "./session";
 
 /* ───────────────────────────── Sign-in and directory ───────────────────────────── */
 
-/** The four states of a step of a guided set-up (docs/standards/ui.md "Guided journeys"). */
+/** The four states of a step of a guided set-up (apps/docs/src/internal/standards/ui.md "Guided journeys"). */
 export type SetupStepState = "done" | "to_finish" | "current" | "upcoming";
 
 export type SignInStep = "connection" | "service" | "attributes" | "test" | "policy";

@@ -2,7 +2,7 @@
 
 /**
  * The billing switch (a segmented control: two options that change the prices at once,
- * docs/standards/ui.md "Choosing a value"; React Aria toggle buttons through HeroUI Pro) and a
+ * apps/docs/src/internal/standards/ui.md "Choosing a value"; React Aria toggle buttons through HeroUI Pro) and a
  * stepper for whole numbers (minus, value, plus) used by the estimator. Both are library parts and
  * bring their own states: rest, hover, pressed, focus visible, selected and disabled.
  */

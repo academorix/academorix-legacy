@@ -187,7 +187,7 @@ const SWITCH = "vars.FIGENTRA_OPS_APPLY == 'true'";
 const OFF = "vars.FIGENTRA_OPS_APPLY != 'true'";
 const OPS_APPLY_JOBS = ["approve-ops-production", "apply-ops-production"];
 const SUMMARY =
-  "figentra-ops apply is off: FIGENTRA_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)";
+  "figentra-ops apply is off: FIGENTRA_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see apps/docs/src/internal/runbooks/gcp-infra.md)";
 const ifOf = (job) =>
   String(job.if ?? "")
     .replace(/\s+/g, " ")
@@ -284,7 +284,7 @@ test("plan-on-PR, drift and every gcp-app job carry no apply switch; the gcp-app
 });
 
 test("the runbook gives the owner the switch: FIGENTRA_OPS_APPLY=true after the cost yes, and how to turn it off", () => {
-  const rb = readFileSync(join(repo, "docs/runbooks/gcp-infra.md"), "utf8");
+  const rb = readFileSync(join(repo, "apps/docs/src/internal/runbooks/gcp-infra.md"), "utf8");
   assert.match(rb, /FIGENTRA_OPS_APPLY=true/);
   assert.match(rb, /Settings → Secrets and variables → Actions → Variables/);
   assert.match(rb, /gh variable delete FIGENTRA_OPS_APPLY/);

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { InlineHelp, type InlineHelpContent } from "./inline-help";
 
 /*
- * The page frame and the page's one header (docs/standards/ui.md 5g.2: "One PageShell frame per
+ * The page frame and the page's one header (apps/docs/src/internal/standards/ui.md 5g.2: "One PageShell frame per
  * page ... one PageHeader"; page widths: document 720, list up to 1600).
  *
  *   document  a record's detail, a form, a report to read: one centred column, 720 px

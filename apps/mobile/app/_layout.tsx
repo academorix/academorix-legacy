@@ -259,7 +259,7 @@ function RootStack() {
             name="goals/team"
             options={{ title: t("mobile.goals.team.title"), headerLargeTitle: true }}
           />
-          {/* Me: the member's own character avatar (docs/standards/ui.md, "Avatars"). */}
+          {/* Me: the member's own character avatar (apps/docs/src/internal/standards/ui.md, "Avatars"). */}
           {sheetScreens(t, [["avatar", "avatar.picker.title", [0.75, 0.95]]])}
           {/* Me › "Official photo": a staff member's photo for approval (ui.md "Staff official photos"). */}
           {sheetScreens(t, [["official-photo", "mobile.staffPhoto.title", [0.75, 0.95]]])}

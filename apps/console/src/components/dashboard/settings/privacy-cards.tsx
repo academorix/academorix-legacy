@@ -181,7 +181,7 @@ export function DataExportBody() {
 }
 
 /**
- * Close the academy (docs/policies/tenant-erasure.md, row 7.10): the owner types the academy's
+ * Close the academy (apps/docs/src/internal/policies/tenant-erasure.md, row 7.10): the owner types the academy's
  * name; 30 read-only days follow, cancellable here, then the data is erased. Who may do it is the
  * server's answer (`GET /tenancy/close` refuses everyone but the owner).
  */

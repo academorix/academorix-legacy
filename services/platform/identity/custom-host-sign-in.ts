@@ -21,7 +21,7 @@ import { membershipOf } from "./membership-store";
 
 /*
  * Sign-in on a realm's own host (ADR-0014 §4, row 15.23; generalised by sign-in by realm, step b,
- * docs/plans/signin-by-realm-2026-11-16.md): an academy's verified custom domain, an
+ * cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md): an academy's verified custom domain, an
  * organization's or an authority's verified host (tenancy realms.ts).
  *
  * A custom host (`portal.example.com`) can't share the academorix.com session cookie, so:

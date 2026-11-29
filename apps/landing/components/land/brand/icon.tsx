@@ -67,7 +67,7 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 /**
  * The content key `sparkles` (kept: documents in Sanity store it) draws the Academorix AI mark,
- * never a sparkle (docs/standards/ui.md, "Academorix AI"). Its colour is the AI ink token.
+ * never a sparkle (apps/docs/src/internal/standards/ui.md, "Academorix AI"). Its colour is the AI ink token.
  */
 function AiMarkIcon({ className }: SVGProps<SVGSVGElement>) {
   return <AiMark className={cn(className, "text-(--ai-ink)")} />;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Codemod: a service's inline `endpoints: [...]` -> one `*.action.ts` / `*.query.ts` file per endpoint
-// (docs/plans/encore-declaration-format-2026-11.md, section 4.2).
+// (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md, section 4.2).
 //
 //   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions academy/structure platform/forms --dry-run
 //   node packages/academorix/cli/bin/academorix.mjs codemod declaration-to-actions --all --write

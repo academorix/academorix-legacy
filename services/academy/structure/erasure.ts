@@ -12,7 +12,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * structure's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * structure's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — the academy's structure and custom attributes are operational
  * data. `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
  */

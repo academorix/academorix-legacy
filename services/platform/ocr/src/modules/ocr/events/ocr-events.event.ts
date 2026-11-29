@@ -2,7 +2,7 @@
 // Purpose: Declares the two at-least-once topics, ocr-job-queued (the extraction work queue) and ocr-extraction-confirmed (read by the owning service), with their versioned id-only payloads.
 // Boundary: what ocr-events.event declares and nothing the rest of the ocr module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { Topic } from "encore.dev/pubsub";
 
 /*

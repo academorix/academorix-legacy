@@ -776,7 +776,7 @@ export function validateDeclaration(d, ctx) {
       }
     }
   }
-  // G22: the event versions of the generated topics (docs/standards/event-versioning.md, from the declaration)
+  // G22: the event versions of the generated topics (apps/docs/src/internal/standards/event-versioning.md, from the declaration)
   if (isObj(d.generated) && Array.isArray(d.generated.topics))
     for (const x of topicVersionProblems(d.generated.topics)) no("G22", x.path, x.message);
   // G23: `workflows: true` writes the engine's triggers; nothing else in the declaration may take their names

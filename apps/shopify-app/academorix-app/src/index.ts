@@ -19,7 +19,7 @@
  *   POST /webhooks/uninstalled  app/uninstalled (HMAC): tells Academorix the shop left
  *   GET  /health                answers whether the Worker is configured (names only)
  * The page itself talks to Academorix' public connect endpoints (request a code, poll the answer);
- * see README.md and docs/integrations/CONNECT-CONTRACT.md.
+ * see README.md and apps/docs/src/internal/integrations/CONNECT-CONTRACT.md.
  */
 import {
   KEY_PATTERN,

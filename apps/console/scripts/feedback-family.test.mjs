@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The console's feedback family (docs/standards/ui.md 5g.8 "Feedback", ACA-1686): toast durations,
+ * The console's feedback family (apps/docs/src/internal/standards/ui.md 5g.8 "Feedback", ACA-1686): toast durations,
  * the region (bottom, three at most), the role per status (only danger is an alert), the six statuses
  * with an icon and a word each, the toast look (soft tint, one edge, no bar) and the desktop app's
  * "update ready" toast, which waits for the restart (timeout 0).

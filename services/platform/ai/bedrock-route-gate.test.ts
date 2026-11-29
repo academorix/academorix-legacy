@@ -61,7 +61,7 @@ describe("the legal version table", () => {
   });
 
   it("follows the approved v1.0 text: Bedrock processed in the EU (Sweden), the Claude API in the US", () => {
-    const root = join(__dirname, "../../../docs/policies/legal/v1.0");
+    const root = join(__dirname, "../../../apps/docs/src/internal/policies/legal/v1.0");
     for (const doc of ["privacy.en.md", "dpa.en.md"]) {
       const text = readFileSync(join(root, doc), "utf8");
       expect(text, doc).toMatch(/Amazon Bedrock\)[^\n]*Processed in the EU \(Sweden\)/);

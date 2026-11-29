@@ -311,7 +311,7 @@ export const RULES = [
       const has = f.files.some((p) => p.startsWith("migrations/"));
       const moved = f.files.some((p) => p.startsWith("src/database/migrations/"));
       if (!has && !moved) return na("no migrations");
-      // Decision taken by default (docs/plans/member-standard-2026-11.md, section 8): migrations stay under migrations/ at the root.
+      // Decision taken by default (apps/docs/src/internal/standards/member-standard-2026-11.md, section 8): migrations stay under migrations/ at the root.
       return pass(moved ? "src/database/migrations" : "migrations/ at the root (decided)");
     },
   },
@@ -500,7 +500,7 @@ function keptAtRoot(unit) {
   const map = readJson(
     join(
       unit.root ?? defaultRoot,
-      "docs/plans/member-standard-maps",
+      "apps/docs/src/internal/standards/member-standard-maps",
       `${unit.key.replace(/^services\//, "").replace("/", "-")}.json`,
     ),
   );

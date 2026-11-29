@@ -1,7 +1,7 @@
 /**
  * Numbers on the AI page come from the price book, never from the words: `{credits.pro}`,
  * `{video.business}` … are filled here from `@academorix/domain`, in the page's language with Latin
- * digits (docs/standards/ui.md, "Type").
+ * digits (apps/docs/src/internal/standards/ui.md, "Type").
  */
 import {
   AI_TOKEN_CREDITS_PER_MONTH,

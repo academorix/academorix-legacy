@@ -1,5 +1,5 @@
 /*
- * AI permissions: what Academorix AI may do for me (docs/plans/ai-full-scope-2026-11-11.md §14).
+ * AI permissions: what Academorix AI may do for me (cbc6fc6270:docs/plans/ai-full-scope-2026-11-11.md §14).
  * The shared, pure part. No Encore, no I/O.
  *
  * Three layers, each one can only narrow the one before it:

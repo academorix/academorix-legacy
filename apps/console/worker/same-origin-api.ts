@@ -1,5 +1,5 @@
 // Same-origin API for the console on workers.dev (dev and pull-request previews,
-// docs/runbooks/review-loop.md). Those consoles live on `<worker>.academorix.workers.dev` and their
+// apps/docs/src/internal/runbooks/review-loop.md). Those consoles live on `<worker>.academorix.workers.dev` and their
 // API on Encore's `<env>-academorix-xt52.encr.app`: two different sites, so the API's session
 // cookie would be a third-party cookie and the browser drops it. The Worker therefore serves the
 // API under its own origin:

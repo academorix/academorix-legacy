@@ -144,7 +144,7 @@ operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-ho
 
 ## Academy closure, erasure and the certificate of erasure — `erasure.ts`, `erasure-certificate*.ts`
 
-The lifecycle and the carve-outs are in `docs/policies/tenant-erasure.md`.
+The lifecycle and the carve-outs are in `apps/docs/src/internal/policies/tenant-erasure.md`.
 
 | Endpoint | Method | Path | Auth | Notes |
 | --- | --- | --- | --- | --- |
@@ -184,7 +184,7 @@ branding page's owner and is not built yet; hook `useBrandImportPreview`).
   at most 2 MB, PNG / JPEG / WebP by their bytes, never SVG) into an unattached `brand_logo` file of
   the caller's; the theme save attaches it. The browser never opens the provider's logo address
   (safety finding #26). Audited as `branding.import_logo_copied` with the domain only.
-- Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
+- Not live until the owner signs `apps/docs/src/internal/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
   the public sub-processor list).
 
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
@@ -254,8 +254,8 @@ Every area block is timed, beats the heartbeat, is cut off after 120 s and follo
 (`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
 The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
 reports … app sessions), so one step stays well inside the instance's memory.
-Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/runbooks/staging.md`; accounts:
-`docs/standards/DEMO-ACCOUNTS.md`.
+Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `apps/docs/src/internal/runbooks/staging.md`; accounts:
+`apps/docs/src/internal/standards/DEMO-ACCOUNTS.md`.
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by
@@ -315,4 +315,4 @@ ids (`data-region.test.ts` compares them).
 - The sign-up choice ("Where should your academy's data be stored?") is behind the capability flag
   `tenancy.signup.regionPicker` (off everywhere; a Platform Operator turns it on globally).
 - The region is read-only everywhere it is returned (`dataRegion`). Moving an academy is a runbook,
-  not a feature. Phase 1 (directory, edge routing, per-region cookies): `docs/plans/regions-phase1.md`.
+  not a feature. Phase 1 (directory, edge routing, per-region cookies): `cbc6fc6270:docs/plans/regions-phase1.md`.

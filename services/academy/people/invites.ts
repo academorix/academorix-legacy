@@ -47,7 +47,7 @@ import { sendInviteText } from "./invite-text";
 import { limitPublic } from "./rate-limit";
 
 /*
- * Family invites (spec 052, docs/specs/052-athlete-invite/plan.md). A staff-typed guardian
+ * Family invites (spec 052, apps/docs/src/internal/specs/052-athlete-invite/plan.md). A staff-typed guardian
  * address gets a `pending_claim` link and an invite; the person behind the address proves the
  * inbox (magic link / OTP sign-in) and accepts, which turns every pending link of theirs in the
  * academy `active` — or says "This isn't me", which drops the links and tells the academy.

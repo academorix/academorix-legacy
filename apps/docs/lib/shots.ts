@@ -12,7 +12,7 @@ import type { Lang } from "./i18n";
 export type ShotSpec = {
   /** Which product: the console (a browser) or the mobile app. */
   app: "console" | "mobile";
-  /** The path to open, signed in as `as` (an address from docs/standards/DEMO-ACCOUNTS.md). */
+  /** The path to open, signed in as `as` (an address from apps/docs/src/internal/standards/DEMO-ACCOUNTS.md). */
   path: string;
   as: string;
   width: number;

@@ -1,5 +1,5 @@
 /*
- * ProductLockup: "Pay / Studio / Shop / Showcase by Academorix" (kit: `mk-lockup`; docs/standards/ui.md
+ * ProductLockup: "Pay / Studio / Shop / Showcase by Academorix" (kit: `mk-lockup`; apps/docs/src/internal/standards/ui.md
  * product lockups: Pay once per screen where money is paid, a method is saved or a receipt is
  * shown; Studio on the coach's Studio-made things; Shop at the head of the shop; Showcase where a
  * card or profile is shared publicly). Light and dark artwork come from `lockups.ts`; the file for

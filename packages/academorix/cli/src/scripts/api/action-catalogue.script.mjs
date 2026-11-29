@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The action catalogue (platform foundations, F1) -> docs/api/actions.json
+// The action catalogue (platform foundations, F1) -> apps/docs/src/internal/api/actions.json
 //
 //   pnpm academorix api catalogue            write it (refuses when handlers are unread or coverage drops)
 //   pnpm academorix api catalogue --allow-drop   write it although a coverage count fell (a person decided)
@@ -36,7 +36,7 @@ import { createFactsReader, loadTypeScript } from "../../core/api/handler-facts.
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../../../../..");
 
-export const CATALOGUE_PATH = "docs/api/actions.json";
+export const CATALOGUE_PATH = "apps/docs/src/internal/api/actions.json";
 export const CATALOGUE_VERSION = 1;
 export const RISK_LEVELS = ["L0", "L1", "L2", "L3", "L4"];
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -495,7 +495,7 @@ export function declarationReadFindings(result, duplicates = []) {
             path: r.path,
             line: r.line ?? undefined,
             message: `${service.name}: ${r.message} (${r.rule}); its rows are read from their handlers instead.`,
-            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md, or run `node packages/academorix/cli/bin/academorix.mjs gen service --check` for the same refusal.",
+            fix: "Declarations are literals only; see cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md, or run `node packages/academorix/cli/bin/academorix.mjs gen service --check` for the same refusal.",
           }),
         );
     else
@@ -507,7 +507,7 @@ export function declarationReadFindings(result, duplicates = []) {
             severity: "warn",
             path: service.file,
             message: `${service.name}: ${problem}.`,
-            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md.",
+            fix: "Declarations are literals only; see cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md.",
           }),
         );
     for (const e of service.endpoints)
@@ -520,7 +520,7 @@ export function declarationReadFindings(result, duplicates = []) {
             path: e.file,
             line: e.line,
             message: `${service.name}.${e.name ?? "?"}: ${problem}; the row is read from its handler instead.`,
-            fix: "Declarations are literals only; see docs/plans/encore-declaration-format-2026-11.md.",
+            fix: "Declarations are literals only; see cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md.",
           }),
         );
   }

@@ -1,6 +1,6 @@
 /*
  * MOCK mode's API: the sign-in session's identity and tenancy endpoints that an authority host calls, in
- * memory, in the shapes the real instance answered on 16 Nov 2026 (docs/specs/oversight-api.md 11). It is a
+ * memory, in the shapes the real instance answered on 16 Nov 2026 (apps/docs/src/internal/specs/oversight-api.md 11). It is a
  * stand-in, labelled MOCK in every report: it proves the Worker and the page against those shapes where no
  * backend runs, and reaches the states the real one cannot be made to show on demand (a session ended by the
  * realm's policy, a second factor due, an invitation in each state, a lock).

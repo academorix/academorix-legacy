@@ -3,7 +3,7 @@
 // Purpose: converts one kit service to encore-gen's per-action declaration files, under src/modules/<module>/, as ONE reversible commit proved against the generator, the generated surface and the typed Encore client.
 // Boundary: runs encore-gen's own codemod (packages/academorix/cli/src/scripts/codemod/codemods/declaration-to-actions.script.mjs, layout modules) and its checks; never edits a file by hand, never pushes, merges or touches a path outside the service; resets only its own change when a gate fails.
 // Runtime: node
-// Governing contract: docs/plans/encore-declaration-format-2026-11.md (section 4.2) and the move rule: --check exit 0, --surface equal, `encore gen client` byte-identical
+// Governing contract: cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md (section 4.2) and the move rule: --check exit 0, --surface equal, `encore gen client` byte-identical
 //
 //   node packages/academorix/cli/bin/academorix.mjs units split platform/wallet > /tmp/split.log 2>&1     (write the output to a file, never through a pipe)
 import { execFileSync, spawnSync } from "node:child_process";

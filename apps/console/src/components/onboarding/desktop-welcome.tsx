@@ -60,7 +60,7 @@ import {
 } from "@/lib/opening-audio";
 
 /*
- * The desktop app's first-run welcome (docs/standards/ui.md, "First-run welcome"), shown once
+ * The desktop app's first-run welcome (apps/docs/src/internal/standards/ui.md, "First-run welcome"), shown once
  * per install, before sign-in, only in the desktop app, over the app's own default window.
  *
  * A short silent brand opening (the sport pictograms cut quickly, then gather into the

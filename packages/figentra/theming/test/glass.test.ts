@@ -18,7 +18,7 @@ import {
 } from "../src";
 
 /*
- * The glass of the floating tier (docs/standards/ui.md 5e "Glass, on the floating tier only"; mockup
+ * The glass of the floating tier (apps/docs/src/internal/standards/ui.md 5e "Glass, on the floating tier only"; mockup
  * system, owner 28 Nov 2026). Held here:
  *
  *   1. THE TOKENS. Both theme files carry every `--glass-*` variable in both modes, with the values

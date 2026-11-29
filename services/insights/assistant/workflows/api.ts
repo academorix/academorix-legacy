@@ -18,7 +18,7 @@ import { getOrm } from "../orm";
 import { isOptInKind, OPT_IN_FLAG, OPT_IN_KINDS, optInEligible, type OptInKind } from "./rules";
 
 /*
- * A member's own opt-in to the scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md
+ * A member's own opt-in to the scheduled AI workflows (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
  * item 9) and to the operator-run term report drafts: nothing runs for anyone who has not asked.
  *
  *   GET /assistant/workflows         each workflow: available here for me, and whether I opted in

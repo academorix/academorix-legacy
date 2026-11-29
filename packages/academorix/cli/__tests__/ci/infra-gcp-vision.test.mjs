@@ -514,7 +514,7 @@ test("ci.sh ready: production can plan (every switch off); staging stage 1 plans
     assert.equal(r.status, 1, r.stdout);
     assert.equal(
       r.stdout.trim(),
-      "envs/staging.tfvars: encore_service_account is not set (docs/runbooks/gcp-vision.md section 4)",
+      "envs/staging.tfvars: encore_service_account is not set (apps/docs/src/internal/runbooks/gcp-vision.md section 4)",
     );
     for (const line of STAGE_1) setVar(sb, "staging", line);
     r = ci(sb, ["ready", "staging"]);

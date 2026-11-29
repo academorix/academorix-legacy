@@ -125,7 +125,7 @@
       "rules": { "no-restricted-imports": "off" },
     },
     {
-      // One motion system on the web (ACA-2385, docs/standards/ui.md 5g.11 "In view" and "Kit"):
+      // One motion system on the web (ACA-2385, apps/docs/src/internal/standards/ui.md 5g.11 "In view" and "Kit"):
       // a component never makes its own IntersectionObserver or setInterval loop and never imports
       // a motion library; it uses the land kit (components/land/kit/motion-kit.tsx: useDemoInView,
       // useLoop, Reveal, LoopDemo, Typewriter, CountUp, Presence…), the only place allowed below.

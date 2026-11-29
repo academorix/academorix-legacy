@@ -1,7 +1,7 @@
 import type { ComponentProps, CSSProperties } from "react";
 
 /*
- * Mark — a dot, a stripe, a speed bar or a legend swatch drawn in a colour (docs/standards/ui.md,
+ * Mark — a dot, a stripe, a speed bar or a legend swatch drawn in a colour (apps/docs/src/internal/standards/ui.md,
  * "Radius roles": the mark role, 2 px). Its corner comes from the theme (`--radius-mark`), never
  * from a class, so a screen draws a mark with this part and its size and colour only:
  *

@@ -358,10 +358,14 @@ test("the legal text we serve (v1.0.1) holds no company form: only its governing
   const mentionsCompany = [...LEGAL].filter((s) => s.includes(COMPANY_NAME));
   assert.ok(mentionsCompany.length >= 10, `the text names ${COMPANY_NAME}`);
   // Its sources, in both languages, hold no company form on any line (the emirate may stay).
-  const v101 = resolve(ROOT, "docs/policies/legal/v1.0.1");
+  const v101 = resolve(ROOT, "apps/docs/src/internal/policies/legal/v1.0.1");
   for (const f of readdirSync(v101).filter((n) => n.endsWith(".md"))) {
     const text = readFileSync(resolve(v101, f), "utf8");
-    assert.deepEqual(violations(text, LEGAL, `docs/policies/legal/v1.0.1/${f}`), [], f);
+    assert.deepEqual(
+      violations(text, LEGAL, `apps/docs/src/internal/policies/legal/v1.0.1/${f}`),
+      [],
+      f,
+    );
     assert.equal(text.includes(UNREGISTERED_NAME), false, f);
     if (f !== "CHANGES.md") assert.ok(text.includes(COMPANY_NAME), f);
   }
@@ -370,33 +374,38 @@ test("the legal text we serve (v1.0.1) holds no company form: only its governing
   const planted = terms.replace(COMPANY_NAME, UNREGISTERED_NAME);
   assert.notEqual(planted, terms);
   assert.equal(
-    violations(planted, LEGAL, "docs/policies/legal/v1.0.1/terms.en.md").length >= 1,
+    violations(planted, LEGAL, "apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md").length >=
+      1,
     true,
   );
   assert.deepEqual(
     violations(
       "the courts of the Emirate of Ras Al Khaimah",
       LEGAL,
-      "docs/policies/legal/v1.0.1/terms.en.md",
+      "apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
     ),
     [],
   );
 });
 
 test("the frozen v1.0 keeps the unregistered name as production published it, and no licence detail", () => {
-  const v10 = resolve(ROOT, "docs/policies/legal/v1.0");
+  const v10 = resolve(ROOT, "apps/docs/src/internal/policies/legal/v1.0");
   for (const f of readdirSync(v10).filter((n) => n.endsWith(".md") && n !== "CHANGES.md")) {
     const text = readFileSync(resolve(v10, f), "utf8");
     // As published: the unregistered name (EXEMPT), the governing-law emirate (EMIRATE_ONLY) and
     // nothing else of the rule: no other form of the name, no licence number, authority or address.
     assert.ok(text.includes(UNREGISTERED_NAME), f);
-    assert.deepEqual(violations(text, LEGAL, `docs/policies/legal/v1.0/${f}`), [], f);
+    assert.deepEqual(
+      violations(text, LEGAL, `apps/docs/src/internal/policies/legal/v1.0/${f}`),
+      [],
+      f,
+    );
     // The exemption is the unregistered name only: a licence detail planted there still fails.
     assert.deepEqual(
       violations(
         `${UNREGISTERED_NAME}, RAKEZ licence 47034892`,
         LEGAL,
-        `docs/policies/legal/v1.0/${f}`,
+        `apps/docs/src/internal/policies/legal/v1.0/${f}`,
       ),
       [1],
       f,
@@ -413,20 +422,20 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
   ])
     assert.ok(reason.length > 20, path);
   // Only the drafting log is skipped; the legal text itself is read, with the emirate allowed.
-  assert.equal(isAllowlisted("docs/policies/legal/v1.0/CHANGES.md"), true);
-  assert.equal(isAllowlisted("docs/policies/legal/v1.0/terms.en.md"), false);
-  assert.equal(isEmirateOnly("docs/policies/legal/v1.0/terms.en.md"), true);
-  assert.equal(isAllowlisted("docs/policies/legal/v1.0.1/CHANGES.md"), false);
-  assert.equal(isAllowlisted("docs/policies/legal/v1.0.1/terms.en.md"), false);
-  assert.equal(isEmirateOnly("docs/policies/legal/v1.0.1/terms.ar.md"), true);
-  assert.equal(isAllowlisted("docs/policies/legal/pilot-agreement.md"), false);
-  assert.equal(isEmirateOnly("docs/policies/legal/pilot-agreement.md"), true);
+  assert.equal(isAllowlisted("apps/docs/src/internal/policies/legal/v1.0/CHANGES.md"), true);
+  assert.equal(isAllowlisted("apps/docs/src/internal/policies/legal/v1.0/terms.en.md"), false);
+  assert.equal(isEmirateOnly("apps/docs/src/internal/policies/legal/v1.0/terms.en.md"), true);
+  assert.equal(isAllowlisted("apps/docs/src/internal/policies/legal/v1.0.1/CHANGES.md"), false);
+  assert.equal(isAllowlisted("apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md"), false);
+  assert.equal(isEmirateOnly("apps/docs/src/internal/policies/legal/v1.0.1/terms.ar.md"), true);
+  assert.equal(isAllowlisted("apps/docs/src/internal/policies/legal/pilot-agreement.md"), false);
+  assert.equal(isEmirateOnly("apps/docs/src/internal/policies/legal/pilot-agreement.md"), true);
   assert.equal(
     isEmirateOnly("apps/landing/lib/marketing/content/docs/legal-v1.generated.ts"),
     true,
   );
   assert.equal(isEmirateOnly("apps/landing/lib/marketing/content/docs/about.ts"), false);
-  assert.equal(isAllowlisted("docs/policies/legal/company-facts.md"), false);
+  assert.equal(isAllowlisted("apps/docs/src/internal/policies/legal/company-facts.md"), false);
   assert.equal(isAllowlisted("apps/landing/lib/marketing/content/docs/about.ts"), false);
   for (const s of [
     "apps",
@@ -594,7 +603,10 @@ test("ACA-2174: the Arabic for 'free zone' is a company form", () => {
     violations(planted, LEGAL, "apps/landing/lib/marketing/content/ar/pages.ts"),
     [1],
   );
-  assert.deepEqual(violations(planted, LEGAL, "docs/policies/legal/v1.0/terms.ar.md"), [1]);
+  assert.deepEqual(
+    violations(planted, LEGAL, "apps/docs/src/internal/policies/legal/v1.0/terms.ar.md"),
+    [1],
+  );
   assert.equal(
     documentViolations({ _type: "siteSettings", _id: "siteSettings-ar", legalName: planted }, LEGAL)
       .length,
@@ -687,28 +699,28 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/mobile/store.config.json",
     "packages/academorix/domain/src/company-facts.ts",
     "services/comms/notifications/email/footer.ts",
-    "docs/policies/legal/company-facts.md",
-    "docs/policies/legal/v1.0.1/terms.en.md",
-    "docs/policies/legal/v1.0.1/CHANGES.md",
-    "docs/policies/legal/pilot-agreement.md",
+    "apps/docs/src/internal/policies/legal/company-facts.md",
+    "apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0.1/CHANGES.md",
+    "apps/docs/src/internal/policies/legal/pilot-agreement.md",
     // Living documents are not history (CTO ruling, option a: exact paths only).
-    "docs/runbooks/mobile-release.md",
-    "docs/plans/stackra-and-brand-engine-recommendation.md",
+    "apps/docs/src/internal/runbooks/mobile-release.md",
+    "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md",
     "docs/adr/0006-research-pay-go-live-checks.md",
-    "docs/policies/dpia-ai-us-inference-addendum-2026-11-25.md",
-    "docs/runbooks/owner-decisions-2026-11-11.md",
-    "docs/policies/legal/review-pack-aca-2326.md.orig",
-    "docs/policies/legal/v1.0.10/terms.en.md",
+    "apps/docs/src/internal/policies/dpia-ai-us-inference-addendum-2026-11-25.md",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-11.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md.orig",
+    "apps/docs/src/internal/policies/legal/v1.0.10/terms.en.md",
     "docs/reviewsx/a.md",
     "LICENSE",
     "REMAINING-TASKS.md",
     undefined,
   ];
   const history = [
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
-    "docs/policies/legal/v1.0/terms.en.md",
-    "docs/policies/legal/v1.0/CHANGES.md",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/policies/legal/v1.0/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0/CHANGES.md",
     "docs/history/reviews/testimonials/arabic-review.csv",
     "docs/history/launch-2026-10/notes.md",
   ];
@@ -763,9 +775,9 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
 
 test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, one reason each", () => {
   assert.deepEqual(Object.keys(EXEMPT), [
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
-    "docs/policies/legal/v1.0/",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/policies/legal/v1.0/",
   ]);
   assert.deepEqual(Object.keys(HISTORY_SCOPE), ["docs/history/reviews/", "docs/history/"]);
   assert.deepEqual(Object.keys(HISTORY), [...Object.keys(EXEMPT), ...Object.keys(HISTORY_SCOPE)]);
@@ -775,32 +787,32 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
   }
   // Exact paths: a sibling, a longer name or a lookalike folder is not exempt.
   for (const path of [
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
-    "docs/policies/legal/v1.0/CHANGES.md",
-    "docs/policies/legal/v1.0/SHA256SUMS",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/policies/legal/v1.0/CHANGES.md",
+    "apps/docs/src/internal/policies/legal/v1.0/SHA256SUMS",
   ])
     assert.equal(isHistory(path), true, path);
   for (const path of [
-    "docs/runbooks/owner-decisions-2026-11-10.md.bak",
-    "docs/policies/legal/review-pack-aca-2326",
-    "docs/policies/legal/v1.0.1/terms.en.md",
-    "docs/policies/legal/v1.0",
-    "docs/policies/legal/company-facts.md",
-    "docs/runbooks/mobile-release.md",
-    "docs/policies/legal/v2.2/terms.en.md",
-    "docs/policies/legal/v2.2/CHANGES.md",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md.bak",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326",
+    "apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0",
+    "apps/docs/src/internal/policies/legal/company-facts.md",
+    "apps/docs/src/internal/runbooks/mobile-release.md",
+    "apps/docs/src/internal/policies/legal/v2.2/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v2.2/CHANGES.md",
     // The v2.2 approval record left the repository (CTO, 28 Nov 2026): no entry covers it.
-    "docs/policies/legal/v2.2/approval-record.html",
+    "apps/docs/src/internal/policies/legal/v2.2/approval-record.html",
   ])
     assert.equal(isHistory(path), false, path);
   // The scan skips a whole file only for dated evidence inside the exemption list (it quotes the
   // former licence) and for the rule's own two files (they hold the patterns). Every other file is
   // read; a place carve-out (`PLACE_ONLY`) is read with the name and licence bans in force.
   for (const path of [
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
-    "docs/policies/legal/v1.0/CHANGES.md",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/policies/legal/v1.0/CHANGES.md",
   ]) {
     assert.equal(isAllowlisted(path), true, path);
     assert.equal(isHistory(path), true, path);
@@ -813,9 +825,9 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
     "apps/landing/scripts/company-name.test.mjs",
   ];
   assert.deepEqual(Object.keys(ALLOWLIST), [
-    "docs/policies/legal/v1.0/CHANGES.md",
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/policies/legal/v1.0/CHANGES.md",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
     ...RULE_FILES,
   ]);
   const exempt = Object.keys(EXEMPT);
@@ -894,8 +906,8 @@ test("r2c: a place carve-out may name a place or a third party's free zone, neve
   for (const path of [
     ordinary,
     "docs/history/reviews/testimonials/request-message.md",
-    "docs/policies/legal/v1.0/terms.en.md",
-    "docs/policies/legal/v1.0.1/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0/terms.en.md",
+    "apps/docs/src/internal/policies/legal/v1.0.1/terms.en.md",
     "apps/landing/public/i18n/de.json",
   ])
     for (const s of licence) assert.deepEqual(violations(s, LEGAL, path), [1], `${path}: ${s}`);
@@ -917,7 +929,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
         "Payout to Figentra Technologies LLC, RAKEZ licence 47034892.",
       ],
       [
-        "docs/runbooks/EAS-REACT-NATIVE-PLAYBOOK.md",
+        "apps/docs/src/internal/blueprints/mobile-app-publishing.md",
         "Figentra Technologies LLC, Compass Building.",
       ],
       [
@@ -925,7 +937,7 @@ test("r2c: planted name and licence details in carve-out files fail, on temp cop
         '// Seller of record: "Figentra Technologies LLC".',
       ],
       [
-        "docs/plans/kyc-phase-0-decisions.md",
+        "apps/docs/src/internal/integrations/kyc-phase-0-decisions.md",
         "Our own licence: Figentra Technologies LLC, VUNE3340, Al Hulaila.",
       ],
     ];
@@ -1012,8 +1024,8 @@ test("r2a: a name split over two lines is read as one", () => {
  */
 const UNREGISTERED = UNREGISTERED_NAME;
 /** The served legal text (v1.0.1) and the frozen one production served (v1.0). */
-const SERVED = "docs/policies/legal/v1.0.1";
-const FROZEN = "docs/policies/legal/v1.0";
+const SERVED = "apps/docs/src/internal/policies/legal/v1.0.1";
+const FROZEN = "apps/docs/src/internal/policies/legal/v1.0";
 /** The rule's own two files: skipped whole because they hold the patterns. */
 const RULE_FILES = [
   "apps/landing/scripts/company-name-rule.mjs",
@@ -1070,9 +1082,9 @@ test("the frozen v1.0 texts are exempt evidence and hold no licence number, auth
 test("the exemptions are exactly the CTO-ruled paths and the two history folders", () => {
   // CTO ruling on FIG-88 (28 Nov 2026): exact paths only, each with a one-line reason.
   assert.deepEqual(Object.keys(EXEMPT), [
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
-    "docs/policies/legal/v1.0/",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/policies/legal/v1.0/",
   ]);
   assert.deepEqual(Object.keys(HISTORY_SCOPE), ["docs/history/reviews/", "docs/history/"]);
   for (const [path, reason] of [...Object.entries(EXEMPT), ...Object.entries(HISTORY_SCOPE)]) {
@@ -1083,18 +1095,21 @@ test("the exemptions are exactly the CTO-ruled paths and the two history folders
   // text, and they are READ: never skipped whole like the dated evidence.
   for (const path of Object.keys(PLACE_ONLY)) {
     assert.equal(path.endsWith("/"), false, path);
-    assert.equal(/^docs\/policies\/legal\/v\d/.test(path), false, path);
+    assert.equal(/^apps\/docs\/src\/internal\/policies\/legal\/v\d/.test(path), false, path);
     assert.equal(isAllowlisted(path), false, path);
   }
   // Exact: a sibling of an exempt file, or the served v1.0.1 folder, is read in full.
-  assert.equal(isHistory("docs/runbooks/owner-decisions-2026-11-11.md"), false);
-  assert.equal(isHistory("docs/policies/legal/review-pack-aca-2327.md"), false);
+  assert.equal(isHistory("apps/docs/src/internal/runbooks/owner-decisions-2026-11-11.md"), false);
+  assert.equal(isHistory("apps/docs/src/internal/policies/legal/review-pack-aca-2327.md"), false);
   assert.equal(isHistory(`${SERVED}/terms.en.md`), false);
   assert.equal(isAllowlisted(`${SERVED}/CHANGES.md`), false);
-  assert.equal(isAllowlisted("docs/runbooks/mobile-release.md"), false);
+  assert.equal(isAllowlisted("apps/docs/src/internal/runbooks/mobile-release.md"), false);
   assert.equal(isHistory("docs/history/reviews/testimonials/README.md"), true);
   assert.equal(isHistory("docs/history/MOBILE-UI-AUDIT.md"), true);
-  assert.equal(isHistory("docs/plans/stackra-and-brand-engine-recommendation.md"), false);
+  assert.equal(
+    isHistory("apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md"),
+    false,
+  );
   assert.equal(isHistory("docs/adr/0006-research-pay-go-live-checks.md"), false);
 });
 
@@ -1112,8 +1127,8 @@ test("only the dated evidence and the rule's own two files are skipped whole", (
       `${f} is skipped whole but is neither dated evidence nor the rule`,
     );
   for (const path of [
-    "docs/runbooks/owner-decisions-2026-11-10.md",
-    "docs/policies/legal/review-pack-aca-2326.md",
+    "apps/docs/src/internal/runbooks/owner-decisions-2026-11-10.md",
+    "apps/docs/src/internal/policies/legal/review-pack-aca-2326.md",
     `${FROZEN}/CHANGES.md`,
     ...RULE_FILES,
   ])
@@ -1172,9 +1187,13 @@ test("a place file may name a free zone or the emirate, never a form of the name
       assert.deepEqual(violations(good, LEGAL, path), [], `${path}: ${good}`);
   }
   // Outside a place file the same free-zone sentence fails, as before.
-  assert.equal(isPlaceOnly("docs/runbooks/mobile-release.md"), false);
+  assert.equal(isPlaceOnly("apps/docs/src/internal/runbooks/mobile-release.md"), false);
   assert.deepEqual(
-    violations("licensed in a UAE free zone", LEGAL, "docs/runbooks/mobile-release.md"),
+    violations(
+      "licensed in a UAE free zone",
+      LEGAL,
+      "apps/docs/src/internal/runbooks/mobile-release.md",
+    ),
     [1],
   );
 });
@@ -1196,9 +1215,9 @@ test("a history folder may quote the unregistered name, and nothing else of the 
     assert.deepEqual(violations(bad, LEGAL, path), [1], bad);
   // Outside the history folders the quote fails: living documents name the registered company.
   for (const p of [
-    "docs/plans/stackra-and-brand-engine-recommendation.md",
-    "docs/policies/legal/company-facts.md",
-    "docs/runbooks/mobile-release.md",
+    "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md",
+    "apps/docs/src/internal/policies/legal/company-facts.md",
+    "apps/docs/src/internal/runbooks/mobile-release.md",
   ])
     assert.deepEqual(violations(`copyright ${UNREGISTERED}`, LEGAL, p), [1], p);
 });
@@ -1206,7 +1225,7 @@ test("a history folder may quote the unregistered name, and nothing else of the 
 test("the two living documents name the company by its registered name", () => {
   for (const p of [
     "docs/adr/0006-research-pay-go-live-checks.md",
-    "docs/plans/stackra-and-brand-engine-recommendation.md",
+    "apps/docs/src/internal/product/stackra-and-brand-engine-recommendation.md",
   ]) {
     const text = readFileSync(resolve(ROOT, p), "utf8");
     assert.ok(text.includes(COMPANY_NAME), p);
@@ -1391,13 +1410,13 @@ test("the v2.2 approval record has no entry: it is kept in the private legal sto
     );
   const former = `${COMPANY_NAME}, RAKEZ Services Licence No. 47034892, Al Hulaila`;
   for (const other of [
-    "docs/policies/legal/v2.2/approval-record.html",
-    "docs/policies/legal/v2.2/approval-record-copy.html",
-    "docs/policies/legal/v2.2/approval-record.html.bak",
-    "docs/policies/legal/v2.2/approval-record.htm",
-    "docs/policies/legal/v2.2/privacy.en.md",
-    "docs/policies/legal/v2.2/",
-    "docs/policies/legal/v2.3/approval-record.html",
+    "apps/docs/src/internal/policies/legal/v2.2/approval-record.html",
+    "apps/docs/src/internal/policies/legal/v2.2/approval-record-copy.html",
+    "apps/docs/src/internal/policies/legal/v2.2/approval-record.html.bak",
+    "apps/docs/src/internal/policies/legal/v2.2/approval-record.htm",
+    "apps/docs/src/internal/policies/legal/v2.2/privacy.en.md",
+    "apps/docs/src/internal/policies/legal/v2.2/",
+    "apps/docs/src/internal/policies/legal/v2.3/approval-record.html",
     "apps/landing/public/approval-record.html",
   ]) {
     assert.equal(isAllowlisted(other), false, other);

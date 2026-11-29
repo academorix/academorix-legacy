@@ -3,7 +3,7 @@ Academorix file contract:
 Purpose: what the wearables module of coaching/wearables is for, what it holds, its endpoints and permissions, and the personal data it touches.
 Boundary: generated from the reviewed module map and the module's files by packages/academorix/cli/src/scripts/structure/module-readmes.script.mjs; change the map or the code, then run it again.
 Runtime: none (documentation read by agents and reviewers).
-Governing contract: docs/plans/member-standard-2026-11.md (section 3).
+Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 3).
 -->
 
 # wearables

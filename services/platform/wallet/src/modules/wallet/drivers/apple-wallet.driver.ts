@@ -2,7 +2,7 @@
 // Purpose: Builds a signed .pkpass by signing the pass manifest with the Pass Type ID certificate (detached PKCS#7) and zipping the files.
 // Boundary: what apple-wallet.driver declares and nothing the rest of the wallet module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import type forgeType from "node-forge";
 
 import { lazyRequire } from "../../../../../../lib/lazy-require";

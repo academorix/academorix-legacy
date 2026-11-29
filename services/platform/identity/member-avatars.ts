@@ -7,7 +7,7 @@ import { db } from "./db";
 import type { MemberAvatarWire } from "./profile";
 
 /*
- * Internal (docs/standards/ui.md, "Avatars"): the character avatars of some members, so the read
+ * Internal (apps/docs/src/internal/standards/ui.md, "Avatars"): the character avatars of some members, so the read
  * models other people see (the staff list, message threads) draw each person as they chose. It
  * answers preset ids only: no name, email or anything else, and a member without a choice is
  * simply absent (the caller draws their default from the user id). Never stored by the caller.

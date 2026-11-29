@@ -14,7 +14,7 @@ import { getOrm } from "../orm";
 import { TURN_BUDGET_SPENT, WEB_FETCH_TOOL_ID, WEB_OFF, WEB_SEARCH_TOOL_ID } from "../step-call";
 
 /*
- * ai.step's web mode (docs/plans/ai-assistant-phases-2026-11-11.md item 11), through the real
+ * ai.step's web mode (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md item 11), through the real
  * endpoint with the scripted fake model: off unless the academy's `ai.webSearch` is on AND the
  * operator listed domains; a web step carries instructions and one question only (no function
  * tool, no history, no tool result); the provider's web tools are limited to the operator's

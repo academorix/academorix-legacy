@@ -307,7 +307,7 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
 
 /*
  * The documents an academy accepts in the app. `sha256` is the hash of the approved source file
- * (`docs/policies/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record
+ * (`apps/docs/src/internal/policies/legal/v<version>/SHA256SUMS`); the server records it with the acceptance, so the record
  * names the exact text. Every version stays listed, so a recorded acceptance keeps naming the version
  * and hash the person accepted: v1.0 (frozen, what production served) and v1.0.1 (current: only the
  * company's registered name corrected, a non-material correction, so a v1.0 acceptance still counts;
@@ -333,7 +333,7 @@ export interface AgreementDocument {
 }
 
 export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
-  // v1.0 (docs/policies/legal/v1.0/SHA256SUMS): what production served and academies accepted until v1.0.1.
+  // v1.0 (apps/docs/src/internal/policies/legal/v1.0/SHA256SUMS): what production served and academies accepted until v1.0.1.
   doc(
     "terms",
     "1.0",
@@ -376,7 +376,7 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "eae7096a030e0f5594b991a12e6633de4c5429a3cfe615500b416de47a8c0162",
     "/legal/privacy",
   ),
-  // v1.0.1 (docs/policies/legal/v1.0.1/SHA256SUMS): current.
+  // v1.0.1 (apps/docs/src/internal/policies/legal/v1.0.1/SHA256SUMS): current.
   doc(
     "terms",
     "1.0.1",

@@ -1,4 +1,4 @@
-# ui-measure — the browser measurements of docs/standards/ui.md L16 (controls in one row share one
+# ui-measure — the browser measurements of apps/docs/src/internal/standards/ui.md L16 (controls in one row share one
 # height) and L17 (one frame for a page: top bar, sticky sub-navigation, content and footer share the same
 # left and right edges), over 18 main console routes at 1440x900 and 1024x768.
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One link rule (ACA-2146, docs/standards/ui.md 5g.16).
+// One link rule (ACA-2146, apps/docs/src/internal/standards/ui.md 5g.16).
 //
 //   node packages/academorix/cli/bin/academorix.mjs check links [--root <dir>]
 //
@@ -198,7 +198,7 @@ if (isMain) {
   if (findings.length) {
     for (const f of findings) console.error(`check-links: ${f.file}:${f.line}: ${f.why}`);
     console.error(
-      `check-links: ${findings.length} finding${findings.length === 1 ? "" : "s"} (docs/standards/ui.md 5g.16)`,
+      `check-links: ${findings.length} finding${findings.length === 1 ? "" : "s"} (apps/docs/src/internal/standards/ui.md 5g.16)`,
     );
     process.exit(1);
   }

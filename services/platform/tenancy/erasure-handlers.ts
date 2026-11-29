@@ -12,7 +12,7 @@ import { recordSystemAudit } from "./audit-publish";
 import { getOrm } from "./orm";
 
 /*
- * tenancy's own part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * tenancy's own part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * the academy's tenant-owned tables — the scope tree, structure (teams, seasons, staff
  * directory, assignments, transfers), scope settings, plans, subscriptions, custom domains and
  * sample records, staff official photos — and the global routing row in custom_domain_index and

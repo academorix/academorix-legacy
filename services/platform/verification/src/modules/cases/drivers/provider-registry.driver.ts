@@ -2,7 +2,7 @@
 // Purpose: Resolves the provider adapter by key or for a new session behind the verification.provider kill switch, failing closed.
 // Boundary: what provider-registry.driver declares and nothing the rest of the cases module owns.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md
 import { config } from "~encore/clients";
 
 import { diditCredentials } from "../services/didit-secrets.service";

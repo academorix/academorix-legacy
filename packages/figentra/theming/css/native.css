@@ -335,7 +335,7 @@
   }
 }
 
-/* The floating tier's glass (docs/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
+/* The floating tier's glass (apps/docs/src/internal/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
 @utility glass {
   background-color: var(--glass-ground);
   border-color: var(--glass-edge);

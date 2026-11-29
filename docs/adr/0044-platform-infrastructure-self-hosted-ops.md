@@ -5,7 +5,7 @@
 - Date: 2026-11-13 (revised the same day after the #887 review and the owner's Lean decision)
 - Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual
   deploys", the Lean cost profile), Claude (design)
-- Code: `infra/platform` (AWS CDK), `.github/workflows/infra-platform.yml`. Runbook: `docs/runbooks/infra-platform.md`.
+- Code: `infra/platform` (AWS CDK), `.github/workflows/infra-platform.yml`. Runbook: `apps/docs/src/internal/runbooks/infra-platform.md`.
 - Related: ADR 0004 (malware scanning), ADR 0008 (Sentry, replaced here by GlitchTip), ADR 0045 (video worker
   CDK app; same versions, conventions and OIDC pattern).
 

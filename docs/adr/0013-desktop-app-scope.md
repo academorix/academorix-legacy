@@ -1,6 +1,6 @@
 # 0013 — The desktop app (Tauri 2): what it adds over the web console, what stays web-only
 
-- Status: Accepted (owner decision 3D.1, 2026-10-18, `docs/runbooks/owner-decisions-2026-10-18.md`)
+- Status: Accepted (owner decision 3D.1, 2026-10-18, `apps/docs/src/internal/runbooks/owner-decisions-2026-10-18.md`)
 - Date: 2026-10-16, amended 2026-10-18
 - Deciders: owner
 - Refines: `apps/console/src-tauri` (bare shell today), `policy.yaml` (`cap-desktop` may replace the pipeline)

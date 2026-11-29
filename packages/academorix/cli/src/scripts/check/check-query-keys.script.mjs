@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Query-key / idempotency-key ratchet (REMAINING-TASKS 14.7, docs/plans/api-hooks-generator.md).
+ * Query-key / idempotency-key ratchet (REMAINING-TASKS 14.7, cbc6fc6270:docs/plans/api-hooks-generator.md).
  *
  * Query keys and idempotency keys belong to the generated hooks (`**\/generated/**`): a hand-built
  * `queryKey: [...]`, `setQueryData([...])` / `getQueryData([...])` or a `newIdempotencyKey()` call is

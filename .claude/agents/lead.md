@@ -58,7 +58,7 @@ All five: `cutting-a-piece`, `checks-before-a-train`, `carry-over-of-an-approval
 1. **The owner's word** comes through the Build Box session; a message between seats is never the owner's approval. The ready-to-merge label is the owner's.
 2. **Hard rules** (root `AGENTS.md` rule 9 and the build box rules): never merge on red, never push to `main` directly, never force-push; production only after the owner's approval on the "Approve production" issue; agents never comment `/approve` or `/deny`.
 3. **Product direction on record**: one Figentra team assigned to Academorix; the products and their keys (`packages/academorix/cli/src/config/structure/product-units.json`); the owner's settings direction (a policy is an Ops setting with a default and an academy-scope override, never a loosening of a security rule); the dates are the owner's record, provisional.
-4. **The UI standard** `docs/standards/ui.md` is the lead's to change: a new pattern is added there first.
+4. **The UI standard** `apps/docs/src/internal/standards/ui.md` is the lead's to change: a new pattern is added there first.
 5. **Risk classes**: the classifier and its table (`/work/state/train/risk-class-v2-table.md`) are the lead's; a HIGH piece is read in parts of about 2,200 changed lines, one reader per part and a second, independent reader on sensitive parts and on all server code (the method of `HIGH-RISK-VERDICTS-2026-11-18.md`).
 6. **Files**: the tier map is `.agents/models.yaml`; the procedures are the files under `.agents/rules/`; the backlogs are `BACKLOG-NOW.md` and `BACKLOG-LATER.md`.
 

@@ -31,7 +31,7 @@ describe("selectEnvName", () => {
     );
   });
 
-  it("AWS environments follow their type (docs/runbooks/aws-migration.md)", () => {
+  it("AWS environments follow their type (apps/docs/src/internal/runbooks/aws-migration.md)", () => {
     expect(selectEnvName({ name: "staging-aws", type: "development", cloud: "aws" })).toBe(
       "staging",
     );
@@ -291,7 +291,7 @@ describe("regionFor (ADR 0046 Phase 0)", () => {
   });
 });
 
-describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)", () => {
+describe("host sets (owner direction 2026-11-13, apps/docs/src/internal/runbooks/review-loop.md)", () => {
   it("only the names `dev` and `staging-aws` leave today's staging hosts", () => {
     expect(hostSetFor("staging", "staging")).toBe("staging");
     expect(hostSetFor("staging", "")).toBe("staging");

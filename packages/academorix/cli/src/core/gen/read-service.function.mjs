@@ -1,5 +1,5 @@
 // Reads a service: `service.declaration.ts` plus, in the split format, one `*.action.ts` /
-// `*.query.ts` file per endpoint (docs/plans/encore-declaration-format-2026-11.md). Both formats give
+// `*.query.ts` file per endpoint (cbc6fc6270:docs/plans/encore-declaration-format-2026-11.md). Both formats give
 // the SAME internal model `parseDeclaration` returns today (`name`, `summary`, ..., `endpoints[]`,
 // `handWritten`), so `validateDeclaration`, `validateFolder`, `emitAll` and `declarationHash` do not
 // know which format the folder uses. Files are READ with the TypeScript parser and never run.

@@ -21,11 +21,11 @@ import { isPreview } from "./seed/policy";
  *   type  "production"       -> "production"
  *   anything else on a cloud -> "staging"     (staging, staging-aws, dev, previews)
  *
- * The AWS environments (docs/runbooks/aws-migration.md) follow their type: `staging-aws`
+ * The AWS environments (apps/docs/src/internal/runbooks/aws-migration.md) follow their type: `staging-aws`
  * (development) gets the staging values, `prod-aws` (production) the production values.
  *
  * HOSTS are chosen apart from the values (`hostSetFor`, owner direction 2026-11-13,
- * docs/runbooks/review-loop.md), by the Encore environment's NAME:
+ * apps/docs/src/internal/runbooks/review-loop.md), by the Encore environment's NAME:
  *
  *   production   prod-aws / production     academorix.com host map (ADR 0014)
  *   staging      `staging` (Encore Cloud)  today's staging hosts, unchanged: staging.console.,
@@ -219,7 +219,7 @@ export interface EnvConfig {
    * Which service sends email (`channels.ts`), per environment: `resend` | `ses`. Not a secret and
    * not a code path: this one value is the switch. Default `resend` everywhere until the owner has
    * verified the sending domain in SES and moved the account out of the sandbox
-   * (docs/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
+   * (apps/docs/src/internal/runbooks/integrations-and-secrets.md, "Amazon SES"). Choosing `ses` never falls back to
    * Resend: a send SES cannot take fails with a provider error.
    */
   readonly email: {
@@ -279,7 +279,7 @@ const EMAIL_SENDING_DOMAIN = "mail.academorix.com";
  * `email.from.academy`: the domain academy mail sends from, per environment (ACA-2163). Every
  * environment is on the sending subdomain, so a spam complaint cannot reach root-domain mail.
  * ROLLBACK, one line per environment: set it to `EMAIL_ACCOUNT_DOMAIN` (the root) and deploy.
- * (docs/runbooks/email-sending-domain.md.) `stagingAws` / `prodAws` use Resend too (`EMAIL_PROVIDER`);
+ * (apps/docs/src/internal/runbooks/email-sending-domain.md.) `stagingAws` / `prodAws` use Resend too (`EMAIL_PROVIDER`);
  * moving one of them to SES needs an SES sender identity for the subdomain first.
  */
 const EMAIL_ACADEMY_DOMAIN: Record<EmailEnvKey, string> = {
@@ -323,7 +323,7 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
  *
  * `staging-gcp` (ACA-2506), the Encore environment that runs in academorix-staging: from the Terraform
  * config, not from an apply: `project` in `infra/gcp-vision/envs/staging.tfvars`, `local.gpu_job_name` in
- * `gpu.tf` (the job exists once stage 2 of docs/runbooks/gcp-vision.md section 5 is applied). The project
+ * `gpu.tf` (the job exists once stage 2 of apps/docs/src/internal/runbooks/gcp-vision.md section 5 is applied). The project
  * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
  * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production
  * stays EMPTY until its DPIA and the EU / US processing addendum are signed.

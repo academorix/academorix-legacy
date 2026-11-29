@@ -1,5 +1,5 @@
 /*
- * The Ops console's corner counter (docs/plans/radius-and-field-unification.md, section 5): the same
+ * The Ops console's corner counter (cbc6fc6270:docs/plans/radius-and-field-unification.md, section 5): the same
  * rule as the console's `apps/console/scripts/typography-ratchet.test.mjs`, with its own ceilings and
  * no allow-list. A screen writes only `rounded-control`, `rounded-surface`, `rounded-full`, their side
  * forms, `rounded-none` and `rounded-inherit`. The count may only go down; nobody raises it.

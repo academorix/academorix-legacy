@@ -2,7 +2,7 @@
 // Purpose: proves the proof of a move: wire facts ignore file paths and notice a lost, new or changed endpoint, topic, subscription, cron job, database, secret or migration count.
 // Boundary: pure functions on plain objects; the command itself is covered by the move engine's fixture tests and a dry run.
 // Runtime: node
-// Governing contract: docs/plans/member-standard-2026-11.md (section 5, rule 4)
+// Governing contract: apps/docs/src/internal/standards/member-standard-2026-11.md (section 5, rule 4)
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

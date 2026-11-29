@@ -17,7 +17,7 @@ import type {
  * page's sanitized context), receive `delta` text, then `done` or `error`. Nothing is stored
  * server-side — the conversation lives in the client.
  *
- * v2 — `turn()` (docs/plans/ai-assistant-phases-2026-11-11.md §2.3): the same socket, `ask` with
+ * v2 — `turn()` (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.3): the same socket, `ask` with
  * `v: 2`. While `ai.agent` is on the server runs the tool-calling agent and the turn can pause on a
  * question (`ask`) or a server-built approval card (`approval`); the socket stays open until the
  * turn ends. The controller sends the person's `answer`, `approve` / `deny` (only from a press on

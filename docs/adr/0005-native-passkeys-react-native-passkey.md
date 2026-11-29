@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-11
 - Deciders: the owner (lane security-enrol, L.37)
-- Refines: spec 044 Requirement 6.1 (passkeys on every surface); `docs/history/MOBILE-RELEASE.md` step 8.
+- Refines: spec 044 Requirement 6.1 (passkeys on every surface); `apps/docs/src/internal/runbooks/mobile-release.md` step 8.
 
 ## Context
 

@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n";
 
 /*
  * Tells an academy, as information and never as an error, that a status colour moved away from
- * its brand colour (docs/standards/ui.md, "Brand colour and status colours"). Composes the HeroUI
+ * its brand colour (apps/docs/src/internal/standards/ui.md, "Brand colour and status colours"). Composes the HeroUI
  * `Alert`; the swatches are decoration, the sentence carries the meaning. Renders nothing when no
  * status colour collides. Info has no token today, so it never appears here.
  */

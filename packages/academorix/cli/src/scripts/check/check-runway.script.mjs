@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Consistency check for every `runway.yaml` (plan docs/plans/deploy-units-2026-11-16.md, section 3).
+// Consistency check for every `runway.yaml` (plan cbc6fc6270:docs/plans/deploy-units-2026-11-16.md, section 3).
 //
 //   node packages/academorix/cli/bin/academorix.mjs check runway [--root <dir>] [--json] [--rules <ids>]
 //
@@ -293,7 +293,7 @@ export function runCheck({ root = process.cwd(), rules, today = new Date() } = {
       warn(
         "R1",
         u.file,
-        "version 1 file: migrate to version 2 (docs/plans/runway-standard-implementation-2026-11-17.md, section 3)",
+        "version 1 file: migrate to version 2 (cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md, section 3)",
       );
     // `doc` is the version 1 view every rule below reads; `raw` is the file as written.
     good.push({

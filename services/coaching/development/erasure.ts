@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * development's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete
+ * development's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete
  * every tenant-owned table — player cards, assessments, goals, notes, pathways, scouting and
  * shares are personal data with no carve-out. `requested` / `cancelled` change nothing.
  * Idempotent: a redelivery deletes zero rows.

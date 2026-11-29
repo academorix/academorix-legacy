@@ -1,6 +1,6 @@
 /**
  * Legal Framework v2.2 (legal and technical team approvals confirmed by management, 27 Nov 2026):
- * its nine public texts are built from `docs/policies/legal/v2.2` and NOT served until the owner flips the
+ * its nine public texts are built from `apps/docs/src/internal/policies/legal/v2.2` and NOT served until the owner flips the
  * server-side setting `legal.version` (`lib/marketing/content/legal-version.ts`).
  *
  *   1. the sources match SHA256SUMS and the generated module is current
@@ -71,7 +71,8 @@ const { parse, render, OUT, SLUGS, TOKENS } =
   await import("../../../packages/academorix/cli/src/scripts/gen/legal-v22.script.mjs");
 
 const V22 = { version: "2.2", effectiveDate: null };
-const raw = (slug) => readFileSync(resolve(ROOT, `docs/policies/legal/v2.2/${slug}.en.md`), "utf8");
+const raw = (slug) =>
+  readFileSync(resolve(ROOT, `apps/docs/src/internal/policies/legal/v2.2/${slug}.en.md`), "utf8");
 /** The settings a text names, filled as the rule and the company facts give them. */
 const fill = (s) =>
   s.replaceAll("{{company}}", COMPANY_NAME).replaceAll("{{legalContact}}", LEGAL_CONTACT_EMAIL);

@@ -9,7 +9,7 @@ import {
 import { getOrm } from "./orm";
 
 /*
- * medical's part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, hard-delete the
+ * medical's part of tenant erasure (apps/docs/src/internal/policies/tenant-erasure.md): on `due`, hard-delete the
  * whole medical record of the erased academy — card, profile, clinical notes, injuries and
  * clearances are special-category data kept only while the academy exists to hold them (the
  * append-only clearances trigger admits the erasure path, migrations 4_erasure). The clinical

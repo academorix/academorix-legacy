@@ -5,7 +5,7 @@
 - Deciders: the owner (16 Nov: officials never use passwords; white label on `auth.`; enterprise
   organizations on day one); Claude (design)
 - Amends: ADR 0014 (§4 custom-domain sign-in generalised; §1 organizations get `<slug>.` hosts)
-- Plan: `docs/plans/signin-by-realm-2026-11-16.md`
+- Plan: `cbc6fc6270:docs/plans/signin-by-realm-2026-11-16.md`
 
 ## Context
 

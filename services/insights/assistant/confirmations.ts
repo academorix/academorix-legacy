@@ -24,7 +24,7 @@ export {
 
 /*
  * Write confirmations shared by the MCP billing tools and the chat agent (spec 058 E.42;
- * docs/plans/ai-assistant-phases-2026-11-11.md §2.5, C16). A write tool never runs on the model's
+ * cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md §2.5, C16). A write tool never runs on the model's
  * say-so: the server previews it, issues a single-use token bound to the person (tenant + user),
  * the channel (`mcp` | `chat`), the tool, the exact arguments (canonical JSON), the resolved write
  * (record ids) and, in chat, the question and the model's tool call; the write runs only when

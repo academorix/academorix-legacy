@@ -239,7 +239,7 @@ export function MemberConfigSync({ tenantId }: { tenantId: string | null }) {
 }
 
 /* Full-screen states render before the session is mounted, each as the shared full-page state with
-   its brand illustration (docs/standards/ui.md, "Full-page states always carry a brand
+   its brand illustration (apps/docs/src/internal/standards/ui.md, "Full-page states always carry a brand
    illustration"). Update required has no drawing of its own: `onboarding` is the nearest. */
 
 export function UpdateScreen({ url }: { url: string | null }) {

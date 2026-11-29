@@ -76,7 +76,7 @@ export function isUnder13(dateOfBirth: string, on: Date = new Date()): boolean {
  * Data Protection Officer's would be. A role and a role address, never a person's own details:
  * both settings are empty by default and nothing is seeded. Until the email is set, every surface
  * shows nothing here. No DPO is named: whether one is mandatory before launch is assessed first
- * (docs/runbooks/privacy-lead.md).
+ * (apps/docs/src/internal/runbooks/privacy-lead.md).
  */
 export const PRIVACY_LEAD_KEYS = {
   name: "legal.privacyLead.name",

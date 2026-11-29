@@ -16,7 +16,7 @@ import { s3Host, type S3Target } from "./s3";
 
 /*
  * The S3 calls the match video bucket needs (video-storage.ts `S3MultipartVideoStorage`, ADR 0041;
- * docs/runbooks/video-storage.md): multipart upload (create, list in-flight uploads, list parts,
+ * apps/docs/src/internal/runbooks/video-storage.md): multipart upload (create, list in-flight uploads, list parts,
  * complete, abort), head, delete, delete and count by prefix (tenant erasure), and presigning
  * for the browser's UploadPart links and the GPU worker's one GET link. AWS Signature V4 over
  * `fetch` (lib/sigv4.ts); no SDK, no dependency. Every request goes through the injectable `fetch`

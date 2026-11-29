@@ -1,5 +1,5 @@
 /**
- * docs/standards/ui.md §4 "Tokens only": a hex colour literal in a screen or component (.tsx)
+ * apps/docs/src/internal/standards/ui.md §4 "Tokens only": a hex colour literal in a screen or component (.tsx)
  * is a finding, except where the colour is content rather than chrome. Mirrors the console's
  * `check-platform` hex rule.
  */

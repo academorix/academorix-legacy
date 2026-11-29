@@ -67,7 +67,7 @@ name and now holds the bold set's markup (see "Illustrations") beside `app-icon`
 
 ## Illustrations (`@academorix/brand/illustrations`)
 
-The owner's direction of 2026-11-11 (rule: `docs/standards/ui.md`, "Illustrations"): solid filled
+The owner's direction of 2026-11-11 (rule: `apps/docs/src/internal/standards/ui.md`, "Illustrations"): solid filled
 shapes with no outlines, the whole drawing leaning forward by `skewX(-10)` like the wordmark, brand
 lime on near-black with darker limes for depth (ink on a pale lime panel in the light theme), one
 motif of slanted bars (three speed bars trailing the object, four backdrop bars behind it) and one
@@ -100,7 +100,7 @@ ball with three speed bars, in the brand lime like every drawing, never another 
 
 ## Avatars (`@academorix/brand/avatars`)
 
-The owner's decision of 2026-11-11 (rule: `docs/standards/ui.md`, "Avatars"): a person without a
+The owner's decision of 2026-11-11 (rule: `apps/docs/src/internal/standards/ui.md`, "Avatars"): a person without a
 photo is a friendly character, a head-and-shoulders bust drawn by us (no third-party avatar
 library, so no licence or attribution), in two looks the person picks between:
 
@@ -176,7 +176,7 @@ never appears in a file name or in analytics. No photo is involved.
 
 ## Academorix AI (`@academorix/brand/ai-mark`)
 
-The owner's design of 2026-11-12 (preview canvas, artboard "AI mark"; rule: `docs/standards/ui.md`,
+The owner's design of 2026-11-12 (preview canvas, artboard "AI mark"; rule: `apps/docs/src/internal/standards/ui.md`,
 "Academorix AI"). AI never shows as a stock sparkle. It shows as the brand's own motif:
 
 - **The mark**: three slanted speed bars trailing a ball in a 24 × 24 box. The bars are rounded

@@ -92,7 +92,7 @@ import { threadsFlag, threadStore } from "./threads";
 import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
 
 /*
- * The chat agent over `/assistant/chat` protocol v2 (docs/plans/ai-assistant-phases-2026-11-11.md
+ * The chat agent over `/assistant/chat` protocol v2 (cbc6fc6270:docs/plans/ai-assistant-phases-2026-11-11.md
  * items 1–5, §2.3), behind `ai.agent`. The loop core is agent/turn.ts; this file wires it to the
  * caller and the platform:
  *

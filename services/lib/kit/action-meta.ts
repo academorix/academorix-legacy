@@ -14,7 +14,7 @@ import type { ExportRef } from "./declaration";
  * (the service's module gate, lib/module-gate.ts, ACA-2583), then in this order after the
  * permission check `app` (assertApp, lib/app-gate.ts), `input` (validateInput, lib/kit/validate-input.ts), and
  * after the commit `live` (one record-changed notice per `ActionResult.live` entry). The other
- * fields feed the catalogue (docs/api/actions.json) and, through it, the AI tool table, which
+ * fields feed the catalogue (apps/docs/src/internal/api/actions.json) and, through it, the AI tool table, which
  * stays switched off (flag `ai.tools.generated`).
  *
  * Field names follow Stackra's where they mean the same thing (`risk`, `actors`, `tool`).

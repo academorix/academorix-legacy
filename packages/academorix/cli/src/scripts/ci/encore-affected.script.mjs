@@ -23,7 +23,7 @@
  *        - a changed test file runs, and every test file of a changed service (the nearest
  *          encore.service.ts above the file);
  *        - ALWAYS: the tests that read the code base itself run on every backend change; READS: a
- *          change to data a test reads at run time outside services/ (locales, docs/domain-connect,
+ *          change to data a test reads at run time outside services/ (locales, apps/docs/src/internal/domain-connect,
  *          apps/ and packages/ sources) runs that test;
  *        - a changed migration runs the files reaching its database by name (SQLDatabase.named);
  *        - a path git would quote (non-ASCII, control characters) or with spaces runs everything;
@@ -169,7 +169,7 @@ export const READS = {
   "lib/provider-mode.test.ts": ["apps/e2e/preview/support/"],
   "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
   "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],
-  "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
+  "platform/tenancy/domain-connect.test.ts": ["apps/docs/src/internal/domain-connect/"],
   "platform/website/locales.test.ts": [
     "packages/academorix/api/src/website.ts",
     "apps/landing/lib/i18n/locale.ts",
@@ -737,7 +737,7 @@ export function shardPlan(selection, weights) {
 /**
  * ACA-2356 step 3 (CI speed): at most this many per-service jobs for an affected selection, the most the duration
  * planner ever makes (FULL_SHARDS). Every job pays one Encore start (setup, install, the app's build, its own Postgres
- * container: about 5 minutes, docs/runbooks/ci.md §6), so a change reaching more rows than that runs on the duration
+ * container: about 5 minutes, apps/docs/src/internal/runbooks/ci.md §6), so a change reaching more rows than that runs on the duration
  * shards (shardPlan) instead.
  */
 export const MAX_SERVICE_JOBS = FULL_SHARDS;

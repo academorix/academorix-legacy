@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Purpose: report where the tracked files drift from docs/standards/repo-layout.md (ADR 0052).
+// Purpose: report where the tracked files drift from apps/docs/src/internal/standards/repo-layout.md (ADR 0052).
 // Boundary: reads `git ls-files` only; never writes, moves or edits a file.
 // Runtime: Node 24, no dependencies (`pnpm academorix structure check`, ci.yml step "Repository layout (report only …)").
-// Governing contract: docs/standards/repo-layout.md sections 1, 2, 7 and 9.
+// Governing contract: apps/docs/src/internal/standards/repo-layout.md sections 1, 2, 7 and 9.
 //
 //   node packages/academorix/cli/bin/academorix.mjs structure check                 a summary per rule, with counts
 //   node packages/academorix/cli/bin/academorix.mjs structure check --json          every finding: [{ rule, path, message }]
@@ -148,7 +148,7 @@ const ROOT_FILE_PATTERNS = [/^\.gitleaks/];
 
 /** Where a loose root file goes, when the standard says so. */
 const ROOT_FILE_HINTS = {
-  "REMAINING-TASKS.md": "moves to docs/history/ (section 1)",
+  "REMAINING-TASKS.md": "goes: Linear is the work list and git keeps the history (section 1)",
 };
 
 /** Section 2: the files at a unit's top. */
@@ -344,7 +344,9 @@ export function limitTo(findings, unit) {
 
 /** The text summary: one line per rule with its count, and up to `examples` paths under it. */
 export function summary(findings, { examples = 3 } = {}) {
-  const lines = ["Repository layout (report only; docs/standards/repo-layout.md)"];
+  const lines = [
+    "Repository layout (report only; apps/docs/src/internal/standards/repo-layout.md)",
+  ];
   const width = Math.max(...RULES.map((r) => r.label.length));
   for (const r of RULES) {
     const mine = findings.filter((f) => f.rule === r.id);

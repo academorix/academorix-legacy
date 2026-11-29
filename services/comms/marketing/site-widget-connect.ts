@@ -64,7 +64,7 @@ import { tid } from "./tenant-sql";
 /*
  * Connecting a WordPress plugin or a Shopify app (sites revamp wave 10; canvas EmbedWordPress,
  * EmbedShopify, EmbedUsage, EmbedKeys; the addresses and states are fixed in
- * docs/integrations/CONNECT-CONTRACT.md, which the two plugin builders read).
+ * apps/docs/src/internal/integrations/CONNECT-CONTRACT.md, which the two plugin builders read).
  *
  * The plugin asks to connect ONE shop address; an academy admin says yes in the CONSOLE (the
  * approval page is a console route, so a public site host never needs the console's session);
